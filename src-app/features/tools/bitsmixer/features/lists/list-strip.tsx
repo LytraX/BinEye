@@ -8,14 +8,13 @@ import { useTranslation } from 'react-i18next';
 import type { BmLiftFacts } from '@shared/tools/bitsmixer/client/types';
 import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { errorText } from '@shared/tools/bitsmixer/ops';
-import { numberText } from '@/bitsmixer/features/tree/pin-model';
-import { firstLine } from '@/bitsmixer/utils/format';
-import { hexPairs } from '@shared/utils/hex';
-import type { ListItem } from '@shared/tools/bitsmixer/list-read';
+import { itemPreview } from '@shared/tools/bitsmixer/list-preview';
 import type { ListState } from './use-list';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 
 type T = ReturnType<typeof useTranslation>['t'];
+
+export { itemPreview };
 
 /** "12 texts", "1 number", "3 byte values" */
 export function itemsWord(t: T, item: string, count: number): string {
@@ -23,24 +22,6 @@ export function itemsWord(t: T, item: string, count: number): string {
     count,
     formatted: count.toLocaleString('en-US'),
   });
-}
-
-/** What an item shows in a line: its type's reading of its first bytes */
-export function itemPreview(t: T, item: string, it: ListItem): string {
-  switch (item) {
-    case 'text': {
-      const line = firstLine(it.head, it.length);
-      return `“${line.text}${line.more ? '…' : ''}”`;
-    }
-    case 'number':
-      return numberText(it.head) ?? t('tools.bitsmixer.list.unknownNumber');
-    case 'bool':
-      return it.head[0] === 1 ? 'true' : 'false';
-    default:
-      return it.length === 0
-        ? t('tools.bitsmixer.list.emptyItem')
-        : `${hexPairs(it.head.subarray(0, 12))}${it.length > 12 ? ' …' : ''}`;
-  }
 }
 
 /** The skipped items' hover: how many, and the first ones with why */

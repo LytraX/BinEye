@@ -9,10 +9,10 @@ import { adoptScratch, dropScratch, isOpen, scratchSource } from '@/bitsmixer/st
 import { bytesToHex } from '@shared/utils/hex';
 import { documents } from '../document/document';
 import { droppedFiles } from '../sheets/bitsmixer-sheet/file-drop';
-import { reportErrorText } from './report-errors';
-import { embedReportImage } from './report-images';
-import { reportCodeTheme } from './report-palette';
-import type { ReportPart } from './report-render';
+import { reportErrorText } from '@shared/tools/bitsmixer/report/errors';
+import { embedReportImage } from './report-embed';
+import { reportCodeTheme } from '@shared/tools/bitsmixer/report/palette';
+import type { ReportPart } from '@shared/tools/bitsmixer/report/render';
 import { ReportSlotView } from './report-slot-view';
 import styles from './report.module.scss';
 

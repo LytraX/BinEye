@@ -4456,7 +4456,7 @@ uses the same heights, and resolved Markdown keeps the block's full capped conte
 Code blocks are coloured by their language: a fenced block's info string, a code slot's `lang`
 option, or the format Auto detected. The languages are JSON, XML and HTML, YAML, TOML and INI,
 Markdown, JavaScript, TypeScript, Python, C, C++, C#, Rust, Go, Java, Bash (`shell` too),
-PowerShell, SQL, diff and CSS, with their usual short names (`report-highlight.ts`). A block with
+PowerShell, SQL, diff and CSS, with their usual short names (`report/highlight.ts` in src-shared). A block with
 no language, another one (CSV and hex among them) or more than 64 KB of text stays plain: the
 language is never guessed. The colours follow the app's theme, in the Tree view's family. The
 highlighter (`lowlight`, drawing React elements) is its own chunk, loaded when a Report first has a
@@ -4484,7 +4484,7 @@ HTML as Save, without the signature. The runtime reads slots for sheets and chai
 Hex, Text and Tree views export their initial rows as searchable text. Entropy exports a chart
 PNG at 720 px wide, and Image exports a PNG at its chosen zoom. Hex and Text export the initial
 item of a list. Tree exports the list's outline. The chart is drawn in the exported page's own
-colours on its background (`report-palette.ts`), so a page saved from the dark theme and one from
+colours on its background (`report/palette.ts`), so a page saved from the dark theme and one from
 the light theme are the same.
 
 **The signature** (`src-app/utils/export-signature.ts`) is in saved files only. The HTML has a
@@ -4754,7 +4754,7 @@ written.
 
 ### The Text view's Auto
 
-- **The picker's first chip is Auto** (`text-monitor-node.tsx`, `features/text/use-auto-encoding.ts`;
+- **The picker's first chip is Auto** (`text-monitor-node.tsx`, `encodings/auto.ts`;
   the picker's `extras`, with the trigger's own words). It's a new view's encoding (`TEXT_AUTO`);
   a view in a document keeps the encoding it was saved with (DOCUMENT.md).
 - **The detector is the engine's Detect encoding** (ENGINE.md), the same code as the op and Decode

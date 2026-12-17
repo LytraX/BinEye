@@ -51,7 +51,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@shared/utils/format-size';
 import { hexOffset, hexPairs } from '@shared/utils/hex';
-import { offsetDigits } from '@/bitsmixer/utils/format';
+import { offsetDigits } from '@shared/tools/bitsmixer/byte-text';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { nodeTitle } from './node-look';
 import { monitorHeader } from './monitor-header';

@@ -10,7 +10,7 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
-import { offsetDigits } from '@/bitsmixer/utils/format';
+import { offsetDigits } from '@shared/tools/bitsmixer/byte-text';
 import {
   clampFirstRow,
   ROW_BYTES,

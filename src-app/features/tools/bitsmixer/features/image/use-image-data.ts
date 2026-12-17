@@ -17,6 +17,7 @@ import {
   detectImageType,
   drawnSize,
   headerDimensions,
+  IMAGE_CHUNK,
   IMAGE_MIME,
   MAX_IMAGE_BYTES,
   overLimit,
@@ -24,10 +25,9 @@ import {
   type Dimensions,
   type ImageLimit,
   type ImageType,
-} from './image-model';
+} from '@shared/tools/bitsmixer/image-model';
 
-/** The bytes one request reads */
-export const IMAGE_CHUNK = 1024 * 1024;
+export { IMAGE_CHUNK };
 
 /** A list item's range in the list value: what's read in place of the whole value */
 export interface ImageRange {

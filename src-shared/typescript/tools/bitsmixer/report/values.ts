@@ -1,12 +1,5 @@
 import i18n from 'i18next';
-import { specOf } from '@shared/tools/bitsmixer/ops';
-import { runtime } from '@/bitsmixer/engine/runtime';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import {
-  captureSource,
-  isRuntimeSource,
-  type SourceRuntime,
-} from '@/bitsmixer/stores/source-store';
 import { hexPairs } from '@shared/utils/hex';
 import { loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
 import { boolShown, numberValueShown } from '@shared/tools/bitsmixer/value-text';
@@ -20,19 +13,15 @@ import {
   reportFormatNode,
   type ReportFormat,
 } from '@shared/tools/bitsmixer/projection/graph';
-import { probePrefix } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { hexToBytes } from '@shared/utils/hex';
 import { readListInfo, readListItem } from '@shared/tools/bitsmixer/list-read';
-import { detectImageType } from '../image/image-model';
-import { reportError, reportErrorText } from './report-errors';
-import { REPORT_IMAGE_MAX, reportImageData } from './report-images';
-import { REPORT_TEXT_MAX, reportHex, type ReportValue } from './report-render';
-import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
+import { detectImageType } from '../image-model';
+import { reportError, reportErrorText } from './errors';
+import { REPORT_IMAGE_MAX, reportImageData } from './images';
+import { REPORT_TEXT_MAX, reportHex, type ReportValue } from './render';
 
 export { REPORT_TEXT_MAX };
 const dec = new TextDecoder();
 const K = 'tools.bitsmixer.nodes.report';
-const unavailable = () => reportReadError(reportError('imageMissing'));
 const unitSize = (n: number) => {
   const [factor, unit] = n >= 1024 ** 2 ? [1024 ** 2, 'MB'] : n >= 1024 ? [1024, 'KB'] : [1, 'B'];
   return `${Number((n / Number(factor)).toFixed(1))} ${unit}`;
@@ -96,54 +85,12 @@ function namedFormat(name: string | undefined): ReportFormat | 'markdown' | unde
   return REPORT_FORMATS.find(format => format === ext);
 }
 
-let probeSequence = 0;
-
-/** Formats a complete text window with the same parser and formatter as the picker. */
-async function formatText(
+/** A complete text in the format's own layout, as the picker's formatter writes it */
+export type ReportFormatText = (
   text: string,
   format: ReportFormat,
   signal: AbortSignal
-): Promise<BmWindow> {
-  const name = `report-format-${++probeSequence}`;
-  const prefix = probePrefix(name);
-  const input = prefix + 'input';
-  const parse = prefix + 'parse';
-  const write = prefix + 'format';
-  const parser = `parse.${format}.parse`;
-  const formatter = `format.${format}.format`;
-  const parseSpec = specOf(parser);
-  const formatSpec = specOf(formatter);
-  signal.throwIfAborted();
-  runtime.setProbe(name, {
-    nodes: {
-      [input]: { type: 'input', value: { text, valueType: 'text' } },
-      [parse]: { type: 'op', op: parser, opVersion: parseSpec?.version, params: {} },
-      [write]: { type: 'op', op: formatter, opVersion: formatSpec?.version, params: {} },
-    },
-    wires: [
-      { from: input + '.out', to: parse + '.in' },
-      {
-        from: parse + '.' + (parseSpec?.outputs.find(out => out.type === 'record')?.id ?? 'out'),
-        to: write + '.in',
-      },
-    ],
-  });
-  try {
-    const client = await runtime.engineClient();
-    await runtime.whenSent([write], 5000, signal);
-    const request = client.request(write, 'out', 0, REPORT_TEXT_MAX + 1, { priority: 2 });
-    const abort = () => request.cancel();
-    signal.addEventListener('abort', abort, { once: true });
-    try {
-      signal.throwIfAborted();
-      return await request.result;
-    } finally {
-      signal.removeEventListener('abort', abort);
-    }
-  } finally {
-    runtime.setProbe(name, null);
-  }
-}
+) => Promise<BmWindow>;
 
 export interface ReportSlotSource {
   resultId: string;
@@ -187,7 +134,8 @@ export async function readReportSlot(
   id: string,
   port: string,
   source: ReportSlotSource,
-  signal: AbortSignal
+  signal: AbortSignal,
+  formatText: ReportFormatText
 ): Promise<ReportValue> {
   const read = reportReader(client, source, signal);
   const type = source.type;
@@ -296,20 +244,4 @@ export async function readReportSlot(
 
 export function reportReadError(error: unknown): ReportValue {
   return { kind: 'error', text: reportErrorText(error) };
-}
-
-export async function readReportImage(
-  client: BmClient,
-  source: SourceRuntime | InlineDataDoc | undefined,
-  size: number,
-  signal: AbortSignal
-): Promise<ReportValue> {
-  if (!source || size > REPORT_IMAGE_MAX) return unavailable();
-  if (!isRuntimeSource(source)) {
-    const picture = source.form === 'hex' && reportImageData(hexToBytes(source.value));
-    return picture ? { kind: 'image', data: picture.data } : unavailable();
-  }
-  const bytes = await captureSource(client, source, size, signal);
-  const picture = bytes && reportImageData(bytes);
-  return picture ? { kind: 'image', data: picture.data } : unavailable();
 }

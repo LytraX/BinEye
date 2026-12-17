@@ -24,8 +24,11 @@ import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import { formatSize } from '@shared/utils/format-size';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { formatName, type RecordFacts } from '@shared/tools/bitsmixer/record/record-facts';
+import { recordLineText } from '@shared/tools/bitsmixer/record/record-line';
 import styles from './bm-node.module.scss';
 import { NodeActionButton } from './node-action-button';
+
+export { recordLineText };
 
 export const FORMAT_JSON_OP = 'format.json.format';
 /** The room between the view and the new node */
@@ -55,29 +58,6 @@ export function recordChipText(facts: RecordFacts): { text: string; hint: string
         total: formatSize(facts.total),
       });
   return { text, hint };
-}
-
-/** The view's line, from the facts */
-export function recordLineText(facts: RecordFacts): string {
-  const t = i18n.t.bind(i18n);
-  if (facts.matches !== null) {
-    return t('tools.bitsmixer.record.matches', {
-      count: facts.matches,
-      n: facts.matches.toLocaleString('en-US'),
-    });
-  }
-  if (facts.built) {
-    return t('tools.bitsmixer.record.built', {
-      count: facts.items,
-      n: facts.items.toLocaleString('en-US'),
-    });
-  }
-  return t('tools.bitsmixer.record.parsed', {
-    count: facts.items,
-    n: facts.items.toLocaleString('en-US'),
-    format: formatName(facts.format, facts.dialect),
-    size: formatSize(facts.text),
-  });
 }
 
 /** A record's size chip: its format and items, the sizes on hover */

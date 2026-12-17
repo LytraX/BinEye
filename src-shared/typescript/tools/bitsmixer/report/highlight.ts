@@ -1,5 +1,4 @@
-import { useSyncExternalStore } from 'react';
-import type { ReportPart } from './report-render';
+import type { ReportPart } from './render';
 
 /**
  * The languages a Report colours: each grammar with the other names that pick it. The table is
@@ -46,7 +45,7 @@ const listeners = new Set<() => void>();
 
 /** Loads the grammars' chunk once. A failed load leaves the blocks plain and can be tried again */
 export function loadReportHighlighter(): Promise<void> {
-  loading ??= import('./report-grammars').then(
+  loading ??= import('./grammars').then(
     module => {
       highlight = module.highlightReportCode;
       for (const listener of listeners) listener();
@@ -60,13 +59,10 @@ export function loadReportHighlighter(): Promise<void> {
 
 export const reportHighlighterReady = () => highlight !== null;
 
-function subscribe(listener: () => void) {
+/** Calls `listener` once the grammars are loaded; returns what stops it */
+export function subscribeReportHighlighter(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
-}
-
-export function useReportHighlighter(): boolean {
-  return useSyncExternalStore(subscribe, reportHighlighterReady);
 }
 
 // A block drawn again outside the preview's block cache (the saved page, the `html` output), or in

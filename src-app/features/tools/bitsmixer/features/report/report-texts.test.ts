@@ -7,13 +7,19 @@ import {
 } from '@shared/tools/bitsmixer/projection/report-view-options';
 import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { reportCommand } from './report-commands';
-import { reportErrorText } from './report-errors';
-import { reportHtml } from './report-export';
-import { embedReportImage } from './report-images';
-import { reportOptions, reportWarningText } from './report-options';
-import { renderReport, type ReportValue } from './report-render';
-import { readReportImage, readReportSlot, reportReadError, reportWindow } from './report-values';
-import { readReportViewExport } from './report-view-export';
+import { reportErrorText } from '@shared/tools/bitsmixer/report/errors';
+import { reportHtml } from '@shared/tools/bitsmixer/report/export';
+import { embedReportImage } from './report-embed';
+import { reportOptions, reportWarningText } from '@shared/tools/bitsmixer/report/options';
+import { renderReport, type ReportValue } from '@shared/tools/bitsmixer/report/render';
+import {
+  readReportSlot,
+  reportReadError,
+  reportWindow,
+} from '@shared/tools/bitsmixer/report/values';
+import { canvasPictures } from './report-pictures';
+import { formatText, readReportImage } from './report-probe';
+import { readReportViewExport } from '@shared/tools/bitsmixer/report/view-export';
 
 const enc = new TextEncoder();
 const { signal } = new AbortController();
@@ -61,7 +67,14 @@ const widePng = (() => {
 })();
 
 const slot = (type: string, client: BmClient) =>
-  readReportSlot(client, 'report', 'in:a', { resultId: 'source', port: 'out', type }, signal);
+  readReportSlot(
+    client,
+    'report',
+    'in:a',
+    { resultId: 'source', port: 'out', type },
+    signal,
+    formatText
+  );
 const view = (name: string, type: string, client: BmClient) => {
   const settings = readReportView('view=' + name);
   if (!settings) throw new Error(name);
@@ -72,6 +85,7 @@ const view = (name: string, type: string, client: BmClient) => {
     'view',
     { resultId: 'source', port: 'out', type },
     settings,
+    canvasPictures,
     signal
   );
 };

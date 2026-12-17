@@ -12,19 +12,22 @@ import type { BmSheet, ReportNode } from '@shared/tools/bitsmixer/projection/she
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 import { liftedPorts, wiredSource } from '@/bitsmixer/stores/ports';
 import { isRuntimeSource, type SourceRuntime } from '@/bitsmixer/stores/source-store';
-import { colouredReportParts, reportHtml } from '@/bitsmixer/features/report/report-export';
-import { readReportViewExport } from '@/bitsmixer/features/report/report-view-export';
+import { colouredReportParts, reportHtml } from '@shared/tools/bitsmixer/report/export';
+import { readReportViewExport } from '@shared/tools/bitsmixer/report/view-export';
+// Loads the Tree view's styles with the engine, before the nodes' components, as their cascade needs
+import '../features/tree/tree-view/row-text';
 import {
   renderReport,
   type ReportValue,
   type ReportValues,
-} from '@/bitsmixer/features/report/report-render';
+} from '@shared/tools/bitsmixer/report/render';
 import {
-  readReportImage,
   readReportSlot,
   reportReadError,
   type ReportSlotSource,
-} from '@/bitsmixer/features/report/report-values';
+} from '@shared/tools/bitsmixer/report/values';
+import { canvasPictures } from '../features/report/report-pictures';
+import { formatText, readReportImage } from '../features/report/report-probe';
 import { graphValueHash } from './value-keys';
 
 type Ref = Extract<BmInputValue, { content: unknown }>;
@@ -371,7 +374,7 @@ export class ReportRuntime {
                 source: reading.resultId,
                 pendingValue: { kind: 'waiting', sourceType: reading.type },
                 read: async (client, signal) => ({
-                  ...(await readReportSlot(client, path, port, reading, signal)),
+                  ...(await readReportSlot(client, path, port, reading, signal, formatText)),
                   sourceType: reading.type,
                 }),
               };
@@ -402,6 +405,7 @@ export class ReportRuntime {
                       scope.path + id,
                       source,
                       settings,
+                      canvasPictures,
                       signal
                     ),
                 }

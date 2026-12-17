@@ -22,14 +22,18 @@ import { isOpen } from '@/bitsmixer/stores/open-chain';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { fromManifest } from '../document/manifest-glue';
-import { colouredReportParts, reportHtml, reportMarkdownExport } from './report-export';
+import {
+  colouredReportParts,
+  reportHtml,
+  reportMarkdownExport,
+} from '@shared/tools/bitsmixer/report/export';
 import {
   highlightedCode,
   loadReportHighlighter,
   reportGrammar,
   reportHighlighterReady,
   REPORT_LANGUAGES,
-} from './report-highlight';
+} from '@shared/tools/bitsmixer/report/highlight';
 import { ReportMonitorView } from './report-monitor-node';
 import {
   plainText,
@@ -40,7 +44,7 @@ import {
   type ReportPart,
   type ReportRenderCache,
   type ReportValue,
-} from './report-render';
+} from '@shared/tools/bitsmixer/report/render';
 
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: { ensureClient: () => Promise.resolve({ request: jest.fn() }) },

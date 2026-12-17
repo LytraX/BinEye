@@ -8,7 +8,7 @@
  * from the bytes' type: an image's own, `.json` for UTF-8 that starts as JSON does, `.txt` for
  * other valid UTF-8 without control bytes except tab, CR and LF, else `.bin`.
  */
-import { detectImageType, type ImageType } from '@/bitsmixer/features/image/image-model';
+import { detectImageType, type ImageType } from '@shared/tools/bitsmixer/image-model';
 
 /** The bytes one window carries, read and written */
 export const SAVE_CHUNK = 1024 * 1024;

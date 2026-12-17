@@ -23,7 +23,7 @@ import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { ListStripContent } from '@/bitsmixer/features/lists/list-strip';
 import { passNote } from '@/bitsmixer/stores/repeat';
 import { formatSize } from '@shared/utils/format-size';
-import { firstLine } from '@/bitsmixer/utils/format';
+import { firstLine } from '@shared/tools/bitsmixer/byte-text';
 import { hexPairs } from '@shared/utils/hex';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { nodeTitle } from './node-look';

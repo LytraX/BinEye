@@ -1,13 +1,8 @@
 import i18n from 'i18next';
 import type { ExportSignature } from '@utils/export-signature';
-import { loadReportHighlighter } from './report-highlight';
-import {
-  plainText,
-  reportAwaitsHighlight,
-  type ReportElement,
-  type ReportPart,
-} from './report-render';
-import { REPORT_CODE_CLASSES, reportPalette, type ReportCodeColour } from './report-palette';
+import { loadReportHighlighter } from './highlight';
+import { plainText, reportAwaitsHighlight, type ReportElement, type ReportPart } from './render';
+import { REPORT_CODE_CLASSES, reportPalette, type ReportCodeColour } from './palette';
 
 const noClose = new Set(['br', 'hr', 'img', 'input']);
 const escape = (text: string) =>

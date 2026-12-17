@@ -25,7 +25,7 @@ import {
   type HexLayout,
 } from '@/bitsmixer/features/hex/hex-render';
 import { thumbOf } from '@/bitsmixer/features/hex/hex-windows';
-import { asciiOf } from '@/bitsmixer/utils/format';
+import { asciiOf } from '@shared/tools/bitsmixer/byte-text';
 import { hexOffset, hexPairs } from '@shared/utils/hex';
 import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
 import type { ByteRow, LineCell, LineRow, Marks } from './diff-model';

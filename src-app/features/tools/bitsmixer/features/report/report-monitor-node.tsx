@@ -43,11 +43,16 @@ import {
   reportHtml,
   reportMarkdownExport,
   reportReadingStyles,
-} from './report-export';
-import { loadReportHighlighter, useReportHighlighter } from './report-highlight';
+} from '@shared/tools/bitsmixer/report/export';
+import { loadReportHighlighter } from '@shared/tools/bitsmixer/report/highlight';
+import { useReportHighlighter } from './use-report-highlighter';
 import { useRuntimeReport, useStaleViews, viewSignature } from '@/bitsmixer/engine/report-runtime';
 import { removeReportImage, ReportPreview, storeReportImage } from './report-preview';
-import { renderReport, reportAwaitsHighlight, type ReportRenderCache } from './report-render';
+import {
+  renderReport,
+  reportAwaitsHighlight,
+  type ReportRenderCache,
+} from '@shared/tools/bitsmixer/report/render';
 import styles from './report.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';
 import { exportSignature } from '@utils/export-signature';

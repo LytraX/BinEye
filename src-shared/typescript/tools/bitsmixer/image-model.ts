@@ -17,6 +17,9 @@ export const SHOWN_HEAD = 16;
 
 export type ImageType = 'png' | 'jpeg' | 'gif' | 'webp' | 'bmp' | 'ico' | 'svg';
 
+/** The bytes one request reads */
+export const IMAGE_CHUNK = 1024 * 1024;
+
 export const IMAGE_MIME: Record<ImageType, string> = {
   png: 'image/png',
   jpeg: 'image/jpeg',

@@ -16,7 +16,11 @@
  * view's line index counts in its units.
  */
 import { useEffect, useState } from 'react';
-import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
+import {
+  autoEncodingId,
+  autoFrom,
+  type AutoEncoding,
+} from '@shared/tools/bitsmixer/encodings/auto';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { textDetectId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
@@ -25,27 +29,7 @@ import { useHeld } from '@/bitsmixer/stores/use-held';
 import { isVersionViewKey, usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 
-export type AutoEncoding =
-  /** Not answered yet: nothing is laid out, so the view never shows one reading, then another */
-  | { state: 'pending' }
-  /** The detector's encoding, one this view decodes */
-  | { state: 'detected'; id: string }
-  /** No encoding: UTF-8 */
-  | { state: 'nothing' }
-  /** An encoding this view can't decode: UTF-8 */
-  | { state: 'unreadable'; id: string };
-
-/** What Auto reads the bytes in, from the detector's Found and Encoding */
-export function autoFrom(found: boolean, encoding: string): AutoEncoding {
-  if (!found) return { state: 'nothing' };
-  const e = encodingOf(encoding);
-  return e ? { state: 'detected', id: e.id } : { state: 'unreadable', id: encoding };
-}
-
-/** The encoding Auto reads the bytes in: the one detected, else UTF-8 */
-export function autoEncodingId(auto: AutoEncoding): string {
-  return auto.state === 'detected' ? auto.id : 'utf-8';
-}
+export { autoEncodingId, autoFrom, type AutoEncoding };
 
 const PRIORITY = 9;
 const RETRIES = 20;
