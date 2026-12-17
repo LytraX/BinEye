@@ -184,15 +184,17 @@ export class McpServer {
 
   private async request(id: RequestId, method: string, params: JsonObject): Promise<void> {
     if (method === 'initialize') return this.initialize(id, params);
-    if (method === 'ping') return this.send(answer(id, {}));
     const meta = isObject(params._meta) ? params._meta : {};
     const version = meta[`${META}protocolVersion`];
+    // The older generation's, even before initialize; the newer one has none
+    if (method === 'ping' && version === undefined) return this.send(answer(id, {}));
     let modern: boolean;
     if (version !== undefined) {
       if (version !== MODERN_VERSION) {
         this.send(
           failure(id, ERRORS.unsupportedVersion, say('mcp.protocol.version'), {
-            supported: SUPPORTED_VERSIONS,
+            // The older versions are spoken only after initialize, never named in _meta
+            supported: [MODERN_VERSION],
             requested: version,
           })
         );

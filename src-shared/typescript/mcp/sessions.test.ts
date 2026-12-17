@@ -1,0 +1,180 @@
+/**
+ * @jest-environment node
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  bitsMixerDocument,
+  bitsMixerSheet,
+  CONTAINER,
+  dataSource,
+  inputNode,
+  utf8,
+  viewNode,
+  wire,
+} from '../headless/test-documents';
+import { installHost, type StandIn } from '../headless/test-host';
+import { main } from '../headless/main';
+
+const META = JSON.stringify({
+  'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+  'io.modelcontextprotocol/clientCapabilities': {},
+});
+
+interface Step {
+  sent: string;
+  /** Lines that come while the engine works on a node's output, by `node:port` */
+  during?: { port: string; line: string };
+}
+
+/** A recorded session: what the client sends, and the answers it gets */
+function session(name: string) {
+  const text = readFileSync(join(__dirname, 'sessions', name), 'utf8')
+    .split('{meta}')
+    .join(META);
+  const steps: Step[] = [];
+  const answers: unknown[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (line.startsWith('→ ')) steps.push({ sent: line.slice(2) });
+    else if (line.startsWith('← ')) answers.push(JSON.parse(line.slice(2)));
+    else {
+      const during = /^ {2}~ while the engine works on (\S+): (.*)$/.exec(line);
+      if (during) steps[steps.length - 1].during = { port: during[1], line: during[2] };
+    }
+  }
+  return { steps, answers };
+}
+
+// A page each as reference.json and guides.json have them (scripts/docs/reference.ts)
+const SHA2_PAGE = {
+  address: '/help/en/reference/bitsmixer/ops/hash/sha2',
+  title: 'SHA-2',
+  id: 'hash.sha2.digest',
+  kind: 'op',
+  names: ['sha256'],
+  line: 'A SHA-2 digest.',
+  text: 'SHA-2\n\nA SHA-2 digest.\n',
+  sections: [],
+};
+const GUIDE = {
+  address: '/docs/en/guides/first-steps',
+  title: 'First steps',
+  line: 'Where to begin.',
+  text: 'Open a file.',
+};
+
+const standIn = (): StandIn => ({
+  files: { '/work/doc.bineye': CONTAINER },
+  folders: ['/work', '/home'],
+  manifest: bitsMixerDocument(
+    [
+      bitsMixerSheet(
+        's',
+        'Sheet',
+        [{ ...inputNode('in', 'src'), name: 'In' }, viewNode('m', 'hex', 'Out')],
+        [wire('in', 'm')]
+      ),
+    ],
+    [dataSource('src', 'hello')]
+  ),
+  values: { 'in:out': utf8('hello') },
+  resources: {
+    'reference.json': JSON.stringify([SHA2_PAGE]),
+    'guides.json': JSON.stringify([GUIDE]),
+  },
+});
+
+async function replay(name: string) {
+  const { steps, answers } = session(name);
+  const arrive: Record<string, string[]> = {};
+  const log = installHost({
+    ...standIn(),
+    arrive,
+    messages: steps.map(step => step.sent),
+    // A step's lines come during its own call, not an earlier one's
+    onMessage: message => {
+      const step = steps.find(one => one.sent === message);
+      if (step?.during) arrive[step.during.port] = [step.during.line];
+    },
+  });
+  const exitCode = await main(['mcp', '--allow-read', '/work']);
+  const sent = log.stdout
+    .split('\n')
+    .filter(Boolean)
+    .map(line => JSON.parse(line) as unknown);
+  return { exitCode, sent, answers, log };
+}
+
+describe.each(['legacy.txt', 'modern.txt'])('the session %s', name => {
+  it('gets the answers its specification gives, and nothing else on stdout', async () => {
+    const { exitCode, sent, answers, log } = await replay(name);
+    expect(exitCode).toBe(0);
+    expect(sent).toHaveLength(answers.length);
+    sent.forEach((answer, i) => expect(answer).toMatchObject(answers[i] as object));
+    // The cancellation was heard while the engine worked, and stopped the call
+    expect(log.heard).toEqual(['stop']);
+  });
+});
+
+describe('the server', () => {
+  it('lets go of every file a call opened, at its end', async () => {
+    const { log } = await replay('legacy.txt');
+    expect(log.open.size).toBe(0);
+  });
+
+  it('gives each text as one JSON line: stdout has nothing else', async () => {
+    const { log } = await replay('modern.txt');
+    for (const line of log.stdout.split('\n').filter(Boolean))
+      expect(() => JSON.parse(line) as unknown).not.toThrow();
+    expect(log.stdout.endsWith('\n')).toBe(true);
+  });
+});
+
+describe('the documents a server keeps', () => {
+  const call = (id: number, document: string) =>
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id,
+      method: 'tools/call',
+      params: {
+        _meta: JSON.parse(META) as object,
+        name: 'run_document',
+        arguments: { document },
+      },
+    });
+
+  async function serve(lines: string[], given: StandIn = standIn(), between?: () => void) {
+    let read = 0;
+    const log = installHost({
+      ...given,
+      messages: lines,
+      onMessage: () => {
+        if (++read === 2) between?.();
+      },
+    });
+    expect(await main(['mcp', '--allow-read', '/work'])).toBe(0);
+    return log.commands.filter(({ cmd }) => cmd === 'docOpen').length;
+  }
+
+  it('opens a document once for many calls', async () => {
+    expect(await serve([call(1, '/work/doc.bineye'), call(2, '/work/doc.bineye')])).toBe(1);
+  });
+
+  it('opens it again once its file changed', async () => {
+    const stamps = { '/work/doc.bineye': 'a' };
+    const lines = [call(1, '/work/doc.bineye'), call(2, '/work/doc.bineye')];
+    const opened = await serve(lines, { ...standIn(), stamps }, () => {
+      stamps['/work/doc.bineye'] = 'b';
+    });
+    expect(opened).toBe(2);
+  });
+
+  it('keeps a few: the one used longest ago is let go', async () => {
+    const paths = ['a', 'b', 'c', 'd', 'e'].map(name => `/work/${name}.bineye`);
+    const given = standIn();
+    const files = { ...given.files, ...Object.fromEntries(paths.map(path => [path, CONTAINER])) };
+    // e lets a go; b is still kept
+    const lines = [...paths, '/work/b.bineye', '/work/a.bineye'].map((path, i) => call(i, path));
+    expect(await serve(lines, { ...given, files })).toBe(6);
+  });
+});

@@ -64,6 +64,8 @@ export interface StandIn {
    * is a write in one that is only read
    */
   allowed?: { read?: string[]; write?: string[] };
+  /** Told of each line the server reads, as it reads it */
+  onMessage?: (message: string) => void;
 }
 
 export interface StandInLog {
@@ -237,7 +239,11 @@ export function installHost(given: StandIn): StandInLog {
       log.deadline = seconds ?? undefined;
       stopped = false;
     },
-    nextMessage: () => messages.shift() ?? null,
+    nextMessage: () => {
+      const message = messages.shift() ?? null;
+      if (message !== null) given.onMessage?.(message);
+      return message;
+    },
     listen(heard) {
       listener = heard;
     },

@@ -26,6 +26,7 @@ export function serve(): Promise<number> {
     { name: 'bineye', version: VERSION }
   );
   server = running;
+  forgetDocuments();
   bineyeHost.listen(message => running.heard(message));
   return serving(running);
 }

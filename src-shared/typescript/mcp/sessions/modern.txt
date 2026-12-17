@@ -1,0 +1,54 @@
+# A session in the newer generation (MCP 2026-07-28), written from its specification: no
+# handshake, each request names its version and the client's capabilities in _meta, every result
+# says it is complete. "→" is what the client sends, "←" what the server answers; an answer is
+# checked for the fields written here, and every answer the server gives is listed. "{meta}" stands
+# for {"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}.
+# The server runs as `bineye-cli mcp --allow-read /work`; /work/doc.bineye has an Input "In"
+# (bytes "hello") shown by a view "Out".
+
+# Discovery
+→ {"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{meta}}}
+← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],"capabilities":{"tools":{}},"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"bineye"}}}}
+
+# A version the server doesn't speak, and a request without the client's capabilities
+→ {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2099-01-01","io.modelcontextprotocol/clientCapabilities":{}}}}
+← {"jsonrpc":"2.0","id":2,"error":{"code":-32022,"data":{"supported":["2026-07-28"],"requested":"2099-01-01"}}}
+→ {"jsonrpc":"2.0","id":3,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}
+← {"jsonrpc":"2.0","id":3,"error":{"code":-32602}}
+
+# tools/list
+→ {"jsonrpc":"2.0","id":4,"method":"tools/list","params":{"_meta":{meta}}}
+← {"jsonrpc":"2.0","id":4,"result":{"resultType":"complete","tools":[{"name":"find_ops"},{"name":"describe_op"},{"name":"read_guide"},{"name":"describe_document"},{"name":"run_document"},{"name":"read_value"}]}}
+
+# Each tool
+→ {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"_meta":{meta},"name":"find_ops","arguments":{"words":"atob","limit":1}}}
+← {"jsonrpc":"2.0","id":5,"result":{"resultType":"complete","structuredContent":{"version":1,"found":[{"kind":"op","id":"encode.base64.decode"}]}}}
+→ {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"_meta":{meta},"name":"describe_op","arguments":{"id":"hash.sha2.digest"}}}
+← {"jsonrpc":"2.0","id":6,"result":{"resultType":"complete","structuredContent":{"version":1,"id":"hash.sha2.digest","name":"SHA-2"}}}
+→ {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"_meta":{meta},"name":"read_guide","arguments":{"guide":"guides/first-steps"}}}
+← {"jsonrpc":"2.0","id":7,"result":{"resultType":"complete","structuredContent":{"version":1,"guide":"guides/first-steps","title":"First steps","text":"Open a file."}}}
+→ {"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"_meta":{meta},"name":"describe_document","arguments":{"document":"/work/doc.bineye","full":true}}}
+← {"jsonrpc":"2.0","id":8,"result":{"resultType":"complete","structuredContent":{"version":1,"inputs":[{"name":"In"}],"outputs":[{"name":"Out"}]}}}
+→ {"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"_meta":{meta},"name":"run_document","arguments":{"document":"/work/doc.bineye","inputs":[{"name":"In","text":"hi"}]}}}
+← {"jsonrpc":"2.0","id":9,"result":{"resultType":"complete","structuredContent":{"version":1,"ok":true}}}
+→ {"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"_meta":{meta},"name":"read_value","arguments":{"document":"/work/doc.bineye","output":"Out","as":"text"}}}
+← {"jsonrpc":"2.0","id":10,"result":{"resultType":"complete","structuredContent":{"version":1,"size":5,"text":"hello"}}}
+
+# Arguments that don't fit the tool's schema: the tool's result says why
+→ {"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"_meta":{meta},"name":"read_value","arguments":{"document":"/work/doc.bineye","output":"Out","length":-1}}}
+← {"jsonrpc":"2.0","id":11,"result":{"resultType":"complete","isError":true,"structuredContent":{"error":{"key":"mcp.arguments"}}}}
+
+# A refusal: writing into a folder that is only read. The run's other results stand, as the
+# command line's JSON has them; the output's file says why it wasn't written
+→ {"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"_meta":{meta},"name":"run_document","arguments":{"document":"/work/doc.bineye","into":[{"output":"Out","file":"/work/out.bin"}]}}}
+← {"jsonrpc":"2.0","id":12,"result":{"resultType":"complete","structuredContent":{"ok":false,"outputs":[{"name":"Out","error":{"key":"cli.write.readOnly"}}]}}}
+
+# Cancellation: the request it names is stopped, and answered no more
+→ {"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"_meta":{meta},"name":"run_document","arguments":{"document":"/work/doc.bineye"}}}
+  ~ while the engine works on in:out: {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":13}}
+
+# Protocol errors: ping is gone from this generation; a request that isn't one
+→ {"jsonrpc":"2.0","id":14,"method":"ping","params":{"_meta":{meta}}}
+← {"jsonrpc":"2.0","id":14,"error":{"code":-32601}}
+→ {"jsonrpc":"2.0","id":15}
+← {"jsonrpc":"2.0","id":15,"error":{"code":-32600}}
