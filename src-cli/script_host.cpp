@@ -1,5 +1,7 @@
 #include "script_host.h"
 
+#include "paths.h"
+
 #include "core/platform.h"
 #include "core/rope.h"
 #include "session/replies.h"
@@ -11,6 +13,8 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -102,15 +106,6 @@ private:
     JSContext* context_;
     JSValue value_;
 };
-
-fs::path pathOf(const std::string& utf8) {
-    return fs::path(std::u8string(utf8.begin(), utf8.end()));
-}
-
-std::string utf8Path(const fs::path& path) {
-    const std::u8string text = path.u8string();
-    return {text.begin(), text.end()};
-}
 
 // UTF-16 as UTF-8, half a surrogate pair as U+FFFD (the Encoding Standard's TextEncoder)
 std::string utf8FromUtf16(const uint16_t* units, size_t count) {
@@ -285,10 +280,17 @@ JSValue hostDropOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return JS_UNDEFINED;
 }
 
+// Whether the guard refuses a path: then nothing is told of it
+bool outsideFolders(const ScriptHost& host, const fs::path& path) {
+    return host.guard().reading(path).refusal != FolderGuard::Refusal::None;
+}
+
 // What is at a path: "file", "folder", "other", or null for nothing
-JSValue hostFileKind(JSContext* context, ScriptHost&, JSValueConst* a) {
+JSValue hostFileKind(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const fs::path path = pathOf(stringOf(context, a[0]));
+    if (outsideFolders(host, path)) return JS_NULL;
     std::error_code error;
-    const fs::file_status status = fs::status(pathOf(stringOf(context, a[0])), error);
+    const fs::file_status status = fs::status(path, error);
     switch (status.type()) {
     case fs::file_type::not_found:
         return JS_NULL;
@@ -304,9 +306,11 @@ JSValue hostFileKind(JSContext* context, ScriptHost&, JSValueConst* a) {
 // A folder's files and folders, by name, each through its link; `link` marks one reached through a
 // link or junction, which `**` doesn't walk, so it never goes round a loop. Null when it can't be
 // read
-JSValue hostListFolder(JSContext* context, ScriptHost&, JSValueConst* a) {
+JSValue hostListFolder(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const fs::path folder = pathOf(stringOf(context, a[0]));
+    if (outsideFolders(host, folder)) return JS_NULL;
     std::error_code error;
-    fs::directory_iterator it(pathOf(stringOf(context, a[0])), error);
+    fs::directory_iterator it(folder, error);
     if (error) return JS_NULL;
     json entries = json::array();
     for (const fs::directory_iterator end; it != end; it.increment(error)) {
@@ -337,9 +341,70 @@ JSValue hostOpenStdin(JSContext* context, ScriptHost& host, JSValueConst*) {
 }
 
 JSValue hostSetDeadline(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    if (JS_IsNull(a[0]) || JS_IsUndefined(a[0])) {
+        host.setDeadline(std::nullopt);
+        return JS_UNDEFINED;
+    }
     double seconds = 0;
     if (JS_ToFloat64(context, &seconds, a[0]) < 0) return JS_EXCEPTION;
     host.setDeadline(seconds);
+    return JS_UNDEFINED;
+}
+
+JSValue hostNextMessage(JSContext* context, ScriptHost& host, JSValueConst*) {
+    const std::optional<std::string> message = host.nextMessage();
+    return message ? textValue(context, *message) : JS_NULL;
+}
+
+JSValue hostListen(JSContext*, ScriptHost& host, JSValueConst* a) {
+    host.listen(a[0]);
+    return JS_UNDEFINED;
+}
+
+// A file's size and when it was last written, to tell that it changed; null for nothing there
+JSValue hostFileStamp(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const fs::path path = pathOf(stringOf(context, a[0]));
+    if (outsideFolders(host, path)) return JS_NULL;
+    std::error_code error;
+    const auto size = fs::file_size(path, error);
+    if (error) return JS_NULL;
+    const auto written = fs::last_write_time(path, error);
+    if (error) return JS_NULL;
+    const auto ticks = written.time_since_epoch().count();
+    return textValue(context, std::to_string(size) + ":" + std::to_string(ticks));
+}
+
+// The texts of the chain library's files, which the desktop app keeps in its data folder
+JSValue hostLibraryChains(JSContext* context, ScriptHost&, JSValueConst*) {
+    JSValue texts = JS_NewArray(context);
+    std::error_code error;
+    fs::directory_iterator it(dataFolder() / "bitsmixer" / "library" / "chains", error);
+    uint32_t count = 0;
+    for (const fs::directory_iterator end; !error && it != end; it.increment(error)) {
+        if (it->path().extension() != ".json") continue;
+        std::ifstream file(it->path(), std::ios::binary);
+        if (!file) continue;
+        const std::string text{std::istreambuf_iterator<char>(file),
+                               std::istreambuf_iterator<char>()};
+        JS_SetPropertyUint32(context, texts, count++, textValue(context, text));
+    }
+    return texts;
+}
+
+std::vector<fs::path> pathsOf(JSContext* context, JSValueConst list) {
+    std::vector<fs::path> paths;
+    const Value length(context, JS_GetPropertyStr(context, list, "length"));
+    uint32_t n = 0;
+    JS_ToUint32(context, &n, length.get());
+    for (uint32_t i = 0; i < n; ++i) {
+        const Value item(context, JS_GetPropertyUint32(context, list, i));
+        paths.push_back(pathOf(stringOf(context, item.get())));
+    }
+    return paths;
+}
+
+JSValue hostGuardFolders(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    host.guardFolders(pathsOf(context, a[0]), pathsOf(context, a[1]));
     return JS_UNDEFINED;
 }
 
@@ -447,12 +512,20 @@ ScriptHost::ScriptHost() {
     add("listFolder", hostFunction<hostListFolder>, 1);
     add("resource", hostFunction<hostResource>, 1);
     add("setDeadline", hostFunction<hostSetDeadline>, 1);
+    add("nextMessage", hostFunction<hostNextMessage>, 0);
+    add("listen", hostFunction<hostListen>, 1);
+    add("fileStamp", hostFunction<hostFileStamp>, 1);
+    add("libraryChains", hostFunction<hostLibraryChains>, 0);
+    add("guardFolders", hostFunction<hostGuardFolders>, 2);
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);
     JS_SetPropertyStr(context_, global.get(), "bineyeHost", host);
 }
 
 ScriptHost::~ScriptHost() {
+    // Blocked in a read of stdin: the process's end ends it
+    if (reader_.joinable()) reader_.detach();
+    JS_FreeValue(context_, listener_);
     outputs_.clear();
     session_.reset();
     JS_FreeContext(context_);
@@ -477,23 +550,34 @@ int ScriptHost::run(const std::vector<std::string>& arguments) {
         JS_SetPropertyUint32(context_, list.get(), i, textValue(context_, arguments[i]));
     }
     JSValueConst given[] = {list.get()};
-    const Value promise(context_, JS_Call(context_, function.get(), bundle.get(), 1, given));
-    const bool thrown = JS_IsException(promise.get());
-    JSContext* at = nullptr;
-    int job = 1;
-    while (!thrown && (job = JS_ExecutePendingJob(runtime_, &at)) > 0) {
+    JSValue current = JS_Call(context_, function.get(), bundle.get(), 1, given);
+    for (;;) {
+        const Value promise(context_, current);
+        const bool thrown = JS_IsException(promise.get());
+        JSContext* at = nullptr;
+        int job = 1;
+        while (!thrown && (job = JS_ExecutePendingJob(runtime_, &at)) > 0) {
+        }
+        if (!thrown && job == 0) return settle(promise.get());
+        const std::string error = takeException(context_);
+        if (!pastDeadline()) throw std::runtime_error(error);
+        // The script was stopped while it computed: what it says of that is its own to choose
+        scriptKnows_ = true;
+        // What waited on the stopped computation fails with it, past every catch and finally
+        while ((job = JS_ExecutePendingJob(runtime_, &at)) != 0) {
+            if (job < 0) JS_FreeValue(context_, JS_GetException(context_));
+        }
+        const Value stopped = bundle.property("outOfTime");
+        current = JS_Call(context_, stopped.get(), bundle.get(), 0, nullptr);
+        if (JS_IsException(current)) throw std::runtime_error(takeException(context_));
+        // A number ends the program; a promise is the script going on, as a server does
+        if (!JS_IsPromise(current)) {
+            int32_t exitCode = 1;
+            JS_ToInt32(context_, &exitCode, current);
+            JS_FreeValue(context_, current);
+            return exitCode;
+        }
     }
-    if (!thrown && job == 0) return settle(promise.get());
-    const std::string error = takeException(context_);
-    if (!pastDeadline()) throw std::runtime_error(error);
-    // The script was stopped while it computed: what it says of that is its own to choose
-    scriptKnows_ = true;
-    const Value stopped = bundle.property("outOfTime");
-    const Value code(context_, JS_Call(context_, stopped.get(), bundle.get(), 0, nullptr));
-    if (JS_IsException(code.get())) throw std::runtime_error(takeException(context_));
-    int32_t exitCode = 1;
-    JS_ToInt32(context_, &exitCode, code.get());
-    return exitCode;
 }
 
 // What the bundle's promise gave, once nothing is left to run
@@ -556,7 +640,17 @@ private:
     uint64_t size_;
 };
 
+// A refused path's reply: why, and where it leads
+static std::string refusedReply(const FolderGuard::Verdict& verdict) {
+    return json{{"error", refusalName(verdict.refusal)}, {"real", verdict.real}}.dump();
+}
+
 std::string ScriptHost::openFile(const std::string& path, bool releasable) {
+    // Before anything is told of it, even whether it is there
+    if (const auto verdict = guard_.reading(pathOf(path));
+        verdict.refusal != FolderGuard::Refusal::None) {
+        return refusedReply(verdict);
+    }
     std::error_code error;
     const fs::file_status status = fs::status(pathOf(path), error);
     if (status.type() == fs::file_type::not_found) return R"({"error":"missing"})";
@@ -568,6 +662,13 @@ std::string ScriptHost::openFile(const std::string& path, bool releasable) {
     if (status.type() != fs::file_type::regular) return R"({"error":"notRegular"})";
     const plat::File opened = plat::openFile(path, plat::OpenMode::Read);
     if (!opened.ok()) return json{{"error", openFailure(opened.error)}}.dump();
+    // What was opened, which a link changed since the check above may have moved
+    if (const auto verdict = guard_.opened(opened.handle, pathOf(path));
+        verdict.refusal != FolderGuard::Refusal::None) {
+        plat::File own = opened;
+        plat::closeFile(own);
+        return refusedReply(verdict);
+    }
     return addFile(FileSource::adopt(opened), releasable);
 }
 
@@ -669,6 +770,10 @@ std::string ScriptHost::writeValue(const std::string& node, const std::string& p
 }
 
 std::string ScriptHost::createOutput(const std::string& path, bool replace) {
+    if (const auto verdict = guard_.writing(pathOf(path));
+        verdict.refusal != FolderGuard::Refusal::None) {
+        return refusedReply(verdict);
+    }
     auto file = std::make_unique<OutputFile>();
     const OutputFile::Failure failure = file->open(path, replace);
     if (failure != OutputFile::Failure::None) return json{{"error", failureName(failure)}}.dump();
@@ -717,13 +822,105 @@ void ScriptHost::dropOutput(const std::string& id) {
     outputs_.erase(id);
 }
 
-void ScriptHost::setDeadline(double seconds) {
+void ScriptHost::guardFolders(std::vector<fs::path> read, std::vector<fs::path> write) {
+    if (guard_.active()) throw std::runtime_error("the folders are guarded already");
+    guard_.allow(std::move(read), std::move(write));
+}
+
+void ScriptHost::setDeadline(std::optional<double> seconds) {
     // Longer than the clock can count is no deadline
     constexpr double kLongest = 1e9;
-    if (seconds >= kLongest) return;
+    if (!seconds) {
+        deadline_.reset();
+        scriptKnows_ = false;
+        return;
+    }
+    if (*seconds >= kLongest) return;
+    scriptKnows_ = false;
     deadline_ =
         std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::nanoseconds>(
-                                               std::chrono::duration<double>(seconds));
+                                               std::chrono::duration<double>(*seconds));
+}
+
+void ScriptHost::startReading() {
+    if (reader_.joinable()) return;
+    reader_ = std::thread([this] {
+        std::string line;
+        std::vector<char> block(kStdinBlock);
+        for (size_t n = 0; (n = std::fread(block.data(), 1, block.size(), stdin)) > 0;) {
+            std::vector<std::string> lines;
+            for (size_t i = 0; i < n; ++i) {
+                if (block[i] != '\n') {
+                    line.push_back(block[i]);
+                    continue;
+                }
+                if (!line.empty() && line.back() == '\r') line.pop_back();
+                if (!line.empty()) lines.push_back(std::exchange(line, {}));
+            }
+            if (lines.empty()) continue;
+            {
+                std::lock_guard<std::mutex> lock(wakeMutex_);
+                for (auto& one : lines) messages_.push_back(std::move(one));
+            }
+            wakeSignal_.notify_all();
+        }
+        {
+            std::lock_guard<std::mutex> lock(wakeMutex_);
+            if (!line.empty()) messages_.push_back(std::move(line));
+            inputEnded_ = true;
+        }
+        wakeSignal_.notify_all();
+    });
+}
+
+std::optional<std::string> ScriptHost::nextMessage() {
+    flushOutput();
+    startReading();
+    std::unique_lock<std::mutex> lock(wakeMutex_);
+    wakeSignal_.wait(lock, [this] { return !messages_.empty() || inputEnded_; });
+    if (messages_.empty()) return std::nullopt;
+    std::string message = std::move(messages_.front());
+    messages_.pop_front();
+    if (heard_ > 0) --heard_;
+    return message;
+}
+
+void ScriptHost::listen(JSValueConst function) {
+    JS_FreeValue(context_, listener_);
+    listener_ = JS_DupValue(context_, function);
+}
+
+bool ScriptHost::heardStop() {
+    std::deque<std::string> heard;
+    {
+        std::lock_guard<std::mutex> lock(wakeMutex_);
+        const auto from = messages_.begin() + static_cast<std::ptrdiff_t>(heard_);
+        heard.assign(std::make_move_iterator(from), std::make_move_iterator(messages_.end()));
+        messages_.erase(from, messages_.end());
+    }
+    bool stop = false;
+    std::deque<std::string> kept;
+    for (std::string& message : heard) {
+        JSValue text = textValue(context_, message);
+        const Value said(context_, JS_Call(context_, listener_, JS_UNDEFINED, 1, &text));
+        JS_FreeValue(context_, text);
+        if (JS_IsException(said.get())) {
+            JS_FreeValue(context_, JS_GetException(context_));
+            kept.push_back(std::move(message));
+            continue;
+        }
+        const std::string answer = stringOf(context_, said.get());
+        if (answer == "stop") stop = true;
+        if (answer == "later") kept.push_back(std::move(message));
+    }
+    // What it answered at once goes out now: the call under way may still take long
+    flushOutput();
+    // Before any that came meanwhile, which it has yet to hear
+    std::lock_guard<std::mutex> lock(wakeMutex_);
+    messages_.insert(messages_.begin() + static_cast<std::ptrdiff_t>(heard_),
+                     std::make_move_iterator(kept.begin()), std::make_move_iterator(kept.end()));
+    heard_ += kept.size();
+    return stop;
 }
 
 bool ScriptHost::pastDeadline() const {
@@ -786,10 +983,24 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
         for (bool done = false; !done;) {
             {
                 std::unique_lock<std::mutex> lock(wakeMutex_);
-                const auto woken = [this] { return woken_; };
+                // A message the listener has yet to hear wakes it too
+                const bool listening = JS_IsFunction(context_, listener_);
+                const auto woken = [&] { return woken_ || (listening && messages_.size() > heard_); };
+                bool stop = false;
                 if (!deadline_) {
                     wakeSignal_.wait(lock, woken);
                 } else if (!wakeSignal_.wait_until(lock, *deadline_, woken)) {
+                    stop = true;
+                }
+                if (!stop && !woken_) {
+                    lock.unlock();
+                    if (!heardStop()) continue;
+                    // Stopped by the script: every wait of the call ends now, as at a deadline
+                    deadline_ = std::chrono::steady_clock::now();
+                    stop = true;
+                    lock.lock();
+                }
+                if (stop) {
                     lock.unlock();
                     engine.cancel(id);
                     scriptKnows_ = true;

@@ -4,14 +4,26 @@
  */
 import type { BmPieceReply } from '../tools/bitsmixer/client/types';
 import { hiddenOwner, isHiddenNode } from '../tools/bitsmixer/projection/hidden-ids';
-import type { LinkPlatform, OpenFailure } from '../tools/bitsmixer/links/rules';
+import { parentOf, type LinkPlatform, type OpenFailure } from '../tools/bitsmixer/links/rules';
 import type { RunError } from './output';
 
 /** The encodings `TextDecoder` is used with here */
 export type HostEncoding = 'utf-8' | 'utf-16le' | 'utf-16be';
 
-/** A file open in the engine, as its input values name it (`{ file }`), or why it can't be */
-export type HostFile = { file: string; size: number } | { error: OpenFailure };
+/**
+ * Why a path given to a server is refused before any byte of it is read or written: outside every
+ * folder the user allowed, only allowed to be read, or in the app's own data folder
+ */
+export type GuardFailure = 'outside' | 'readOnly' | 'dataFolder';
+
+/**
+ * A file open in the engine, as its input values name it (`{ file }`), or why it can't be; a
+ * refused one has the path it leads to, in full
+ */
+export type HostFile =
+  | { file: string; size: number }
+  | { error: OpenFailure }
+  | { error: GuardFailure; real: string };
 
 /** Everything on stdin as a file, or why it can't be one: `noSpace` in the temporary folder */
 export type HostStdin = { file: string; size: number } | { error: 'denied' | 'noSpace' };
@@ -19,7 +31,14 @@ export type HostStdin = { file: string; size: number } | { error: 'denied' | 'no
 export type HostStream = 'stdout' | 'stderr';
 
 /** Why a result can't be written into a file (src-cli/output_file.h) */
-export type OutputFailure = 'exists' | 'noFolder' | 'isFolder' | 'denied' | 'locked' | 'noSpace';
+export type OutputFailure =
+  | 'exists'
+  | 'noFolder'
+  | 'isFolder'
+  | 'denied'
+  | 'locked'
+  | 'noSpace'
+  | GuardFailure;
 
 export interface HeadlessHost {
   platform: LinkPlatform;
@@ -36,6 +55,13 @@ export interface HeadlessHost {
   ): { name: string; kind: 'file' | 'folder' | 'other'; link?: true }[] | null;
   /** One of the program's embedded files as text (`reference.json`), or null */
   resource(name: string): string | null;
+  /** The texts of the files of the chain library on this machine, which the app keeps */
+  libraryChains(): string[];
+  /**
+   * From now on, every path read or written must lie in a folder the user allowed: these, and
+   * those of the app's settings, read again at each path. Once only: nothing takes it back
+   */
+  guardFolders(read: readonly string[], write: readonly string[]): void;
   /** Reads stdin to its end, into a temporary file */
   openStdin(): HostStdin;
   /** Writes text. A failed write to stdout ends the program with an error, whatever `main` gives */
@@ -61,8 +87,20 @@ export interface HeadlessHost {
   dropOutput(output: string): void;
   /** What is at a path, followed through links; null for nothing */
   fileKind(path: string): 'file' | 'folder' | 'other' | null;
-  /** From now on, how long the engine may be waited for, and the script compute */
-  setDeadline(seconds: number): void;
+  /** From now on, how long the engine may be waited for, and the script compute; null for no limit */
+  setDeadline(seconds: number | null): void;
+  /**
+   * The next line of stdin, once it comes, a message each; null once stdin has ended. What was
+   * written to stdout is out before it waits
+   */
+  nextMessage(): string | null;
+  /**
+   * Hears each message that comes while the engine works on a call. `stop` ends the call's waits
+   * as its deadline would; `later` keeps it for `nextMessage`; anything else drops it, dealt with
+   */
+  listen(heard: (message: string) => 'stop' | 'later' | 'done'): void;
+  /** A file's size and when it was last written, to tell that it changed; null for nothing there */
+  fileStamp(path: string): string | null;
   /** `path` in full */
   absolutePath(path: string): string;
   /** `path` with its links followed; null when nothing is there */
@@ -98,6 +136,12 @@ export interface HeadlessHost {
     fatal: boolean,
     keepBom: boolean
   ): string | null;
+}
+
+/** The values of a file's refusal: the path as given, and the folder to allow, where it leads */
+export function refusedFile(path: string, opened: HostFile): { path: string; folder: string } {
+  const real = 'real' in opened ? opened.real : bineyeHost.absolutePath(path);
+  return { path, folder: parentOf(real, bineyeHost.platform) };
 }
 
 declare global {

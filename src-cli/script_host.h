@@ -2,6 +2,7 @@
 // BinEye's own TypeScript (src-shared/typescript/headless, bundled into one script) running in
 // QuickJS beside BitsMixer's engine. The script has no I/O of its own: what it may call is the
 // object `bineyeHost` (headless/host.ts), and a value's bytes reach it only a window at a time.
+#include "folders.h"
 #include "output_file.h"
 #include "session/session.h"
 
@@ -12,6 +13,7 @@
 #include <functional>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -19,6 +21,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 namespace bineye::cli {
@@ -74,7 +77,20 @@ public:
     std::string finishOutput(const std::string& id);
     void dropOutput(const std::string& id);
     std::string openStdin();
-    void setDeadline(double seconds);
+    // From now on, how long the engine may be waited for and the script compute; none when null
+    void setDeadline(std::optional<double> seconds);
+
+    // stdin as messages, a line each, read on a thread of its own: a server's next one, waiting
+    // for it, or nothing once stdin has ended. What was written to stdout is out first
+    std::optional<std::string> nextMessage();
+    // The script's function that hears a message come while the engine works on a call: it
+    // answers "stop" to end the call's waits as a deadline does, "later" to keep the message for
+    // nextMessage, or anything else when it has dealt with it
+    void listen(JSValueConst function);
+    // From now on every path must lie in an allowed folder (folders.h); once only
+    void guardFolders(std::vector<std::filesystem::path> read,
+                      std::vector<std::filesystem::path> write);
+    const FolderGuard& guard() const { return guard_; }
 
 private:
     std::string addFile(const std::shared_ptr<const FileSource>& file, bool releasable = false);
@@ -83,6 +99,9 @@ private:
                            const std::function<bool(std::string_view)>& sink);
     OutputFile& outputOf(const std::string& id);
     bool pastDeadline() const;
+    void startReading();
+    // Gives the messages that came during a wait to the script's listener; true when it says stop
+    bool heardStop();
     int settle(JSValueConst promise);
     static int interrupt(JSRuntime*, void* host);
 
@@ -115,6 +134,15 @@ private:
     std::optional<std::chrono::steady_clock::time_point> deadline_;
     // The script knows that its time is over, and has yet to say so
     bool scriptKnows_ = false;
+
+    // stdin's messages, guarded by wakeMutex_: a wait for the engine wakes for them too
+    std::thread reader_;
+    std::deque<std::string> messages_;
+    // The first of messages_ the listener has heard and kept for later
+    size_t heard_ = 0;
+    bool inputEnded_ = false;
+    JSValue listener_ = JS_UNDEFINED;
+    FolderGuard guard_;
 };
 
 } // namespace bineye::cli

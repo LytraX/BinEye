@@ -16,6 +16,7 @@ import {
 } from '../../tools/bitsmixer/projection/sheet';
 import {
   ValueProblem,
+  type DocumentGraph,
   type DocumentInput,
   type DocumentOutput,
   type OpenDocument,
@@ -48,6 +49,8 @@ import {
 import { kindTitleOf, titleOf, withText } from './texts';
 
 const TEXTS = 'tools.bitsmixer.document';
+/** The start of the source a given value is: others may read the document's own */
+const GIVEN = 'given:';
 
 /** The views that show the value wired into them: the others make theirs in the page */
 const SHOWS_INPUT: ReadonlySet<BmUiNode['kind']> = new Set([
@@ -66,9 +69,9 @@ const GIVES_VALUES: ReadonlySet<BmUiNode['kind']> = new Set([
   'monitor.tree',
 ]);
 
-function openManifest(file: string): { manifest: string; entries: Set<string> } {
+function openManifest(file: string, doc: string): { manifest: string; entries: Set<string> } {
   try {
-    const reply = engineCommand({ cmd: 'docOpen', doc: DOC, file });
+    const reply = engineCommand({ cmd: 'docOpen', doc, file });
     const entries = (reply.entries ?? []) as { name: string }[];
     return { manifest: String(reply.manifest), entries: new Set(entries.map(e => e.name)) };
   } catch (error) {
@@ -116,14 +119,21 @@ class BitsMixerDocument implements OpenDocument {
   /** Lists whose items only the engine can read */
   private readonly lists: DocumentInput[] = [];
   private last: { sheet: ReadSheet; run: SheetRun; view: BmUiNode } | undefined;
+  /** The sheets as the document has them, before any value is given */
+  private readonly own: readonly ReadSheet[];
+  /** The files it opened besides its own: a link's */
+  private readonly opened: string[] = [];
 
   constructor(
     sheets: readonly ReadSheet[],
     refs: readonly SourceDoc[],
     private readonly path: string,
-    private readonly entries: ReadonlySet<string>
+    private readonly entries: ReadonlySet<string>,
+    private readonly file: string,
+    private readonly doc: string
   ) {
     this.refs = new Map(refs.map(ref => [ref.id, ref]));
+    this.own = sheets;
     for (const sheet of sheets) this.sheets.set(sheet.id, sheet);
     this.inputs = sheets.flatMap(sheet =>
       sheet.nodes.flatMap(node => (isInput(node) ? [this.inputOf(sheet, node)] : []))
@@ -134,6 +144,69 @@ class BitsMixerDocument implements OpenDocument {
   }
 
   private readonly refOf = (source: string) => this.refs.get(source);
+
+  reset(): void {
+    this.sheets.clear();
+    for (const sheet of this.own) this.sheets.set(sheet.id, sheet);
+    for (const id of [...this.sources.values.keys()])
+      if (id.startsWith(GIVEN)) this.sources.values.delete(id);
+    this.lists.length = 0;
+    this.last = undefined;
+  }
+
+  graph(): DocumentGraph {
+    return {
+      sheets: this.own.map(sheet => ({
+        id: sheet.id,
+        name: sheet.displayName,
+        nodes: sheet.nodes.map(node => {
+          const name = givenName(node);
+          return {
+            id: node.id,
+            kind: node.kind,
+            title: this.titleIn(node),
+            ...(name === undefined ? {} : { name }),
+            ...(node.kind === 'op' ? { op: node.op, params: { ...node.params } } : {}),
+            x: node.x,
+            y: node.y,
+          };
+        }),
+        wires: sheet.edges.map(({ from, to }) => ({
+          from: { node: from.node, port: from.port },
+          to: { node: to.node, port: to.port },
+        })),
+      })),
+    };
+  }
+
+  readWindow(
+    offset: number,
+    length: number
+  ): { bytes: Uint8Array; size: number } | RunError | null {
+    const from = this.last?.run.bytesOf(this.last.view);
+    if (!from) return null;
+    const read = (at: number, count: number) => {
+      const { reply, bytes } = bineyeHost.window(from.node, from.port, at, count);
+      return { reply: JSON.parse(reply) as WindowReply, bytes: new Uint8Array(bytes) };
+    };
+    const first = read(offset, length);
+    // A value still being made says its size once it's whole: a window past its end waits for that
+    const sized =
+      first.reply.size !== undefined && first.reply.size < 0 ? read(PAST_END, 1) : first;
+    const failed = [first, sized].find(({ reply }) => !reply.ok || reply.outcome !== 'value');
+    if (failed) {
+      if (failed.reply.outcome === 'outOfTime')
+        return { key: 'cli.output.outOfTime', text: say('cli.output.outOfTime') };
+      const error = runError(failed.reply.error ?? { code: failed.reply.outcome ?? '' }, from.node);
+      return withText(this.last?.sheet ?? { nodes: [], edges: [] }, error, this.refOf);
+    }
+    return { bytes: first.bytes, size: sized.reply.size ?? first.bytes.length };
+  }
+
+  close(): void {
+    engineCommand({ cmd: 'docClose', doc: this.doc });
+    for (const file of [this.file, ...this.opened.splice(0)]) bineyeHost.releaseFile(file);
+  }
 
   private readonly reportSources = {
     value: (id: string) => this.sources.values.get(id),
@@ -160,7 +233,7 @@ class BitsMixerDocument implements OpenDocument {
           return;
         }
         // A source of its own: others may read the one in the document
-        const source = `given:${sheet.id}/${node.id}`;
+        const source = `${GIVEN}${sheet.id}/${node.id}`;
         this.sources.values.set(source, value);
         this.sheets.set(sheet.id, withNode(current, { ...next, source } as InputNode));
         if (input.isList) this.lists.push(input);
@@ -270,7 +343,7 @@ class BitsMixerDocument implements OpenDocument {
     for (const id of ids) {
       const ref = this.refs.get(id);
       if (!ref || values.has(ref.id) || unread.has(ref.id)) continue;
-      const value = await sourceValue(ref, this.path, this.entries);
+      const value = await sourceValue(ref, this.path, this.entries, this.doc, this.opened);
       if ('key' in value) unread.set(ref.id, value);
       else values.set(ref.id, value);
     }
@@ -434,6 +507,16 @@ class BitsMixerDocument implements OpenDocument {
 
 type Output = DocumentOutput;
 
+interface WindowReply {
+  ok: boolean;
+  outcome?: string;
+  size?: number;
+  error?: EngineError;
+}
+
+/** Past any value's end */
+const PAST_END = Number.MAX_SAFE_INTEGER - 1;
+
 function namedNode({ sheet, sheetId, name, id, port }: NamedNode): NamedNode {
   return {
     sheet,
@@ -472,11 +555,14 @@ function pageKind(
 }
 
 /** Opens one that the host has open; throws a `DocumentError` when it can't be read */
-export function openBitsMixer(file: string, path: string): OpenDocument {
+export function openBitsMixer(file: string, path: string, doc = DOC): OpenDocument {
   registerOpTexts();
-  const { manifest, entries } = openManifest(file);
+  const { manifest, entries } = openManifest(file, doc);
   const parsed = parseManifest(manifest, { isEffectOp });
-  if (!parsed.success) throw new DocumentError(manifestError(parsed.error));
+  if (!parsed.success) {
+    engineCommand({ cmd: 'docClose', doc });
+    throw new DocumentError(manifestError(parsed.error));
+  }
   const { sheets, sources } = fromManifest(parsed.manifest);
-  return new BitsMixerDocument(sheets, sources, path, entries);
+  return new BitsMixerDocument(sheets, sources, path, entries, file, doc);
 }

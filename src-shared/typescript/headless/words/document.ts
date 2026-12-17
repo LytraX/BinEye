@@ -20,7 +20,7 @@ import {
 } from '@/words/features/calculator/node-types/number/model';
 import { FLOAT_FORMATS } from '@shared/utils/float/formats';
 import { floatText } from '@shared/utils/float/text';
-import type { DocumentInput, DocumentOutput, OpenDocument } from '../document';
+import type { DocumentGraph, DocumentInput, DocumentOutput, OpenDocument } from '../document';
 import {
   DocumentError,
   jsonFloat,
@@ -69,9 +69,7 @@ class WordsDocument implements OpenDocument {
   private readonly nodes = new Map<string, CalculatorNode[]>();
 
   constructor(private readonly sheets: readonly (NumberSheetV2 | CalculatorSheetV2)[]) {
-    for (const sheet of sheets)
-      if (sheet.type === 'number') this.numbers.set(sheet.id, sheet);
-      else this.nodes.set(sheet.id, sheet.nodes as CalculatorNode[]);
+    this.reset();
     this.inputs = sheets.flatMap(sheet =>
       sheet.type === 'number'
         ? [this.sheetInput(sheet)]
@@ -82,6 +80,53 @@ class WordsDocument implements OpenDocument {
         ? []
         : this.nodesOf(sheet).flatMap(node => this.outputsOf(sheet, node))
     );
+  }
+
+  reset(): void {
+    this.numbers.clear();
+    this.nodes.clear();
+    for (const sheet of this.sheets)
+      if (sheet.type === 'number') this.numbers.set(sheet.id, sheet);
+      else this.nodes.set(sheet.id, sheet.nodes as CalculatorNode[]);
+  }
+
+  close(): void {
+    // It was read whole: the program holds nothing of it
+  }
+
+  readWindow(): null {
+    return null;
+  }
+
+  graph(): DocumentGraph {
+    return {
+      sheets: this.sheets.map(sheet => {
+        if (sheet.type === 'number')
+          return { id: sheet.id, name: sheet.displayName, kind: 'number', nodes: [], wires: [] };
+        return {
+          id: sheet.id,
+          name: sheet.displayName,
+          kind: 'calculator',
+          nodes: (sheet.nodes as CalculatorNode[]).map(node => {
+            const name = givenName(node);
+            const { id, x, y, ...value } = node as CalculatorNode & { x?: number; y?: number };
+            return {
+              id,
+              kind: kindName(node),
+              title: unnamedTitle(node),
+              ...(name === undefined ? {} : { name }),
+              value,
+              x,
+              y,
+            };
+          }),
+          wires: sheet.edges.map(({ from, to }) => ({
+            from: { node: from.node, port: from.port },
+            to: { node: to.node, port: to.port },
+          })),
+        };
+      }),
+    };
   }
 
   private nodesOf(sheet: CalculatorSheetV2): CalculatorNode[] {

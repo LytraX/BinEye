@@ -1,6 +1,7 @@
 /** A document as the commands see it: what it takes and what it gives, the same for both tools */
 import { detectFileKind, DETECT_BYTES } from '../format/common/detect';
 import { openBitsMixer } from './bitsmixer/document';
+import { refusedFile } from './host';
 import {
   DocumentError,
   type NamedNode,
@@ -75,6 +76,41 @@ export interface OpenDocument {
     result: RunOutput,
     into?: { output: string; file: string }
   ): RunError | null;
+  /**
+   * Bytes of the output that ran last, from `offset`, and the value's whole size; null for a value
+   * with no bytes of its own (a Words number), an error for one that can't be read
+   */
+  readWindow(offset: number, length: number): { bytes: Uint8Array; size: number } | RunError | null;
+  /** Takes back every value given: each input has the document's own again */
+  reset(): void;
+  /** Every sheet, node and wire, as the document has them */
+  graph(): DocumentGraph;
+  /** Lets go of what the program holds of it: the engine's copy, and the files it opened */
+  close(): void;
+}
+
+/** A node as the document has it: its kind, what the app calls it, its name and its settings */
+export interface GraphNode {
+  id: string;
+  kind: string;
+  title: string;
+  name?: string;
+  /** An op's id, and its parameters */
+  op?: string;
+  params?: Record<string, unknown>;
+  /** Everything else the document keeps of it, where that is its value (Words) */
+  value?: unknown;
+  x?: number;
+  y?: number;
+}
+
+export interface GraphWire {
+  from: { node: string; port: string };
+  to: { node: string; port: string };
+}
+
+export interface DocumentGraph {
+  sheets: { id: string; name: string; kind?: string; nodes: GraphNode[]; wires: GraphWire[] }[];
 }
 
 /** An input that can't take what it was given, in words */
@@ -90,17 +126,30 @@ export class ValueProblem extends Error {
 /** The most a Words document's file may hold */
 const WORDS_MAX = 64 * 1024 * 1024;
 
-/** Throws a `DocumentError` for one that can't be read */
-export function openDocument(path: string): OpenDocument {
+/**
+ * Throws a `DocumentError` for one that can't be read. `engineId` is what the engine calls it,
+ * apart from the other documents a long-lived program keeps open
+ */
+export function openDocument(path: string, engineId?: string): OpenDocument {
   const full = bineyeHost.absolutePath(path);
   const opened = bineyeHost.openFile(full);
   if ('error' in opened)
-    throw new DocumentError({ key: `cli.file.${opened.error}`, values: { path } });
+    throw new DocumentError({ key: `cli.file.${opened.error}`, values: refusedFile(path, opened) });
   const { file, size } = opened;
-  const head = size ? new Uint8Array(bineyeHost.readFile(file, 0, DETECT_BYTES)) : new Uint8Array();
-  const kind = detectFileKind(head);
-  if (kind === 'bitsmixer') return openBitsMixer(file, full);
-  if (kind === 'unknown' || size > WORDS_MAX)
-    throw new DocumentError({ key: 'messages.document.load.notToolDocument' });
-  return openWords(new TextDecoder().decode(bineyeHost.readFile(file, 0, size)));
+  try {
+    const head = size
+      ? new Uint8Array(bineyeHost.readFile(file, 0, DETECT_BYTES))
+      : new Uint8Array();
+    const kind = detectFileKind(head);
+    if (kind === 'bitsmixer') return openBitsMixer(file, full, engineId);
+    if (kind === 'unknown' || size > WORDS_MAX)
+      throw new DocumentError({ key: 'messages.document.load.notToolDocument' });
+    // Read whole: nothing reads the file after
+    const text = new TextDecoder().decode(bineyeHost.readFile(file, 0, size));
+    bineyeHost.releaseFile(file);
+    return openWords(text);
+  } catch (error) {
+    bineyeHost.releaseFile(file);
+    throw error;
+  }
 }

@@ -24,6 +24,7 @@ import {
 import { embeddedValue } from '../../tools/bitsmixer/projection/embedded-data';
 import { inlineBytes } from '../../tools/bitsmixer/projection/inline-data';
 import { bytesToHex } from '../../utils/hex';
+import { refusedFile } from '../host';
 import type { RunError } from '../output';
 import { DOC } from './specs';
 
@@ -45,13 +46,13 @@ function unreadError(source: UnreadSource): RunError {
  * The paths a link names, approved: whoever ran the program chose the document. A file of the same
  * name beside the document isn't one, so it's never taken by itself, as in the app
  */
-function namedPaths(link: LinkRefInput, document: string): Approvals {
+function namedPaths(link: LinkRefInput, document: string, doc: string): Approvals {
   const { platform } = bineyeHost;
   const approvals = new Approvals();
   const local = (path: string) => {
     const found = classify(path, platform, remoteDrive);
     if (found.kind !== 'local') return null;
-    approvals.add(DOC, [normcase(found.path, platform)]);
+    approvals.add(doc, [normcase(found.path, platform)]);
     return found.path;
   };
   for (const { path, tag } of candidates(link, document, platform).list) {
@@ -64,7 +65,12 @@ function namedPaths(link: LinkRefInput, document: string): Approvals {
 
 const remoteDrive = (letter: string) => bineyeHost.remoteDrive(letter);
 
-async function linkedValue(ref: LinkedFileDoc, document: string): Promise<BmInputValue | RunError> {
+async function linkedValue(
+  ref: LinkedFileDoc,
+  document: string,
+  doc: string,
+  opened: string[]
+): Promise<BmInputValue | RunError> {
   const { relative, absolute, platform } = ref.path ?? {};
   const link: LinkRefInput = {
     name: ref.name,
@@ -74,13 +80,15 @@ async function linkedValue(ref: LinkedFileDoc, document: string): Promise<BmInpu
       platform: platform ?? undefined,
     },
   };
+  // A file a server's folders don't take: what refuses it says so, not the link's own words
+  const refused: { error?: RunError } = {};
   const found = await resolveLink<string>(
     link,
     document,
     {
       platform: bineyeHost.platform,
-      owner: DOC,
-      approvals: namedPaths(link, document),
+      owner: doc,
+      approvals: namedPaths(link, document, doc),
       networkAllowed: new Set(),
       trusted: true,
       remoteDrive,
@@ -88,15 +96,19 @@ async function linkedValue(ref: LinkedFileDoc, document: string): Promise<BmInpu
     {
       realPath: path => Promise.resolve(bineyeHost.realPath(path)),
       open: real => {
-        const opened = bineyeHost.openFile(real);
-        return Promise.resolve(
-          'file' in opened
-            ? { ok: true, file: opened.file }
-            : { ok: false, why: opened.error, reason: opened.error }
-        );
+        const file = bineyeHost.openFile(real);
+        if ('file' in file) {
+          opened.push(file.file);
+          return Promise.resolve({ ok: true, file: file.file });
+        }
+        if (!('real' in file))
+          return Promise.resolve({ ok: false, why: file.error, reason: file.error });
+        refused.error = { key: `cli.file.${file.error}`, values: refusedFile(real, file) };
+        return Promise.resolve({ ok: false, why: 'denied', reason: file.error });
       },
     }
   );
+  if (refused.error) return refused.error;
   switch (found.state) {
     case 'ready':
       return { file: found.file };
@@ -117,16 +129,21 @@ async function linkedValue(ref: LinkedFileDoc, document: string): Promise<BmInpu
   }
 }
 
-/** A source's value for the engine, or why it has none */
+/**
+ * A source's value for the engine, or why it has none. `doc` is the document as the engine calls
+ * it; `opened` gets each file opened for it
+ */
 export async function sourceValue(
   ref: SourceDoc,
   document: string,
-  entries: ReadonlySet<string>
+  entries: ReadonlySet<string>,
+  doc = DOC,
+  opened: string[] = []
 ): Promise<BmInputValue | RunError> {
   if (!isKnownSourceDoc(ref)) return unreadError({ ref, state: 'unsupported-here', why: 'newer' });
   if (isEmbedded(ref))
     return entries.has(ref.entry)
-      ? embeddedValue(ref, DOC)
+      ? embeddedValue(ref, doc)
       : unreadError({ ref, state: 'entryMissing' });
   if (ref.kind === 'data') {
     if (ref.form === 'text' && encodingOf(ref.encoding)) await loadEncoding(ref.encoding);
@@ -135,7 +152,7 @@ export async function sourceValue(
       ? { hex: bytesToHex(bytes) }
       : unreadError({ ref, state: 'unsupported-here', why: unreadDataReason(ref) });
   }
-  return linkedValue(ref, document);
+  return linkedValue(ref, document, doc, opened);
 }
 
 /** The document's sources: the values of those that have one, and why the others have none */

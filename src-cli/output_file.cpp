@@ -1,5 +1,7 @@
 #include "output_file.h"
 
+#include "paths.h"
+
 #include <algorithm>
 #include <atomic>
 #include <cstring>
@@ -20,10 +22,6 @@ namespace fs = std::filesystem;
 namespace bineye::cli {
 
 namespace {
-
-fs::path pathOf(const std::string& utf8) {
-    return fs::path(std::u8string(utf8.begin(), utf8.end()));
-}
 
 // A name no other run of the program takes at the same time
 fs::path temporaryBeside(const fs::path& target) {

@@ -1,0 +1,68 @@
+/**
+ * The documents a server keeps open between calls, as a batch keeps its one: one engine, and what
+ * doesn't depend on the inputs worked out once. A document whose file changed is opened again, and
+ * the oldest is let go past a few
+ */
+import { fileKey } from '../headless/commands/run-writes';
+import { openDocument, type OpenDocument } from '../headless/document';
+import { withDocumentText } from '../headless/document-error';
+import { DocumentError } from '../headless/output';
+import { ToolRefusal } from './tool';
+
+/** Each holds its sheets, its engine's copy and its file */
+const MOST_OPEN = 4;
+
+interface Kept {
+  key: string;
+  stamp: string | null;
+  opened: OpenDocument;
+}
+
+const kept: Kept[] = [];
+let opening = 0;
+
+/** Why a document can't be read, as a tool's error */
+function refusal(error: DocumentError, path: string): ToolRefusal {
+  const said = withDocumentText(error.error);
+  // A file's own errors have its path in them
+  const text = said.key.startsWith('cli.file.') ? said.text : `“${path}”: ${said.text}`;
+  return new ToolRefusal({ key: said.key, text, ...(said.values ? { values: said.values } : {}) });
+}
+
+/**
+ * The document at a path, with its own values: the one an earlier call opened, unless its file
+ * changed since. Throws a `ToolRefusal` for one that can't be read
+ */
+export function documentAt(path: string): OpenDocument {
+  const full = bineyeHost.absolutePath(path);
+  const key = fileKey(full);
+  const stamp = bineyeHost.fileStamp(full);
+  const at = kept.findIndex(one => one.key === key);
+  if (at >= 0) {
+    const [one] = kept.splice(at, 1);
+    if (stamp !== null && one.stamp === stamp) {
+      one.opened.reset();
+      kept.push(one);
+      return one.opened;
+    }
+    one.opened.close();
+  }
+  let opened: OpenDocument;
+  try {
+    opened = openDocument(full, `mcp-${++opening}`);
+  } catch (error) {
+    if (error instanceof DocumentError) throw refusal(error, path);
+    throw error;
+  }
+  kept.push({ key, stamp, opened });
+  while (kept.length > MOST_OPEN) kept.shift()?.opened.close();
+  return opened;
+}
+
+/** Lets go of every one: a call stopped while it computed may have left one half given */
+export function forgetDocuments(): void {
+  for (const { opened } of kept.splice(0)) opened.close();
+}
+
+/** How many are open, for a test */
+export const openCount = (): number => kept.length;

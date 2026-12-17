@@ -10,6 +10,7 @@ import { commandHelp, programHelp } from './commands/help';
 import { parseCommandLine } from './commands/parse';
 import { stoppedRun } from './commands/run';
 import { stoppedBatch } from './commands/run-batch';
+import { stoppedServer } from './mcp-stdio';
 import { printJson } from './output';
 import { Refusal, UsageError } from './commands/usage-error';
 import { print, tell } from './print';
@@ -43,8 +44,13 @@ export async function main(words: string[]): Promise<number> {
   }
 }
 
-/** The program calls it when `--max-time` stops a computation of the script itself */
-export function outOfTime(): number {
+/**
+ * The program calls it when `--max-time`, or a server call's deadline, stops a computation of the
+ * script itself: the exit code, or a server going on
+ */
+export function outOfTime(): number | Promise<number> {
+  const serving = stoppedServer();
+  if (serving) return serving;
   const batch = stoppedBatch();
   if (batch) print(batch);
   const stopped = batch ? null : stoppedRun();

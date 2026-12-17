@@ -8,6 +8,7 @@ import {
 } from '../document';
 import { assignmentsIn, didYouMean, listed, nameOf, placesCalled, type PlaceName } from '../names';
 import { readTextFile } from '../read-text-file';
+import { refusedFile } from '../host';
 import { say } from '../texts';
 import { repeatedName } from '../../utils/json';
 import { sameName } from '../../utils/names';
@@ -136,7 +137,7 @@ export function openedFile(path: string, releasable = false): { file: string; si
   const opened = bineyeHost.openFile(path, releasable);
   if ('error' in opened) {
     const key = `cli.file.${opened.error}` as const;
-    throw new ValueRefusal(key, say(key, { path }));
+    throw new ValueRefusal(key, say(key, refusedFile(path, opened)));
   }
   return opened;
 }
@@ -157,7 +158,7 @@ export interface InputValue {
 }
 
 /** Opens what the inputs are read from; stdin last, as it may wait for someone */
-export function openValues(assigned: readonly Assignment[]): InputValue[] {
+export function openValues(assigned: readonly Assignment[], releasable = false): InputValue[] {
   const last = ({ wanted }: Assignment) => ('stdin' in wanted ? 1 : 0);
   return [...assigned]
     .sort((a, b) => last(a) - last(b))
@@ -165,7 +166,7 @@ export function openValues(assigned: readonly Assignment[]): InputValue[] {
       if ('text' in wanted) return { input, name, value: wanted };
       const value =
         'path' in wanted
-          ? { ...openedFile(wanted.path), called: wanted.path }
+          ? { ...openedFile(wanted.path, releasable), called: wanted.path }
           : { ...openedStdin(), called: '-' };
       return { input, name, value };
     });
@@ -215,6 +216,23 @@ function jsonInputs(
     const twice = repeatedName(text);
     if (twice !== null)
       throw new UsageError(say('cli.names.setTwice', { name: twice }), [], 'cli.names.setTwice');
+  }
+  return inputsIn(json, opened, file);
+}
+
+/** What one input is given: a value as typed, its text as it is, or a file */
+export type { Wanted };
+
+/**
+ * What a JSON value of inputs gives each input: an object of names and values, or a list of
+ * entries that also has ids, sheets and files. `file` names where it came from, in the sentences
+ */
+export function inputsIn(
+  json: object,
+  opened: OpenDocument,
+  file: string
+): { input: DocumentInput; wanted: Wanted }[] {
+  if (!Array.isArray(json)) {
     return Object.entries(json).map(([name, value]) => {
       const input = oneInput(placesCalled(name, opened.inputs, 'name'), name, 'name', opened);
       return { input, wanted: jsonValue(value, input, name, file) };
@@ -237,6 +255,7 @@ function jsonInputs(
       opened
     );
     if (fields.file !== undefined) return { input, wanted: { path: fields.file } };
+    if (fields.text !== undefined) return { input, wanted: { text: fields.text, plain: true } };
     return { input, wanted: jsonValue(fields.value, input, name, file) };
   });
 }
@@ -247,15 +266,21 @@ const isOn = (place: Place, name: string, sheet: string) =>
 
 function entryFields(
   entry: unknown
-): { name: string; by: By; sheet?: string; value?: unknown; file?: string } | null {
+): { name: string; by: By; sheet?: string; value?: unknown; file?: string; text?: string } | null {
   if (typeof entry !== 'object' || entry === null) return null;
-  const { sheet, name, id, value, file } = entry as Record<string, unknown>;
+  const { sheet, name, id, value, file, text } = entry as Record<string, unknown>;
   const by = typeof id === 'string' ? 'id' : 'name';
   const called = by === 'id' ? id : name;
-  if (typeof called !== 'string' || (value === undefined) === (file === undefined)) return null;
+  // One of the three
+  if (
+    typeof called !== 'string' ||
+    [value, file, text].filter(one => one !== undefined).length !== 1
+  )
+    return null;
   if (file !== undefined && typeof file !== 'string') return null;
+  if (text !== undefined && typeof text !== 'string') return null;
   if (sheet !== undefined && typeof sheet !== 'string') return null;
-  return { name: called, by, sheet, value, file };
+  return { name: called, by, sheet, value, file, text };
 }
 
 function oneInput(

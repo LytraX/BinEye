@@ -1,0 +1,327 @@
+/**
+ * The MCP server: JSON-RPC messages in, answers out, one call at a time. A client is served in the
+ * generation it speaks, by what it sends: `initialize` begins the older one, for the rest of the
+ * process; a request that carries its version in `_meta` is served by the current revision, on its
+ * own. Messages that come while a call is under way are heard at once (`heard`): a cancel stops
+ * the call, a ping is answered, anything else waits its turn.
+ */
+import { Refusal, UsageError } from '../headless/commands/usage-error';
+import { say } from '../headless/texts';
+import { argumentProblem } from './arguments';
+import {
+  answer,
+  ERRORS,
+  failure,
+  isObject,
+  isRequestId,
+  LEGACY_VERSIONS,
+  line,
+  META,
+  MODERN_VERSION,
+  SUPPORTED_VERSIONS,
+  type JsonObject,
+  type RequestId,
+} from './protocol';
+import { ToolRefusal, type McpTool, type ToolAnswer, type ToolError } from './tool';
+import type { McpClock, McpTransport } from './transport';
+
+/** How long a call may take when its tool says nothing else */
+export const DEFAULT_SECONDS = 60;
+
+/** How long a client may keep the server's description and its tools: they change with BinEye */
+const KEEP_MS = 60 * 60 * 1000;
+
+export interface ServerInfo {
+  name: string;
+  version: string;
+}
+
+/** The call under way */
+interface Under {
+  id: RequestId;
+  seconds: number;
+  modern: boolean;
+  /** The client cancelled it: nothing more is sent for it */
+  cancelled: boolean;
+  releases: (() => void)[];
+}
+
+/** An error result's structured content: the key and the sentence, as the CLI's JSON has them */
+function errorResult(error: ToolError, modern: boolean): JsonObject {
+  return {
+    ...(modern ? { resultType: 'complete' } : {}),
+    content: [{ type: 'text', text: error.text }],
+    structuredContent: { error },
+    isError: true,
+  };
+}
+
+function valueResult(value: Record<string, unknown>, modern: boolean): JsonObject {
+  return {
+    ...(modern ? { resultType: 'complete' } : {}),
+    // A client that reads only text gets the same JSON
+    content: [{ type: 'text', text: JSON.stringify(value) }],
+    structuredContent: value,
+  };
+}
+
+/** What a tool threw, as its call's error; null for a fault of our own */
+function refusalOf(thrown: unknown): ToolError | null {
+  if (thrown instanceof ToolRefusal) return thrown.error;
+  if (thrown instanceof UsageError)
+    return {
+      key: thrown.key,
+      // The candidates a sentence lists come under it, as the command line prints them
+      text: [thrown.message, ...thrown.lines.map(one => one.trim())].join('\n'),
+    };
+  if (thrown instanceof Refusal) return { key: thrown.key, text: thrown.message };
+  return null;
+}
+
+export class McpServer {
+  /** The version an `initialize` agreed on: the older generation, for the rest of the process */
+  private legacy: string | null = null;
+  private under: Under | null = null;
+
+  constructor(
+    private readonly transport: McpTransport,
+    private readonly clock: McpClock,
+    private readonly tools: readonly McpTool[],
+    private readonly info: ServerInfo
+  ) {}
+
+  private send(message: JsonObject): void {
+    this.transport.send(line(message));
+  }
+
+  /** Deals with one message, once the call before it has ended */
+  async receive(text: string): Promise<void> {
+    let message: unknown;
+    try {
+      message = JSON.parse(text);
+    } catch {
+      this.send(failure(null, ERRORS.parse, say('mcp.protocol.parse')));
+      return;
+    }
+    if (!isObject(message) || message.jsonrpc !== '2.0') {
+      const id = isObject(message) && isRequestId(message.id) ? message.id : null;
+      this.send(failure(id, ERRORS.invalidRequest, say('mcp.protocol.invalid')));
+      return;
+    }
+    const { id, method, params } = message;
+    // A response: the server asks nothing of a client, so it answers nothing
+    if (typeof method !== 'string') {
+      if (!('result' in message) && !('error' in message))
+        this.send(
+          failure(isRequestId(id) ? id : null, ERRORS.invalidRequest, say('mcp.protocol.invalid'))
+        );
+      return;
+    }
+    if (!('id' in message)) return;
+    if (!isRequestId(id)) {
+      this.send(failure(null, ERRORS.invalidRequest, say('mcp.protocol.invalid')));
+      return;
+    }
+    if (params !== undefined && !isObject(params)) {
+      this.send(failure(id, ERRORS.invalidParams, say('mcp.protocol.params')));
+      return;
+    }
+    await this.request(id, method, params ?? {});
+  }
+
+  /**
+   * A message that came while a call is under way: `stop` when it cancels that call, `later` for
+   * one that waits its turn, `done` for one dealt with
+   */
+  heard(text: string): 'stop' | 'later' | 'done' {
+    let message: unknown;
+    try {
+      message = JSON.parse(text);
+    } catch {
+      return 'later';
+    }
+    if (!isObject(message) || typeof message.method !== 'string') return 'later';
+    const params = isObject(message.params) ? message.params : {};
+    if (message.method === 'notifications/cancelled') {
+      if (!this.under || params.requestId !== this.under.id) return 'done';
+      this.under.cancelled = true;
+      return 'stop';
+    }
+    // The older generation's ping is answered promptly, whatever is under way
+    if (message.method === 'ping' && isRequestId(message.id)) {
+      this.send(answer(message.id, {}));
+      return 'done';
+    }
+    return 'later';
+  }
+
+  /**
+   * The call under way was stopped while the script computed, past its own code's end: it's
+   * answered here, and what it opened let go
+   */
+  stopped(): void {
+    const under = this.under;
+    if (!under) return;
+    this.end(under);
+    if (!under.cancelled)
+      this.send(answer(under.id, errorResult(this.outOfTime(under.seconds), under.modern)));
+  }
+
+  /** The sentence of a call that ran out of time */
+  private outOfTime(seconds: number): ToolError {
+    return {
+      key: 'mcp.errors.outOfTime',
+      values: { seconds: String(seconds) },
+      text: say('mcp.errors.outOfTime', { count: seconds }),
+    };
+  }
+
+  private end(under: Under): void {
+    for (const release of under.releases.splice(0)) release();
+    this.clock.limit(null);
+    if (this.under === under) this.under = null;
+  }
+
+  private async request(id: RequestId, method: string, params: JsonObject): Promise<void> {
+    if (method === 'initialize') return this.initialize(id, params);
+    if (method === 'ping') return this.send(answer(id, {}));
+    const meta = isObject(params._meta) ? params._meta : {};
+    const version = meta[`${META}protocolVersion`];
+    let modern: boolean;
+    if (version !== undefined) {
+      if (version !== MODERN_VERSION) {
+        this.send(
+          failure(id, ERRORS.unsupportedVersion, say('mcp.protocol.version'), {
+            supported: SUPPORTED_VERSIONS,
+            requested: version,
+          })
+        );
+        return;
+      }
+      if (!isObject(meta[`${META}clientCapabilities`])) {
+        this.send(failure(id, ERRORS.invalidParams, say('mcp.protocol.capabilities')));
+        return;
+      }
+      modern = true;
+    } else if (this.legacy !== null) modern = false;
+    else {
+      this.send(
+        failure(id, ERRORS.invalidParams, say('mcp.protocol.noVersion'), {
+          supported: SUPPORTED_VERSIONS,
+        })
+      );
+      return;
+    }
+    switch (method) {
+      case 'server/discover':
+        return this.send(answer(id, this.discovery()));
+      case 'tools/list':
+        return this.send(answer(id, this.toolList(modern)));
+      case 'tools/call':
+        return this.call(id, params, modern);
+      default:
+        this.send(failure(id, ERRORS.methodNotFound, say('mcp.protocol.method', { method })));
+    }
+  }
+
+  private initialize(id: RequestId, params: JsonObject): void {
+    const asked = params.protocolVersion;
+    if (typeof asked !== 'string') {
+      this.send(failure(id, ERRORS.invalidParams, say('mcp.protocol.initialize')));
+      return;
+    }
+    // The client's own when we speak it, else our latest of the generation
+    const agreed = (LEGACY_VERSIONS as readonly string[]).includes(asked)
+      ? asked
+      : LEGACY_VERSIONS[0];
+    this.legacy = agreed;
+    this.send(
+      answer(id, {
+        protocolVersion: agreed,
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { ...this.info, title: say('cli.product') },
+        instructions: say('mcp.instructions'),
+      })
+    );
+  }
+
+  private discovery(): JsonObject {
+    return {
+      resultType: 'complete',
+      supportedVersions: [MODERN_VERSION],
+      capabilities: { tools: {} },
+      instructions: say('mcp.instructions'),
+      ttlMs: KEEP_MS,
+      cacheScope: 'public',
+      _meta: { [`${META}serverInfo`]: { ...this.info, title: say('cli.product') } },
+    };
+  }
+
+  private toolList(modern: boolean): JsonObject {
+    const tools = this.tools.map(tool => ({
+      name: tool.name,
+      title: say(tool.title),
+      description: say(tool.description),
+      inputSchema: tool.inputSchema(),
+      outputSchema: tool.outputSchema(),
+      annotations: {
+        title: say(tool.title),
+        readOnlyHint: tool.readOnly,
+        destructiveHint: tool.destructive,
+        idempotentHint: tool.readOnly,
+        // Nothing goes over a network: only the files of this machine that the user allowed
+        openWorldHint: false,
+      },
+    }));
+    return modern
+      ? { resultType: 'complete', tools, ttlMs: KEEP_MS, cacheScope: 'public' }
+      : { tools };
+  }
+
+  private async call(id: RequestId, params: JsonObject, modern: boolean): Promise<void> {
+    const { name, arguments: given = {} } = params;
+    const tool = this.tools.find(one => one.name === name);
+    if (!tool) {
+      this.send(
+        failure(id, ERRORS.invalidParams, say('mcp.protocol.unknownTool', { name: String(name) }))
+      );
+      return;
+    }
+    if (!isObject(given)) {
+      this.send(failure(id, ERRORS.invalidParams, say('mcp.protocol.arguments')));
+      return;
+    }
+    const problem = argumentProblem(tool.inputSchema(), given);
+    if (problem !== null) {
+      this.send(answer(id, errorResult({ key: 'mcp.arguments', text: problem }, modern)));
+      return;
+    }
+    const seconds = tool.seconds?.(given) ?? DEFAULT_SECONDS;
+    const under: Under = { id, seconds, modern, cancelled: false, releases: [] };
+    this.under = under;
+    this.clock.limit(seconds);
+    let given_: ToolAnswer;
+    try {
+      given_ = await tool.call(given, { onEnd: release => under.releases.push(release) });
+    } catch (thrown) {
+      const refused = refusalOf(thrown);
+      if (!refused) {
+        this.end(under);
+        if (!under.cancelled)
+          this.send(
+            failure(id, ERRORS.internal, thrown instanceof Error ? thrown.message : String(thrown))
+          );
+        return;
+      }
+      given_ = { error: refused };
+    }
+    this.end(under);
+    if (under.cancelled) return;
+    this.send(
+      answer(
+        id,
+        'error' in given_ ? errorResult(given_.error, modern) : valueResult(given_.value, modern)
+      )
+    );
+  }
+}

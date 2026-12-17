@@ -53,23 +53,47 @@ export default {
       },
     },
     ops: {
-      summary: 'Finds ops by their names, or shows an op’s page',
+      summary: 'Finds ops, other nodes and chains by their names, or shows an op’s page',
       arguments: {
         words: {
           value: 'WORDS',
-          help: 'Words of an op’s name, or of another name it’s found by, as in the app’s list of ops. Without them: every op, by category',
+          help: 'Words of a name, or of another name it’s found by, as in the app’s list of ops. Without them: every op, by category, then the other nodes and the library’s chains',
         },
       },
       options: {
         id: {
           value: 'OP',
-          help: 'Shows the page of the op with this id: its inputs, outputs, parameters, errors and examples',
+          help: 'Shows the page of the op with this id, or of a kind of node: its inputs, outputs, parameters, errors and examples',
         },
       },
       examples: {
         all: 'Every op, by category',
         search: 'The ops found by a word',
         id: 'The page of one op',
+      },
+    },
+    mcp: {
+      summary: 'Serves BinEye’s tools to an AI agent, over MCP',
+      options: {
+        'allow-read': {
+          value: 'DIR',
+          help: 'Lets the agent read the files in this folder and the folders in it',
+        },
+        'allow-write': {
+          value: 'DIR',
+          help: 'Lets the agent read and write the files in this folder and the folders in it',
+        },
+      },
+      examples: {
+        plain: 'The server, with the folders allowed in BinEye’s settings',
+        folders: 'The same, on a machine without the app',
+      },
+      notes: {
+        client:
+          'The agent’s program starts it and talks to it over stdin and stdout; nobody types to it. It ends when its stdin ends.',
+        folders:
+          'An agent reads and writes files only in the folders the user allowed: in BinEye, Settings, Agents, and with --allow-read and --allow-write. A folder added in the settings holds at once. No agent can change that list, and BinEye’s own data folder is never allowed.',
+        stdout: 'stdout carries the protocol’s messages only; anything else goes to stderr.',
       },
     },
     run: {
@@ -242,6 +266,12 @@ export default {
     virus: 'The antivirus doesn’t let {{path}} be opened.',
     notRegular: '{{path}} isn’t a file.',
     unreadable: '{{path}} can’t be read any more.',
+    outside:
+      'BinEye can’t read {{path}}: agents have no access to the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and add the folder with “Read”. Without the app, start the server with --allow-read "{{folder}}".',
+    readOnly:
+      'BinEye can’t write {{path}}: agents may only read in the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and set the folder to “Read and write”. Without the app, start the server with --allow-write "{{folder}}".',
+    dataFolder:
+      'BinEye can’t read {{path}}: it is in BinEye’s own data folder, which agents can never use. Copy the file to another folder.',
   },
   source: {
     network:
@@ -355,6 +385,12 @@ export default {
       each: 'one of the files of --each',
     },
     noFile: 'There is no file name after the =. Write {{option}} {{name}}=FILE.',
+    outside:
+      'BinEye can’t write {{file}}: agents have no access to the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and add the folder with “Read and write”. Without the app, start the server with --allow-write "{{folder}}".',
+    readOnly:
+      'BinEye can’t write {{file}}: agents may only read in the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and set the folder to “Read and write”. Without the app, start the server with --allow-write "{{folder}}".',
+    dataFolder:
+      'BinEye can’t write {{file}}: it is in BinEye’s own data folder, which agents can never use. Write it in another folder.',
   },
   entropy: {
     blocksCut: 'Only the first {{count}} blocks are shown.',
@@ -367,6 +403,8 @@ export default {
     nearestIds: 'The nearest: {{ids}}',
     search: 'ops WORDS finds an op by its name.',
     idAndWords: '--id shows one op’s page: give it without words.',
+    nodes: 'Other nodes',
+    chains: 'Chains of the library',
   },
   batch: {
     needsEach: '--in-each needs --each PATTERN: the files to give the input.',

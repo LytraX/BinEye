@@ -25,7 +25,7 @@ import { isWhole, placeOf, resultOf, runResult, wasRun, type Answer } from './ru
 import { UsageError } from './usage-error';
 
 /** The one output a name means, or an id */
-function outputCalled(
+export function outputCalled(
   given: string,
   by: PlaceName['by'],
   { inputs, outputs }: OpenDocument
@@ -50,7 +50,7 @@ function outputCalled(
 }
 
 /** Every output on a sheet, by its name or its id */
-function sheetOutputs(given: string, { inputs, outputs }: OpenDocument): DocumentOutput[] {
+export function sheetOutputs(given: string, { inputs, outputs }: OpenDocument): DocumentOutput[] {
   const isOn = ({ sheet, sheetId }: Place) => sameName(sheet, given) || sheetId === given;
   const found = outputs.filter(isOn);
   if (found.length) return found;

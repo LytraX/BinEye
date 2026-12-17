@@ -51,6 +51,19 @@ export interface StandIn {
   linkFolders?: readonly string[];
   /** The program's embedded files, by name */
   resources?: Record<string, string>;
+  /** stdin's lines, as a server reads them */
+  messages?: string[];
+  /** Lines that come while the engine works on a window, by `node:port` */
+  arrive?: Record<string, string[]>;
+  /** Each file's stamp; without it, its size */
+  stamps?: Record<string, string>;
+  /** The library's chain files */
+  library?: string[];
+  /**
+   * The folders a server may use, once it guards them: a path outside every one is refused, as
+   * is a write in one that is only read
+   */
+  allowed?: { read?: string[]; write?: string[] };
 }
 
 export interface StandInLog {
@@ -71,6 +84,8 @@ export interface StandInLog {
   open: Set<string>;
   /** How often a path was followed through its links: each a call to the file system */
   realPaths: number;
+  /** What a listener said of each line that came during a window */
+  heard: string[];
 }
 
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
@@ -78,7 +93,21 @@ export function installHost(given: StandIn): StandInLog {
   const log: StandInLog = {
     ...{ opened: [], commands: [], windows: [], stdout: '', stderr: '' },
     ...{ written: {}, dropped: [], mostOpen: 0, open: new Set<string>(), realPaths: 0 },
+    heard: [],
   };
+  const messages = [...(given.messages ?? [])];
+  let listener: ((message: string) => string) | undefined;
+  let guard: { read: string[]; write: string[] } | undefined;
+  const inside = (path: string, folders: readonly string[]) =>
+    folders.some(folder => path === folder || path.startsWith(`${folder}/`));
+  const guarded = (path: string, writing: boolean) => {
+    if (!guard) return null;
+    const real = given.leadsTo?.[path] ?? path;
+    if (inside(real, guard.write)) return null;
+    if (inside(real, guard.read)) return writing ? { error: 'readOnly' as const, real } : null;
+    return { error: 'outside' as const, real };
+  };
+  let stopped = false;
   const files = new Map<string, Uint8Array | { error: OpenFailure }>(
     Object.entries(given.files ?? {}).map(([path, content]) => [
       path,
@@ -107,6 +136,8 @@ export function installHost(given: StandIn): StandInLog {
     },
     remoteDrive: letter => (given.remoteDrives ?? '').includes(letter),
     openFile(path, releasable) {
+      const refused = guarded(path, false);
+      if (refused) return refused;
       log.opened.push(path);
       const file = files.get(path);
       if (!file) return { error: 'missing' };
@@ -117,6 +148,14 @@ export function installHost(given: StandIn): StandInLog {
     },
     resource(name) {
       return given.resources?.[name] ?? null;
+    },
+    libraryChains: () => given.library ?? [],
+    guardFolders(read, write) {
+      if (guard) throw new Error('the folders are guarded already');
+      guard = {
+        read: [...read, ...(given.allowed?.read ?? [])],
+        write: [...write, ...(given.allowed?.write ?? [])],
+      };
     },
     releaseFile(path) {
       log.open.delete(path);
@@ -155,6 +194,8 @@ export function installHost(given: StandIn): StandInLog {
     isTerminal: () => given.terminal ?? false,
     fileKind: path => (files.has(path) ? 'file' : folders.has(path) ? 'folder' : null),
     createOutput(path, replace) {
+      const refused = guarded(path, true);
+      if (refused) return { error: refused.error };
       if (folders.has(path)) return { error: 'isFolder' };
       if (files.has(path) && !replace) return { error: 'exists' };
       if (!folders.has(folderOf(path))) return { error: 'noFolder' };
@@ -193,7 +234,16 @@ export function installHost(given: StandIn): StandInLog {
       outputs.delete(output);
     },
     setDeadline(seconds) {
-      log.deadline = seconds;
+      log.deadline = seconds ?? undefined;
+      stopped = false;
+    },
+    nextMessage: () => messages.shift() ?? null,
+    listen(heard) {
+      listener = heard;
+    },
+    fileStamp: path => {
+      const file = files.get(path);
+      return given.stamps?.[path] ?? (file instanceof Uint8Array ? String(file.length) : null);
     },
     readFile(path, offset, length) {
       const file = files.get(path);
@@ -232,6 +282,19 @@ export function installHost(given: StandIn): StandInLog {
     window(node, port, offset, length) {
       const id = `${node}:${port}`;
       log.windows.push({ port: id, offset, length });
+      const kept: string[] = [];
+      for (const line of given.arrive?.[id]?.splice(0) ?? []) {
+        const said = listener?.(line) ?? 'later';
+        log.heard.push(said);
+        if (said === 'stop') stopped = true;
+        if (said === 'later') kept.push(line);
+      }
+      messages.unshift(...kept);
+      if (stopped)
+        return {
+          reply: JSON.stringify({ ok: true, outcome: 'outOfTime' }),
+          bytes: new ArrayBuffer(0),
+        };
       const value = given.values?.[id];
       if (!value) throw new Error(`the test gives ${id} no value`);
       if (typeof value === 'object' && 'refused' in value)

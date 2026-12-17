@@ -28,7 +28,7 @@ export interface Written {
 }
 
 /** Types whose results have no bytes of their own: `--format raw` refuses them too */
-const hasNoBytes = (type: string | undefined) =>
+export const hasNoBytes = (type: string | undefined) =>
   type === 'number' || type === 'bool' || type?.startsWith('list<') === true;
 
 function outputsCalled(text: string, by: PlaceName['by'], { outputs }: OpenDocument) {

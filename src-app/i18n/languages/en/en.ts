@@ -5,6 +5,7 @@ import titles from './titles';
 import controls from './controls';
 import startScreen from './start-screen';
 import cli from './cli';
+import mcp from './mcp';
 
 export const en = {
   language: 'English',
@@ -15,4 +16,5 @@ export const en = {
   messages,
   startScreen,
   cli,
+  mcp,
 } as const;
