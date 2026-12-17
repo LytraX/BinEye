@@ -440,7 +440,8 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?` | as `docSave`; `into` is then open |
 | `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
 | `fileWrite` | `file`, `at`, `hex`, `last?` | `written`, `ms`: the bytes at `at` (at 0 the file is emptied first; `last` flushes it); only a save target's file (its File frame's `saveTarget`), `at` at most its length |
-| `docInfo`, `docClose` | `doc` | as `docOpen`'s entries; `found` |
+| `docInfo` | `doc` | as `docOpen`'s entries |
+| `docClose` | `doc`, `keep?`: the file is let go of and the id kept, for a `docOpen` of the same file under it, whose entries' values the cache still has | `found` |
 | `fileQuick` | `file` | `size`, `quick`, `ms` |
 
 ENGINE.md, "Documents", has the fields of `add` (copied from a file or another document's entry).
