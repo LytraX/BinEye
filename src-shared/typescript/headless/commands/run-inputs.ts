@@ -14,7 +14,7 @@ import type { Given } from './command';
 import { UsageError } from './usage-error';
 
 /** What an input gets, before any file is opened */
-type Wanted = { text: string } | { path: string } | { stdin: true };
+type Wanted = { text: string; plain?: true } | { path: string } | { stdin: true };
 
 export interface Assignment {
   input: DocumentInput;
@@ -56,7 +56,9 @@ function assignment(
         ),
       })
     );
-  const found = assignmentsIn(text, inputs, by);
+  const named = assignmentsIn(text, inputs, by);
+  // An id has a shape no name is given in practice, so a name's option takes one too
+  const found = by === 'name' && !named.length ? assignmentsIn(text, inputs, 'id') : named;
   if (found.length === 1) return { input: found[0].place, value: found[0].value };
   if (!found.length) throw unknownInput(text.slice(0, text.indexOf('=')), by, opened);
   const places = [...new Set(found.map(({ place }) => place))];
@@ -102,7 +104,7 @@ export function assignments(given: Given, opened: OpenDocument): Assignment[] {
   }
   for (const text of given.values('in-text')) {
     const { input, value } = assignment(text, 'in-text', 'name', opened);
-    add(input, () => ({ text: value }));
+    add(input, () => ({ text: value, plain: true }));
   }
   for (const text of given.values('in-id')) {
     const { input, value } = assignment(text, 'in-id', 'id', opened);

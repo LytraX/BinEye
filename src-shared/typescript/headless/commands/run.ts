@@ -1,6 +1,7 @@
 /** `run`: sets a document's inputs, works out the outputs asked for, and prints them */
 import { baseName } from '../../utils/path';
-import type { DocumentOutput, OpenDocument } from '../document';
+import { sameName } from '../../utils/names';
+import type { DocumentOutput, OpenDocument, Place } from '../document';
 import { didYouMean, listed, nameOf, placesCalled, quotedName, type PlaceName } from '../names';
 import { printJson, type NamedNode, type NotRun, type RunOutput, type RunResult } from '../output';
 import { namedValue, notesOn, valueText } from '../output-text';
@@ -22,7 +23,9 @@ function outputCalled(
   by: PlaceName['by'],
   { inputs, outputs }: OpenDocument
 ): DocumentOutput {
-  const found = placesCalled(given, outputs, by);
+  const named = placesCalled(given, outputs, by);
+  // An id has a shape no name is given in practice, so a name's option takes one too
+  const found = by === 'name' && !named.length ? placesCalled(given, outputs, 'id') : named;
   if (found.length === 1) return found[0];
   if (found.length)
     throw new UsageError(say('cli.names.ambiguous', { given }), listed(found, outputs, 'out'));
@@ -36,13 +39,31 @@ function outputCalled(
     : new UsageError(`${text} ${say('cli.names.noneOutputs')}`);
 }
 
+/** Every output on a sheet, by its name or its id */
+function sheetOutputs(given: string, { inputs, outputs }: OpenDocument): DocumentOutput[] {
+  const isOn = ({ sheet, sheetId }: Place) => sameName(sheet, given) || sheetId === given;
+  const found = outputs.filter(isOn);
+  if (found.length) return found;
+  if (inputs.some(isOn)) throw new UsageError(say('cli.names.sheetNoOutputs', { given }));
+  const sheets = [...new Set([...inputs, ...outputs].map(({ sheet }) => sheet))];
+  throw new UsageError(
+    say('cli.names.noSheet', { given }) + (sheets.length ? ` ${say('cli.names.sheets')}` : ''),
+    sheets.map(sheet => `  --sheet ${quotedName(sheet)}`)
+  );
+}
+
 /** The outputs to give, each once, in the order they were asked for */
 function askedOutputs(given: Given, opened: OpenDocument): DocumentOutput[] {
   const { outputs } = opened;
   const asked = [
     ...given.values('out').map(name => outputCalled(name, 'name', opened)),
     ...given.values('out-id').map(id => outputCalled(id, 'id', opened)),
+    ...given.values('sheet').flatMap(sheet => sheetOutputs(sheet, opened)),
   ];
+  if (given.has('all')) {
+    if (!outputs.length) throw new UsageError(say('cli.names.nothing'));
+    return [...outputs];
+  }
   if (asked.length) return [...new Set(asked)];
   const named = outputs.filter(({ name }) => name !== undefined);
   if (named.length) return named;
@@ -210,6 +231,13 @@ export const runDocument: Command = {
       repeats: true,
     },
     {
+      name: 'sheet',
+      value: 'cli.commands.run.options.sheet.value',
+      help: 'cli.commands.run.options.sheet.help',
+      repeats: true,
+    },
+    { name: 'all', help: 'cli.commands.run.options.all.help' },
+    {
       ...FORMAT,
       help: 'cli.commands.run.options.format.help',
       choices: ['text', 'json', 'raw'],
@@ -229,6 +257,10 @@ export const runDocument: Command = {
     {
       line: 'run packet.bitsmixer.bineye --in Packet=- --out Body --format raw > body.bin',
       help: 'cli.commands.run.examples.pipe',
+    },
+    {
+      line: 'run packet.bitsmixer.bineye --all --format json',
+      help: 'cli.commands.run.examples.all',
     },
   ],
   notes: [

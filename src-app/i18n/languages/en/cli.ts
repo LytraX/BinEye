@@ -61,7 +61,7 @@ export default {
         },
         'in-text': {
           value: 'NAME=VALUE',
-          help: 'The same, for a value that starts with @ or is a single -',
+          help: 'Sets an input to text, as it is: never a file, and in UTF-8 for an Input that shows hex',
         },
         'in-id': {
           value: 'SHEET/NODE=VALUE',
@@ -73,11 +73,18 @@ export default {
         },
         out: {
           value: 'NAME',
-          help: 'The result to give. Without it: every output that has a name',
+          help: 'The result to give, by its name or its id. Without it: every output that has a name',
         },
         'out-id': {
           value: 'SHEET/NODE.PORT',
           help: 'A result by its id: any output of any node. describe shows the ids',
+        },
+        sheet: {
+          value: 'SHEET',
+          help: 'Every result on a sheet, by its name or its id',
+        },
+        all: {
+          help: 'Every result of the document',
         },
         format: {
           value: 'FORMAT',
@@ -92,6 +99,7 @@ export default {
         plain: 'Every result, with the values saved in the document',
         file: 'One result, from a file of yours',
         pipe: 'Reads what is piped in, and writes the bytes to a file',
+        all: 'Every result, for a program to read',
       },
       notes: {
         saved: 'An input you don’t set keeps the value saved in the document.',
@@ -135,11 +143,14 @@ export default {
     noneInputs: 'It has no inputs to set.',
     noneOutputs: 'It has no outputs.',
     nothing: 'The document has no outputs.',
+    noSheet: 'The document has no sheet called “{{given}}”.',
+    sheets: 'It has these:',
+    sheetNoOutputs: 'The sheet “{{given}}” has no outputs.',
     more: 'and {{count}} more: {{program}} describe shows all of them',
     noEquals: '{{option}} needs a name and a value: {{option}} {{value}}',
     setTwice: '“{{name}}” is set twice. Give it one value.',
     nothingNamed:
-      'No output of this document has a name, so there is nothing to give by itself. Name a view in BinEye, or ask for an output by its id:',
+      'No output of this document has a name, so there is nothing to give by itself. Name a view in BinEye, give them all with --all, or ask for one:',
   },
   // The value given for an input
   input: {

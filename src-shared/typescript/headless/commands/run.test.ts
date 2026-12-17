@@ -88,6 +88,18 @@ describe('an Input', () => {
     expect((await nodesGiven(text(), '--in-text', 'In=-')).in.value).toEqual({ hex: '2d' });
   });
 
+  it('takes text from --in-text, where it shows hex too', async () => {
+    expect((await nodesGiven(hex, '--in-text', 'In=0011')).in.value).toEqual({ hex: '30303131' });
+    expect((await nodesGiven(hex, '--in-text', 'In=é')).in.value).toEqual({ hex: 'c3a9' });
+    expect((await nodesGiven(text(), '--in-text', 'In=0011')).in.value).toEqual({
+      hex: '30303131',
+    });
+  });
+
+  it('is set by its id with --in too', async () => {
+    expect((await nodesGiven(hex, '--in', 's/in=0011')).in.value).toEqual({ hex: '0011' });
+  });
+
   it('takes a file or what is piped in, which the script never reads', async () => {
     const given = { ...hex, files: { 'a=b.bin': 'abc' }, stdin: 'abc' };
     expect((await nodesGiven(given, '--in', 'In=@a=b.bin')).in.value).toEqual({ file: 'a=b.bin' });
@@ -361,6 +373,18 @@ describe('the outputs', () => {
     expect(log.windows.map(({ port }) => port)).toEqual(['b:out']);
   });
 
+  it('--out takes an id too', async () => {
+    expect((await run(two(values), '--out', 's/a.out')).stdout).toBe('01ff');
+  });
+
+  it('--all gives every one, in the order of the document', async () => {
+    const { stdout, log } = await run(two(values), '--all');
+    expect(stdout).toBe(
+      's/a.out: 01ff\ns/b.out:\n  one\n  two\nFirst one: 01ff\nSecond:\n  one\n  two\n'
+    );
+    expect(log.windows.map(({ port }) => port)).toEqual(['a:out', 'b:out', 'a:out', 'b:out']);
+  });
+
   it('an error goes to stderr with the node it happened on, and the others are printed', async () => {
     const error = { key: 'engine.errors.cancelled', node: 'a' };
     const { exitCode, stdout, stderr } = await run(two({ ...values, 'a:out': error }));
@@ -492,6 +516,16 @@ describe('the names of inputs', () => {
       ].join('\n')
     );
     expect((await run(both, '--in', 'B/Key=1')).stdout).toBe('A/Out: 78\nB/Out: 78\n');
+  });
+
+  it('--sheet gives the outputs of a sheet, by its name or its id', async () => {
+    expect((await run(both, '--sheet', 'B')).stdout).toBe('78');
+    expect((await run(both, '--sheet', 's1', '--sheet', 'B')).stdout).toBe(
+      'A/Out: 78\nB/Out: 78\n'
+    );
+    expect(await refusal(both, '--sheet', 'C')).toBe(
+      'bineye-cli: The document has no sheet called “C”. It has these:\n  --sheet A\n  --sheet B\n'
+    );
   });
 
   it('each input once, and what is piped in once', async () => {

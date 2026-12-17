@@ -45,8 +45,13 @@ async function typedText(text: string, ref: SourceDoc | undefined): Promise<Uint
   throw new ValueProblem(say('cli.input.cantHold', { encoding: encoding.name, chars }));
 }
 
-async function typedBytes(text: string, ref: SourceDoc | undefined): Promise<Uint8Array> {
+async function typedBytes(
+  text: string,
+  ref: SourceDoc | undefined,
+  plain?: true
+): Promise<Uint8Array> {
   if (lookOf(ref).mode === 'text') return typedText(text, ref);
+  if (plain) return new TextEncoder().encode(text);
   const bytes = text.trim() ? parseHexPaste(text) : new Uint8Array();
   if (!bytes) throw new ValueProblem(`${say('controls.bytesField.notHex')}.`);
   return bytes;
@@ -78,7 +83,7 @@ export async function givenInput(
   if (node.kind === 'file') throw new Error('a File takes a file');
   const bytes =
     node.kind === 'input'
-      ? await typedBytes(given.text, ref)
+      ? await typedBytes(given.text, ref, given.plain)
       : new TextEncoder().encode(given.text);
   return { node, value: { hex: bytesToHex(bytes) } };
 }

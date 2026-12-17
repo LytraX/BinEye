@@ -14,7 +14,9 @@ export interface Place extends NamedNode {
 }
 
 /** A value as it was typed, or a file the host has open (`stdin` too), by the name to call it */
-export type GivenValue = { text: string } | { file: string; size: number; called: string };
+export type GivenValue =
+  /** `plain`: the text itself, never digits for an input that shows hex */
+  { text: string; plain?: true } | { file: string; size: number; called: string };
 
 /** A value saved in the document, as it would be typed, or what can be said of it */
 export interface SavedValue {
