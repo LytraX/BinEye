@@ -224,6 +224,8 @@ export default {
         'A tree that has no JSON ({{facts}}). Ask for --format json to see what’s known of it.',
     },
     rawOne: '--format raw gives one result, and this would be {{count}}. Choose one with --out.',
+    rawChecks:
+      'The Checks write nothing to stdout, so --format raw has nothing to give. Leave it out, or name an output with --out.',
     rawType:
       '“{{name}}” has the type {{type}}, which has no bytes of its own. Ask for it as text or json.',
     rawRecord: '“{{name}}” is a tree that has no JSON, so there are no bytes to give.',

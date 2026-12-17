@@ -28,6 +28,7 @@ import {
 } from '../../tools/bitsmixer/diff/diff-text';
 import {
   bitsText,
+  BLOCKS_CHUNK,
   byteName,
   ENTROPY_ITEM,
   itemsOfSize,
@@ -370,9 +371,6 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
 }
 
 // ---- Entropy -----------------------------------------------------------------------------------
-
-/** Blocks one window reads */
-const BLOCKS_CHUNK = 8192;
 
 export function entropyAnswer(view: EntropyMonitorNode): Promise<ViewAnswer> {
   return orError(async () => {

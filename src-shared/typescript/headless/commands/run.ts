@@ -249,6 +249,8 @@ async function run(given: Given): Promise<number> {
 
   // Every name first: a wrong one is told before a file or stdin is read
   const asked = askedOutputs(given, opened);
+  if (format === 'raw' && !asked.length && given.has('checks'))
+    throw new UsageError(say('cli.output.rawChecks'));
   if (format === 'raw' && asked.length !== 1)
     throw new UsageError(
       say('cli.output.rawOne', { count: asked.length }),

@@ -16,6 +16,8 @@ import { ENTROPY_BLOCK_MAX, ENTROPY_BLOCK_MIN } from '@shared/tools/bitsmixer/pr
 
 /** A number item of Per block: its head and a binary64 */
 export const ENTROPY_ITEM = 12;
+/** Blocks one request reads */
+export const BLOCKS_CHUNK = 8192;
 
 /**
  * The entropies in a window of Per block's bytes: `bytes` from item `first`, at most `limit` items

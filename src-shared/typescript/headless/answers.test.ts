@@ -645,6 +645,21 @@ describe('run --checks', () => {
     expect(exitCode).toBe(0);
   });
 
+  it('refuses --format raw with the Checks alone: they write nothing to stdout', async () => {
+    const { stdout, stderr, exitCode } = await runProgram({ manifest, values }, [
+      'run',
+      '/work/doc.bineye',
+      '--checks',
+      '--format',
+      'raw',
+    ]);
+    expect(stdout).toBe('');
+    expect(stderr).toMatch(
+      /The Checks write nothing to stdout, so --format raw has nothing to give\. Leave it out, or name an output with --out\./
+    );
+    expect(exitCode).toBe(2);
+  });
+
   it('lists the Checks under their own heading in describe', async () => {
     const { stdout } = await runProgram({ manifest, values }, ['describe', '/work/doc.bineye']);
     expect(stdout).toContain(

@@ -15,14 +15,13 @@ import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { entropyId, frequencyId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import {
+  BLOCKS_CHUNK,
   ENTROPY_ITEM,
   itemsOfSize,
   readByteCounts,
   readEntropies,
 } from '@shared/tools/bitsmixer/entropy/entropy-model';
 
-/** Blocks one request reads */
-export const BLOCKS_CHUNK = 8192;
 const PRIORITY = 4;
 
 export interface EntropyBlocks {

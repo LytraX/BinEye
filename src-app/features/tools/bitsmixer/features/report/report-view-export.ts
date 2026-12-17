@@ -29,12 +29,12 @@ import { hexOffset, hexPairs } from '@shared/utils/hex';
 import { boolShown, numberValueShown } from '@shared/tools/bitsmixer/value-text';
 import { drawEntropyChart } from '../entropy/entropy-chart';
 import {
+  BLOCKS_CHUNK,
   ENTROPY_ITEM,
   itemsOfSize,
+  readByteCounts,
   readEntropies,
 } from '@shared/tools/bitsmixer/entropy/entropy-model';
-import { BLOCKS_CHUNK } from '../entropy/use-entropy-data';
-import { readByteCounts } from '@shared/tools/bitsmixer/entropy/entropy-model';
 import {
   detectImageType,
   drawnSize,
