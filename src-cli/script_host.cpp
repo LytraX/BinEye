@@ -10,6 +10,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -442,6 +443,23 @@ JSValue hostDecodeText(JSContext* context, ScriptHost&, JSValueConst* a) {
     return JS_NewStringUTF16(context, sink.units.data(), sink.units.size());
 }
 
+// What stdin has now, at least a byte, or 0 at its end. Not fread, which waits for the whole block:
+// a client sends a message and waits for its answer
+size_t readSome(char* buffer, size_t size) {
+#ifdef _WIN32
+    DWORD n = 0;
+    const DWORD most = static_cast<DWORD>(std::min<size_t>(size, 1u << 30));
+    if (!ReadFile(GetStdHandle(STD_INPUT_HANDLE), buffer, most, &n, nullptr)) return 0;
+    return n;
+#else
+    for (;;) {
+        const ssize_t n = ::read(STDIN_FILENO, buffer, size);
+        if (n >= 0) return static_cast<size_t>(n);
+        if (errno != EINTR) return 0;
+    }
+#endif
+}
+
 // Why a file that is there can't be opened, in the links' words (links/rules.ts, OpenFailure)
 const char* openFailure(int error) {
 #ifdef _WIN32
@@ -847,7 +865,7 @@ void ScriptHost::startReading() {
     reader_ = std::thread([this] {
         std::string line;
         std::vector<char> block(kStdinBlock);
-        for (size_t n = 0; (n = std::fread(block.data(), 1, block.size(), stdin)) > 0;) {
+        for (size_t n = 0; (n = readSome(block.data(), block.size())) > 0;) {
             std::vector<std::string> lines;
             for (size_t i = 0; i < n; ++i) {
                 if (block[i] != '\n') {
