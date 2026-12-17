@@ -40,7 +40,7 @@ import { NEVER_ABORTED } from '../url';
 import { headlessClient } from './client';
 import { NeedsPage, ValueError } from './engine-value';
 import { wireSource, wireType } from './specs';
-import { blockLines, cutText, frequencyText, LINES_MAX, type ViewAnswer } from './views';
+import { blockLines, cutText, frequencyText, type ViewAnswer } from './views';
 
 /** What a document's source gives the engine, by its id; and the name of a file it is */
 export interface ReportSources {
@@ -99,7 +99,7 @@ function picturesOf(slot: string, notes: string[]): ReportPictures {
         settings.mode === 'frequency'
           ? frequencyText(counts ?? [])
           : values.length
-            ? `${blockLines(values.slice(0, LINES_MAX), settings.blockSize, values.length > LINES_MAX).join('\n')}\n`
+            ? `${blockLines(values, settings.blockSize, false).join('\n')}\n`
             : `${say('tools.bitsmixer.nodes.entropy.empty')}\n`;
       return { kind: 'code', text: text.trimEnd() };
     },

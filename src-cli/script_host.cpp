@@ -264,7 +264,6 @@ JSValue hostCreateOutput(JSContext* context, ScriptHost& host, JSValueConst* a) 
     return JS_ParseJSON(context, reply.c_str(), reply.size(), "<createOutput>");
 }
 
-// null once written, or why not
 JSValue hostWriteOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
     const std::string failure = host.writeOutput(stringOf(context, a[0]), stringOf(context, a[1]));
     return failure.empty() ? JS_NULL : textValue(context, failure);
@@ -302,8 +301,9 @@ JSValue hostFileKind(JSContext* context, ScriptHost&, JSValueConst* a) {
     }
 }
 
-// A folder's files and folders, by name; a link to a folder isn't one, so `**` never goes round
-// a loop. Null when it can't be read
+// A folder's files and folders, by name, each through its link; `link` marks one reached through a
+// link or junction, which `**` doesn't walk, so it never goes round a loop. Null when it can't be
+// read
 JSValue hostListFolder(JSContext* context, ScriptHost&, JSValueConst* a) {
     std::error_code error;
     fs::directory_iterator it(pathOf(stringOf(context, a[0])), error);
@@ -314,10 +314,12 @@ JSValue hostListFolder(JSContext* context, ScriptHost&, JSValueConst* a) {
         std::error_code kindError;
         const fs::file_type own = it->symlink_status(kindError).type();
         const fs::file_type led = it->status(kindError).type();
-        const char* kind = own == fs::file_type::directory ? "folder"
+        const char* kind = led == fs::file_type::directory ? "folder"
                            : led == fs::file_type::regular ? "file"
                                                            : "other";
-        entries.push_back({{"name", utf8Path(it->path().filename())}, {"kind", kind}});
+        json entry = {{"name", utf8Path(it->path().filename())}, {"kind", kind}};
+        if (own != led) entry["link"] = true;
+        entries.push_back(std::move(entry));
     }
     const std::string text = entries.dump(-1, ' ', false, json::error_handler_t::replace);
     return JS_ParseJSON(context, text.c_str(), text.size(), "<listFolder>");
@@ -413,6 +415,13 @@ ScriptHost::ScriptHost() {
     const char* platform = "posix";
 #endif
     JS_SetPropertyStr(context_, host, "platform", JS_NewString(context_, platform));
+#if defined(_WIN32) || defined(__APPLE__)
+    // APFS as macOS formats it, and NTFS, take names that differ only in case as one
+    const bool caseless = true;
+#else
+    const bool caseless = false;
+#endif
+    JS_SetPropertyStr(context_, host, "caselessFiles", JS_NewBool(context_, caseless));
     const auto add = [&](const char* name, JSCFunction* function, int arguments) {
         JS_SetPropertyStr(context_, host, name,
                           JS_NewCFunction(context_, function, name, arguments));

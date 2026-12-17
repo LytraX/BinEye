@@ -136,10 +136,10 @@ How to build it: [Development, The command-line program](../setup/development.md
   one to stdout by itself (`writeValue`), or into a file (`writeOutputValue`). That file is written
   with no name of its own, or a hidden one beside it, and named at the end, so that a run that fails
   or is stopped leaves nothing (`output_file.cpp`). `commands/run-writes.ts` refuses a file before
-  anything runs.
+  anything runs, the files the run reads among them, compared as the file system compares names.
 - A batch (`run --each`, `commands/run-batch.ts`) runs one engine for every file: what doesn't
   depend on the file is worked out once. `glob.ts` finds the files, by the script's own rules on
-  every system. Each file is opened so that the host can let go of it once its line is printed
+  every system; `**` never goes through a linked folder, so a link can't make it loop. Each file is opened so that the host can let go of it once its line is printed
   (`releaseFile`), so a batch holds one of its files open at a time.
 - `ops` searches with the palette's own search (`utils/sidebar-search.ts`) through the same entries
   (`tools/bitsmixer/op-entries.ts`). `ops --id` prints an op's reference page as text: the pages

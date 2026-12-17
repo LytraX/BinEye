@@ -296,12 +296,12 @@ class BitsMixerDocument implements OpenDocument {
 
   async run(
     outputs: readonly DocumentOutput[],
-    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void
+    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void | Promise<void>
   ): Promise<(RunOutput | NotRun)[]> {
     const answers = new Map<DocumentOutput, RunOutput | NotRun>();
-    const answer = (output: DocumentOutput, given: RunOutput | NotRun) => {
+    const answer = async (output: DocumentOutput, given: RunOutput | NotRun) => {
       answers.set(output, given);
-      answered?.(output, given);
+      await answered?.(output, given);
     };
     for (const [id, sheet] of this.sheets) {
       const asked = outputs.filter(({ sheetId }) => sheetId === id);
@@ -314,7 +314,7 @@ class BitsMixerDocument implements OpenDocument {
   private async runSheet(
     sheet: ReadSheet,
     asked: readonly DocumentOutput[],
-    answer: (output: DocumentOutput, given: RunOutput | NotRun) => void
+    answer: (output: DocumentOutput, given: RunOutput | NotRun) => Promise<void>
   ): Promise<void> {
     const views = new Map<DocumentOutput, BmUiNode>();
     const withViews: ReadSheet = { ...sheet, nodes: [...sheet.nodes], edges: [...sheet.edges] };
@@ -351,7 +351,7 @@ class BitsMixerDocument implements OpenDocument {
       const at = namedNode(output);
       const answering = ANSWERS.has(view.kind);
       if (!SHOWS_INPUT.has(view.kind) && !answering) {
-        answer(output, { ...at, ...pageKind(view, this.titleIn) });
+        await answer(output, { ...at, ...pageKind(view, this.titleIn) });
         continue;
       }
       const given = !run
@@ -360,12 +360,12 @@ class BitsMixerDocument implements OpenDocument {
           ? await run.answerOf(view as AnswerView, this.reportSources)
           : run.valueOf(view);
       if ('needs' in given && given.needs !== undefined) {
-        answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
+        await answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
         continue;
       }
       // Before it's answered: the answer may be written into a file at once, by `writeRaw`
       if (run && !answering) this.last = { sheet, run, view };
-      answer(output, {
+      await answer(output, {
         ...at,
         ...(answering ? { type: answerType(view.kind) } : {}),
         ...this.withTexts(sheet, view.id, output.id, given as Partial<RunOutput>),

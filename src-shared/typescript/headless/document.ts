@@ -64,7 +64,7 @@ export interface OpenDocument {
   /** One answer for each, in their order; nothing else is computed. `answered` hears of each */
   run(
     outputs: readonly DocumentOutput[],
-    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void
+    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void | Promise<void>
   ): Promise<(RunOutput | NotRun)[]>;
   /**
    * Writes all the bytes of the output that ran last, called `name`, to stdout, or into a file of

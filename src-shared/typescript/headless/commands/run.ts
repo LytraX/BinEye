@@ -12,7 +12,15 @@ import type { Command, Given } from './command';
 import { DOCUMENT, FORMAT, openedOr } from './common';
 import { EXIT } from './exit-codes';
 import { assignments, giveInputs, openValues, type Assignment } from './run-inputs';
-import { asWritten, checkedFiles, outputAndFile, writeResult, type Written } from './run-writes';
+import {
+  asWritten,
+  checkedFiles,
+  filesRead,
+  outputAndFile,
+  refuseReadFiles,
+  writeResult,
+  type Written,
+} from './run-writes';
 import { runBatch } from './run-batch';
 import { UsageError } from './usage-error';
 
@@ -108,8 +116,15 @@ export const isWhole = (answer: Answer): boolean =>
 
 /** A result as JSON has it: the text the text form prints isn't one of its fields */
 function asJson(answer: RunOutput): RunOutput {
-  const { shown: _shown, note: _note, page: _page, inPage: _inPage, ...rest } = answer;
-  void [_shown, _note, _page, _inPage];
+  const {
+    shown: _shown,
+    note: _note,
+    page: _page,
+    inPage: _inPage,
+    whole: _whole,
+    ...rest
+  } = answer;
+  void [_shown, _note, _page, _inPage, _whole];
   return rest;
 }
 
@@ -184,11 +199,8 @@ function rawHint({ by, use }: PlaceName): string {
 function tellWritten(name: string, answer: RunOutput, written: Written): void {
   const { cut: _cut, summary: _summary, ...rest } = answer;
   void [_cut, _summary];
-  const done = say('cli.write.done', {
-    name,
-    file: written.file,
-    size: formatSize(written.size),
-  });
+  const facts = { name, file: written.file, size: formatSize(written.size) };
+  const done = say('cli.write.done', facts);
   tell(done, ...notesOn(name, rest, ''));
 }
 
@@ -296,6 +308,7 @@ async function run(given: Given): Promise<number> {
       listed(printed, opened.outputs, 'out')
     );
   const set = assignments(given, opened);
+  refuseReadFiles(files.values(), filesRead(path, set, given));
   const values = openValues(set);
   if (seconds !== undefined) bineyeHost.setDeadline(seconds);
   await giveInputs(values, opened);
@@ -305,11 +318,12 @@ async function run(given: Given): Promise<number> {
   const done = new Map<DocumentOutput, Answer>();
   if (format === 'json') running = { path, opened, set, asked, checks, answers: done, start };
   const replace = given.has('overwrite');
-  await opened.run([...new Set([...asked, ...(checks ?? [])])], (output, answer) => {
+  await opened.run([...new Set([...asked, ...(checks ?? [])])], async (output, answer) => {
     const file = files.get(output);
     // The engine has this result's sheet only until the next one is run
     const name = nameOf(output, opened.outputs).use;
-    const write = file && wasRun(answer) && writeResult(opened, name, answer, file, replace);
+    const write =
+      file && wasRun(answer) && (await writeResult(opened, name, answer, file, replace));
     done.set(
       output,
       !write || !wasRun(answer)

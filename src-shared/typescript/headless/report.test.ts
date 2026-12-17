@@ -105,6 +105,41 @@ describe('a Report', () => {
     expect(new TextDecoder().decode(markdown)).toBe(`# Title\n\nSaid: hello.\n${SIGNATURE}`);
   });
 
+  it('refuses an image over the app’s limits, its size found past the first read', async () => {
+    // A JPEG of 20,000 × 20,000 pixels, past the limit of 100,000,000, its frame header after
+    // 17 segments of 65,535 bytes, so after the first megabyte the view reads
+    const segment = new Uint8Array(2 + 65535);
+    segment.set([0xff, 0xe1, 0xff, 0xff]);
+    const frame = [
+      0xff, 0xc0, 0, 17, 8, 0x4e, 0x20, 0x4e, 0x20, 3, 1, 0x11, 0, 2, 0x11, 1, 3, 0x11, 1,
+    ];
+    const parts = [[0xff, 0xd8], ...Array<Uint8Array>(17).fill(segment), frame, [0xff, 0xd9]];
+    const jpeg = new Uint8Array(parts.reduce((n, part) => n + part.length, 0));
+    parts.reduce((at, part) => (jpeg.set(part, at), at + part.length), 0);
+    expect(jpeg.length).toBeGreaterThan(1024 * 1024);
+    const manifest = reportDocument('{a|view=image}');
+    const { result } = await runDocument({ manifest, values: { 'a:out': jpeg } });
+    const markdown = result.outputs[0].report?.markdown ?? '';
+    expect(markdown).toContain('The image exceeds the display limits.');
+    expect(markdown).not.toContain('data:image');
+  });
+
+  it('writes every block of an Entropy view into its file, past the lines a view’s text shows', async () => {
+    const many = 70000;
+    const view = 'r~report-view~a~0~entropy';
+    const values = {
+      'a:out': new Uint8Array(many * 16),
+      [`${view}:blocks`]: floatList(Array<number>(many).fill(1)),
+    };
+    const manifest = reportDocument('{a|view=entropy,block=16}');
+    const words = ['run', '/work/doc.bineye', '--allow-writes', '--out', 'Summary=/work/r.md'];
+    const { log } = await runProgram({ manifest, values }, words);
+    const lines = new TextDecoder().decode(log.written['/work/r.md']).split('\n');
+    expect(lines.filter(line => / {2}1\.00$/.test(line))).toHaveLength(many);
+    // 69,999 × 16 = 1,119,984 = 0x1116f0
+    expect(lines).toContain('0x001116f0  1.00');
+  });
+
   it('gives an Entropy view’s numbers, and says the chart is the page’s', async () => {
     // Two blocks of 16 bytes: the first has 16 values once each, 4 bits a byte; the second is zeros
     const view = 'r~report-view~a~0~entropy';

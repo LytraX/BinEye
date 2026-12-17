@@ -164,9 +164,9 @@ class WordsDocument implements OpenDocument {
     // Every value was read when it was given
   }
 
-  run(
+  async run(
     outputs: readonly DocumentOutput[],
-    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void
+    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void | Promise<void>
   ): Promise<(RunOutput | NotRun)[]> {
     const computed = new Map<string, ReturnType<typeof computeNodeValues>['ports']>();
     const portsOf = (sheet: CalculatorSheetV2) => {
@@ -197,13 +197,13 @@ class WordsDocument implements OpenDocument {
       const error = { key: NO_INPUT, text: say(NO_INPUT), node: id, nodeTitle: output.title };
       return [{ ...at, error }];
     };
-    return Promise.resolve(
-      outputs.flatMap(output => {
-        const answers = answerOf(output);
-        for (const answer of answers) answered?.(output, answer);
-        return answers;
-      })
-    );
+    const all: (RunOutput | NotRun)[] = [];
+    for (const output of outputs)
+      for (const answer of answerOf(output)) {
+        await answered?.(output, answer);
+        all.push(answer);
+      }
+    return all;
   }
 
   writeRaw(name: string, { type = '' }: RunOutput): RunError {

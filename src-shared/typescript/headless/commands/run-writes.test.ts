@@ -18,6 +18,7 @@ import {
   wordsMonitor,
 } from '../test-documents';
 import type { RunResult } from '../output';
+import type { OutputFailure } from '../host';
 
 const DOC = 'doc.bineye';
 const run = (given: StandIn, ...options: string[]) => runProgram(given, ['run', DOC, ...options]);
@@ -190,6 +191,25 @@ describe('--out NAME=FILE', () => {
       key: 'cli.write.noSpace',
       text: 'There isn’t enough room for out.bin, so none of it was kept.',
     });
+  });
+
+  it('says what changed while it ran, and never that nothing was run', async () => {
+    const cases: [OutputFailure, string, string][] = [
+      ['exists', 'cli.write.existsNow', 'A file was put at out.bin while the run was under way'],
+      ['noFolder', 'cli.write.noFolderNow', 'was taken away while the run was under way'],
+      ['isFolder', 'cli.write.isFolderNow', 'A folder was put at out.bin while the run'],
+    ];
+    for (const [failure, key, text] of cases) {
+      const { exitCode, stdout } = await run(
+        { ...views('Out'), finishFails: failure },
+        ...['--out', 'Out=out.bin', '--allow-writes', '--format', 'json']
+      );
+      expect(exitCode).toBe(1);
+      const { outputs } = JSON.parse(stdout) as RunResult;
+      expect(outputs[0].error?.key).toBe(key);
+      expect(outputs[0].error?.text).toContain(text);
+      expect(outputs[0].error?.text).not.toContain('Nothing was run');
+    }
   });
 
   it('writes nothing for a result that has an error', async () => {

@@ -23,13 +23,17 @@ export type OutputFailure = 'exists' | 'noFolder' | 'isFolder' | 'denied' | 'loc
 
 export interface HeadlessHost {
   platform: LinkPlatform;
+  /** Two names that differ only in case are one file: Windows, and macOS's default APFS */
+  caselessFiles: boolean;
   /** Opens a file to read; `path` is absolute, or relative to the program's folder */
   /** `releasable`: a batch's file, which `releaseFile` closes though the engine keeps parts of it */
   openFile(path: string, releasable?: boolean): HostFile;
   /** Lets go of a file `openFile` opened releasable: nothing reads it after */
   releaseFile(file: string): void;
-  /** A folder's entries; a link to a folder is `other`. Null when it can't be read */
-  listFolder(path: string): { name: string; kind: 'file' | 'folder' | 'other' }[] | null;
+  /** A folder's entries, each as what it leads to; `link` for one reached through a link or junction. Null when it can't be read */
+  listFolder(
+    path: string
+  ): { name: string; kind: 'file' | 'folder' | 'other'; link?: true }[] | null;
   /** One of the program's embedded files as text (`reference.json`), or null */
   resource(name: string): string | null;
   /** Reads stdin to its end, into a temporary file */

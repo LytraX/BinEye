@@ -125,7 +125,7 @@ export default {
         },
         each: {
           value: 'PATTERN',
-          help: 'Runs the document once for each file the pattern matches, in quotes: * is any characters of a name, ? one, ** any folders. In the order of their names',
+          help: 'Runs the document once for each file the pattern matches, in quotes: * is any characters of a name, ? one, ** any folders, or every file below when it ends the pattern. In the order of their names',
         },
         'in-each': {
           value: 'NAME',
@@ -154,7 +154,7 @@ export default {
         checks:
           'A Check is a result too: one that --out, --sheet or --all asks for, or that --checks runs, ends with 1 when it fails.',
         write:
-          'A result written into a file is all of it, never cut: the bytes that --format raw gives, the text of a Check or of a Diff’s patch. It gets its name only once it is whole, so a run that fails or is stopped leaves nothing. A folder that isn’t there isn’t made.',
+          'A result written into a file is all of it: the bytes that --format raw gives, the text of a Check, a Diff, an Entropy view or a Report, with every line the text form leaves out. A file gets its name only once it is whole, so a run that fails or is stopped leaves nothing. A folder that isn’t there isn’t made. A result can’t go into the document, or into a file the run reads.',
         save: 'A Save to file node writes only where --out NAME=FILE says, and only with --allow-writes: the document never says where. Without them it gives its value like any output.',
         patch:
           'A Diff in Lines gives a patch of the lines it shows removed and added, whole with --out NAME=FILE (in json it is cut at 64 KB), with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
@@ -337,6 +337,21 @@ export default {
     type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file. Leave out =FILE to see it as text or json.',
     twice: '“{{name}}” is given two files. Give it one.',
     sameFile: '{{file}} is given to two results. Give each its own file.',
+    // The file was checked before the run; something changed it while it ran
+    existsNow:
+      'A file was put at {{file}} while the run was under way, so the result wasn’t written. Add --overwrite to replace it.',
+    noFolderNow:
+      'The folder {{folder}} was taken away while the run was under way, so {{file}} wasn’t written.',
+    isFolderNow:
+      'A folder was put at {{file}} while the run was under way, so the result wasn’t written.',
+    readToo:
+      '{{file}} is {{what}}, which this run reads: a result can’t be written over it. Write the result to another file.',
+    read: {
+      document: 'the document',
+      input: 'the file given to “{{name}}”',
+      inputs: 'the file of --inputs',
+      each: 'one of the files of --each ({{file}})',
+    },
     noFile: 'There is no file name after the =. Write {{option}} {{name}}=FILE.',
   },
   entropy: {
@@ -360,15 +375,17 @@ export default {
       'With --each, “{{name}}” would go into {{file}} for every file: name each one with {name}, as out/{name}.txt.',
     none: 'No file matches {{pattern}}.',
     sameFile:
-      '{{file}} would be written for two files, {{a}} and {{b}}: tell them apart in its name, with {ext} or a folder.',
-    unread: 'The file can’t be given to the input.',
+      '{{file}} would be written for two files, {{a}} and {{b}}: {name} and {ext} don’t tell them apart. Run a batch for each folder, each writing into a folder of its own.',
+    driveRelative:
+      '{{pattern}} starts in the current folder of drive {{drive}}, which this program doesn’t know. Write {{drive}}/ for the drive’s root, or a full path.',
     line: '{{file}}: {{results}}',
     value: '{{name}} = {{value}}',
     written: '{{name}} → {{file}}',
     failed: '{{name}}: {{text}}',
     passed: 'passed',
     notPassed: 'failed',
-    counts: '{{files}} files: {{ok}} done, {{failed}} not done, {{left}} left.',
+    counts_one: '{{count}} file: {{ok}} done, {{failed}} not done, {{left}} left.',
+    counts_other: '{{count}} files: {{ok}} done, {{failed}} not done, {{left}} left.',
   },
   // What of a Report only the app's window draws, and what is there in its place
   report: {

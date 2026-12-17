@@ -150,3 +150,141 @@ describe('a batch', () => {
     );
   });
 });
+
+describe('a pattern’s start', () => {
+  it('keeps a UNC share', () => {
+    installHost({ files: { '//localhost/H$/dir/a.txt': 'a', '//localhost/H$/dir/b.bin': 'b' } });
+    expect(filesMatching('\\\\localhost\\H$\\dir\\*.txt', 'windows')).toEqual([
+      '//localhost/H$/dir/a.txt',
+    ]);
+  });
+
+  it('starts at a drive’s root, not at its current folder', () => {
+    installHost({ files: { 'H:/a.txt': 'a', 'H:/sub/b.txt': 'b' } });
+    expect(filesMatching('H:/*.txt', 'windows')).toEqual(['H:/a.txt']);
+    expect(filesMatching('H:\\sub\\*.txt', 'windows')).toEqual(['H:/sub/b.txt']);
+  });
+
+  it('refuses a drive’s current folder, which it can’t know', async () => {
+    const { exitCode, stderr } = await runProgram({ ...given(), platform: 'windows' }, [
+      'run',
+      '/work/doc.bineye',
+      '--in-each',
+      'Packet',
+      '--each',
+      'H:*.bin',
+    ]);
+    expect(exitCode).toBe(2);
+    expect(stderr).toContain('Write H:/ for the drive’s root, or a full path.');
+  });
+
+  it('takes ** at the end as every file below', () => {
+    installHost(given());
+    expect(filesMatching('/work/in/**', 'posix')).toEqual([
+      '/work/in/a.bin',
+      '/work/in/b.bin',
+      '/work/in/notes.txt',
+      '/work/in/sub/c.bin',
+    ]);
+  });
+
+  it('walks a folder reached through a link by its name and by *, but never by **', () => {
+    installHost({ ...given(), linkFolders: ['/work/in/sub'] });
+    expect(filesMatching('/work/in/sub/*.bin', 'posix')).toEqual(['/work/in/sub/c.bin']);
+    expect(filesMatching('/work/in/*/*.bin', 'posix')).toEqual(['/work/in/sub/c.bin']);
+    expect(filesMatching('/work/in/**/*.bin', 'posix')).toEqual([
+      '/work/in/a.bin',
+      '/work/in/b.bin',
+    ]);
+  });
+});
+
+describe('a batch’s JSON', () => {
+  it('lists the input each file is given to as set', async () => {
+    const { stdout } = await batch(IN, '--each', '/work/in/a.bin', '--format', 'json');
+    expect(jsonLines(stdout)[0]).toMatchObject({
+      inputs: { set: [{ name: 'Packet', id: 'packet' }], saved: [] },
+    });
+  });
+
+  it('keeps a file’s own error key', async () => {
+    const files = { ...IN, '/work/in/a.bin': { error: 'locked' as const } };
+    const { stdout } = await batch(files, '--each', '/work/in/*.bin', '--format', 'json');
+    expect(jsonLines(stdout)[0]).toMatchObject({
+      file: '/work/in/a.bin',
+      ok: false,
+      error: { key: 'cli.file.locked' },
+    });
+  });
+
+  it('says 1 file, and 2 files', async () => {
+    expect((await batch(IN, '--each', '/work/in/a.bin')).stdout).toContain(
+      '1 file: 1 done, 0 not done, 0 left.'
+    );
+  });
+});
+
+describe('a result’s file that the run reads', () => {
+  const writes = (files: StandIn['files'], ...words: string[]) =>
+    runProgram({ ...given(files), folders: ['/work', '/work/in', '/work/in/sub'] }, [
+      ...['run', '/work/doc.bineye', ...words, '--allow-writes', '--overwrite'],
+    ]);
+
+  it('is refused before anything runs, with exit 2', async () => {
+    const cases: [StandIn['files'], string[], string][] = [
+      [
+        { ...IN, '/work/s.txt': 's' },
+        ['--in', 'Packet=@/work/s.txt', '--out', 'Body=/work/s.txt'],
+        'the file given to “Packet”',
+      ],
+      [IN, ['--out', 'Body=/work/doc.bineye'], 'the document'],
+      [
+        IN,
+        ['--in-each', 'Packet', '--each', '/work/in/*.bin', '--out', 'Body=/work/in/{name}.{ext}'],
+        'one of the files of --each',
+      ],
+      // A result of the first file would replace the second before it's read
+      [
+        { '/work/in/a.bin': 'a', '/work/in/b.a': 'b' },
+        ['--in-each', 'Packet', '--each', '/work/in/*', '--out', 'Body=/work/in/b.{name}'],
+        'one of the files of --each',
+      ],
+    ];
+    for (const [files, words, what] of cases) {
+      const { exitCode, stderr, log } = await writes(files, ...words);
+      expect([words, exitCode]).toEqual([words, 2]);
+      expect(stderr).toContain(what);
+      expect(stderr).toContain('which this run reads');
+      expect(log.written).toEqual({});
+    }
+  });
+
+  it('is the same file in another case where the file system has no case', async () => {
+    const files = { ...IN, '/work/S.TXT': 's' };
+    const words = ['--in', 'Packet=@/work/S.TXT', '--out', 'Body=/work/s.txt'];
+    expect((await writes(files, ...words)).exitCode).toBe(0);
+    const caseless = await runProgram({ ...given(files), caselessFiles: true }, [
+      'run',
+      '/work/doc.bineye',
+      ...words,
+      '--allow-writes',
+      '--overwrite',
+    ]);
+    expect(caseless.exitCode).toBe(2);
+  });
+});
+
+describe('two results of a batch on a file system without case', () => {
+  it('can’t go into names that differ only in case', async () => {
+    const files = { '/work/in/A.bin': 'a', '/work/in/sub/a.bin': 'b' };
+    const words = ['--each', '/work/in/**/*.bin', '--out', 'Body=/work/{name}.txt'];
+    const run = (caselessFiles: boolean) =>
+      runProgram({ ...given(files), caselessFiles }, [
+        ...['run', '/work/doc.bineye', '--in-each', 'Packet', ...words, '--allow-writes'],
+      ]);
+    expect((await run(false)).exitCode).toBe(0);
+    const mac = await run(true);
+    expect(mac.exitCode).toBe(2);
+    expect(mac.stderr).toContain('would be written for two files');
+  });
+});

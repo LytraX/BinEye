@@ -2,7 +2,7 @@
  * `--out NAME=FILE`: which results go into files, what is refused before anything runs, and the
  * writing itself, while the engine still has the result's sheet
  */
-import { normcase, parentOf } from '../../tools/bitsmixer/links/rules';
+import { parentOf } from '../../tools/bitsmixer/links/rules';
 import type { DocumentOutput, OpenDocument } from '../document';
 import { nameOf, placesCalled, quotedName, type PlaceName } from '../names';
 import type { RunError, RunOutput } from '../output';
@@ -71,8 +71,46 @@ export function outputAndFile(
   return { output, file };
 }
 
-const sameFile = (a: string, b: string) =>
-  normcase(a, bineyeHost.platform) === normcase(b, bineyeHost.platform);
+/** A file as the file system tells files apart: through its links, and without case where it has none */
+export function fileKey(path: string): string {
+  const full = bineyeHost.realPath(path) ?? bineyeHost.absolutePath(path);
+  const key = bineyeHost.platform === 'windows' ? full.replace(/\//g, '\\') : full;
+  return bineyeHost.caselessFiles ? key.toLowerCase() : key;
+}
+
+const sameFile = (a: string, b: string) => fileKey(a) === fileKey(b);
+
+/** A file the run reads, and what it is to the run, in words */
+export interface ReadFile {
+  path: string;
+  what: string;
+}
+
+/** The files a run reads: the document, and those of `--in NAME=@FILE` and `--inputs` */
+export function filesRead(
+  document: string,
+  set: readonly { name: string; wanted: object }[],
+  given: Given
+): ReadFile[] {
+  return [
+    { path: document, what: say('cli.write.read.document') },
+    ...set.flatMap(({ name, wanted }) =>
+      'path' in wanted && typeof wanted.path === 'string'
+        ? [{ path: wanted.path, what: say('cli.write.read.input', { name }) }]
+        : []
+    ),
+    ...given.values('inputs').map(path => ({ path, what: say('cli.write.read.inputs') })),
+  ];
+}
+
+/** Refuses a result's file that the run reads too: it would be replaced while, or before, it's read */
+export function refuseReadFiles(files: Iterable<OutputFile>, read: readonly ReadFile[]): void {
+  const reads = new Map(read.map(file => [fileKey(file.path), file.what]));
+  for (const { given, path } of files) {
+    const what = reads.get(fileKey(path));
+    if (what !== undefined) throw new UsageError(say('cli.write.readToo', { file: given, what }));
+  }
+}
 
 /**
  * The files the results go into, each told whether it may be written before anything is read or
@@ -115,7 +153,9 @@ export function checkedFiles(
 
 /** Why a file can't be written, as a result's error */
 export function fileError(failure: string, file: string): RunError {
-  const key = `cli.write.${failure}`;
+  // A file or folder that changed since the run began: the run did start
+  const changed = failure === 'exists' || failure === 'noFolder' || failure === 'isFolder';
+  const key = `cli.write.${failure}${changed ? 'Now' : ''}`;
   const folder = parentOf(file, bineyeHost.platform);
   return { key, values: { file }, text: say(key as 'cli.write.denied', { file, folder }) };
 }
@@ -124,22 +164,27 @@ export function fileError(failure: string, file: string): RunError {
  * Writes a result into its file, while `run` answers it: what `--format raw` gives for it, or the
  * text of an answer that has no bytes (a Check, a Diff). Nothing of a result that has an error
  */
-export function writeResult(
+export async function writeResult(
   opened: OpenDocument,
   name: string,
   answer: RunOutput,
   { given, path }: OutputFile,
   replace: boolean
-): { written: Written } | { error: RunError } | null {
+): Promise<{ written: Written } | { error: RunError } | null> {
   if (answer.error) return null;
   const created = bineyeHost.createOutput(path, replace);
   if ('error' in created) return { error: fileError(created.error, given) };
   const { output } = created;
   let problem: RunError | null;
   // A Report's page as the app saves it: HTML for a file named so, else Markdown
-  const text = answer.page !== undefined && /\.html?$/i.test(path) ? answer.page : answer.shown;
-  if (text !== undefined) {
-    const failure = bineyeHost.writeOutput(output, text);
+  const html = answer.page !== undefined && /\.html?$/i.test(path);
+  const text = html ? answer.page : answer.shown;
+  const write = (piece: string) => bineyeHost.writeOutput(output, piece);
+  if (answer.whole && !html) {
+    const failure = await answer.whole(write);
+    problem = failure ? fileError(failure, given) : null;
+  } else if (text !== undefined) {
+    const failure = write(text);
     problem = failure ? fileError(failure, given) : null;
   } else problem = opened.writeRaw(name, answer, { output, file: given });
   if (problem) {
@@ -147,9 +192,8 @@ export function writeResult(
     return { error: problem };
   }
   const done = bineyeHost.finishOutput(output);
-  return 'error' in done
-    ? { error: fileError(done.error, given) }
-    : { written: { file: path, size: done.size } };
+  if ('error' in done) return { error: fileError(done.error, given) };
+  return { written: { file: path, size: done.size } };
 }
 
 /** A result written into a file: what JSON says of it, without the value that is in the file */
@@ -164,9 +208,10 @@ export function asWritten(answer: RunOutput, written: Written): RunOutput {
     diff,
     entropy,
     report: _report,
+    whole: _whole,
     ...rest
   } = answer;
-  void [_hex, _text, _record, _items, _summary, _cut, _report];
+  void [_hex, _text, _record, _items, _summary, _cut, _report, _whole];
   let shownDiff = diff;
   if (diff?.mode === 'lines') {
     const { patch: _patch, cut: _diffCut, ...facts } = diff;

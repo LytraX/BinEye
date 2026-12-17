@@ -160,6 +160,11 @@ export interface RunOutput extends NamedNode, Partial<OutputValue> {
   note?: string;
   /** Where `--out NAME=FILE` wrote the result, and its size in bytes there: the value isn't here */
   written?: { file: string; size: number };
+  /**
+   * All of a view's text for a file, where `shown` stops at what the text form prints: each piece
+   * given to `write`, which answers why it failed. Never printed in JSON
+   */
+  whole?: (write: (text: string) => string | null) => Promise<string | null>;
 }
 
 /** A named node that only a page, or a newer BinEye, gives a value */

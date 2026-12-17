@@ -18,6 +18,8 @@ export interface StandIn {
   /** A file's bytes, or why it can't be opened though it's there */
   files?: Record<string, Uint8Array | string | { error: OpenFailure }>;
   platform?: LinkPlatform;
+  /** Without it, as Windows has them */
+  caselessFiles?: boolean;
   /** Links on disk, by their path: where each leads */
   leadsTo?: Record<string, string>;
   /** Windows' mapped network drives */
@@ -43,6 +45,10 @@ export interface StandIn {
   folders?: readonly string[];
   /** Every file written fails so */
   writeFails?: OutputFailure;
+  /** Every file's naming at its end fails so: something changed there while the run went on */
+  finishFails?: OutputFailure;
+  /** Folders reached through a link or junction */
+  linkFolders?: readonly string[];
   /** The program's embedded files, by name */
   resources?: Record<string, string>;
 }
@@ -91,6 +97,7 @@ export function installHost(given: StandIn): StandInLog {
   };
   const host: HeadlessHost = {
     platform: given.platform ?? 'posix',
+    caselessFiles: given.caselessFiles ?? given.platform === 'windows',
     absolutePath: path => (/^\/|^[A-Z]:/.test(path) ? path : `/work/${path}`),
     realPath: path => given.leadsTo?.[path] ?? (files.has(path) ? path : null),
     remoteDrive: letter => (given.remoteDrives ?? '').includes(letter),
@@ -110,14 +117,21 @@ export function installHost(given: StandIn): StandInLog {
       log.open.delete(path);
     },
     listFolder(path) {
-      const inside = (entry: string) => entry.startsWith(`${path}/`);
+      // A drive's current folder, which the stand-in has none of
+      if (/^[A-Za-z]:$/.test(path)) return null;
+      const folder = path.endsWith('/') ? path : `${path}/`;
       const names = new Map<string, 'file' | 'folder'>();
-      for (const entry of [...files.keys(), ...folders].filter(inside)) {
-        const [name, ...deeper] = entry.slice(path.length + 1).split('/');
+      for (const entry of [...files.keys(), ...folders].filter(e => e.startsWith(folder))) {
+        const [name, ...deeper] = entry.slice(folder.length).split('/');
         names.set(name, deeper.length || folders.has(entry) ? 'folder' : 'file');
       }
       if (!folders.has(path) && !names.size) return null;
-      return [...names].map(([name, kind]) => ({ name, kind }));
+      const links = new Set(given.linkFolders ?? []);
+      return [...names].map(([name, kind]) => ({
+        name,
+        kind,
+        ...(links.has(`${folder}${name}`) ? { link: true as const } : {}),
+      }));
     },
     openStdin() {
       const { stdin } = given;
@@ -159,6 +173,10 @@ export function installHost(given: StandIn): StandInLog {
       const file = outputs.get(output);
       if (!file) throw new Error(`${output} isn't open`);
       outputs.delete(output);
+      if (given.finishFails) {
+        log.dropped.push(file.path);
+        return { error: given.finishFails };
+      }
       const bytes = bytesOf(file.parts);
       log.written[file.path] = bytes;
       files.set(file.path, bytes);

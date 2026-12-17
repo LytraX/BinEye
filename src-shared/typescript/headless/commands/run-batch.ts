@@ -3,9 +3,8 @@
  * engine, so what doesn't depend on the file is worked out once. A line for each file, then the
  * counts
  */
-import { normcase } from '../../tools/bitsmixer/links/rules';
 import type { DocumentInput, DocumentOutput, OpenDocument } from '../document';
-import { filesMatching, nameAndExtension } from '../glob';
+import { filesMatching, isDriveRelative, nameAndExtension } from '../glob';
 import { nameOf } from '../names';
 import { printJson, type RunResult } from '../output';
 import { valueText } from '../output-text';
@@ -15,8 +14,16 @@ import type { Given } from './command';
 import { EXIT } from './exit-codes';
 import { askedOutputs, resultOf, secondsIn, wasRun, type Answer } from './run';
 import { assignments, giveInputs, inputCalled, openedFile, openValues } from './run-inputs';
-import { asWritten, checkedFiles, writeResult, type OutputFile } from './run-writes';
-import { UsageError } from './usage-error';
+import {
+  asWritten,
+  checkedFiles,
+  fileKey,
+  filesRead,
+  refuseReadFiles,
+  writeResult,
+  type OutputFile,
+} from './run-writes';
+import { UsageError, ValueRefusal } from './usage-error';
 
 const OUT_OF_TIME = 'cli.output.outOfTime';
 /** The most characters of a value the text form's line shows */
@@ -42,7 +49,7 @@ const countsOf = ({ files, ok, failed }: Counts, ms: number) => ({
 
 function countsLine(counts: Counts, json: boolean, ms: number): string {
   const all = countsOf(counts, ms);
-  return json ? `${oneLine(all)}\n` : `${say('cli.batch.counts', all)}\n`;
+  return json ? `${oneLine(all)}\n` : `${say('cli.batch.counts', { ...all, count: all.files })}\n`;
 }
 
 /** JSON on one line: the text form's lines have none inside a string */
@@ -120,6 +127,8 @@ export async function runBatch(
   const eachName = nameOf(input, opened.inputs).use;
   if (set.some(one => one.input === input))
     throw new UsageError(say('cli.names.setTwice', { name: eachName }));
+  if (isDriveRelative(pattern, bineyeHost.platform))
+    throw new UsageError(say('cli.batch.driveRelative', { pattern, drive: pattern.slice(0, 2) }));
   const paths = filesMatching(pattern, bineyeHost.platform);
   if (!paths.length) throw new UsageError(say('cli.batch.none', { pattern }));
   // Every file each result would be written into, told before anything runs
@@ -128,7 +137,7 @@ export async function runBatch(
   for (const path of paths) {
     const files = checkedFiles(filesFor(templates, path), given, opened.outputs);
     for (const { path: file, given: shown } of files.values()) {
-      const key = normcase(file, bineyeHost.platform);
+      const key = fileKey(file);
       const other = taken.get(key);
       if (other !== undefined)
         throw new UsageError(say('cli.batch.sameFile', { file: shown, a: other, b: path }));
@@ -136,6 +145,11 @@ export async function runBatch(
     }
     into.set(path, files);
   }
+  const read = [
+    ...filesRead(given.arguments.document, set, given),
+    ...paths.map(path => ({ path, what: say('cli.write.read.each', { file: path }) })),
+  ];
+  for (const files of into.values()) refuseReadFiles(files.values(), read);
   const seconds = secondsIn(given);
   await giveInputs(openValues(set), opened);
   if (seconds !== undefined) bineyeHost.setDeadline(seconds);
@@ -156,11 +170,11 @@ export async function runBatch(
       await giveInputs([{ input, name: eachName, value: { ...opening, called: path } }], opened);
       const files = into.get(path) ?? new Map();
       const done = new Map<DocumentOutput, Answer>();
-      await opened.run([...new Set([...asked, ...(checks ?? [])])], (output, answer) => {
+      await opened.run([...new Set([...asked, ...(checks ?? [])])], async (output, answer) => {
         const target = files.get(output);
         const name = nameOf(output, opened.outputs).use;
         const write =
-          target && wasRun(answer) && writeResult(opened, name, answer, target, replace);
+          target && wasRun(answer) && (await writeResult(opened, name, answer, target, replace));
         done.set(
           output,
           !write || !wasRun(answer)
@@ -177,14 +191,15 @@ export async function runBatch(
       result = resultOf(
         path,
         opened,
-        set,
+        [...set, { input, name: eachName, wanted: { path } }],
         asked.map(output => done.get(output) as Answer),
         checks?.map(output => done.get(output) as Answer),
         Date.now() - began
       );
     } catch (error) {
-      if (!(error instanceof UsageError)) throw error;
-      result = { ok: false, error: { key: 'cli.batch.unread', text: error.message } };
+      // Anything else isn't this file's own: the command stops
+      if (!(error instanceof ValueRefusal)) throw error;
+      result = { ok: false, error: { key: error.key, text: error.message } };
       shown = [error.message];
     } finally {
       if (file !== undefined) bineyeHost.releaseFile(file);

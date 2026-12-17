@@ -12,7 +12,7 @@ import { say } from '../texts';
 import { repeatedName } from '../../utils/json';
 import { sameName } from '../../utils/names';
 import type { Given } from './command';
-import { UsageError } from './usage-error';
+import { UsageError, ValueRefusal } from './usage-error';
 
 /** What an input gets, before any file is opened */
 type Wanted = { text: string; plain?: true } | { path: string } | { stdin: true };
@@ -127,7 +127,10 @@ export function assignments(given: Given, opened: OpenDocument): Assignment[] {
 
 export function openedFile(path: string, releasable = false): { file: string; size: number } {
   const opened = bineyeHost.openFile(path, releasable);
-  if ('error' in opened) throw new UsageError(say(`cli.file.${opened.error}`, { path }));
+  if ('error' in opened) {
+    const key = `cli.file.${opened.error}` as const;
+    throw new ValueRefusal(key, say(key, { path }));
+  }
   return opened;
 }
 
@@ -167,7 +170,7 @@ export async function giveInputs(
   opened: OpenDocument
 ): Promise<void> {
   const refused = (name: string, { message: text }: ValueProblem) =>
-    new UsageError(say('cli.input.problem', { name, text }));
+    new ValueRefusal('cli.input.problem', say('cli.input.problem', { name, text }));
   for (const { input, name, value } of values) {
     try {
       await input.give(value);
