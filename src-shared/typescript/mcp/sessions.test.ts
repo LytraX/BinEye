@@ -24,7 +24,7 @@ const META = JSON.stringify({
 interface Step {
   sent: string;
   /** Lines that come while the engine works on a node's output, by `node:port` */
-  during?: { port: string; line: string };
+  during: { port: string; line: string }[];
 }
 
 /** A recorded session: what the client sends, and the answers it gets */
@@ -35,11 +35,11 @@ function session(name: string) {
   const steps: Step[] = [];
   const answers: unknown[] = [];
   for (const line of text.split(/\r?\n/)) {
-    if (line.startsWith('→ ')) steps.push({ sent: line.slice(2) });
+    if (line.startsWith('→ ')) steps.push({ sent: line.slice(2), during: [] });
     else if (line.startsWith('← ')) answers.push(JSON.parse(line.slice(2)));
     else {
       const during = /^ {2}~ while the engine works on (\S+): (.*)$/.exec(line);
-      if (during) steps[steps.length - 1].during = { port: during[1], line: during[2] };
+      if (during) steps[steps.length - 1].during.push({ port: during[1], line: during[2] });
     }
   }
   return { steps, answers };
@@ -94,7 +94,7 @@ async function replay(name: string) {
     // A step's lines come during its own call, not an earlier one's
     onMessage: message => {
       const step = steps.find(one => one.sent === message);
-      if (step?.during) arrive[step.during.port] = [step.during.line];
+      for (const { port, line } of step?.during ?? []) (arrive[port] ??= []).push(line);
     },
   });
   const exitCode = await main(['mcp', '--allow-read', '/work']);
@@ -112,7 +112,7 @@ describe.each(['legacy.txt', 'modern.txt'])('the session %s', name => {
     expect(sent).toHaveLength(answers.length);
     sent.forEach((answer, i) => expect(answer).toMatchObject(answers[i] as object));
     // The cancellation was heard while the engine worked, and stopped the call
-    expect(log.heard).toEqual(['stop']);
+    expect(log.heard.filter(said => said === 'stop')).toEqual(['stop']);
   });
 });
 
@@ -200,5 +200,43 @@ describe('a name the document doesn’t have', () => {
     expect(key).toBe('cli.names.noOutput');
     expect(text).toContain('\n"Out"');
     expect(text).not.toContain('--out');
+  });
+});
+
+/** One tool call on a server that reads /work: its result's structured content */
+async function ask(name: string, args: object) {
+  const request = {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: { _meta: JSON.parse(META) as object, name, arguments: args },
+  };
+  const log = installHost({ ...standIn(), messages: [JSON.stringify(request)] });
+  await main(['mcp', '--allow-read', '/work']);
+  const { result } = JSON.parse(log.stdout) as {
+    result: { structuredContent: { error?: { key: string; text: string } } };
+  };
+  return result.structuredContent;
+}
+
+describe('an op the server doesn’t have', () => {
+  it('names the nearest ids, and says nothing of them when there are none', async () => {
+    const near = await ask('describe_op', { id: 'hash.sha2.digets' });
+    expect(near.error?.text).toContain('The nearest: hash.sha2.digest, ');
+    const none = await ask('describe_op', { id: 'zzzzzzzzzzzzzzzzzzzzzzzz' });
+    expect(none.error?.text).toBe(
+      'No op and no kind of node has the id “zzzzzzzzzzzzzzzzzzzzzzzz”.'
+    );
+  });
+});
+
+describe('a path', () => {
+  it('is refused unless it is whole: the server has no folder of its own to start from', async () => {
+    for (const args of [
+      { document: 'doc.bineye' },
+      { document: '/work/doc.bineye', inputs: [{ name: 'In', file: 'in.bin' }] },
+      { document: '/work/doc.bineye', into: [{ output: 'Out', file: 'out.bin' }] },
+    ])
+      expect((await ask('run_document', args)).error?.key).toBe('mcp.path.relative');
   });
 });

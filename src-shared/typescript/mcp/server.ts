@@ -82,6 +82,9 @@ export class McpServer {
   /** The version an `initialize` agreed on: the older generation, for the rest of the process */
   private legacy: string | null = null;
   private under: Under | null = null;
+  /** Requests put off while a call was under way, and those of them cancelled before their turn */
+  private readonly waiting = new Set<RequestId>();
+  private readonly dropped = new Set<RequestId>();
 
   constructor(
     private readonly transport: McpTransport,
@@ -122,6 +125,9 @@ export class McpServer {
       this.send(failure(null, ERRORS.invalidRequest, say('mcp.protocol.invalid')));
       return;
     }
+    this.waiting.delete(id);
+    // Cancelled while it waited: never run, never answered
+    if (this.dropped.delete(id)) return;
     if (params !== undefined && !isObject(params)) {
       this.send(failure(id, ERRORS.invalidParams, say('mcp.protocol.params')));
       return;
@@ -143,15 +149,20 @@ export class McpServer {
     if (!isObject(message) || typeof message.method !== 'string') return 'later';
     const params = isObject(message.params) ? message.params : {};
     if (message.method === 'notifications/cancelled') {
-      if (!this.under || params.requestId !== this.under.id) return 'done';
-      this.under.cancelled = true;
-      return 'stop';
+      const { requestId } = params;
+      if (this.under && requestId === this.under.id) {
+        this.under.cancelled = true;
+        return 'stop';
+      }
+      if (isRequestId(requestId) && this.waiting.has(requestId)) this.dropped.add(requestId);
+      return 'done';
     }
     // The older generation's ping is answered promptly, whatever is under way
     if (message.method === 'ping' && isRequestId(message.id)) {
       this.send(answer(message.id, {}));
       return 'done';
     }
+    if (isRequestId(message.id)) this.waiting.add(message.id);
     return 'later';
   }
 
@@ -227,6 +238,11 @@ export class McpServer {
   }
 
   private initialize(id: RequestId, params: JsonObject): void {
+    // The lifecycle has one initialization, the first thing a connection does
+    if (this.legacy !== null) {
+      this.send(failure(id, ERRORS.invalidRequest, say('mcp.protocol.initializedAlready')));
+      return;
+    }
     const asked = params.protocolVersion;
     if (typeof asked !== 'string') {
       this.send(failure(id, ERRORS.invalidParams, say('mcp.protocol.initialize')));

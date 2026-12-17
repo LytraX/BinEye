@@ -51,3 +51,13 @@
 ← {"jsonrpc":"2.0","id":12,"error":{"code":-32602}}
 → {"jsonrpc":"2.0","id":13,"method":"tools/call"
 ← {"jsonrpc":"2.0","id":null,"error":{"code":-32700}}
+
+# A request that waits for a call under way, cancelled before its turn: never run, never answered
+→ {"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"name":"run_document","arguments":{"document":"/work/doc.bineye"}}}
+  ~ while the engine works on in:out: {"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"describe_document","arguments":{"document":"/work/doc.bineye"}}}
+  ~ while the engine works on in:out: {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":15}}
+← {"jsonrpc":"2.0","id":14,"result":{"structuredContent":{"version":1,"ok":true}}}
+
+# The lifecycle has one initialization
+→ {"jsonrpc":"2.0","id":16,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"recorded","version":"1"}}}
+← {"jsonrpc":"2.0","id":16,"error":{"code":-32600}}
