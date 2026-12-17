@@ -6,9 +6,9 @@
 #include "text/codec.h"
 
 #include <nlohmann/json.hpp>
-#include <quickjs.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <stdexcept>
@@ -16,7 +16,10 @@
 #include <vector>
 
 #ifdef _WIN32
+#include <io.h>
 #include <windows.h>
+#else
+#include <unistd.h>
 #endif
 
 using json = nlohmann::json;
@@ -30,6 +33,40 @@ namespace {
 constexpr size_t kScriptStack = kThreadStack - (2u << 20);
 // The most one window carries, as the app's transports do
 constexpr uint64_t kMaxWindow = 4u << 20;
+
+// What one read of stdin takes
+constexpr size_t kStdinBlock = 1u << 20;
+
+FILE* fileOf(ScriptHost::Stream stream) {
+    return stream == ScriptHost::Stream::Out ? stdout : stderr;
+}
+
+bool isTerminal(FILE* file) {
+#ifdef _WIN32
+    DWORD mode = 0;
+    return GetConsoleMode(reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(file))), &mode) != 0;
+#else
+    return isatty(fileno(file)) != 0;
+#endif
+}
+
+#ifdef _WIN32
+// A console shows bytes by its own code page, and any text as UTF-16
+bool writeConsole(FILE* file, std::string_view text) {
+    const std::wstring wide = fs::path(std::u8string(text.begin(), text.end())).native();
+    std::fflush(file);
+    HANDLE console = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(file)));
+    for (size_t at = 0; at < wide.size();) {
+        DWORD written = 0;
+        const DWORD count = static_cast<DWORD>(std::min<size_t>(wide.size() - at, 8192));
+        if (!WriteConsoleW(console, wide.data() + at, count, &written, nullptr) || !written) {
+            return false;
+        }
+        at += written;
+    }
+    return true;
+}
+#endif
 
 // A script value, freed with its scope
 class Value {
@@ -181,6 +218,36 @@ JSValue hostWindow(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return result;
 }
 
+ScriptHost::Stream streamOf(JSContext* context, JSValueConst value) {
+    return stringOf(context, value) == "stderr" ? ScriptHost::Stream::Error
+                                                : ScriptHost::Stream::Out;
+}
+
+JSValue hostWrite(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    host.write(streamOf(context, a[0]), stringOf(context, a[1]));
+    return JS_UNDEFINED;
+}
+
+JSValue hostIsTerminal(JSContext* context, ScriptHost&, JSValueConst* a) {
+    return JS_NewBool(context, isTerminal(fileOf(streamOf(context, a[0]))));
+}
+
+JSValue hostWriteValue(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    return textValue(context, host.writeValue(stringOf(context, a[0]), stringOf(context, a[1])));
+}
+
+JSValue hostOpenStdin(JSContext* context, ScriptHost& host, JSValueConst*) {
+    const std::string reply = host.openStdin();
+    return JS_ParseJSON(context, reply.c_str(), reply.size(), "<openStdin>");
+}
+
+JSValue hostSetDeadline(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    double seconds = 0;
+    if (JS_ToFloat64(context, &seconds, a[0]) < 0) return JS_EXCEPTION;
+    host.setDeadline(seconds);
+    return JS_UNDEFINED;
+}
+
 JSValue hostEncodeUtf8(JSContext* context, ScriptHost&, JSValueConst* a) {
     return bytesValue(context, stringOf(context, a[0]));
 }
@@ -243,6 +310,7 @@ ScriptHost::ScriptHost() {
     if (!context_) throw std::bad_alloc();
     JS_SetMaxStackSize(runtime_, kScriptStack);
     JS_SetContextOpaque(context_, this);
+    JS_SetInterruptHandler(runtime_, &ScriptHost::interrupt, this);
 
     const Value global(context_, JS_GetGlobalObject(context_));
     JSValue host = JS_NewObject(context_);
@@ -263,6 +331,11 @@ ScriptHost::ScriptHost() {
     add("readFile", hostFunction<hostReadFile>, 3);
     add("command", hostFunction<hostCommand>, 1);
     add("window", hostFunction<hostWindow>, 4);
+    add("write", hostFunction<hostWrite>, 2);
+    add("isTerminal", hostFunction<hostIsTerminal>, 1);
+    add("writeValue", hostFunction<hostWriteValue>, 2);
+    add("openStdin", hostFunction<hostOpenStdin>, 0);
+    add("setDeadline", hostFunction<hostSetDeadline>, 1);
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);
     JS_SetPropertyStr(context_, global.get(), "bineyeHost", host);
@@ -282,20 +355,39 @@ void ScriptHost::load(std::string_view script) {
     if (JS_IsException(result.get())) throw std::runtime_error(takeException(context_));
 }
 
-ScriptHost::Result ScriptHost::run(const std::string& document) {
+int ScriptHost::run(const std::vector<std::string>& arguments) {
     // The bundle's name is a `var` of the script (scripts/cli/build-script.mjs)
     const Value global(context_, JS_GetGlobalObject(context_));
     const Value bundle = global.property("bineyeCli");
-    const Value function = bundle.property("run");
-    const Value path(context_, textValue(context_, document));
-    JSValueConst arguments[] = {path.get()};
-    const Value promise(context_, JS_Call(context_, function.get(), bundle.get(), 1, arguments));
-    if (JS_IsException(promise.get())) throw std::runtime_error(takeException(context_));
-    JSContext* at = nullptr;
-    while (JS_ExecutePendingJob(runtime_, &at) > 0) {
+    const Value function = bundle.property("main");
+    const Value list(context_, JS_NewArray(context_));
+    for (uint32_t i = 0; i < arguments.size(); ++i) {
+        JS_SetPropertyUint32(context_, list.get(), i, textValue(context_, arguments[i]));
     }
-    const Value settled(context_, JS_PromiseResult(context_, promise.get()));
-    switch (JS_PromiseState(context_, promise.get())) {
+    JSValueConst given[] = {list.get()};
+    const Value promise(context_, JS_Call(context_, function.get(), bundle.get(), 1, given));
+    const bool thrown = JS_IsException(promise.get());
+    JSContext* at = nullptr;
+    int job = 1;
+    while (!thrown && (job = JS_ExecutePendingJob(runtime_, &at)) > 0) {
+    }
+    if (!thrown && job == 0) return settle(promise.get());
+    const std::string error = takeException(context_);
+    if (!pastDeadline()) throw std::runtime_error(error);
+    // The script was stopped while it computed: what it says of that is its own to choose
+    scriptKnows_ = true;
+    const Value stopped = bundle.property("outOfTime");
+    const Value code(context_, JS_Call(context_, stopped.get(), bundle.get(), 0, nullptr));
+    if (JS_IsException(code.get())) throw std::runtime_error(takeException(context_));
+    int32_t exitCode = 1;
+    JS_ToInt32(context_, &exitCode, code.get());
+    return exitCode;
+}
+
+// What the bundle's promise gave, once nothing is left to run
+int ScriptHost::settle(JSValueConst promise) {
+    const Value settled(context_, JS_PromiseResult(context_, promise));
+    switch (JS_PromiseState(context_, promise)) {
     case JS_PROMISE_FULFILLED:
         break;
     case JS_PROMISE_REJECTED: {
@@ -307,12 +399,9 @@ ScriptHost::Result ScriptHost::run(const std::string& document) {
     default:
         throw std::runtime_error("the script waits for something that never comes");
     }
-    Result result;
-    result.text = stringOf(context_, settled.property("text").get());
     int32_t code = 1;
-    JS_ToInt32(context_, &code, settled.property("exitCode").get());
-    result.exitCode = code;
-    return result;
+    JS_ToInt32(context_, &code, settled.get());
+    return code;
 }
 
 bitsmixer::Session& ScriptHost::session() {
@@ -341,10 +430,89 @@ std::string ScriptHost::openFile(const std::string& path) {
     if (status.type() != fs::file_type::regular) return R"({"error":"notRegular"})";
     const plat::File opened = plat::openFile(path, plat::OpenMode::Read);
     if (!opened.ok()) return json{{"error", openFailure(opened.error)}}.dump();
-    const std::shared_ptr<const FileSource> file = FileSource::adopt(opened);
+    return addFile(FileSource::adopt(opened));
+}
+
+std::string ScriptHost::addFile(const std::shared_ptr<const FileSource>& file) {
     const std::string id = "file-" + std::to_string(files_.size() + 1);
     files_[id] = file;
     return json{{"file", id}, {"size", file->size()}}.dump();
+}
+
+// All of stdin in a temporary file, gone with the program: the engine reads a file from any offset,
+// and its size is known
+std::string ScriptHost::openStdin() {
+    const std::string name =
+        "bineye-stdin-" +
+        std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
+    plat::File spool = plat::openFile(utf8Path(pathOf(plat::tempDir()) / name),
+                                      plat::OpenMode::CreateTempDeleteOnClose);
+    if (!spool.ok()) return R"({"error":"noSpace"})";
+    std::vector<uint8_t> block(kStdinBlock);
+    for (size_t n = 0; (n = std::fread(block.data(), 1, block.size(), stdin)) > 0;) {
+        if (!plat::writeAt(spool, spool.size, block.data(), n)) {
+            plat::closeFile(spool);
+            return R"({"error":"noSpace"})";
+        }
+        spool.size += n;
+    }
+    if (std::ferror(stdin)) {
+        plat::closeFile(spool);
+        return R"({"error":"denied"})";
+    }
+    return addFile(FileSource::adopt(spool));
+}
+
+void ScriptHost::write(Stream stream, std::string_view text) {
+    if (stream == Stream::Out && outputFailed_) return;
+    FILE* file = fileOf(stream);
+    // Where both go to one place, a note comes after what it's about
+    if (stream == Stream::Error) std::fflush(stdout);
+#ifdef _WIN32
+    const bool written = isTerminal(file)
+                             ? writeConsole(file, text)
+                             : std::fwrite(text.data(), 1, text.size(), file) == text.size();
+#else
+    const bool written = std::fwrite(text.data(), 1, text.size(), file) == text.size();
+#endif
+    if (!written && stream == Stream::Out) outputFailed_ = true;
+}
+
+bool ScriptHost::flushOutput() {
+    if (std::fflush(stdout) != 0) outputFailed_ = true;
+    return !outputFailed_;
+}
+
+// The value's bytes to stdout; the reply of the last window, which says why when it isn't a value
+std::string ScriptHost::writeValue(const std::string& node, const std::string& port) {
+    for (uint64_t offset = 0;;) {
+        std::string bytes;
+        const std::string reply = window(node, port, offset, kMaxWindow, bytes);
+        write(Stream::Out, bytes);
+        offset += bytes.size();
+        if (bytes.empty() || outputFailed_) return reply;
+        const auto size = json::parse(reply).value("size", int64_t{-1});
+        if (size >= 0 && offset >= static_cast<uint64_t>(size)) return reply;
+    }
+}
+
+void ScriptHost::setDeadline(double seconds) {
+    // Longer than the clock can count is no deadline
+    constexpr double kLongest = 1e9;
+    if (seconds >= kLongest) return;
+    deadline_ =
+        std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                               std::chrono::duration<double>(seconds));
+}
+
+bool ScriptHost::pastDeadline() const {
+    return deadline_ && std::chrono::steady_clock::now() >= *deadline_;
+}
+
+// QuickJS asks now and then whether a script that computes should go on
+int ScriptHost::interrupt(JSRuntime*, void* host) {
+    const auto* its = static_cast<const ScriptHost*>(host);
+    return !its->scriptKnows_ && its->pastDeadline();
 }
 
 bool ScriptHost::readFile(const std::string& id, uint64_t offset, uint64_t length,
@@ -390,7 +558,16 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
         for (bool done = false; !done;) {
             {
                 std::unique_lock<std::mutex> lock(wakeMutex_);
-                wakeSignal_.wait(lock, [this] { return woken_; });
+                const auto woken = [this] { return woken_; };
+                if (!deadline_) {
+                    wakeSignal_.wait(lock, woken);
+                } else if (!wakeSignal_.wait_until(lock, *deadline_, woken)) {
+                    lock.unlock();
+                    engine.cancel(id);
+                    scriptKnows_ = true;
+                    reply = json{{"ok", true}, {"outcome", "outOfTime"}};
+                    break;
+                }
                 woken_ = false;
             }
             // Asked before the answers are taken: one that comes in between wakes us again

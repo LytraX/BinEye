@@ -1,6 +1,5 @@
-// bineye-cli: BinEye's command line. `run <document>` prints the document's named outputs as JSON;
-// the exit code is 0 when all of them have a value, 1 when one has none, 3 when the document can't
-// be read.
+// bineye-cli: BinEye's command line. Its commands are the script's
+// (src-shared/typescript/headless/commands)
 #include "script_host.h"
 
 #include <cmrc/cmrc.hpp>
@@ -23,19 +22,14 @@ CMRC_DECLARE(bineye_cli);
 
 namespace {
 
-int runCommand(const std::vector<std::string>& arguments) {
-    if (arguments.size() != 2 || arguments[0] != "run") {
-        std::fputs("usage: bineye-cli run <document>\n", stderr);
-        return 2;
-    }
+// The script knows the commands: here are only the sentences for when it can't say one
+int runScript(const std::vector<std::string>& arguments) {
     try {
         const auto file = cmrc::bineye_cli::get_filesystem().open("cli.js");
         bineye::cli::ScriptHost host;
         host.load(std::string_view(file.begin(), file.size()));
-        const auto [text, exitCode] = host.run(arguments[1]);
-        // A full disk or a closed pipe shows at the flush, after the program would have said 0
-        if (std::fwrite(text.data(), 1, text.size(), stdout) != text.size() ||
-            std::fflush(stdout) != 0) {
+        const int exitCode = host.run(arguments);
+        if (!host.flushOutput()) {
             std::fputs("bineye-cli: the output can't be written\n", stderr);
             return 1;
         }
@@ -51,14 +45,15 @@ int runCommand(const std::vector<std::string>& arguments) {
 #ifdef _WIN32
 // The arguments as Windows has them: `char` ones lose what the machine's code page can't hold
 int wmain(int argc, wchar_t** argv) {
-    // The output's line ends are its own on every system
+    // Windows would change the line ends, and take a 0x1A in the input for its end
+    _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);
     std::vector<std::string> arguments;
     for (int i = 1; i < argc; ++i) {
         const std::u8string text = std::filesystem::path(argv[i]).u8string();
         arguments.emplace_back(text.begin(), text.end());
     }
-    return runCommand(arguments);
+    return runScript(arguments);
 }
 #else
 struct Run {
@@ -71,7 +66,7 @@ int main(int argc, char** argv) {
     Run run{{argv + 1, argv + argc}};
     const auto body = [](void* at) -> void* {
         Run& its = *static_cast<Run*>(at);
-        its.exitCode = runCommand(its.arguments);
+        its.exitCode = runScript(its.arguments);
         return nullptr;
     };
     pthread_attr_t attributes;

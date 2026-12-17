@@ -1,4 +1,4 @@
-import type { BmChain, BmGraph } from '../tools/bitsmixer/client/types';
+import type { BmChain, BmGraph } from '../../tools/bitsmixer/client/types';
 import { opSpecs } from 'virtual:bitsmixer-ops';
 import { nodesBefore } from './nodes-before';
 

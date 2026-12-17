@@ -103,12 +103,18 @@ BitsMixer's graph and Words' evaluator.
 src-cli/
   CMakeLists.txt      a project of its own: the app's build doesn't know it
   CMakePresets.json   how it is built
-  main.cpp            the arguments, and what is printed
+  main.cpp            hands the script the arguments, and ends with the code it answers
   script_host.*       the JavaScript engine, and the C++ functions the script can call
 src-shared/typescript/headless/
-  main.ts             the script's entry: a document in, JSON out
+  main.ts             the script's entry: the arguments in, the exit code out
+  commands/           a file for each command, and index.ts, the table of them. parse.ts reads a
+                      command line and help.ts writes the help, both by what a command declares
+  document.ts         a document of either tool as the commands see it: its inputs and its outputs
+  bitsmixer/ words/   how each tool's document is read, set and worked out
+  names.ts            the names of inputs and outputs, and what one that is typed means
+  texts.ts            the program's texts, said by the app's i18next options
   host.ts             those C++ functions, as one typed interface; a test gives its own
-  globals.ts          what a browser has and QuickJS doesn't
+  globals.ts intl.ts  what a browser has and QuickJS doesn't
 scripts/cli/          the script's bundle, and the check of the ops' examples
 ```
 
@@ -117,7 +123,25 @@ How to build it: [Development, The command-line program](../setup/development.md
 - What both programs need is in `src-shared/cpp`, not in `src-bin` or `src-cli`.
 - The script imports what the app runs. Code it needs can't import React or a store: that part moves
   to a file of its own.
-- A large value stays in the engine. The script asks for a window of it.
+- A large value stays in the engine. The script asks for a window of it, and the host writes all of
+  one to stdout by itself (`writeValue`).
+- The C++ knows no command and no text of one. It has sentences only for when the script can't start
+  or its output can't be written.
+- The program says an error with the app's own sentence. What only the program says is in
+  `src-app/i18n/languages/en/cli.ts`.
+
+### To add a command
+
+1. `commands/<name>.ts` exports a `Command` (`commands/command.ts`): its arguments and options, the
+   keys of its help, its examples, the exit codes it can end with, and `run`.
+2. Add it to the table in `commands/index.ts`. The parser, `--help` and the program's list of
+   commands follow from there.
+3. Its texts go in `cli.commands.<name>` of `src-app/i18n/languages/en/cli.ts`.
+4. `run` opens the document with `openedOr` (`commands/common.ts`), prints with `print`, tells what
+   isn't the answer with `tell`, which goes to stderr, and returns one of `EXIT`
+   (`commands/exit-codes.ts`). What is wrong with the command line is a `UsageError`.
+5. Its test runs the program by its arguments (`runProgram` in `test-documents.ts`), with the
+   expected output written by hand.
 
 ## When code gets its own file
 

@@ -4,18 +4,20 @@
 // object `bineyeHost` (headless/host.ts), and a value's bytes reach it only a window at a time.
 #include "session/session.h"
 
+#include <quickjs.h>
+
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
-
-struct JSContext;
-struct JSRuntime;
+#include <vector>
 
 namespace bineye::cli {
 
@@ -36,12 +38,13 @@ public:
     // Evaluates the bundle; throws std::runtime_error when it fails
     void load(std::string_view script);
 
-    struct Result {
-        std::string text;
-        int exitCode = 1;
-    };
-    // The bundle's `run`; throws std::runtime_error when the script does
-    Result run(const std::string& document);
+    // The bundle's `main`, with all the program's arguments: the exit code. Throws
+    // std::runtime_error when the script does
+    int run(const std::vector<std::string>& arguments);
+
+    enum class Stream { Out, Error };
+    // Whether everything written to stdout is out: a full disk or a closed pipe may show only here
+    bool flushOutput();
 
     // The functions of `bineyeHost`
     std::string openFile(const std::string& path);
@@ -49,8 +52,17 @@ public:
     std::string command(const std::string& text);
     std::string window(const std::string& node, const std::string& port, uint64_t offset,
                        uint64_t length, std::string& bytes);
+    void write(Stream stream, std::string_view text);
+    std::string writeValue(const std::string& node, const std::string& port);
+    std::string openStdin();
+    void setDeadline(double seconds);
 
 private:
+    std::string addFile(const std::shared_ptr<const FileSource>& file);
+    bool pastDeadline() const;
+    int settle(JSValueConst promise);
+    static int interrupt(JSRuntime*, void* host);
+
     // Started by the first command: a Words document needs no engine
     bitsmixer::Session& session();
 
@@ -66,6 +78,11 @@ private:
     // Of these, the ones the session has
     std::set<std::string> shared_;
     uint64_t nextRequest_ = 1;
+
+    bool outputFailed_ = false;
+    std::optional<std::chrono::steady_clock::time_point> deadline_;
+    // The script knows that its time is over, and has yet to say so
+    bool scriptKnows_ = false;
 };
 
 } // namespace bineye::cli

@@ -1,0 +1,414 @@
+/** A BitsMixer document as the commands see it */
+import { parseManifest, type ManifestReadError } from '../../format/bitsmixer';
+import type { SourceDoc } from '../../format/bitsmixer/schema';
+import type { BmInputValue } from '../../tools/bitsmixer/client/types';
+import { isEffectOp, opText, registerOpTexts, specOf } from '../../tools/bitsmixer/ops';
+import { kindTitle } from '../../tools/bitsmixer/node-titles';
+import { chainPortLabel } from '../../tools/bitsmixer/chain-texts';
+import { givenName } from '../../tools/bitsmixer/projection/node-names';
+import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
+import {
+  FILE_OUT,
+  MONITOR_IN,
+  type BmUiNode,
+  type TextMonitorNode,
+} from '../../tools/bitsmixer/projection/sheet';
+import {
+  ValueProblem,
+  type DocumentInput,
+  type DocumentOutput,
+  type OpenDocument,
+} from '../document';
+import { EngineRefusal, engineCommand, runError } from '../host';
+import {
+  DocumentError,
+  type NamedNode,
+  type NotRun,
+  type RunError,
+  type RunOutput,
+} from '../output';
+import { say } from '../texts';
+import { OUT_OF_TIME, settleValue, ValueError } from './engine-value';
+import { givenInput, isInput, savedValue, type InputNode } from './inputs';
+import { nodesBefore } from './nodes-before';
+import { SheetRun, pageNodeBefore } from './sheet-run';
+import { sourceValue, type Sources } from './sources';
+import { DOC, fromManifest, portsOf, projectGraph, wireSource, wireType } from './specs';
+import { kindTitleOf, titleOf, withText } from './texts';
+
+const TEXTS = 'tools.bitsmixer.document';
+
+/** The views that show the value wired into them: the others make theirs in the page */
+const SHOWS_INPUT: ReadonlySet<BmUiNode['kind']> = new Set([
+  'monitor.hex',
+  'monitor.text',
+  'monitor.tree',
+  'monitor.image',
+  'monitor.save',
+]);
+
+/** What gives values that nothing shows; an input's own value is no result */
+const GIVES_VALUES: ReadonlySet<BmUiNode['kind']> = new Set([
+  'op',
+  'chain',
+  'tree',
+  'monitor.tree',
+]);
+
+function openManifest(file: string): { manifest: string; entries: Set<string> } {
+  try {
+    const reply = engineCommand({ cmd: 'docOpen', doc: DOC, file });
+    const entries = (reply.entries ?? []) as { name: string }[];
+    return { manifest: String(reply.manifest), entries: new Set(entries.map(e => e.name)) };
+  } catch (error) {
+    if (error instanceof EngineRefusal && error.error.code === 'document')
+      throw new DocumentError({ key: `${TEXTS}.container.${String(error.error.reason)}` });
+    throw error;
+  }
+}
+
+/** The key and values of the sentence the app shows */
+function manifestError(error: ManifestReadError): RunError {
+  const key = `${TEXTS}.errors.${error.code}`;
+  if (error.code === 'newerVersion') return { key, values: { version: String(error.version) } };
+  return error.code === 'invalidValue' ? { key, values: { where: error.where } } : { key };
+}
+
+/** What a node is, also one this build doesn't know: its names in the document */
+function kindOf(node: BmUiNode): string {
+  if (node.kind !== 'opaque') return node.kind;
+  const { type, monitorType } = node.raw as { type: string; monitorType?: unknown };
+  return typeof monitorType === 'string' ? `${type}.${monitorType}` : type;
+}
+
+/** A view the program puts on a sheet, for an output that nothing shows */
+function viewOf(id: string): TextMonitorNode {
+  return { id, x: 0, y: 0, kind: 'monitor.text', width: 0, height: 0, encoding: 'utf-8' };
+}
+
+const withNode = (sheet: ReadSheet, node: BmUiNode): ReadSheet => ({
+  ...sheet,
+  nodes: sheet.nodes.map(n => (n.id === node.id ? node : n)),
+});
+
+/** What an output is called after its node's title, where a node has several */
+function portTitle(node: BmUiNode, port: string): string | undefined {
+  if (node.kind === 'op') return opText(node.op, `ports.${port}.label`);
+  if (node.kind === 'monitor.tree') return node.pins.find(({ id }) => id === port)?.name;
+  if (node.kind !== 'chain') return undefined;
+  const { label } = portsOf(node).find(p => p.id === port && p.direction === 'out') ?? {};
+  return chainPortLabel(node.definition, { port, name: label ?? port });
+}
+
+class BitsMixerDocument implements OpenDocument {
+  readonly inputs: readonly DocumentInput[];
+  readonly outputs: readonly Output[];
+  private readonly sheets = new Map<string, ReadSheet>();
+  private readonly refs: ReadonlyMap<string, SourceDoc>;
+  private readonly sources: Sources & {
+    values: Map<string, BmInputValue>;
+    unread: Map<string, RunError>;
+  } = { values: new Map(), unread: new Map() };
+  /** Lists whose items only the engine can read */
+  private readonly lists: DocumentInput[] = [];
+  private last: { run: SheetRun; view: BmUiNode } | undefined;
+
+  constructor(
+    sheets: readonly ReadSheet[],
+    refs: readonly SourceDoc[],
+    private readonly path: string,
+    private readonly entries: ReadonlySet<string>
+  ) {
+    this.refs = new Map(refs.map(ref => [ref.id, ref]));
+    for (const sheet of sheets) this.sheets.set(sheet.id, sheet);
+    this.inputs = sheets.flatMap(sheet =>
+      sheet.nodes.flatMap(node => (isInput(node) ? [this.inputOf(sheet, node)] : []))
+    );
+    this.outputs = sheets.flatMap(sheet =>
+      sheet.nodes.flatMap(node => this.outputsOf(sheet, node))
+    );
+  }
+
+  private readonly refOf = (source: string) => this.refs.get(source);
+
+  private inputOf(sheet: ReadSheet, node: InputNode): DocumentInput {
+    const ref = 'source' in node && node.source !== null ? this.refs.get(node.source) : undefined;
+    const input: DocumentInput = {
+      ...this.placeOf(sheet, node),
+      title: kindTitle(node.kind),
+      type: portsOf(node)[0].type,
+      ...(node.kind === 'file' ? { onlyFile: true as const } : {}),
+      ...(node.kind === 'input.list' ? { isList: true as const } : {}),
+      saved: () => savedValue(node, ref),
+      give: async given => {
+        const { node: next, value } = await givenInput(node, ref, given);
+        const current = this.sheets.get(sheet.id) ?? sheet;
+        if (!value) {
+          this.sheets.set(sheet.id, withNode(current, next));
+          return;
+        }
+        // A source of its own: others may read the one in the document
+        const source = `given:${sheet.id}/${node.id}`;
+        this.sources.values.set(source, value);
+        this.sheets.set(sheet.id, withNode(current, { ...next, source } as InputNode));
+        if (input.isList) this.lists.push(input);
+      },
+    };
+    return input;
+  }
+
+  private placeOf(sheet: ReadSheet, node: BmUiNode, port?: string) {
+    const name = port === undefined ? givenName(node) : undefined;
+    return {
+      sheet: sheet.displayName,
+      sheetId: sheet.id,
+      ...(name === undefined ? {} : { name }),
+      id: node.id,
+      ...(port === undefined ? {} : { port }),
+      ref: `${sheet.id}/${node.id}${port === undefined ? '' : `.${port}`}`,
+    };
+  }
+
+  private outputsOf(sheet: ReadSheet, node: BmUiNode): Output[] {
+    const title = kindTitleOf(node, this.refOf);
+    const found: Output[] = [];
+    if (node.kind.startsWith('monitor.') || (node.kind === 'opaque' && givenName(node))) {
+      const edge = sheet.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN);
+      found.push({
+        ...this.placeOf(sheet, node),
+        title,
+        ...(edge && SHOWS_INPUT.has(node.kind) ? { type: wireType(sheet, edge) } : {}),
+        notRun: () => this.notRun(sheet, node),
+      });
+    }
+    if (!GIVES_VALUES.has(node.kind)) return found;
+    const ports = portsOf(node).filter(({ direction }) => direction === 'out');
+    for (const { id: port } of ports) {
+      const label = ports.length > 1 || found.length ? portTitle(node, port) : undefined;
+      const from = { node: node.id, port };
+      found.push({
+        ...this.placeOf(sheet, node, port),
+        title: label ? `${title}: ${label}` : title,
+        type: wireType(sheet, { from, to: { node: node.id, port: MONITOR_IN } }),
+        notRun: () => this.notRun(sheet, node, port),
+      });
+    }
+    return found;
+  }
+
+  /** Why a view or an output can't be worked out here, by the sheet alone */
+  private notRun(
+    sheet: ReadSheet,
+    node: BmUiNode,
+    port?: string
+  ): ReturnType<DocumentOutput['notRun']> {
+    if (port === undefined && !SHOWS_INPUT.has(node.kind)) return pageKind(node, this.titleIn);
+    const edge = sheet.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN);
+    const from = port === undefined ? edge && wireSource(sheet, edge) : { node: node.id, port };
+    if (!from) return null;
+    const needs = pageNodeBefore(nodesBefore(this.anyGraph(sheet), specOf, from));
+    return needs === undefined ? null : this.needsPage(sheet, node, needs);
+  }
+
+  private readonly titleIn = (node: BmUiNode) => kindTitleOf(node, this.refOf);
+
+  private needsPage(sheet: ReadSheet, node: BmUiNode, needs: string) {
+    const needed = sheet.nodes.find(({ id }) => id === needs);
+    return {
+      kind: node.kind === 'opaque' ? pageKind(node, this.titleIn).kind : node.kind,
+      text: say('cli.notRun.needs', { title: needed ? titleOf(needed, this.refOf) : needs }),
+      needs,
+    };
+  }
+
+  private readonly graphs = new Map<string, ReturnType<typeof projectGraph>>();
+
+  /** A sheet's graph whatever its sources hold: only what is wired to what counts */
+  private anyGraph(sheet: ReadSheet) {
+    const known = this.graphs.get(sheet.id);
+    if (known) return known;
+    const graph = {
+      ...projectGraph(sheet, () => ({ hex: '' }), { pinHasValue: () => true }),
+      ...(sheet.chains ? { chains: sheet.chains.graph } : {}),
+    };
+    this.graphs.set(sheet.id, graph);
+    return graph;
+  }
+
+  private async loadSources(sheet: ReadSheet): Promise<void> {
+    const { values, unread } = this.sources;
+    for (const node of sheet.nodes) {
+      const source = 'source' in node ? node.source : null;
+      const ref = source === null ? undefined : this.refs.get(source);
+      if (!ref || values.has(ref.id) || unread.has(ref.id)) continue;
+      const value = await sourceValue(ref, this.path, this.entries);
+      if ('key' in value) unread.set(ref.id, value);
+      else values.set(ref.id, value);
+    }
+  }
+
+  check(): void {
+    for (const input of this.lists) {
+      const sheet = this.sheets.get(input.sheetId);
+      const node = sheet?.nodes.find(({ id }) => id === input.id);
+      if (!sheet || !node) continue;
+      try {
+        // The list alone: nothing else on the sheet can stop it
+        new SheetRun({ ...sheet, nodes: [node], edges: [] }, this.sources);
+        settleValue({ node: node.id, port: FILE_OUT });
+      } catch (error) {
+        if (!(error instanceof ValueError)) throw error;
+        // The results say it
+        if (error.error.key === OUT_OF_TIME.key) return;
+        throw new ValueProblem(withText(sheet, error.error, this.refOf).text ?? '', input);
+      }
+    }
+  }
+
+  async run(outputs: readonly DocumentOutput[]): Promise<(RunOutput | NotRun)[]> {
+    const answers = new Map<DocumentOutput, RunOutput | NotRun>();
+    for (const [id, sheet] of this.sheets) {
+      const asked = outputs.filter(({ sheetId }) => sheetId === id);
+      if (asked.length) await this.runSheet(sheet, asked, answers);
+    }
+    return outputs.flatMap(output => answers.get(output) ?? []);
+  }
+
+  /** The engine holds one sheet at a time */
+  private async runSheet(
+    sheet: ReadSheet,
+    asked: readonly DocumentOutput[],
+    answers: Map<DocumentOutput, RunOutput | NotRun>
+  ): Promise<void> {
+    const views = new Map<DocumentOutput, BmUiNode>();
+    const withViews: ReadSheet = { ...sheet, nodes: [...sheet.nodes], edges: [...sheet.edges] };
+    for (const output of asked) {
+      const { id, port } = output;
+      const node = sheet.nodes.find(n => n.id === id);
+      if (!node) continue;
+      if (port === undefined) {
+        views.set(output, node);
+        continue;
+      }
+      const view = viewOf(freeId(withViews, `${id}-${port}`));
+      withViews.nodes.push(view);
+      withViews.edges.push({
+        from: { node: id, port },
+        to: { node: view.id, port: MONITOR_IN },
+      });
+      views.set(output, view);
+    }
+    const runs = [...views].filter(([, { kind }]) => SHOWS_INPUT.has(kind));
+    let run: SheetRun | undefined;
+    let refused: RunError | undefined;
+    if (runs.length) {
+      await this.loadSources(sheet);
+      try {
+        run = new SheetRun(withViews, this.sources);
+      } catch (error) {
+        if (!(error instanceof EngineRefusal)) throw error;
+        refused = runError(error.error);
+      }
+    }
+    for (const [output, view] of views) {
+      const at = namedNode(output);
+      if (!SHOWS_INPUT.has(view.kind)) {
+        answers.set(output, { ...at, ...pageKind(view, this.titleIn) });
+        continue;
+      }
+      const given = run ? run.valueOf(view) : { error: refused };
+      if ('needs' in given && given.needs !== undefined) {
+        answers.set(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
+        continue;
+      }
+      answers.set(output, {
+        ...at,
+        ...this.withTexts(sheet, view.id, output.id, given as Partial<RunOutput>),
+      });
+      if (run) this.last = { run, view };
+    }
+  }
+
+  /** The sentences of a result, on the nodes the document has */
+  private withTexts(
+    sheet: ReadSheet,
+    view: string,
+    node: string,
+    given: Partial<RunOutput>
+  ): Partial<RunOutput> {
+    const { error, stoppedAt, ...value } = given;
+    const stopped = sheet.nodes.find(({ id }) => id === stoppedAt?.node);
+    return {
+      ...value,
+      ...(stoppedAt
+        ? {
+            stoppedAt: { ...stoppedAt, ...(stopped ? { nodeTitle: this.titleIn(stopped) } : {}) },
+          }
+        : {}),
+      ...(error
+        ? { error: withText(sheet, error.node === view ? { ...error, node } : error, this.refOf) }
+        : {}),
+    };
+  }
+
+  writeRaw(name: string, result: RunOutput): string | null {
+    const { type = '' } = result;
+    const from = this.last?.run.bytesOf(this.last.view);
+    if (type === 'record' && (!from || result.summary))
+      return say('cli.output.rawRecord', { name });
+    if (!from || (type !== 'record' && type !== 'bytes' && type !== 'text'))
+      return say('cli.output.rawType', { name, type });
+    const reply = JSON.parse(bineyeHost.writeValue(from.node, from.port)) as {
+      ok: boolean;
+      outcome?: string;
+    };
+    return reply.ok && reply.outcome === 'value'
+      ? null
+      : say(reply.outcome === 'outOfTime' ? 'cli.output.outOfTime' : 'cli.output.failed', {
+          message: String(reply.outcome ?? ''),
+        });
+  }
+}
+
+type Output = DocumentOutput;
+
+function namedNode({ sheet, sheetId, name, id, port }: NamedNode): NamedNode {
+  return {
+    sheet,
+    sheetId,
+    ...(name === undefined ? {} : { name }),
+    id,
+    ...(port === undefined ? {} : { port }),
+  };
+}
+
+/** An id no node of the sheet has */
+function freeId(sheet: ReadSheet, wanted: string): string {
+  let id = wanted;
+  while (sheet.nodes.some(node => node.id === id)) id += '-';
+  return id;
+}
+
+/** A node that only the app's page, or a newer BinEye, works out */
+function pageKind(
+  node: BmUiNode,
+  titleIn: (node: BmUiNode) => string
+): { kind: string; text: string } {
+  return {
+    kind: kindOf(node),
+    text:
+      node.kind === 'opaque'
+        ? say('cli.notRun.newer')
+        : say('cli.notRun.page', { title: titleIn(node) }),
+  };
+}
+
+/** Opens one that the host has open; throws a `DocumentError` when it can't be read */
+export function openBitsMixer(file: string, path: string): OpenDocument {
+  registerOpTexts();
+  const { manifest, entries } = openManifest(file);
+  const parsed = parseManifest(manifest, { isEffectOp });
+  if (!parsed.success) throw new DocumentError(manifestError(parsed.error));
+  const { sheets, sources } = fromManifest(parsed.manifest);
+  return new BitsMixerDocument(sheets, sources, path, entries);
+}

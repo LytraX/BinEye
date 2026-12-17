@@ -4,7 +4,11 @@
 export interface RunError {
   key: string;
   values?: Record<string, string>;
+  /** The sentence the app says for it */
+  text?: string;
   node?: string;
+  /** What the app calls that node */
+  nodeTitle?: string;
   /** Inside a chain: the way to the node in it, from `node` */
   path?: string;
   /** For a view with no input: the error of the node that gives it none */
@@ -52,8 +56,10 @@ export interface StoppedAt {
   /** As the engine names it: `passes`, `passSize`, `outputBudget`, `time` */
   limit: string;
   value: string;
+  text: string;
   /** The node that stopped, and the way to it inside a chain */
   node?: string;
+  nodeTitle?: string;
   path?: string;
 }
 
@@ -61,8 +67,11 @@ export interface StoppedAt {
 export interface NamedNode {
   sheet: string;
   sheetId: string;
-  name: string;
+  /** None for a node that's asked for by its id, which has none */
+  name?: string;
   id: string;
+  /** Which of the node's outputs, for one asked for by it */
+  port?: string;
 }
 
 export interface RunOutput extends NamedNode, Partial<OutputValue> {
@@ -72,6 +81,8 @@ export interface RunOutput extends NamedNode, Partial<OutputValue> {
 /** A named node that only a page, or a newer BinEye, gives a value */
 export interface NotRun extends NamedNode {
   kind: string;
+  /** Why, in words */
+  text: string;
   /** The node it needs, when it isn't the node itself that can't run */
   needs?: string;
 }
@@ -80,6 +91,8 @@ export interface RunResult {
   version: 1;
   document: string;
   ok: boolean;
+  /** The inputs the command set, and the named ones that kept the document's values */
+  inputs: { set: NamedNode[]; saved: NamedNode[] };
   outputs: RunOutput[];
   notRun: NotRun[];
   error?: RunError;

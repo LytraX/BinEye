@@ -31,17 +31,26 @@ export interface StandIn {
   limits?: Record<string, { limit: string; value: string }>;
   /** A value's size is known only once a window asks past its start */
   sizeLater?: boolean;
+  /** What is piped in */
+  stdin?: string | Uint8Array;
+  /** The stream is a terminal */
+  terminal?: boolean;
 }
 
 export interface StandInLog {
   opened: string[];
   commands: Record<string, unknown>[];
   windows: { port: string; offset: number; length: number }[];
+  stdout: string;
+  stderr: string;
+  /** The output whose bytes were written to stdout */
+  raw?: string;
+  deadline?: number;
 }
 
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
 export function installHost(given: StandIn): StandInLog {
-  const log: StandInLog = { opened: [], commands: [], windows: [] };
+  const log: StandInLog = { opened: [], commands: [], windows: [], stdout: '', stderr: '' };
   const files = new Map<string, Uint8Array | { error: OpenFailure }>(
     Object.entries(given.files ?? {}).map(([path, content]) => [
       path,
@@ -58,6 +67,24 @@ export function installHost(given: StandIn): StandInLog {
       const file = files.get(path);
       if (!file) return { error: 'missing' };
       return file instanceof Uint8Array ? { file: path, size: file.length } : file;
+    },
+    openStdin() {
+      const { stdin } = given;
+      if (stdin === undefined) return { error: 'denied' };
+      const bytes = typeof stdin === 'string' ? encoder.encode(stdin) : stdin;
+      files.set('stdin', bytes);
+      return { file: 'stdin', size: bytes.length };
+    },
+    write(stream, text) {
+      log[stream] += text;
+    },
+    writeValue(node, port) {
+      log.raw = `${node}:${port}`;
+      return JSON.stringify({ ok: true, outcome: 'value' });
+    },
+    isTerminal: () => given.terminal ?? false,
+    setDeadline(seconds) {
+      log.deadline = seconds;
     },
     readFile(path, offset, length) {
       const file = files.get(path);

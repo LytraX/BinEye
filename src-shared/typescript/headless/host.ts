@@ -13,10 +13,24 @@ export type HostEncoding = 'utf-8' | 'utf-16le' | 'utf-16be';
 /** A file open in the engine, as its input values name it (`{ file }`), or why it can't be */
 export type HostFile = { file: string; size: number } | { error: OpenFailure };
 
+/** Everything on stdin as a file, or why it can't be one: `noSpace` in the temporary folder */
+export type HostStdin = { file: string; size: number } | { error: 'denied' | 'noSpace' };
+
+export type HostStream = 'stdout' | 'stderr';
+
 export interface HeadlessHost {
   platform: LinkPlatform;
   /** Opens a file to read; `path` is absolute, or relative to the program's folder */
   openFile(path: string): HostFile;
+  /** Reads stdin to its end, into a temporary file */
+  openStdin(): HostStdin;
+  /** Writes text. A failed write to stdout ends the program with an error, whatever `main` gives */
+  write(stream: HostStream, text: string): void;
+  /** Writes all the bytes of a node's output to stdout; the reply of its last window */
+  writeValue(node: string, port: string): string;
+  isTerminal(stream: HostStream): boolean;
+  /** From now on, how long the engine may be waited for, and the script compute */
+  setDeadline(seconds: number): void;
   /** `path` in full */
   absolutePath(path: string): string;
   /** `path` with its links followed; null when nothing is there */
@@ -29,7 +43,8 @@ export interface HeadlessHost {
   command(json: string): string;
   /**
    * A window of a node's output, once it's there: the reply as JSON, and its bytes. The outcome
-   * `waiting`, which no page gets, says that it never comes: an input it needs is the page's to give
+   * `waiting`, which no page gets, says that it never comes: an input it needs is the page's to
+   * give. `outOfTime`: the deadline is over
    */
   window(
     node: string,

@@ -1,7 +1,7 @@
 /** The nodes a value in the engine's graph is made from */
-import { bypassPair, isBypassPair } from '../tools/bitsmixer/op-spec';
-import type { BmChain, BmGraph } from '../tools/bitsmixer/client/types';
-import type { OpLookup } from '../tools/bitsmixer/projection/ports';
+import { bypassPair, isBypassPair } from '../../tools/bitsmixer/op-spec';
+import type { BmChain, BmGraph } from '../../tools/bitsmixer/client/types';
+import type { OpLookup } from '../../tools/bitsmixer/projection/ports';
 
 type GraphNode = BmChain['nodes'][string];
 /** A node by its path: inside a chain, the chain's node first */
