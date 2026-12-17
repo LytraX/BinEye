@@ -2,14 +2,14 @@ import '@i18n';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import { CHAIN_NAME_MAX, type ChainDoc, type ManifestDoc } from '@shared/format/bitsmixer/schema';
 import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
-import { registerOpTexts, specOf } from '@/bitsmixer/engine/ops';
+import { registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
 import { applyHistory, resetHistory } from './history';
 import { useSheetStore } from './sheet-store';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { chainsForManifest, useChainsStore, versionOf } from './chains';
 import { useDocStore } from './doc-store';
 import { useSourceStore } from './source-store';
-import { promotedParams } from './chain-interface';
+import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 import { goTo, openAlone, openInstance, useOpenChain } from './open-chain';
 import {
   collapse,

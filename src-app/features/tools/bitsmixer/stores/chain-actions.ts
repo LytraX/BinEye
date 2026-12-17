@@ -38,7 +38,7 @@ import {
 import { estimatedSize } from './node-sizes';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmEdge, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { isEffectOp, specOf } from '@/bitsmixer/engine/ops';
+import { isEffectOp, specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';

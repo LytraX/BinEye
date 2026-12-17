@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import {

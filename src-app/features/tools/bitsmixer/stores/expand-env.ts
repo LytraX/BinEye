@@ -5,7 +5,7 @@
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 import type { BmUiNode, ConverterOp } from '@shared/tools/bitsmixer/projection/sheet';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { isDefaultInputTitle, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { UNKNOWN, type ExpandEnv } from './collapse';
 import { activeConverter, converterDefaults, withReadConverter } from './converters';

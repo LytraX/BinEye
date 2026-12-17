@@ -6,7 +6,7 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import { i18n } from '@i18n';
-import { allOps, outputName, registerOpTexts } from '@/bitsmixer/engine/ops';
+import { allOps, outputName, registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { OUTPUT_NAME_MAX } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';

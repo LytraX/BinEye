@@ -3172,7 +3172,7 @@ path's end, on hover only, says it's editable (task 127).
   the values it's in: the record, the records a Query read (its matches share their source, task
   121), and the bytes its parser read (a record starts with them, so the offsets are the same in
   all; `recordSources`). The parsers are every op whose spec has a `record` out of inputs that
-  aren't records (`parserOpIds` in `engine/ops.ts`, task 129 fix 1): Parse JSON, YAML, TOML, XML
+  aren't records (`parserOpIds` in `tools/bitsmixer/ops.ts`, task 129 fix 1): Parse JSON, YAML, TOML, XML
   (its ranges are its input's UTF-16 bytes for a UTF-16 input) and HTML, and any parser to come.
   A record output marked `ownBytes` (JWT Decode's and Verify's: read from base64url, or the op's
   own words) isn't over its input, so its op isn't a parser (task 212).
@@ -4787,7 +4787,7 @@ read here`. Nothing is guessed past the detector's answer.
   add an op"): sizes, offsets and lengths in bytes, _Most output_ among them. A count of items,
   characters or bits isn't one.
 - **The shared control:** `CompactNumberInput`'s `sizeUnits` (`ui/controls/compact-number/`;
-  `shared/size-units.ts`), off unless asked for, so Words is unchanged and can use it later.
+  `src-shared/typescript/utils/size-units.ts`), off unless asked for, so Words is unchanged and can use it later.
   `number-param-field.tsx` turns it on for a marked parameter.
 - **What it reads:** an integer and `0x…` as before (read first, so `1B` in a hex field is 0x1B);
   then a number, maybe with a decimal part, and a unit, with or without a space, in either case:
@@ -5202,7 +5202,7 @@ _Turn off_.
 
 **Errors** are the engine's, translated from their keys: `<op id>.errors.<name>` under
 `tools.bitsmixer.ops`, `engine.errors.<name>` under `tools.bitsmixer` (`errorText` in
-`engine/ops.ts`; a `{{name}}` that is one of the op's parameters or ports reads as its label). An
+`tools/bitsmixer/ops.ts`; a `{{name}}` that is one of the op's parameters or ports reads as its label). An
 error never breaks the sheet: it is the node's, and the rest goes on.
 
 ## Bypass (task 122)

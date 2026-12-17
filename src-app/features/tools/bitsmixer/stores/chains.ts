@@ -24,7 +24,7 @@ import {
   type ChainRef,
   type ChainVersions,
 } from '@shared/tools/bitsmixer/chain-edit';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 
 export interface ChainsState extends ChainVersions {
   versions: ChainDoc[];

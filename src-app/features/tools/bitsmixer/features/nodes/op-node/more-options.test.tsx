@@ -2,7 +2,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
-import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { OpNode } from './op-node';
 

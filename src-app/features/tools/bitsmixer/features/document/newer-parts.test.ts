@@ -14,7 +14,7 @@ import type { ChainDoc } from '@shared/format/bitsmixer';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { commitDefinition } from '@shared/tools/bitsmixer/chain-edit';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { definitionBody, definitionSheet } from '@/bitsmixer/stores/chain-sheet';

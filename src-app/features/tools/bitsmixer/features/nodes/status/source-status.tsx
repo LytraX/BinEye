@@ -18,7 +18,7 @@ import type { OriginOutcome } from '@/bitsmixer/features/document/origin';
 import { documents } from '@/bitsmixer/features/document/document';
 import * as web from '@/bitsmixer/features/document/web-storage';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import { sourceView } from './source-model';
 import styles from './status.module.scss';
 import { Glyph } from './source-glyph';

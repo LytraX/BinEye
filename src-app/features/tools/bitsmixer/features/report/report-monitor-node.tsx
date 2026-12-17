@@ -22,7 +22,7 @@ import type { ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { SLOT_SYNTAXES, slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { DIFF_MONITOR_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';

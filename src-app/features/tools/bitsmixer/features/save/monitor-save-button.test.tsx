@@ -13,7 +13,7 @@ import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { LIST_ENTRY, LIST_TRAILER, type ListItemType } from '@shared/tools/bitsmixer/list-value';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { readListCopy } from '@/bitsmixer/features/lists/list-copy';
-import { parseHexPaste } from '@/bitsmixer/features/input-editor/paste';
+import { parseHexPaste } from '@shared/tools/bitsmixer/hex-paste';
 import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
 import { CheckMonitorNode } from '@/bitsmixer/features/check/check-monitor-node';
 import { DiffMonitorNode } from '@/bitsmixer/features/diff/diff-monitor-node';

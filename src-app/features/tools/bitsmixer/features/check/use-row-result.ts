@@ -2,7 +2,7 @@
  * A Check row's result, as its icon and line show it: from its hidden ops' ends in the engine, or why
  * it isn't checked.
  */
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import type { CheckRow, NotChecked, RowEnds } from '@shared/tools/bitsmixer/projection/check';
 import type { Tr } from '@/bitsmixer/utils/tr';

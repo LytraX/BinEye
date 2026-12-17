@@ -11,7 +11,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { twinPortId } from '@features/node-canvas/geometry/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { dropRefusal, portByKey, type DropRefusal } from '@/bitsmixer/stores/ports';
-import { opText, opTitle } from '@/bitsmixer/engine/ops';
+import { opText, opTitle } from '@shared/tools/bitsmixer/ops';
 import styles from './bitsmixer-sheet.module.scss';
 
 type T = ReturnType<typeof useTranslation>['t'];

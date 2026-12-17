@@ -32,7 +32,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -64,7 +64,7 @@ import {
   useAutoEncoding,
   type AutoEncoding,
 } from '@/bitsmixer/features/text/use-auto-encoding';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { nodeTitle } from './node-look';
 import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';

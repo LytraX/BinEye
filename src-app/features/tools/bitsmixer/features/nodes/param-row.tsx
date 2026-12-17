@@ -26,7 +26,7 @@ import { alphabetProblem } from '@shared/tools/bitsmixer/alphabet';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
-import { opText } from '@/bitsmixer/engine/ops';
+import { opText } from '@shared/tools/bitsmixer/ops';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
@@ -44,7 +44,7 @@ import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import { ScalarSummary } from './scalar-value';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
-import { sizeHint } from '@ui/controls/compact-number/shared/size-units';
+import { sizeHint } from '@shared/utils/size-units';
 import styles from './bm-node.module.scss';
 
 interface ParamRowProps {

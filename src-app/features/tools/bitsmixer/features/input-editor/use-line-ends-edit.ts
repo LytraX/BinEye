@@ -15,7 +15,13 @@
  */
 import type React from 'react';
 import { useCallback, useEffect, useRef } from 'react';
-import { editedStretch, stretchOf, type LineEnd, type Replaced, type SplitText } from './line-ends';
+import {
+  editedStretch,
+  stretchOf,
+  type LineEnd,
+  type Replaced,
+  type SplitText,
+} from '@shared/tools/bitsmixer/line-ends';
 import { letterOf } from '@shared/shortcuts/shortcuts';
 
 /** One edit of the area: what it changed, from `at` in the text and from `endAt` in the kinds */

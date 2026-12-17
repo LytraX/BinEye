@@ -21,7 +21,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { MONITOR_IN, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { formatName, type RecordFacts } from '@shared/tools/bitsmixer/record/record-facts';
 import styles from './bm-node.module.scss';

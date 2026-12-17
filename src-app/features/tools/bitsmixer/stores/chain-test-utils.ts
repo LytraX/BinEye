@@ -9,7 +9,7 @@ import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet'
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { projectGraph, wireSource } from '@/bitsmixer/engine/graph-glue';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { catalogueOf } from './chains';
 import { sourceValue } from './source-store';
 

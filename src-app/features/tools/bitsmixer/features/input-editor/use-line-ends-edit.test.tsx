@@ -6,7 +6,7 @@
  */
 import { useRef, useState } from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
-import { joinLineEnds, splitLineEnds, type LineEnd } from './line-ends';
+import { joinLineEnds, splitLineEnds, type LineEnd } from '@shared/tools/bitsmixer/line-ends';
 import { historyKey, ownCopy, STEPS_SIZE, useLineEndsEdit } from './use-line-ends-edit';
 
 /** A text area over `full`, its line ends kept by the hook; Enter types `enter` */

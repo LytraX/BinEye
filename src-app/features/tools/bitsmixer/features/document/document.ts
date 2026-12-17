@@ -68,7 +68,7 @@ import { applySessionView, captureSessionView, type SessionViewFile } from './se
 import { isVSCode } from '@utils/system';
 import { runPageCommand } from '@/bitsmixer/stores/page-commands';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { isEngineOffline } from '@/bitsmixer/engine/engine-client';
 import { flushShownSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
@@ -85,9 +85,9 @@ import {
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { embeddedValue } from '@shared/tools/bitsmixer/projection/embedded-data';
 import { unreadDataReason } from '@shared/tools/bitsmixer/links/unread-source';
+import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import {
   lookFields,
-  lookOf,
   patchOfRef,
   refWithPatch,
 } from '@/bitsmixer/features/input-editor/input-value';

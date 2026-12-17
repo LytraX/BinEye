@@ -5,7 +5,7 @@
  */
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
-import { repeatReason, specOf } from '@/bitsmixer/engine/ops';
+import { repeatReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { applyEdit, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
 import { fromManifest, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';

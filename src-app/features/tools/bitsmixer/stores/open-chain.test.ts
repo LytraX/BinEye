@@ -888,7 +888,7 @@ describe('taking a chain version', () => {
   it('names parameter targets and output wires by node title and label', async () => {
     const { openUpdateDialog } = await import('@/bitsmixer/features/library/library-actions');
     const { useLibraryStore } = await import('./library-store');
-    const { opText, opTitle } = await import('@/bitsmixer/engine/ops');
+    const { opText, opTitle } = await import('@shared/tools/bitsmixer/ops');
     const newer = { ...tagOther, history: [tag.hash] };
     useLibraryStore.setState({
       entries: [{ ok: true, id: tag.id, revision: 'r', chain: newer, uses: [] }],

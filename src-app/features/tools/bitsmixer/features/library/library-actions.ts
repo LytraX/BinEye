@@ -36,7 +36,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
-import { opText, specOf } from '@/bitsmixer/engine/ops';
+import { opText, specOf } from '@shared/tools/bitsmixer/ops';
 import {
   documentTabs,
   editVersion,
@@ -61,7 +61,7 @@ import {
   useLibraryStore,
 } from '@/bitsmixer/stores/library-store';
 import { newChainCopy } from '@/bitsmixer/stores/chain-copy';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { getLibrary, type ReadableEntry, type WriteResult as LibraryWrite } from './index';
 import { runChecks, failedWords, type ChecksResult } from './chain-checks';
 import { ask } from '@shared/ui/dialog-system/ask';

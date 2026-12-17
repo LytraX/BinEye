@@ -15,7 +15,7 @@ import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { createManifest } from '@shared/format/bitsmixer';
 import { themeColor } from '@shared/theme/theme';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { ReportRuntime } from '@/bitsmixer/engine/report-runtime';
 import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { isOpen } from '@/bitsmixer/stores/open-chain';

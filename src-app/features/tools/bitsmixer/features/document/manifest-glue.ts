@@ -25,7 +25,7 @@ import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterOf } from '@/bitsmixer/stores/ports';
 import { passesThrough } from '@shared/tools/bitsmixer/projection/converters';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { manifestRepeat } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { CHECK_VERSION } from '@shared/tools/bitsmixer/projection/check';
 import { TREE_VERSION } from '@shared/tools/bitsmixer/projection/tree-rows';

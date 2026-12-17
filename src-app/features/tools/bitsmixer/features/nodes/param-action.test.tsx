@@ -1,10 +1,10 @@
 import '@i18n';
 import assert from 'node:assert/strict';
 import { act, fireEvent, render, within } from '@testing-library/react';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { useHistoryControls } from '@/bitsmixer/features/document/history-controls';
 import { collapse, showOnChain } from '@/bitsmixer/stores/chain-actions';
-import { promotedParams } from '@/bitsmixer/stores/chain-interface';
+import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { applyHistory, historySnapshot, resetHistory } from '@/bitsmixer/stores/history';
 import { goTo } from '@/bitsmixer/stores/open-chain';

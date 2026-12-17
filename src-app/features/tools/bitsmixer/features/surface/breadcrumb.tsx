@@ -33,7 +33,7 @@ import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
 import { copyHere, copyOffered, goTo, useOpenChain, usesOf } from '@/bitsmixer/stores/open-chain';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { setStep, steppedInstance, useChainStep } from '@/bitsmixer/stores/chain-step';
 import styles from './breadcrumb.module.scss';

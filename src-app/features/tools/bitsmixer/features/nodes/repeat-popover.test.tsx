@@ -1,6 +1,6 @@
 import '@i18n';
 import { act, fireEvent, render } from '@testing-library/react';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultRepeat, untilFailsOffered } from '@/bitsmixer/stores/repeat';
 import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

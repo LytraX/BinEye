@@ -24,7 +24,7 @@
 import { useTranslation } from 'react-i18next';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
-import { bypassReason, repeatReason, specOf } from '@/bitsmixer/engine/ops';
+import { bypassReason, repeatReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { bypassToggle, canBypass, isBypassed } from '@/bitsmixer/stores/bypass';
 import { canRepeat, repeatApply } from '@/bitsmixer/stores/repeat';

@@ -14,7 +14,7 @@ import {
 } from '@ui/settings-page';
 import { PngScaleSetting } from '@features/node-canvas/ui/png-scale-setting';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 
 const MIB = 1024 * 1024;
 

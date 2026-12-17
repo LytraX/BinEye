@@ -18,7 +18,7 @@ import { documents } from '@/bitsmixer/features/document/document';
 import { onEvent } from '@/bitsmixer/features/document/vscode-host';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import { useMonitorSaveBlocked } from './monitor-save-button';
 import { saveNodeHost } from './save-node-host';
 import { SaveNodeModel } from './save-node-model';

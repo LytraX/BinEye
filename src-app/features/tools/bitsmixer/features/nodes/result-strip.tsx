@@ -5,13 +5,13 @@
  * strip dimmed, 4.5), cancelled (with Run), an error here or upstream. A repeating node's strip
  * says which pass it shows when it isn't the last ("pass 2 of 3").
  */
-import { chainErrorText } from '@/bitsmixer/engine/chain-path';
+import { chainErrorText } from '@shared/tools/bitsmixer/chain-path';
 import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
 import React, { memo, useState } from 'react';
 import cc from 'classcat';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { errorKind, errorText, opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import { errorKind, errorText, opText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -22,7 +22,8 @@ import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { ListStripContent } from '@/bitsmixer/features/lists/list-strip';
 import { passNote } from '@/bitsmixer/stores/repeat';
-import { firstLine, formatSize, hexPairs } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
+import { firstLine, hexPairs } from '@/bitsmixer/utils/format';
 import { isScalar } from '@/bitsmixer/utils/value-text';
 import { nodeTitle } from './node-look';
 import { ScalarSummary } from './scalar-value';

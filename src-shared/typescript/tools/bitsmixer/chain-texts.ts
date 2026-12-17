@@ -1,8 +1,8 @@
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
-import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { promotedParams as promotions } from '@shared/tools/bitsmixer/projection/chain-interface';
-import { specOf } from '@/bitsmixer/engine/ops';
+import type { ChainDoc } from '../../format/bitsmixer/schema';
+import { promotedParams as promotions } from './projection/chain-interface';
+import { specOf } from './ops';
 
 export function chainText(
   definition: Pick<ChainDoc, 'id'>,

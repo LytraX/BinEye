@@ -8,7 +8,7 @@ import { templateRemovedWires } from './template-edits';
 import { portsOf } from './ports';
 import { rowsShown } from './param-rows';
 import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import { readChains } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';

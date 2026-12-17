@@ -13,7 +13,7 @@ import {
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainPair } from '@shared/tools/bitsmixer/projection/chain-interface';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { chainRefOf, versionKey } from '@shared/tools/bitsmixer/chain-edit';
 import { builtInVersions } from '@/bitsmixer/stores/builtin-versions';

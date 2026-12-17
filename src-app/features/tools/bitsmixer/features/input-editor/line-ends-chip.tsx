@@ -11,7 +11,7 @@ import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChoiceChip, type Choice } from '@/bitsmixer/features/check/choice-chip';
 import pickerStyles from '@/bitsmixer/features/encoding-picker/encoding-picker.module.scss';
-import { LINE_ENDS, type LineEnd, type LineEndsKind } from './line-ends';
+import { LINE_ENDS, type LineEnd, type LineEndsKind } from '@shared/tools/bitsmixer/line-ends';
 
 export type LineEndsPick = `enter:${LineEnd}` | `convert:${LineEnd}`;
 

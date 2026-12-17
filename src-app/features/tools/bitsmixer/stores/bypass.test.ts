@@ -3,7 +3,7 @@
  * engine's graph gets, the manifest's field, the sheet's selection and the status icon's state.
  */
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { applyEdit, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
 import { fromManifest, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';

@@ -13,7 +13,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { revealPath, type RevealFailure } from '@/bitsmixer/features/document/reveal';
 import { allowPath } from '@/bitsmixer/features/document/origin';
 import { parentDir } from '@/bitsmixer/features/document/links';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import type { SourceLocation } from './source-model';
 import styles from './status.module.scss';
 import { Answer } from './source-answer';

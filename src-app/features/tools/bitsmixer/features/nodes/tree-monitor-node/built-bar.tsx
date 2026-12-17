@@ -3,10 +3,10 @@
  */
 import { useTranslation } from 'react-i18next';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { opTitle } from '@/bitsmixer/engine/ops';
+import { opTitle } from '@shared/tools/bitsmixer/ops';
 import { useBuiltFacts } from '@/bitsmixer/features/tree/use-record-origin';
 import treeStyles from '@/bitsmixer/features/tree/tree-view.module.scss';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import styles from '../bm-node.module.scss';
 
 /**

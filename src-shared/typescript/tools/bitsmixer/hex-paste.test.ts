@@ -1,4 +1,4 @@
-import { hexCopyText, parseHexPaste } from './paste';
+import { hexCopyText, parseHexPaste } from './hex-paste';
 
 const h = (t: string) => {
   const b = parseHexPaste(t);

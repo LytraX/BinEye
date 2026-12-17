@@ -13,12 +13,12 @@ import type {
   BmRepeatFacts,
 } from '@shared/tools/bitsmixer/client/types';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
-import { errorKind } from '@/bitsmixer/engine/ops';
+import { errorKind } from '@shared/tools/bitsmixer/ops';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
 
 import type { ChainNotice } from '@shared/format/bitsmixer/chains';
 import type { ChainOrigin, LineageCase } from '@shared/tools/bitsmixer/chain-lineage';
-import { chainErrorTarget } from '@/bitsmixer/engine/chain-path';
+import { chainErrorTarget } from '@shared/tools/bitsmixer/chain-path';
 
 export type StatusKind =
   | 'chainOpaque'

@@ -13,7 +13,7 @@
  */
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { parserOpIds } from '@/bitsmixer/engine/ops';
+import { parserOpIds } from '@shared/tools/bitsmixer/ops';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 

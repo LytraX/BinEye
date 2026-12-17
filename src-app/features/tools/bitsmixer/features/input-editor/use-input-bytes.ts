@@ -35,7 +35,7 @@ import { INLINE_MAX_BYTES, isEmbedded, type SourceDoc } from '@shared/format/bit
 import { documents } from '@/bitsmixer/features/document/document';
 import { onInputFlush } from '@/bitsmixer/features/document/input-flush';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
 import { ROW_BYTES, WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
@@ -47,6 +47,7 @@ import {
 } from '@/bitsmixer/stores/source-store';
 import { bytesToHex } from '@shared/utils/hex';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
+import { type InputLook } from '@shared/tools/bitsmixer/input-look';
 import {
   inlineRef,
   loadedFrom,
@@ -55,7 +56,6 @@ import {
   refWithPatch,
   valueWithPatch,
   withLook,
-  type InputLook,
 } from './input-value';
 import {
   baseSizeOf,

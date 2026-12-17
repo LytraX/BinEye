@@ -22,7 +22,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { HexView, rowsFor, SCROLLBAR_WIDTH } from '@/bitsmixer/features/hex/hex-view';
 import { fitHexLayout } from '@/bitsmixer/features/hex/hex-render';
 import {
@@ -49,7 +49,8 @@ import {
   MONITOR_IN,
   type HexMonitorNode as HexMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import { formatSize, hexOffset, hexPairs, offsetDigits } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
+import { hexOffset, hexPairs, offsetDigits } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { nodeTitle } from './node-look';
 import { monitorHeader } from './monitor-header';

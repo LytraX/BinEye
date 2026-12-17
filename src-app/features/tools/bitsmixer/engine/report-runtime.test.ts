@@ -8,7 +8,7 @@ import { reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { ReportRuntime } from './report-runtime';
 import { projectGraph } from './graph-glue';
-import { specOf } from './ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { collapse, showOnChain } from '../stores/chain-actions';
 import { useDocStore } from '../stores/doc-store';
 import { useSheetStore } from '../stores/sheet-store';

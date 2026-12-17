@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import { useOwnerWindow } from '@ui/owner-window';
 import { saveNoticeOf, type SaveRun } from '@/bitsmixer/features/save/save-notice-store';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import styles from './bitsmixer-sheet.module.scss';
 
 const SHOWN_MS = 6000;

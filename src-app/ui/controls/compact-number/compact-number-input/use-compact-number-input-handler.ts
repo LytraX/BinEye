@@ -14,12 +14,10 @@ import {
   getFontSize,
   compactNumberDisplayBits,
 } from '../shared/utils';
-import { readSize, sizeHint } from '../shared/size-units';
-import { readPrefixed, withoutDigitSeparators } from '../shared/prefixes';
-import { type CompactNumberInputProps, type TextProblem, type TextProblemKind } from './types';
+import { sizeHint } from '@shared/utils/size-units';
+import { readTypedInteger, type IntegerOptions, type IntegerProblem } from '../shared/read-integer';
+import { type CompactNumberInputProps, type TextProblemKind } from './types';
 
-/** Why a typed text isn't read, without the text */
-type Problem = Omit<TextProblem, 'text'>;
 const displayExact = (n: bigint, radix: number) => n.toString(radix).toUpperCase();
 
 export function useCompactNumberInputHandler({
@@ -116,51 +114,16 @@ export function useCompactNumberInputHandler({
   const viewRef = useRef<HTMLDivElement>(null);
   // Why the typed text isn't read (a size's; a prefix's), and the value it
   // reads as
-  const [textProblem, setTextProblem] = useState<Problem | null>(null);
+  const [textProblem, setTextProblem] = useState<IntegerProblem | null>(null);
   const [typedValue, setTypedValue] = useState<bigint | null>(null);
 
-  /**
-   * A typed integer: the field's own forms (an integer, `0x…` in its base; `_` between digits) as
-   * before, then a prefix's (`0x1F`, `0b1010`, `0o17`: prefixes.ts, with the base it sets), then
-   * with `sizeUnits` a size (`1 GiB`), in the same bounds; its problem when it's none of them
-   */
   const readInteger = useCallback(
-    (text: string, options: Parameters<typeof validateMultibaseNumber>[1]) => {
-      const clean = withoutDigitSeparators(text);
-      const signed =
-        fullIntegerEntry && propSigned == null && !clean.trimStart().startsWith('-')
-          ? 'unsigned'
-          : options.signed;
-      const v = validateMultibaseNumber(clean, {
-        ...options,
-        signed,
-        allowNegativeForNonDecimal: exactIntegerDisplay || options.allowNegativeForNonDecimal,
-      });
-      const read = (
-        isValid: boolean,
-        value: bigint | undefined,
-        problem: Problem | null = null,
-        prefixBase: number | null = null
-      ) => ({ ...v, isValid, value, problem, prefixBase });
-      if (v.value !== undefined || text.trim() === '') return read(v.isValid, v.value);
-      const prefixed = readPrefixed(text);
-      if (prefixed.kind === 'number') {
-        const fits = prefixed.value >= v.min && prefixed.value <= v.max;
-        return read(fits, prefixed.value, null, prefixed.base);
-      }
-      if (prefixed.kind !== 'none') {
-        return read(false, undefined, {
-          kind: prefixed.kind,
-          base: prefixed.base,
-          ...(prefixed.kind === 'prefixDigits' ? { found: prefixed.found } : {}),
-        });
-      }
-      if (!sizeUnits) return read(v.isValid, v.value);
-      const size = readSize(text);
-      if (size.kind !== 'bytes') return read(false, undefined, { kind: size.kind });
-      const fits = size.value >= v.min && size.value <= v.max;
-      return read(fits, fits ? size.value : undefined);
-    },
+    (text: string, options: IntegerOptions) =>
+      readTypedInteger(text, options, {
+        fullEntry: fullIntegerEntry && propSigned == null,
+        exact: exactIntegerDisplay,
+        sizeUnits,
+      }),
     [fullIntegerEntry, propSigned, sizeUnits, exactIntegerDisplay]
   );
   const capturedViewHeightRef = useRef<number | null>(null);

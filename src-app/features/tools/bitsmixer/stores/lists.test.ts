@@ -19,7 +19,7 @@ import {
 import { takeTier } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-add';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { howTaken, typing } from '@shared/tools/bitsmixer/list-types';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 
 beforeEach(() => {
   useSheetStore.getState().reset();

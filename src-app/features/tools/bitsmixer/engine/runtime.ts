@@ -64,8 +64,8 @@ import {
   type EngineScope,
 } from '@/bitsmixer/stores/open-chain';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
-import { setChainTitleOfDiagnostic } from './ops';
-import { chainDiagnosticTitle } from './chain-path';
+import { setChainTitleOfDiagnostic } from '@shared/tools/bitsmixer/ops';
+import { chainDiagnosticTitle } from '@shared/tools/bitsmixer/chain-path';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import type {
   BmChain,
@@ -79,7 +79,7 @@ import { isDiffPickNode } from '@shared/tools/bitsmixer/projection/diff';
 import { isProbeNode } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { valueKeys, windowValueKey } from './value-keys';
-import { errorText } from './ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { reportStartFailure } from '@ui/start-loader/start-status';
 import { linkReadFailed } from './link-read';
 import { clearGoneDiffs, shownNodes, withDiffStatuses } from './diff-status';

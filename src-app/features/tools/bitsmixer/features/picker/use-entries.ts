@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { chainsGroup, useChainEntries, withBuiltInChains } from './chain-entries';
-import { allOps, opText, opTitle, parserTitles } from '@/bitsmixer/engine/ops';
+import { allOps, opText, opTitle, parserTitles } from '@shared/tools/bitsmixer/ops';
 import { categoryColor, nodeCategoryColor } from '@/bitsmixer/features/nodes/category-colour';
 import { NODE_ENTRIES, type EntryKind } from '@/bitsmixer/features/nodes/node-entries';
 import { entrySignature, opSignature } from '@/bitsmixer/features/nodes/port-hover';

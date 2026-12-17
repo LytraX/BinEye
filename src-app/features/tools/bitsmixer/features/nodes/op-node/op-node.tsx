@@ -12,7 +12,7 @@ import { NodeFold } from '../node-fold';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { opText, opTitle, outputName, specOf } from '@/bitsmixer/engine/ops';
+import { opText, opTitle, outputName, specOf } from '@shared/tools/bitsmixer/ops';
 import { sizedParam, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { OpNode as OpNodeModel } from '@shared/tools/bitsmixer/projection/sheet';

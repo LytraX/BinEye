@@ -10,7 +10,7 @@ import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { versionViews } from '@/bitsmixer/stores/pin-drafts';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
-import { specOf } from './ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import type { BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { converterId, converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
 import { valueKeys } from './value-keys';

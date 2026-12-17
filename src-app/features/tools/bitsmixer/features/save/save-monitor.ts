@@ -12,7 +12,7 @@ import { create } from 'zustand';
 import i18n from 'i18next';
 import { focusedWindow } from '@ui/owner-window';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { docErrorText } from '@/bitsmixer/features/document/document-errors';

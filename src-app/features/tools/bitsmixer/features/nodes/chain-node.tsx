@@ -17,7 +17,7 @@ import {
   chainText,
   chainTitle,
   promotedParams,
-} from '@/bitsmixer/stores/chain-interface';
+} from '@shared/tools/bitsmixer/chain-texts';
 import {
   nodePoint,
   portDescription,

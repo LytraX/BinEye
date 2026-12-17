@@ -15,9 +15,9 @@ import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-st
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { InputField } from './input-field';
-import { lookOf } from './input-value';
+import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { encodingOrDefault, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
-import { defaultEnter, editLineEnds, type LineEnd } from './line-ends';
+import { defaultEnter, editLineEnds, type LineEnd } from '@shared/tools/bitsmixer/line-ends';
 
 void i18n;
 

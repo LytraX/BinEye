@@ -43,7 +43,7 @@ import {
   LIST_FIELD_ROWS,
 } from './chain-port-layout';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
-import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
+import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import { hoverType } from './port-hover';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';

@@ -4,7 +4,7 @@ import { LuCopy } from 'react-icons/lu';
 import { CopyIndicator } from '@ui/copy-feedback';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import type { SaveBlocked } from '../save/save-value';
 import { COPY_MAX } from '../tree/copy';
 import { PreparedCopy, useRowCopy } from '../tree/row-reader';

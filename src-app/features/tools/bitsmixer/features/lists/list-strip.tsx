@@ -7,7 +7,7 @@
 import { useTranslation } from 'react-i18next';
 import type { BmLiftFacts } from '@shared/tools/bitsmixer/client/types';
 import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { numberText } from '@/bitsmixer/features/tree/pin-model';
 import { firstLine, hexPairs } from '@/bitsmixer/utils/format';
 import type { ListItem, ListState } from './use-list';

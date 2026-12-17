@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { LuPencil } from 'react-icons/lu';
 import cc from 'classcat';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { TreePin } from '@shared/tools/bitsmixer/projection/sheet';

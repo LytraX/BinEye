@@ -10,7 +10,7 @@
  *   but never a text that would take a wired slot away; that waits for the editor to be left
  *   (a click outside, Escape), and the node then says how many wires went (Ctrl+Z brings them back).
  * - **Line ends kept:** the area holds LF alone, so a template's CR LF or CR line ends are kept by
- *   their places through an edit (input-editor/line-ends.ts); Enter types the template's own kind
+ *   their places through an edit (tools/bitsmixer/line-ends.ts); Enter types the template's own kind
  *   (LF when it has none, the most common one when it has several). The field's own undo and
  *   redo, and a text copied in it and pasted back, keep their kinds (use-line-ends-edit.ts).
  * - **On the bottom edge:** the Syntax chip (`${name}`, `$name`, `{name}`, `{{name}}`, `%name%`).
@@ -22,16 +22,12 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { EdgeFrame, EdgePill, EdgeStrip, edgeClasses } from '@ui/controls/edge-frame/edge-frame';
-import { opText } from '@/bitsmixer/engine/ops';
+import { opText } from '@shared/tools/bitsmixer/ops';
 import { finishHistoryTyping, historyTyping } from '@/bitsmixer/stores/history';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { EditorTextArea } from '@/bitsmixer/features/input-editor/text-area';
-import {
-  defaultEnter,
-  joinLineEnds,
-  splitLineEnds,
-} from '@/bitsmixer/features/input-editor/line-ends';
+import { defaultEnter, joinLineEnds, splitLineEnds } from '@shared/tools/bitsmixer/line-ends';
 import { useLineEndsEdit } from '@/bitsmixer/features/input-editor/use-line-ends-edit';
 import inputStyles from '@/bitsmixer/features/input-editor/input-editor.module.scss';
 import {

@@ -15,7 +15,7 @@
 import React from 'react';
 import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { howTaken, takesListWhole } from '@shared/tools/bitsmixer/list-types';
-import { opText } from '@/bitsmixer/engine/ops';
+import { opText } from '@shared/tools/bitsmixer/ops';
 import { Glyph } from '@/bitsmixer/features/picker/glyph';
 import { pickerOrder, type Entry } from '@/bitsmixer/features/picker/entry';
 import { inputAcceptsWire, portsOf } from '@/bitsmixer/stores/ports';

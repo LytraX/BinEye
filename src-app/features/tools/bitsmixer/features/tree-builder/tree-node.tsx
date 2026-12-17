@@ -32,7 +32,7 @@ import { useRowDrag, type RowDragBox } from '@features/node-canvas/geometry/use-
 import { ContextMenu } from '@ui/menu';
 import { nodeMenuControl } from '@features/node-canvas/nodes/copy-id-item';
 import { PasteField } from '@ui/controls/paste-field/paste-field';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { TREE_NODE_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';

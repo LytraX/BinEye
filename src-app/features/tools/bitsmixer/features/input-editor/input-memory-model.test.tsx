@@ -33,7 +33,7 @@ import { patchOfRef, refWithPatch } from './input-value';
 import { applyPatch } from './patched-bytes';
 import { ENGINE_WAIT_MS, READ_TRIES } from './use-input-bytes';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { defaultEnter, joinLineEnds, splitLineEnds } from './line-ends';
+import { defaultEnter, joinLineEnds, splitLineEnds } from '@shared/tools/bitsmixer/line-ends';
 
 void i18n;
 

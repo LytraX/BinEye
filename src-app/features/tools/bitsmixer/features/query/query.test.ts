@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
-import { parserOpIds, specOf } from '@/bitsmixer/engine/ops';
+import { parserOpIds, specOf } from '@shared/tools/bitsmixer/ops';
 import { isDefaultText, queryShown, resetQuery } from './query-field';
 import { recordSources, matchKey } from '@/bitsmixer/stores/highlight';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';

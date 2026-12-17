@@ -5,9 +5,9 @@
  */
 import i18n from 'i18next';
 import { bitsmixerTexts, opFolders, opSpecs } from 'virtual:bitsmixer-ops';
-import { sizeHint } from '@ui/controls/compact-number/shared/size-units';
-import { bypassPair, isBypassPair, repeatPair, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
-import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
+import { sizeHint } from '../../utils/size-units';
+import { bypassPair, isBypassPair, repeatPair, type OpSpec } from './op-spec';
+import type { BmErrorInfo } from './client/types';
 import type { TranslationKey } from '@i18n';
 
 export type OpCategory = OpSpec['category'];

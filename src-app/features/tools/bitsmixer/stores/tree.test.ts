@@ -23,7 +23,7 @@ import {
 import type { BmGraph, BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import type { BmSheet, TreeNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import {
   applyHistory,
   finishTreeBytes,

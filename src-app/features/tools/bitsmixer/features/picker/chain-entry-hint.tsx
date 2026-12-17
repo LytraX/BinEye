@@ -15,7 +15,7 @@ import type { ListedChain } from '@/bitsmixer/stores/chain-list';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { usesOf } from '@/bitsmixer/stores/open-chain';
 import { builtInVersions } from '@/bitsmixer/stores/builtin-versions';
-import { chainPortLabel } from '@/bitsmixer/stores/chain-interface';
+import { chainPortLabel } from '@shared/tools/bitsmixer/chain-texts';
 import { lineageText, originText } from '@/bitsmixer/features/library/chain-row';
 import { caseHasMark } from '@shared/tools/bitsmixer/chain-lineage';
 import { checksLine, useChainChecks } from '@/bitsmixer/features/library/use-chain-checks';

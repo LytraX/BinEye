@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseManifest } from '@shared/format/bitsmixer';
 import { parseDocument, type DocumentV2 } from '@shared/format/words';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest-glue';
 import { selectSheetValues } from '@/words/features/calculator/hooks/sheet-values';
 import { closeDocument, openExampleDocument, useDocumentStore } from '@/words/stores';

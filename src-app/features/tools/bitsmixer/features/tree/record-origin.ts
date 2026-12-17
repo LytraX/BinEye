@@ -18,7 +18,7 @@
  */
 import { TRAILER_SCATTERED, type RecordTrailer } from '@shared/tools/bitsmixer/record/record';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
-import { opText } from '@/bitsmixer/engine/ops';
+import { opText } from '@shared/tools/bitsmixer/ops';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { MONITOR_IN, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 

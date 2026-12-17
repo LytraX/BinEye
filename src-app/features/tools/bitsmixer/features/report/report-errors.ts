@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 
 const ERRORS = 'nodes.report.errors.';

@@ -16,7 +16,7 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { builtInVersions, nestedVersions } from '@/bitsmixer/stores/builtin-versions';
 import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
 import type { Tr } from '@/bitsmixer/utils/tr';

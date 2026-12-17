@@ -5,7 +5,7 @@
  * reads 16 GiB again; a new node holds 4 GiB. A node saved without the parameter (a sheet from
  * before it) has none, and the engine takes the spec's default.
  */
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
 import { nodeToDoc } from './manifest-glue';

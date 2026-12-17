@@ -2,10 +2,15 @@ import type { BmChain, BmGraph } from '@shared/tools/bitsmixer/client/types';
 import { applyEdit, diffGraphs } from './graph-glue';
 import { i18n } from '@i18n';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { chainPortLabel } from '@/bitsmixer/stores/chain-interface';
+import { chainPortLabel } from '@shared/tools/bitsmixer/chain-texts';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { canConnect, dropRefusal, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
-import { chainErrorTarget, chainErrorText, chainNameAt, chainPath } from './chain-path';
+import {
+  chainErrorTarget,
+  chainErrorText,
+  chainNameAt,
+  chainPath,
+} from '@shared/tools/bitsmixer/chain-path';
 import { valueKeys, windowValueKey } from './value-keys';
 
 const definition: BmChain = {

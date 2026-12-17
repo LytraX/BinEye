@@ -14,7 +14,7 @@ import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projectio
 import { sourceValue } from '@/bitsmixer/stores/source-store';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
 import { pinHasValue } from '@/bitsmixer/stores/ports';
-import { specOf } from './ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { inputDefault, listReadingParams } from '@shared/tools/bitsmixer/projection';
 import { addListProducer, LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';

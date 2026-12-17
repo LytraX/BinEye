@@ -1,5 +1,5 @@
 import '@i18n';
-import { allOps } from '@/bitsmixer/engine/ops';
+import { allOps } from '@shared/tools/bitsmixer/ops';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import {
   applyHistory,
