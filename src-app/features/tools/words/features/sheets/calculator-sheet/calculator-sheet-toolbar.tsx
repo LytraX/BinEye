@@ -37,8 +37,9 @@ export function CalculatorSheetToolbar() {
               onPngScaleChange={scale => setCalculatorSetting('exportPngScale', scale)}
               onExport={(format, scale) => saveCalculatorSheetExport(engine, format, scale)}
             />
-            <ZoomChip />
             <CalculatorPortLegend />
+            {/* Last: its width follows the zoom's digits, and would move what came after it */}
+            <ZoomChip />
           </>
         }
       />
