@@ -2,6 +2,7 @@
  * Agents: the folders an AI agent may use (agent-folders.ts), each to be read, or read and written.
  * Desktop only: the folder dialog is the desktop host's, and only it has the agents' server
  */
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuBot, LuFolderPlus, LuX } from 'react-icons/lu';
 import Box from '@mui/joy/Box';
@@ -20,6 +21,15 @@ import {
   type FolderAccess,
 } from './agent-folders';
 import { registerSettingsSection } from './registry';
+
+/** A path that wraps after its separators, the folders' names kept whole */
+const breakable = (path: string) =>
+  path.split(/(?<=[\\/])/).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
 
 async function chooseFolder(): Promise<void> {
   const { showFolderDialog } = window as Partial<DesktopBindings>;
@@ -54,16 +64,9 @@ export function AgentsSection() {
             >
               <Typography
                 level="body-sm"
-                title={folder.path}
-                sx={{
-                  flex: '1 1 0',
-                  minWidth: 0,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
+                sx={{ flex: '1 1 0', minWidth: 0, overflowWrap: 'break-word' }}
               >
-                {folder.path}
+                {breakable(folder.path)}
               </Typography>
               <Segmented
                 options={options}
