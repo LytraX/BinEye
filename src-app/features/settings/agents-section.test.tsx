@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom';
 import '@i18n';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { settingsStorage } from '@utils/store/host-storage';
@@ -16,10 +17,14 @@ describe('Settings, Agents', () => {
 
   it('sets what agents may do in a folder, and removes it', () => {
     render(<AgentsSection />);
-    fireEvent.click(screen.getByRole('radio', { name: /Read and write/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Read and write' }));
     expect(JSON.parse(settingsStorage.getItem(AGENT_FOLDERS_KEY) ?? '')).toEqual([
       { path: '/w', access: 'readWrite' },
     ]);
+    expect(screen.getByRole('button', { name: 'Read and write' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     fireEvent.click(screen.getByRole('button', { name: /Remove/ }));
     expect(JSON.parse(settingsStorage.getItem(AGENT_FOLDERS_KEY) ?? '')).toEqual([]);
     expect(screen.queryByText('/w')).toBeNull();

@@ -8,9 +8,9 @@ import { LuBot, LuFolderPlus, LuX } from 'react-icons/lu';
 import Box from '@mui/joy/Box';
 import Button from '@mui/joy/Button';
 import IconButton from '@mui/joy/IconButton';
+import ToggleButtonGroup from '@mui/joy/ToggleButtonGroup';
 import Typography from '@mui/joy/Typography';
 import type { DesktopBindings } from '@shared/host/bindings';
-import { Segmented } from '@ui/controls/segmented/segmented';
 import { QuietLine, SectionTitle, SettingGroup } from '@ui/settings-page';
 import { isCppBackend, isLinux, isVSCode } from '@utils/system';
 import {
@@ -31,6 +31,8 @@ const breakable = (path: string) =>
     </Fragment>
   ));
 
+const ACCESS: readonly FolderAccess[] = ['read', 'readWrite'];
+
 async function chooseFolder(): Promise<void> {
   const { showFolderDialog } = window as Partial<DesktopBindings>;
   if (!showFolderDialog) return;
@@ -41,10 +43,6 @@ async function chooseFolder(): Promise<void> {
 export function AgentsSection() {
   const { t } = useTranslation();
   const folders = useAgentFolders();
-  const options = [
-    { value: 'read', label: t('ui.settings.agents.read') },
-    { value: 'readWrite', label: t('ui.settings.agents.readWrite') },
-  ] as const;
   return (
     <>
       <SectionTitle>{t('ui.settings.agents.title')}</SectionTitle>
@@ -68,12 +66,32 @@ export function AgentsSection() {
               >
                 {breakable(folder.path)}
               </Typography>
-              <Segmented
-                options={options}
+              {/* As the settings' other choices: Joy's toggle buttons, the chosen one filled */}
+              <ToggleButtonGroup
+                size="md"
+                variant="outlined"
+                color="neutral"
+                aria-label={t('ui.settings.agents.access', { folder: folder.path })}
                 value={folder.access}
-                label={t('ui.settings.agents.access', { folder: folder.path })}
-                onChange={(access: FolderAccess) => setAgentFolderAccess(folder.path, access)}
-              />
+                onChange={(_, v) =>
+                  v !== null && setAgentFolderAccess(folder.path, v as FolderAccess)
+                }
+                sx={{
+                  flexShrink: 0,
+                  '& button': { fontWeight: 'md' },
+                  '& button[aria-pressed="true"], & button[aria-pressed="true"]:hover': {
+                    bgcolor: 'neutral.500',
+                    color: 'common.white',
+                    fontWeight: 'lg',
+                  },
+                }}
+              >
+                {ACCESS.map(access => (
+                  <Button key={access} value={access}>
+                    {t(`ui.settings.agents.${access}`)}
+                  </Button>
+                ))}
+              </ToggleButtonGroup>
               <IconButton
                 size="sm"
                 variant="plain"
