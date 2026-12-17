@@ -166,7 +166,7 @@ function guides(): Guide[] {
 }
 
 /** The part of a guide's address that names it: what follows the documentation's language */
-const guideId = ({ address }: Guide) => address.replace(/^\/docs\/[a-z]+\//, '');
+const guideId = ({ address }: Guide) => address.replace(/^\/help\/[a-z]+\//, '');
 
 export const readGuide: McpTool = {
   name: 'read_guide',

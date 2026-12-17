@@ -3,7 +3,15 @@ import { baseName } from '../../utils/path';
 import { formatSize } from '../../utils/format-size';
 import { sameName } from '../../utils/names';
 import type { DocumentOutput, OpenDocument, Place } from '../document';
-import { didYouMean, listed, nameOf, placesCalled, quotedName, type PlaceName } from '../names';
+import {
+  didYouMean,
+  listed,
+  nameOf,
+  placesCalled,
+  placeWords,
+  quotedName,
+  type PlaceName,
+} from '../names';
 import { printJson, type RunOutput, type RunResult } from '../output';
 import { checkRowText, namedValue, notesOn, valueText } from '../output-text';
 import { print, tell } from '../print';
@@ -63,7 +71,7 @@ export function sheetOutputs(given: string, { inputs, outputs }: OpenDocument): 
   const sheets = [...new Set([...inputs, ...outputs].map(({ sheet }) => sheet))];
   throw new UsageError(
     say('cli.names.noSheet', { given }) + (sheets.length ? ` ${say('cli.names.sheets')}` : ''),
-    sheets.map(sheet => `  --sheet ${quotedName(sheet)}`),
+    sheets.map(sheet => `  ${placeWords('sheet', 'name', sheet)}`),
     'cli.names.noSheet'
   );
 }

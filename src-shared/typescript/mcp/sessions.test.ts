@@ -57,7 +57,7 @@ const SHA2_PAGE = {
   sections: [],
 };
 const GUIDE = {
-  address: '/docs/en/guides/first-steps',
+  address: '/help/en/guides/first-steps',
   title: 'First steps',
   line: 'Where to begin.',
   text: 'Open a file.',
@@ -176,5 +176,29 @@ describe('the documents a server keeps', () => {
     // e lets a go; b is still kept
     const lines = [...paths, '/work/b.bineye', '/work/a.bineye'].map((path, i) => call(i, path));
     expect(await serve(lines, { ...given, files })).toBe(6);
+  });
+});
+
+describe('a name the document doesn’t have', () => {
+  it('is answered with the names as the tools take them, not as the command line does', async () => {
+    const request = {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: {
+        _meta: JSON.parse(META) as object,
+        name: 'read_value',
+        arguments: { document: '/work/doc.bineye', output: 'Outt' },
+      },
+    };
+    const log = installHost({ ...standIn(), messages: [JSON.stringify(request)] });
+    await main(['mcp', '--allow-read', '/work']);
+    const { result } = JSON.parse(log.stdout) as {
+      result: { structuredContent: { error: { key: string; text: string } } };
+    };
+    const { key, text } = result.structuredContent.error;
+    expect(key).toBe('cli.names.noOutput');
+    expect(text).toContain('\n"Out"');
+    expect(text).not.toContain('--out');
   });
 });
