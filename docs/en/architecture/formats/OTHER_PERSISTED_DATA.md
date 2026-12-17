@@ -37,6 +37,7 @@ the key is left as it is until the next change.
 | `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
 | `app-settings` | not kept | storage file, in a copy that checks for updates | not kept |
 | `bineye.updates` | not kept | storage file, in a copy that checks for updates | not kept |
+| `bineye.agents.folders` | not kept | storage file: the folders agents may use (Settings, Agents), a JSON list of `{ path, access }`, `access` being `read` or `readWrite`. `bineye-cli mcp` reads it at each path and never writes it; an entry it can't read is passed over | not kept |
 | `bineye.persistentStorageAsked` | `localStorage`, the installed app only: when it asked for persistent storage (an ISO time), so it asks once ever | not kept | not kept |
 
 **In VS Code** ([SETTINGS.md, VS Code](../SETTINGS.md#vs-code)) the leaves that are settings live

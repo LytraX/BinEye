@@ -159,6 +159,11 @@ own `SettingsSync`), and checks each page against a plain model.
 - **General** has the app's own settings: *Updates* ([UPDATES.md](UPDATES.md)), with the choice,
   *Check now* and what the last check said. A copy that doesn't check has one line instead, saying
   who updates BinEye. Then *About*.
+- **Agents** (the desktop app only: the web and VS Code have no server for agents) lists the
+  folders an AI agent may use, each to be read, or read and written, with *Add folder* (the
+  system's folder dialog, the host's `showFolderDialog`) and a × to remove one. The list is the
+  storage file's `bineye.agents.folders`; `bineye-cli mcp` reads it at each path it is asked for
+  (src-cli/folders.cpp).
 - **Opening it:** the gear at the bottom of the sidebar (web, PWA, desktop) opens General, and is
   selected while the settings show; code opens a section with `useOpenSettings()(sectionId)`.
 

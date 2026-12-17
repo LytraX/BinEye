@@ -106,6 +106,8 @@ src-cli/
   main.cpp            hands the script the arguments, and ends with the code it answers
   script_host.*       the JavaScript engine, and the C++ functions the script can call
   output_file.*       a file a result is written into, which has its name only once it's whole
+  folders.*           the folders an agent's server may read and write, each path checked where it
+                      really leads before a byte of it is read or written
 src-shared/typescript/headless/
   main.ts             the script's entry: the arguments in, the exit code out
   commands/           a file for each command, and index.ts, the table of them. parse.ts reads a
@@ -116,6 +118,15 @@ src-shared/typescript/headless/
   texts.ts            the program's texts, said by the app's i18next options
   host.ts             those C++ functions, as one typed interface; a test gives its own
   globals.ts intl.ts  what a browser has and QuickJS doesn't (url.ts: the links a Report keeps)
+  catalog.ts          the ops, the other kinds of node and the library's chains, found by words
+  mcp-stdio.ts        `bineye-cli mcp`: the MCP server over stdin and stdout
+src-shared/typescript/mcp/
+  server.ts           the MCP server: JSON-RPC in and out, both generations of the protocol, one
+                      call at a time, its deadline and its cancellation. It knows no transport:
+                      transport.ts is what a host gives it (stdio here, a page's own later)
+  tools/              a file for each group of tools, and index.ts, the list of them
+  documents.ts        the documents a server keeps open between calls
+  arguments.ts        a tool's arguments checked against its input schema
 scripts/cli/          the script's bundle, and the check of the ops' examples
 ```
 
