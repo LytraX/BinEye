@@ -104,8 +104,18 @@ void Session::addFile(const std::string& id, std::shared_ptr<const ChunkSource> 
 }
 
 bool Session::removeFile(const std::string& id) {
-    std::lock_guard<std::mutex> l(filesMu_);
-    return files_.erase(id) > 0;
+    std::string stamp;
+    {
+        std::lock_guard<std::mutex> l(filesMu_);
+        auto it = files_.find(id);
+        if (it == files_.end()) return false;
+        stamp = it->second.stamp;
+        files_.erase(it);
+    }
+    // Its values may hold chunks that read it, and a long-lived host's next file has a new stamp:
+    // what was worked out from it would only fill the cache
+    eval_->cache().dropSource("bm.file:" + stamp);
+    return true;
 }
 
 size_t Session::fileCount() const {

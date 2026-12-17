@@ -53,6 +53,9 @@ struct InputValue {
     bool pending = false;
     bool reportGrouped = false;
     std::shared_ptr<FormatMemo> formats = std::make_shared<FormatMemo>();
+    // A source's identity as it was given (source()): the cache drops what was worked out from it
+    // once the source is gone (ValuePool::dropSource). Empty for bytes in memory
+    std::string origin;
 
     static std::shared_ptr<const InputValue> bytes(Store& store, const uint8_t* p, size_t n,
                                                    VType type = ValueType::Bytes);

@@ -17,6 +17,7 @@ ValuePool::~ValuePool() {
         Lock l(*this);
         gone.swap(lru_);
         index_.clear();
+        bySource_.clear();
     }
 }
 
@@ -27,6 +28,7 @@ void ValuePool::put(const ValueKey& key, Rope value) {
     if (it != index_.end()) {
         old = std::move(it->second->value);
         it->second->value = std::move(value);
+        it->second->orphan = false;
         lru_.splice(lru_.begin(), lru_, it->second);
         return;
     }
@@ -64,9 +66,11 @@ void ValuePool::hold(const ValueKey& key) {
 }
 
 void ValuePool::release(const ValueKey& key) {
+    std::list<Entry> gone;
     Lock l(*this);
     auto it = index_.find(key);
-    if (it != index_.end() && it->second->holds > 0) it->second->holds--;
+    if (it == index_.end() || it->second->holds == 0) return;
+    if (--it->second->holds == 0 && it->second->orphan) dropEntry(it->second, gone);
 }
 
 void ValuePool::erase(const ValueKey& key) {
@@ -74,8 +78,46 @@ void ValuePool::erase(const ValueKey& key) {
     Lock l(*this);
     auto it = index_.find(key);
     if (it == index_.end()) return;
-    gone.splice(gone.begin(), lru_, it->second);
-    index_.erase(it);
+    dropEntry(it->second, gone);
+}
+
+void ValuePool::dropEntry(std::list<Entry>::iterator it, std::list<Entry>& gone) {
+    index_.erase(it->key);
+    gone.splice(gone.begin(), lru_, it);
+}
+
+void ValuePool::tag(const ValueKey& key, const std::vector<std::string>& sources) {
+    Lock l(*this);
+    if (!index_.count(key)) return;
+    for (const std::string& source : sources) bySource_[source].insert(key);
+}
+
+size_t ValuePool::dropSource(const std::string& identity) {
+    std::list<Entry> gone;
+    Lock l(*this);
+    size_t n = 0;
+    for (auto at = bySource_.begin(); at != bySource_.end();) {
+        const std::string& source = at->first;
+        // A patched source's identity is the base's with ":patch:" and the patch's hash
+        const bool of = source.compare(0, identity.size(), identity) == 0 &&
+                        (source.size() == identity.size() || source[identity.size()] == ':');
+        if (!of) {
+            ++at;
+            continue;
+        }
+        for (const ValueKey& key : at->second) {
+            auto it = index_.find(key);
+            if (it == index_.end()) continue;
+            ++n;
+            if (it->second->holds > 0) {
+                it->second->orphan = true;
+            } else {
+                dropEntry(it->second, gone);
+            }
+        }
+        at = bySource_.erase(at);
+    }
+    return n;
 }
 
 size_t ValuePool::count() {
@@ -104,8 +146,7 @@ bool ValuePool::relieve(uint64_t bytes) {
             victims.push_back(std::prev(it.base()));
         }
         for (auto& v : victims) {
-            index_.erase(v->key);
-            gone.splice(gone.end(), lru_, v);
+            dropEntry(v, gone);
             dropped_++;
         }
     }

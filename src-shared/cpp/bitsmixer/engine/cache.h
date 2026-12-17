@@ -60,6 +60,10 @@ public:
     bool contains(const ValueKey& key) { return pool_.contains(key); }
     void hold(const ValueKey& key) { pool_.hold(key); }
     void release(const ValueKey& key) { pool_.release(key); }
+    void tag(const ValueKey& key, const std::vector<std::string>& sources) {
+        if (!sources.empty()) pool_.tag(key, sources);
+    }
+    size_t dropSource(const std::string& identity) { return pool_.dropSource(identity); }
     size_t count() { return pool_.count(); }
     uint64_t dropped() const { return pool_.dropped(); }
     ValuePool& pool() { return pool_; }

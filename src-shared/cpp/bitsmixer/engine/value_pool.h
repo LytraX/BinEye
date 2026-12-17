@@ -13,7 +13,10 @@
 #include <cstdint>
 #include <list>
 #include <mutex>
+#include <string>
 #include <unordered_map>
+#include <unordered_set>
+#include <vector>
 
 namespace bineye::bitsmixer {
 
@@ -34,6 +37,13 @@ public:
     void hold(const ValueKey& key);
     void release(const ValueKey& key);
     void erase(const ValueKey& key);
+    // The sources a value was worked out from, by the identities their inputs were given under
+    // (InputValue::origin): dropSource drops it with any of them
+    void tag(const ValueKey& key, const std::vector<std::string>& sources);
+    // Drops the values worked out from a source that is gone, or from that source patched: no key
+    // of theirs comes again, and their chunks may read a file nothing reads any more. A held value
+    // goes when its last hold is released. The number of values dropped or marked
+    size_t dropSource(const std::string& identity);
 
     size_t count();
     uint64_t dropped() const { return dropped_; }
@@ -50,7 +60,11 @@ private:
         Rope value;
         int holds = 0;
         std::shared_ptr<FormatMemo> formats;
+        // Its source is gone: dropped at its last release
+        bool orphan = false;
     };
+    // Unlocked: drops one entry into `gone`
+    void dropEntry(std::list<Entry>::iterator it, std::list<Entry>& gone);
     Store& store_;
     std::mutex mutex_;
     // An allocation that fails under the pool's lock can't evict: eviction drops values here
@@ -59,6 +73,7 @@ private:
     };
     std::list<Entry> lru_; // front: the most recently used
     std::unordered_map<ValueKey, std::list<Entry>::iterator, ValueKeyHash> index_;
+    std::unordered_map<std::string, std::unordered_set<ValueKey, ValueKeyHash>> bySource_;
     uint64_t dropped_ = 0;
 };
 

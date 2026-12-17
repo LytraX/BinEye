@@ -405,6 +405,37 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
         t.check(!s.cancel(11), "session " + mode + ": a finished request can't be cancelled");
         t.check(s.removeFile("big") && !s.removeFile("big"), "session " + mode + ": remove a file");
 
+        // A removed file's values leave the cache; one worked out from bytes in memory stays
+        {
+            s.addFile("small", std::make_shared<GeneratedSource>("base64", 4096, 7), "small:1");
+            s.command(json::parse(R"({"cmd":"load","graph":{
+                "nodes": { "in": { "type": "input", "value": { "file": "small" } },
+                           "b64": { "type": "op", "op": "encode.base64.decode" },
+                           "rev": { "type": "op", "op": "bytes.order.reverse" },
+                           "text": { "type": "input", "value": { "hex": "616263" } },
+                           "own": { "type": "op", "op": "bytes.order.reverse" } },
+                "wires": [ { "from": "in.out", "to": "b64.in" }, { "from": "b64.out", "to": "rev.in" },
+                           { "from": "text.out", "to": "own.in" } ] } })"));
+            Request whole;
+            whole.node = "rev";
+            s.request(30, whole, 0);
+            const bool fromFile = waitFor(s, 30, c, 10000) && c.outcome == Ticket::Outcome::Value;
+            whole.node = "own";
+            s.request(31, whole, 0);
+            const bool fromBytes = waitFor(s, 31, c, 10000) && c.outcome == Ticket::Outcome::Value;
+            const size_t kept = s.evaluator().cache().count();
+            s.removeFile("small");
+            const size_t left = s.evaluator().cache().count();
+            Request again;
+            again.node = "own";
+            s.request(32, again, 0);
+            const bool stays = waitFor(s, 32, c, 10000) && c.outcome == Ticket::Outcome::Value &&
+                               s.evaluator().counters("own").runs == 1;
+            t.check(fromFile && fromBytes && kept >= 3 && left >= 1 && left < kept && stays,
+                    "session " + mode + ": a removed file's values leave the cache (" +
+                        std::to_string(kept) + " values, then " + std::to_string(left) + ")");
+        }
+
         {
             const auto body = json::parse(R"({
               "nodes": {
