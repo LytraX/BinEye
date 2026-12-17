@@ -1,0 +1,390 @@
+/**
+ * The answers of the views that work out their own: Check, Diff and Entropy, read from their hidden
+ * ops by the same readers as the app's views, and put in words as they show them
+ */
+import { BmError } from '../../tools/bitsmixer/client/errors';
+import {
+  failureWords,
+  rowLine,
+  rowTypes,
+  type Typing,
+} from '../../tools/bitsmixer/check/check-words';
+import { readRowFacts } from '../../tools/bitsmixer/check/row-facts';
+import { rowResult, type RowFinal } from '../../tools/bitsmixer/check/row-result';
+import {
+  clientReads,
+  readAnswer,
+  readDetection,
+  sideReaders,
+  type SideText,
+} from '../../tools/bitsmixer/diff/diff-read';
+import { sideReading, utf8Source } from '../../tools/bitsmixer/diff/diff-sides';
+import { joinText, offsetText, unifiedText } from '../../tools/bitsmixer/diff/diff-text';
+import {
+  bitsText,
+  byteName,
+  ENTROPY_ITEM,
+  itemsOfSize,
+  readByteCounts,
+  readEntropies,
+  shareText,
+} from '../../tools/bitsmixer/entropy/entropy-model';
+import { LIST_TRAILER } from '../../tools/bitsmixer/list-value';
+import { readNumber } from '../../tools/bitsmixer/number-value';
+import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
+import {
+  DIFF_BUDGET,
+  DIFF_SIDES,
+  diffPlan,
+  diffValueKind,
+  type DiffSide,
+} from '../../tools/bitsmixer/projection/diff';
+import { entropyId, frequencyId, recordJsonId } from '../../tools/bitsmixer/projection/hidden-ids';
+import { edgeTo } from '../../tools/bitsmixer/projection/lookup';
+import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
+import type {
+  CheckMonitorNode,
+  DiffMonitorNode,
+  EntropyMonitorNode,
+} from '../../tools/bitsmixer/projection/sheet';
+import type { Tr } from '../../tools/bitsmixer/tr';
+import { hexPairs } from '../../utils/hex';
+import { nodeFields } from '../host';
+import { localeNumber } from '../intl';
+import type { CheckRowOutcome, RunError, RunOutput } from '../output';
+import { checkRowText } from '../output-text';
+import { say } from '../texts';
+import { headlessClient } from './client';
+import { VALUE_MAX } from './engine-value';
+import { engineEndOf, outputTypeOf } from './specs';
+
+const t = say as unknown as Tr;
+const DIFF = 'tools.bitsmixer.nodes.diff';
+const ENTROPY = 'tools.bitsmixer.nodes.entropy';
+/** The most lines of differing bytes, and of blocks, a result has: a value of gigabytes has millions */
+export const LINES_MAX = 65536;
+/** Bytes a line of differing bytes shows */
+const ROW = 16;
+
+export type ViewAnswer = Partial<RunOutput>;
+
+/** What the engine said went wrong, on the node of the document it came from */
+function errorOf(e: BmError): RunError {
+  return {
+    key: e.key ?? `engine.errors.${e.code}`,
+    ...(e.values && Object.keys(e.values).length ? { values: e.values } : {}),
+    ...nodeFields(e.node),
+  };
+}
+
+/** An answer, or the error that stopped it; the program's own stops go on up */
+async function orError(answer: () => Promise<ViewAnswer>): Promise<ViewAnswer> {
+  try {
+    return await answer();
+  } catch (e) {
+    if (e instanceof BmError) return { error: errorOf(e) };
+    throw e;
+  }
+}
+
+/** Text cut to the most a result holds, at a line's end */
+function cutText(text: string): { text: string; cut?: true } {
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length <= VALUE_MAX) return { text };
+  const head = new TextDecoder().decode(bytes.subarray(0, VALUE_MAX));
+  const line = head.lastIndexOf('\n');
+  return { text: line < 0 ? head : head.slice(0, line + 1), cut: true };
+}
+
+// ---- Check -------------------------------------------------------------------------------------
+
+/** The last op's value of a row, or the error that stopped it */
+async function rowFinal(node: string, port: string): Promise<RowFinal> {
+  try {
+    const { bytes } = await headlessClient().request(node, port, 0, 1).result;
+    return { head: bytes };
+  } catch (e) {
+    if (!(e instanceof BmError) || !e.key) throw e;
+    return {
+      head: new Uint8Array(),
+      error: { key: e.key, values: e.values ?? {}, node: e.node },
+    };
+  }
+}
+
+export async function checkAnswer(
+  sheet: ReadSheet,
+  view: CheckMonitorNode,
+  graph: CheckGraph | undefined
+): Promise<ViewAnswer> {
+  const types = new Map(
+    view.inputs.map(letter => {
+      const edge = edgeTo(sheet.edges, { node: view.id, port: letter });
+      return [letter, edge ? outputTypeOf(sheet, edge.from) : undefined];
+    })
+  );
+  const typing: Typing = { type: letter => types.get(letter) ?? undefined };
+  const rows: CheckRowOutcome[] = [];
+  for (const row of view.rows) {
+    if (row.disabled) continue;
+    const ends = graph?.rows.get(row.id);
+    const why = graph?.notChecked.get(row.id);
+    const info = { ...(ends ? { ends } : {}), ...(why ? { why } : {}) };
+    const final = ends && !why ? await rowFinal(ends.final, ends.finalPort) : undefined;
+    const result = rowResult(t, view.id, row, info, final, false);
+    let reason = result.line ?? undefined;
+    if (result.state === 'failed' && !result.error && ends) {
+      const subject = rowTypes(row, typing).subject ?? 'bytes';
+      const facts = await readRowFacts(headlessClient(), view.id, row, ends, subject);
+      if (facts) reason = failureWords(t, row, subject, facts);
+    }
+    rows.push({
+      ...(row.name ? { name: row.name } : {}),
+      text: rowLine(t, row, typing),
+      passed: result.state === 'passed',
+      ...(result.state !== 'passed' && reason ? { reason } : {}),
+    });
+  }
+  const passed = rows.every(row => row.passed);
+  const failed = rows.filter(row => !row.passed).map(checkRowText);
+  return {
+    check: { passed, rows },
+    shown: [say(passed ? 'cli.check.passed' : 'cli.check.failed'), ...failed].join('\n') + '\n',
+  };
+}
+
+// ---- Diff --------------------------------------------------------------------------------------
+
+/** A side as the Diff reads it: its kind, and its value in the engine (a record's is its JSON) */
+function diffSide(sheet: ReadSheet, view: DiffMonitorNode, side: DiffSide) {
+  const edge = edgeTo(sheet.edges, { node: view.id, port: side });
+  const kind = diffValueKind(edge ? outputTypeOf(sheet, edge.from) : undefined);
+  const end = edge ? engineEndOf(sheet, edge.from) : null;
+  if (!end) return { kind, end: null };
+  return {
+    kind,
+    end: kind === 'record' ? `${recordJsonId(end.node, end.port)}.out` : `${end.node}.${end.port}`,
+  };
+}
+
+/** Why a Diff compares nothing, as its view says it */
+function noDiff(sheet: ReadSheet, view: DiffMonitorNode, waiting: 'other' | 'missing'): RunError {
+  const name = (side: DiffSide) => t(`${DIFF}.inputs.${side}`);
+  const wired = DIFF_SIDES.filter(side => edgeTo(sheet.edges, { node: view.id, port: side }));
+  if (waiting === 'other') {
+    const side = wired.find(s => diffSide(sheet, view, s).kind === 'other') ?? 'a';
+    const edge = edgeTo(sheet.edges, { node: view.id, port: side });
+    const type = edge ? outputTypeOf(sheet, edge.from) : '';
+    return { key: `${DIFF}.notCompared`, values: { side: name(side), type }, node: view.id };
+  }
+  if (wired.length === 1)
+    return {
+      key: `${DIFF}.oneInput`,
+      values: { side: name(wired[0] === 'a' ? 'b' : 'a') },
+      node: view.id,
+    };
+  return { key: `${DIFF}.noInput`, node: view.id };
+}
+
+export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<ViewAnswer> {
+  const plan = diffPlan(view, side => diffSide(sheet, view, side));
+  if (!plan.run) return Promise.resolve({ error: noDiff(sheet, view, plan.waiting ?? 'missing') });
+  return orError(async () => {
+    const read = clientReads(headlessClient());
+    const detection: Partial<Record<DiffSide, SideText>> = {};
+    for (const side of DIFF_SIDES)
+      if (plan.sides[side]?.detect) detection[side] = await readDetection(read, view.id, side);
+    // Auto compares lines when every side read as bytes is text
+    const mode =
+      plan.run === 'auto'
+        ? DIFF_SIDES.every(side => !plan.sides[side]?.detect || detection[side]?.found)
+          ? 'lines'
+          : 'bytes'
+        : (plan.run ?? 'lines');
+    const answer = await readAnswer(read, view.id, mode);
+    const ends = { a: plan.sides.a?.end ?? null, b: plan.sides.b?.end ?? null };
+    if (answer.mode === 'bytes') {
+      const sides = sideReaders(read, view.id, ends);
+      if (!sides) return { error: noDiff(sheet, view, 'missing') };
+      const { summary, ranges, cut } = answer;
+      const same = summary.ranges === 0 && summary.sizeA === summary.sizeB;
+      const lines: string[] = [];
+      const digits = Math.max(8, Math.max(summary.sizeA, summary.sizeB).toString(16).length);
+      let rowsCut = false;
+      let last = -1;
+      for (const range of ranges) {
+        for (let at = range.start - (range.start % ROW); at < range.end; at += ROW) {
+          if (at <= last) continue;
+          if (lines.length === LINES_MAX) {
+            rowsCut = true;
+            break;
+          }
+          last = at;
+          const a = await sides.a.bytes(at, at + ROW);
+          const b = await sides.b.bytes(at, at + ROW);
+          const width = ROW * 3 - 1;
+          lines.push(
+            `${offsetText(at, digits)}  ${hexPairs(a).padEnd(width)}  ${hexPairs(b)}`.trimEnd()
+          );
+        }
+        if (rowsCut) break;
+      }
+      if (rowsCut) lines.push(say('cli.diff.rowsCut', { count: localeNumber(LINES_MAX) }));
+      else if (cut)
+        lines.push(
+          t(`${DIFF}.cut`, {
+            shown: localeNumber(ranges.length),
+            all: localeNumber(summary.ranges),
+          })
+        );
+      if (summary.sizeA !== summary.sizeB)
+        lines.push(
+          t(`${DIFF}.longer`, {
+            side: t(`${DIFF}.inputs.${summary.sizeA > summary.sizeB ? 'a' : 'b'}`),
+            count: Math.abs(summary.sizeA - summary.sizeB),
+          })
+        );
+      return {
+        diff: {
+          mode: 'bytes',
+          same,
+          sizeA: summary.sizeA,
+          sizeB: summary.sizeB,
+          differing: summary.differing,
+          ranges: ranges.map(({ start, end }) => ({ start, end })),
+          ...(cut ? { cut: true as const } : {}),
+        },
+        shown: lines.length ? `${lines.join('\n')}\n` : '',
+      };
+    }
+    const readings = {
+      a: sideReading(plan.sides.a?.detect ? detection.a : undefined),
+      b: sideReading(plan.sides.b?.detect ? detection.b : undefined),
+    };
+    const sides = sideReaders(read, view.id, ends, {
+      a: readings.a.unit,
+      b: readings.b.unit,
+    });
+    if (!sides) return { error: noDiff(sheet, view, 'missing') };
+    const { summary, hunks } = answer;
+    const same = summary.hunks === 0 && !summary.stopped;
+    let patch = '';
+    if (!same) {
+      const pieces = unifiedText(
+        hunks,
+        summary,
+        { a: utf8Source(sides.a, readings.a), b: utf8Source(sides.b, readings.b) },
+        { a: t(`${DIFF}.inputs.a`), b: t(`${DIFF}.inputs.b`) },
+        {
+          cut: () => '',
+          longer: () => '',
+          more: () => '',
+        }
+      );
+      // Joined, then decoded: the program's TextDecoder decodes no text in pieces
+      patch = await joinText(pieces, Number.POSITIVE_INFINITY, () => new Error());
+    }
+    const json = cutText(patch);
+    return {
+      diff: {
+        mode: 'lines',
+        same,
+        linesA: summary.linesA,
+        linesB: summary.linesB,
+        removed: summary.removed,
+        added: summary.added,
+        patch: json.text,
+        ...(json.cut ? { cut: true as const } : {}),
+      },
+      shown: patch,
+      ...(summary.stopped
+        ? {
+            stoppedAt: {
+              limit: 'diffBudget',
+              value: String(DIFF_BUDGET),
+              text: t(`${DIFF}.stoppedText`, {
+                a: localeNumber(summary.stopA + 1),
+                b: localeNumber(summary.stopB + 1),
+              }),
+              node: view.id,
+            },
+          }
+        : {}),
+    };
+  });
+}
+
+// ---- Entropy -----------------------------------------------------------------------------------
+
+/** Blocks one window reads */
+const BLOCKS_CHUNK = 8192;
+
+export function entropyAnswer(view: EntropyMonitorNode): Promise<ViewAnswer> {
+  return orError(async () => {
+    const client = headlessClient();
+    if (view.mode === 'frequency') {
+      const window = await client.request(
+        frequencyId(view.id),
+        'counts',
+        0,
+        256 * (ENTROPY_ITEM + 16) + LIST_TRAILER
+      ).result;
+      const counts = readByteCounts(window) ?? [];
+      const all = counts.reduce((sum, n) => sum + n, 0);
+      const lines = counts.flatMap((count, byte) => {
+        if (!count) return [];
+        const { hex, char } = byteName(byte);
+        return [
+          t(`${ENTROPY}.byteAt`, {
+            byte: hex,
+            char,
+            times: localeNumber(count),
+            share: shareText(count, all),
+          }),
+        ];
+      });
+      return {
+        entropy: { mode: 'frequency', counts },
+        shown: lines.length ? `${lines.join('\n')}\n` : `${t(`${ENTROPY}.empty`)}\n`,
+      };
+    }
+    const id = entropyId(view.id);
+    const blocks: number[] = [];
+    let total = Number.POSITIVE_INFINITY;
+    while (blocks.length < Math.min(total, LINES_MAX)) {
+      const want = Math.min(BLOCKS_CHUNK, LINES_MAX - blocks.length);
+      const window = await client.request(
+        id,
+        'blocks',
+        blocks.length * ENTROPY_ITEM,
+        want * ENTROPY_ITEM
+      ).result;
+      if (window.size !== null) total = itemsOfSize(window.size);
+      const got = readEntropies(window.bytes, Math.max(0, total - blocks.length));
+      if (!got.length) break;
+      blocks.push(...got);
+    }
+    const whole = readNumber((await client.request(id, 'entropy', 0, ENTROPY_ITEM).result).bytes);
+    const bitsPerByte = whole?.kind === 'float' ? whole.value : 0;
+    const cut = total > blocks.length;
+    const lines = blocks.length
+      ? [
+          t(`${ENTROPY}.whole`, { entropy: bitsText(bitsPerByte) }),
+          ...blocks.map(
+            (bits, i) => `${offsetText(i * view.blockSize)}  ${bitsText(bits).padStart(4)}`
+          ),
+          ...(cut ? [say('cli.entropy.blocksCut', { count: localeNumber(blocks.length) })] : []),
+        ]
+      : [t(`${ENTROPY}.empty`)];
+    return {
+      entropy: {
+        mode: 'entropy',
+        bitsPerByte,
+        blockSize: view.blockSize,
+        blocks,
+        ...(cut ? { cut: true as const } : {}),
+      },
+      shown: `${lines.join('\n')}\n`,
+    };
+  });
+}

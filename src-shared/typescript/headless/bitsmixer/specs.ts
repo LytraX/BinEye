@@ -5,7 +5,7 @@ import { portRules } from '../../tools/bitsmixer/projection/ports';
 import { specOf } from '../../tools/bitsmixer/ops';
 
 export const { fromManifest } = manifestReader(specOf);
-export const { projectGraph, wireSource, wireType } = graphProjection(specOf);
+export const { projectGraph, engineEndOf, wireSource, wireType } = graphProjection(specOf);
 export const { missingInput, outputTypeOf, portsOf } = portRules(specOf);
 
 /** The document's container in the engine */

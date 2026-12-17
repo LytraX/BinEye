@@ -6,6 +6,7 @@ import { isEffectOp, opText, registerOpTexts, specOf } from '../../tools/bitsmix
 import { kindTitle, opaqueKind } from '../../tools/bitsmixer/node-titles';
 import { chainPortLabel } from '../../tools/bitsmixer/chain-texts';
 import { givenName } from '../../tools/bitsmixer/projection/node-names';
+import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
 import {
   FILE_OUT,
@@ -31,7 +32,7 @@ import { say } from '../texts';
 import { OUT_OF_TIME, settleValue, ValueError } from './engine-value';
 import { givenInput, isInput, savedValue, type InputNode } from './inputs';
 import { nodesBefore } from './nodes-before';
-import { SheetRun, pageNodeBefore } from './sheet-run';
+import { ANSWERS, SheetRun, pageNodeBefore, type AnswerView } from './sheet-run';
 import { shownText } from './shown-text';
 import { sourceValue, type Sources } from './sources';
 import {
@@ -175,11 +176,13 @@ class BitsMixerDocument implements OpenDocument {
     const title = kindTitleOf(node, this.refOf);
     const found: Output[] = [];
     if (node.kind.startsWith('monitor.') || (node.kind === 'opaque' && givenName(node))) {
-      const edge = sheet.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN);
+      const edge = edgeTo(sheet.edges, { node: node.id, port: MONITOR_IN });
       found.push({
         ...this.placeOf(sheet, node),
         title,
         ...(edge && SHOWS_INPUT.has(node.kind) ? { type: wireType(sheet, edge) } : {}),
+        ...(ANSWERS.has(node.kind) ? { type: answerType(node.kind) } : {}),
+        ...(node.kind === 'monitor.check' ? { isCheck: true as const } : {}),
         notRun: () => this.notRun(sheet, node),
       });
     }
@@ -203,8 +206,17 @@ class BitsMixerDocument implements OpenDocument {
     node: BmUiNode,
     port?: string
   ): ReturnType<DocumentOutput['notRun']> {
+    if (port === undefined && ANSWERS.has(node.kind)) {
+      // Each value wired into it
+      for (const edge of sheet.edges.filter(({ to }) => to.node === node.id)) {
+        const from = wireSource(sheet, edge);
+        const needs = from && pageNodeBefore(nodesBefore(this.anyGraph(sheet), specOf, from));
+        if (needs) return this.needsPage(sheet, node, needs);
+      }
+      return null;
+    }
     if (port === undefined && !SHOWS_INPUT.has(node.kind)) return pageKind(node, this.titleIn);
-    const edge = sheet.edges.find(e => e.to.node === node.id && e.to.port === MONITOR_IN);
+    const edge = edgeTo(sheet.edges, { node: node.id, port: MONITOR_IN });
     const from = port === undefined ? edge && wireSource(sheet, edge) : { node: node.id, port };
     if (!from) return null;
     const needs = pageNodeBefore(nodesBefore(this.anyGraph(sheet), specOf, from));
@@ -214,7 +226,7 @@ class BitsMixerDocument implements OpenDocument {
   private readonly titleIn = (node: BmUiNode) => kindTitleOf(node, this.refOf);
 
   private needsPage(sheet: ReadSheet, node: BmUiNode, needs: string) {
-    const needed = sheet.nodes.find(({ id }) => id === needs);
+    const needed = nodeIn(sheet.nodes, needs);
     return {
       kind: node.kind === 'opaque' ? pageKind(node, this.titleIn).kind : node.kind,
       text: say('cli.notRun.needs', { title: needed ? titleOf(needed, this.refOf) : needs }),
@@ -251,7 +263,7 @@ class BitsMixerDocument implements OpenDocument {
   check(): void {
     for (const input of this.lists) {
       const sheet = this.sheets.get(input.sheetId);
-      const node = sheet?.nodes.find(({ id }) => id === input.id);
+      const node = sheet && nodeIn(sheet.nodes, input.id);
       if (!sheet || !node) continue;
       try {
         // The list alone: nothing else on the sheet can stop it
@@ -266,11 +278,18 @@ class BitsMixerDocument implements OpenDocument {
     }
   }
 
-  async run(outputs: readonly DocumentOutput[]): Promise<(RunOutput | NotRun)[]> {
+  async run(
+    outputs: readonly DocumentOutput[],
+    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void
+  ): Promise<(RunOutput | NotRun)[]> {
     const answers = new Map<DocumentOutput, RunOutput | NotRun>();
+    const answer = (output: DocumentOutput, given: RunOutput | NotRun) => {
+      answers.set(output, given);
+      answered?.(output, given);
+    };
     for (const [id, sheet] of this.sheets) {
       const asked = outputs.filter(({ sheetId }) => sheetId === id);
-      if (asked.length) await this.runSheet(sheet, asked, answers);
+      if (asked.length) await this.runSheet(sheet, asked, answer);
     }
     return outputs.flatMap(output => answers.get(output) ?? []);
   }
@@ -279,19 +298,20 @@ class BitsMixerDocument implements OpenDocument {
   private async runSheet(
     sheet: ReadSheet,
     asked: readonly DocumentOutput[],
-    answers: Map<DocumentOutput, RunOutput | NotRun>
+    answer: (output: DocumentOutput, given: RunOutput | NotRun) => void
   ): Promise<void> {
     const views = new Map<DocumentOutput, BmUiNode>();
     const withViews: ReadSheet = { ...sheet, nodes: [...sheet.nodes], edges: [...sheet.edges] };
+    const taken = new Set(sheet.nodes.map(node => node.id));
     for (const output of asked) {
       const { id, port } = output;
-      const node = sheet.nodes.find(n => n.id === id);
+      const node = nodeIn(sheet.nodes, id);
       if (!node) continue;
       if (port === undefined) {
         views.set(output, node);
         continue;
       }
-      const view = viewOf(freeId(withViews, `${id}-${port}`));
+      const view = viewOf(freeId(taken, `${id}-${port}`));
       withViews.nodes.push(view);
       withViews.edges.push({
         from: { node: id, port },
@@ -299,7 +319,7 @@ class BitsMixerDocument implements OpenDocument {
       });
       views.set(output, view);
     }
-    const runs = [...views].filter(([, { kind }]) => SHOWS_INPUT.has(kind));
+    const runs = [...views].filter(([, { kind }]) => SHOWS_INPUT.has(kind) || ANSWERS.has(kind));
     let run: SheetRun | undefined;
     let refused: RunError | undefined;
     if (runs.length) {
@@ -313,21 +333,29 @@ class BitsMixerDocument implements OpenDocument {
     }
     for (const [output, view] of views) {
       const at = namedNode(output);
-      if (!SHOWS_INPUT.has(view.kind)) {
-        answers.set(output, { ...at, ...pageKind(view, this.titleIn) });
+      const answering = ANSWERS.has(view.kind);
+      if (!SHOWS_INPUT.has(view.kind) && !answering) {
+        answer(output, { ...at, ...pageKind(view, this.titleIn) });
         continue;
       }
-      const given = run ? run.valueOf(view) : { error: refused };
+      const given = !run
+        ? { error: refused }
+        : answering
+          ? await run.answerOf(view as AnswerView)
+          : run.valueOf(view);
       if ('needs' in given && given.needs !== undefined) {
-        answers.set(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
+        answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
         continue;
       }
-      answers.set(output, {
+      answer(output, {
         ...at,
+        ...(answering ? { type: answerType(view.kind) } : {}),
         ...this.withTexts(sheet, view.id, output.id, given as Partial<RunOutput>),
-        ...(output.port === undefined ? await shownText(view, given as Partial<RunOutput>) : {}),
+        ...(output.port === undefined && !answering
+          ? await shownText(view, given as Partial<RunOutput>)
+          : {}),
       });
-      if (run) this.last = { sheet, run, view };
+      if (run && !answering) this.last = { sheet, run, view };
     }
   }
 
@@ -339,7 +367,7 @@ class BitsMixerDocument implements OpenDocument {
     given: Partial<RunOutput>
   ): Partial<RunOutput> {
     const { error, stoppedAt, ...value } = given;
-    const stopped = sheet.nodes.find(({ id }) => id === stoppedAt?.node);
+    const stopped = stoppedAt?.node === undefined ? undefined : nodeIn(sheet.nodes, stoppedAt.node);
     return {
       ...value,
       ...(stoppedAt
@@ -389,11 +417,17 @@ function namedNode({ sheet, sheetId, name, id, port }: NamedNode): NamedNode {
   };
 }
 
-/** An id no node of the sheet has */
-function freeId(sheet: ReadSheet, wanted: string): string {
+/** An id none of `taken` is, which it then is */
+function freeId(taken: Set<string>, wanted: string): string {
   let id = wanted;
-  while (sheet.nodes.some(node => node.id === id)) id += '-';
+  while (taken.has(id)) id += '-';
+  taken.add(id);
   return id;
+}
+
+/** What a Check, a Diff or an Entropy view gives: an answer of its own kind */
+function answerType(kind: BmUiNode['kind']): string {
+  return kind.slice('monitor.'.length);
 }
 
 /** A node that only the app's page, or a newer BinEye, works out */

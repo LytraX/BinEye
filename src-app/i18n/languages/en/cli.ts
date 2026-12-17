@@ -94,12 +94,16 @@ export default {
           value: 'SECONDS',
           help: 'Stops when the results take longer than this',
         },
+        checks: {
+          help: 'Also runs every Check of the document, and ends with 1 when one fails. Without --out, --sheet or --all: only the Checks',
+        },
       },
       examples: {
         plain: 'Every result, with the values saved in the document',
         file: 'One result, from a file of yours',
         pipe: 'Reads what is piped in, and writes the bytes to a file',
         all: 'Every result, for a program to read',
+        checks: 'Only the Checks, for a build to stop on a failure',
       },
       notes: {
         saved: 'An input you don’t set keeps the value saved in the document.',
@@ -220,6 +224,23 @@ export default {
       '“{{name}}” has the type {{type}}, which has no bytes of its own. Ask for it as text or json.',
     rawRecord: '“{{name}}” is a tree that has no JSON, so there are no bytes to give.',
   },
+  // A Check's answer, and those of every Check with --checks
+  check: {
+    passed: 'passed',
+    failed: 'failed',
+    named: '{{name}} ({{text}})',
+    row: '{{row}}: {{why}}',
+    summary_one: '{{count}} Check: {{passed}} passed, {{failed}} failed',
+    summary_other: '{{count}} Checks: {{passed}} passed, {{failed}} failed',
+    failure: '{{sheet}}, {{check}}: {{text}}',
+    none: 'The document has no Check.',
+  },
+  diff: {
+    rowsCut: 'Only the first {{count}} lines of differing bytes are shown.',
+  },
+  entropy: {
+    blocksCut: 'Only the first {{count}} blocks are shown.',
+  },
   // What needs the app's window, or another BinEye
   notRun: {
     page: 'only BinEye’s window works out this kind of node, {{title}}. Open the document in BinEye to see it.',
@@ -234,6 +255,7 @@ export default {
     outputs: 'Outputs, given with --out NAME',
     outputsById: 'Other outputs, given with --out-id ID',
     notRun: 'Not run here',
+    checks: 'Checks, run with --checks',
     none: 'This document has no inputs and no outputs.',
     value: 'Value: {{value}}',
     valueForm: 'Value ({{form}}): {{value}}',

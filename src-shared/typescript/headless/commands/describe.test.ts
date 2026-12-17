@@ -26,9 +26,9 @@ const sheet = (id: string, name: string) =>
       inputNode('data', 'text', id === 's1' ? 'Data' : undefined),
       opNode('sha', 'hash.sha1.digest'),
       viewNode('view', 'hex', 'Digest'),
-      viewNode('plot', 'entropy', 'Plot'),
+      viewNode('plot', 'report', 'Plot'),
     ],
-    [wire('data', 'sha'), wire('sha', 'view'), wire('sha', 'plot')]
+    [wire('data', 'sha'), wire('sha', 'view')]
   );
 const manifest = bitsMixerDocument(
   [sheet('s1', 'One'), sheet('s2', 'Two')],
@@ -63,8 +63,8 @@ Other outputs, given with --out-id ID:
   s2/sha.out  bytes  Two    SHA-1
 
 Not run here:
-  One/Plot (s1/plot): only BinEye’s window works out this kind of node, Entropy view. Open the document in BinEye to see it.
-  Two/Plot (s2/plot): only BinEye’s window works out this kind of node, Entropy view. Open the document in BinEye to see it.
+  One/Plot (s1/plot): only BinEye’s window works out this kind of node, Report. Open the document in BinEye to see it.
+  Two/Plot (s2/plot): only BinEye’s window works out this kind of node, Report. Open the document in BinEye to see it.
 `);
 });
 
@@ -90,7 +90,7 @@ it('gives the same as JSON', async () => {
     ...{ by: 'id', use: 's1/sha.out', sheet: 'One', sheetId: 's1', id: 'sha', port: 'out' },
     ...{ type: 'bytes', title: 'SHA-1' },
   });
-  expect(found.notRun[0]).toMatchObject({ use: 'One/Plot', kind: 'monitor.entropy' });
+  expect(found.notRun[0]).toMatchObject({ use: 'One/Plot', kind: 'monitor.report' });
 });
 
 it('tells the type an output has by itself, not what its own input would turn it into', async () => {

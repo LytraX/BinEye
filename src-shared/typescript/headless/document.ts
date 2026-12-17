@@ -43,6 +43,8 @@ export interface DocumentInput extends Place {
 export interface DocumentOutput extends Place {
   /** None for a view with nothing wired to it */
   type?: string;
+  /** A Check, which `--checks` runs */
+  isCheck?: true;
   /** Set when only the app can work it out, or a newer BinEye */
   notRun(): Pick<NotRun, 'kind' | 'needs' | 'text'> | null;
 }
@@ -53,8 +55,11 @@ export interface OpenDocument {
   outputs: readonly DocumentOutput[];
   /** Throws a `ValueProblem` for a given value that only the engine can read, and can't */
   check(): void;
-  /** One answer for each, in their order; nothing else is computed */
-  run(outputs: readonly DocumentOutput[]): Promise<(RunOutput | NotRun)[]>;
+  /** One answer for each, in their order; nothing else is computed. `answered` hears of each */
+  run(
+    outputs: readonly DocumentOutput[],
+    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void
+  ): Promise<(RunOutput | NotRun)[]>;
   /**
    * Writes all the bytes of the output that ran last, called `name`, to stdout. A sentence says why
    * there are none; null when they're written

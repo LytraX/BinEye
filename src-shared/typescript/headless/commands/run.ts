@@ -4,7 +4,7 @@ import { sameName } from '../../utils/names';
 import type { DocumentOutput, OpenDocument, Place } from '../document';
 import { didYouMean, listed, nameOf, placesCalled, quotedName, type PlaceName } from '../names';
 import { printJson, type NamedNode, type NotRun, type RunOutput, type RunResult } from '../output';
-import { namedValue, notesOn, valueText } from '../output-text';
+import { checkRowText, namedValue, notesOn, valueText } from '../output-text';
 import { print, tell } from '../print';
 import { say } from '../texts';
 import type { Command, Given } from './command';
@@ -55,6 +55,9 @@ function sheetOutputs(given: string, { inputs, outputs }: OpenDocument): Documen
 /** The outputs to give, each once, in the order they were asked for */
 function askedOutputs(given: Given, opened: OpenDocument): DocumentOutput[] {
   const { outputs } = opened;
+  // The Checks alone
+  if (given.has('checks') && !['out', 'out-id', 'sheet', 'all'].some(name => given.has(name)))
+    return [];
   const asked = [
     ...given.values('out').map(name => outputCalled(name, 'name', opened)),
     ...given.values('out-id').map(id => outputCalled(id, 'id', opened)),
@@ -86,11 +89,23 @@ const placeOf = ({ sheet, sheetId, name, id }: NamedNode): NamedNode => ({
   id,
 });
 
+/** Whether an answer is whole: a value with no error, not stopped, and a Check that passed */
+const isWhole = (answer: Answer): boolean =>
+  wasRun(answer) && !answer.error && !answer.stoppedAt && answer.check?.passed !== false;
+
+/** A result as JSON has it: the text the text form prints isn't one of its fields */
+function asJson(answer: RunOutput): RunOutput {
+  const { shown: _shown, ...rest } = answer;
+  void _shown;
+  return rest;
+}
+
 function resultOf(
   document: string,
   { inputs }: OpenDocument,
   set: readonly Assignment[],
   answers: readonly Answer[],
+  checks: readonly Answer[] | undefined,
   ms: number
 ): RunResult {
   const outputs = answers.filter(wasRun);
@@ -98,17 +113,46 @@ function resultOf(
   return {
     version: 1,
     document,
-    ok: !notRun.length && outputs.every(({ error, stoppedAt }) => !error && !stoppedAt),
+    ok: answers.every(isWhole) && (checks ?? []).every(isWhole),
     inputs: {
       set: set.map(({ input }) => placeOf(input)),
       saved: inputs
         .filter(input => input.name !== undefined && set.every(given => given.input !== input))
         .map(placeOf),
     },
-    outputs,
+    outputs: outputs.map(asJson),
+    ...(checks ? { checks: checks.map(check => (wasRun(check) ? asJson(check) : check)) } : {}),
     notRun,
     ms,
   };
+}
+
+/** What every Check found, to stderr: how many passed, then why each other didn't */
+function tellChecks(checks: readonly Answer[]): void {
+  if (!checks.length) {
+    tell(say('cli.check.none'));
+    return;
+  }
+  const failed = checks.filter(check => !isWhole(check));
+  const lines = [
+    say('cli.check.summary', {
+      count: checks.length,
+      passed: checks.length - failed.length,
+      failed: failed.length,
+    }),
+  ];
+  for (const check of failed) {
+    const at = { sheet: check.sheet, check: check.name ?? check.id };
+    if (!wasRun(check)) {
+      lines.push(`  ${say('cli.check.failure', { ...at, text: check.text })}`);
+      continue;
+    }
+    const why = check.error?.text ?? check.stoppedAt?.text;
+    if (why) lines.push(`  ${say('cli.check.failure', { ...at, text: why })}`);
+    for (const row of check.check?.rows.filter(({ passed }) => !passed) ?? [])
+      lines.push(`  ${say('cli.check.failure', { ...at, text: checkRowText(row) })}`);
+  }
+  tell(...lines);
 }
 
 /** How to ask for all the bytes of an output */
@@ -147,15 +191,53 @@ function printRaw(opened: OpenDocument, name: PlaceName, answer: Answer): boolea
     tell(say('cli.output.notRun', { name: name.use, text: answer.text }));
     return false;
   }
-  const { error, stoppedAt } = answer;
-  const problem = error ? null : opened.writeRaw(name.use, answer);
+  const { error, shown } = answer;
+  if (shown !== undefined) bineyeHost.write('stdout', shown);
+  const problem = error || shown !== undefined ? null : opened.writeRaw(name.use, answer);
   const { cut: _cut, summary: _summary, ...rest } = answer;
   void _cut;
   void _summary;
   const notes = notesOn(name.use, rest, '');
   if (notes.length) tell(...notes);
   if (problem !== null) tell(problem);
-  return !error && !stoppedAt && problem === null;
+  return isWhole(answer) && problem === null;
+}
+
+/** A run under way, for a time-out to print what it had done */
+let running:
+  | {
+      path: string;
+      opened: OpenDocument;
+      set: readonly Assignment[];
+      asked: readonly DocumentOutput[];
+      checks?: readonly DocumentOutput[];
+      answers: Map<DocumentOutput, Answer>;
+      start: number;
+    }
+  | undefined;
+
+/**
+ * The result of a run in JSON that `--max-time` stopped while the script computed, with what was
+ * done; the rest has the time-out as its error. Null when no run in JSON is under way
+ */
+export function stoppedRun(): RunResult | null {
+  if (!running) return null;
+  const { path, opened, set, asked, checks, answers, start } = running;
+  const error = { key: 'cli.output.outOfTime', text: say('cli.output.outOfTime') };
+  const answerOf = (output: DocumentOutput): Answer =>
+    answers.get(output) ?? {
+      ...placeOf(output),
+      ...(output.port === undefined ? {} : { port: output.port }),
+      error,
+    };
+  return resultOf(
+    baseName(path),
+    opened,
+    set,
+    asked.map(answerOf),
+    checks?.map(answerOf),
+    Date.now() - start
+  );
 }
 
 async function run(given: Given): Promise<number> {
@@ -178,15 +260,33 @@ async function run(given: Given): Promise<number> {
   await giveInputs(values, opened);
 
   const start = Date.now();
-  const answers = await opened.run(asked);
-  if (format === 'raw')
-    return printRaw(opened, nameOf(asked[0], opened.outputs), answers[0])
-      ? EXIT.done
-      : EXIT.incomplete;
-  const result = resultOf(baseName(path), opened, set, answers, Date.now() - start);
+  const checks = given.has('checks') ? opened.outputs.filter(({ isCheck }) => isCheck) : undefined;
+  const done = new Map<DocumentOutput, Answer>();
+  if (format === 'json') running = { path, opened, set, asked, checks, answers: done, start };
+  const all = await opened.run([...new Set([...asked, ...(checks ?? [])])], (output, answer) =>
+    done.set(output, answer)
+  );
+  running = undefined;
+  const answerOf = new Map(
+    all.map(answer => [
+      `${answer.sheetId}/${answer.id}${answer.port === undefined ? '' : `.${answer.port}`}`,
+      answer,
+    ])
+  );
+  const answers = asked.map(({ ref }) => answerOf.get(ref) as Answer);
+  const checked = checks?.map(({ ref }) => answerOf.get(ref) as Answer);
+  if (format === 'raw') {
+    const whole = printRaw(opened, nameOf(asked[0], opened.outputs), answers[0]);
+    if (checked) tellChecks(checked);
+    return whole && (checked ?? []).every(isWhole) ? EXIT.done : EXIT.incomplete;
+  }
+  const result = resultOf(baseName(path), opened, set, answers, checked, Date.now() - start);
   let whole = true;
   if (format === 'json') print(`${printJson(result)}\n`);
-  else whole = printText(asked, answers, opened.outputs);
+  else {
+    whole = printText(asked, answers, opened.outputs);
+    if (checked) tellChecks(checked);
+  }
   return result.ok && whole ? EXIT.done : EXIT.incomplete;
 }
 
@@ -247,6 +347,7 @@ export const runDocument: Command = {
       value: 'cli.commands.run.options.max-time.value',
       help: 'cli.commands.run.options.max-time.help',
     },
+    { name: 'checks', help: 'cli.commands.run.options.checks.help' },
   ],
   examples: [
     { line: 'run packet.bitsmixer.bineye', help: 'cli.commands.run.examples.plain' },
@@ -262,6 +363,7 @@ export const runDocument: Command = {
       line: 'run packet.bitsmixer.bineye --all --format json',
       help: 'cli.commands.run.examples.all',
     },
+    { line: 'run packet.bitsmixer.bineye --checks', help: 'cli.commands.run.examples.checks' },
   ],
   notes: [
     'cli.commands.run.notes.saved',

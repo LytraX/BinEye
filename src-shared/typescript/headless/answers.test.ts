@@ -1,0 +1,528 @@
+/**
+ * @jest-environment node
+ */
+import { parseManifest } from '../format/bitsmixer';
+import { isEffectOp, registerOpTexts } from '../tools/bitsmixer/ops';
+import type { CheckGraph } from '../tools/bitsmixer/projection/check';
+import { fromManifest, projectGraph } from './bitsmixer/specs';
+import { outOfTime } from './main';
+import type { RunResult } from './output';
+import { installHost } from './test-host';
+import type { StandInValue } from './test-host';
+import {
+  bitsMixerDocument,
+  bitsMixerSheet,
+  dataSource,
+  inputNode,
+  runDocument,
+  runProgram,
+  utf8,
+  viewNode,
+  wire,
+} from './test-documents';
+
+const u64s = (...values: number[]) => {
+  const bytes = new Uint8Array(values.length * 8);
+  const view = new DataView(bytes.buffer);
+  values.forEach((v, i) => view.setBigUint64(i * 8, BigInt(v), true));
+  return bytes;
+};
+const u32 = (value: number) => new Uint8Array(new Uint32Array([value]).buffer);
+/** An 8-bit unsigned integer, as the number value holds it */
+const byteNumber = (value: number) => new Uint8Array([0, 0, 8, 0, value]);
+const float = (value: number) => {
+  const bytes = new Uint8Array(12);
+  bytes.set([1, 1, 64, 0]);
+  new DataView(bytes.buffer).setFloat64(4, value, true);
+  return bytes;
+};
+const newlines = (text: string) => [...text].filter(c => c === '\n').length;
+
+// ---- Diff ----------------------------------------------------------------------------------------
+
+const diffView = (mode: 'lines' | 'bytes') => ({
+  ...viewNode('node', 'diff', 'Changes'),
+  kindVersion: 1,
+  mode,
+});
+
+function diffDocument(a: string, b: string, mode: 'lines' | 'bytes', form = 'text') {
+  return bitsMixerDocument(
+    [
+      bitsMixerSheet(
+        's',
+        'Sheet',
+        [inputNode('a', 'src-a', 'A'), inputNode('b', 'src-b', 'B'), diffView(mode)],
+        [wire('a', 'node', 'a'), wire('b', 'node', 'b')]
+      ),
+    ],
+    [dataSource('src-a', a, { form }), dataSource('src-b', b, { form })]
+  );
+}
+
+/** The engine's answer of a line diff on two texts: its hunks are given by hand */
+function linesValues(
+  a: string,
+  b: string,
+  hunks: number[][],
+  stopped: [number, number] | null = null
+): Record<string, StandInValue> {
+  const lines = (text: string) => newlines(text) + (text.endsWith('\n') || !text ? 0 : 1);
+  const removed = hunks.reduce((n, h) => n + h[1], 0);
+  const added = hunks.reduce((n, h) => n + h[3], 0);
+  return {
+    'a:out': utf8(a),
+    'b:out': utf8(b),
+    'node~a~detect:found': new Uint8Array([1]),
+    'node~a~detect:encoding': utf8('utf-8'),
+    'node~b~detect:found': new Uint8Array([1]),
+    'node~b~detect:encoding': utf8('utf-8'),
+    'node~a~lines:out': u32(newlines(a)),
+    'node~b~lines:out': u32(newlines(b)),
+    'node~diff:summary': u64s(
+      lines(a),
+      lines(b),
+      hunks.length,
+      removed,
+      added,
+      stopped ? 1 : 0,
+      ...(stopped ?? [0, 0])
+    ),
+    'node~diff:out': u64s(...hunks.flat()),
+  };
+}
+
+const TWENTY = Array.from({ length: 20 }, (_, i) => `line${i + 1}\n`).join('');
+/** Line 2 changed, line 15 removed, a line added at the end */
+const CHANGED = TWENTY.replace('line2\n', 'two\n').replace('line15\n', '') + 'line21\n';
+
+describe('a Diff', () => {
+  it('gives the unified diff that git gives, in text and in JSON', async () => {
+    const hunks = [
+      [1, 1, 1, 1],
+      [14, 1, 14, 0],
+      [20, 0, 19, 1],
+    ];
+    const values = linesValues(TWENTY, CHANGED, hunks);
+    const manifest = diffDocument(TWENTY, CHANGED, 'lines');
+    // git diff --no-index -U3 A B, with its a/ and b/ names and its section heading left out
+    const fromGit = [
+      '--- A',
+      '+++ B',
+      '@@ -1,5 +1,5 @@',
+      ' line1',
+      '-line2',
+      '+two',
+      ' line3',
+      ' line4',
+      ' line5',
+      '@@ -12,9 +12,9 @@',
+      ' line12',
+      ' line13',
+      ' line14',
+      '-line15',
+      ' line16',
+      ' line17',
+      ' line18',
+      ' line19',
+      ' line20',
+      '+line21',
+      '',
+    ].join('\n');
+    const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+    expect(text.stdout).toBe(fromGit);
+    expect(text.exitCode).toBe(0);
+    const { result, exitCode } = await runDocument({ manifest, values });
+    expect(exitCode).toBe(0);
+    expect(result.ok).toBe(true);
+    expect(result.outputs[0]).toMatchObject({
+      name: 'Changes',
+      type: 'diff',
+      diff: {
+        mode: 'lines',
+        same: false,
+        linesA: 20,
+        linesB: 20,
+        removed: 2,
+        added: 2,
+        patch: fromGit,
+      },
+    });
+    expect(result.outputs[0]).not.toHaveProperty('shown');
+  });
+
+  it('says where a line has no newline at its end, as git does', async () => {
+    const [a, b] = ['one\ntwo\nthree', 'one\n2\nthree'];
+    const { stdout } = await runProgram(
+      { manifest: diffDocument(a, b, 'lines'), values: linesValues(a, b, [[1, 1, 1, 1]]) },
+      ['run', '/work/doc.bineye']
+    );
+    // git diff --no-index -U3 A B
+    expect(stdout).toBe(
+      '--- A\n+++ B\n@@ -1,3 +1,3 @@\n one\n-two\n+2\n three\n\\ No newline at end of file\n'
+    );
+  });
+
+  it('gives nothing for two sides that are the same, and ends with 0', async () => {
+    const values = linesValues(TWENTY, TWENTY, []);
+    const manifest = diffDocument(TWENTY, TWENTY, 'lines');
+    const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+    expect(text).toMatchObject({ stdout: '', stderr: '', exitCode: 0 });
+    const { result } = await runDocument({ manifest, values });
+    expect(result.outputs[0].diff).toMatchObject({ same: true, patch: '' });
+  });
+
+  it('says where its budget stopped it', async () => {
+    const values = linesValues(TWENTY, CHANGED, [[1, 1, 1, 1]], [10, 10]);
+    const { result, exitCode } = await runDocument({
+      manifest: diffDocument(TWENTY, CHANGED, 'lines'),
+      values,
+    });
+    expect(exitCode).toBe(1);
+    expect(result.ok).toBe(false);
+    expect(result.outputs[0].stoppedAt).toMatchObject({
+      limit: 'diffBudget',
+      value: '10000',
+      text: 'The diff stopped at its budget of changed lines: from line 11 of A and 11 of B, the lines aren’t compared',
+    });
+    expect(result.outputs[0].diff).toMatchObject({ same: false });
+  });
+
+  it('gives each differing row of bytes, and the sizes', async () => {
+    const a = '000102030405060708090a0b0c0d0e0f10111213';
+    // Byte 3 differs, and 0x11 to 0x12; B has 2 more bytes
+    const b = '000102ff0405060708090a0b0c0d0e0f10eeee131415';
+    const values: Record<string, StandInValue> = {
+      'a:out': Buffer.from(a, 'hex'),
+      'b:out': Buffer.from(b, 'hex'),
+      'node~bytes:summary': u64s(20, 22, 2, 3),
+      'node~bytes:out': u64s(3, 4, 17, 19),
+    };
+    const manifest = diffDocument(a, b, 'bytes', 'hex');
+    const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+    expect(text.stdout).toBe(
+      [
+        '0x00000000  00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f  00 01 02 ff 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f',
+        '0x00000010  10 11 12 13                                      10 ee ee 13 14 15',
+        'B is 2 bytes longer',
+        '',
+      ].join('\n')
+    );
+    const { result, exitCode } = await runDocument({ manifest, values });
+    expect(exitCode).toBe(0);
+    expect(result.outputs[0].diff).toEqual({
+      mode: 'bytes',
+      same: false,
+      sizeA: 20,
+      sizeB: 22,
+      differing: 3,
+      ranges: [
+        { start: 3, end: 4 },
+        { start: 17, end: 19 },
+      ],
+    });
+  });
+});
+
+// ---- Entropy -------------------------------------------------------------------------------------
+
+const entropyDocument = (mode: 'entropy' | 'frequency') =>
+  bitsMixerDocument(
+    [
+      bitsMixerSheet(
+        's',
+        'Sheet',
+        [inputNode('input', 'src'), { ...viewNode('node', 'entropy', 'Map'), blockSize: 16, mode }],
+        [wire('input', 'node')]
+      ),
+    ],
+    [dataSource('src', '000102030405060708090a0b0c0d0e0f'.padEnd(64, '0'), { form: 'hex' })]
+  );
+
+/** A list of numbers of one size (list-value.ts): one after another, then its trailer */
+function numberList(items: Uint8Array[]): Uint8Array {
+  const stride = items[0]?.length ?? 0;
+  const payload = items.length * stride;
+  const list = new Uint8Array(payload + 64);
+  items.forEach((item, i) => list.set(item, i * stride));
+  const trailer = new DataView(list.buffer, payload);
+  list.set(utf8('BML1'), payload);
+  trailer.setUint16(4, 1, true);
+  trailer.setUint8(6, 3);
+  trailer.setBigUint64(8, BigInt(items.length), true);
+  trailer.setBigUint64(16, BigInt(payload), true);
+  trailer.setBigUint64(24, BigInt(stride), true);
+  trailer.setBigUint64(40, BigInt(stride), true);
+  return list;
+}
+
+describe('an Entropy view', () => {
+  // 16 bytes of 16 values, then 16 zeros: by hand, 4 bits per byte and 0, and for all 32 bytes
+  // 17/32·log2(32/17) + 15/32·log2(32) = 2.8285 bits per byte (Python: 2.8285353655857572)
+  const WHOLE = 2.8285353655857572;
+
+  it('gives the whole value’s entropy, then each block’s', async () => {
+    const values = {
+      'node~entropy:blocks': numberList([float(4), float(0)]),
+      'node~entropy:entropy': float(WHOLE),
+    };
+    const manifest = entropyDocument('entropy');
+    const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+    expect(text.stdout).toBe('2.83 bits per byte\n0x00000000  4.00\n0x00000010  0.00\n');
+    const { result } = await runDocument({ manifest, values });
+    expect(result.outputs[0].entropy).toEqual({
+      mode: 'entropy',
+      bitsPerByte: WHOLE,
+      blockSize: 16,
+      blocks: [4, 0],
+    });
+  });
+
+  it('says a limit stopped its op', async () => {
+    const { result, exitCode } = await runDocument({
+      manifest: entropyDocument('entropy'),
+      values: {
+        'node~entropy:blocks': numberList([float(4)]),
+        'node~entropy:entropy': float(4),
+      },
+      limits: { 'node~entropy': { limit: 'passes', value: '64' } },
+    });
+    expect(exitCode).toBe(1);
+    expect(result.outputs[0].stoppedAt).toMatchObject({ limit: 'passes', value: '64' });
+  });
+
+  it('counts each byte value in Frequency', async () => {
+    const counts = Array.from({ length: 256 }, (_, b) => (b === 0 ? 17 : b < 16 ? 1 : 0));
+    const { stdout } = await runProgram(
+      {
+        manifest: entropyDocument('frequency'),
+        values: { 'node~freq:counts': numberList(counts.map(byteNumber)) },
+      },
+      ['run', '/work/doc.bineye']
+    );
+    expect(stdout.split('\n').slice(0, 3)).toEqual([
+      '0x00: 17 (53.1 %)',
+      '0x01: 1 (3.1 %)',
+      '0x02: 1 (3.1 %)',
+    ]);
+  });
+});
+
+// ---- Check ---------------------------------------------------------------------------------------
+
+const ROWS = [
+  // "hello world" is 11 bytes: passes
+  {
+    id: 'r1',
+    what: { input: 'a', prop: 'size' },
+    test: 'eq',
+    against: { kind: 'typed', text: '11' },
+  },
+  // and isn't 12: fails
+  {
+    id: 'r2',
+    name: 'Length',
+    what: { input: 'a', prop: 'size' },
+    test: 'eq',
+    against: { kind: 'typed', text: '12' },
+  },
+  // off: not counted
+  {
+    id: 'r3',
+    disabled: true,
+    what: { input: 'a', prop: 'size' },
+    test: 'eq',
+    against: { kind: 'typed', text: '0' },
+  },
+];
+
+const checkView = (id: string, name: string, rows: object[]) => ({
+  ...{ id, type: 'monitor', x: 0, y: 0, monitorType: 'check', kindVersion: 1, checkVersion: 1 },
+  ...{ width: 400, height: 200, name, inputs: ['a'], rows },
+});
+
+function checkDocument(checks: object[], more: object[] = []) {
+  const ids = checks.map(check => (check as { id: string }).id);
+  return bitsMixerDocument(
+    [
+      bitsMixerSheet(
+        's',
+        'Sheet',
+        [inputNode('input', 'src', 'Input'), ...checks, ...more],
+        ids.map(id => wire('input', id, 'a'))
+      ),
+    ],
+    [dataSource('src', 'hello world')]
+  );
+}
+
+/** Each row's ends in the hidden graph, as the projection gives them */
+function checkGraphs(manifest: object): Map<string, CheckGraph> {
+  registerOpTexts();
+  const parsed = parseManifest(JSON.stringify(manifest), { isEffectOp });
+  if (!parsed.success) throw new Error('the test document is wrong');
+  const [sheet] = fromManifest(parsed.manifest).sheets;
+  const checks = new Map<string, CheckGraph>();
+  projectGraph(sheet, () => ({ hex: '' }), { pinHasValue: () => true, checks });
+  return checks;
+}
+
+/** Each row's verdict, and its sides for one that fails: the input's size, and the typed number */
+function rowValues(graph: CheckGraph, verdicts: Record<string, StandInValue>) {
+  const typed: Record<string, number> = { r1: 11, r2: 12 };
+  const values: Record<string, StandInValue> = {};
+  for (const [row, ends] of graph.rows) {
+    values[`${ends.final}:${ends.finalPort}`] = verdicts[row];
+    values[`${ends.left.node}:${ends.left.port}`] = byteNumber(11);
+    if (ends.right) values[`${ends.right.node}:${ends.right.port}`] = byteNumber(typed[row]);
+  }
+  return values;
+}
+
+describe('a Check', () => {
+  const manifest = checkDocument([checkView('check', 'Header', ROWS)]);
+  const graph = checkGraphs(manifest).get('check') as CheckGraph;
+
+  it('says passed when every row passed', async () => {
+    const values = rowValues(graph, { r1: new Uint8Array([1]), r2: new Uint8Array([1]) });
+    const { stdout, exitCode } = await runProgram({ manifest, values }, [
+      'run',
+      '/work/doc.bineye',
+    ]);
+    expect(stdout).toBe('passed\n');
+    expect(exitCode).toBe(0);
+  });
+
+  it('says failed, and why each row that failed did, and ends with 1', async () => {
+    const values = rowValues(graph, { r1: new Uint8Array([1]), r2: new Uint8Array([0]) });
+    const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+    expect(text.exitCode).toBe(1);
+    const [verdict, row, ...rest] = text.stdout.split('\n');
+    expect(verdict).toBe('failed');
+    expect(row).toBe('Length (a size = 12): 11 is not = 12');
+    expect(rest).toEqual(['']);
+    const { result } = await runDocument({ manifest, values });
+    expect(result.ok).toBe(false);
+    expect(result.outputs[0].check).toMatchObject({
+      passed: false,
+      rows: [
+        { text: 'a size = 11', passed: true },
+        { name: 'Length', text: 'a size = 12', passed: false },
+      ],
+    });
+    expect(result.outputs[0].check?.rows[1].reason).toBe('11 is not = 12');
+  });
+
+  it('fails a row on its own error, and one whose input failed isn’t checked', async () => {
+    const own = graph.rows.get('r1')?.final ?? '';
+    const values = rowValues(graph, {
+      r1: { key: 'engine.errors.inputMissing', node: own },
+      r2: { key: 'engine.errors.inputMissing', node: 'input' },
+    });
+    const { result } = await runDocument({ manifest, values });
+    const [first, second] = result.outputs[0].check?.rows ?? [];
+    expect(first).toMatchObject({ passed: false });
+    expect(second).toMatchObject({ passed: false });
+    // Its words say the input's value failed, in the engine's words
+    expect(second.reason).toMatch(/^a’s value failed: /);
+  });
+});
+
+describe('run --checks', () => {
+  const failing = checkView('second', 'Footer', [ROWS[1]]);
+  const manifest = checkDocument(
+    [checkView('check', 'Header', ROWS), failing],
+    [viewNode('view', 'text', 'Shown')]
+  );
+  const graphs = checkGraphs(manifest);
+  const values = {
+    ...rowValues(graphs.get('check') as CheckGraph, {
+      r1: new Uint8Array([1]),
+      r2: new Uint8Array([1]),
+    }),
+    ...rowValues(graphs.get('second') as CheckGraph, { r2: new Uint8Array([0]) }),
+  };
+
+  it('runs only the Checks without --out, and says which failed', async () => {
+    const { stdout, stderr, exitCode } = await runProgram({ manifest, values }, [
+      'run',
+      '/work/doc.bineye',
+      '--checks',
+    ]);
+    expect(stdout).toBe('');
+    expect(exitCode).toBe(1);
+    const [summary, failure] = stderr.split('\n');
+    expect(summary).toBe('2 Checks: 1 passed, 1 failed');
+    expect(failure).toBe('  Sheet, Footer: Length (a size = 12): 11 is not = 12');
+  });
+
+  it('gives the Checks beside the outputs asked for, in JSON', async () => {
+    const { result, exitCode } = await runDocument(
+      { manifest, values: { ...values, 'input:out': utf8('hello world') } },
+      undefined,
+      '--out',
+      'Shown',
+      '--checks'
+    );
+    expect(exitCode).toBe(1);
+    expect(result.outputs.map(({ name }) => name)).toEqual(['Shown']);
+    expect(result.checks?.map(check => ('check' in check ? check.check?.passed : null))).toEqual([
+      true,
+      false,
+    ]);
+  });
+
+  it('says there is no Check, and ends with 0', async () => {
+    const { stderr, exitCode } = await runProgram(
+      { manifest: diffDocument('a', 'a', 'lines'), values: {} },
+      ['run', '/work/doc.bineye', '--checks']
+    );
+    expect(stderr).toBe('The document has no Check.\n');
+    expect(exitCode).toBe(0);
+  });
+
+  it('lists the Checks under their own heading in describe', async () => {
+    const { stdout } = await runProgram({ manifest, values }, ['describe', '/work/doc.bineye']);
+    expect(stdout).toContain(
+      'Checks, run with --checks:\n  Header (s/check)\n  Footer (s/second)\n'
+    );
+  });
+});
+
+describe('a time-out while the script computes', () => {
+  it('prints in JSON what was done, the rest with the time-out as its error', async () => {
+    const manifest = bitsMixerDocument(
+      [
+        bitsMixerSheet(
+          's',
+          'Sheet',
+          [
+            inputNode('a', 'src-a'),
+            inputNode('b', 'src-b'),
+            viewNode('one', 'hex', 'One'),
+            viewNode('two', 'hex', 'Two'),
+          ],
+          [wire('a', 'one'), wire('b', 'two')]
+        ),
+      ],
+      [dataSource('src-a', 'x'), dataSource('src-b', 'y')]
+    );
+    // The stand-in throws for a value it isn't given, as the program's interrupt stops the script
+    const run = runProgram({ manifest, values: { 'a:out': utf8('x') } }, [
+      'run',
+      '/work/doc.bineye',
+      '--format',
+      'json',
+    ]);
+    await expect(run).rejects.toThrow('b:out');
+    const log = installHost({});
+    expect(outOfTime()).toBe(1);
+    const result = JSON.parse(log.stdout) as RunResult;
+    expect(result.ok).toBe(false);
+    expect(result.outputs).toMatchObject([
+      { name: 'One', hex: '78' },
+      { name: 'Two', error: { key: 'cli.output.outOfTime' } },
+    ]);
+    expect(log.stderr).toBe('bineye-cli: The time given with --max-time ran out.\n');
+  });
+});

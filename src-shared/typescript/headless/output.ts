@@ -75,8 +75,70 @@ export interface NamedNode {
   port?: string;
 }
 
+/** A Check's row: its words as the app shows them, and whether it passed */
+export interface CheckRowOutcome {
+  /** The name the row was given, shown above its words */
+  name?: string;
+  text: string;
+  passed: boolean;
+  /** Why it didn't: what it found, or why it isn't checked */
+  reason?: string;
+}
+
+export interface CheckOutcome {
+  passed: boolean;
+  rows: CheckRowOutcome[];
+}
+
+export type DiffOutcome =
+  | {
+      mode: 'lines';
+      same: boolean;
+      linesA: number;
+      linesB: number;
+      removed: number;
+      added: number;
+      /** The unified diff that makes B of A */
+      patch: string;
+      /** Only the patch's start is here */
+      cut?: true;
+    }
+  | {
+      mode: 'bytes';
+      same: boolean;
+      sizeA: number;
+      sizeB: number;
+      /** The bytes that differ in the length both have */
+      differing: number;
+      /** Each run of differing bytes, [start, end) */
+      ranges: { start: number; end: number }[];
+      /** More ranges differ than are here */
+      cut?: true;
+    };
+
+export type EntropyOutcome =
+  | {
+      mode: 'entropy';
+      bitsPerByte: number;
+      blockSize: number;
+      /** Each block's entropy, in bits per byte */
+      blocks: number[];
+      /** Only the first blocks are here */
+      cut?: true;
+    }
+  | {
+      mode: 'frequency';
+      /** How many bytes of each value, 0x00 to 0xFF */
+      counts: number[];
+    };
+
 export interface RunOutput extends NamedNode, Partial<OutputValue> {
   error?: RunError;
+  check?: CheckOutcome;
+  diff?: DiffOutcome;
+  entropy?: EntropyOutcome;
+  /** A view's answer as people read it, where JSON gives it as data: never printed in JSON */
+  shown?: string;
 }
 
 /** A named node that only a page, or a newer BinEye, gives a value */
@@ -95,6 +157,8 @@ export interface RunResult {
   /** The inputs the command set, and the named ones that kept the document's values */
   inputs: { set: NamedNode[]; saved: NamedNode[] };
   outputs: RunOutput[];
+  /** What `--checks` ran: every Check of the document */
+  checks?: (RunOutput | NotRun)[];
   notRun: NotRun[];
   error?: RunError;
   ms: number;

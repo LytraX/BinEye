@@ -97,7 +97,10 @@ export function installHost(given: StandIn): StandInLog {
       const command = JSON.parse(json) as Record<string, unknown>;
       log.commands.push(command);
       if (command.cmd === 'status') {
-        const nodes = (command.nodes as string[]).map(id => [id, { cut: given.limits?.[id] }]);
+        const nodes = (command.nodes as string[]).map(id => [
+          id,
+          { state: given.limits?.[id] ? 'cut' : 'done', cut: given.limits?.[id] },
+        ]);
         return JSON.stringify({ ok: true, nodes: Object.fromEntries(nodes) as object });
       }
       if (command.cmd !== 'docOpen') {

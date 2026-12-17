@@ -87,6 +87,9 @@ export const opNode = (id: string, op: string, params: object = {}) => ({
 export const viewNode = (id: string, monitorType: string, name?: string) => ({
   ...{ id, type: 'monitor', ...AT, monitorType, width: 400, height: 200 },
   ...(monitorType === 'entropy' ? { kindVersion: 1 } : {}),
+  ...(monitorType === 'report'
+    ? { kindVersion: 1, text: '', syntax: 'brace', mode: 'preview', slots: [], images: [] }
+    : {}),
   ...(name ? { name } : {}),
 });
 export const wire = (from: string, to: string, port = 'in') => ({
