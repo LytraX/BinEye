@@ -1,4 +1,4 @@
-import { opText } from '@/bitsmixer/engine/ops';
+import { opText } from '@shared/tools/bitsmixer/ops';
 import { nameHistoryEdit } from './history-hint';
 /**
  * BitsMixer's sheet and its canvas state: the sheet shown (the active one of the
@@ -24,10 +24,10 @@ import {
 } from '@features/node-canvas/graph/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { withParam } from './custom-alphabet';
-import { promotedParams } from './chain-interface';
+import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 import { MAX_ROWS, tidyInputs, type CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import {
   TREE_ROOT,

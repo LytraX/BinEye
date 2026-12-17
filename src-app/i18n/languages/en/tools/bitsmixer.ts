@@ -1,5 +1,5 @@
 // BitsMixer's own texts. The ops' texts (`ops.<id>`) and the engine's errors (`engine.errors`) join
-// them under `tools.bitsmixer` when the tool loads, from src-shared/ops/ (engine/ops.ts)
+// them under `tools.bitsmixer` when the tool loads, from src-shared/ops/ (src-shared/typescript/tools/bitsmixer/ops.ts)
 export default {
   name: 'BitsMixer',
   paramActions: {

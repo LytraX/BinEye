@@ -19,7 +19,7 @@ import { baseName } from '@shared/utils/path';
 import { SourceStatus } from './status/source-status';
 import { useSourceReason } from './status/use-source-reason';
 import { FILE_OUT, type FileNode as FileNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { NodeActionButton } from './node-action-button';
 import { inputHeader } from './input-header';

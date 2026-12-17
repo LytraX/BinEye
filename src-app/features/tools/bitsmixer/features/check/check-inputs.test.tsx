@@ -7,7 +7,7 @@
 import React, { Activity } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { i18n } from '@i18n';
-import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { summaryId } from '@shared/tools/bitsmixer/projection/check';

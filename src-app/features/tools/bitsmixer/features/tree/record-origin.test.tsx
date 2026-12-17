@@ -14,7 +14,7 @@ import {
   TRAILER_SIZE,
 } from '@shared/tools/bitsmixer/record/record';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';

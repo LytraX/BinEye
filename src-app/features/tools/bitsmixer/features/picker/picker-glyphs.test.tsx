@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router';
 import { fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { portColor } from '@features/node-canvas/ui/connection-dot';
-import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { Picker } from './picker';
 import { PortLegend } from '@/bitsmixer/features/sheets/bitsmixer-sheet/port-legend';
 import { hoverType } from '@/bitsmixer/features/nodes/port-hover';

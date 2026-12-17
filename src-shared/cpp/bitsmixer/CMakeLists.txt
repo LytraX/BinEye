@@ -61,9 +61,10 @@ file(GLOB_RECURSE BM_OP_JSON CONFIGURE_DEPENDS "${BM_OPS_DIR}/*/op.json")
 file(GLOB_RECURSE BM_OP_TEXTS CONFIGURE_DEPENDS "${BM_OPS_DIR}/*/texts.en.json")
 file(GLOB BM_GENERATOR CONFIGURE_DEPENDS "${BM_REPO}/scripts/bitsmixer/gen-op-table.mjs"
      "${BM_REPO}/scripts/bitsmixer/lib/*.mjs")
-# The page's modules that the generators import (lib/engine-stamp.test.ts holds the list to the
+# The other modules that the generators import (lib/engine-stamp.test.ts holds the list to the
 # imports, beside the engine's stamp)
-list(APPEND BM_GENERATOR "${BM_REPO}/src-shared/typescript/format/common/int-value.ts"
+list(APPEND BM_GENERATOR "${BM_REPO}/scripts/utils/repo.mjs"
+     "${BM_REPO}/src-shared/typescript/format/common/int-value.ts"
      "${BM_REPO}/src-shared/typescript/tools/bitsmixer/op-folders.ts")
 
 # The ops in the table (an excluded op's sources aren't built), for the per-op targets

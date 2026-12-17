@@ -1,7 +1,7 @@
 import '@i18n';
 import { addOwnerWindow, OwnerWindowProvider, type OwnerWindow } from '@ui/owner-window';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';

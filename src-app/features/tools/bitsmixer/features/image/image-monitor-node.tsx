@@ -23,7 +23,7 @@ import { isList } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { IMAGE_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
@@ -32,7 +32,8 @@ import {
   MONITOR_IN,
   type ImageMonitorNode as ImageMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import { formatSize, hexPairs } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
+import { hexPairs } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';

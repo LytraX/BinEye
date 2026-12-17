@@ -4,7 +4,7 @@
  */
 import { opAddress, referenceAddress } from '@shared/docs/address';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { opFolderOf, specOf } from '@/bitsmixer/engine/ops';
+import { opFolderOf, specOf } from '@shared/tools/bitsmixer/ops';
 import { NODE_ENTRIES, NODE_PAGES } from './node-entries';
 
 export function nodePage(node: BmUiNode): string | null {

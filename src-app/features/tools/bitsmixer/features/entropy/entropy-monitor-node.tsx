@@ -23,7 +23,7 @@ import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { TranslationKey } from '@i18n';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import {
   entropyId,
   entropyItemId,
@@ -42,7 +42,8 @@ import {
   type EntropyMode,
   type EntropyMonitorNode as EntropyMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import { formatSize, hexOffset } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
+import { hexOffset } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';

@@ -1,5 +1,6 @@
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
-import { exactText, inlineRef, lookOf, readsAsText, withLook } from './input-value';
+import { lookOf } from '@shared/tools/bitsmixer/input-look';
+import { exactText, inlineRef, readsAsText, withLook } from './input-value';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 
 const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));

@@ -40,7 +40,7 @@ import { allSheets, useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
 import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useBmSettings } from './bm-settings';
-import { promotedParams } from './chain-interface';
+import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 
 const xy = { x: 0, y: 0 };
 const viewport = { ...xy, zoom: 1 };

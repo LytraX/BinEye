@@ -23,7 +23,7 @@ import {
   templatesFor,
   type RegexTemplate,
 } from '@shared/tools/bitsmixer/regex-templates';
-import { errorText, specOf } from '@/bitsmixer/engine/ops';
+import { errorText, specOf } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { outputTypeOf } from '@/bitsmixer/stores/ports';

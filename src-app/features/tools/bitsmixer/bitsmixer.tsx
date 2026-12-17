@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
-import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { prefetchEngine } from '@/bitsmixer/engine/engine-client';
 import { documents } from '@/bitsmixer/features/document/document';

@@ -5,7 +5,7 @@
  * (its definition's, `chainPair`, bitsmixer-chains.md 3.3). Pure.
  */
 import { isBypassPair } from '@shared/tools/bitsmixer/op-spec';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import type { BmUiNode, ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { bypassRules } from '@shared/tools/bitsmixer/projection/bypass';
 

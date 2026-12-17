@@ -14,7 +14,7 @@ import { recordOrigin } from '@/bitsmixer/features/document/origin';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { inputFileLimit, useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
 import {
   READS_AS_TEXT_PREFIX,

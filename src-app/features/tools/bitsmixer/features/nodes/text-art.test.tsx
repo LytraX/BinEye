@@ -7,7 +7,7 @@
 import '@i18n';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { ResultStrip, outputHint } from './result-strip';

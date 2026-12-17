@@ -5,7 +5,7 @@ import { estimatedSize, INPUT_DEFAULT_SIZE } from './node-sizes';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
-import { opTitle } from '@/bitsmixer/engine/ops';
+import { opTitle } from '@shared/tools/bitsmixer/ops';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { readsOf } from './chain-test-utils';
 import { numberConstantValue } from '@shared/format/bitsmixer/chain-constants';

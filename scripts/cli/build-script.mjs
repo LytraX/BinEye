@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { opsModuleSource } from '../bitsmixer/vite-plugin-bitsmixer.mjs';
-import { REPO } from '../bitsmixer/lib/ops.mjs';
+import { readPackage, REPO } from '../utils/repo.mjs';
 import { parseArgs } from 'node:util';
 
 const { values: options } = parseArgs({
@@ -25,9 +25,27 @@ const { values: options } = parseArgs({
 if (!options.out) throw new Error('--out <file.js> is needed');
 
 const OPS_ID = 'virtual:bitsmixer-ops';
+const { version } = readPackage();
 
 /** A path as a depfile has it */
 const depPath = file => file.replaceAll('\\', '/').replaceAll('$', '$$$$').replace(/[ #]/g, '\\$&');
+
+/**
+ * A module of constants, each written as JSON, with the JSON in strings: the program's engine reads
+ * those far faster than it compiles the same values as code
+ */
+function jsonSource(source) {
+  return source.replace(
+    /^export const (\w+) = (.*);$/gm,
+    (_, name, json) => `export const ${name} = JSON.parse(${JSON.stringify(json)});`
+  );
+}
+
+/** A bundle that breaks a rule is no bundle: the next build makes it again */
+function fail(why) {
+  fs.rmSync(options.out);
+  throw new Error(`${options.out}: ${why}`);
+}
 
 const { metafile } = await build({
   absWorkingDir: REPO,
@@ -35,7 +53,7 @@ const { metafile } = await build({
   outfile: path.resolve(options.out),
   bundle: true,
   format: 'iife',
-  // The program calls bineyeCli.run()
+  // The program calls bineyeCli.main()
   globalName: 'bineyeCli',
   platform: 'neutral',
   mainFields: ['module', 'main'],
@@ -44,7 +62,11 @@ const { metafile } = await build({
   target: 'es2023',
   minify: !options['no-minify'],
   tsconfig: 'tsconfig.json',
-  define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false' },
+  define: {
+    'process.env.NODE_ENV': '"production"',
+    'import.meta.env.DEV': 'false',
+    BINEYE_VERSION: JSON.stringify(version),
+  },
   legalComments: 'none',
   metafile: true,
   logLevel: 'warning',
@@ -57,13 +79,22 @@ const { metafile } = await build({
           namespace: OPS_ID,
         }));
         b.onLoad({ filter: /.*/, namespace: OPS_ID }, () => ({
-          contents: opsModuleSource(),
+          contents: jsonSource(opsModuleSource()),
           loader: 'js',
         }));
       },
     },
   ],
 });
+
+// The program's engine compares by character codes there, without a word, where a browser sorts by
+// its language
+if (fs.readFileSync(options.out, 'utf8').includes('localeCompare')) {
+  fail('localeCompare sorts differently here: compare with < and >');
+}
+const docsTexts = Object.keys(metafile.inputs).filter(file => /\/i18n\/.*\/docs[^/]*$/.test(file));
+if (docsTexts.length) fail(`the documentation's texts are in it: ${docsTexts.join(', ')}`);
+
 if (options.depfile) {
   const { metafile: own } = await build({
     absWorkingDir: REPO,
@@ -76,7 +107,8 @@ if (options.depfile) {
     metafile: true,
     logLevel: 'error',
   });
-  const files = [...Object.keys(metafile.inputs), ...Object.keys(own.inputs)]
+  // The version comes from package.json
+  const files = ['package.json', ...Object.keys(metafile.inputs), ...Object.keys(own.inputs)]
     .filter(file => !file.startsWith(`${OPS_ID}:`))
     .map(file => path.join(REPO, file));
   fs.writeFileSync(

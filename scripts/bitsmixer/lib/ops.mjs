@@ -3,11 +3,11 @@
 // npm install. The full spec check (zod) is src-shared/typescript/tools/bitsmixer/op-spec.ts.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { readInt } from '../../../src-shared/typescript/format/common/int-value.ts';
 import * as opFolders from '../../../src-shared/typescript/tools/bitsmixer/op-folders.ts';
+import { REPO } from '../../utils/repo.mjs';
 
-export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+export { REPO };
 export const OPS_DIR = path.join(REPO, 'src-shared', 'ops');
 
 export function loadFormatIds() {

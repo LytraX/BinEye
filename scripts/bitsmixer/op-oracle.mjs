@@ -4,7 +4,7 @@
 //
 //   node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs [--write] [--op <id>]
 //
-// - Hex decode: the Input's own hex paste parser (src-app/.../features/input-editor/paste.ts), the
+// - Hex decode: the Input's own hex paste parser (src-shared/.../tools/bitsmixer/hex-paste.ts), the
 //   rule the op follows, run as TypeScript under Node.
 // - RC4: Node's crypto, from OpenSSL's legacy provider (hence the flag).
 // - PKCS #7 padding: Node's crypto (AES-CBC with its padding, decrypted without removing it).
@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { casesOf, generate, random } from './lib/generate.mjs';
 import { findOpDirs, loadSharedParams, OPS_DIR, REPO, resolveSharedParams } from './lib/ops.mjs';
-import { parseHexPaste } from '../../src-app/features/tools/bitsmixer/features/input-editor/paste.ts';
+import { parseHexPaste } from '../../src-shared/typescript/tools/bitsmixer/hex-paste.ts';
 
 const args = process.argv.slice(2);
 const write = args.includes('--write');

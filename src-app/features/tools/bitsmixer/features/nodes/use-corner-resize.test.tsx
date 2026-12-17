@@ -6,7 +6,7 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
-import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';

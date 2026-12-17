@@ -56,7 +56,7 @@ import {
 } from '@shared/tools/bitsmixer/chain-edit';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
-import { isEffectOp } from '@/bitsmixer/engine/ops';
+import { isEffectOp } from '@shared/tools/bitsmixer/ops';
 import { NEW_INPUT_NAME, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import {
   flushShownSheet,
@@ -86,7 +86,7 @@ import { catalogueOf, useChainsStore, versionOf } from './chains';
 import { definitionBody, definitionSheet } from './chain-sheet';
 import { useDocStore } from './doc-store';
 import { newChainCopy } from './chain-copy';
-import { chainTitle } from './chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { builtInVersions } from './builtin-versions';
 
 export interface OpenLevel {

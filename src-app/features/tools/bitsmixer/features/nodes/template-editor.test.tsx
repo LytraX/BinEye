@@ -12,7 +12,7 @@ import { TEMPLATE_OP, templateProblem } from '@shared/tools/bitsmixer/projection
 import type { SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
-import { opText } from '@/bitsmixer/engine/ops';
+import { opText } from '@shared/tools/bitsmixer/ops';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';

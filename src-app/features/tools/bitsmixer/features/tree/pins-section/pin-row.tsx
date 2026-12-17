@@ -20,7 +20,7 @@ import {
 import cc from 'classcat';
 import { CopyIndicator } from '@ui/copy-feedback';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { errorText } from '@/bitsmixer/engine/ops';
+import { errorText } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

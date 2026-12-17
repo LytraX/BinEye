@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import i18n, { type TOptions } from 'i18next';
 import { initReactI18next, useTranslation as useI18nTranslation } from 'react-i18next';
-import { en } from './languages/en/en';
+import type { en } from './languages/en/en';
+import { i18nOptions } from './options';
 
 // Generate nested key union
 // (safe: no recursion explosion)
@@ -29,20 +30,7 @@ type ExtractScopedKeys<All extends string, Scope extends string | undefined> = S
 
 void i18n
   .use(initReactI18next) // passes i18n down to react-i18next
-  .init({
-    resources: {
-      en: { translation: en },
-    },
-    lng: 'en', // language to use, more information here: https://www.i18next.com/overview/configuration-options#languages-namespaces-resources
-    // you can use the i18n.changeLanguage function to change the language manually: https://www.i18next.com/overview/api#changelanguage
-    // if you're using a language detector, do not define the lng option
-    keySeparator: '.',
-    load: 'languageOnly',
-    interpolation: {
-      escapeValue: false, // react already safes from xss
-      nestingPrefix: '@(',
-    },
-  });
+  .init(i18nOptions);
 
 function useTranslation<Scope extends string | undefined = undefined>(
   basePath?: Scope,

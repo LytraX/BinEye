@@ -40,7 +40,7 @@ import {
   type EditState,
   type Move,
 } from './hex-edit-model';
-import { hexCopyText, parseHexPaste } from './paste';
+import { hexCopyText, parseHexPaste } from '@shared/tools/bitsmixer/hex-paste';
 import type { InputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
 import { letterOf } from '@shared/shortcuts/shortcuts';

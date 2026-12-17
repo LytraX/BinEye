@@ -9,9 +9,8 @@
 //   node scripts/check-vscode-bundle.mjs [<the extension's out folder> [<the page's dist folder>]]
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { REPO } from './utils/repo.mjs';
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.resolve(process.argv[2] ?? path.join(REPO, 'src-vscode', 'out'));
 const dist = path.resolve(process.argv[3] ?? path.join(REPO, 'src-vscode', 'dist'));
 

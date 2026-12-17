@@ -15,7 +15,7 @@ import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { lineageSources, useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { builtInVersions } from '@/bitsmixer/stores/builtin-versions';
 import type { LibraryEntry } from '@/bitsmixer/features/library/library';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { kindSignature, type SignaturePort } from '@/bitsmixer/features/nodes/port-hover';
 import { lineageText } from '@/bitsmixer/features/library/chain-row';

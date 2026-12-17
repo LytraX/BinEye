@@ -2,15 +2,16 @@
  * A node's state in words: its line in the status popover.
  */
 import type { TranslationKey } from '@i18n';
-import { errorText, opText, specOf } from '@/bitsmixer/engine/ops';
+import { errorText, opText, specOf } from '@shared/tools/bitsmixer/ops';
 import { currentSheet } from '@/bitsmixer/stores/sheet-store';
-import { chainErrorText, chainPath } from '@/bitsmixer/engine/chain-path';
+import { chainErrorText, chainPath } from '@shared/tools/bitsmixer/chain-path';
 import { flowOf } from '@/bitsmixer/stores/ports';
 import { isBypassed } from '@/bitsmixer/stores/bypass';
 import { repeating } from '@/bitsmixer/stores/repeat';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { alphabetName } from '@shared/tools/bitsmixer/alphabet';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { cutLine, repeatLimitLine } from '@shared/tools/bitsmixer/limit-text';
+import { formatSize } from '@shared/utils/format-size';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { secondsLeft, type ParamDraft, type StatusState } from './status-model';
 import { caseText } from '@/bitsmixer/features/library/chain-row';
@@ -39,22 +40,6 @@ function draftLine(
     });
   }
   return t('tools.bitsmixer.status.draftAlphabet', values);
-}
-
-/** A cut's limit in words: the engine names it (outputBudget, time, maxInput) */
-function cutLimitKey(limit: string | undefined): TranslationKey {
-  return (
-    limit === 'outputBudget' || limit === 'time' || limit === 'maxInput'
-      ? `tools.bitsmixer.status.limits.${limit}`
-      : 'tools.bitsmixer.status.limits.other'
-  ) as TranslationKey;
-}
-
-/** Where a cut stopped: a size for a budget (the engine gives bytes), as it is otherwise */
-function cutValue(cut: { limit: string; value: string } | undefined): string {
-  if (!cut) return '';
-  const n = Number(cut.value);
-  return cut.limit !== 'time' && Number.isFinite(n) ? formatSize(n) : cut.value;
 }
 
 function timeText(t: (key: TranslationKey, v?: Record<string, unknown>) => string, s: number) {
@@ -138,18 +123,8 @@ export function stateLine(
     }
     case 'inputError':
     case 'limitError': {
-      if (state.cut?.limit === 'passes') {
-        return t('tools.bitsmixer.repeat.limit', { max: Number(state.cut.value).toLocaleString() });
-      }
-      if (state.cut?.limit === 'passSize') {
-        // The size limit: the pass that would pass it, and the last kept
-        const r = state.repeat;
-        return t('tools.bitsmixer.repeat.sizeLimit', {
-          size: formatSize(Number(state.cut.value)),
-          pass: r?.passes ?? '',
-          last: r?.last ?? '',
-        });
-      }
+      const limit = repeatLimitLine(t, state.cut, state.repeat);
+      if (limit !== null) return limit;
       if (!state.error) return '';
       const sheet = currentSheet();
       return sheet.nodes.some(n => n.id === nodeId && n.kind === 'chain')
@@ -171,10 +146,7 @@ export function stateLine(
       }
       return state.error ? errorText({ ...state.error, node: nodeId }, opId) : '';
     case 'cut':
-      return t('tools.bitsmixer.status.cut', {
-        size: cutValue(state.cut),
-        limit: t(cutLimitKey(state.cut?.limit)),
-      });
+      return cutLine(t, state.cut);
     case 'truncated':
       return t('tools.bitsmixer.status.truncatedRuns', {
         count: (state.count ?? 0).toLocaleString('en-US'),

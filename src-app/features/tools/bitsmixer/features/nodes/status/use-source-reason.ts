@@ -6,7 +6,7 @@ import type { TranslationKey } from '@i18n';
 import { engineHost } from '@/bitsmixer/engine/engine-client';
 import { isVSCode } from '@utils/system';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import { sourceView } from './source-model';
 
 type Tt = (key: TranslationKey, v?: Record<string, unknown>) => string;

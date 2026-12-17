@@ -1,0 +1,78 @@
+/** Results as text for people: the values to stdout, and what there is to say of them to stderr */
+import { formatSize } from '../utils/format-size';
+import { printJson, type RecordSummary, type RunError, type RunOutput } from './output';
+import { say } from './texts';
+
+function summaryText({ format, textSize, items, matches }: RecordSummary): string {
+  const facts = [
+    format,
+    textSize === undefined ? undefined : formatSize(textSize),
+    items === undefined ? undefined : say('cli.output.summary.items', { count: items }),
+    matches === undefined ? undefined : say('cli.output.summary.matches', { count: matches }),
+  ];
+  return facts.filter(Boolean).join(', ');
+}
+
+function itemText(item: unknown): string {
+  return typeof item === 'string' ? item : String(item);
+}
+
+/** A result's value as text; null for one that has none */
+export function valueText(output: RunOutput): string | null {
+  const { text, hex, number, bool, record, items, type } = output;
+  if (items) return items.map(itemText).join('\n');
+  if (record) return printJson(record);
+  if (text !== undefined) return text;
+  if (number !== undefined) return String(number);
+  if (bool !== undefined) return String(bool);
+  // A number this build can't read has its bytes
+  return type === undefined ? null : (hex ?? null);
+}
+
+/** `Name: value`, and a value of several lines under its name */
+export function namedValue(name: string, value: string): string {
+  const lines = value.split(/\r\n|[\r\n]/);
+  if (lines.length > 1 && lines.at(-1) === '') lines.pop();
+  return lines.length > 1
+    ? `${name}:\n${lines.map(line => (line ? `  ${line}` : '')).join('\n')}\n`
+    : `${name}: ${lines[0]}\n`;
+}
+
+/** An error's sentence, after the node that has it where that isn't the result itself */
+function errorSentence(error: RunError, output: RunOutput): string {
+  const { text = error.key, node, nodeTitle, cause } = error;
+  const own = node === undefined || node === output.id || nodeTitle === undefined;
+  const said =
+    own || text.startsWith(nodeTitle) ? text : say('cli.output.at', { node: nodeTitle, text });
+  return cause ? `${said}. ${errorSentence(cause, output)}` : said;
+}
+
+/** What there is to say of a result beside its value, a line each; `raw` is how to ask for its bytes */
+export function notesOn(name: string, output: RunOutput, raw: string): string[] {
+  const { error, stoppedAt, cut, items, size, summary } = output;
+  const lines: string[] = [];
+  if (error) lines.push(say('cli.output.noValue', { name, text: errorSentence(error, output) }));
+  if (stoppedAt) {
+    const { nodeTitle, text } = stoppedAt;
+    lines.push(
+      say('cli.output.stopped', {
+        name,
+        text: nodeTitle ? say('cli.output.at', { node: nodeTitle, text }) : text,
+      })
+    );
+  }
+  if (summary)
+    lines.push(
+      say('cli.output.noValue', {
+        name,
+        text: say('cli.output.summary.noJson', { facts: summaryText(summary) }),
+      })
+    );
+  if (cut)
+    lines.push(
+      items
+        ? `${say('cli.output.cutItems', { name, count: items.length })} ${say('cli.output.cutList')}`
+        : `${say('cli.output.cut', { name, size: formatSize(size ?? 0) })} ${raw}`
+    );
+  return lines;
+}

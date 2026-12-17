@@ -20,7 +20,7 @@ import { parseArgs } from 'node:util';
 import { build } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import { importRepo } from '../bitsmixer/lib/ts-hooks.mjs';
-import { REPO } from '../bitsmixer/lib/ops.mjs';
+import { REPO } from '../utils/repo.mjs';
 import { pageFile } from './static-files.mjs';
 
 const { startLoaderHtml } = await importRepo('src-shared/typescript/ui/start-loader-html.ts');

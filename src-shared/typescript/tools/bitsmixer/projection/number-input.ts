@@ -81,8 +81,9 @@ export function floatText(pattern: bigint): string {
   const view = new DataView(new ArrayBuffer(8));
   view.setBigUint64(0, BigInt.asUintN(64, pattern), true);
   const d = view.getFloat64(0, true);
+  // String drops the sign of a zero
+  const s = Object.is(d, -0) ? '-0' : String(d);
   // Keep a whole float a float: "2" would read as an integer
-  const s = String(d);
   return /^-?\d+$/.test(s) ? `${s}.0` : s;
 }
 

@@ -43,6 +43,8 @@ describe("the Number input's value", () => {
   it('keeps a whole float a float', () => {
     expect(floatText(floatPattern('2'))).toBe('2.0');
     expect(floatText(floatPattern('0.1'))).toBe('0.1');
+    expect(floatText(0x8000000000000000n)).toBe('-0.0');
+    expect(floatPattern('-0.0')).toBe(0x8000000000000000n);
     expect(isFloatText(floatText(floatPattern('1e300')))).toBe(true);
   });
 

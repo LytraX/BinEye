@@ -28,13 +28,20 @@ import { useSourceReason } from '@/bitsmixer/features/nodes/status/use-source-re
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
 import { HEX_COLORS } from '@/bitsmixer/features/hex/hex-render';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import type { EditState } from './hex-edit-model';
 import { HexEditor } from './hex-editor';
-import { exactText, lookOf, type InputLook, type InputMode } from './input-value';
+import { lookOf, type InputLook, type InputMode } from '@shared/tools/bitsmixer/input-look';
+import { exactText } from './input-value';
 import { LineEndsChip } from './line-ends-chip';
-import { defaultEnter, lineEndsKind, splitLineEnds, joinLineEnds, type LineEnd } from './line-ends';
-import { hexCopyText } from './paste';
+import {
+  defaultEnter,
+  lineEndsKind,
+  splitLineEnds,
+  joinLineEnds,
+  type LineEnd,
+} from '@shared/tools/bitsmixer/line-ends';
+import { hexCopyText } from '@shared/tools/bitsmixer/hex-paste';
 import { EncodingChip } from './encoding-chip';
 import { TextEditor } from './text-editor';
 import { MEMORY_EDIT_MAX, useInputBytes } from './use-input-bytes';

@@ -24,6 +24,7 @@ import {
 import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, parse, resolve } from 'node:path';
+import { readPackage } from '../utils/repo.mjs';
 import { ROOT, parseOptions, sleep } from './cdp.mjs';
 
 const DEFAULT_CODE = join(
@@ -705,9 +706,7 @@ async function main() {
     const profileArgs = [`--user-data-dir=${userData}`, `--extensions-dir=${extensionsDir}`];
 
     // Check: installed, with the version of src-vscode/package.json
-    const expectedVersion = JSON.parse(
-      readFileSync(join(ROOT, 'src-vscode', 'package.json'), 'utf8')
-    ).version;
+    const expectedVersion = readPackage('src-vscode').version;
     runCli(insiders, [...profileArgs, '--install-extension', vsix, '--force']);
     const listed = runCli(insiders, [...profileArgs, '--list-extensions', '--show-versions']);
     const installed = listed.split(/\r?\n/).find(l => l.toLowerCase().startsWith('lytrax.bineye@'));
@@ -1178,7 +1177,10 @@ async function main() {
             text: 'calculator.words.bineye',
             count: 2,
           });
-          await waitFor('the calculator tab', async () => (await activeTab())?.label === 'calculator.words.bineye');
+          await waitFor(
+            'the calculator tab',
+            async () => (await activeTab())?.label === 'calculator.words.bineye'
+          );
           if (await wb.activeGroupHasTextEditor()) throw new Error('A text editor opened');
           const s = await appState((await stableFrames())[0]);
           if (!s.tabs.length) throw new Error('No sheets shown');
@@ -1196,8 +1198,11 @@ async function main() {
               const shown = e => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || Number(s.opacity) === 0) return false; } return e.getBoundingClientRect().width > 0; };
               return [...document.querySelectorAll(${JSON.stringify(part)} + ' .action-label')].some(e => named(e) && shown(e));
             })()`);
-          await waitFor('the view’s New button', () => namedVisible('.part.sidebar', 'New Words Document')).catch(async e => {
-            const dump = await wb.evaluate(`[...document.querySelectorAll('.part.sidebar .action-label')].map(e => ({
+          await waitFor('the view’s New button', () =>
+            namedVisible('.part.sidebar', 'New Words Document')
+          ).catch(async e => {
+            const dump =
+              await wb.evaluate(`[...document.querySelectorAll('.part.sidebar .action-label')].map(e => ({
               name: e.getAttribute('aria-label') || e.title,
               w: Math.round(e.getBoundingClientRect().width),
               op: getComputedStyle(e).opacity,
@@ -1220,7 +1225,10 @@ async function main() {
             (await viewRows())?.includes('watched.words.bineye')
           );
           rmSync(watched);
-          await waitFor('the row gone after the delete', async () => !(await viewRows())?.includes('watched.words.bineye'));
+          await waitFor(
+            'the row gone after the delete',
+            async () => !(await viewRows())?.includes('watched.words.bineye')
+          );
 
           await wb.focusWorkbench();
           await wb.command('showBinEye');
@@ -1244,7 +1252,10 @@ async function main() {
             return q?.items.some(i => i.startsWith('BinEye:')) ? q.items : null;
           });
           const bineye = items.filter(i => i.startsWith('BinEye:'));
-          if (!bineye.includes('BinEye: New Words Document') || !bineye.includes('BinEye: Open Document…')) {
+          if (
+            !bineye.includes('BinEye: New Words Document') ||
+            !bineye.includes('BinEye: Open Document…')
+          ) {
             throw new Error(`palette: ${bineye.join(' | ')}`);
           }
           if (bineye.some(i => i.includes('Refresh'))) {
@@ -1319,7 +1330,8 @@ async function main() {
             })()`);
           await openFromExplorer('legacy-open.words.bineye');
           await waitFor('the New button on the BinEye editor', hasButton).catch(async e => {
-            const dump = await wb.evaluate(`[...document.querySelectorAll('.part.editor .action-label')].map(e => ({
+            const dump =
+              await wb.evaluate(`[...document.querySelectorAll('.part.editor .action-label')].map(e => ({
               name: e.getAttribute('aria-label') || e.title,
               w: Math.round(e.getBoundingClientRect().width),
             }))`);
@@ -1337,7 +1349,10 @@ async function main() {
             text: 'README.md',
             count: 2,
           });
-          await waitFor('the README.md tab', async () => (await activeTab())?.label === 'README.md');
+          await waitFor(
+            'the README.md tab',
+            async () => (await activeTab())?.label === 'README.md'
+          );
           await waitFor('no New button for a text file', async () => !(await hasButton()));
           return 'shown for BinEye, hidden for README.md';
         },

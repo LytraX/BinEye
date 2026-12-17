@@ -46,7 +46,7 @@ It needs the same tools and `npm ci`, but neither `dist/` nor webview. From the 
 ```sh
 cmake -S src-cli --preset windows   # on macOS and Linux: --preset release; once
 cmake --build build-cli             # again after any change
-build-cli/bineye-cli run <document>
+build-cli/bineye-cli --help
 ```
 
 On Windows, use an x64 Visual Studio developer prompt. It sets `VCPKG_ROOT` to Visual Studio's own

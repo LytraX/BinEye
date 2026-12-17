@@ -6,7 +6,7 @@ import '@i18n';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { EMBED_ADDED_BYTES, useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { lookOf } from '@/bitsmixer/features/input-editor/input-value';
+import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { openFileInto } from './files';
 
 let served: Uint8Array = new Uint8Array(0);

@@ -4,7 +4,7 @@
 import { useTranslation } from 'react-i18next';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useWiredSource } from '../use-wired-source';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';

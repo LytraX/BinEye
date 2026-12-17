@@ -1,0 +1,254 @@
+/** The command-line program's texts: its help, its errors, and what it says of a document */
+export default {
+  program: 'bineye-cli',
+  product: 'BinEye',
+  summary: 'Runs a BinEye document without opening a window.',
+  version: 'BinEye {{version}}',
+  help: {
+    usage: 'Usage: {{line}}',
+    command: '<command>',
+    options: '[options]',
+    commandsTitle: 'Commands:',
+    argumentsTitle: 'Arguments:',
+    optionsTitle: 'Options:',
+    examplesTitle: 'Examples:',
+    exitCodesTitle: 'Exit codes:',
+    repeats: 'May be given more than once.',
+    choices: 'One of {{choices}}; without it, {{first}}.',
+    more: 'For help with one command: {{program}} <command> --help',
+  },
+  // What each number the program ends with means, whatever the command
+  exitCodes: {
+    done: 'Everything asked for was given',
+    incomplete: 'A result has an error, or couldn’t be run',
+    usage: 'The command has an option, a name or a value that can’t be used',
+    unreadable: 'The document can’t be read, or needs a newer BinEye',
+    refused: 'Something wasn’t allowed',
+  },
+  options: {
+    help: { help: 'Shows this help' },
+    version: { help: 'Shows the version' },
+    format: {
+      value: 'FORMAT',
+      help: 'How the answer is printed',
+    },
+  },
+  commands: {
+    arguments: {
+      document: {
+        value: '<document>',
+        help: 'A .bineye or a .bitsmixer.bineye file',
+      },
+    },
+    describe: {
+      summary: 'Shows what a document takes and gives, and the names to use with run',
+      options: {
+        values: {
+          help: 'Also shows the values saved in the document. One of them may be a key',
+        },
+      },
+      examples: {
+        plain: 'The inputs and outputs of a document',
+        values: 'The same, with the values it was saved with',
+      },
+    },
+    run: {
+      summary: 'Runs a document and prints its results',
+      options: {
+        in: {
+          value: 'NAME=VALUE',
+          help: 'Sets an input. The value is read as if you typed it there: hex digits for an Input that shows hex, a number for a Number. NAME=@FILE takes a file, NAME=- what is piped in',
+        },
+        'in-text': {
+          value: 'NAME=VALUE',
+          help: 'Sets an input to text, as it is: never a file, and in UTF-8 for an Input that shows hex',
+        },
+        'in-id': {
+          value: 'SHEET/NODE=VALUE',
+          help: 'Sets an input by its id, for one without a name. describe shows the ids',
+        },
+        inputs: {
+          value: 'FILE',
+          help: 'Sets the inputs in a JSON file: {"NAME": "VALUE"}, or [{"name": "NAME", "file": "FILE"}] to give one a file',
+        },
+        out: {
+          value: 'NAME',
+          help: 'The result to give, by its name or its id. Without it: every output that has a name',
+        },
+        'out-id': {
+          value: 'SHEET/NODE.PORT',
+          help: 'A result by its id: any output of any node. describe shows the ids',
+        },
+        sheet: {
+          value: 'SHEET',
+          help: 'Every result on a sheet, by its name or its id',
+        },
+        all: {
+          help: 'Every result of the document',
+        },
+        format: {
+          value: 'FORMAT',
+          help: 'text for reading, json with everything known of each result, raw for exactly the bytes of one result',
+        },
+        'max-time': {
+          value: 'SECONDS',
+          help: 'Stops when the results take longer than this',
+        },
+      },
+      examples: {
+        plain: 'Every result, with the values saved in the document',
+        file: 'One result, from a file of yours',
+        pipe: 'Reads what is piped in, and writes the bytes to a file',
+        all: 'Every result, for a program to read',
+      },
+      notes: {
+        saved: 'An input you don’t set keeps the value saved in the document.',
+        secret:
+          'What you type in a command stays in the shell’s history, and other programs can see it. Give a key as NAME=@FILE or NAME=-.',
+        names:
+          'When two sheets have an input of the same name, write Sheet/Name. describe shows each name as run takes it.',
+        each: 'A List takes an item a line. Anything awkward to quote can go in the file for --inputs.',
+      },
+    },
+  },
+  // A command that can't be understood
+  usage: {
+    error: '{{program}}: {{text}}',
+    more: 'For help: {{line}} --help',
+    didYouMean: 'Did you mean {{nearest}}?',
+    unknownCommand: '“{{given}}” isn’t a command.',
+    document: 'To run a document: {{line}}',
+    unknownOption: 'There is no option {{given}}.',
+    unknownOptionOf: '{{command}} has no option {{given}}.',
+    needsValue: '{{option}} needs a value: {{option}} {{value}}',
+    takesNoValue: '{{option}} takes no value.',
+    givenTwice: '{{option}} can be given only once.',
+    choice: '{{option}} can’t be “{{given}}”: it’s one of {{choices}}.',
+    missingArgument: '{{command}} needs a document: {{line}}',
+    extraArgument: '“{{given}}” is one too many. Put a path or a value with spaces in quotes.',
+    seconds: '{{option}} takes a number of seconds above 0, not “{{given}}”.',
+  },
+  // The names of inputs and outputs
+  names: {
+    noInput: 'The document has no input called “{{given}}”.',
+    noInputId: 'The document has no input with the id “{{given}}”.',
+    noOutput: 'The document has no output called “{{given}}”.',
+    noOutputId: 'The document has no output with the id “{{given}}”.',
+    outputGiven: '“{{given}}” is an output of the document: --out gives it.',
+    inputGiven: '“{{given}}” is an input of the document: --in sets it.',
+    ambiguous: '“{{given}}” can mean more than one of these. Use one as it’s written here:',
+    ambiguousValue: '{{use}} with the value “{{value}}”',
+    inputs: 'It has these:',
+    outputs: 'It has these:',
+    noneInputs: 'It has no inputs to set.',
+    noneOutputs: 'It has no outputs.',
+    nothing: 'The document has no outputs.',
+    noSheet: 'The document has no sheet called “{{given}}”.',
+    sheets: 'It has these:',
+    sheetNoOutputs: 'The sheet “{{given}}” has no outputs.',
+    more: 'and {{count}} more: {{program}} describe shows all of them',
+    noEquals: '{{option}} needs a name and a value: {{option}} {{value}}',
+    setTwice: '“{{name}}” is set twice. Give it one value.',
+    nothingNamed:
+      'No output of this document has a name, so there is nothing to give by itself. Name a view in BinEye, give them all with --all, or ask for one:',
+  },
+  // The value given for an input
+  input: {
+    problem: '“{{name}}”: {{text}}',
+    noFileName:
+      'There is no file name after the @. Write {{name}}=@FILE, or use --in-text for a value that starts with @.',
+    file: 'This input takes a file: {{name}}=@FILE, or {{name}}=- for what is piped in.',
+    fileProblem: '{{file}}: {{text}}',
+    stdinTwice: 'What is piped in can go to one input only.',
+    stdin: 'What is piped in couldn’t be read.',
+    stdinSpace: 'There isn’t enough room in the temporary folder for what is piped in.',
+    cantHold: '{{encoding}} can’t hold {{chars}}.',
+    encoding: 'This BinEye doesn’t know the encoding “{{encoding}}”, so it can’t read text for it.',
+    integer: 'This takes a whole number: 1234, 0x4D2, 0b1010 or 0o17.',
+    integerSize: 'This number needs more than 1,024 bits.',
+    float: 'This takes a number, such as 1.5 or 2e-3.',
+    range: 'This takes a number from {{min}} to {{max}}.',
+    switch: 'A switch is on or off.',
+    notText: 'The file isn’t UTF-8 text.',
+    tooLong: 'The file is too large for a number.',
+    items: 'An item of a List can’t hold a line break.',
+    json: '{{file}} isn’t JSON that can be read: {"NAME": "VALUE"}.',
+    jsonTooLarge: '{{file}} is too large. Give large values as files.',
+    jsonEntry: 'Entry {{entry}} of {{file}} needs a “name” or an “id”, and a “value” or a “file”.',
+    jsonValue:
+      '“{{name}}” in {{file}}: a value is text, a number, true or false, or a list of them.',
+    jsonNumber:
+      '“{{name}}” in {{file}}: JSON would round this number. Write it in quotes to keep all its digits.',
+    jsonList: '“{{name}}” in {{file}}: only a List takes a list of values.',
+  },
+  file: {
+    missing: 'There is no file at {{path}}.',
+    denied: '{{path}} can’t be opened. Do you have permission to read it?',
+    locked: '{{path}} is in use by another program. Close it there, and try again.',
+    virus: 'The antivirus doesn’t let {{path}} be opened.',
+    notRegular: '{{path}} isn’t a file.',
+    unreadable: '{{path}} can’t be read any more.',
+  },
+  source: {
+    network:
+      '{{name}} is on another computer ({{path}}). Reading it would sign in there, so it isn’t read by itself. Copy it here and set this input to the copy.',
+  },
+  output: {
+    neverReady: 'It waits for a value that never comes.',
+    outOfTime: 'The time given with --max-time ran out.',
+    failed: 'It didn’t work: {{message}}',
+    noValue: '“{{name}}” has no value: {{text}}',
+    at: '{{node}}: {{text}}',
+    stopped: '“{{name}}” isn’t complete: {{text}}',
+    cut: '“{{name}}”: only the first 64 KB of {{size}} are shown.',
+    cutItems: '“{{name}}”: only the first {{count}} items are shown.',
+    cutRaw: 'For all of it: --out {{use}} --format raw',
+    cutRawId: 'For all of it: --out-id {{use}} --format raw',
+    cutList: 'To get all of them, join them in the sheet and ask for that with --format raw',
+    notRun: '“{{name}}” wasn’t run: {{text}}',
+    // A record with no JSON
+    summary: {
+      items_one: '{{count}} value',
+      items_other: '{{count}} values',
+      matches_one: '{{count}} match',
+      matches_other: '{{count}} matches',
+      noJson:
+        'A tree that has no JSON ({{facts}}). Ask for --format json to see what’s known of it.',
+    },
+    rawOne: '--format raw gives one result, and this would be {{count}}. Choose one with --out.',
+    rawType:
+      '“{{name}}” has the type {{type}}, which has no bytes of its own. Ask for it as text or json.',
+    rawRecord: '“{{name}}” is a tree that has no JSON, so there are no bytes to give.',
+  },
+  // What needs the app's window, or another BinEye
+  notRun: {
+    page: 'only BinEye’s window works out this kind of node, {{title}}. Open the document in BinEye to see it.',
+    needs:
+      'it needs {{title}}, which only BinEye’s window works out. Open the document in BinEye to see it.',
+    newer: 'it was made by a newer BinEye. Update to run it.',
+  },
+  describe: {
+    numberSheet: 'Number sheet',
+    inputs: 'Inputs, set with --in NAME=VALUE',
+    inputsById: 'Inputs without a name of their own, set with --in-id ID=VALUE',
+    outputs: 'Outputs, given with --out NAME',
+    outputsById: 'Other outputs, given with --out-id ID',
+    notRun: 'Not run here',
+    none: 'This document has no inputs and no outputs.',
+    value: 'Value: {{value}}',
+    valueForm: 'Value ({{form}}): {{value}}',
+    valueFile: 'Value: the file {{name}}',
+    valueSize: 'Value: {{size}}, saved in the document',
+    valueNone: 'No value',
+    columns: {
+      name: 'NAME',
+      id: 'ID',
+      type: 'TYPE',
+      sheet: 'SHEET',
+      kind: 'WHAT',
+    },
+    types: {
+      unknown: 'nothing wired',
+    },
+  },
+} as const;

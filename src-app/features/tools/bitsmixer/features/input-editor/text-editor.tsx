@@ -29,7 +29,7 @@ import {
   type EncodingId,
 } from '@shared/tools/bitsmixer/encodings/encodings';
 import { ROW_HEIGHT } from '@/bitsmixer/features/hex/hex-render';
-import { joinLineEnds, splitLineEnds, type LineEnd } from './line-ends';
+import { joinLineEnds, splitLineEnds, type LineEnd } from '@shared/tools/bitsmixer/line-ends';
 import { EditorTextArea } from './text-area';
 import { useLineEndsEdit } from './use-line-ends-edit';
 import type { InputBytes } from './use-input-bytes';

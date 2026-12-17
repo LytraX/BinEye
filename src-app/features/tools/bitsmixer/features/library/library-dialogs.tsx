@@ -15,7 +15,7 @@ import { promotedDefault, type VersionDiff } from '@shared/tools/bitsmixer/chain
 import type { ChainRef } from '@shared/tools/bitsmixer/chain-edit';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { checksWords, failedWords, type ChecksResult } from './chain-checks';
 import { asTr, type Tr } from '@/bitsmixer/utils/tr';
 import { ChainRow, caseText } from './chain-row';

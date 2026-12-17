@@ -1,5 +1,5 @@
 /** Where *Documentation* goes from a node's menu, in both tools: a page the documentation has */
-import { allOps } from '@/bitsmixer/engine/ops';
+import { allOps } from '@shared/tools/bitsmixer/ops';
 import { NODE_ENTRIES, type EntryKind } from '@/bitsmixer/features/nodes/node-entries';
 import { nodePage as bitsmixerPage } from '@/bitsmixer/features/nodes/node-page';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';

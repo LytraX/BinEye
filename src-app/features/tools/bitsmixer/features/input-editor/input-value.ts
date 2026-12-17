@@ -26,39 +26,9 @@ import {
 } from '@shared/format/bitsmixer/schema';
 import { bytesToHex } from '@shared/utils/hex';
 import type { PatchPiece } from './patched-bytes';
-import { isLineEnd, type LineEnd } from './line-ends';
+import type { DataRef, InputLook } from '@shared/tools/bitsmixer/input-look';
 
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
-
-export type InputMode = 'hex' | 'text';
-
-export interface InputLook {
-  mode: InputMode;
-  encoding: EncodingId;
-  /** The line end Enter types in Text mode, when one was chosen (else the text's own, or LF) */
-  enter?: LineEnd;
-}
-
-interface DataRef {
-  kind?: unknown;
-  mode?: unknown;
-  form?: unknown;
-  view?: unknown;
-  encoding?: unknown;
-  enter?: unknown;
-  value?: unknown;
-}
-
-/**
- * The editor's mode, encoding and Enter of a data source (Hex and UTF-8 when it says nothing, and
- * no Enter chosen)
- */
-export function lookOf(ref: SourceDoc | undefined): InputLook {
-  const r = (ref ?? {}) as DataRef;
-  const mode = (r.view ?? r.form) === 'text' ? 'text' : 'hex';
-  const encoding = typeof r.encoding === 'string' ? r.encoding : DEFAULT_ENCODING;
-  return isLineEnd(r.enter) ? { mode, encoding, enter: r.enter } : { mode, encoding };
-}
 
 /** How much of a file past what Text edits in memory decides whether it opens in Text */
 export const READS_AS_TEXT_PREFIX = 64 * 1024;

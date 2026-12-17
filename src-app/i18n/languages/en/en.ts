@@ -4,6 +4,7 @@ import tools from './tools';
 import titles from './titles';
 import controls from './controls';
 import startScreen from './start-screen';
+import cli from './cli';
 
 export const en = {
   language: 'English',
@@ -13,4 +14,5 @@ export const en = {
   titles,
   messages,
   startScreen,
+  cli,
 } as const;

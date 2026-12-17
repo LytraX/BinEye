@@ -18,7 +18,7 @@ import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { errorText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import { errorText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { converterOf } from '@/bitsmixer/stores/ports';

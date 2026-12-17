@@ -1,4 +1,4 @@
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { iconState, secondsLeft, statusStates, StatusFacts } from './status-model';
 
 const aes = specOf('cipher.aes.decrypt');

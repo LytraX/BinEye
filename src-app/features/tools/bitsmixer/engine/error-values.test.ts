@@ -3,7 +3,7 @@
  * "…(N characters)"): the page shows them as they are, not shortened or escaped again.
  */
 import '@i18n';
-import { errorText, registerOpTexts } from './ops';
+import { errorText, registerOpTexts } from '@shared/tools/bitsmixer/ops';
 
 beforeAll(() => registerOpTexts());
 

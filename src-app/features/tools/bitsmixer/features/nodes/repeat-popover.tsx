@@ -21,7 +21,7 @@ import { Segmented } from '@ui/controls/segmented/segmented';
 import { NumberField } from '@ui/controls/number-field/number-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isBypassPair, repeatPair } from '@shared/tools/bitsmixer/op-spec';
-import { opText, opTitle, specOf } from '@/bitsmixer/engine/ops';
+import { opText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   chainFailsOnInput,
@@ -30,7 +30,7 @@ import {
   untilFailsOffered,
 } from '@/bitsmixer/stores/repeat';
 import { chainPair, chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import {
   DEFAULT_REPEAT,
   REPEAT_DEFAULT_SIZE,

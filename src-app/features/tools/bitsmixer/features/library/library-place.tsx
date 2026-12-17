@@ -33,7 +33,7 @@ import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-s
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { SectionHeading } from '@ui/section-heading';
 import { CardFields } from '@/bitsmixer/features/surface/chain-properties';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { builtInVersions } from '@/bitsmixer/stores/builtin-versions';
 import { readLibrary, useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';

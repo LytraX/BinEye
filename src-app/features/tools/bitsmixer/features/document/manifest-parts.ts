@@ -2,7 +2,7 @@
  * A manifest read as a document's is, and the nodes of one that a document looks for.
  */
 import { parseManifest as readManifest, type ManifestDoc } from '@shared/format/bitsmixer';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { pinEntryForms } from '@shared/tools/bitsmixer/links/save-bindings';
 
 /** A manifest read as a document's is (an Open's, an import's) */

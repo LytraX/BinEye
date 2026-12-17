@@ -20,7 +20,7 @@ import type { TranslationKey } from '@i18n';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
-import { opText } from '@/bitsmixer/engine/ops';
+import { opText } from '@shared/tools/bitsmixer/ops';
 import { LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

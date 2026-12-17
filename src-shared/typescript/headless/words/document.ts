@@ -1,0 +1,233 @@
+/** A Words document as the commands see it */
+import {
+  parseDocument,
+  type CalculatorSheetV2,
+  type DocumentReadError,
+  type NumberSheetV2,
+} from '../../format/words';
+import type { CalculatorNode } from '../../tools/words/domain/nodes';
+import { givenName } from '../../tools/words/domain/node-names';
+import {
+  computeNodeValues,
+  getNodeValue,
+  type ComputedValue,
+} from '@/words/features/calculator/hooks/use-node-values';
+import { isKind, kindName, modelOf } from '@/words/features/calculator/node-types/models';
+import { unnamedTitle } from '@/words/features/calculator/node-types/node-titles';
+import {
+  isTopSigned,
+  isValueNumberNode,
+} from '@/words/features/calculator/node-types/number/model';
+import { FLOAT_FORMATS } from '@utils/float/formats';
+import { floatText } from '@utils/float/text';
+import type { DocumentInput, DocumentOutput, OpenDocument } from '../document';
+import {
+  DocumentError,
+  jsonFloat,
+  jsonInteger,
+  type NamedNode,
+  type NotRun,
+  type OutputValue,
+  type RunError,
+  type RunOutput,
+} from '../output';
+import { say } from '../texts';
+import { givenNumber, givenSheet, givenSwitch, savedInteger } from './inputs';
+
+/** What a monitor with nothing on its input says */
+const NO_INPUT = 'tools.words.nodes.monitorEmpty.noValue';
+
+function valueFields({ value, bits, signed, float }: NonNullable<ComputedValue>): OutputValue {
+  const hex = value.toString(16).padStart(Math.ceil(bits / 4), '0');
+  if (!float) {
+    const number = jsonInteger(signed ? BigInt.asIntN(bits, value) : value);
+    return { type: 'number', number, bits, signed, hex };
+  }
+  const { text } = floatText(value, FLOAT_FORMATS[float]);
+  // A wider format than a JSON number keeps its digits as text
+  const number = bits <= 64 ? jsonFloat(Number(text)) : text;
+  return { type: 'number', number, bits, float, hex };
+}
+
+/** The key and values of the sentence the app shows */
+function readingError(error: DocumentReadError): RunError {
+  const key = (name: string) => `messages.document.load.${name}`;
+  const tool = say('cli.product');
+  if (error.code === 'newerVersion')
+    return { key: key(error.code), values: { version: String(error.version), tool } };
+  if (error.code !== 'invalidValue') return { key: key(error.code), values: { tool } };
+  const { sheet, node } = error;
+  return node === undefined
+    ? { key: key('invalidSheetValue'), values: { sheet: sheet.displayName } }
+    : { key: key('invalidNodeValue'), values: { sheet: sheet.displayName, node }, node };
+}
+
+class WordsDocument implements OpenDocument {
+  readonly inputs: readonly DocumentInput[];
+  readonly outputs: readonly DocumentOutput[];
+  private readonly numbers = new Map<string, NumberSheetV2>();
+  private readonly nodes = new Map<string, CalculatorNode[]>();
+
+  constructor(private readonly sheets: readonly (NumberSheetV2 | CalculatorSheetV2)[]) {
+    for (const sheet of sheets)
+      if (sheet.type === 'number') this.numbers.set(sheet.id, sheet);
+      else this.nodes.set(sheet.id, sheet.nodes as CalculatorNode[]);
+    this.inputs = sheets.flatMap(sheet =>
+      sheet.type === 'number'
+        ? [this.sheetInput(sheet)]
+        : this.nodesOf(sheet).flatMap(node => this.nodeInput(sheet, node) ?? [])
+    );
+    this.outputs = sheets.flatMap(sheet =>
+      sheet.type === 'number'
+        ? []
+        : this.nodesOf(sheet).flatMap(node => this.outputsOf(sheet, node))
+    );
+  }
+
+  private nodesOf(sheet: CalculatorSheetV2): CalculatorNode[] {
+    return this.nodes.get(sheet.id) ?? [];
+  }
+
+  /** A number sheet is an input by itself, and always has a name */
+  private sheetInput(sheet: NumberSheetV2): DocumentInput {
+    const { id, displayName } = sheet;
+    return {
+      sheet: displayName,
+      sheetId: id,
+      name: displayName,
+      id,
+      ref: id,
+      isSheet: true,
+      title: say('cli.describe.numberSheet'),
+      type: 'number',
+      saved: () => ({
+        text: savedInteger(
+          sheet.int,
+          sheet.intResolution,
+          isTopSigned(sheet.signMap, sheet.intResolution)
+        ),
+      }),
+      give: given => {
+        this.numbers.set(id, givenSheet(sheet, given));
+        return Promise.resolve();
+      },
+    };
+  }
+
+  private nodeInput(sheet: CalculatorSheetV2, node: CalculatorNode): DocumentInput | undefined {
+    const set = (next: CalculatorNode) => {
+      this.nodes.set(
+        sheet.id,
+        this.nodesOf(sheet).map(n => (n.id === node.id ? next : n))
+      );
+      return Promise.resolve();
+    };
+    const place = { ...placeOf(sheet, node), title: unnamedTitle(node) };
+    if (isValueNumberNode(node)) {
+      const { int, intResolution: bits, signMap } = node;
+      return {
+        ...place,
+        type: 'number',
+        saved: () => ({ text: savedInteger(int, bits, isTopSigned(signMap, bits)) }),
+        give: given => set(givenNumber(node, given)),
+      };
+    }
+    if (isKind(node, 'switch'))
+      return {
+        ...place,
+        type: 'bool',
+        saved: () => ({ text: node.on ? 'on' : 'off' }),
+        give: given => set(givenSwitch(node, given)),
+      };
+    return undefined;
+  }
+
+  private outputsOf(sheet: CalculatorSheetV2, node: CalculatorNode): DocumentOutput[] {
+    const model = modelOf(node);
+    if (!model) {
+      if (givenName(node) === undefined) return [];
+      const title = unnamedTitle(node);
+      return [{ ...placeOf(sheet, node), title, notRun: () => newerNode(node) }];
+    }
+    const output = { title: titleOf(node, this.numbers), type: 'number', notRun: () => null };
+    if (node.type === 'monitor') return [{ ...placeOf(sheet, node), ...output }];
+    if (isKind(node, 'number') || isKind(node, 'switch') || isKind(node, 'reroute')) return [];
+    const ports = model.ports(node).filter(({ type }) => type === 'transmitter');
+    return ports.map(({ id }) => ({
+      ...placeOf(sheet, node, id),
+      ...output,
+      ...(ports.length > 1 ? { title: `${output.title}: ${id}` } : {}),
+    }));
+  }
+
+  check(): void {
+    // Every value was read when it was given
+  }
+
+  run(outputs: readonly DocumentOutput[]): Promise<(RunOutput | NotRun)[]> {
+    const computed = new Map<string, ReturnType<typeof computeNodeValues>['ports']>();
+    const portsOf = (sheet: CalculatorSheetV2) => {
+      const known = computed.get(sheet.id);
+      if (known) return known;
+      const { ports } = computeNodeValues(this.nodesOf(sheet), sheet.edges, this.numbers);
+      computed.set(sheet.id, ports);
+      return ports;
+    };
+    return Promise.resolve(
+      outputs.flatMap((output): (RunOutput | NotRun)[] => {
+        const { sheetId, id, port, name } = output;
+        const sheet = this.sheets.find(s => s.id === sheetId);
+        if (!sheet || sheet.type === 'number') return [];
+        const node = this.nodesOf(sheet).find(n => n.id === id);
+        if (!node) return [];
+        const at: NamedNode = {
+          sheet: sheet.displayName,
+          sheetId,
+          ...(name === undefined ? {} : { name }),
+          id,
+          ...(port === undefined ? {} : { port }),
+        };
+        const notRun = output.notRun();
+        if (notRun) return [{ ...at, ...notRun }];
+        const ports = portsOf(sheet).get(id);
+        const value = port === undefined ? getNodeValue(node, ports) : (ports?.get(port) ?? null);
+        if (value) return [{ ...at, ...valueFields(value) }];
+        const error = { key: NO_INPUT, text: say(NO_INPUT), node: id, nodeTitle: output.title };
+        return [{ ...at, error }];
+      })
+    );
+  }
+
+  writeRaw(name: string, { type }: RunOutput): string {
+    return say('cli.output.rawType', { name, type });
+  }
+}
+
+function placeOf(sheet: CalculatorSheetV2, node: CalculatorNode, port?: string) {
+  const name = port === undefined ? givenName(node) : undefined;
+  return {
+    sheet: sheet.displayName,
+    sheetId: sheet.id,
+    ...(name === undefined ? {} : { name }),
+    id: node.id,
+    ...(port === undefined ? {} : { port }),
+    ref: `${sheet.id}/${node.id}${port === undefined ? '' : `.${port}`}`,
+  };
+}
+
+function titleOf(node: CalculatorNode, numbers: ReadonlyMap<string, NumberSheetV2>): string {
+  const linked = isKind(node, 'number') && node.refId ? numbers.get(node.refId) : undefined;
+  return unnamedTitle(node, linked?.displayName);
+}
+
+const newerNode = (node: CalculatorNode) => ({
+  kind: kindName(node),
+  text: say('cli.notRun.newer'),
+});
+
+/** Throws a `DocumentError` for a text that isn't one */
+export function openWords(json: string): OpenDocument {
+  const parsed = parseDocument(json);
+  if (!parsed.success) throw new DocumentError(readingError(parsed.error));
+  return new WordsDocument(parsed.document.sheets);
+}

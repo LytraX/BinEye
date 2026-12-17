@@ -11,7 +11,7 @@ import {
   type MonitorText,
 } from '@/bitsmixer/features/save/save-monitor';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
-import { registerOpTexts } from '@/bitsmixer/engine/ops';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import {
   DiffMonitorNode,
   DiffMonitorView,

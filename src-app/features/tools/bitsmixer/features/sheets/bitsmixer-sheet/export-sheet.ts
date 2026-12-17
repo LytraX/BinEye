@@ -3,7 +3,7 @@
  * is the tab's, or an open chain's own.
  */
 import * as vs from '@/bitsmixer/features/document/vscode-host';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { versionOf } from '@/bitsmixer/stores/chains';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

@@ -1,6 +1,6 @@
-import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
-import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import type { BmErrorInfo } from './client/types';
+import type { BmSheet } from './projection/sheet';
+import { chainTitle } from './chain-texts';
 import { errorText, opTitle } from './ops';
 
 /** The definition and inner node to focus when opening an instance's error. */

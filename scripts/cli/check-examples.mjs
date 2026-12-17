@@ -2,8 +2,9 @@
 // its results compared with the values in examples.json, which come from outside BinEye.
 //
 // Usage: node scripts/cli/check-examples.mjs --program <bineye-cli> --work <folder>
-//   [--only <text in an example's name>] [--json <report.json>]
-// `--work` gets the documents, one file for each example.
+//   [--given] [--only <text in an example's name>] [--json <report.json>]
+// `--work` gets the documents, one file for each example. With `--given`, each document has its
+// inputs emptied, and their values come from the command line instead.
 
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -18,6 +19,7 @@ const { values: options } = parseArgs({
   options: {
     program: { type: 'string' },
     work: { type: 'string' },
+    given: { type: 'boolean', default: false },
     only: { type: 'string', default: '' },
     json: { type: 'string' },
   },
@@ -82,16 +84,61 @@ function difference(output, expect) {
       : 'another number';
   }
   if (output.type === 'record') return 'a record';
-  return sameItem(output.type, out, output.text ?? output.hex ?? output.bool)
+  return sameItem(output.type, out, output.hex ?? output.text ?? output.bool)
     ? null
     : 'another value';
 }
 
-function runProgram(file) {
+/**
+ * The document with each inline input emptied, and the arguments that give the values back: by name
+ * where only one input has it, else by id. A value with what an argument can't hold goes in a file
+ */
+function emptied(document, file) {
+  const copy = structuredClone(document);
+  const inputs = copy.sheets.flatMap(sheet =>
+    sheet.nodes
+      .filter(({ type }) => ['input', 'numberInput', 'listInput'].includes(type))
+      .map(node => ({ sheet, node, source: copy.sources.find(s => s.id === node.source) }))
+  );
+  const args = [];
+  const entries = [];
+  const kept = [];
+  inputs.forEach(({ sheet, node, source }, i) => {
+    const id = `${sheet.id}/${node.id}`;
+    const holder = node.type === 'numberInput' ? node : source;
+    const field = node.type === 'numberInput' ? 'text' : 'value';
+    if (typeof holder?.[field] !== 'string') {
+      kept.push(id);
+      return;
+    }
+    const text = holder[field];
+    const shown = source?.view ?? source?.form;
+    // An Input that shows text reads typing as text: bytes that are none come from a file
+    if (node.type === 'input' && shown !== source.form) {
+      const bytes = `${file}.input${i}`;
+      writeFileSync(bytes, Buffer.from(text, 'hex'));
+      args.push('--in-id', `${id}=@${bytes}`);
+    } else if (/^@|^-$|\0/.test(text)) entries.push({ id, value: text });
+    else if (inputs.filter(one => one.node.name === node.name).length === 1 && node.name)
+      args.push('--in', `${node.name}=${text}`);
+    else args.push('--in-id', `${id}=${text}`);
+  });
+  for (const { node, source } of inputs) {
+    if (node.type === 'numberInput') node.text = /^[+-]?\w+$/.test(node.text) ? '0' : '0.0';
+    else if (typeof source?.value === 'string') source.value = '';
+  }
+  if (entries.length) {
+    writeFileSync(`${file}.json`, JSON.stringify(entries));
+    args.push('--inputs', `${file}.json`);
+  }
+  return { document: copy, args, kept };
+}
+
+function runProgram(file, args) {
   return new Promise(done => {
     execFile(
       program,
-      ['run', file],
+      ['run', file, '--format', 'json', ...args],
       { timeout: TIMEOUT_MS, maxBuffer: 64 << 20 },
       (error, stdout, stderr) => {
         try {
@@ -116,6 +163,7 @@ const examples = loadOps().flatMap(({ dir, rel }) => {
 
 const steps = [];
 const queue = [...examples];
+let withInputs = 0;
 async function worker() {
   for (let next = queue.shift(); next; next = queue.shift()) {
     const { name, example } = next;
@@ -132,8 +180,13 @@ async function worker() {
       continue;
     }
     const file = join(work, `${name.replace(/[/#]/g, '-')}.bitsmixer.bineye`);
-    writeFileSync(file, containerBytes(document));
-    const { result, failed } = await runProgram(file);
+    const { document: made, args, kept } = options.given
+      ? emptied(document, file)
+      : { document, args: [], kept: [] };
+    for (const input of kept) console.log(`${name}: ${input} has no inline value to give`);
+    if (args.length) withInputs += 1;
+    writeFileSync(file, containerBytes(made));
+    const { result, failed } = await runProgram(file, args);
     example.steps.forEach((step, i) => {
       const output = result?.outputs.find(o => o.id === `result${i + 1}`);
       add(step, failed ? `the program failed: ${failed}` : difference(output, step.expect), output);
@@ -150,6 +203,7 @@ for (const { example, step, why, expect, output } of wrong)
 console.log(
   `${examples.length} examples, ${steps.length} results: ${steps.length - wrong.length} as written, ${wrong.length} not`
 );
+if (options.given) console.log(`${withInputs} examples had their inputs given`);
 if (options.json)
   writeFileSync(options.json, JSON.stringify({ examples: examples.length, steps }, null, 1));
 process.exitCode = wrong.length ? 1 : 0;

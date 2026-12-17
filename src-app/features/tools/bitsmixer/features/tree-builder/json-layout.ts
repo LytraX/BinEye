@@ -19,7 +19,7 @@ import {
   TRAILER_SIZE,
   type RecordTrailer,
 } from '@shared/tools/bitsmixer/record/record';
-import { errorText, specOf } from '@/bitsmixer/engine/ops';
+import { errorText, specOf } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import i18n from 'i18next';
 

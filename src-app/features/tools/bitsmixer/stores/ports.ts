@@ -10,7 +10,7 @@ import {
   portKey,
   wouldCreateLoop,
 } from '@features/node-canvas/graph/edges';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { howTaken, isList, itemOf, type Typing } from '@shared/tools/bitsmixer/list-types';
 import { sourceValue } from './source-store';
 import { useEngineStore } from './engine-store';
@@ -29,7 +29,7 @@ import {
 import { type ConverterOp } from '@shared/tools/bitsmixer/projection/sheet';
 import { useBmSettings } from './bm-settings';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
-import { chainPortLabel, chainTitle } from './chain-interface';
+import { chainPortLabel, chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { portRules, type BmPort, type FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
 
 const rules = portRules(specOf);

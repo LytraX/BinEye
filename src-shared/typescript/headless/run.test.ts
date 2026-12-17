@@ -1,57 +1,30 @@
 /**
  * @jest-environment node
  */
-import { TextEncoder as NodeTextEncoder } from 'node:util';
-import { installHost, type StandIn } from './test-host';
-import { BITSMIXER_MIMETYPE } from '../format/bitsmixer/schema';
-import { DETECT_BYTES } from '../format/common/detect';
-import { run } from './main';
-import type { RunResult } from './output';
-
-/** Not the script's own, which needs a host */
-const utf8 = (text: string) => new NodeTextEncoder().encode(text);
-
-async function runDocument(given: StandIn, path = '/work/doc.bineye') {
-  const log = installHost({
-    ...given,
-    files: { '/work/doc.bineye': given.manifest ? CONTAINER : '', ...given.files },
-  });
-  const { text, exitCode } = await run(path);
-  return { log, exitCode, result: JSON.parse(text) as RunResult };
-}
-
-/** How a BitsMixer document's file starts: the engine reads the rest */
-const CONTAINER = new Uint8Array(DETECT_BYTES);
-CONTAINER.set([0x50, 0x4b, 3, 4]);
-CONTAINER[26] = 'mimetype'.length;
-CONTAINER.set(utf8(`mimetype${BITSMIXER_MIMETYPE}`), 30);
+import { installHost } from './test-host';
+import {
+  bitsMixerDocument,
+  bitsMixerSheet,
+  calculator,
+  CONTAINER,
+  dataSource,
+  inputNode,
+  number,
+  opNode,
+  runDocument,
+  utf8,
+  viewNode,
+  wire,
+  wordsDocument,
+  wordsEdge as edge,
+  wordsMonitor as monitor,
+} from './test-documents';
 
 describe('a Words document', () => {
-  const number = (id: string, int: string, bits: number, signMap = {}) => ({
-    ...{ id, type: 'number', x: 0, y: 0, refId: null, int, intResolution: bits, signMap },
-    converters: ['A16'],
-  });
-  const monitor = (id: string, name?: string, signed = false) => ({
-    ...{ id, type: 'monitor', x: 0, y: 0, monitorType: 'number', converters: [], signed },
-    ...(name ? { name } : {}),
-  });
-  const edge = (from: string, to: string) => ({
-    from: { node: from, port: 'output' },
-    to: { node: to, port: 'input' },
-  });
-  const words = (nodes: object[], edges: object[]) =>
-    JSON.stringify({
-      tool: 'words',
-      version: 2,
-      sheets: [
-        {
-          ...{ id: 's', displayName: 'Sheet', type: 'calculator', zoom: 1, pan: { x: 0, y: 0 } },
-          ...{ nodes, edges },
-        },
-      ],
-    });
   const runWords = (nodes: object[], edges: object[]) =>
-    runDocument({ files: { '/work/doc.bineye': words(nodes, edges) } });
+    runDocument({
+      files: { '/work/doc.bineye': wordsDocument(calculator('s', 'Sheet', nodes, edges)) },
+    });
 
   it('prints each named monitor, and no other', async () => {
     const { result, exitCode } = await runWords(
@@ -80,7 +53,7 @@ describe('a Words document', () => {
     const { result, exitCode } = await runWords([monitor('a', 'Alone')], []);
     expect(exitCode).toBe(1);
     expect(result.ok).toBe(false);
-    expect(result.outputs[0].error).toEqual({
+    expect(result.outputs[0].error).toMatchObject({
       key: 'tools.words.nodes.monitorEmpty.noValue',
       node: 'a',
     });
@@ -93,14 +66,14 @@ describe('a Words document', () => {
   ])('names the error of a file that is %s', async (_, content, key) => {
     const { result, exitCode } = await runDocument({ files: { '/work/doc.bineye': content } });
     expect(exitCode).toBe(3);
-    expect(result.error).toEqual({ key });
+    expect(result.error).toMatchObject({ key });
   });
 });
 
 it('gives the values of the sentence too', async () => {
   const newer = '{"tool":"words","version":99}';
   const { result } = await runDocument({ files: { '/work/doc.bineye': newer } });
-  expect(result.error).toEqual({
+  expect(result.error).toMatchObject({
     key: 'messages.document.load.newerVersion',
     values: { version: '99' },
   });
@@ -109,7 +82,7 @@ it('gives the values of the sentence too', async () => {
 it('says which file is missing by a key, and opens the path in full', async () => {
   const { result, exitCode, log } = await runDocument({}, 'none.bineye');
   expect(exitCode).toBe(3);
-  expect(result.error).toEqual({ key: 'cli.file.missing' });
+  expect(result.error).toMatchObject({ key: 'cli.file.missing' });
   expect(log.opened).toEqual(['/work/none.bineye']);
 });
 
@@ -118,35 +91,21 @@ it('says why a document that is there has no bytes', async () => {
     files: { '/work/doc.bineye': { error: 'locked' } },
   });
   expect(exitCode).toBe(3);
-  expect(result.error).toEqual({ key: 'cli.file.locked' });
+  expect(result.error).toMatchObject({ key: 'cli.file.locked' });
 });
 
 describe('a BitsMixer document', () => {
   const OUT = { sheet: 'Sheet', sheetId: 's', name: 'Out', id: 'm' };
-  const view = { x: 0, y: 0 };
-  const manifest = (nodes: object[], edges: object[], sources: object[] = []) => ({
-    ...{ tool: 'bitsmixer', version: 1, id: 'doc' },
-    sheets: [{ id: 's', displayName: 'Sheet', zoom: 1, pan: view, nodes, edges }],
-    sources,
-  });
-  const input = { id: 'in', type: 'input', ...view, source: 'src' };
-  const text = { id: 'src', kind: 'data', kindVersion: 1, mode: 'inline', form: 'text' };
+  const manifest = (nodes: object[], edges: object[], sources: object[] = []) =>
+    bitsMixerDocument([bitsMixerSheet('s', 'Sheet', nodes, edges)], sources);
+  const input = inputNode('in', 'src');
+  const text = dataSource('src', '');
   const link = {
     ...{ id: 'src', kind: 'file', kindVersion: 1, mode: 'linked', name: 'big.bin' },
     fingerprint: { size: 1000 },
     path: { relative: 'big.bin', absolute: '/elsewhere/big.bin', platform: 'posix' },
   };
-  const opNode = (id: string, op: string) => ({
-    ...{ id, type: 'op', ...view, op, opVersion: 1, params: {} },
-  });
-  const monitor = (monitorType: string) => ({
-    ...{ id: 'm', type: 'monitor', ...view, monitorType, name: 'Out' },
-    ...{ width: 400, height: 200, ...(monitorType === 'entropy' ? { kindVersion: 1 } : {}) },
-  });
-  const wire = (from: string, to: string) => ({
-    from: { node: from, port: 'out' },
-    to: { node: to, port: 'in' },
-  });
+  const monitor = (monitorType: string) => viewNode('m', monitorType, 'Out');
   const hashOf = (source: object, monitorType = 'hex') =>
     manifest(
       [input, opNode('sha', 'hash.sha1.digest'), monitor(monitorType)],
@@ -180,7 +139,7 @@ describe('a BitsMixer document', () => {
   it('gives a missing linked file as the error of what comes after it', async () => {
     const { result, exitCode } = await runDocument({ manifest: hashOf(link) });
     expect(exitCode).toBe(1);
-    expect(result.outputs[0].error).toEqual({
+    expect(result.outputs[0].error).toMatchObject({
       key: 'tools.bitsmixer.sources.missing',
       values: { name: 'big.bin', tried: 'big.bin or /elsewhere/big.bin' },
       node: 'in',
@@ -189,7 +148,7 @@ describe('a BitsMixer document', () => {
 
   it('names a link that no path says where to find', async () => {
     const { result } = await runDocument({ manifest: hashOf({ ...link, path: undefined }) });
-    expect(result.outputs[0].error).toEqual({
+    expect(result.outputs[0].error).toMatchObject({
       key: 'tools.bitsmixer.sources.missingNowhere',
       values: { name: 'big.bin' },
       node: 'in',
@@ -209,7 +168,7 @@ describe('a BitsMixer document', () => {
       manifest: hashOf(link),
       files: { '/work/big.bin': { error: 'denied' }, '/elsewhere/big.bin': 'another' },
     });
-    expect(result.outputs[0].error).toEqual({
+    expect(result.outputs[0].error).toMatchObject({
       key: 'tools.bitsmixer.sources.blocked.denied',
       values: { name: 'big.bin' },
       node: 'in',
@@ -228,7 +187,7 @@ describe('a BitsMixer document', () => {
       },
       String.raw`C:\work\doc.bineye`
     );
-    expect(result.outputs[0].error).toEqual({
+    expect(result.outputs[0].error).toMatchObject({
       key: 'cli.source.network',
       values: { name: 'big.bin', path: absolute },
       node: 'in',
@@ -278,7 +237,7 @@ describe('a BitsMixer document', () => {
 
   it('names the node whose value only a page gives, and runs the others', async () => {
     const report = {
-      ...{ id: 'rep', type: 'monitor', monitorType: 'report', kindVersion: 1, ...view },
+      ...{ id: 'rep', type: 'monitor', monitorType: 'report', kindVersion: 1, x: 0, y: 0 },
       ...{ width: 400, height: 200, text: '# a', syntax: 'dollar', mode: 'edit' },
       ...{ slots: [], images: [] },
     };
@@ -301,7 +260,7 @@ describe('a BitsMixer document', () => {
       values: { 'sha:out': 'waiting', 'in:out': utf8('abc') },
     });
     expect(exitCode).toBe(1);
-    expect(result.notRun).toEqual([{ ...OUT, kind: 'monitor.hex', needs: 'rep' }]);
+    expect(result.notRun).toMatchObject([{ ...OUT, kind: 'monitor.hex', needs: 'rep' }]);
     expect(result.outputs).toMatchObject([{ name: 'Other', hex: '616263' }]);
   });
 
@@ -310,7 +269,7 @@ describe('a BitsMixer document', () => {
       manifest: hashOf({ ...text, value: '' }),
       values: { 'sha:out': 'waiting' },
     });
-    expect(result.outputs[0].error).toEqual({ key: 'cli.output.neverReady', node: 'sha' });
+    expect(result.outputs[0].error).toMatchObject({ key: 'cli.output.neverReady', node: 'sha' });
   });
 
   it('says which limit stopped a node that the value is made from', async () => {
@@ -378,7 +337,11 @@ describe('a BitsMixer document', () => {
       {
         ...OUT,
         sheetId: 'bad',
-        error: { key: 'engine.errors.bad-request', values: { message: 'no' } },
+        error: {
+          key: 'engine.errors.bad-request',
+          values: { message: 'no' },
+          text: 'It didn’t work: no',
+        },
       },
       { ...OUT, type: 'bytes', size: 1, hex: '01' },
     ]);
@@ -402,7 +365,7 @@ describe('a BitsMixer document', () => {
       manifest: manifest([{ ...monitor('hologram'), kindVersion: 1 }], []),
     });
     expect(result.ok).toBe(false);
-    expect(result.notRun).toEqual([{ ...OUT, kind: 'monitor.hologram' }]);
+    expect(result.notRun).toMatchObject([{ ...OUT, kind: 'monitor.hologram' }]);
   });
 
   it("gives an op's own error and the node it happened on", async () => {
@@ -412,7 +375,7 @@ describe('a BitsMixer document', () => {
       values: { 'sha:out': error },
     });
     expect(exitCode).toBe(1);
-    expect(result.outputs[0].error).toEqual(error);
+    expect(result.outputs[0].error).toMatchObject(error);
   });
 
   it('cuts a long text between two characters, and says so', async () => {
@@ -438,13 +401,13 @@ describe('a BitsMixer document', () => {
       manifest: hashOf({ ...text, value: 'abc' }, 'entropy'),
     });
     expect(exitCode).toBe(1);
-    expect(result.notRun).toEqual([{ ...OUT, kind: 'monitor.entropy' }]);
+    expect(result.notRun).toMatchObject([{ ...OUT, kind: 'monitor.entropy' }]);
   });
 
   it("names a damaged container by the app's key", async () => {
     const { result, exitCode } = await runDocument({ manifest: { reason: 'damaged' } });
     expect(exitCode).toBe(3);
-    expect(result.error).toEqual({ key: 'tools.bitsmixer.document.container.damaged' });
+    expect(result.error).toMatchObject({ key: 'tools.bitsmixer.document.container.damaged' });
   });
 });
 

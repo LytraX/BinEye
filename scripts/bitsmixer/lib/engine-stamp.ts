@@ -28,6 +28,7 @@ export const GENERATOR_DIR = 'scripts/bitsmixer/lib';
 export const SOURCE_FILES = [
   'scripts/bitsmixer/gen-formats.mjs',
   'scripts/bitsmixer/gen-op-table.mjs',
+  'scripts/utils/repo.mjs',
   'src-shared/typescript/format/common/int-value.ts',
   'src-shared/typescript/tools/bitsmixer/op-folders.ts',
   'vcpkg-configuration.json',

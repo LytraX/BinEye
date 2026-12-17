@@ -10,7 +10,7 @@
  * keep the rest of the document from being saved. It says so on the node (input-field.tsx).
  */
 import i18n from 'i18next';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { readSources, type ChainRead } from '@shared/format/bitsmixer/chains';
 import { sourceReferences } from '@shared/tools/bitsmixer/projection/node-sources';

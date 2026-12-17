@@ -32,8 +32,8 @@ import {
   repeating,
 } from '@/bitsmixer/stores/repeat';
 import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
-import { chainErrorText } from '@/bitsmixer/engine/chain-path';
-import { bypassReason, errorText, repeatReason, specOf } from '@/bitsmixer/engine/ops';
+import { chainErrorText } from '@shared/tools/bitsmixer/chain-path';
+import { bypassReason, errorText, repeatReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
 import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import { RepeatPopover } from '@/bitsmixer/features/nodes/repeat-popover';

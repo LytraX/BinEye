@@ -7,7 +7,7 @@
 import '@i18n';
 import { act, fireEvent, render } from '@testing-library/react';
 import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
 import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

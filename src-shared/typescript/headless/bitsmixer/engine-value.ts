@@ -1,5 +1,5 @@
 /** An engine value as JSON, read through windows: never more of it than what's printed */
-import type { BmPieceReply } from '../tools/bitsmixer/client/types';
+import type { BmPieceReply } from '../../tools/bitsmixer/client/types';
 import {
   entryOffset,
   itemRange,
@@ -7,13 +7,13 @@ import {
   LIST_TRAILER,
   readListTrailer,
   type ListItemType,
-} from '../tools/bitsmixer/list-value';
-import { isList } from '../tools/bitsmixer/list-types';
-import { readNumber } from '../tools/bitsmixer/number-value';
-import { FACTS_TAIL, formatName, recordFactsOf } from '../tools/bitsmixer/record/record-facts';
-import { bytesToHex } from '../utils/hex';
+} from '../../tools/bitsmixer/list-value';
+import { isList } from '../../tools/bitsmixer/list-types';
+import { readNumber } from '../../tools/bitsmixer/number-value';
+import { FACTS_TAIL, formatName, recordFactsOf } from '../../tools/bitsmixer/record/record-facts';
+import { bytesToHex } from '../../utils/hex';
 import type { Edge } from '@features/node-canvas/graph/edges';
-import { runError, type EngineError } from './host';
+import { runError, type EngineError } from '../host';
 import {
   jsonFloat,
   jsonInteger,
@@ -21,7 +21,7 @@ import {
   type OutputValue,
   type RecordSummary,
   type RunError,
-} from './output';
+} from '../output';
 
 /** The most of a value that is printed */
 export const VALUE_MAX = 64 * 1024;
@@ -40,6 +40,9 @@ export class ValueError extends Error {
 /** A value that never comes: it needs an input that only a page gives */
 export class NeedsPage extends Error {}
 
+/** The time of `--max-time` is over: no value comes any more */
+export const OUT_OF_TIME: RunError = { key: 'cli.output.outOfTime' };
+
 interface Piece {
   bytes: Uint8Array;
   size: number | null;
@@ -48,6 +51,7 @@ interface Piece {
 function piece({ node, port }: Port, offset: number, length: number): Piece {
   const { reply: json, bytes } = bineyeHost.window(node, port, offset, length);
   const reply = JSON.parse(json) as Omit<BmPieceReply, 'outcome'> & { outcome?: string };
+  if (reply.outcome === 'outOfTime') throw new ValueError(OUT_OF_TIME);
   if (reply.outcome === 'waiting') throw new NeedsPage(`${node} waits for a page`);
   if (!reply.ok || reply.outcome !== 'value')
     throw new ValueError(runError(reply.error ?? ({ code: reply.outcome } as EngineError), node));

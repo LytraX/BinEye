@@ -39,7 +39,12 @@ import { flushHistory } from '@/bitsmixer/stores/history';
 import { portsOf, wiredSource } from '@/bitsmixer/stores/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { EditorTextArea } from '../input-editor/text-area';
-import { defaultEnter, editLineEnds, joinLineEnds, splitLineEnds } from '../input-editor/line-ends';
+import {
+  defaultEnter,
+  editLineEnds,
+  joinLineEnds,
+  splitLineEnds,
+} from '@shared/tools/bitsmixer/line-ends';
 import { useLineEndsEdit } from '../input-editor/use-line-ends-edit';
 import { nodeTitle } from '../nodes/node-look';
 import nodeStyles from '../nodes/bm-node.module.scss';

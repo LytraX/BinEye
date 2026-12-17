@@ -4,7 +4,7 @@ import { findFreeNear } from '@features/node-canvas/placement/placement';
 import type { FormatDetection } from '@shared/format/detection/types';
 import { readFormatId } from '@shared/tools/bitsmixer/op-spec';
 import { FormatBadge } from '@ui/controls/format-badge/format-badge';
-import { allOps, opTitle } from '@/bitsmixer/engine/ops';
+import { allOps, opTitle } from '@shared/tools/bitsmixer/ops';
 import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { FORMAT_READ, formatViewParams, openFormatView } from './open-format-view';

@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readPackage } from './utils/repo.mjs';
 
 const HELP = `A local Release build of the desktop app (Windows x64), as CI's build.yml makes it.
 
@@ -97,7 +98,7 @@ for (const dir of [OUT, PORTABLE]) {
   }
 }
 
-const pkg = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8'));
+const pkg = readPackage();
 
 // ---- The compiler's environment
 

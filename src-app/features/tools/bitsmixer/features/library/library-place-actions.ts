@@ -23,9 +23,9 @@ import {
   versionKey,
   withoutDocumentFlags,
 } from '@shared/tools/bitsmixer/chain-edit';
-import { isEffectOp } from '@/bitsmixer/engine/ops';
+import { isEffectOp } from '@shared/tools/bitsmixer/ops';
 import { builtInVersions, nestedVersions } from '@/bitsmixer/stores/builtin-versions';
-import { chainTitle } from '@/bitsmixer/stores/chain-interface';
+import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { readLibrary, useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

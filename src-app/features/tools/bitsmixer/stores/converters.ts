@@ -1,4 +1,4 @@
-import { specOf } from '@/bitsmixer/engine/ops';
+import { specOf } from '@shared/tools/bitsmixer/ops';
 import { converterRules } from '@shared/tools/bitsmixer/projection/converters';
 
 export const {

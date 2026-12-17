@@ -8,7 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { decodeTrailer, TRAILER_SIZE } from '@shared/tools/bitsmixer/record/record';
-import { outputName } from '@/bitsmixer/engine/ops';
+import { outputName } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

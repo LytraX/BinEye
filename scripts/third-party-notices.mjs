@@ -38,7 +38,7 @@ import {
   vcpkgManifest,
   vcpkgPackages,
 } from './bitsmixer/check-licenses.mjs';
-import { REPO } from './bitsmixer/lib/ops.mjs';
+import { readPackage, REPO } from './utils/repo.mjs';
 import { parseArgs } from './bitsmixer/lib/toolchain.mjs';
 
 const OUT = path.join(REPO, 'THIRD-PARTY-NOTICES.txt');
@@ -149,7 +149,7 @@ function npmComponents({ modules, workbox }, icons) {
   for (const part of workbox) add(`node_modules/workbox-${part}`, 'offline');
 
   const result = [...dirs].map(([dir, ships]) => {
-    const pkg = JSON.parse(read(path.join(REPO, dir, 'package.json')));
+    const pkg = readPackage(dir);
     return {
       name: pkg.name,
       version: pkg.version,

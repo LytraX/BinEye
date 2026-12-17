@@ -10,7 +10,7 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { InputField } from './input-field';
 import { useInputBytes } from './use-input-bytes';
-import { lookOf } from './input-value';
+import { lookOf } from '@shared/tools/bitsmixer/input-look';
 
 void i18n;
 

@@ -2,7 +2,7 @@ import '@i18n';
 import { createRef } from 'react';
 import { render } from '@testing-library/react';
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
-import { opText, specOf } from '@/bitsmixer/engine/ops';
+import { opText, specOf } from '@shared/tools/bitsmixer/ops';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';

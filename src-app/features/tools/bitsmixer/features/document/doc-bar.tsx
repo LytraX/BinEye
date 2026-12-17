@@ -28,7 +28,7 @@ import { isScopedSource } from '@/bitsmixer/stores/open-chain';
 import { isEmbedded } from '@shared/format/bitsmixer/schema';
 import { EMBED_CONFIRM_BYTES } from './embed-limits';
 import { openDocumentDialog } from './open';
-import { formatSize } from '@/bitsmixer/utils/format';
+import { formatSize } from '@shared/utils/format-size';
 import styles from './doc-bar.module.scss';
 
 /** Asks before a change that leaves the open document's changes behind; true to go on */
