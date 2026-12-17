@@ -20,7 +20,7 @@ export default {
   // What each number the program ends with means, whatever the command
   exitCodes: {
     done: 'Everything asked for was given',
-    incomplete: 'A result has an error, or couldn’t be run',
+    incomplete: 'A result has an error or couldn’t be run, or a Check failed',
     usage: 'The command has an option, a name or a value that can’t be used',
     unreadable: 'The document can’t be read, or needs a newer BinEye',
     refused: 'Something wasn’t allowed',
