@@ -15,9 +15,7 @@ import { CalculatorSidebarToggles } from './calculator-sidebar';
 
 export function CalculatorSheetToolbar() {
   const engine = useNodeCanvasEngine();
-  // Persisted zoom (updates once a pan/zoom gesture settles)
   const sheetId = useCalculatorStore(state => state.sheetId);
-  const zoom = useDocumentStore(state => selectCalculatorSheet(state, sheetId)?.zoom ?? 1);
   const hasNodes = useDocumentStore(
     state => (selectCalculatorSheet(state, sheetId)?.nodes.length ?? 0) > 0
   );
@@ -39,8 +37,9 @@ export function CalculatorSheetToolbar() {
               onPngScaleChange={scale => setCalculatorSetting('exportPngScale', scale)}
               onExport={(format, scale) => saveCalculatorSheetExport(engine, format, scale)}
             />
-            <ZoomChip zoom={zoom} />
             <CalculatorPortLegend />
+            {/* Last: its width follows the zoom's digits, and would move what came after it */}
+            <ZoomChip />
           </>
         }
       />

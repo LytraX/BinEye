@@ -779,9 +779,10 @@ export function BitsMixerSheet() {
                 }
                 onExport={(format, scale) => saveShownSheet(engine, format, scale)}
               />
-              <ZoomChip zoom={settledZoom} />
               {/* The ports' legend: the canvas's help */}
               <PortLegend />
+              {/* Last: its width follows the zoom's digits, and would move what came after it */}
+              <ZoomChip />
             </>
           }
         />

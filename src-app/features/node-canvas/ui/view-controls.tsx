@@ -12,7 +12,14 @@
  * Export, BitsMixer's legend), so the keys meet them in the order they're seen. They are the row's, never hidden in
  * the "⋯" menu: the group fits the room they leave.
  */
-import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { Button, Chip, ToggleButtonGroup } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { LuEllipsis } from 'react-icons/lu';
@@ -216,8 +223,18 @@ const MEASURE: React.CSSProperties = {
   whiteSpace: 'nowrap',
 };
 
-/** The sheet's zoom, in % (its settled zoom: it changes once a pan or zoom settles) */
-export function ZoomChip({ zoom }: { zoom: number }) {
+/**
+ * The sheet's zoom, in %, as it changes. The engine's live viewport, not the stored one: the store
+ * takes the viewport only once a pan or zoom settles
+ */
+export function ZoomChip() {
+  const engine = useNodeCanvasEngine();
+  const subscribe = useCallback(
+    (changed: () => void) => engine.subscribeViewport(changed),
+    [engine]
+  );
+  // A number: a pan, which changes the viewport but not the zoom, renders nothing
+  const zoom = useSyncExternalStore(subscribe, () => engine.getViewport().zoom);
   return (
     <Chip size="sm" variant="outlined" color="neutral" data-view-zoom>
       {Math.round(zoom * 100)}%
