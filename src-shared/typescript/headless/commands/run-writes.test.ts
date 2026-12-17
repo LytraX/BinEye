@@ -74,6 +74,17 @@ describe('--out NAME=FILE', () => {
     expect(log.written).toEqual({ '/work/out.bin': utf8('hello') });
   });
 
+  it('refuses raw for more than one printed result, saying a file needs no raw', async () => {
+    const stderr = await refused(
+      views('Out', 'A', 'B'),
+      2,
+      ...['--out', 'Out=out.bin', '--out', 'A', '--out', 'B', '--allow-writes', '--format', 'raw']
+    );
+    expect(stderr).toContain(
+      'this would be 2. Choose one with --out. A result written into a file is all its bytes already: --format raw isn’t needed for it.'
+    );
+  });
+
   it('prints the other results as it would without the file, raw too', async () => {
     const { stdout, exitCode, log } = await run(
       views('Out', 'Shown'),

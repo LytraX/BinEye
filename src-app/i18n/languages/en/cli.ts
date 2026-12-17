@@ -271,6 +271,8 @@ export default {
         'A tree that has no JSON ({{facts}}). Ask for --format json to see what’s known of it.',
     },
     rawOne: '--format raw gives one result, and this would be {{count}}. Choose one with --out.',
+    rawFiles:
+      'A result written into a file is all its bytes already: --format raw isn’t needed for it.',
     rawChecks:
       'The Checks write nothing to stdout, so --format raw has nothing to give. Leave it out, or name an output with --out.',
     rawType:

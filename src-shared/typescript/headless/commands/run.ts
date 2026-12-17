@@ -305,7 +305,10 @@ async function run(given: Given): Promise<number> {
     throw new UsageError(say('cli.output.rawChecks'));
   if (format === 'raw' && printed.length !== 1 && !(files.size && !printed.length))
     throw new UsageError(
-      say('cli.output.rawOne', { count: printed.length }),
+      [
+        say('cli.output.rawOne', { count: printed.length }),
+        ...(files.size ? [say('cli.output.rawFiles')] : []),
+      ].join(' '),
       listed(printed, opened.outputs, 'out')
     );
   const set = assignments(given, opened);
