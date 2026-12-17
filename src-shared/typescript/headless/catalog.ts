@@ -80,8 +80,8 @@ function nodeEntries(): Entry[] {
 }
 
 /** The library's chains that can be read; one that can't is left out, as the app's list does */
-function chainEntries(): Entry[] {
-  return bineyeHost.libraryChains().flatMap(text => {
+function chainEntries(texts: readonly string[] = bineyeHost.libraryChains()): Entry[] {
+  return texts.flatMap(text => {
     const read = readLibraryFile(text);
     if (!read.ok) return [];
     const { chain } = read;
@@ -100,11 +100,32 @@ function chainEntries(): Entry[] {
   });
 }
 
+/**
+ * Everything a search goes through, made once for a long-lived server, and again when the library's
+ * chains read otherwise
+ */
+let searched: {
+  chains: string;
+  entries: (Entry | OpEntry)[];
+  own: ReadonlyMap<string, CatalogItem>;
+} | null = null;
+
+function searchable(): NonNullable<typeof searched> {
+  const texts = bineyeHost.libraryChains();
+  const chains = texts.join('\u0000');
+  if (searched?.chains === chains) return searched;
+  const ops = opEntries();
+  searched = {
+    chains,
+    entries: [...nodeEntries(), ...chainEntries(texts), ...ops],
+    own: new Map(ops.filter(e => !e.searchOnly).map(e => [e.spec.id, opItem(e)])),
+  };
+  return searched;
+}
+
 /** What words find, each once, best first; an operation's entry stands for its op */
 export function catalogFound(words: string): CatalogItem[] {
-  const ops = opEntries();
-  const own = new Map(ops.filter(e => !e.searchOnly).map(e => [e.spec.id, opItem(e)]));
-  const entries: (Entry | OpEntry)[] = [...nodeEntries(), ...chainEntries(), ...ops];
+  const { entries, own } = searchable();
   const found = searchSidebarEntries(entries, words).map(entry =>
     'item' in entry ? entry.item : (own.get(entry.spec.id) as CatalogItem)
   );

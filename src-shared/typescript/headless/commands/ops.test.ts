@@ -1,6 +1,8 @@
 /**
  * @jest-environment node
  */
+import { libraryFileText } from '../../format/bitsmixer/library';
+import { rev, testChain } from '../../tools/bitsmixer/library/test-support';
 import { runProgram } from '../test-documents';
 
 // A page as reference.json has it, made by scripts/docs/reference.ts
@@ -99,5 +101,16 @@ describe('ops --id', () => {
 
   it('with words too: a usage error', async () => {
     expect((await ops('sha', '--id', 'hash.sha2.digest')).exitCode).toBe(2);
+  });
+});
+
+describe('the chains of the library', () => {
+  it('are found as the library has them at each search, one added after the first too', async () => {
+    const search = async (library: string[]) =>
+      (await runProgram({ resources, library }, ['ops', 'Strip PEM'])).stdout;
+    expect(await search([])).not.toContain('Strip PEM');
+    const chain = libraryFileText({ revision: rev(1), chain: testChain(1, 'Strip PEM'), uses: [] });
+    expect(await search([chain])).toContain('Strip PEM');
+    expect(await search([])).not.toContain('Strip PEM');
   });
 });

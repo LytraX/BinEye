@@ -134,7 +134,12 @@ export const describeOp: McpTool = {
       const near = nearestOnes(id, ids, 5);
       throw new ToolRefusal({
         key: 'mcp.tools.describe_op.unknown',
-        text: say('mcp.tools.describe_op.unknown', { id, nearest: near.join(', ') }),
+        text: [
+          say('mcp.tools.describe_op.unknown', { id }),
+          ...(near.length
+            ? [say('mcp.tools.describe_op.nearest', { nearest: near.join(', ') })]
+            : []),
+        ].join(' '),
       });
     }
     return Promise.resolve({
