@@ -61,12 +61,15 @@ export function outputAndFile(
       readings.map(
         ({ output, file }) =>
           `  --out-id ${quotedName(output.ref)}${file === undefined ? '' : `=${quotedName(file)}`}`
-      )
+      ),
+      'cli.names.ambiguous'
     );
   const [{ output, file = '' }] = readings;
   if (!file)
     throw new UsageError(
-      say('cli.write.noFile', { option, name: quotedName(nameOf(output, opened.outputs).use) })
+      say('cli.write.noFile', { option, name: quotedName(nameOf(output, opened.outputs).use) }),
+      [],
+      'cli.write.noFile'
     );
   return { output, file };
 }
@@ -111,7 +114,12 @@ export const readKeys = (read: readonly ReadFile[]) =>
 export function refuseReadFiles(files: Iterable<OutputFile>, reads: Map<string, string>): void {
   for (const { given, path } of files) {
     const what = reads.get(fileKey(path));
-    if (what !== undefined) throw new UsageError(say('cli.write.readToo', { file: given, what }));
+    if (what !== undefined)
+      throw new UsageError(
+        say('cli.write.readToo', { file: given, what }),
+        [],
+        'cli.write.readToo'
+      );
   }
 }
 
@@ -130,26 +138,34 @@ export function checkedFiles(
     const path = bineyeHost.absolutePath(file);
     const known = files.get(output);
     if (known && !sameFile(known.path, path))
-      throw new UsageError(say('cli.write.twice', { name }));
+      throw new UsageError(say('cli.write.twice', { name }), [], 'cli.write.twice');
     const taken = [...files].find(
       ([other, { path: used }]) => other !== output && sameFile(used, path)
     );
-    if (taken) throw new UsageError(say('cli.write.sameFile', { file }));
+    if (taken) throw new UsageError(say('cli.write.sameFile', { file }), [], 'cli.write.sameFile');
     if (hasNoBytes(output.type))
-      throw new UsageError(say('cli.write.type', { name, type: output.type }));
+      throw new UsageError(
+        say('cli.write.type', { name, type: output.type }),
+        [],
+        'cli.write.type'
+      );
     files.set(output, { given: file, path });
   }
   if (!files.size) return files;
   if (!given.has('allow-writes'))
-    throw new Refusal(say('cli.write.notAllowed', { file: [...files.values()][0].given }));
+    throw new Refusal(
+      say('cli.write.notAllowed', { file: [...files.values()][0].given }),
+      'cli.write.notAllowed'
+    );
   for (const { given: file, path } of files.values()) {
     const kind = bineyeHost.fileKind(path);
-    if (kind === 'folder') throw new Refusal(say('cli.write.isFolder', { file }));
+    if (kind === 'folder')
+      throw new Refusal(say('cli.write.isFolder', { file }), 'cli.write.isFolder');
     if (kind !== null && !given.has('overwrite'))
-      throw new Refusal(say('cli.write.exists', { file }));
+      throw new Refusal(say('cli.write.exists', { file }), 'cli.write.exists');
     const folder = parentOf(path, bineyeHost.platform);
     if (bineyeHost.fileKind(folder) !== 'folder')
-      throw new Refusal(say('cli.write.noFolder', { file, folder }));
+      throw new Refusal(say('cli.write.noFolder', { file, folder }), 'cli.write.noFolder');
   }
   return files;
 }

@@ -31,13 +31,12 @@ type By = PlaceName['by'];
 
 function unknownInput(given: string, by: By, { inputs, outputs }: OpenDocument): UsageError {
   if (by === 'name' && placesCalled(given, outputs, by).length)
-    return new UsageError(say('cli.names.outputGiven', { given }));
-  const text =
-    say(by === 'id' ? 'cli.names.noInputId' : 'cli.names.noInput', { given }) +
-    (by === 'id' ? '' : didYouMean(given, inputs));
+    return new UsageError(say('cli.names.outputGiven', { given }), [], 'cli.names.outputGiven');
+  const key = by === 'id' ? 'cli.names.noInputId' : 'cli.names.noInput';
+  const text = say(key, { given }) + (by === 'id' ? '' : didYouMean(given, inputs));
   return inputs.length
-    ? new UsageError(`${text} ${say('cli.names.inputs')}`, listed(inputs, inputs, 'in'))
-    : new UsageError(`${text} ${say('cli.names.noneInputs')}`);
+    ? new UsageError(`${text} ${say('cli.names.inputs')}`, listed(inputs, inputs, 'in'), key)
+    : new UsageError(`${text} ${say('cli.names.noneInputs')}`, [], key);
 }
 
 /** The one input a name means, or an id */
@@ -46,7 +45,11 @@ export function inputCalled(given: string, opened: OpenDocument): DocumentInput 
   const found = named.length ? named : placesCalled(given, opened.inputs, 'id');
   if (found.length === 1) return found[0];
   if (!found.length) throw unknownInput(given, 'name', opened);
-  throw new UsageError(say('cli.names.ambiguous', { given }), listed(found, opened.inputs, 'in'));
+  throw new UsageError(
+    say('cli.names.ambiguous', { given }),
+    listed(found, opened.inputs, 'in'),
+    'cli.names.ambiguous'
+  );
 }
 
 /** `NAME=VALUE`, with every `=` tried as the one between them */
@@ -64,7 +67,9 @@ function assignment(
         value: say(
           by === 'id' ? 'cli.commands.run.options.in-id.value' : 'cli.commands.run.options.in.value'
         ),
-      })
+      }),
+      [],
+      'cli.names.noEquals'
     );
   const named = assignmentsIn(text, inputs, by);
   // An id has a shape no name is given in practice, so a name's option takes one too
@@ -82,14 +87,16 @@ function assignment(
           ({ place, value }) =>
             `  ${say('cli.names.ambiguousValue', { use: listed([place], inputs, 'in')[0].trim(), value })}`
         )
-      : listed(places, inputs, 'in')
+      : listed(places, inputs, 'in'),
+    'cli.names.ambiguous'
   );
 }
 
 function wantedValue(value: string, name: string): Wanted {
   if (value === '-') return { stdin: true };
   if (!value.startsWith('@')) return { text: value };
-  if (value.length === 1) throw new UsageError(say('cli.input.noFileName', { name }));
+  if (value.length === 1)
+    throw new UsageError(say('cli.input.noFileName', { name }), [], 'cli.input.noFileName');
   return { path: value.slice(1) };
 }
 
@@ -100,12 +107,12 @@ export function assignments(given: Given, opened: OpenDocument): Assignment[] {
   const add = (input: DocumentInput, wanted: (name: string) => Wanted) => {
     const name = nameOf(input, inputs).use;
     if (found.some(one => one.input === input))
-      throw new UsageError(say('cli.names.setTwice', { name }));
+      throw new UsageError(say('cli.names.setTwice', { name }), [], 'cli.names.setTwice');
     const assigned = { input, name, wanted: wanted(name) };
     if (input.onlyFile && 'text' in assigned.wanted)
-      throw new UsageError(say('cli.input.file', { name }));
+      throw new UsageError(say('cli.input.file', { name }), [], 'cli.input.file');
     if ('stdin' in assigned.wanted && found.some(one => 'stdin' in one.wanted))
-      throw new UsageError(say('cli.input.stdinTwice'));
+      throw new UsageError(say('cli.input.stdinTwice'), [], 'cli.input.stdinTwice');
     found.push(assigned);
   };
   for (const text of given.values('in')) {
@@ -136,10 +143,10 @@ export function openedFile(path: string, releasable = false): { file: string; si
 
 function openedStdin(): { file: string; size: number } {
   const opened = bineyeHost.openStdin();
-  if ('error' in opened)
-    throw new UsageError(
-      say(opened.error === 'noSpace' ? 'cli.input.stdinSpace' : 'cli.input.stdin')
-    );
+  if ('error' in opened) {
+    const key = opened.error === 'noSpace' ? 'cli.input.stdinSpace' : 'cli.input.stdin';
+    throw new UsageError(say(key), [], key);
+  }
   return opened;
 }
 
@@ -193,8 +200,9 @@ function jsonInputs(
   opened: OpenDocument
 ): { input: DocumentInput; wanted: Wanted }[] {
   const { file: id, size } = openedFile(file);
-  if (size > INPUTS_MAX) throw new UsageError(say('cli.input.jsonTooLarge', { file }));
-  const unreadable = new UsageError(say('cli.input.json', { file }));
+  if (size > INPUTS_MAX)
+    throw new UsageError(say('cli.input.jsonTooLarge', { file }), [], 'cli.input.jsonTooLarge');
+  const unreadable = new UsageError(say('cli.input.json', { file }), [], 'cli.input.json');
   let json: unknown;
   const text = readTextFile(id, size, INPUTS_MAX) ?? '';
   try {
@@ -205,7 +213,8 @@ function jsonInputs(
   if (typeof json !== 'object' || json === null) throw unreadable;
   if (!Array.isArray(json)) {
     const twice = repeatedName(text);
-    if (twice !== null) throw new UsageError(say('cli.names.setTwice', { name: twice }));
+    if (twice !== null)
+      throw new UsageError(say('cli.names.setTwice', { name: twice }), [], 'cli.names.setTwice');
     return Object.entries(json).map(([name, value]) => {
       const input = oneInput(placesCalled(name, opened.inputs, 'name'), name, 'name', opened);
       return { input, wanted: jsonValue(value, input, name, file) };
@@ -213,7 +222,12 @@ function jsonInputs(
   }
   return json.map((entry: unknown, i) => {
     const fields = entryFields(entry);
-    if (!fields) throw new UsageError(say('cli.input.jsonEntry', { entry: i + 1, file }));
+    if (!fields)
+      throw new UsageError(
+        say('cli.input.jsonEntry', { entry: i + 1, file }),
+        [],
+        'cli.input.jsonEntry'
+      );
     const { name, by, sheet } = fields;
     const places = placesCalled(name, opened.inputs, by);
     const input = oneInput(
@@ -252,23 +266,33 @@ function oneInput(
 ): DocumentInput {
   if (found.length === 1) return found[0];
   if (!found.length) throw unknownInput(given, by, opened);
-  throw new UsageError(say('cli.names.ambiguous', { given }), listed(found, opened.inputs, 'in'));
+  throw new UsageError(
+    say('cli.names.ambiguous', { given }),
+    listed(found, opened.inputs, 'in'),
+    'cli.names.ambiguous'
+  );
 }
 
 function jsonValue(value: unknown, input: DocumentInput, name: string, file: string): Wanted {
   const scalar = (one: unknown): string => {
     if (typeof one === 'string') return one;
     if (typeof one === 'boolean') return String(one);
-    if (typeof one !== 'number') throw new UsageError(say('cli.input.jsonValue', { name, file }));
+    if (typeof one !== 'number')
+      throw new UsageError(say('cli.input.jsonValue', { name, file }), [], 'cli.input.jsonValue');
     if (Number.isInteger(one) && !Number.isSafeInteger(one))
-      throw new UsageError(say('cli.input.jsonNumber', { name, file }));
+      throw new UsageError(say('cli.input.jsonNumber', { name, file }), [], 'cli.input.jsonNumber');
     return String(one);
   };
   if (!Array.isArray(value)) return { text: scalar(value) };
-  if (!input.isList) throw new UsageError(say('cli.input.jsonList', { name, file }));
+  if (!input.isList)
+    throw new UsageError(say('cli.input.jsonList', { name, file }), [], 'cli.input.jsonList');
   const items = value.map(scalar);
   if (items.some(item => /[\r\n]/.test(item)))
-    throw new UsageError(say('cli.input.problem', { name, text: say('cli.input.items') }));
+    throw new UsageError(
+      say('cli.input.problem', { name, text: say('cli.input.items') }),
+      [],
+      'cli.input.problem'
+    );
   // Each line ends: an empty last item would be none without its line break
   return { text: items.map(item => `${item}\n`).join('') };
 }

@@ -108,7 +108,8 @@ function page(id: string, json: boolean): number {
     );
     throw new UsageError(
       say('cli.ops.unknownId', { given: id }),
-      near.length ? [say('cli.ops.nearestIds', { ids: near.join(', ') })] : [say('cli.ops.search')]
+      near.length ? [say('cli.ops.nearestIds', { ids: near.join(', ') })] : [say('cli.ops.search')],
+      'cli.ops.unknownId'
     );
   }
   const found = referencePages().find(p => p.id === op.spec.id);
@@ -125,7 +126,7 @@ function run(given: Given): number {
   const words = given.list('words').filter(word => word.trim() !== '');
   const [id] = given.values('id');
   if (id !== undefined) {
-    if (words.length) throw new UsageError(say('cli.ops.idAndWords'));
+    if (words.length) throw new UsageError(say('cli.ops.idAndWords'), [], 'cli.ops.idAndWords');
     return page(id, json);
   }
   return list(words, json);
