@@ -21,7 +21,8 @@ import {
   SHARED_LIB,
   textsAt,
 } from '../bitsmixer/lib/changes.mjs';
-import { loadOps, REPO } from '../bitsmixer/lib/ops.mjs';
+import { loadOps } from '../bitsmixer/lib/ops.mjs';
+import { REPO } from '../utils/repo.mjs';
 import { importRepo } from '../bitsmixer/lib/ts-hooks.mjs';
 
 const GUIDES = 'docs/en/guides';

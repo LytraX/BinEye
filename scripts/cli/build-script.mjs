@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { opsModuleSource } from '../bitsmixer/vite-plugin-bitsmixer.mjs';
-import { REPO } from '../bitsmixer/lib/ops.mjs';
+import { readPackage, REPO } from '../utils/repo.mjs';
 import { parseArgs } from 'node:util';
 
 const { values: options } = parseArgs({
@@ -25,8 +25,7 @@ const { values: options } = parseArgs({
 if (!options.out) throw new Error('--out <file.js> is needed');
 
 const OPS_ID = 'virtual:bitsmixer-ops';
-const PACKAGE = 'package.json';
-const { version } = JSON.parse(fs.readFileSync(path.join(REPO, PACKAGE), 'utf8'));
+const { version } = readPackage();
 
 /** A path as a depfile has it */
 const depPath = file => file.replaceAll('\\', '/').replaceAll('$', '$$$$').replace(/[ #]/g, '\\$&');
@@ -108,7 +107,8 @@ if (options.depfile) {
     metafile: true,
     logLevel: 'error',
   });
-  const files = [PACKAGE, ...Object.keys(metafile.inputs), ...Object.keys(own.inputs)]
+  // The version comes from package.json
+  const files = ['package.json', ...Object.keys(metafile.inputs), ...Object.keys(own.inputs)]
     .filter(file => !file.startsWith(`${OPS_ID}:`))
     .map(file => path.join(REPO, file));
   fs.writeFileSync(

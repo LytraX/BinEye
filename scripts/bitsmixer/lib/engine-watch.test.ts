@@ -52,6 +52,7 @@ it('watches the stamp, the engine sources and the generators', () => {
     path.join(repo, 'scripts/bitsmixer/lib'),
     path.join(repo, 'scripts/bitsmixer/gen-formats.mjs'),
     path.join(repo, 'scripts/bitsmixer/gen-op-table.mjs'),
+    path.join(repo, 'scripts/utils/repo.mjs'),
     path.join(repo, 'src-shared/typescript/format/common/int-value.ts'),
     path.join(repo, 'src-shared/typescript/tools/bitsmixer/op-folders.ts'),
     path.join(repo, 'vcpkg-configuration.json'),
