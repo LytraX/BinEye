@@ -471,6 +471,7 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- Words: the calculator's zoom shows each step while you zoom, not only once you stop.
 - Words: Maximum gives the larger number when one input is signed and the other isn't. An unsigned 255
   beside a signed 8-bit number came out as -1; it is 255 now, at 16 bits.
 - Undo and redo work on a keyboard of another alphabet, such as Greek or Cyrillic. So do Ctrl+A and
