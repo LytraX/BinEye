@@ -1,6 +1,7 @@
 #include "HostStorage.h"
 #include "AtomicFile.h"
-#include "core/data_folder.h"
+// By its path: the shared C++ folder as an include folder would shadow system headers (uuid/uuid.h)
+#include "../../src-shared/cpp/bineye/core/data_folder.h"
 #include "../utils/BindingGuard.h"
 #include <chrono>
 #include <cstdlib>

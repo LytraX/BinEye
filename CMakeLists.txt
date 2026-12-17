@@ -381,8 +381,6 @@ target_link_libraries(BinEye
 target_include_directories(BinEye PRIVATE
   ${CMAKE_BINARY_DIR}  # This is where cmrc.hpp is generated
   ${CMAKE_SOURCE_DIR}/src-bin
-  # Header-only parts the command-line program shares (core/data_folder.h), without the library
-  ${CMAKE_SOURCE_DIR}/src-shared/cpp/bineye
 )
 
 # Where the window opens (WindowPlacement.h: placeWindow's rules and window.json's records), and the
