@@ -23,8 +23,9 @@ import { bomLength, sideReading, utf8Source } from '../../tools/bitsmixer/diff/d
 import {
   joinText,
   offsetText,
+  patchLines,
   unifiedText,
-  withFirstLines,
+  type SkippedBom,
 } from '../../tools/bitsmixer/diff/diff-text';
 import {
   bitsText,
@@ -312,20 +313,23 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
     // A UTF-8 side's lines as they are, its BOM kept; any other encoding's as UTF-8 text
     const source = (side: DiffSide) =>
       readings[side].enc.kind === 'utf-8' ? sides[side] : utf8Source(sides[side], readings[side]);
-    const bomSkipped = async (side: DiffSide) =>
-      readings[side].bom &&
-      readings[side].enc.kind === 'utf-8' &&
-      bomLength(await sides[side].bytes(0, 3), readings[side]) > 0;
-    const firstLinesDiffer =
-      exact.summary.linesA > 0 &&
-      exact.summary.linesB > 0 &&
-      (await bomSkipped('a')) !== (await bomSkipped('b'));
-    const hunks = firstLinesDiffer ? withFirstLines(exact.hunks) : exact.hunks;
+    // The line diff skips the BOM of a side read in a detected UTF-8
+    const skippedBom = async (side: DiffSide): Promise<SkippedBom> => {
+      if (!readings[side].bom || readings[side].enc.kind !== 'utf-8') return 'none';
+      const head = await sides[side].bytes(0, 4);
+      const bom = bomLength(head, readings[side]);
+      return !bom ? 'none' : head.length === bom ? 'alone' : 'bom';
+    };
+    const { hunks, lines } = patchLines(
+      exact.hunks,
+      { a: exact.summary.linesA, b: exact.summary.linesB },
+      { a: await skippedBom('a'), b: await skippedBom('b') }
+    );
     let patch = '';
     if (hunks.length) {
       const pieces = unifiedText(
         hunks,
-        exact.summary,
+        { ...exact.summary, linesA: lines.a, linesB: lines.b },
         { a: source('a'), b: source('b') },
         { a: t(`${DIFF}.inputs.a`), b: t(`${DIFF}.inputs.b`) },
         {

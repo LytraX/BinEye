@@ -54,8 +54,8 @@ export function hunkGroups(hunks: readonly Hunk[], context = CONTEXT): Hunk[][] 
 }
 
 /**
- * The hunks with both sides' first lines in them, for two sides that each have one: the line diff
- * skips a detected UTF-8 side's BOM, so first lines it found equal can differ in their bytes
+ * The hunks with the first pair of lines the diff kept equal taken into the first hunk, for two
+ * sides that each have that line (`patchLines`)
  */
 export function withFirstLines(hunks: readonly Hunk[]): Hunk[] {
   const [first, ...rest] = hunks;
@@ -76,6 +76,35 @@ export function withFirstLines(hunks: readonly Hunk[]): Hunk[] {
     } else out.push({ ...h });
   }
   return out;
+}
+
+/** What the line diff left out of a side: nothing, its BOM, or the whole side, a BOM alone */
+export type SkippedBom = 'none' | 'bom' | 'alone';
+
+/**
+ * A patch's hunks and line counts, from a line diff that skipped BOMs. A BOM is part of its side's
+ * first line, so that line is context only beside a first line with a BOM too; and a side that is
+ * a BOM alone has one line, the BOM, which the line diff never saw.
+ */
+export function patchLines(
+  hunks: readonly Hunk[],
+  lines: { a: number; b: number },
+  skipped: { a: SkippedBom; b: SkippedBom }
+): { hunks: readonly Hunk[]; lines: { a: number; b: number } } {
+  const alone = { a: skipped.a === 'alone', b: skipped.b === 'alone' };
+  if (alone.a || alone.b) {
+    const counted = { a: alone.a ? 1 : lines.a, b: alone.b ? 1 : lines.b };
+    if (alone.a && alone.b) return { hunks: [], lines: counted };
+    return { hunks: [{ a: 0, an: counted.a, b: 0, bn: counted.b }], lines: counted };
+  }
+  // The first pair the diff kept equal: past the first hunk, when that one opens both sides
+  const [first] = hunks;
+  const atStart = first !== undefined && first.a === 0 && first.b === 0;
+  const pair = atStart ? { a: first.an, b: first.bn } : { a: 0, b: 0 };
+  const hasBom = (side: 'a' | 'b') => pair[side] === 0 && skipped[side] === 'bom';
+  const paired = pair.a < lines.a && pair.b < lines.b;
+  if (paired && hasBom('a') !== hasBom('b')) return { hunks: withFirstLines(hunks), lines };
+  return { hunks, lines };
 }
 
 /** A range's numbers as `diff -u` writes them: from 1; an empty range names the line before it */
