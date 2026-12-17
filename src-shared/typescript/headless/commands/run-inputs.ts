@@ -136,8 +136,8 @@ export function assignments(given: Given, opened: OpenDocument): Assignment[] {
 export function openedFile(path: string, releasable = false): { file: string; size: number } {
   const opened = bineyeHost.openFile(path, releasable);
   if ('error' in opened) {
-    const key = `cli.file.${opened.error}` as const;
-    throw new ValueRefusal(key, say(key, refusedFile(path, opened)));
+    const { key, values } = refusedFile(path, opened);
+    throw new ValueRefusal(key, say(key as 'cli.file.missing', values));
   }
   return opened;
 }
@@ -271,7 +271,6 @@ function entryFields(
   const { sheet, name, id, value, file, text } = entry as Record<string, unknown>;
   const by = typeof id === 'string' ? 'id' : 'name';
   const called = by === 'id' ? id : name;
-  // One of the three
   if (
     typeof called !== 'string' ||
     [value, file, text].filter(one => one !== undefined).length !== 1
