@@ -53,6 +53,31 @@ export function hunkGroups(hunks: readonly Hunk[], context = CONTEXT): Hunk[][] 
   return groups;
 }
 
+/**
+ * The hunks with both sides' first lines in them, for two sides that each have one: the line diff
+ * skips a detected UTF-8 side's BOM, so first lines it found equal can differ in their bytes
+ */
+export function withFirstLines(hunks: readonly Hunk[]): Hunk[] {
+  const [first, ...rest] = hunks;
+  const atStart = first !== undefined && first.a === 0 && first.b === 0;
+  // A side's lines before the first pair the diff kept equal, and that pair's
+  const lead = atStart ? { a: 0, an: first.an, b: 0, bn: first.bn } : { a: 0, an: 0, b: 0, bn: 0 };
+  if (!lead.an || !lead.bn) {
+    lead.an++;
+    lead.bn++;
+  }
+  const out: Hunk[] = [lead];
+  // Hunks the widened one reaches join it
+  for (const h of atStart ? rest : hunks) {
+    const last = out[out.length - 1];
+    if (h.a < last.a + last.an || h.b < last.b + last.bn) {
+      last.an = Math.max(last.a + last.an, h.a + h.an) - last.a;
+      last.bn = Math.max(last.b + last.bn, h.b + h.bn) - last.b;
+    } else out.push({ ...h });
+  }
+  return out;
+}
+
 /** A range's numbers as `diff -u` writes them: from 1; an empty range names the line before it */
 function range(start: number, count: number): string {
   return `${count === 0 ? start : start + 1},${count}`;

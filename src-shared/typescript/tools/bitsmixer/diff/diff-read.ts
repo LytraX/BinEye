@@ -241,18 +241,26 @@ export async function readAnswer(
   monitor: string,
   mode: 'lines' | 'bytes'
 ): Promise<DiffAnswer> {
-  const id = mode === 'lines' ? diffNodeId(monitor) : diffBytesId(monitor);
-  if (mode === 'lines') {
-    const s = parseLinesSummary((await read(id, 'summary', 0, 64)).bytes);
-    if (!s) throw new Error('No summary');
-    const hunks = s.hunks ? parseHunks((await read(id, 'out', 0, s.hunks * 32)).bytes) : [];
-    return { mode, summary: s, hunks };
-  }
+  if (mode === 'lines') return { mode, ...(await readLineDiff(read, diffNodeId(monitor))) };
+  const id = diffBytesId(monitor);
   const s = parseBytesSummary((await read(id, 'summary', 0, 32)).bytes);
   if (!s) throw new Error('No summary');
   const shown = Math.min(s.ranges, RANGES_SHOWN);
   const ranges = shown ? parseRanges((await read(id, 'out', 0, shown * 16)).bytes) : [];
   return { mode, summary: s, ranges, cut: s.ranges > shown };
+}
+
+/** A line diff's summary and hunks, by its op's id */
+export async function readLineDiff(
+  read: ReadWindow,
+  id: string
+): Promise<{ summary: LinesSummary; hunks: Hunk[] }> {
+  const summary = parseLinesSummary((await read(id, 'summary', 0, 64)).bytes);
+  if (!summary) throw new Error('No summary');
+  const hunks = summary.hunks
+    ? parseHunks((await read(id, 'out', 0, summary.hunks * 32)).bytes)
+    : [];
+  return { summary, hunks };
 }
 
 /** What a side's hidden Detect encoding found: whether it reads as text, and in what */

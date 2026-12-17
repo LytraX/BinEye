@@ -10,7 +10,9 @@ export type StandInValue =
   | Uint8Array
   | { key: string; node?: string }
   /** It needs a page */
-  | 'waiting';
+  | 'waiting'
+  /** The engine refuses the window */
+  | { refused: { code: string } };
 
 export interface StandIn {
   /** A file's bytes, or why it can't be opened though it's there */
@@ -127,6 +129,11 @@ export function installHost(given: StandIn): StandInLog {
       log.windows.push({ port: id, offset, length });
       const value = given.values?.[id];
       if (!value) throw new Error(`the test gives ${id} no value`);
+      if (typeof value === 'object' && 'refused' in value)
+        return {
+          reply: JSON.stringify({ ok: false, error: value.refused }),
+          bytes: new ArrayBuffer(0),
+        };
       if (value === 'waiting' || 'key' in value) {
         const outcome =
           value === 'waiting' ? { outcome: value } : { outcome: 'error', error: value };

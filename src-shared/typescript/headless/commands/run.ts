@@ -369,6 +369,8 @@ export const runDocument: Command = {
     'cli.commands.run.notes.saved',
     'cli.commands.run.notes.names',
     'cli.commands.run.notes.each',
+    'cli.commands.run.notes.checks',
+    'cli.commands.run.notes.patch',
     'cli.commands.run.notes.secret',
   ],
   exitCodes: ['done', 'incomplete', 'usage', 'unreadable'],

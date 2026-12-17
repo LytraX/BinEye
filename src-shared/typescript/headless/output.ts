@@ -98,7 +98,10 @@ export type DiffOutcome =
       linesB: number;
       removed: number;
       added: number;
-      /** The unified diff that makes B of A */
+      /** Each side's encoding: a patch of a side in any but UTF-8 is of its text, in UTF-8 */
+      encodingA: string;
+      encodingB: string;
+      /** The unified diff that makes B of A, byte for byte, whatever the view ignores */
       patch: string;
       /** Only the patch's start is here */
       cut?: true;

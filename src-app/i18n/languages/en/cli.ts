@@ -112,6 +112,10 @@ export default {
         names:
           'When two sheets have an input of the same name, write Sheet/Name. describe shows each name as run takes it.',
         each: 'A List takes an item a line. Anything awkward to quote can go in the file for --inputs.',
+        checks:
+          'A Check is a result too: one that --out, --sheet or --all asks for, or that --checks runs, ends with 1 when it fails.',
+        patch:
+          'A Diff in Lines gives the patch that makes B of A, byte for byte, whatever it ignores. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
       },
     },
   },

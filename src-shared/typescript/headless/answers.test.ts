@@ -60,16 +60,41 @@ function diffDocument(a: string, b: string, mode: 'lines' | 'bytes', form = 'tex
   );
 }
 
-/** The engine's answer of a line diff on two texts: its hunks are given by hand */
+/** A line diff's answer (`id`): its summary and its hunks, given by hand */
+function lineDiff(
+  id: string,
+  lines: [number, number],
+  hunks: number[][],
+  stopped: [number, number] | null
+): Record<string, StandInValue> {
+  const removed = hunks.reduce((n, h) => n + h[1], 0);
+  const added = hunks.reduce((n, h) => n + h[3], 0);
+  return {
+    [`${id}:summary`]: u64s(
+      ...lines,
+      hunks.length,
+      removed,
+      added,
+      stopped ? 1 : 0,
+      ...(stopped ?? [0, 0])
+    ),
+    [`${id}:out`]: u64s(...hunks.flat()),
+  };
+}
+
+/**
+ * The engine's answers on two texts: the view's line diff, and the one with nothing ignored that a
+ * patch is made from (`exact`: its hunks, when they aren't the view's)
+ */
 function linesValues(
   a: string,
   b: string,
   hunks: number[][],
-  stopped: [number, number] | null = null
+  stopped: [number, number] | null = null,
+  exact: number[][] = hunks
 ): Record<string, StandInValue> {
   const lines = (text: string) => newlines(text) + (text.endsWith('\n') || !text ? 0 : 1);
-  const removed = hunks.reduce((n, h) => n + h[1], 0);
-  const added = hunks.reduce((n, h) => n + h[3], 0);
+  const counts: [number, number] = [lines(a), lines(b)];
   return {
     'a:out': utf8(a),
     'b:out': utf8(b),
@@ -79,16 +104,8 @@ function linesValues(
     'node~b~detect:encoding': utf8('utf-8'),
     'node~a~lines:out': u32(newlines(a)),
     'node~b~lines:out': u32(newlines(b)),
-    'node~diff:summary': u64s(
-      lines(a),
-      lines(b),
-      hunks.length,
-      removed,
-      added,
-      stopped ? 1 : 0,
-      ...(stopped ?? [0, 0])
-    ),
-    'node~diff:out': u64s(...hunks.flat()),
+    ...lineDiff('node~diff', counts, hunks, stopped),
+    ...lineDiff('node~patch', counts, exact, stopped),
   };
 }
 
@@ -161,6 +178,85 @@ describe('a Diff', () => {
     expect(stdout).toBe(
       '--- A\n+++ B\n@@ -1,3 +1,3 @@\n one\n-two\n+2\n three\n\\ No newline at end of file\n'
     );
+  });
+
+  // Each patch is `git diff --no-index -U3 A B` of the two files, its a/ and b/ names left out;
+  // `view`: the view's hunks, which ignore line endings; `exact`: the hunks with nothing ignored
+  it.each([
+    {
+      case: 'CR LF on one side only, the view sees them the same',
+      a: 'a\r\nb\r\n',
+      b: 'a\nb\n',
+      view: [],
+      exact: [[0, 2, 0, 2]],
+      git: '--- A\n+++ B\n@@ -1,2 +1,2 @@\n-a\r\n-b\r\n+a\n+b\n',
+    },
+    {
+      case: 'CR LF on one side, a line changed',
+      a: 'a\r\nb\r\nc\r\n',
+      b: 'a\nX\nc\n',
+      view: [[1, 1, 1, 1]],
+      exact: [[0, 3, 0, 3]],
+      git: '--- A\n+++ B\n@@ -1,3 +1,3 @@\n-a\r\n-b\r\n-c\r\n+a\n+X\n+c\n',
+    },
+    {
+      case: 'A without a line break at its end',
+      a: 'a\nx',
+      b: 'a\nx\ny\n',
+      view: [[2, 0, 2, 1]],
+      exact: [[1, 1, 1, 2]],
+      git: '--- A\n+++ B\n@@ -1,2 +1,3 @@\n a\n-x\n\\ No newline at end of file\n+x\n+y\n',
+    },
+    {
+      case: 'both without a line break at their end',
+      a: 'a\nb',
+      b: 'a\nc',
+      view: [[1, 1, 1, 1]],
+      exact: [[1, 1, 1, 1]],
+      git: '--- A\n+++ B\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n',
+    },
+    {
+      case: 'A empty',
+      a: '',
+      b: 'a\nb\n',
+      view: [[0, 0, 0, 2]],
+      exact: [[0, 0, 0, 2]],
+      git: '--- A\n+++ B\n@@ -0,0 +1,2 @@\n+a\n+b\n',
+    },
+    {
+      // Bytes, detected as UTF-8: the line diff skips each BOM
+      case: 'a BOM on both sides',
+      a: '﻿a\nb\n',
+      b: '﻿a\nc\n',
+      form: 'hex',
+      view: [[1, 1, 1, 1]],
+      exact: [[1, 1, 1, 1]],
+      git: '--- A\n+++ B\n@@ -1,2 +1,2 @@\n ﻿a\n-b\n+c\n',
+    },
+    {
+      case: 'a BOM on one side',
+      a: '﻿a\nb\n',
+      b: 'a\nb\n',
+      form: 'hex',
+      view: [],
+      exact: [],
+      git: '--- A\n+++ B\n@@ -1,2 +1,2 @@\n-﻿a\n+a\n b\n',
+    },
+  ])('gives the patch that makes B of A: $case', async ({ a, b, form, view, exact, git }) => {
+    const hex = (text: string) => Buffer.from(text).toString('hex');
+    const manifest = form
+      ? diffDocument(hex(a), hex(b), 'lines', form)
+      : diffDocument(a, b, 'lines');
+    const values = linesValues(a, b, view, null, exact);
+    const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+    expect(text).toMatchObject({ stdout: git, exitCode: 0 });
+    const { result } = await runDocument({ manifest, values });
+    expect(result.outputs[0].diff).toMatchObject({
+      same: view.length === 0,
+      encodingA: 'utf-8',
+      encodingB: 'utf-8',
+      patch: git,
+    });
   });
 
   it('gives nothing for two sides that are the same, and ends with 0', async () => {
@@ -425,6 +521,74 @@ describe('a Check', () => {
     expect(second).toMatchObject({ passed: false });
     // Its words say the input's value failed, in the engine's words
     expect(second.reason).toMatch(/^a’s value failed: /);
+  });
+
+  it('keeps a failed row whose facts the engine refuses, without them', async () => {
+    const values = rowValues(graph, { r1: new Uint8Array([1]), r2: new Uint8Array([0]) });
+    const left = graph.rows.get('r2')?.left;
+    values[`${left?.node}:${left?.port}`] = { refused: { code: 'denied' } };
+    const { result, exitCode } = await runDocument({ manifest, values });
+    expect(exitCode).toBe(1);
+    const [first, second] = result.outputs[0].check?.rows ?? [];
+    expect(first).toEqual({ text: 'a size = 11', passed: true });
+    expect(second).toEqual({ name: 'Length', text: 'a size = 12', passed: false });
+  });
+
+  it('gives the engine’s refusal of a verdict as the Check’s error, and the run goes on', async () => {
+    const final = graph.rows.get('r2');
+    const values = rowValues(graph, { r1: new Uint8Array([1]), r2: new Uint8Array([0]) });
+    values[`${final?.final}:${final?.finalPort}`] = { refused: { code: 'denied' } };
+    const { result, exitCode } = await runDocument({ manifest, values });
+    expect(exitCode).toBe(1);
+    expect(result.outputs[0].check).toBeUndefined();
+    expect(result.outputs[0].error).toMatchObject({ key: 'engine.errors.transport' });
+  });
+});
+
+describe('a view with a port not wired', () => {
+  const only = (nodes: object[], edges: object[]) =>
+    bitsMixerDocument(
+      [bitsMixerSheet('s', 'Sheet', nodes, edges)],
+      [dataSource('src-a', 'one'), dataSource('src-b', 'two')]
+    );
+  const inputs = [inputNode('a', 'src-a', 'A'), inputNode('b', 'src-b', 'B')];
+
+  it('says so in a Diff’s own words', async () => {
+    const one = await runDocument({
+      manifest: only([...inputs, diffView('lines')], [wire('a', 'node', 'a')]),
+    });
+    expect(one.exitCode).toBe(1);
+    expect(one.result.outputs[0].error).toMatchObject({
+      key: 'tools.bitsmixer.nodes.diff.oneInput',
+      values: { side: 'B' },
+      text: 'Wire a value into B too',
+    });
+    const none = await runDocument({ manifest: only([...inputs, diffView('lines')], []) });
+    expect(none.result.outputs[0].error).toMatchObject({
+      key: 'tools.bitsmixer.nodes.diff.noInput',
+      text: 'Wire two values into A and B',
+    });
+  });
+
+  it('says so in an Entropy view’s own words', async () => {
+    const { result } = await runDocument({
+      manifest: only([...inputs, { ...viewNode('node', 'entropy', 'Map'), blockSize: 16 }], []),
+    });
+    expect(result.outputs[0].error).toMatchObject({
+      key: 'tools.bitsmixer.nodes.entropy.noInput',
+      text: 'Wire bytes into it',
+    });
+  });
+
+  it('leaves a Check’s rows to say which input isn’t wired, in the view’s words', async () => {
+    const manifest = bitsMixerDocument(
+      [bitsMixerSheet('s', 'Sheet', [checkView('check', 'Header', [ROWS[0]])], [])],
+      []
+    );
+    const { result } = await runDocument({ manifest });
+    const [row] = result.outputs[0].check?.rows ?? [];
+    // The row's own words: nodes.check.why.notWired
+    expect(row).toEqual({ text: 'a size = 11', passed: false, reason: 'a isn’t wired' });
   });
 });
 

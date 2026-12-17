@@ -15,11 +15,17 @@ import {
   clientReads,
   readAnswer,
   readDetection,
+  readLineDiff,
   sideReaders,
   type SideText,
 } from '../../tools/bitsmixer/diff/diff-read';
-import { sideReading, utf8Source } from '../../tools/bitsmixer/diff/diff-sides';
-import { joinText, offsetText, unifiedText } from '../../tools/bitsmixer/diff/diff-text';
+import { bomLength, sideReading, utf8Source } from '../../tools/bitsmixer/diff/diff-sides';
+import {
+  joinText,
+  offsetText,
+  unifiedText,
+  withFirstLines,
+} from '../../tools/bitsmixer/diff/diff-text';
 import {
   bitsText,
   byteName,
@@ -33,8 +39,10 @@ import { LIST_TRAILER } from '../../tools/bitsmixer/list-value';
 import { readNumber } from '../../tools/bitsmixer/number-value';
 import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
 import {
+  comparesExactly,
   DIFF_BUDGET,
   DIFF_SIDES,
+  diffPatchId,
   diffPlan,
   diffValueKind,
   type DiffSide,
@@ -96,6 +104,22 @@ function cutText(text: string): { text: string; cut?: true } {
   return { text: line < 0 ? head : head.slice(0, line + 1), cut: true };
 }
 
+/**
+ * Why a view gives nothing when a port of its own isn't wired, in its own words; null: they're
+ * wired (a Check's rows say for themselves which input isn't)
+ */
+export function notWired(
+  sheet: ReadSheet,
+  view: CheckMonitorNode | DiffMonitorNode | EntropyMonitorNode
+): RunError | null {
+  const wired = (port: string) => edgeTo(sheet.edges, { node: view.id, port }) !== undefined;
+  if (view.kind === 'monitor.diff')
+    return DIFF_SIDES.every(wired) ? null : noDiff(sheet, view, 'missing');
+  if (view.kind === 'monitor.entropy')
+    return wired('in') ? null : { key: `${ENTROPY}.noInput`, node: view.id };
+  return null;
+}
+
 // ---- Check -------------------------------------------------------------------------------------
 
 /** The last op's value of a row, or the error that stopped it */
@@ -112,7 +136,15 @@ async function rowFinal(node: string, port: string): Promise<RowFinal> {
   }
 }
 
-export async function checkAnswer(
+export function checkAnswer(
+  sheet: ReadSheet,
+  view: CheckMonitorNode,
+  graph: CheckGraph | undefined
+): Promise<ViewAnswer> {
+  return orError(() => checkRows(sheet, view, graph));
+}
+
+async function checkRows(
   sheet: ReadSheet,
   view: CheckMonitorNode,
   graph: CheckGraph | undefined
@@ -135,7 +167,13 @@ export async function checkAnswer(
     let reason = result.line ?? undefined;
     if (result.state === 'failed' && !result.error && ends) {
       const subject = rowTypes(row, typing).subject ?? 'bytes';
-      const facts = await readRowFacts(headlessClient(), view.id, row, ends, subject);
+      // Facts the engine refuses leave the row with its result line, as the view shows it
+      const facts = await readRowFacts(headlessClient(), view.id, row, ends, subject).catch(
+        (e: unknown) => {
+          if (e instanceof BmError) return null;
+          throw e;
+        }
+      );
       if (facts) reason = failureWords(t, row, subject, facts);
     }
     rows.push({
@@ -266,14 +304,28 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
       b: readings.b.unit,
     });
     if (!sides) return { error: noDiff(sheet, view, 'missing') };
-    const { summary, hunks } = answer;
+    const { summary } = answer;
     const same = summary.hunks === 0 && !summary.stopped;
+    // The patch makes B of A byte for byte, whatever the view ignores
+    const exact = comparesExactly(view) ? answer : await readLineDiff(read, diffPatchId(view.id));
+    // A UTF-8 side's lines as they are, its BOM kept; any other encoding's as UTF-8 text
+    const source = (side: DiffSide) =>
+      readings[side].enc.kind === 'utf-8' ? sides[side] : utf8Source(sides[side], readings[side]);
+    const bomSkipped = async (side: DiffSide) =>
+      readings[side].bom &&
+      readings[side].enc.kind === 'utf-8' &&
+      bomLength(await sides[side].bytes(0, 3), readings[side]) > 0;
+    const firstLinesDiffer =
+      exact.summary.linesA > 0 &&
+      exact.summary.linesB > 0 &&
+      (await bomSkipped('a')) !== (await bomSkipped('b'));
+    const hunks = firstLinesDiffer ? withFirstLines(exact.hunks) : exact.hunks;
     let patch = '';
-    if (!same) {
+    if (hunks.length) {
       const pieces = unifiedText(
         hunks,
-        summary,
-        { a: utf8Source(sides.a, readings.a), b: utf8Source(sides.b, readings.b) },
+        exact.summary,
+        { a: source('a'), b: source('b') },
         { a: t(`${DIFF}.inputs.a`), b: t(`${DIFF}.inputs.b`) },
         {
           cut: () => '',
@@ -285,6 +337,7 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
       patch = await joinText(pieces, Number.POSITIVE_INFINITY, () => new Error());
     }
     const json = cutText(patch);
+    const stopped = summary.stopped ? summary : exact.summary.stopped ? exact.summary : null;
     return {
       diff: {
         mode: 'lines',
@@ -293,18 +346,20 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
         linesB: summary.linesB,
         removed: summary.removed,
         added: summary.added,
+        encodingA: readings.a.enc.id,
+        encodingB: readings.b.enc.id,
         patch: json.text,
         ...(json.cut ? { cut: true as const } : {}),
       },
       shown: patch,
-      ...(summary.stopped
+      ...(stopped
         ? {
             stoppedAt: {
               limit: 'diffBudget',
               value: String(DIFF_BUDGET),
               text: t(`${DIFF}.stoppedText`, {
-                a: localeNumber(summary.stopA + 1),
-                b: localeNumber(summary.stopB + 1),
+                a: localeNumber(stopped.stopA + 1),
+                b: localeNumber(stopped.stopB + 1),
               }),
               node: view.id,
             },

@@ -22,7 +22,7 @@ import { nodesBefore, wiresOf, type NodeBefore } from './nodes-before';
 import { say } from '../texts';
 import type { Sources } from './sources';
 import { missingInput, projectGraph, wireSource, wireType } from './specs';
-import { checkAnswer, diffAnswer, entropyAnswer } from './views';
+import { checkAnswer, diffAnswer, entropyAnswer, notWired } from './views';
 
 /** The views that work out an answer of their own from the values wired into them */
 export type AnswerView = CheckMonitorNode | DiffMonitorNode | EntropyMonitorNode;
@@ -127,7 +127,7 @@ export class SheetRun {
     const valueOf = (id: string | null) => (id === null ? null : (sources.values.get(id) ?? null));
     this.checks.clear();
     const graph = {
-      ...projectGraph(sheet, valueOf, { pinHasValue, checks: this.checks }),
+      ...projectGraph(sheet, valueOf, { pinHasValue, checks: this.checks, patches: true }),
       ...(sheet.chains ? { chains: sheet.chains.graph } : {}),
     };
     engineCommand({ cmd: 'load', graph });
@@ -280,8 +280,8 @@ export class SheetRun {
   async answerOf(view: AnswerView): Promise<Partial<RunOutput> | Pick<NotRun, 'needs'>> {
     const { sheet, graph } = this;
     const wired = sheet.edges.filter(({ to }) => to.node === view.id);
-    if (!wired.length && view.kind !== 'monitor.check')
-      return { error: { key: NOT_WIRED, node: view.id } };
+    const unwired = notWired(sheet, view);
+    if (unwired) return { error: unwired };
     if (view.kind !== 'monitor.check' && this.missing(view.id) !== null)
       return { error: this.missingError(view.id) };
     const froms = wired.flatMap(edge => wireSource(sheet, edge) ?? []);
