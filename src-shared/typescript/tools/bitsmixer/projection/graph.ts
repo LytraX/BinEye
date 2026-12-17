@@ -99,8 +99,6 @@ interface ProjectionOptions {
   completes?: Record<string, string>;
   steps?: Record<string, number>;
   checks?: Map<string, CheckGraph>;
-  /** A Diff in Lines also gets the line diff a patch needs (projection/diff.ts) */
-  patches?: boolean;
   detected?: Record<string, string>;
   outputs?: BmChain['outputs'];
   pinHasValue?: (tree: string, pin: string) => boolean;
@@ -144,7 +142,6 @@ export function graphProjection(specOf: OpLookup) {
       completes = {},
       steps = {},
       checks,
-      patches = false,
       detected = {},
       outputs,
       pinHasValue,
@@ -372,7 +369,7 @@ export function graphProjection(specOf: OpLookup) {
         if (!e || !from) return { kind, end: null };
         return { kind, end: kind === 'record' ? `${recordJson(from)}.out` : from };
       });
-      const g = diffGraph(n, plan, op => specOf(op)?.version, patches);
+      const g = diffGraph(n, plan, op => specOf(op)?.version);
       Object.assign(nodes, g.nodes);
       wires.push(...g.wires);
     };

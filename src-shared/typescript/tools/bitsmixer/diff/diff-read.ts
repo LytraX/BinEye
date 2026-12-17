@@ -199,6 +199,52 @@ export class SideLines {
     return null;
   }
 
+  /**
+   * A reader of lines in increasing order, each found from where the last one ended: a pass over
+   * the side reads and scans each block once, where `line` scans its block from its start
+   */
+  cursor(): (n: number) => Promise<Uint8Array> {
+    // Line `next` starts at byte `at` of block `b`
+    let b = 0;
+    let at = 0;
+    let next = 0;
+    return async n => {
+      if (n < next) return (await this.line(n)).bytes;
+      let bytes = await this.block(b);
+      const step = async (): Promise<boolean> => {
+        if (bytes.length < BLOCK) return false;
+        bytes = await this.block(++b);
+        at = 0;
+        return true;
+      };
+      while (next < n) {
+        const i = this.afterNewline(bytes, at);
+        if (i >= 0) {
+          at = i;
+          next++;
+        } else if (!(await step())) return new Uint8Array(0);
+      }
+      const parts: Uint8Array[] = [];
+      let length = 0;
+      for (;;) {
+        if (at >= bytes.length && !(await step())) break;
+        const i = this.afterNewline(bytes, at);
+        const end = i < 0 ? bytes.length : i;
+        parts.push(bytes.subarray(at, end));
+        length += end - at;
+        at = end;
+        if (i >= 0) break;
+      }
+      next++;
+      return joinBytes(parts, length);
+    };
+  }
+
+  /** The size of the side's value in bytes; null: the engine doesn't know it yet */
+  async size(): Promise<number | null> {
+    return (await this.read(this.value.node, this.value.port, 0, 1)).size;
+  }
+
   /** Bytes [start, end) of the side's value, a block at a time */
   async bytes(start: number, end: number): Promise<Uint8Array> {
     const parts: Uint8Array[] = [];
@@ -241,26 +287,18 @@ export async function readAnswer(
   monitor: string,
   mode: 'lines' | 'bytes'
 ): Promise<DiffAnswer> {
-  if (mode === 'lines') return { mode, ...(await readLineDiff(read, diffNodeId(monitor))) };
-  const id = diffBytesId(monitor);
+  const id = mode === 'lines' ? diffNodeId(monitor) : diffBytesId(monitor);
+  if (mode === 'lines') {
+    const s = parseLinesSummary((await read(id, 'summary', 0, 64)).bytes);
+    if (!s) throw new Error('No summary');
+    const hunks = s.hunks ? parseHunks((await read(id, 'out', 0, s.hunks * 32)).bytes) : [];
+    return { mode, summary: s, hunks };
+  }
   const s = parseBytesSummary((await read(id, 'summary', 0, 32)).bytes);
   if (!s) throw new Error('No summary');
   const shown = Math.min(s.ranges, RANGES_SHOWN);
   const ranges = shown ? parseRanges((await read(id, 'out', 0, shown * 16)).bytes) : [];
   return { mode, summary: s, ranges, cut: s.ranges > shown };
-}
-
-/** A line diff's summary and hunks, by its op's id */
-export async function readLineDiff(
-  read: ReadWindow,
-  id: string
-): Promise<{ summary: LinesSummary; hunks: Hunk[] }> {
-  const summary = parseLinesSummary((await read(id, 'summary', 0, 64)).bytes);
-  if (!summary) throw new Error('No summary');
-  const hunks = summary.hunks
-    ? parseHunks((await read(id, 'out', 0, summary.hunks * 32)).bytes)
-    : [];
-  return { summary, hunks };
 }
 
 /** What a side's hidden Detect encoding found: whether it reads as text, and in what */

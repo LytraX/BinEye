@@ -127,7 +127,7 @@ export class SheetRun {
     const valueOf = (id: string | null) => (id === null ? null : (sources.values.get(id) ?? null));
     this.checks.clear();
     const graph = {
-      ...projectGraph(sheet, valueOf, { pinHasValue, checks: this.checks, patches: true }),
+      ...projectGraph(sheet, valueOf, { pinHasValue, checks: this.checks }),
       ...(sheet.chains ? { chains: sheet.chains.graph } : {}),
     };
     engineCommand({ cmd: 'load', graph });

@@ -95,8 +95,9 @@ const isWhole = (answer: Answer): boolean =>
 
 /** A result as JSON has it: the text the text form prints isn't one of its fields */
 function asJson(answer: RunOutput): RunOutput {
-  const { shown: _shown, ...rest } = answer;
+  const { shown: _shown, note: _note, ...rest } = answer;
   void _shown;
+  void _note;
   return rest;
 }
 

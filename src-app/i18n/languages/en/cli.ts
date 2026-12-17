@@ -115,7 +115,7 @@ export default {
         checks:
           'A Check is a result too: one that --out, --sheet or --all asks for, or that --checks runs, ends with 1 when it fails.',
         patch:
-          'A Diff in Lines gives the patch that makes B of A, byte for byte, whatever it ignores. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
+          'A Diff in Lines gives a patch of the lines it shows removed and added, with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
       },
     },
   },
@@ -206,6 +206,7 @@ export default {
     outOfTime: 'The time given with --max-time ran out.',
     failed: 'It didn’t work: {{message}}',
     noValue: '“{{name}}” has no value: {{text}}',
+    note: '“{{name}}”: {{text}}',
     at: '{{node}}: {{text}}',
     stopped: '“{{name}}” isn’t complete: {{text}}',
     cut: '“{{name}}”: only the first 64 KB of {{size}} are shown.',
@@ -243,6 +244,37 @@ export default {
   },
   diff: {
     rowsCut: 'Only the first {{count}} lines of differing bytes are shown.',
+    // Why a patch of the Diff's own hunks doesn't give B byte for byte: what it ignores, what
+    // differs, and the option to change
+    notExact:
+      'The Diff ignores {{what}}, so this patch doesn’t give B byte for byte: {{found}}. {{advice}}',
+    sameNotExact:
+      'The Diff finds A and B the same, as it ignores {{what}}, but their bytes differ: {{found}}. {{advice}}',
+    notExactAny:
+      'The Diff ignores {{what}}, so this patch doesn’t give B byte for byte. {{advice}}',
+    tooLarge:
+      'The Diff ignores {{what}}, and A and B are too large to compare byte by byte here, so this patch may not give B byte for byte. {{advice}}',
+    sameTooLarge:
+      'The Diff finds A and B the same, as it ignores {{what}}, and they are too large to compare byte by byte here, so their bytes may differ. {{advice}}',
+    sameBom:
+      'The Diff finds A and B the same, but their bytes differ: only {{side}} starts with a BOM.',
+    text: '{{side}} is in {{encoding}}: this patch is of its text, in UTF-8, not of its bytes.',
+    // The last of a list of what the Diff ignores
+    and: '{{list}} and {{last}}',
+    ignored: {
+      lineEndings: 'line endings',
+      whitespace: 'white space',
+      case: 'case',
+    },
+    found: {
+      endings: 'A’s lines end in {{a}} and B’s in {{b}}',
+      someEndings: 'some lines of A and B end differently',
+      whitespace: 'some lines differ in white space',
+      case: 'some lines differ in case',
+    },
+    turnOn: 'Turn on {{on}} in the Diff to include them.',
+    turnOff: 'Turn off {{off}} in the Diff to include them.',
+    turnOnOff: 'Turn on {{on}} and turn off {{off}} in the Diff to include them.',
   },
   entropy: {
     blocksCut: 'Only the first {{count}} blocks are shown.',

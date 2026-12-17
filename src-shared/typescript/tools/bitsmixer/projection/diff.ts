@@ -17,9 +17,6 @@
  *   bytes.diff.ranges) compares the sides' bytes (a text's UTF-8 bytes).
  * - **The outputs** are always `<id>~pick`'s (text.diff.pick): the line diff's when it ran, else
  *   the byte diff's; its `lines` output tells the view which.
- * - **A patch** (`<id>~patch`, asked by the command line only): the same line diff with nothing
- *   ignored, so the patch makes B of A byte for byte whatever the view ignores. A view that
- *   ignores nothing has none: its own diff is the patch's.
  */
 import type { BmNode, BmParam, BmWire } from '../client/types';
 import { isList } from '../list-types';
@@ -43,11 +40,6 @@ const ENCODING: Record<DiffSide, string> = { a: 'encodingA', b: 'encodingB' };
 /** The engine's id of a Diff monitor's line diff */
 export function diffNodeId(monitor: string): string {
   return `${monitor}~diff`;
-}
-
-/** The engine's id of a Diff monitor's line diff with nothing ignored, for a patch */
-export function diffPatchId(monitor: string): string {
-  return `${monitor}~patch`;
 }
 
 /** The engine's id of a Diff monitor's byte diff */
@@ -141,17 +133,11 @@ export function diffParams(node: DiffMonitorNode): Record<string, BmParam> {
   };
 }
 
-/** The view's line diff ignores nothing: its hunks are a patch's */
-export function comparesExactly(node: DiffMonitorNode): boolean {
-  return !node.ignoreWhitespace && !node.ignoreCase && node.compareLineEndings;
-}
-
-/** The hidden ops of a plan; `patch`: with the line diff a patch needs, when the view's isn't */
+/** The hidden ops of a plan */
 export function diffGraph(
   node: DiffMonitorNode,
   plan: DiffPlan,
-  versionOf: (op: string) => number | undefined,
-  patch = false
+  versionOf: (op: string) => number | undefined
 ): { nodes: Record<string, BmNode>; wires: BmWire[] } {
   const nodes: Record<string, BmNode> = {};
   const wires: BmWire[] = [];
@@ -165,16 +151,6 @@ export function diffGraph(
   const gated = plan.run === 'auto';
   const pick = diffPickId(node.id);
   op(pick, DIFF_PICK_OP, {});
-  const lineDiffs = [diffNodeId(node.id)];
-  if (lines && patch && !comparesExactly(node)) {
-    lineDiffs.push(diffPatchId(node.id));
-    op(diffPatchId(node.id), DIFF_LINES_OP, {
-      ...diffParams(node),
-      ignoreWhitespace: false,
-      ignoreCase: false,
-      ignoreLineEndings: false,
-    });
-  }
   if (lines) {
     const diff = diffNodeId(node.id);
     op(diff, DIFF_LINES_OP, diffParams(node));
@@ -196,11 +172,11 @@ export function diffGraph(
       wires.push({ from: p.end, to: `${detect}.in` });
     }
     if (lines) {
-      for (const diff of lineDiffs) wires.push({ from: p.end, to: `${diff}.${s}` });
+      const diff = diffNodeId(node.id);
+      wires.push({ from: p.end, to: `${diff}.${s}` });
       const index = diffLinesId(node.id, s);
       if (p.detect) {
-        for (const diff of lineDiffs)
-          wires.push({ from: `${detect}.encoding`, to: `${diff}.${ENCODING[s]}` });
+        wires.push({ from: `${detect}.encoding`, to: `${diff}.${ENCODING[s]}` });
         op(index, DIFF_BYTES_INDEX_OP, { unit: 'byte' });
         wires.push({ from: `${detect}.encoding`, to: `${index}.encoding` });
       } else {
@@ -210,7 +186,7 @@ export function diffGraph(
     }
     if (bytes) wires.push({ from: p.end, to: `${diffBytesId(node.id)}.${s}` });
     if (gated && p.detect) {
-      for (const to of [...lineDiffs, diffBytesId(node.id), pick])
+      for (const to of [diffNodeId(node.id), diffBytesId(node.id), pick])
         wires.push({ from: `${detect}.found`, to: `${to}.${GATE[s]}` });
     }
   }

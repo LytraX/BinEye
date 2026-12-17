@@ -40,19 +40,27 @@ const newlines = (text: string) => [...text].filter(c => c === '\n').length;
 
 // ---- Diff ----------------------------------------------------------------------------------------
 
-const diffView = (mode: 'lines' | 'bytes') => ({
+const diffView = (mode: 'lines' | 'bytes', options: object = {}) => ({
   ...viewNode('node', 'diff', 'Changes'),
   kindVersion: 1,
   mode,
+  ...options,
 });
 
-function diffDocument(a: string, b: string, mode: 'lines' | 'bytes', form = 'text') {
+/** A Diff of two Inputs; without `options`, it ignores line endings, as a new one does */
+function diffDocument(
+  a: string,
+  b: string,
+  mode: 'lines' | 'bytes',
+  form = 'text',
+  options: object = {}
+) {
   return bitsMixerDocument(
     [
       bitsMixerSheet(
         's',
         'Sheet',
-        [inputNode('a', 'src-a', 'A'), inputNode('b', 'src-b', 'B'), diffView(mode)],
+        [inputNode('a', 'src-a', 'A'), inputNode('b', 'src-b', 'B'), diffView(mode, options)],
         [wire('a', 'node', 'a'), wire('b', 'node', 'b')]
       ),
     ],
@@ -82,16 +90,12 @@ function lineDiff(
   };
 }
 
-/**
- * The engine's answers on two texts: the view's line diff, and the one with nothing ignored that a
- * patch is made from (`exact`: its hunks, when they aren't the view's)
- */
+/** The engine's answers on two texts: the view's line diff, its hunks given by hand */
 function linesValues(
   a: string,
   b: string,
   hunks: number[][],
-  stopped: [number, number] | null = null,
-  exact: number[][] = hunks
+  stopped: [number, number] | null = null
 ): Record<string, StandInValue> {
   const lines = (text: string) => newlines(text) + (text.endsWith('\n') || !text ? 0 : 1);
   const counts: [number, number] = [lines(a), lines(b)];
@@ -105,7 +109,6 @@ function linesValues(
     'node~a~lines:out': u32(newlines(a)),
     'node~b~lines:out': u32(newlines(b)),
     ...lineDiff('node~diff', counts, hunks, stopped),
-    ...lineDiff('node~patch', counts, exact, stopped),
   };
 }
 
@@ -180,31 +183,28 @@ describe('a Diff', () => {
     );
   });
 
-  // Each patch is `git diff --no-index -U3 A B` of the two files, its a/ and b/ names left out;
-  // `view`: the view's hunks, which ignore line endings; `exact`: the hunks with nothing ignored
+  // A Diff that ignores nothing: each patch is `git diff --no-index -U3 A B` of the two files, its
+  // a/ and b/ names left out; `view`: the view's hunks, worked out by hand
   it.each([
     {
-      case: 'CR LF on one side only, the view sees them the same',
+      case: 'CR LF on one side only',
       a: 'a\r\nb\r\n',
       b: 'a\nb\n',
-      view: [],
-      exact: [[0, 2, 0, 2]],
+      view: [[0, 2, 0, 2]],
       git: '--- A\n+++ B\n@@ -1,2 +1,2 @@\n-a\r\n-b\r\n+a\n+b\n',
     },
     {
       case: 'CR LF on one side, a line changed',
       a: 'a\r\nb\r\nc\r\n',
       b: 'a\nX\nc\n',
-      view: [[1, 1, 1, 1]],
-      exact: [[0, 3, 0, 3]],
+      view: [[0, 3, 0, 3]],
       git: '--- A\n+++ B\n@@ -1,3 +1,3 @@\n-a\r\n-b\r\n-c\r\n+a\n+X\n+c\n',
     },
     {
       case: 'A without a line break at its end',
       a: 'a\nx',
       b: 'a\nx\ny\n',
-      view: [[2, 0, 2, 1]],
-      exact: [[1, 1, 1, 2]],
+      view: [[1, 1, 1, 2]],
       git: '--- A\n+++ B\n@@ -1,2 +1,3 @@\n a\n-x\n\\ No newline at end of file\n+x\n+y\n',
     },
     {
@@ -212,7 +212,6 @@ describe('a Diff', () => {
       a: 'a\nb',
       b: 'a\nc',
       view: [[1, 1, 1, 1]],
-      exact: [[1, 1, 1, 1]],
       git: '--- A\n+++ B\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n',
     },
     {
@@ -220,7 +219,6 @@ describe('a Diff', () => {
       a: '',
       b: 'a\nb\n',
       view: [[0, 0, 0, 2]],
-      exact: [[0, 0, 0, 2]],
       git: '--- A\n+++ B\n@@ -0,0 +1,2 @@\n+a\n+b\n',
     },
     {
@@ -230,32 +228,109 @@ describe('a Diff', () => {
       b: '﻿a\nc\n',
       form: 'hex',
       view: [[1, 1, 1, 1]],
-      exact: [[1, 1, 1, 1]],
       git: '--- A\n+++ B\n@@ -1,2 +1,2 @@\n ﻿a\n-b\n+c\n',
     },
-    {
-      case: 'a BOM on one side',
-      a: '﻿a\nb\n',
-      b: 'a\nb\n',
-      form: 'hex',
-      view: [],
-      exact: [],
-      git: '--- A\n+++ B\n@@ -1,2 +1,2 @@\n-﻿a\n+a\n b\n',
-    },
-  ])('gives the patch that makes B of A: $case', async ({ a, b, form, view, exact, git }) => {
-    const manifest = form
-      ? diffDocument(hex(a), hex(b), 'lines', form)
-      : diffDocument(a, b, 'lines');
-    const values = linesValues(a, b, view, null, exact);
+  ])(
+    'gives the patch git gives when it ignores nothing: $case',
+    async ({ a, b, form, view, git }) => {
+      const exactly = { compareLineEndings: true };
+      const manifest = form
+        ? diffDocument(hex(a), hex(b), 'lines', form, exactly)
+        : diffDocument(a, b, 'lines', 'text', exactly);
+      const values = linesValues(a, b, view);
+      const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+      expect(text).toMatchObject({ stdout: git, exitCode: 0 });
+      const { result } = await runDocument({ manifest, values });
+      expect(result.outputs[0].diff).toMatchObject({
+        same: view.length === 0 && git === '',
+        encodingA: 'utf-8',
+        encodingB: 'utf-8',
+        patch: git,
+        exact: true,
+      });
+    }
+  );
+
+  it('prints nothing when the Diff finds the sides the same, and says a BOM makes them differ', async () => {
+    // The line diff skips the BOM: it finds no change, as the view shows
+    const [a, b] = ['\uFEFFa\nb\n', 'a\nb\n'];
+    const manifest = diffDocument(hex(a), hex(b), 'lines', 'hex', { compareLineEndings: true });
+    const values = linesValues(a, b, []);
     const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
-    expect(text).toMatchObject({ stdout: git, exitCode: 0 });
+    expect(text).toMatchObject({
+      stdout: '',
+      stderr:
+        '“Changes”: The Diff finds A and B the same, but their bytes differ: only A starts with a BOM.\n',
+      exitCode: 0,
+    });
+    const { result } = await runDocument({ manifest, values });
+    expect(result.outputs[0].diff).toMatchObject({ same: true, patch: '', exact: false });
+  });
+
+  it('says in one sentence each thing the sides differ in that the Diff ignores', async () => {
+    const [a, b] = ['A b\r\nc\r\n', 'ab\nc\n'];
+    const options = { ignoreWhitespace: true, ignoreCase: true };
+    const manifest = diffDocument(a, b, 'lines', 'text', options);
+    const values = linesValues(a, b, []);
+    const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+    expect(text).toMatchObject({
+      stdout: '',
+      stderr:
+        '“Changes”: The Diff finds A and B the same, as it ignores line endings, white space and case, ' +
+        'but their bytes differ: A’s lines end in CRLF and B’s in LF, some lines differ in white space ' +
+        'and some lines differ in case. Turn on Compare line endings and turn off Ignore white space ' +
+        'and Ignore case in the Diff to include them.\n',
+      exitCode: 0,
+    });
+  });
+
+  // A Diff that ignores line endings: the patch is of its own hunks, context from A; written by
+  // hand, with what the program says on stderr
+  const CRLF_LF =
+    'The Diff ignores line endings, so this patch doesn’t give B byte for byte: A’s lines end in CRLF and B’s in LF. Turn on Compare line endings in the Diff to include them.';
+  it.each([
+    {
+      case: 'CR LF on one side only, the same to the Diff: nothing printed',
+      a: 'a\r\nb\r\n',
+      b: 'a\nb\n',
+      view: [],
+      patch: '',
+      exact: false,
+      stderr:
+        '“Changes”: The Diff finds A and B the same, as it ignores line endings, but their bytes differ: A’s lines end in CRLF and B’s in LF. Turn on Compare line endings in the Diff to include them.\n',
+    },
+    {
+      case: 'CR LF on one side, a line changed',
+      a: 'a\r\nb\r\nc\r\n',
+      b: 'a\nX\nc\n',
+      view: [[1, 1, 1, 1]],
+      patch: '--- A\n+++ B\n@@ -1,3 +1,3 @@\n a\r\n-b\r\n+X\n c\r\n',
+      exact: false,
+      stderr: `“Changes”: ${CRLF_LF}\n`,
+    },
+    {
+      // The Diff keeps A's "x" equal with B's "x\n": as they end differently, both go in the hunk,
+      // and the patch is git's
+      case: 'A without a line break at its end',
+      a: 'a\nx',
+      b: 'a\nx\ny\n',
+      view: [[2, 0, 2, 1]],
+      patch: '--- A\n+++ B\n@@ -1,2 +1,3 @@\n a\n-x\n\\ No newline at end of file\n+x\n+y\n',
+      exact: true,
+      stderr: '',
+    },
+  ])('gives a patch of its own hunks when it ignores line endings: $case', async c => {
+    const manifest = diffDocument(c.a, c.b, 'lines');
+    const values = linesValues(c.a, c.b, c.view);
+    const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+    expect(text).toMatchObject({ stdout: c.patch, stderr: c.stderr, exitCode: 0 });
     const { result } = await runDocument({ manifest, values });
     expect(result.outputs[0].diff).toMatchObject({
-      same: view.length === 0,
-      encodingA: 'utf-8',
-      encodingB: 'utf-8',
-      patch: git,
+      same: c.view.length === 0,
+      patch: c.patch,
+      exact: c.exact,
     });
+    expect(result.outputs[0]).not.toHaveProperty('note');
   });
 
   // Inputs of bytes, detected as UTF-8: the line diff skips each BOM. The patches are written by
@@ -277,7 +352,7 @@ describe('a Diff', () => {
     // Without its BOM, B has no line at all
     const values = {
       ...linesValues(a, b, [[0, 1, 0, 0]]),
-      ...lineDiff('node~patch', [1, 0], [[0, 1, 0, 0]], null),
+      ...lineDiff('node~diff', [1, 0], [[0, 1, 0, 0]], null),
     };
     const { stdout } = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
     expect(stdout).toBe('--- A\n+++ B\n@@ -1 +1 @@\n-﻿y\n+﻿\n\\ No newline at end of file\n');

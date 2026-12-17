@@ -78,6 +78,56 @@ export function withFirstLines(hunks: readonly Hunk[]): Hunk[] {
   return out;
 }
 
+/** The line of `side`'s other side that the diff kept equal with line `n`; null: `n` is in a hunk */
+export function partnerOf(hunks: readonly Hunk[], side: 'a' | 'b', n: number): number | null {
+  let shift = 0;
+  for (const h of hunks) {
+    const [start, count, other] = side === 'a' ? [h.a, h.an, h.bn] : [h.b, h.bn, h.an];
+    if (n < start) break;
+    if (n < start + count) return null;
+    shift += other - count;
+  }
+  return n + shift;
+}
+
+/** The hunks with the pair of lines `a` and `b`, which the diff kept equal, taken into them */
+export function withPair(hunks: readonly Hunk[], a: number, b: number): Hunk[] {
+  const all = [...hunks, { a, an: 1, b, bn: 1 }].sort((x, y) => x.a - y.a || x.b - y.b);
+  const out: Hunk[] = [];
+  for (const h of all) {
+    const last = out[out.length - 1];
+    // Joined when no line is kept equal between them, on either side
+    if (last && h.a <= last.a + last.an && h.b <= last.b + last.bn) {
+      last.an = Math.max(last.a + last.an, h.a + h.an) - last.a;
+      last.bn = Math.max(last.b + last.bn, h.b + h.bn) - last.b;
+    } else out.push({ ...h });
+  }
+  return out;
+}
+
+/**
+ * The hunks with each pair the diff kept equal whose lines end differently taken into them: a
+ * line without a line break, a side's last, is context only beside another without one, so `\ No
+ * newline at end of file` only ever follows a side's last line. `unbroken`: the side's last line
+ * has no line break
+ */
+export function withEndsMatched(
+  hunks: readonly Hunk[],
+  lines: { a: number; b: number },
+  unbroken: { a: boolean; b: boolean }
+): readonly Hunk[] {
+  let out = hunks;
+  const last = { a: lines.a - 1, b: lines.b - 1 };
+  for (const side of ['a', 'b'] as const) {
+    if (!unbroken[side] || last[side] < 0) continue;
+    const other = side === 'a' ? 'b' : 'a';
+    const partner = partnerOf(out, side, last[side]);
+    if (partner === null || (partner === last[other] && unbroken[other])) continue;
+    out = side === 'a' ? withPair(out, last.a, partner) : withPair(out, partner, last.b);
+  }
+  return out;
+}
+
 /** What the line diff left out of a side: nothing, its BOM, or the whole side, a BOM alone */
 export type SkippedBom = 'none' | 'bom' | 'alone';
 

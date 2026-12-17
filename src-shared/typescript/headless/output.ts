@@ -101,8 +101,10 @@ export type DiffOutcome =
       /** Each side's encoding: a patch of a side in any but UTF-8 is of its text, in UTF-8 */
       encodingA: string;
       encodingB: string;
-      /** The unified diff that makes B of A, byte for byte, whatever the view ignores */
+      /** The unified diff of the view's own hunks: lines removed from A, added from B */
       patch: string;
+      /** Applying the patch to A gives B byte for byte; false when it doesn't, or can't be told */
+      exact: boolean;
       /** Only the patch's start is here */
       cut?: true;
     }
@@ -142,6 +144,8 @@ export interface RunOutput extends NamedNode, Partial<OutputValue> {
   entropy?: EntropyOutcome;
   /** A view's answer as people read it, where JSON gives it as data: never printed in JSON */
   shown?: string;
+  /** What the text form says on stderr about the answer; JSON gives its facts as data */
+  note?: string;
 }
 
 /** A named node that only a page, or a newer BinEye, gives a value */

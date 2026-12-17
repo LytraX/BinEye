@@ -15,16 +15,25 @@ import {
   clientReads,
   readAnswer,
   readDetection,
-  readLineDiff,
+  type SideLines,
   sideReaders,
   type SideText,
 } from '../../tools/bitsmixer/diff/diff-read';
-import { bomLength, sideReading, utf8Source } from '../../tools/bitsmixer/diff/diff-sides';
+import type { Hunk } from '../../tools/bitsmixer/diff/diff-answer';
+import { pairsDifference, type Ignored } from '../../tools/bitsmixer/diff/diff-exact';
+import {
+  bomLength,
+  sideReading,
+  utf8Source,
+  type SideReading,
+} from '../../tools/bitsmixer/diff/diff-sides';
 import {
   joinText,
   offsetText,
   patchLines,
   unifiedText,
+  withEndsMatched,
+  type SideSource,
   type SkippedBom,
 } from '../../tools/bitsmixer/diff/diff-text';
 import {
@@ -41,10 +50,8 @@ import { LIST_TRAILER } from '../../tools/bitsmixer/list-value';
 import { readNumber } from '../../tools/bitsmixer/number-value';
 import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
 import {
-  comparesExactly,
   DIFF_BUDGET,
   DIFF_SIDES,
-  diffPatchId,
   diffPlan,
   diffValueKind,
   type DiffSide,
@@ -226,6 +233,98 @@ function noDiff(sheet: ReadSheet, view: DiffMonitorNode, waiting: 'other' | 'mis
   return { key: `${DIFF}.noInput`, node: view.id };
 }
 
+/** Whether a side's last line, of `count`, ends without a line break */
+async function unbroken(side: SideSource, count: number): Promise<boolean> {
+  if (!count) return false;
+  const { bytes } = await side.line(count - 1);
+  return bytes[bytes.length - 1] !== 0x0a;
+}
+
+/**
+ * Sides larger than this together aren't read whole to tell whether a patch gives B byte for byte:
+ * the pairs of lines are compared one at a time in the script, at 2.5 to 5 MB a second, so this
+ * costs up to about 13 seconds
+ */
+const EXACT_MAX = 32 * 1024 * 1024;
+
+/** What `exactness` reads: the patch's hunks and lines, and each side as the Diff read it */
+interface PatchFacts {
+  same: boolean;
+  stopped: boolean;
+  hunks: readonly Hunk[];
+  lines: { a: number; b: number };
+  skipped: Record<DiffSide, SkippedBom>;
+  readings: Record<DiffSide, SideReading>;
+  sides: Record<DiffSide, SideLines>;
+}
+
+const OPTION: Record<Ignored, { key: string; on: boolean }> = {
+  lineEndings: { key: 'compareLineEndings', on: true },
+  whitespace: { key: 'ignoreWhitespace', on: false },
+  case: { key: 'ignoreCase', on: false },
+};
+
+/** Whether applying the patch to A gives B byte for byte, and if not, why, in words */
+async function exactness(
+  view: DiffMonitorNode,
+  f: PatchFacts
+): Promise<{ exact: boolean; note?: string }> {
+  if (f.stopped) return { exact: false };
+  const side = (s: DiffSide) => t(`${DIFF}.inputs.${s}`);
+  for (const s of DIFF_SIDES)
+    if (f.readings[s].enc.kind !== 'utf-8')
+      return {
+        exact: false,
+        note: say('cli.diff.text', { side: side(s), encoding: f.readings[s].enc.name }),
+      };
+  const hasBom = (s: DiffSide) => f.skipped[s] !== 'none';
+  if (f.same && hasBom('a') !== hasBom('b'))
+    return { exact: false, note: say('cli.diff.sameBom', { side: side(hasBom('a') ? 'a' : 'b') }) };
+  const ignored: Ignored[] = [
+    ...(view.compareLineEndings ? [] : (['lineEndings'] as const)),
+    ...(view.ignoreWhitespace ? (['whitespace'] as const) : []),
+    ...(view.ignoreCase ? (['case'] as const) : []),
+  ];
+  if (!ignored.length) return { exact: true };
+  const list = (words: string[]) => {
+    const last = words.pop() ?? '';
+    return words.length ? say('cli.diff.and', { list: words.join(', '), last }) : last;
+  };
+  const what = (kinds: readonly Ignored[]) =>
+    list(kinds.map(kind => say(`cli.diff.ignored.${kind}`)));
+  const advice = (kinds: readonly Ignored[]) => {
+    const options = (on: boolean) =>
+      list(
+        kinds.filter(kind => OPTION[kind].on === on).map(kind => t(`${DIFF}.${OPTION[kind].key}`))
+      );
+    const [on, off] = [options(true), options(false)];
+    const key = on && off ? 'cli.diff.turnOnOff' : on ? 'cli.diff.turnOn' : 'cli.diff.turnOff';
+    return say(key, { on, off });
+  };
+  const all = { what: what(ignored), advice: advice(ignored) };
+  const [sizeA, sizeB] = [await f.sides.a.size(), await f.sides.b.size()];
+  if (sizeA === null || sizeB === null || sizeA + sizeB > EXACT_MAX)
+    return { exact: false, note: say(f.same ? 'cli.diff.sameTooLarge' : 'cli.diff.tooLarge', all) };
+  const cursors = { a: f.sides.a.cursor(), b: f.sides.b.cursor() };
+  const found = await pairsDifference(f.hunks, f.lines, (s, n) => cursors[s](n), ignored);
+  if (found === null) return { exact: false, note: say('cli.diff.notExactAny', all) };
+  if (!found.length) return { exact: true };
+  const ends = [await f.sides.a.firstEnding(), await f.sides.b.firstEnding()];
+  const endName = (end: string | null) => (end === '\r\n' ? 'CRLF' : 'LF');
+  const foundText = (kind: Ignored) =>
+    kind !== 'lineEndings'
+      ? say(`cli.diff.found.${kind}`)
+      : ends[0] && ends[1] && ends[0] !== ends[1]
+        ? say('cli.diff.found.endings', { a: endName(ends[0]), b: endName(ends[1]) })
+        : say('cli.diff.found.someEndings');
+  const note = say(f.same ? 'cli.diff.sameNotExact' : 'cli.diff.notExact', {
+    what: what(found),
+    found: list(found.map(foundText)),
+    advice: advice(found),
+  });
+  return { exact: false, note };
+}
+
 export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<ViewAnswer> {
   const plan = diffPlan(view, side => diffSide(sheet, view, side));
   if (!plan.run) return Promise.resolve({ error: noDiff(sheet, view, plan.waiting ?? 'missing') });
@@ -308,8 +407,6 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
     if (!sides) return { error: noDiff(sheet, view, 'missing') };
     const { summary } = answer;
     const same = summary.hunks === 0 && !summary.stopped;
-    // The patch makes B of A byte for byte, whatever the view ignores
-    const exact = comparesExactly(view) ? answer : await readLineDiff(read, diffPatchId(view.id));
     // A UTF-8 side's lines as they are, its BOM kept; any other encoding's as UTF-8 text
     const source = (side: DiffSide) =>
       readings[side].enc.kind === 'utf-8' ? sides[side] : utf8Source(sides[side], readings[side]);
@@ -320,16 +417,30 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
       const bom = bomLength(head, readings[side]);
       return !bom ? 'none' : head.length === bom ? 'alone' : 'bom';
     };
-    const { hunks, lines } = patchLines(
-      exact.hunks,
-      { a: exact.summary.linesA, b: exact.summary.linesB },
-      { a: await skippedBom('a'), b: await skippedBom('b') }
-    );
+    const skipped = { a: await skippedBom('a'), b: await skippedBom('b') };
+    const withBoms = patchLines(answer.hunks, { a: summary.linesA, b: summary.linesB }, skipped);
+    const { lines } = withBoms;
+    // Past a budget's stop the lines aren't paired
+    const hunks = summary.stopped
+      ? withBoms.hunks
+      : withEndsMatched(withBoms.hunks, lines, {
+          a: await unbroken(source('a'), lines.a),
+          b: await unbroken(source('b'), lines.b),
+        });
+    const { exact, note } = await exactness(view, {
+      same,
+      stopped: summary.stopped,
+      hunks: same ? [] : hunks,
+      lines,
+      skipped,
+      readings,
+      sides,
+    });
     let patch = '';
-    if (hunks.length) {
+    if (!same && hunks.length) {
       const pieces = unifiedText(
         hunks,
-        { ...exact.summary, linesA: lines.a, linesB: lines.b },
+        { ...summary, linesA: lines.a, linesB: lines.b },
         { a: source('a'), b: source('b') },
         { a: t(`${DIFF}.inputs.a`), b: t(`${DIFF}.inputs.b`) },
         {
@@ -342,7 +453,7 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
       patch = await joinText(pieces, Number.POSITIVE_INFINITY, () => new Error());
     }
     const json = cutText(patch);
-    const stopped = summary.stopped ? summary : exact.summary.stopped ? exact.summary : null;
+    const stopped = summary.stopped ? summary : null;
     return {
       diff: {
         mode: 'lines',
@@ -354,9 +465,11 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
         encodingA: readings.a.enc.id,
         encodingB: readings.b.enc.id,
         patch: json.text,
+        exact,
         ...(json.cut ? { cut: true as const } : {}),
       },
       shown: patch,
+      ...(note ? { note } : {}),
       ...(stopped
         ? {
             stoppedAt: {
