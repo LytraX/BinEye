@@ -24,6 +24,10 @@
         { "name": "zstd", "default-features": false },
         { "name": "nayuki-qr-code-generator", "default-features": false }
       ]
+    },
+    "cli": {
+      "description": "The command-line program (src-cli): the JavaScript engine that runs BinEye's own TypeScript, and the script embedded in the program",
+      "dependencies": [{ "name": "quickjs-ng", "default-features": false }, "cmakerc"]
     }
   }
 }

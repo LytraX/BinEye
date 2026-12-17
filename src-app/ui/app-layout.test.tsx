@@ -5,6 +5,7 @@
  * (its listeners gone) and come back when it shows; the canvas's viewport survives a switch; a
  * move between settings sections keeps the page mounted, a move from a tool mounts it anew.
  */
+import '@i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createElement, useEffect, useState } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router';

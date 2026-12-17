@@ -6,6 +6,7 @@
  * straight back to the document. The Words tool and the welcome page are stand-ins: their own
  * content is not what this checks.
  */
+import '@i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { closeDocument, flushSession, openDocument } from '@/words/stores';

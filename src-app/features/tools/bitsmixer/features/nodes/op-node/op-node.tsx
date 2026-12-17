@@ -22,7 +22,7 @@ import { ParamRow } from '../param-row';
 import { ResultStrip } from '../result-strip';
 import { nodePoint, usePortAnchors, useNodePortWiring, useVisiblePortRows } from '../node-ports';
 import { takesListWhole } from '@shared/tools/bitsmixer/list-types';
-import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
+import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { passingPair } from '@/bitsmixer/stores/bypass';
 import { useParseErrorHighlight } from '@/bitsmixer/features/tree/parse-error-highlight';
 import { useItemErrorHighlight } from '@/bitsmixer/features/lists/list-sources';

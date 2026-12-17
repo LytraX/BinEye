@@ -34,7 +34,10 @@ File openFile(const std::string& utf8Path, OpenMode mode) {
 #endif
     File f;
     int d = ::open(utf8Path.c_str(), flags, 0600);
-    if (d < 0) return f;
+    if (d < 0) {
+        f.error = errno;
+        return f;
+    }
     // Gone when the descriptor closes, crashed or not
     if (mode == OpenMode::CreateTempDeleteOnClose) ::unlink(utf8Path.c_str());
 #if defined(__linux__)

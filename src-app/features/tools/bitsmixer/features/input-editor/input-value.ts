@@ -203,12 +203,7 @@ export function withLook(ref: SourceDoc, look: InputLook): SourceDoc {
 
 // ---- a patch over an entry (DOCUMENT.md, "The patch") ---------------------------------------
 
-/** An embedded value's patch (none: empty) */
-export function patchOfRef(ref: SourceDoc | undefined): PatchPiece[] {
-  const r = ref as { kind?: unknown; mode?: unknown; patch?: unknown } | undefined;
-  if (!r || r.kind !== 'data' || r.mode !== 'embedded' || !Array.isArray(r.patch)) return [];
-  return r.patch as PatchPiece[];
-}
+export { patchOfRef } from '@shared/tools/bitsmixer/projection/embedded-data';
 
 /**
  * A new patch that reuses the pieces of the one before it that did not change, so the steps of a

@@ -28,7 +28,7 @@ import { bypassReason, repeatReason, specOf } from '@/bitsmixer/engine/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { bypassToggle, canBypass, isBypassed } from '@/bitsmixer/stores/bypass';
 import { canRepeat, repeatApply } from '@/bitsmixer/stores/repeat';
-import { QUERY_OP } from '@/bitsmixer/features/query/use-query-count';
+import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { resetQuery } from '@/bitsmixer/features/query/query-field';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { toggleBypassOf } from './bypass-toggle';

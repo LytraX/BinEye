@@ -16,6 +16,7 @@
 #include "engine/executor.h"
 #include "core/platform.h"
 #include "core/rope.h"
+#include "session/replies.h"
 #include "session/session.h"
 
 #include <nlohmann/json.hpp>
@@ -56,6 +57,7 @@
 #endif
 
 using json = nlohmann::json;
+using bineye::bitsmixer::errorReply;
 using namespace bineye::bitsmixer::proto;
 
 namespace {
@@ -148,33 +150,6 @@ bool getU64(const json& j, const char* name, uint64_t& out) {
     }
     out = it->get<uint64_t>();
     return true;
-}
-
-json errorReply(const std::string& code, const std::string& message) {
-    return json{{"ok", false}, {"error", {{"code", code}, {"message", message}}}};
-}
-
-json opErrorReply(const bineye::OpError& e) {
-    return json{{"ok", false},
-                {"error",
-                 {{"code", "refused"},
-                  {"key", e.key("")},
-                  {"values", bineye::bitsmixer::Session::errorJson("", e.values())["values"]}}}};
-}
-
-const char* outcomeName(bineye::bitsmixer::Ticket::Outcome o) {
-    switch (o) {
-    case bineye::bitsmixer::Ticket::Outcome::Value:
-        return "value";
-    case bineye::bitsmixer::Ticket::Outcome::Error:
-        return "error";
-    case bineye::bitsmixer::Ticket::Outcome::Cancelled:
-        return "cancelled";
-    case bineye::bitsmixer::Ticket::Outcome::Stale:
-        return "stale";
-    default:
-        return "pending";
-    }
 }
 
 class Engine {
@@ -296,19 +271,8 @@ private:
                                      "unknown frame kind " + std::to_string(f.header.kind)));
                 return;
             }
-        } catch (const bineye::OpError& e) {
-            reply(id, opErrorReply(e));
-        } catch (const bineye::bitsmixer::doc::ContainerError& e) {
-            // A document's container refused (DOCUMENT.md, "Errors"): its code is the reason
-            json r = errorReply("document", e.detail());
-            r["error"]["reason"] = e.code();
-            reply(id, r);
-        } catch (const bineye::bitsmixer::FormError& e) {
-            reply(id, errorReply("bad-command", e.what()));
-        } catch (const json::exception& e) {
-            reply(id, errorReply("bad-command", e.what()));
-        } catch (const std::exception& e) {
-            reply(id, errorReply("failed", e.what()));
+        } catch (const std::exception&) {
+            reply(id, bineye::bitsmixer::caughtErrorReply());
         }
     }
 
@@ -588,11 +552,9 @@ private:
             d = it->second;
             dests_.erase(it);
         }
-        json r{{"ok", true},
-               {"outcome", outcomeName(c.outcome)},
-               {"state", bineye::bitsmixer::nodeStateName(c.status.state)}};
+        json r = bineye::bitsmixer::completionReply(c, d.capacity);
         if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Value) {
-            uint64_t n = std::min<uint64_t>(c.window.size(), d.capacity);
+            const uint64_t n = r["length"];
             try {
                 uint8_t* base = nullptr;
                 {
@@ -603,31 +565,10 @@ private:
                 }
                 if (!base) throw std::runtime_error("the region is gone");
                 c.window.read(0, static_cast<size_t>(n), base + d.offset);
-                r["length"] = n;
-                r["size"] = c.size;
-                if (c.formats) r["formats"] = bineye::bitsmixer::Session::formatsToJson(*c.formats);
-                if (!c.status.cutLimit.empty()) {
-                    r["cut"] = json{{"limit", c.status.cutLimit}, {"value", c.status.cutValue}};
-                }
-            } catch (const bineye::OpError& e) {
-                r = json{{"ok", true},
-                         {"outcome", "error"},
-                         {"state", "error"},
-                         {"error", bineye::bitsmixer::Session::errorJson(e.key(""), e.values())}};
-            } catch (const std::exception& e) {
-                r = json{{"ok", true},
-                         {"outcome", "error"},
-                         {"state", "error"},
-                         {"error", {{"key", "engine.errors.ioError"}, {"message", e.what()}}}};
+            } catch (const std::exception&) {
+                r = bineye::bitsmixer::failedWindowReply(r);
             }
-        } else if (c.outcome == bineye::bitsmixer::Ticket::Outcome::Error) {
-            r["error"] = bineye::bitsmixer::Session::errorJson(
-                c.status.errorKey, c.status.errorValues, c.status.errorNode);
         }
-        // A repeating node's passes
-        if (c.status.repeat.on)
-            r["repeat"] = bineye::bitsmixer::Session::repeatToJson(c.status.repeat);
-        if (c.status.lift.on) r["lift"] = bineye::bitsmixer::Session::liftToJson(c.status.lift);
         reply(c.rid, r);
     }
 

@@ -19,11 +19,12 @@ namespace bineye::plat {
 struct File {
     intptr_t handle = -1; // a HANDLE on Windows, a file descriptor elsewhere
     uint64_t size = 0;    // at open
+    int error = 0;        // why it isn't open: the system's code (GetLastError, errno)
     bool ok() const { return handle != -1; }
 };
 
 enum class OpenMode {
-    Read,                    // an input: plain reads, never mapped
+    Read,                    // an input: plain reads, never mapped; others may write it meanwhile
     CreateTemp,              // a named temporary file (removed by its folder)
     CreateTempDeleteOnClose, // gone when closed: delete-on-close (Windows) or unlinked (POSIX)
     ReadWrite,               // an existing file, read and written in place (the tests' containers;

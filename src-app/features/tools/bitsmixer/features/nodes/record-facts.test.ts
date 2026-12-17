@@ -12,7 +12,7 @@ import {
   TRAILER_SIZE,
 } from '@shared/tools/bitsmixer/record/record';
 import { answerEnds } from '@/bitsmixer/features/text/use-line-index';
-import { formatName, recordFactsOf } from './record-facts';
+import { formatName, recordFactsOf } from '@shared/tools/bitsmixer/record/record-facts';
 import { recordChipText, recordLineText } from './record-in-view';
 
 const enc = new TextEncoder();

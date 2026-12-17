@@ -38,6 +38,24 @@ cmake --preset=debug
 cmake --build build
 ```
 
+### The command-line program
+
+`bineye-cli` runs a document without a window. Its CMake project is `src-cli`, apart from the app's.
+It needs the same tools and `npm ci`, but neither `dist/` nor webview. From the repository's folder:
+
+```sh
+cmake -S src-cli --preset windows   # on macOS and Linux: --preset release; once
+cmake --build build-cli             # again after any change
+build-cli/bineye-cli run <document>
+```
+
+On Windows, use an x64 Visual Studio developer prompt. It sets `VCPKG_ROOT` to Visual Studio's own
+vcpkg: set it back to yours before the first command.
+
+The presets call `node` from the `PATH` of the terminal that builds. CMake by itself would keep the
+full path of the Node it finds first, and with a version manager such as fnm that path is gone in
+the next terminal. To build with another Node, add `-DBM_NODE=<its path>` to the first command.
+
 ## Checks
 
 The type-check covers the VS Code extension too, so its packages come first:
@@ -76,7 +94,7 @@ they check.
 
 `npm run check-comments` (`scripts/check-comments.mjs`, run by `npm run check` and in CI) fails on a
 task reference in a comment ("task 12", "Task 160 fix 1", "tasks 157–161") with its `file:line`, in
-every language of `src-app`, `src-shared`, `src-bin`, `src-vscode`, `scripts`, `cmake`, `.github`
+every language of `src-app`, `src-shared`, `src-bin`, `src-cli`, `src-vscode`, `scripts`, `cmake`, `.github`
 and `CMakeLists.txt`; strings, URLs and identifiers aren't comments and aren't read. History
 wording can't be told from a pattern: the reviews hold it.
 

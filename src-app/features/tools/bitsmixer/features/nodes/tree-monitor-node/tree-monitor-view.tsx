@@ -87,7 +87,7 @@ import { formatSize } from '@/bitsmixer/utils/format';
 import { NodeActionButton } from '../node-action-button';
 import { nodeTitle } from '../node-look';
 import { MonitorCopyButton, useMonitorCopy } from '../monitor-copy-button';
-import { formatName } from '../record-facts';
+import { formatName } from '@shared/tools/bitsmixer/record/record-facts';
 import { useSettled } from '../use-corner-resize';
 import { useReadingAnchor, useMonitorInput, type MonitorViewProps } from '../monitor-view';
 import { useTreeShown } from '@/bitsmixer/features/tree/tree-folds';

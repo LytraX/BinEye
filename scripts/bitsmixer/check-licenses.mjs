@@ -145,7 +145,8 @@ export function vcpkgPackages(vcpkg) {
     }
   }
   for (const d of manifest.dependencies) visit(asDep(d), 'the desktop app');
-  for (const d of manifest.features.engine.dependencies) visit(asDep(d), 'feature engine');
+  for (const [feature, { dependencies }] of Object.entries(manifest.features))
+    for (const d of dependencies) visit(asDep(d), `feature ${feature}`);
   return results;
 }
 

@@ -1,0 +1,208 @@
+/** An engine value as JSON, read through windows: never more of it than what's printed */
+import type { BmPieceReply } from '../tools/bitsmixer/client/types';
+import {
+  entryOffset,
+  itemRange,
+  LIST_ENTRY,
+  LIST_TRAILER,
+  readListTrailer,
+  type ListItemType,
+} from '../tools/bitsmixer/list-value';
+import { isList } from '../tools/bitsmixer/list-types';
+import { readNumber } from '../tools/bitsmixer/number-value';
+import { FACTS_TAIL, formatName, recordFactsOf } from '../tools/bitsmixer/record/record-facts';
+import { bytesToHex } from '../utils/hex';
+import type { Edge } from '@features/node-canvas/graph/edges';
+import { runError, type EngineError } from './host';
+import {
+  jsonFloat,
+  jsonInteger,
+  JsonText,
+  type OutputValue,
+  type RecordSummary,
+  type RunError,
+} from './output';
+
+/** The most of a value that is printed */
+export const VALUE_MAX = 64 * 1024;
+
+type Port = Edge['from'];
+
+export class ValueError extends Error {
+  readonly error: RunError;
+
+  constructor(error: RunError) {
+    super(error.key);
+    this.error = error;
+  }
+}
+
+/** A value that never comes: it needs an input that only a page gives */
+export class NeedsPage extends Error {}
+
+interface Piece {
+  bytes: Uint8Array;
+  size: number | null;
+}
+
+function piece({ node, port }: Port, offset: number, length: number): Piece {
+  const { reply: json, bytes } = bineyeHost.window(node, port, offset, length);
+  const reply = JSON.parse(json) as Omit<BmPieceReply, 'outcome'> & { outcome?: string };
+  if (reply.outcome === 'waiting') throw new NeedsPage(`${node} waits for a page`);
+  if (!reply.ok || reply.outcome !== 'value')
+    throw new ValueError(runError(reply.error ?? ({ code: reply.outcome } as EngineError), node));
+  const size = reply.size ?? -1;
+  return { bytes: new Uint8Array(bytes), size: size < 0 ? null : size };
+}
+
+/** A value whose first bytes are here, and whose size is known */
+interface OpenValue {
+  size: number;
+  head: Uint8Array;
+  read(offset: number, length: number): Uint8Array;
+}
+
+/** Past any value: a window there is answered once the whole value is there */
+const PAST_END = Number.MAX_SAFE_INTEGER - 1;
+
+function openValue(port: Port, headSize: number): OpenValue {
+  const first = piece(port, 0, headSize);
+  // A value still being made gives its first bytes before its size, and may yet fail
+  const whole = first.size === null ? piece(port, PAST_END, 1) : first;
+  return {
+    size: whole.size ?? first.bytes.length,
+    head: first.bytes,
+    read: (offset, length) =>
+      offset + length <= first.bytes.length
+        ? first.bytes.subarray(offset, offset + length)
+        : piece(port, offset, length).bytes,
+  };
+}
+
+/** Waits for a value to be there whole; throws what stops it */
+export function settleValue(port: Port): void {
+  openValue(port, 1);
+}
+
+/** How many of the bytes are whole UTF-8 characters, the last one maybe cut */
+function wholeCharacters(bytes: Uint8Array): number {
+  let start = bytes.length - 1;
+  while (start > 0 && bytes.length - start < 4 && (bytes[start] & 0xc0) === 0x80) start--;
+  const lead = bytes[start] ?? 0;
+  const length = lead >= 0xf0 ? 4 : lead >= 0xe0 ? 3 : lead >= 0xc0 ? 2 : 1;
+  return start + length > bytes.length ? start : bytes.length;
+}
+
+const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+
+function numberFields(
+  bytes: Uint8Array
+): Pick<OutputValue, 'number' | 'bits' | 'signed' | 'float' | 'hex'> {
+  const number = readNumber(bytes);
+  if (number?.kind === 'integer')
+    return { number: jsonInteger(number.value), bits: number.width, signed: number.signed };
+  if (number?.kind === 'float') return { number: jsonFloat(number.value), float: 'binary64' };
+  return { hex: bytesToHex(bytes) };
+}
+
+function itemValue(type: ListItemType, bytes: Uint8Array): unknown {
+  if (type === 'text') return decoder.decode(bytes);
+  if (type === 'bool') return bytes[0] === 1;
+  if (type === 'bytes') return bytesToHex(bytes);
+  const { number, hex } = numberFields(bytes);
+  return number ?? hex;
+}
+
+function listItems(type: string, value: OpenValue): OutputValue {
+  const { size } = value;
+  const trailer = value.read(Math.max(0, size - LIST_TRAILER), LIST_TRAILER);
+  const info = readListTrailer(trailer, size);
+  if (!info)
+    return {
+      type,
+      size,
+      hex: bytesToHex(value.head),
+      ...(size > value.head.length ? { cut: true as const } : {}),
+    };
+  const items: unknown[] = [];
+  let room = VALUE_MAX;
+  for (let i = 0; i < info.count; i++) {
+    const at = entryOffset(info, i);
+    const range = itemRange(info, i, at === null ? undefined : value.read(at, LIST_ENTRY));
+    if (!range || range.length > room) break;
+    // An empty window is none
+    const bytes = range.length ? value.read(range.offset, range.length) : new Uint8Array();
+    items.push(itemValue(info.item, bytes));
+    room -= range.length + LIST_ENTRY;
+  }
+  // The list's own item type, as the app's list views read it: a UTF-8 text wired into an input of
+  // bytes stays text in the engine, where the sheet's types say bytes
+  return {
+    type: `list<${info.item}>`,
+    size,
+    items,
+    ...(items.length < info.count ? { cut: true as const } : {}),
+  };
+}
+
+/** A record's JSON; null where it has none (an XML or HTML tree) */
+function recordJson(type: string, port: Port): OutputValue | null {
+  let value: OpenValue;
+  try {
+    value = openValue(port, VALUE_MAX);
+  } catch (error) {
+    if (error instanceof ValueError) return null;
+    throw error;
+  }
+  const { size, head } = value;
+  const text = decoder.decode(head.subarray(0, wholeCharacters(head)));
+  return size > head.length
+    ? { type, size, text, cut: true }
+    : { type, size, record: new JsonText(text) };
+}
+
+/** What the app's views say of a record they can't show as text */
+function recordSummary(value: OpenValue, query: boolean): RecordSummary | undefined {
+  const { size } = value;
+  const length = Math.min(size, FACTS_TAIL);
+  const facts = length ? recordFactsOf(value.read(size - length, length), size, query) : null;
+  if (!facts) return undefined;
+  const { matches, built, items, format, dialect, text } = facts;
+  if (matches !== null) return { matches };
+  if (built) return { built, items };
+  return { format: formatName(format, dialect), items, textSize: text };
+}
+
+/** Where a record is, beside its own port */
+export interface RecordSource {
+  /** The port that gives its JSON */
+  json: Port | null;
+  /** It's a query's matches */
+  query: boolean;
+}
+
+/** The value a port gives */
+export function readValue(type: string, port: Port, { json, query }: RecordSource): OutputValue {
+  if (type === 'record') {
+    const shown = json && recordJson(type, json);
+    if (shown) return shown;
+    const value = openValue(port, 1);
+    return { type, size: value.size, summary: recordSummary(value, query) };
+  }
+  const value = openValue(port, VALUE_MAX);
+  const { size, head } = value;
+  if (isList(type)) return listItems(type, value);
+  const cut = size > head.length ? { cut: true as const } : {};
+  switch (type) {
+    case 'text': {
+      const whole = cut.cut ? head.subarray(0, wholeCharacters(head)) : head;
+      return { type, size, text: decoder.decode(whole), ...cut };
+    }
+    case 'number':
+      return { type, size, ...numberFields(head) };
+    case 'bool':
+      return { type, size, bool: head[0] === 1 };
+    default:
+      return { type, size, hex: bytesToHex(head), ...cut };
+  }
+}

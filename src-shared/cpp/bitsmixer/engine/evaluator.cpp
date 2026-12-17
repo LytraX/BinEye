@@ -2841,7 +2841,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 if (job->waitingOn &&
                     (job->waitingOn->complete || job->waitingOn->failed ||
                      (job->waitingMain && job->waitingOn->produced.size() > job->fed) ||
-                     job->waitingOn->job == nullptr)) {
+                     givenUp(*job->waitingOn))) {
                     job->phase = Job::Phase::Ready;
                     job->waitingOn.reset();
                 } else {
