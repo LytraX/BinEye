@@ -107,8 +107,12 @@ export function patchLines(
   return { hunks, lines };
 }
 
-/** A range's numbers as `diff -u` writes them: from 1; an empty range names the line before it */
+/**
+ * A range's numbers as `diff -u` writes them: from 1, the count left out when it's 1; an empty
+ * range names the line before it
+ */
 function range(start: number, count: number): string {
+  if (count === 1) return `${start + 1}`;
   return `${count === 0 ? start : start + 1},${count}`;
 }
 

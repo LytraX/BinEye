@@ -268,7 +268,7 @@ describe('a Diff', () => {
     // The diff, without the BOMs: z removed, then A's "x " kept equal with B's first line
     const values = linesValues(a, b, [[0, 1, 0, 0]]);
     const { stdout } = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
-    expect(stdout).toBe('--- A\n+++ B\n@@ -1,2 +1,1 @@\n-﻿z\n-x \n+﻿x \n');
+    expect(stdout).toBe('--- A\n+++ B\n@@ -1,2 +1 @@\n-﻿z\n-x \n+﻿x \n');
   });
 
   it('gives a side that is a BOM alone as one line, the BOM, without a line break', async () => {
@@ -280,7 +280,7 @@ describe('a Diff', () => {
       ...lineDiff('node~patch', [1, 0], [[0, 1, 0, 0]], null),
     };
     const { stdout } = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
-    expect(stdout).toBe('--- A\n+++ B\n@@ -1,1 +1,1 @@\n-﻿y\n+﻿\n\\ No newline at end of file\n');
+    expect(stdout).toBe('--- A\n+++ B\n@@ -1 +1 @@\n-﻿y\n+﻿\n\\ No newline at end of file\n');
   });
 
   it('gives nothing for two sides that are the same, and ends with 0', async () => {
