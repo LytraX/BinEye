@@ -171,11 +171,12 @@ describe('the documents a server keeps', () => {
     });
     expect(await main(['mcp', '--allow-read', '/work'])).toBe(0);
     expect(held).toEqual([0, 0]);
-    const answers = log.stdout
+    // The values, not how long each call took
+    const [first, second] = log.stdout
       .trim()
       .split('\n')
-      .map(line => JSON.parse(line) as object);
-    expect(answers[1]).toEqual({ ...answers[0], id: 2 });
+      .map(line => JSON.parse(line) as { result: { structuredContent: { outputs: unknown } } });
+    expect(second.result.structuredContent.outputs).toEqual(first.result.structuredContent.outputs);
   });
 
   it('opens it again once its file changed', async () => {
