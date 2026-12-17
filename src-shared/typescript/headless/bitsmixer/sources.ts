@@ -24,7 +24,7 @@ import {
 import { embeddedValue } from '../../tools/bitsmixer/projection/embedded-data';
 import { inlineBytes } from '../../tools/bitsmixer/projection/inline-data';
 import { bytesToHex } from '../../utils/hex';
-import { refusedFile } from '../host';
+import { isGuardFailure, refusedFile } from '../host';
 import type { RunError } from '../output';
 import { DOC } from './specs';
 
@@ -96,12 +96,13 @@ async function linkedValue(
     {
       realPath: path => Promise.resolve(bineyeHost.realPath(path)),
       open: real => {
-        const file = bineyeHost.openFile(real);
+        // Releasable: the values the engine keeps from it would hold it open past the call
+        const file = bineyeHost.openFile(real, true);
         if ('file' in file) {
           opened.push(file.file);
           return Promise.resolve({ ok: true, file: file.file });
         }
-        if (!('real' in file))
+        if (!isGuardFailure(file.error))
           return Promise.resolve({ ok: false, why: file.error, reason: file.error });
         refused.error = refusedFile(real, file);
         return Promise.resolve({ ok: false, why: 'denied', reason: file.error });

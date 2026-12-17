@@ -12,6 +12,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <winternl.h>
 #else
 #include <cerrno>
 #include <fcntl.h>
@@ -67,8 +68,13 @@ OutputFile::Failure failureOf(DWORD error) {
     case ERROR_HANDLE_DISK_FULL:
     case ERROR_FILE_TOO_LARGE:
         return OutputFile::Failure::NoSpace;
-    default:
+    case ERROR_ACCESS_DENIED:
+    case ERROR_NETWORK_ACCESS_DENIED:
+    case ERROR_WRITE_PROTECT:
+    case ERROR_PRIVILEGE_NOT_HELD:
         return OutputFile::Failure::Denied;
+    default:
+        return OutputFile::Failure::Failed;
     }
 }
 
@@ -79,17 +85,30 @@ bool setDeleted(HANDLE file, bool deleted) {
                                       sizeof disposition) != 0;
 }
 
-// The file's new name, in the folder `root` is open on when it's given: a folder swapped for a
-// junction after it was checked doesn't move the file
-bool renameTo(HANDLE file, HANDLE root, const std::wstring& name, bool replace) {
+// The file's new name, in the folder `root` is open on: a folder swapped for a junction after it
+// was checked doesn't move the file. SetFileInformationByHandle refuses a name relative to a
+// RootDirectory (ERROR_INVALID_PARAMETER on NTFS, ERROR_INVALID_NAME on exFAT); the native call
+// under it takes one
+DWORD renameTo(HANDLE file, HANDLE root, const std::wstring& name, bool replace) {
+    using SetInformation = LONG(NTAPI*)(HANDLE, IO_STATUS_BLOCK*, void*, ULONG, int);
+    using ToError = ULONG(NTAPI*)(LONG);
+    static const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    static const auto set =
+        reinterpret_cast<SetInformation>(GetProcAddress(ntdll, "NtSetInformationFile"));
+    static const auto toError =
+        reinterpret_cast<ToError>(GetProcAddress(ntdll, "RtlNtStatusToDosError"));
+    if (!set || !toError) return ERROR_PROC_NOT_FOUND;
+    constexpr int kFileRenameInformation = 10;
     std::vector<unsigned char> buffer(sizeof(FILE_RENAME_INFO) + name.size() * sizeof(wchar_t));
     auto* rename = reinterpret_cast<FILE_RENAME_INFO*>(buffer.data());
     rename->ReplaceIfExists = replace ? TRUE : FALSE;
     rename->RootDirectory = root;
     rename->FileNameLength = static_cast<DWORD>(name.size() * sizeof(wchar_t));
     std::memcpy(rename->FileName, name.c_str(), rename->FileNameLength);
-    return SetFileInformationByHandle(file, FileRenameInfo, rename,
-                                      static_cast<DWORD>(buffer.size())) != 0;
+    IO_STATUS_BLOCK status{};
+    const LONG result =
+        set(file, &status, rename, static_cast<ULONG>(buffer.size()), kFileRenameInformation);
+    return result >= 0 ? ERROR_SUCCESS : toError(result);
 }
 #else
 OutputFile::Failure failureOf(int error) {
@@ -108,8 +127,12 @@ OutputFile::Failure failureOf(int error) {
     case EDQUOT:
     case EFBIG:
         return OutputFile::Failure::NoSpace;
-    default:
+    case EACCES:
+    case EPERM:
+    case EROFS:
         return OutputFile::Failure::Denied;
+    default:
+        return OutputFile::Failure::Failed;
     }
 }
 #endif
@@ -134,6 +157,8 @@ const char* failureName(OutputFile::Failure failure) {
         return "refused";
     case OutputFile::Failure::BadName:
         return "badName";
+    case OutputFile::Failure::Failed:
+        return "failed";
     case OutputFile::Failure::Denied:
         break;
     }
@@ -142,6 +167,15 @@ const char* failureName(OutputFile::Failure failure) {
 
 OutputFile::~OutputFile() {
     drop();
+}
+
+OutputFile::Failure OutputFile::failed(long code) {
+    code_ = code;
+#ifdef _WIN32
+    return failureOf(static_cast<DWORD>(code));
+#else
+    return failureOf(static_cast<int>(code));
+#endif
 }
 
 #ifdef _WIN32
@@ -158,7 +192,7 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace, Plac
                                 FILE_TRAVERSE | FILE_ADD_FILE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
                                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                                 OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
-    if (folder == INVALID_HANDLE_VALUE) return failureOf(GetLastError());
+    if (folder == INVALID_HANDLE_VALUE) return failed(GetLastError());
     folder_ = reinterpret_cast<intptr_t>(folder);
     if (allowed_ && !allowed_(folder_, utf8Path(target.parent_path()))) {
         drop();
@@ -170,7 +204,7 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace, Plac
     if (file == INVALID_HANDLE_VALUE) {
         const DWORD error = GetLastError();
         drop();
-        return failureOf(error);
+        return failed(error);
     }
     handle_ = reinterpret_cast<intptr_t>(file);
     // Deleted when the handle closes, whatever ends the program, until it is whole
@@ -180,7 +214,7 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace, Plac
         DeleteFileW(temporary.c_str());
         handle_ = -1;
         drop();
-        return failureOf(error);
+        return failed(error);
     }
     // Made where the folder's path led when the file was made, which the check above may not have
     // seen: the file's own handle tells
@@ -197,7 +231,7 @@ OutputFile::Failure OutputFile::write(std::string_view bytes) {
         const DWORD count = static_cast<DWORD>(std::min<size_t>(bytes.size() - at, 1u << 30));
         DWORD written = 0;
         if (!WriteFile(file, bytes.data() + at, count, &written, nullptr) || !written) {
-            return failureOf(GetLastError());
+            return failed(GetLastError());
         }
         at += written;
         size_ += written;
@@ -214,11 +248,10 @@ OutputFile::Failure OutputFile::finish() {
         (!allowed_(folder_, utf8Path(target.parent_path())) || !allowed_(handle_, path_))) {
         return Failure::Refused;
     }
-    if (!setDeleted(file, false)) return failureOf(GetLastError());
-    if (!renameTo(file, folder, target.filename().wstring(), replace_)) {
-        const DWORD error = GetLastError();
+    if (!setDeleted(file, false)) return failed(GetLastError());
+    if (const DWORD error = renameTo(file, folder, target.filename().wstring(), replace_)) {
         setDeleted(file, true);
-        return failureOf(error);
+        return failed(error);
     }
     FILE_BASIC_INFO basic{};
     if (GetFileInformationByHandleEx(file, FileBasicInfo, &basic, sizeof basic)) {
@@ -251,7 +284,7 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace, Plac
     allowed_ = std::move(allowed);
     const fs::path folder = target.parent_path();
     const int folderFd = ::open(folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-    if (folderFd < 0) return failureOf(errno);
+    if (folderFd < 0) return failed(errno);
     folder_ = folderFd;
     if (allowed_ && !allowed_(folder_, folder.string())) {
         drop();
@@ -269,7 +302,7 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace, Plac
         if (errno != EOPNOTSUPP && errno != EISDIR && errno != EINVAL) {
             const int error = errno;
             drop();
-            return failureOf(error);
+            return failed(error);
         }
     }
 #endif
@@ -279,7 +312,7 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace, Plac
     if (file < 0) {
         const int error = errno;
         drop();
-        return failureOf(error);
+        return failed(error);
     }
     handle_ = file;
     temporary_ = temporary;
@@ -295,7 +328,7 @@ OutputFile::Failure OutputFile::write(std::string_view bytes) {
         const ssize_t written =
             ::write(static_cast<int>(handle_), bytes.data() + at, bytes.size() - at);
         if (written < 0 && errno == EINTR) continue;
-        if (written <= 0) return failureOf(written < 0 ? errno : ENOSPC);
+        if (written <= 0) return failed(written < 0 ? errno : ENOSPC);
         at += static_cast<size_t>(written);
         size_ += static_cast<uint64_t>(written);
     }
@@ -345,7 +378,7 @@ OutputFile::Failure OutputFile::finish() {
     } else {
         error = place(temporary_.c_str());
     }
-    if (error) return failureOf(error);
+    if (error) return failed(error);
     drop();
     return Failure::None;
 }

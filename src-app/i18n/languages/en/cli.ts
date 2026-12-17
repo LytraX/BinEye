@@ -367,6 +367,7 @@ export default {
     noFolder:
       'There is no folder {{folder}} to write {{file}} in, and run doesn’t make folders. Nothing was run.',
     denied: '{{file}} can’t be written. Do you have permission to write there?',
+    failed: '{{file}} wasn’t written: the system gave the error {{code}}.',
     locked: '{{file}} is in use by another program. Close it there, and try again.',
     noSpace: 'There isn’t enough room for {{file}}, so none of it was kept.',
     done: '“{{name}}” is written to {{file}} ({{size}}).',
@@ -400,7 +401,7 @@ export default {
     localShareElsewhere:
       'BinEye can’t write {{file}}: it reaches this computer’s files through a network share, which agents can’t use. Give the file by its path on the drive it goes on.',
     badName:
-      'Windows can’t have a file called “{{name}}”: CON, PRN, AUX, NUL, COM1 to COM9 and LPT1 to LPT9 are its devices’ names, with any extension, and a name can’t end in a dot or a space. Give the file another name.',
+      'Windows can’t have a file called “{{name}}”: CON, PRN, AUX, NUL, COM1 to COM9 and LPT1 to LPT9 are its devices’ names, with any extension, and a name can’t have a colon or end in a dot or a space. Give the file another name.',
   },
   entropy: {
     blocksCut: 'Only the first {{count}} blocks are shown.',

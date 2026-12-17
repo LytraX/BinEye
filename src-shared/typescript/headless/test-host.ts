@@ -84,6 +84,8 @@ export interface StandInLog {
   /** The most of a batch's files open at once, and those open now */
   mostOpen: number;
   open: Set<string>;
+  /** Every file open now, releasable or not, by how many times */
+  held: Map<string, number>;
   /** How often a path was followed through its links: each a call to the file system */
   realPaths: number;
   /** What a listener said of each line that came during a window */
@@ -95,6 +97,7 @@ export function installHost(given: StandIn): StandInLog {
   const log: StandInLog = {
     ...{ opened: [], commands: [], windows: [], stdout: '', stderr: '' },
     ...{ written: {}, dropped: [], mostOpen: 0, open: new Set<string>(), realPaths: 0 },
+    held: new Map<string, number>(),
     heard: [],
   };
   const messages = [...(given.messages ?? [])];
@@ -106,8 +109,8 @@ export function installHost(given: StandIn): StandInLog {
     if (!guard) return null;
     const real = given.leadsTo?.[path] ?? path;
     if (inside(real, guard.write)) return null;
-    if (inside(real, guard.read)) return writing ? { error: 'readOnly' as const, real } : null;
-    return { error: 'outside' as const, real };
+    if (inside(real, guard.read)) return writing ? { error: 'readOnly' as const } : null;
+    return { error: 'outside' as const };
   };
   let stopped = false;
   const files = new Map<string, Uint8Array | { error: OpenFailure }>(
@@ -148,6 +151,7 @@ export function installHost(given: StandIn): StandInLog {
       if (!file) return { error: 'missing' };
       if (!(file instanceof Uint8Array)) return file;
       if (releasable) log.open.add(path);
+      log.held.set(path, (log.held.get(path) ?? 0) + 1);
       log.mostOpen = Math.max(log.mostOpen, log.open.size);
       return { file: path, size: file.length };
     },
@@ -164,6 +168,9 @@ export function installHost(given: StandIn): StandInLog {
     },
     releaseFile(path) {
       log.open.delete(path);
+      const count = (log.held.get(path) ?? 0) - 1;
+      if (count > 0) log.held.set(path, count);
+      else log.held.delete(path);
     },
     listFolder(path) {
       // A drive's current folder, which the stand-in has none of

@@ -17,14 +17,25 @@ export type HostEncoding = 'utf-8' | 'utf-16le' | 'utf-16be';
  */
 export type GuardFailure = 'outside' | 'readOnly' | 'dataFolder' | 'localShare';
 
+const GUARD_FAILURES: ReadonlySet<string> = new Set<GuardFailure>([
+  'outside',
+  'readOnly',
+  'dataFolder',
+  'localShare',
+]);
+
+export const isGuardFailure = (failure: string): failure is GuardFailure =>
+  GUARD_FAILURES.has(failure);
+
 /**
- * A file open in the engine, as its input values name it (`{ file }`), or why it can't be; a
- * refused one has the path it leads to, in full
+ * A file open in the engine, as its input values name it (`{ file }`), or why it can't be. A
+ * refusal says nothing of where the path leads: only, for a share of this computer, the drive's
+ * own path, from the path as given
  */
 export type HostFile =
   | { file: string; size: number }
   | { error: OpenFailure }
-  | { error: GuardFailure; real: string; drive?: string };
+  | { error: GuardFailure; drive?: string };
 
 /** Everything on stdin as a file, or why it can't be one: `noSpace` in the temporary folder */
 export type HostStdin = { file: string; size: number } | { error: 'denied' | 'noSpace' };
@@ -39,8 +50,10 @@ export type OutputFailure =
   | 'denied'
   | 'locked'
   | 'noSpace'
-  /** A name Windows keeps for a device, or one ending in a dot or a space */
+  /** A name Windows keeps for a device, one ending in a dot or a space, or one with a colon */
   | 'badName'
+  /** An error of the system's none of the others is, with its code */
+  | `failed:${number}`
   | GuardFailure;
 
 export interface HeadlessHost {
@@ -80,7 +93,7 @@ export interface HeadlessHost {
   createOutput(
     path: string,
     replace: boolean
-  ): { output: string } | { error: OutputFailure; real?: string; drive?: string };
+  ): { output: string } | { error: OutputFailure; drive?: string };
   /** Writes text as UTF-8; null once it's written */
   writeOutput(output: string, text: string): OutputFailure | null;
   /**
@@ -89,9 +102,7 @@ export interface HeadlessHost {
    */
   writeOutputValue(output: string, node: string, port: string): string;
   /** Gives the file its name; its size in bytes */
-  finishOutput(
-    output: string
-  ): { size: number } | { error: OutputFailure; real?: string; drive?: string };
+  finishOutput(output: string): { size: number } | { error: OutputFailure; drive?: string };
   dropOutput(output: string): void;
   /** What is at a path, followed through links; null for nothing */
   fileKind(path: string): 'file' | 'folder' | 'other' | null;
@@ -147,19 +158,19 @@ export interface HeadlessHost {
 }
 
 /**
- * The key and values of a file's refusal: the path as given, the folder to allow, where it leads,
- * and for a share of this computer the drive's own path where it has one
+ * The key and values of a file's refusal: the path as given, the folder to allow, from the path as
+ * given, and for a share of this computer the drive's own path where it has one
  */
 export function refusedFile(
   path: string,
   opened: HostFile
 ): { key: string; values: { path: string; folder: string; drive?: string } } {
   const error = 'error' in opened ? opened.error : 'missing';
-  const real = 'real' in opened ? opened.real : bineyeHost.absolutePath(path);
   const drive = 'drive' in opened ? opened.drive : undefined;
+  const folder = parentOf(bineyeHost.absolutePath(path), bineyeHost.platform);
   return {
     key: `cli.file.${error}${error === 'localShare' && !drive ? 'Elsewhere' : ''}`,
-    values: { path, folder: parentOf(real, bineyeHost.platform), ...(drive ? { drive } : {}) },
+    values: { path, folder, ...(drive ? { drive } : {}) },
   };
 }
 

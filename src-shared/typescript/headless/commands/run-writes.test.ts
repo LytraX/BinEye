@@ -161,6 +161,16 @@ describe('--out NAME=FILE', () => {
     expect(exitCode).toBe(0);
   });
 
+  it('refuses on Windows a colon in the name, which would name a stream', async () => {
+    const windows = { ...views('Out'), platform: 'windows' as const };
+    for (const file of ['w.txt:evil', String.raw`C:\work\BinEye:evil.txt`])
+      expect(await refused(windows, 4, '--out', `Out=${file}`, '--allow-writes')).toContain(
+        `can’t have a file called “${file.split('\\').pop()}”`
+      );
+    const { exitCode } = await run(views('Out'), '--out', 'Out=w.txt:evil', '--allow-writes');
+    expect(exitCode).toBe(0);
+  });
+
   it('tells two spellings of one file apart as the folder’s volume does', async () => {
     const twice = ['--out', 'A=f.bin', '--out', 'B=F.bin', '--allow-writes'];
     const caseless = { ...views('A', 'B'), caselessFiles: (folder: string) => folder === '/work' };
@@ -241,6 +251,19 @@ describe('--out NAME=FILE', () => {
       expect(outputs[0].error?.text).toContain(text);
       expect(outputs[0].error?.text).not.toContain('Nothing was run');
     }
+  });
+
+  it('says an error of the system’s it has no word for by its code, never as denied', async () => {
+    const { exitCode, stdout } = await run(
+      { ...views('Out'), finishFails: 'failed:87' },
+      ...['--out', 'Out=out.bin', '--allow-writes', '--format', 'json']
+    );
+    expect(exitCode).toBe(1);
+    const { outputs } = JSON.parse(stdout) as RunResult;
+    expect(outputs[0].error).toMatchObject({
+      key: 'cli.write.failed',
+      text: 'out.bin wasn’t written: the system gave the error 87.',
+    });
   });
 
   it('writes nothing for a result that has an error', async () => {

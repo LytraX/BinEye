@@ -208,9 +208,18 @@ JSValue hostRealPath(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return error ? JS_NULL : textValue(context, utf8Path(real));
 }
 
-// Whether names that differ only in case are one file in a folder, as its volume says
-JSValue hostCaselessAt(JSContext* context, ScriptHost&, JSValueConst* a) {
-    return JS_NewBool(context, caselessAt(pathOf(stringOf(context, a[0]))));
+// Whether names that differ only in case are one file in a folder, as its volume says. Outside the
+// allowed folders, as the system mostly has it: what a folder there keeps isn't told
+JSValue hostCaselessAt(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const fs::path folder = pathOf(stringOf(context, a[0]));
+    if (host.guard().reading(folder).refusal != FolderGuard::Refusal::None) {
+#ifdef _WIN32
+        return JS_NewBool(context, true);
+#else
+        return JS_NewBool(context, false);
+#endif
+    }
+    return JS_NewBool(context, caselessAt(folder));
 }
 
 // Whether a drive letter is a mapped network drive: the mount table's answer, no share is touched
@@ -663,9 +672,9 @@ private:
     uint64_t size_;
 };
 
-// A refused path's reply: why, and where it leads
+// A refused path's reply: why, and nothing of where it leads
 static std::string refusedReply(const FolderGuard::Verdict& verdict) {
-    json reply{{"error", refusalName(verdict.refusal)}, {"real", verdict.real}};
+    json reply{{"error", refusalName(verdict.refusal)}};
     if (!verdict.drive.empty()) reply["drive"] = verdict.drive;
     return reply.dump();
 }
@@ -794,14 +803,19 @@ std::string ScriptHost::writeValue(const std::string& node, const std::string& p
     });
 }
 
+// A failure as the script reads it: its name, and for one of no name the system's code after it
+static std::string failureText(const OutputFile& file, OutputFile::Failure failure) {
+    if (failure == OutputFile::Failure::Failed)
+        return std::string(failureName(failure)) + ":" + std::to_string(file.code());
+    return failureName(failure);
+}
+
 std::string ScriptHost::createOutput(const std::string& path, bool replace) {
     if (const auto verdict = guard_.writing(pathOf(path));
         verdict.refusal != FolderGuard::Refusal::None) {
         return refusedReply(verdict);
     }
     auto file = std::make_unique<OutputFile>();
-    // Its folder and the file itself, where their handles are, before the first byte and again
-    // before it gets its name
     OutputFile::PlaceCheck allowed;
     if (guard_.active()) {
         allowed = [this](intptr_t handle, const std::string& at) {
@@ -811,7 +825,8 @@ std::string ScriptHost::createOutput(const std::string& path, bool replace) {
     }
     const OutputFile::Failure failure = file->open(path, replace, std::move(allowed));
     if (failure == OutputFile::Failure::Refused) return refusedReply(refused_);
-    if (failure != OutputFile::Failure::None) return json{{"error", failureName(failure)}}.dump();
+    if (failure != OutputFile::Failure::None)
+        return json{{"error", failureText(*file, failure)}}.dump();
     const std::string id = "output-" + std::to_string(nextOutput_++);
     outputs_[id] = std::move(file);
     return json{{"output", id}}.dump();
@@ -824,8 +839,9 @@ OutputFile& ScriptHost::outputOf(const std::string& id) {
 }
 
 std::string ScriptHost::writeOutput(const std::string& id, std::string_view bytes) {
-    const OutputFile::Failure failure = outputOf(id).write(bytes);
-    return failure == OutputFile::Failure::None ? std::string() : failureName(failure);
+    OutputFile& file = outputOf(id);
+    const OutputFile::Failure failure = file.write(bytes);
+    return failure == OutputFile::Failure::None ? std::string() : failureText(file, failure);
 }
 
 // The value's bytes into the file: the reply of its last window, with `failure` when the file
@@ -840,7 +856,7 @@ std::string ScriptHost::writeOutputValue(const std::string& id, const std::strin
     });
     if (failure == OutputFile::Failure::None) return reply;
     json said = json::parse(reply);
-    said["failure"] = failureName(failure);
+    said["failure"] = failureText(file, failure);
     return said.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
@@ -848,9 +864,10 @@ std::string ScriptHost::finishOutput(const std::string& id) {
     OutputFile& file = outputOf(id);
     const OutputFile::Failure failure = file.finish();
     const uint64_t size = file.size();
+    const std::string text = failureText(file, failure);
     outputs_.erase(id);
     if (failure == OutputFile::Failure::Refused) return refusedReply(refused_);
-    if (failure != OutputFile::Failure::None) return json{{"error", failureName(failure)}}.dump();
+    if (failure != OutputFile::Failure::None) return json{{"error", text}}.dump();
     return json{{"size", size}}.dump();
 }
 

@@ -153,11 +153,29 @@ describe('the documents a server keeps', () => {
       },
     });
     expect(await main(['mcp', '--allow-read', '/work'])).toBe(0);
-    return log.commands.filter(({ cmd }) => cmd === 'docOpen').length;
+    // A kept one opens its file again under the id it had
+    return new Set(log.commands.filter(({ cmd }) => cmd === 'docOpen').map(({ doc }) => doc)).size;
   }
 
   it('opens a document once for many calls', async () => {
     expect(await serve([call(1, '/work/doc.bineye'), call(2, '/work/doc.bineye')])).toBe(1);
+  });
+
+  it('holds no file between two calls, and finds its own again', async () => {
+    const lines = [call(1, '/work/doc.bineye'), call(2, '/work/doc.bineye')];
+    const held: number[] = [];
+    const log = installHost({
+      ...standIn(),
+      messages: lines,
+      onMessage: () => held.push(log.held.size),
+    });
+    expect(await main(['mcp', '--allow-read', '/work'])).toBe(0);
+    expect(held).toEqual([0, 0]);
+    const answers = log.stdout
+      .trim()
+      .split('\n')
+      .map(line => JSON.parse(line) as object);
+    expect(answers[1]).toEqual({ ...answers[0], id: 2 });
   });
 
   it('opens it again once its file changed', async () => {
@@ -204,14 +222,14 @@ describe('a name the document doesn’t have', () => {
 });
 
 /** One tool call on a server that reads /work: its result's structured content */
-async function ask(name: string, args: object) {
+async function ask(name: string, args: object, more: Partial<StandIn> = {}) {
   const request = {
     jsonrpc: '2.0',
     id: 1,
     method: 'tools/call',
     params: { _meta: JSON.parse(META) as object, name, arguments: args },
   };
-  const log = installHost({ ...standIn(), messages: [JSON.stringify(request)] });
+  const log = installHost({ ...standIn(), ...more, messages: [JSON.stringify(request)] });
   await main(['mcp', '--allow-read', '/work']);
   const { result } = JSON.parse(log.stdout) as {
     result: { structuredContent: { error?: { key: string; text: string } } };
@@ -238,5 +256,21 @@ describe('a path', () => {
       { document: '/work/doc.bineye', into: [{ output: 'Out', file: 'out.bin' }] },
     ])
       expect((await ask('run_document', args)).error?.key).toBe('mcp.path.relative');
+  });
+
+  it('is refused by its folder as given, never by where it leads outside', async () => {
+    const document = '/outside/Link/doc.bineye';
+    const nowhere = await ask('run_document', { document });
+    const there = await ask(
+      'run_document',
+      { document },
+      {
+        leadsTo: { [document]: '/secret/real.bineye' },
+      }
+    );
+    expect(there).toEqual(nowhere);
+    expect(there.error?.key).toBe('cli.file.outside');
+    expect(there.error?.text).toContain('the folder /outside/Link.');
+    expect(JSON.stringify(there)).not.toContain('secret');
   });
 });

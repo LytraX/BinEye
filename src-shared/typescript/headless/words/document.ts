@@ -94,6 +94,10 @@ class WordsDocument implements OpenDocument {
     // It was read whole: the program holds nothing of it
   }
 
+  release(): void {
+    // Nor between calls
+  }
+
   readWindow(): null {
     return null;
   }

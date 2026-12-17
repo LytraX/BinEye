@@ -87,6 +87,11 @@ export interface OpenDocument {
   graph(): DocumentGraph;
   /** Lets go of what the program holds of it: the engine's copy, and the files it opened */
   close(): void;
+  /**
+   * Lets go of its files between two calls of a server, which keeps the rest: the user may move or
+   * delete the folders they're in meanwhile. `reset` opens its own again
+   */
+  release(): void;
 }
 
 /** A node as the document has it: its kind, what the app calls it, its name and its settings */

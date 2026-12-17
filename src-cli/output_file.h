@@ -1,9 +1,13 @@
 #pragma once
-// A file the program writes a result into. Its bytes go to a file of no name of its own (Linux), or
-// one that is deleted when the program ends (Windows), and it gets its name only once it is whole:
-// a run that stops, fails or is killed leaves no part of a file behind. Elsewhere a temporary name
-// beside it is used, which a killed run leaves. The folder is opened first and the file named in
-// it through that handle, so a folder swapped for a link meanwhile doesn't move it.
+// A file the program writes a result into, which gets its name only once it is whole, in the folder
+// it was checked in: the folder is opened first, and a folder swapped for a link meanwhile, or
+// moved, doesn't move the file.
+// - Windows: a hidden file beside it, deleted when the program ends until it is whole, is named
+//   through the folder's handle. A run that stops, fails or is killed leaves nothing.
+// - Linux: a file of no name (O_TMPFILE) in the folder's descriptor, linked under its name there.
+//   Nothing is left either.
+// - macOS, and a Linux file system without O_TMPFILE: a temporary name made in the folder's
+//   descriptor and renamed there, which a killed run leaves.
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -15,7 +19,8 @@ namespace bineye::cli {
 class OutputFile {
 public:
     // Why a file can't be written, in the words the script turns into sentences. `Refused`: the
-    // place check said no; `BadName`: a name Windows can't have (reservedName)
+    // place check said no; `BadName`: a name Windows can't have (reservedName); `Failed`: an
+    // error of the system's none of the others is, with its code in `code()`
     enum class Failure {
         None,
         Exists,
@@ -25,7 +30,8 @@ public:
         Locked,
         NoSpace,
         Refused,
-        BadName
+        BadName,
+        Failed
     };
     // Whether a file or folder open to be written in may be, by its handle (a HANDLE, a file
     // descriptor) and the path it was opened by
@@ -43,13 +49,17 @@ public:
     // The bytes written, under the file's own name
     Failure finish();
     uint64_t size() const { return size_; }
+    // The system's error code (GetLastError, errno) of the last failure
+    long code() const { return code_; }
 
 private:
     void drop();
+    Failure failed(long code);
 
     std::string path_;
     bool replace_ = false;
     uint64_t size_ = 0;
+    long code_ = 0;
     intptr_t handle_ = -1;
     intptr_t folder_ = -1;
     PlaceCheck allowed_;

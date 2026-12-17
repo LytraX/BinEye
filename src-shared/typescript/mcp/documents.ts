@@ -56,7 +56,13 @@ export function documentAt(path: string): OpenDocument {
   if (at >= 0) {
     const [one] = kept.splice(at, 1);
     if (stamp !== null && one.stamp === stamp) {
-      one.opened.reset();
+      try {
+        one.opened.reset();
+      } catch (error) {
+        one.opened.close();
+        if (error instanceof DocumentError) throw refusal(error, path);
+        throw error;
+      }
       kept.push(one);
       return one.opened;
     }
@@ -72,6 +78,11 @@ export function documentAt(path: string): OpenDocument {
   kept.push({ key, stamp, opened });
   while (kept.length > MOST_OPEN) kept.shift()?.opened.close();
   return opened;
+}
+
+/** Lets go of the files each one holds, at the end of a call: their folders are the user's again */
+export function releaseDocuments(): void {
+  for (const { opened } of kept) opened.release();
 }
 
 /** Lets go of every one: a call stopped while it computed may have left one half given */

@@ -173,22 +173,23 @@ export function checkedFiles(
   return files;
 }
 
-/** Why a file can't be written, as a result's error; `refused`, what the folders' check said */
-export function fileError(
-  failure: string,
-  file: string,
-  refused: { real?: string; drive?: string } = {}
-): RunError {
+/**
+ * Why a file can't be written, as a result's error; `refused`, what the folders' check said. The
+ * folder named is the given path's: nothing of where it leads is told
+ */
+export function fileError(given: string, file: string, refused: { drive?: string } = {}): RunError {
+  const [failure, code] = given.split(':');
   // A file or folder that changed since the run began: the run did start
   const changed = failure === 'exists' || failure === 'noFolder' || failure === 'isFolder';
   const elsewhere = failure === 'localShare' && !refused.drive;
   const key = `cli.write.${failure}${changed ? 'Now' : elsewhere ? 'Elsewhere' : ''}`;
   const { platform } = bineyeHost;
-  const folder = parentOf(refused.real ?? bineyeHost.absolutePath(file), platform);
+  const folder = parentOf(bineyeHost.absolutePath(file), platform);
   const values = {
     file,
     folder,
     name: baseName(file),
+    ...(code !== undefined ? { code } : {}),
     ...(refused.drive ? { drive: refused.drive } : {}),
   };
   return { key, values: { file }, text: say(key as 'cli.write.denied', values) };
@@ -200,8 +201,9 @@ export function fileError(
  */
 export function reservedName(path: string): boolean {
   if (bineyeHost.platform !== 'windows') return false;
-  const name = baseName(path);
-  if (/[. ]$/.test(name)) return true;
+  // `C:name` is a name on drive C, in the folder the program is in there
+  const name = baseName(path.replace(/^[a-z]:(?![\\/])/i, ''));
+  if (/[. ]$/.test(name) || name.includes(':')) return true;
   return /^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9]|LPT[1-9]) *$/i.test(name.split('.')[0]);
 }
 

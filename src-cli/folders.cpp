@@ -207,16 +207,43 @@ bool inside(const fs::path& path, const fs::path& folder, bool caseless) {
     return parent.back() == separator || child[parent.size()] == separator;
 }
 
-// A path that may not be there: its nearest folder that is, resolved, and the rest as written
-fs::path resolvedAsFarAsThere(const fs::path& path) {
+// Whether a path is a link or a junction itself, wherever it leads or doesn't
+bool isLink(const fs::path& path) {
+#ifdef _WIN32
+    const DWORD attributes = GetFileAttributesW(path.c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT);
+#else
+    struct stat info{};
+    return ::lstat(path.c_str(), &info) == 0 && S_ISLNK(info.st_mode);
+#endif
+}
+
+// A path that may not be there: its nearest folder that is, resolved, and the rest as written.
+// None through a link that leads nowhere: the rest would be made or read where it leads, which
+// no folder there tells, so it is taken as outside whether its target is there or not
+std::optional<fs::path> resolvedAsFarAsThere(const fs::path& path) {
     const fs::path absolute = fs::absolute(path).lexically_normal();
     if (std::optional<fs::path> real = resolved(absolute)) return *real;
     fs::path rest;
     for (fs::path at = absolute; at.has_relative_path(); at = at.parent_path()) {
+        if (isLink(at)) return std::nullopt;
         rest = rest.empty() ? at.filename() : at.filename() / rest;
         if (std::optional<fs::path> real = resolved(at.parent_path())) return *real / rest;
     }
     return absolute;
+}
+
+// Whether a path as given goes through a share of this computer, and the drive's own path for it.
+// A drive mapped to a share (`net use`) is followed to its share; nothing below its root is, so
+// the answer is the same whether what the path names is there or not
+bool givenThroughShare(const fs::path& given, std::string& drive) {
+    const fs::path absolute = fs::absolute(given).lexically_normal();
+    fs::path through = absolute;
+    if (absolute.has_root_name() && absolute.root_name().native().size() == 2) {
+        if (std::optional<fs::path> root = resolved(absolute.root_path()))
+            through = *root / absolute.relative_path();
+    }
+    return localShare(through, drive);
 }
 
 // Whether a resolved path is the data folder or lies in it, by what each folder above it is
@@ -224,12 +251,67 @@ bool inDataFolder(const fs::path& real) {
     const fs::path data = dataFolder();
     const std::optional<Identity> dataIs = identityOf(data);
     // Not made yet: nothing can be in it but by its own path
-    if (!dataIs) return inside(real, resolvedAsFarAsThere(data), caselessAt(data.parent_path()));
+    if (!dataIs) {
+        return inside(real, resolvedAsFarAsThere(data).value_or(data),
+                      caselessAt(data.parent_path()));
+    }
     for (fs::path at = real;; at = at.parent_path()) {
         if (const std::optional<Identity> is = identityOf(at); is && same(*is, *dataIs))
             return true;
         if (at == at.parent_path() || at.empty()) return false;
     }
+}
+
+// Whether a file open by `handle`, at `real`, has another name in the data folder: a hard link
+// to one of its files, whose own path has no ancestor that is the data folder
+bool linkedIntoDataFolder(intptr_t handle, const fs::path& real) {
+#ifdef _WIN32
+    BY_HANDLE_FILE_INFORMATION info{};
+    if (!GetFileInformationByHandle(reinterpret_cast<HANDLE>(handle), &info)) return false;
+    if (info.nNumberOfLinks < 2) return false;
+    // Each name comes from the volume's root, without its drive
+    const fs::path volume = real.root_name();
+    std::wstring name(MAX_PATH, L'\0');
+    DWORD size = static_cast<DWORD>(name.size());
+    HANDLE names = FindFirstFileNameW(real.c_str(), 0, &size, name.data());
+    if (names == INVALID_HANDLE_VALUE && GetLastError() == ERROR_MORE_DATA) {
+        name.resize(size);
+        names = FindFirstFileNameW(real.c_str(), 0, &size, name.data());
+    }
+    if (names == INVALID_HANDLE_VALUE) return false;
+    bool found = false;
+    for (;;) {
+        if (inDataFolder(volume / fs::path(name.c_str()))) {
+            found = true;
+            break;
+        }
+        size = static_cast<DWORD>(name.size());
+        BOOL more = FindNextFileNameW(names, &size, name.data());
+        if (!more && GetLastError() == ERROR_MORE_DATA) {
+            name.resize(size);
+            more = FindNextFileNameW(names, &size, name.data());
+        }
+        if (!more) break;
+    }
+    FindClose(names);
+    return found;
+#else
+    (void)real;
+    struct stat info{};
+    if (::fstat(static_cast<int>(handle), &info) != 0 || info.st_nlink < 2) return false;
+    // The system has no list of a file's names: the data folder, which is small, is searched
+    std::error_code error;
+    fs::recursive_directory_iterator it(dataFolder(), fs::directory_options::skip_permission_denied,
+                                        error);
+    for (const fs::recursive_directory_iterator end; !error && it != end; it.increment(error)) {
+        struct stat other{};
+        if (::lstat(it->path().c_str(), &other) == 0 && other.st_dev == info.st_dev &&
+            other.st_ino == info.st_ino) {
+            return true;
+        }
+    }
+    return false;
+#endif
 }
 
 // The folders of the app's settings; none when the file isn't there or can't be read
@@ -292,6 +374,8 @@ bool reservedName(const fs::path& name) {
     const std::wstring text = name.filename().native();
     if (text.empty()) return false;
     if (text.back() == L'.' || text.back() == L' ') return true;
+    // After a colon comes a stream of the file before it, which is made instead
+    if (text.find(L':') != std::wstring::npos) return true;
     // The device names stand with any extension: `CON.txt` is CON
     std::wstring base = text.substr(0, text.find(L'.'));
     while (!base.empty() && base.back() == L' ') base.pop_back();
@@ -313,8 +397,20 @@ void FolderGuard::allow(std::vector<fs::path> read, std::vector<fs::path> write)
     write_ = std::move(write);
 }
 
-FolderGuard::Verdict FolderGuard::judge(const fs::path& real, bool writing) const {
-    Verdict verdict{Refusal::None, utf8Path(real), {}};
+// Outside, or through a share of this computer, as the path was given: what it leads to outside
+// isn't told by the kind of refusal either
+static FolderGuard::Verdict outsideOf(const fs::path& given) {
+    FolderGuard::Verdict verdict;
+    verdict.refusal = givenThroughShare(given, verdict.drive) ? FolderGuard::Refusal::LocalShare
+                                                              : FolderGuard::Refusal::Outside;
+    return verdict;
+}
+
+FolderGuard::Verdict FolderGuard::judge(const std::optional<fs::path>& found, const fs::path& given,
+                                        bool writing) const {
+    if (!found) return outsideOf(given);
+    const fs::path& real = *found;
+    Verdict verdict;
     if (inDataFolder(real)) {
         verdict.refusal = Refusal::DataFolder;
         return verdict;
@@ -335,8 +431,7 @@ FolderGuard::Verdict FolderGuard::judge(const fs::path& real, bool writing) cons
         verdict.refusal = Refusal::ReadOnly;
         return verdict;
     }
-    verdict.refusal = localShare(real, verdict.drive) ? Refusal::LocalShare : Refusal::Outside;
-    return verdict;
+    return outsideOf(given);
 }
 
 FolderGuard::Verdict FolderGuard::opened(intptr_t handle, const fs::path& path) const {
@@ -344,25 +439,25 @@ FolderGuard::Verdict FolderGuard::opened(intptr_t handle, const fs::path& path) 
     std::optional<fs::path> real = resolvedHandle(handle);
     if (!real) real = resolved(path);
     // A file whose place can't be told is not taken to be inside
-    if (!real) return {Refusal::Outside, utf8Path(fs::absolute(path)), {}};
-    return judge(*real, false);
+    Verdict verdict = judge(real, path, false);
+    if (verdict.refusal == Refusal::None && linkedIntoDataFolder(handle, *real))
+        verdict.refusal = Refusal::DataFolder;
+    return verdict;
 }
 
 FolderGuard::Verdict FolderGuard::reading(const fs::path& path) const {
     if (!active_) return {};
-    return judge(resolvedAsFarAsThere(path), false);
+    return judge(resolvedAsFarAsThere(path), path, false);
 }
 
 FolderGuard::Verdict FolderGuard::writing(const fs::path& path) const {
     if (!active_) return {};
-    return judge(resolvedAsFarAsThere(path), true);
+    return judge(resolvedAsFarAsThere(path), path, true);
 }
 
 FolderGuard::Verdict FolderGuard::writingAt(intptr_t handle, const fs::path& path) const {
     if (!active_) return {};
-    const std::optional<fs::path> real = resolvedHandle(handle);
-    if (!real) return {Refusal::Outside, utf8Path(fs::absolute(path)), {}};
-    return judge(*real, true);
+    return judge(resolvedHandle(handle), path, true);
 }
 
 const char* refusalName(FolderGuard::Refusal refusal) {

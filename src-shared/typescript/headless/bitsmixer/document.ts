@@ -21,7 +21,7 @@ import {
   type DocumentOutput,
   type OpenDocument,
 } from '../document';
-import { EngineRefusal, engineCommand, runError, type EngineError } from '../host';
+import { EngineRefusal, engineCommand, refusedFile, runError, type EngineError } from '../host';
 import {
   DocumentError,
   type NamedNode,
@@ -129,7 +129,7 @@ class BitsMixerDocument implements OpenDocument {
     refs: readonly SourceDoc[],
     private readonly path: string,
     private readonly entries: ReadonlySet<string>,
-    private readonly file: string,
+    private file: string | null,
     private readonly doc: string
   ) {
     this.refs = new Map(refs.map(ref => [ref.id, ref]));
@@ -159,6 +159,31 @@ class BitsMixerDocument implements OpenDocument {
     for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
     this.lists.length = 0;
     this.last = undefined;
+    if (this.file === null) this.reopen();
+  }
+
+  /**
+   * Its file again, under the engine's id it had: the values worked out from its entries are the
+   * cache's still. Its caller saw that the file is the one it was
+   */
+  private reopen(): void {
+    const opened = bineyeHost.openFile(this.path);
+    if ('error' in opened) throw new DocumentError(refusedFile(this.path, opened));
+    try {
+      openManifest(opened.file, this.doc);
+    } catch (error) {
+      bineyeHost.releaseFile(opened.file);
+      throw error;
+    }
+    this.file = opened.file;
+  }
+
+  release(): void {
+    for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
+    if (this.file === null) return;
+    engineCommand({ cmd: 'docClose', doc: this.doc, keep: true });
+    bineyeHost.releaseFile(this.file);
+    this.file = null;
   }
 
   graph(): DocumentGraph {
@@ -212,7 +237,8 @@ class BitsMixerDocument implements OpenDocument {
 
   close(): void {
     engineCommand({ cmd: 'docClose', doc: this.doc });
-    for (const file of [this.file, ...this.opened.splice(0)]) bineyeHost.releaseFile(file);
+    for (const file of [this.file ?? [], ...this.opened.splice(0)].flat())
+      bineyeHost.releaseFile(file);
   }
 
   private readonly reportSources = {

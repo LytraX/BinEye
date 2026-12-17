@@ -3,7 +3,7 @@
  * a thread of its own, so a message that comes while the engine works on a call is heard at once.
  * stdout carries the protocol's messages and nothing else; anything else goes to stderr
  */
-import { forgetDocuments } from '../mcp/documents';
+import { forgetDocuments, releaseDocuments } from '../mcp/documents';
 import { McpServer } from '../mcp/server';
 import { MCP_TOOLS } from '../mcp/tools';
 import { nameAsArguments } from './names';
@@ -13,8 +13,14 @@ import { VERSION } from './version';
 let server: McpServer | undefined;
 
 async function serving(running: McpServer): Promise<number> {
-  for (let message = bineyeHost.nextMessage(); message !== null; message = bineyeHost.nextMessage())
+  for (
+    let message = bineyeHost.nextMessage();
+    message !== null;
+    message = bineyeHost.nextMessage()
+  ) {
     await running.receive(message);
+    releaseDocuments();
+  }
   return EXIT.done;
 }
 
