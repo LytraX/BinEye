@@ -103,7 +103,7 @@ async function linkedValue(
         }
         if (!('real' in file))
           return Promise.resolve({ ok: false, why: file.error, reason: file.error });
-        refused.error = { key: `cli.file.${file.error}`, values: refusedFile(real, file) };
+        refused.error = refusedFile(real, file);
         return Promise.resolve({ ok: false, why: 'denied', reason: file.error });
       },
     }

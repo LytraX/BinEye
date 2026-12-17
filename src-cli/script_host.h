@@ -21,6 +21,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <atomic>
 #include <thread>
 #include <vector>
 
@@ -140,9 +141,14 @@ private:
     std::deque<std::string> messages_;
     // The first of messages_ the listener has heard and kept for later
     size_t heard_ = 0;
-    bool inputEnded_ = false;
+    // Read by the interrupt, outside the lock: a call is stopped once its client has gone
+    std::atomic<bool> inputEnded_{false};
+    // A call was stopped because stdin ended: nothing more is served
+    mutable std::atomic<bool> clientGone_{false};
     JSValue listener_ = JS_UNDEFINED;
     FolderGuard guard_;
+    // The last refusal of an output file's place, for its reply
+    FolderGuard::Verdict refused_;
 };
 
 } // namespace bineye::cli

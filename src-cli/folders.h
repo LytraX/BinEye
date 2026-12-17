@@ -2,7 +2,10 @@
 // The folders an agent's server may read and write: those given on the command line, and those the
 // user listed in the app's settings (Settings, Agents), read again at each path. A path is taken
 // where it really leads, every link, junction, short name and spelling resolved, and so is each
-// folder; the app's own data folder is never one, even inside an allowed folder.
+// folder; the app's own data folder is never one, even inside an allowed folder, in any spelling:
+// it is told by what the file system says a folder is, not by its path.
+#include "core/data_folder.h"
+
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -10,8 +13,7 @@
 
 namespace bineye::cli {
 
-// Where the desktop app keeps its data: src-bin/infrastructure/HostStorage.cpp's directory()
-std::filesystem::path dataFolder();
+using bineye::dataFolder;
 
 // The key of storage.json, the app's settings file, that lists the folders (src-app's
 // features/settings/agent-folders.ts writes it)
@@ -19,11 +21,15 @@ inline constexpr const char* kFoldersKey = "bineye.agents.folders";
 
 class FolderGuard {
 public:
-    enum class Refusal { None, Outside, ReadOnly, DataFolder };
+    // `LocalShare`: outside, through a share of this computer, which only its drive's path can
+    // allow
+    enum class Refusal { None, Outside, ReadOnly, DataFolder, LocalShare };
     struct Verdict {
         Refusal refusal = Refusal::None;
         // Where the path leads, in full
         std::string real;
+        // For `LocalShare` through a drive's own share (`\\host\D$\…`): the same place on the drive
+        std::string drive;
     };
 
     void allow(std::vector<std::filesystem::path> read, std::vector<std::filesystem::path> write);
@@ -35,6 +41,8 @@ public:
     Verdict reading(const std::filesystem::path& path) const;
     // A file to be written, existing or not
     Verdict writing(const std::filesystem::path& path) const;
+    // A file or folder open to be written in, by where its handle is
+    Verdict writingAt(intptr_t handle, const std::filesystem::path& path) const;
 
 private:
     Verdict judge(const std::filesystem::path& real, bool write) const;
@@ -45,5 +53,12 @@ private:
 };
 
 const char* refusalName(FolderGuard::Refusal refusal);
+
+// Whether the file system takes names that differ only in case as one, in this folder
+bool caselessAt(const std::filesystem::path& folder);
+
+// Why Windows can't have a file of this name: a device's (`CON`, `COM1.txt`), or one that ends in
+// a dot or a space, which it drops. False elsewhere
+bool reservedName(const std::filesystem::path& name);
 
 } // namespace bineye::cli

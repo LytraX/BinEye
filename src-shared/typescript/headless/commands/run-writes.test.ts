@@ -151,6 +151,26 @@ describe('--out NAME=FILE', () => {
     expect(stderr).toContain('dir is a folder');
   });
 
+  it('refuses on Windows a name it keeps for a device, or one that ends in a dot or a space', async () => {
+    const windows = { ...views('Out'), platform: 'windows' as const };
+    for (const name of ['CON', 'nul.txt', 'com1.bin', 'LPT9', 'out.bin.', 'out.bin '])
+      expect(await refused(windows, 4, '--out', `Out=${name}`, '--allow-writes')).toContain(
+        `can’t have a file called “${name}”`
+      );
+    const { exitCode } = await run(views('Out'), '--out', 'Out=con.bin', '--allow-writes');
+    expect(exitCode).toBe(0);
+  });
+
+  it('tells two spellings of one file apart as the folder’s volume does', async () => {
+    const twice = ['--out', 'A=f.bin', '--out', 'B=F.bin', '--allow-writes'];
+    const caseless = { ...views('A', 'B'), caselessFiles: (folder: string) => folder === '/work' };
+    expect(await refused(caseless, 2, ...twice)).toContain('F.bin');
+    const elsewhere = { ...caseless, caselessFiles: (folder: string) => folder !== '/work' };
+    const { exitCode, log } = await run(elsewhere, ...twice);
+    expect(exitCode).toBe(0);
+    expect(Object.keys(log.written).sort()).toEqual(['/work/F.bin', '/work/f.bin']);
+  });
+
   it('refuses one file for two results, and two files for one', async () => {
     const same = await refused(
       views('A', 'B'),

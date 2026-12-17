@@ -272,6 +272,10 @@ export default {
       'BinEye can’t write {{path}}: agents may only read in the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and set the folder to “Read and write”. Without the app, start the server with --allow-write "{{folder}}".',
     dataFolder:
       'BinEye can’t read {{path}}: it is in BinEye’s own data folder, which agents can never use. Copy the file to another folder.',
+    localShare:
+      'BinEye can’t read {{path}}: it reaches a drive of this computer through a network share, which agents can’t use. Give the drive’s own path: {{drive}}',
+    localShareElsewhere:
+      'BinEye can’t read {{path}}: it reaches this computer’s files through a network share, which agents can’t use. Give the file by its path on the drive it is on.',
   },
   source: {
     network:
@@ -391,6 +395,12 @@ export default {
       'BinEye can’t write {{file}}: agents may only read in the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and set the folder to “Read and write”. Without the app, start the server with --allow-write "{{folder}}".',
     dataFolder:
       'BinEye can’t write {{file}}: it is in BinEye’s own data folder, which agents can never use. Write it in another folder.',
+    localShare:
+      'BinEye can’t write {{file}}: it reaches a drive of this computer through a network share, which agents can’t use. Give the drive’s own path: {{drive}}',
+    localShareElsewhere:
+      'BinEye can’t write {{file}}: it reaches this computer’s files through a network share, which agents can’t use. Give the file by its path on the drive it goes on.',
+    badName:
+      'Windows can’t have a file called “{{name}}”: CON, PRN, AUX, NUL, COM1 to COM9 and LPT1 to LPT9 are its devices’ names, with any extension, and a name can’t end in a dot or a space. Give the file another name.',
   },
   entropy: {
     blocksCut: 'Only the first {{count}} blocks are shown.',

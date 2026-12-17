@@ -1,5 +1,6 @@
 #include "output_file.h"
 
+#include "folders.h"
 #include "paths.h"
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 #else
 #include <cerrno>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -38,6 +40,7 @@ fs::path temporaryBeside(const fs::path& target) {
 
 // What can be told before a byte is written
 OutputFile::Failure checkPlace(const fs::path& target, bool replace) {
+    if (reservedName(target)) return OutputFile::Failure::BadName;
     std::error_code error;
     const auto status = fs::status(target, error);
     if (status.type() == fs::file_type::directory) return OutputFile::Failure::IsFolder;
@@ -74,6 +77,19 @@ bool setDeleted(HANDLE file, bool deleted) {
     disposition.DeleteFile = deleted ? TRUE : FALSE;
     return SetFileInformationByHandle(file, FileDispositionInfo, &disposition,
                                       sizeof disposition) != 0;
+}
+
+// The file's new name, in the folder `root` is open on when it's given: a folder swapped for a
+// junction after it was checked doesn't move the file
+bool renameTo(HANDLE file, HANDLE root, const std::wstring& name, bool replace) {
+    std::vector<unsigned char> buffer(sizeof(FILE_RENAME_INFO) + name.size() * sizeof(wchar_t));
+    auto* rename = reinterpret_cast<FILE_RENAME_INFO*>(buffer.data());
+    rename->ReplaceIfExists = replace ? TRUE : FALSE;
+    rename->RootDirectory = root;
+    rename->FileNameLength = static_cast<DWORD>(name.size() * sizeof(wchar_t));
+    std::memcpy(rename->FileName, name.c_str(), rename->FileNameLength);
+    return SetFileInformationByHandle(file, FileRenameInfo, rename,
+                                      static_cast<DWORD>(buffer.size())) != 0;
 }
 #else
 OutputFile::Failure failureOf(int error) {
@@ -114,6 +130,10 @@ const char* failureName(OutputFile::Failure failure) {
         return "locked";
     case OutputFile::Failure::NoSpace:
         return "noSpace";
+    case OutputFile::Failure::Refused:
+        return "refused";
+    case OutputFile::Failure::BadName:
+        return "badName";
     case OutputFile::Failure::Denied:
         break;
     }
@@ -126,17 +146,32 @@ OutputFile::~OutputFile() {
 
 #ifdef _WIN32
 
-OutputFile::Failure OutputFile::open(const std::string& path, bool replace) {
+OutputFile::Failure OutputFile::open(const std::string& path, bool replace, PlaceCheck allowed) {
     const fs::path target = pathOf(path);
     if (const Failure failure = checkPlace(target, replace); failure != Failure::None) {
         return failure;
     }
     path_ = path;
     replace_ = replace;
+    allowed_ = std::move(allowed);
+    HANDLE folder = CreateFileW(target.parent_path().c_str(),
+                                FILE_TRAVERSE | FILE_ADD_FILE | FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    if (folder == INVALID_HANDLE_VALUE) return failureOf(GetLastError());
+    folder_ = reinterpret_cast<intptr_t>(folder);
+    if (allowed_ && !allowed_(folder_, utf8Path(target.parent_path()))) {
+        drop();
+        return Failure::Refused;
+    }
     const fs::path temporary = temporaryBeside(target);
     HANDLE file = CreateFileW(temporary.c_str(), GENERIC_WRITE | DELETE, 0, nullptr, CREATE_NEW,
                               FILE_ATTRIBUTE_HIDDEN, nullptr);
-    if (file == INVALID_HANDLE_VALUE) return failureOf(GetLastError());
+    if (file == INVALID_HANDLE_VALUE) {
+        const DWORD error = GetLastError();
+        drop();
+        return failureOf(error);
+    }
     handle_ = reinterpret_cast<intptr_t>(file);
     // Deleted when the handle closes, whatever ends the program, until it is whole
     if (!setDeleted(file, true)) {
@@ -144,7 +179,14 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace) {
         CloseHandle(file);
         DeleteFileW(temporary.c_str());
         handle_ = -1;
+        drop();
         return failureOf(error);
+    }
+    // Made where the folder's path led when the file was made, which the check above may not have
+    // seen: the file's own handle tells
+    if (allowed_ && !allowed_(handle_, utf8Path(temporary))) {
+        drop();
+        return Failure::Refused;
     }
     return Failure::None;
 }
@@ -165,16 +207,15 @@ OutputFile::Failure OutputFile::write(std::string_view bytes) {
 
 OutputFile::Failure OutputFile::finish() {
     HANDLE file = reinterpret_cast<HANDLE>(handle_);
-    const std::wstring target = pathOf(path_).wstring();
-    std::vector<unsigned char> buffer(sizeof(FILE_RENAME_INFO) + target.size() * sizeof(wchar_t));
-    auto* rename = reinterpret_cast<FILE_RENAME_INFO*>(buffer.data());
-    rename->ReplaceIfExists = replace_ ? TRUE : FALSE;
-    rename->RootDirectory = nullptr;
-    rename->FileNameLength = static_cast<DWORD>(target.size() * sizeof(wchar_t));
-    std::memcpy(rename->FileName, target.c_str(), rename->FileNameLength);
+    HANDLE folder = reinterpret_cast<HANDLE>(folder_);
+    const fs::path target = pathOf(path_);
+    // The folder may have been moved meanwhile: its handle follows it
+    if (allowed_ &&
+        (!allowed_(folder_, utf8Path(target.parent_path())) || !allowed_(handle_, path_))) {
+        return Failure::Refused;
+    }
     if (!setDeleted(file, false)) return failureOf(GetLastError());
-    if (!SetFileInformationByHandle(file, FileRenameInfo, rename,
-                                    static_cast<DWORD>(buffer.size()))) {
+    if (!renameTo(file, folder, target.filename().wstring(), replace_)) {
         const DWORD error = GetLastError();
         setDeleted(file, true);
         return failureOf(error);
@@ -187,42 +228,65 @@ OutputFile::Failure OutputFile::finish() {
     }
     CloseHandle(file);
     handle_ = -1;
+    drop();
     return Failure::None;
 }
 
 void OutputFile::drop() {
-    if (handle_ == -1) return;
-    CloseHandle(reinterpret_cast<HANDLE>(handle_));
+    if (handle_ != -1) CloseHandle(reinterpret_cast<HANDLE>(handle_));
     handle_ = -1;
+    if (folder_ != -1) CloseHandle(reinterpret_cast<HANDLE>(folder_));
+    folder_ = -1;
 }
 
 #else
 
-OutputFile::Failure OutputFile::open(const std::string& path, bool replace) {
+OutputFile::Failure OutputFile::open(const std::string& path, bool replace, PlaceCheck allowed) {
     const fs::path target = pathOf(path);
     if (const Failure failure = checkPlace(target, replace); failure != Failure::None) {
         return failure;
     }
     path_ = path;
     replace_ = replace;
+    allowed_ = std::move(allowed);
     const fs::path folder = target.parent_path();
+    const int folderFd = ::open(folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (folderFd < 0) return failureOf(errno);
+    folder_ = folderFd;
+    if (allowed_ && !allowed_(folder_, folder.string())) {
+        drop();
+        return Failure::Refused;
+    }
 #ifdef O_TMPFILE
     // It's linked by its /proc name, which a system without /proc doesn't have
     if (::access("/proc/self/fd", X_OK) == 0) {
-        const int file = ::open(folder.c_str(), O_TMPFILE | O_WRONLY | O_CLOEXEC, 0666);
+        const int file = ::openat(folderFd, ".", O_TMPFILE | O_WRONLY | O_CLOEXEC, 0666);
         if (file >= 0) {
             handle_ = file;
             return Failure::None;
         }
         // Not every file system has it
-        if (errno != EOPNOTSUPP && errno != EISDIR && errno != EINVAL) return failureOf(errno);
+        if (errno != EOPNOTSUPP && errno != EISDIR && errno != EINVAL) {
+            const int error = errno;
+            drop();
+            return failureOf(error);
+        }
     }
 #endif
-    const fs::path temporary = temporaryBeside(target);
-    const int file = ::open(temporary.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0666);
-    if (file < 0) return failureOf(errno);
+    const std::string temporary = temporaryBeside(target).filename().string();
+    const int file = ::openat(folderFd, temporary.c_str(),
+                              O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC | O_NOFOLLOW, 0666);
+    if (file < 0) {
+        const int error = errno;
+        drop();
+        return failureOf(error);
+    }
     handle_ = file;
-    temporary_ = temporary.string();
+    temporary_ = temporary;
+    if (allowed_ && !allowed_(handle_, (folder / temporary).string())) {
+        drop();
+        return Failure::Refused;
+    }
     return Failure::None;
 }
 
@@ -240,35 +304,43 @@ OutputFile::Failure OutputFile::write(std::string_view bytes) {
 
 OutputFile::Failure OutputFile::finish() {
     const int file = static_cast<int>(handle_);
+    const int folder = static_cast<int>(folder_);
+    const fs::path target = pathOf(path_);
+    const std::string name = target.filename().string();
+    // The folder may have been moved meanwhile: its descriptor follows it. A file with no name is
+    // in the folder it was made in, so only one with a name has its own to check
+    if (allowed_ && (!allowed_(folder_, target.parent_path().string()) ||
+                     (!temporary_.empty() &&
+                      !allowed_(handle_, (target.parent_path() / temporary_).string())))) {
+        return Failure::Refused;
+    }
     // A link fails where the name is taken, so no file appears in between
     const auto place = [&](const char* from) -> int {
-        if (::link(from, path_.c_str()) == 0) return 0;
+        if (::linkat(folder, from, folder, name.c_str(), 0) == 0) return 0;
         if (errno == EEXIST) return EEXIST;
         // A file system without links: the name is checked, then taken
-        std::error_code error;
-        if (fs::exists(pathOf(path_), error)) return EEXIST;
-        return ::rename(from, path_.c_str()) == 0 ? 0 : errno;
+        struct stat there{};
+        if (::fstatat(folder, name.c_str(), &there, AT_SYMLINK_NOFOLLOW) == 0) return EEXIST;
+        return ::renameat(folder, from, folder, name.c_str()) == 0 ? 0 : errno;
     };
     int error = 0;
     if (temporary_.empty()) {
         const std::string proc = "/proc/self/fd/" + std::to_string(file);
         if (!replace_) {
-            error =
-                ::linkat(AT_FDCWD, proc.c_str(), AT_FDCWD, path_.c_str(), AT_SYMLINK_FOLLOW) == 0
-                    ? 0
-                    : errno;
+            error = ::linkat(AT_FDCWD, proc.c_str(), folder, name.c_str(), AT_SYMLINK_FOLLOW) == 0
+                        ? 0
+                        : errno;
         } else {
-            const std::string beside = temporaryBeside(pathOf(path_)).string();
-            if (::linkat(AT_FDCWD, proc.c_str(), AT_FDCWD, beside.c_str(), AT_SYMLINK_FOLLOW) !=
-                0) {
+            const std::string beside = temporaryBeside(target).filename().string();
+            if (::linkat(AT_FDCWD, proc.c_str(), folder, beside.c_str(), AT_SYMLINK_FOLLOW) != 0) {
                 error = errno;
-            } else if (::rename(beside.c_str(), path_.c_str()) != 0) {
+            } else if (::renameat(folder, beside.c_str(), folder, name.c_str()) != 0) {
                 error = errno;
-                ::unlink(beside.c_str());
+                ::unlinkat(folder, beside.c_str(), 0);
             }
         }
     } else if (replace_) {
-        error = ::rename(temporary_.c_str(), path_.c_str()) == 0 ? 0 : errno;
+        error = ::renameat(folder, temporary_.c_str(), folder, name.c_str()) == 0 ? 0 : errno;
         if (!error) temporary_.clear();
     } else {
         error = place(temporary_.c_str());
@@ -281,8 +353,11 @@ OutputFile::Failure OutputFile::finish() {
 void OutputFile::drop() {
     if (handle_ != -1) ::close(static_cast<int>(handle_));
     handle_ = -1;
-    if (!temporary_.empty()) ::unlink(temporary_.c_str());
+    if (!temporary_.empty() && folder_ != -1)
+        ::unlinkat(static_cast<int>(folder_), temporary_.c_str(), 0);
     temporary_.clear();
+    if (folder_ != -1) ::close(static_cast<int>(folder_));
+    folder_ = -1;
 }
 
 #endif

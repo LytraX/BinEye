@@ -16,6 +16,7 @@ export default {
       'The request needs io.modelcontextprotocol/protocolVersion in its _meta, or an initialize first.',
     method: 'There is no method {{method}}.',
     initialize: 'initialize needs a protocolVersion.',
+    initializedAlready: 'The connection is initialized already: initialize comes once, first.',
     unknownTool: 'Unknown tool: {{name}}',
     arguments: 'The tool’s arguments must be an object.',
   },
@@ -60,6 +61,10 @@ export default {
     exists:
       'There is a file at {{file}} already, and this server didn’t make it. Give another name, or ask the user to remove that file.',
   },
+  path: {
+    relative:
+      '{{path}} isn’t a full path. Give the whole path, from the drive or the root: the server’s own folder is not one you can know.',
+  },
   tools: {
     find_ops: {
       title: 'Find ops',
@@ -73,7 +78,8 @@ export default {
       description:
         'One op’s page, or a kind of node’s, as data: its inputs and outputs with their types, its parameters with their choices and defaults, its errors and its examples.',
       id: 'The op’s id, as find_ops gives it (hash.sha2.digest), or a kind of node (monitor.hex, input).',
-      unknown: 'No op and no kind of node has the id “{{id}}”. The nearest: {{nearest}}.',
+      unknown: 'No op and no kind of node has the id “{{id}}”.',
+      nearest: 'The nearest: {{nearest}}.',
     },
     read_guide: {
       title: 'Read a guide',

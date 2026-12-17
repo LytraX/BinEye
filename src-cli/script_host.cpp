@@ -197,10 +197,20 @@ JSValue hostAbsolutePath(JSContext* context, ScriptHost&, JSValueConst* a) {
 }
 
 // The path with its links followed, or null when nothing is there
-JSValue hostRealPath(JSContext* context, ScriptHost&, JSValueConst* a) {
+JSValue hostRealPath(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const fs::path path = pathOf(stringOf(context, a[0]));
+    // Outside the allowed folders, whether anything is there isn't told: the path is given back
+    // as if it were, and opening it is refused the same way either way
+    if (host.guard().reading(path).refusal != FolderGuard::Refusal::None)
+        return textValue(context, utf8Path(fs::absolute(path)));
     std::error_code error;
-    const fs::path real = fs::canonical(pathOf(stringOf(context, a[0])), error);
+    const fs::path real = fs::canonical(path, error);
     return error ? JS_NULL : textValue(context, utf8Path(real));
+}
+
+// Whether names that differ only in case are one file in a folder, as its volume says
+JSValue hostCaselessAt(JSContext* context, ScriptHost&, JSValueConst* a) {
+    return JS_NewBool(context, caselessAt(pathOf(stringOf(context, a[0]))));
 }
 
 // Whether a drive letter is a mapped network drive: the mount table's answer, no share is touched
@@ -371,7 +381,8 @@ JSValue hostFileStamp(JSContext* context, ScriptHost& host, JSValueConst* a) {
     if (error) return JS_NULL;
     const auto written = fs::last_write_time(path, error);
     if (error) return JS_NULL;
-    const auto ticks = written.time_since_epoch().count();
+    // libc++'s file clock counts in __int128, which to_string doesn't take
+    const auto ticks = static_cast<long long>(written.time_since_epoch().count());
     return textValue(context, std::to_string(size) + ":" + std::to_string(ticks));
 }
 
@@ -498,13 +509,6 @@ ScriptHost::ScriptHost() {
     const char* platform = "posix";
 #endif
     JS_SetPropertyStr(context_, host, "platform", JS_NewString(context_, platform));
-#if defined(_WIN32) || defined(__APPLE__)
-    // APFS as macOS formats it, and NTFS, take names that differ only in case as one
-    const bool caseless = true;
-#else
-    const bool caseless = false;
-#endif
-    JS_SetPropertyStr(context_, host, "caselessFiles", JS_NewBool(context_, caseless));
     const auto add = [&](const char* name, JSCFunction* function, int arguments) {
         JS_SetPropertyStr(context_, host, name,
                           JS_NewCFunction(context_, function, name, arguments));
@@ -513,6 +517,7 @@ ScriptHost::ScriptHost() {
     add("releaseFile", hostFunction<hostReleaseFile>, 1);
     add("absolutePath", hostFunction<hostAbsolutePath>, 1);
     add("realPath", hostFunction<hostRealPath>, 1);
+    add("caselessAt", hostFunction<hostCaselessAt>, 1);
     add("remoteDrive", hostFunction<hostRemoteDrive>, 1);
     add("readFile", hostFunction<hostReadFile>, 3);
     add("command", hostFunction<hostCommand>, 1);
@@ -660,7 +665,9 @@ private:
 
 // A refused path's reply: why, and where it leads
 static std::string refusedReply(const FolderGuard::Verdict& verdict) {
-    return json{{"error", refusalName(verdict.refusal)}, {"real", verdict.real}}.dump();
+    json reply{{"error", refusalName(verdict.refusal)}, {"real", verdict.real}};
+    if (!verdict.drive.empty()) reply["drive"] = verdict.drive;
+    return reply.dump();
 }
 
 std::string ScriptHost::openFile(const std::string& path, bool releasable) {
@@ -793,7 +800,17 @@ std::string ScriptHost::createOutput(const std::string& path, bool replace) {
         return refusedReply(verdict);
     }
     auto file = std::make_unique<OutputFile>();
-    const OutputFile::Failure failure = file->open(path, replace);
+    // Its folder and the file itself, where their handles are, before the first byte and again
+    // before it gets its name
+    OutputFile::PlaceCheck allowed;
+    if (guard_.active()) {
+        allowed = [this](intptr_t handle, const std::string& at) {
+            refused_ = guard_.writingAt(handle, pathOf(at));
+            return refused_.refusal == FolderGuard::Refusal::None;
+        };
+    }
+    const OutputFile::Failure failure = file->open(path, replace, std::move(allowed));
+    if (failure == OutputFile::Failure::Refused) return refusedReply(refused_);
     if (failure != OutputFile::Failure::None) return json{{"error", failureName(failure)}}.dump();
     const std::string id = "output-" + std::to_string(nextOutput_++);
     outputs_[id] = std::move(file);
@@ -832,6 +849,7 @@ std::string ScriptHost::finishOutput(const std::string& id) {
     const OutputFile::Failure failure = file.finish();
     const uint64_t size = file.size();
     outputs_.erase(id);
+    if (failure == OutputFile::Failure::Refused) return refusedReply(refused_);
     if (failure != OutputFile::Failure::None) return json{{"error", failureName(failure)}}.dump();
     return json{{"size", size}}.dump();
 }
@@ -896,7 +914,7 @@ std::optional<std::string> ScriptHost::nextMessage() {
     startReading();
     std::unique_lock<std::mutex> lock(wakeMutex_);
     wakeSignal_.wait(lock, [this] { return !messages_.empty() || inputEnded_; });
-    if (messages_.empty()) return std::nullopt;
+    if (messages_.empty() || clientGone_) return std::nullopt;
     std::string message = std::move(messages_.front());
     messages_.pop_front();
     if (heard_ > 0) --heard_;
@@ -948,7 +966,11 @@ bool ScriptHost::pastDeadline() const {
 // QuickJS asks now and then whether a script that computes should go on
 int ScriptHost::interrupt(JSRuntime*, void* host) {
     const auto* its = static_cast<const ScriptHost*>(host);
-    return !its->scriptKnows_ && its->pastDeadline();
+    // A call under way has a deadline; between calls the server answers what came before the end
+    const bool gone = its->inputEnded_ && its->deadline_.has_value() &&
+                      JS_IsFunction(its->context_, its->listener_);
+    if (gone && !its->scriptKnows_) its->clientGone_ = true;
+    return !its->scriptKnows_ && (its->pastDeadline() || gone);
 }
 
 bool ScriptHost::readFile(const std::string& id, uint64_t offset, uint64_t length,
@@ -1003,8 +1025,12 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
                 std::unique_lock<std::mutex> lock(wakeMutex_);
                 // A message the listener has yet to hear wakes it too
                 const bool listening = JS_IsFunction(context_, listener_);
+                // So does stdin's end during a call: the client is gone, nothing waits for the
+                // answer
+                const bool inCall = listening && deadline_.has_value();
                 const auto woken = [&] {
-                    return woken_ || (listening && messages_.size() > heard_);
+                    return woken_ || (listening && messages_.size() > heard_) ||
+                           (inCall && inputEnded_);
                 };
                 bool stop = false;
                 if (!deadline_) {
@@ -1013,8 +1039,10 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
                     stop = true;
                 }
                 if (!stop && !woken_) {
+                    const bool gone = inCall && inputEnded_ && messages_.size() <= heard_;
+                    if (gone) clientGone_ = true;
                     lock.unlock();
-                    if (!heardStop()) continue;
+                    if (!gone && !heardStop()) continue;
                     // Stopped by the script: every wait of the call ends now, as at a deadline
                     deadline_ = std::chrono::steady_clock::now();
                     stop = true;

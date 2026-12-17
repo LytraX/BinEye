@@ -18,8 +18,8 @@ export interface StandIn {
   /** A file's bytes, or why it can't be opened though it's there */
   files?: Record<string, Uint8Array | string | { error: OpenFailure }>;
   platform?: LinkPlatform;
-  /** Without it, as Windows has them */
-  caselessFiles?: boolean;
+  /** Without it, as Windows has them; by folder, a volume of each kind */
+  caselessFiles?: boolean | ((folder: string) => boolean);
   /** Links on disk, by their path: where each leads */
   leadsTo?: Record<string, string>;
   /** Windows' mapped network drives */
@@ -130,7 +130,10 @@ export function installHost(given: StandIn): StandInLog {
   };
   const host: HeadlessHost = {
     platform: given.platform ?? 'posix',
-    caselessFiles: given.caselessFiles ?? given.platform === 'windows',
+    caselessAt: folder =>
+      typeof given.caselessFiles === 'function'
+        ? given.caselessFiles(folder)
+        : (given.caselessFiles ?? given.platform === 'windows'),
     absolutePath: path => (/^\/|^[A-Z]:/.test(path) ? path : `/work/${path}`),
     realPath: path => {
       log.realPaths++;

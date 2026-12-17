@@ -7,6 +7,7 @@ import { fileKey } from '../headless/commands/run-writes';
 import { openDocument, type OpenDocument } from '../headless/document';
 import { withDocumentText } from '../headless/document-error';
 import { DocumentError } from '../headless/output';
+import { say } from '../headless/texts';
 import { ToolRefusal } from './tool';
 
 /** Each holds its sheets, its engine's copy and its file */
@@ -30,11 +31,25 @@ function refusal(error: DocumentError, path: string): ToolRefusal {
 }
 
 /**
+ * A path an agent gave, which must be whole: a relative one would be taken from the folder its
+ * client started the server in, which the agent doesn't know. Throws a `ToolRefusal`
+ */
+export function fullPath(path: string): string {
+  const whole =
+    bineyeHost.platform === 'windows'
+      ? /^([A-Za-z]:[\\/]|[\\/]{2})/.test(path)
+      : path.startsWith('/');
+  if (!whole)
+    throw new ToolRefusal({ key: 'mcp.path.relative', text: say('mcp.path.relative', { path }) });
+  return path;
+}
+
+/**
  * The document at a path, with its own values: the one an earlier call opened, unless its file
  * changed since. Throws a `ToolRefusal` for one that can't be read
  */
 export function documentAt(path: string): OpenDocument {
-  const full = bineyeHost.absolutePath(path);
+  const full = bineyeHost.absolutePath(fullPath(path));
   const key = fileKey(full);
   const stamp = bineyeHost.fileStamp(full);
   const at = kept.findIndex(one => one.key === key);

@@ -6,6 +6,7 @@ import { parentOf } from '../../tools/bitsmixer/links/rules';
 import type { DocumentOutput, OpenDocument } from '../document';
 import { nameOf, placesCalled, quotedName, type PlaceName } from '../names';
 import type { RunError, RunOutput } from '../output';
+import { baseName } from '../../utils/path';
 import { say } from '../texts';
 import type { Given } from './command';
 import { Refusal, UsageError } from './usage-error';
@@ -78,7 +79,7 @@ export function outputAndFile(
 export function fileKey(path: string): string {
   const full = bineyeHost.realPath(path) ?? bineyeHost.absolutePath(path);
   const key = bineyeHost.platform === 'windows' ? full.replace(/\//g, '\\') : full;
-  return bineyeHost.caselessFiles ? key.toLowerCase() : key;
+  return bineyeHost.caselessAt(parentOf(full, bineyeHost.platform)) ? key.toLowerCase() : key;
 }
 
 const sameFile = (a: string, b: string) => fileKey(a) === fileKey(b);
@@ -158,6 +159,8 @@ export function checkedFiles(
       'cli.write.notAllowed'
     );
   for (const { given: file, path } of files.values()) {
+    if (reservedName(file))
+      throw new Refusal(say('cli.write.badName', { name: baseName(file) }), 'cli.write.badName');
     const kind = bineyeHost.fileKind(path);
     if (kind === 'folder')
       throw new Refusal(say('cli.write.isFolder', { file }), 'cli.write.isFolder');
@@ -170,13 +173,36 @@ export function checkedFiles(
   return files;
 }
 
-/** Why a file can't be written, as a result's error */
-export function fileError(failure: string, file: string): RunError {
+/** Why a file can't be written, as a result's error; `refused`, what the folders' check said */
+export function fileError(
+  failure: string,
+  file: string,
+  refused: { real?: string; drive?: string } = {}
+): RunError {
   // A file or folder that changed since the run began: the run did start
   const changed = failure === 'exists' || failure === 'noFolder' || failure === 'isFolder';
-  const key = `cli.write.${failure}${changed ? 'Now' : ''}`;
-  const folder = parentOf(file, bineyeHost.platform);
-  return { key, values: { file }, text: say(key as 'cli.write.denied', { file, folder }) };
+  const elsewhere = failure === 'localShare' && !refused.drive;
+  const key = `cli.write.${failure}${changed ? 'Now' : elsewhere ? 'Elsewhere' : ''}`;
+  const { platform } = bineyeHost;
+  const folder = parentOf(refused.real ?? bineyeHost.absolutePath(file), platform);
+  const values = {
+    file,
+    folder,
+    name: baseName(file),
+    ...(refused.drive ? { drive: refused.drive } : {}),
+  };
+  return { key, values: { file }, text: say(key as 'cli.write.denied', values) };
+}
+
+/**
+ * Whether Windows can't have a file of this name (src-cli's reservedName). Given as typed: making a
+ * path whole drops a trailing dot or space
+ */
+export function reservedName(path: string): boolean {
+  if (bineyeHost.platform !== 'windows') return false;
+  const name = baseName(path);
+  if (/[. ]$/.test(name)) return true;
+  return /^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9]|LPT[1-9]) *$/i.test(name.split('.')[0]);
 }
 
 /**
@@ -192,7 +218,7 @@ export async function writeResult(
 ): Promise<{ written: Written } | { error: RunError } | null> {
   if (answer.error) return null;
   const created = bineyeHost.createOutput(path, replace);
-  if ('error' in created) return { error: fileError(created.error, given) };
+  if ('error' in created) return { error: fileError(created.error, given, created) };
   const { output } = created;
   let problem: RunError | null;
   // A Report's page as the app saves it: HTML for a file named so, else Markdown
@@ -211,7 +237,7 @@ export async function writeResult(
     return { error: problem };
   }
   const done = bineyeHost.finishOutput(output);
-  if ('error' in done) return { error: fileError(done.error, given) };
+  if ('error' in done) return { error: fileError(done.error, given, done) };
   return { written: { file: path, size: done.size } };
 }
 

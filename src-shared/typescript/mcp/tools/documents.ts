@@ -8,7 +8,12 @@ import {
   type InputValue,
 } from '../../headless/commands/run-inputs';
 import { runResult, wasRun, type Answer } from '../../headless/commands/run-result';
-import { fileKey, hasNoBytes, type OutputFile } from '../../headless/commands/run-writes';
+import {
+  fileKey,
+  hasNoBytes,
+  reservedName,
+  type OutputFile,
+} from '../../headless/commands/run-writes';
 import { UsageError } from '../../headless/commands/usage-error';
 import type { DocumentOutput, OpenDocument } from '../../headless/document';
 import { nameOf } from '../../headless/names';
@@ -18,7 +23,7 @@ import { say } from '../../headless/texts';
 import { bytesToHex } from '../../utils/hex';
 import { baseName } from '../../utils/path';
 import type { JsonSchema } from '../arguments';
-import { documentAt } from '../documents';
+import { documentAt, fullPath } from '../documents';
 import { ToolRefusal, type McpTool, type ToolCall } from '../tool';
 
 /** The longest a `run_document` call may be given */
@@ -106,6 +111,7 @@ function givenValues(
     const name = nameOf(input, opened.inputs).use;
     if (set.some(one => one.input === input))
       throw new UsageError(say('cli.names.setTwice', { name }), [], 'cli.names.setTwice');
+    if ('path' in wanted) fullPath(wanted.path);
     if (input.onlyFile && !('path' in wanted))
       throw new ToolRefusal({
         key: 'mcp.inputs.file',
@@ -138,7 +144,7 @@ function intoFiles(
   for (const { output: called, file } of (args.into ?? []) as { output: string; file: string }[]) {
     const output = outputOf(called, opened);
     const name = nameOf(output, opened.outputs).use;
-    const path = bineyeHost.absolutePath(file);
+    const path = bineyeHost.absolutePath(fullPath(file));
     const key = fileKey(path);
     if (files.has(output))
       throw new UsageError(say('cli.write.twice', { name }), [], 'cli.write.twice');
@@ -151,6 +157,11 @@ function intoFiles(
       });
     if (read.has(key))
       throw new ToolRefusal({ key: 'mcp.write.read', text: say('mcp.write.read', { file }) });
+    if (reservedName(file))
+      throw new ToolRefusal({
+        key: 'cli.write.badName',
+        text: say('cli.write.badName', { name: baseName(file) }),
+      });
     const kind = bineyeHost.fileKind(path);
     if (kind === 'folder')
       throw new ToolRefusal({

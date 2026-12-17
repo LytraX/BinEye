@@ -133,8 +133,7 @@ const WORDS_MAX = 64 * 1024 * 1024;
 export function openDocument(path: string, engineId?: string): OpenDocument {
   const full = bineyeHost.absolutePath(path);
   const opened = bineyeHost.openFile(full);
-  if ('error' in opened)
-    throw new DocumentError({ key: `cli.file.${opened.error}`, values: refusedFile(path, opened) });
+  if ('error' in opened) throw new DocumentError(refusedFile(path, opened));
   const { file, size } = opened;
   try {
     const head = size

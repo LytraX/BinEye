@@ -1,6 +1,6 @@
 /** A BitsMixer document as the commands see it */
 import { parseManifest, type ManifestReadError } from '../../format/bitsmixer';
-import type { SourceDoc } from '../../format/bitsmixer/schema';
+import { isEmbedded, type SourceDoc } from '../../format/bitsmixer/schema';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import { isEffectOp, opText, registerOpTexts, specOf } from '../../tools/bitsmixer/ops';
 import { kindTitle, opaqueKind } from '../../tools/bitsmixer/node-titles';
@@ -148,8 +148,15 @@ class BitsMixerDocument implements OpenDocument {
   reset(): void {
     this.sheets.clear();
     for (const sheet of this.own) this.sheets.set(sheet.id, sheet);
-    for (const id of [...this.sources.values.keys()])
-      if (id.startsWith(GIVEN)) this.sources.values.delete(id);
+    // A linked file is found again at the next call, through the folders' check as they are then:
+    // one allowed, taken away or made since counts
+    const found = (id: string) => {
+      const ref = this.refs.get(id);
+      return id.startsWith(GIVEN) || (ref !== undefined && !isEmbedded(ref) && ref.kind !== 'data');
+    };
+    for (const id of [...this.sources.values.keys()]) if (found(id)) this.sources.values.delete(id);
+    for (const id of [...this.sources.unread.keys()]) if (found(id)) this.sources.unread.delete(id);
+    for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
     this.lists.length = 0;
     this.last = undefined;
   }

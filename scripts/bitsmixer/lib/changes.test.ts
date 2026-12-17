@@ -564,9 +564,13 @@ it('every file of the shared engine code is the code of some op', () => {
   `;
   const r = spawnNode(['--input-type=module', '-e', script], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(r.stderr);
-  // json_check is the desktop host's own. Another file here: its first include isn't the header
-  // that declares it, and a change of it would be no op's
-  expect(JSON.parse(r.stdout)).toEqual(['record/json_check.cpp', 'record/json_check.h']);
+  // json_check is the desktop host's own, data_folder both programs'. Another file here: its first
+  // include isn't the header that declares it, and a change of it would be no op's
+  expect(JSON.parse(r.stdout)).toEqual([
+    'core/data_folder.h',
+    'record/json_check.cpp',
+    'record/json_check.h',
+  ]);
 });
 
 describe('an example run with an op that is gone', () => {

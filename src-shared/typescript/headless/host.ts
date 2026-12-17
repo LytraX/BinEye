@@ -12,9 +12,10 @@ export type HostEncoding = 'utf-8' | 'utf-16le' | 'utf-16be';
 
 /**
  * Why a path given to a server is refused before any byte of it is read or written: outside every
- * folder the user allowed, only allowed to be read, or in the app's own data folder
+ * folder the user allowed, only allowed to be read, in the app's own data folder, or reached
+ * through a share of this computer rather than its drive
  */
-export type GuardFailure = 'outside' | 'readOnly' | 'dataFolder';
+export type GuardFailure = 'outside' | 'readOnly' | 'dataFolder' | 'localShare';
 
 /**
  * A file open in the engine, as its input values name it (`{ file }`), or why it can't be; a
@@ -23,7 +24,7 @@ export type GuardFailure = 'outside' | 'readOnly' | 'dataFolder';
 export type HostFile =
   | { file: string; size: number }
   | { error: OpenFailure }
-  | { error: GuardFailure; real: string };
+  | { error: GuardFailure; real: string; drive?: string };
 
 /** Everything on stdin as a file, or why it can't be one: `noSpace` in the temporary folder */
 export type HostStdin = { file: string; size: number } | { error: 'denied' | 'noSpace' };
@@ -38,12 +39,14 @@ export type OutputFailure =
   | 'denied'
   | 'locked'
   | 'noSpace'
+  /** A name Windows keeps for a device, or one ending in a dot or a space */
+  | 'badName'
   | GuardFailure;
 
 export interface HeadlessHost {
   platform: LinkPlatform;
-  /** Two names that differ only in case are one file: Windows, and macOS's default APFS */
-  caselessFiles: boolean;
+  /** Whether two names that differ only in case are one file in a folder, as its volume says */
+  caselessAt(folder: string): boolean;
   /** Opens a file to read; `path` is absolute, or relative to the program's folder */
   /** `releasable`: a batch's file, which `releaseFile` closes though the engine keeps parts of it */
   openFile(path: string, releasable?: boolean): HostFile;
@@ -74,7 +77,10 @@ export interface HeadlessHost {
    * `finishOutput`: dropped, or with the program ended, it leaves nothing. An existing file is
    * replaced only with `replace`
    */
-  createOutput(path: string, replace: boolean): { output: string } | { error: OutputFailure };
+  createOutput(
+    path: string,
+    replace: boolean
+  ): { output: string } | { error: OutputFailure; real?: string; drive?: string };
   /** Writes text as UTF-8; null once it's written */
   writeOutput(output: string, text: string): OutputFailure | null;
   /**
@@ -83,7 +89,9 @@ export interface HeadlessHost {
    */
   writeOutputValue(output: string, node: string, port: string): string;
   /** Gives the file its name; its size in bytes */
-  finishOutput(output: string): { size: number } | { error: OutputFailure };
+  finishOutput(
+    output: string
+  ): { size: number } | { error: OutputFailure; real?: string; drive?: string };
   dropOutput(output: string): void;
   /** What is at a path, followed through links; null for nothing */
   fileKind(path: string): 'file' | 'folder' | 'other' | null;
@@ -138,10 +146,21 @@ export interface HeadlessHost {
   ): string | null;
 }
 
-/** The values of a file's refusal: the path as given, and the folder to allow, where it leads */
-export function refusedFile(path: string, opened: HostFile): { path: string; folder: string } {
+/**
+ * The key and values of a file's refusal: the path as given, the folder to allow, where it leads,
+ * and for a share of this computer the drive's own path where it has one
+ */
+export function refusedFile(
+  path: string,
+  opened: HostFile
+): { key: string; values: { path: string; folder: string; drive?: string } } {
+  const error = 'error' in opened ? opened.error : 'missing';
   const real = 'real' in opened ? opened.real : bineyeHost.absolutePath(path);
-  return { path, folder: parentOf(real, bineyeHost.platform) };
+  const drive = 'drive' in opened ? opened.drive : undefined;
+  return {
+    key: `cli.file.${error}${error === 'localShare' && !drive ? 'Elsewhere' : ''}`,
+    values: { path, folder: parentOf(real, bineyeHost.platform), ...(drive ? { drive } : {}) },
+  };
 }
 
 declare global {
