@@ -27,6 +27,19 @@ interface Folder {
   broken?: boolean;
 }
 
+/**
+ * Where a text has a control character: the app and the documentation would show it as it is, and a
+ * terminal may act on it. A line break is a text's own
+ */
+export function controlCharacters(value: unknown, at = ''): string[] {
+  if (typeof value === 'string')
+    return [...value].some(c => (c < ' ' && c !== '\n') || c === '\u007f') ? [at] : [];
+  if (Array.isArray(value)) return value.flatMap((v, i) => controlCharacters(v, `${at}[${i}]`));
+  if (typeof value === 'object' && value !== null)
+    return Object.entries(value).flatMap(([k, v]) => controlCharacters(v, at ? `${at}.${k}` : k));
+  return [];
+}
+
 /** The problems of the op folders under `opsDir`; empty when every rule holds */
 export function checkOpDocs(opsDir: string): string[] {
   const problems: string[] = [];
@@ -49,6 +62,9 @@ export function checkOpDocs(opsDir: string): string[] {
       continue;
     }
     const texts = read('texts.en.json') as { examples?: Record<string, string> } | null;
+    for (const file of fs.readdirSync(dir).filter(name => /^texts\..+\.json$/.test(name)))
+      for (const at of controlCharacters(read(file)))
+        problems.push(`${rel}/${file}: ${at} has a control character`);
     const folder: Folder = {
       rel,
       id: spec.id,

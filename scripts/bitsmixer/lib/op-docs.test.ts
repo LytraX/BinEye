@@ -6,14 +6,18 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkOpDocs } from './op-docs';
+import { checkOpDocs, controlCharacters } from './op-docs';
 
 let ops: string;
 
 /** An op folder: op.json, texts.en.json with these captions, and examples.json with these ids */
 function op(
   rel: string,
-  { internal = false, captions, examples }: {
+  {
+    internal = false,
+    captions,
+    examples,
+  }: {
     internal?: boolean;
     captions?: Record<string, string>;
     examples?: string[];
@@ -38,7 +42,13 @@ function op(
           },
           wires: [{ from: 'src.out', to: 'op.in' }],
         },
-        steps: [{ name: 'out', request: { node: 'op' }, expect: { outcome: 'value', out: { text: 'ABC' } } }],
+        steps: [
+          {
+            name: 'out',
+            request: { node: 'op' },
+            expect: { outcome: 'value', out: { text: 'ABC' } },
+          },
+        ],
       })),
     });
   }
@@ -53,6 +63,21 @@ beforeEach(() => {
 
 afterEach(() => {
   fs.rmSync(ops, { recursive: true, force: true });
+});
+
+describe('the texts', () => {
+  it('have no control character but a line break', () => {
+    expect(
+      controlCharacters({ a: 'II*\u0000', b: ['ok\n', 'tab\there'], c: { d: 'bell\u0007' } })
+    ).toEqual(['a', 'b[1]', 'c.d']);
+    const id = op('text/upper', { captions: captioned('one'), examples: ['one'] });
+    fs.writeFileSync(
+      path.join(ops, 'text/upper', 'texts.en.json'),
+      JSON.stringify({ title: 'T', tooltip: 'MM\u0000*', examples: captioned('one') })
+    );
+    expect(checkOpDocs(ops)).toEqual(['text/upper/texts.en.json: tooltip has a control character']);
+    void id;
+  });
 });
 
 describe("an op's examples, required by the check", () => {
