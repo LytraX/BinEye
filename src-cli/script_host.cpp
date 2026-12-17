@@ -186,8 +186,13 @@ JSValue hostFunction(JSContext* context, JSValueConst, int, JSValueConst* argume
 }
 
 JSValue hostOpenFile(JSContext* context, ScriptHost& host, JSValueConst* a) {
-    const std::string reply = host.openFile(stringOf(context, a[0]));
+    const std::string reply = host.openFile(stringOf(context, a[0]), JS_ToBool(context, a[1]) > 0);
     return JS_ParseJSON(context, reply.c_str(), reply.size(), "<openFile>");
+}
+
+JSValue hostReleaseFile(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    host.releaseFile(stringOf(context, a[0]));
+    return JS_UNDEFINED;
 }
 
 JSValue hostAbsolutePath(JSContext* context, ScriptHost&, JSValueConst* a) {
@@ -297,6 +302,27 @@ JSValue hostFileKind(JSContext* context, ScriptHost&, JSValueConst* a) {
     }
 }
 
+// A folder's files and folders, by name; a link to a folder isn't one, so `**` never goes round
+// a loop. Null when it can't be read
+JSValue hostListFolder(JSContext* context, ScriptHost&, JSValueConst* a) {
+    std::error_code error;
+    fs::directory_iterator it(pathOf(stringOf(context, a[0])), error);
+    if (error) return JS_NULL;
+    json entries = json::array();
+    for (const fs::directory_iterator end; it != end; it.increment(error)) {
+        if (error) return JS_NULL;
+        std::error_code kindError;
+        const fs::file_type own = it->symlink_status(kindError).type();
+        const fs::file_type led = it->status(kindError).type();
+        const char* kind = own == fs::file_type::directory ? "folder"
+                           : led == fs::file_type::regular ? "file"
+                                                           : "other";
+        entries.push_back({{"name", utf8Path(it->path().filename())}, {"kind", kind}});
+    }
+    const std::string text = entries.dump(-1, ' ', false, json::error_handler_t::replace);
+    return JS_ParseJSON(context, text.c_str(), text.size(), "<listFolder>");
+}
+
 JSValue hostOpenStdin(JSContext* context, ScriptHost& host, JSValueConst*) {
     const std::string reply = host.openStdin();
     return JS_ParseJSON(context, reply.c_str(), reply.size(), "<openStdin>");
@@ -385,7 +411,8 @@ ScriptHost::ScriptHost() {
         JS_SetPropertyStr(context_, host, name,
                           JS_NewCFunction(context_, function, name, arguments));
     };
-    add("openFile", hostFunction<hostOpenFile>, 1);
+    add("openFile", hostFunction<hostOpenFile>, 2);
+    add("releaseFile", hostFunction<hostReleaseFile>, 1);
     add("absolutePath", hostFunction<hostAbsolutePath>, 1);
     add("realPath", hostFunction<hostRealPath>, 1);
     add("remoteDrive", hostFunction<hostRemoteDrive>, 1);
@@ -402,6 +429,7 @@ ScriptHost::ScriptHost() {
     add("finishOutput", hostFunction<hostFinishOutput>, 1);
     add("dropOutput", hostFunction<hostDropOutput>, 1);
     add("fileKind", hostFunction<hostFileKind>, 1);
+    add("listFolder", hostFunction<hostListFolder>, 1);
     add("setDeadline", hostFunction<hostSetDeadline>, 1);
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);
@@ -486,7 +514,33 @@ bitsmixer::Session& ScriptHost::session() {
     return *session_;
 }
 
-std::string ScriptHost::openFile(const std::string& path) {
+// A file the engine reads until the program lets go of it: chunks of it the engine keeps, in the
+// values it worked out, would keep the file open as long as they're kept
+class ReleasableFile : public bineye::ChunkSource {
+public:
+    explicit ReleasableFile(std::shared_ptr<const FileSource> file)
+        : file_(std::move(file)), size_(file_->size()) {}
+    uint64_t size() const override { return size_; }
+    bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return file_ && file_->readAt(offset, dst, n);
+    }
+    bool stillReadable() const override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return file_ && file_->stillReadable();
+    }
+    void release() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        file_.reset();
+    }
+
+private:
+    mutable std::mutex mutex_;
+    std::shared_ptr<const FileSource> file_;
+    uint64_t size_;
+};
+
+std::string ScriptHost::openFile(const std::string& path, bool releasable) {
     std::error_code error;
     const fs::file_status status = fs::status(pathOf(path), error);
     if (status.type() == fs::file_type::not_found) return R"({"error":"missing"})";
@@ -498,13 +552,25 @@ std::string ScriptHost::openFile(const std::string& path) {
     if (status.type() != fs::file_type::regular) return R"({"error":"notRegular"})";
     const plat::File opened = plat::openFile(path, plat::OpenMode::Read);
     if (!opened.ok()) return json{{"error", openFailure(opened.error)}}.dump();
-    return addFile(FileSource::adopt(opened));
+    return addFile(FileSource::adopt(opened), releasable);
 }
 
-std::string ScriptHost::addFile(const std::shared_ptr<const FileSource>& file) {
-    const std::string id = "file-" + std::to_string(files_.size() + 1);
+std::string ScriptHost::addFile(const std::shared_ptr<const FileSource>& file, bool releasable) {
+    // Never one a released file had: the engine may still name it in a value it keeps
+    const std::string id = "file-" + std::to_string(nextFile_++);
     files_[id] = file;
+    if (releasable) releasable_[id] = std::make_shared<ReleasableFile>(file);
     return json{{"file", id}, {"size", file->size()}}.dump();
+}
+
+void ScriptHost::releaseFile(const std::string& id) {
+    const auto found = releasable_.find(id);
+    if (found != releasable_.end()) {
+        found->second->release();
+        releasable_.erase(found);
+    }
+    files_.erase(id);
+    if (shared_.erase(id) && session_) session_->removeFile(id);
 }
 
 // All of stdin in a temporary file, gone with the program: the engine reads a file from any offset,
@@ -670,7 +736,14 @@ std::string ScriptHost::command(const std::string& text) {
         for (const auto& [id, file] : files_) {
             // Nothing the program opens changes hands: an id and a size name a file for one run
             if (!shared_.contains(id)) {
-                engine.addFile(id, file, id + ":" + std::to_string(file->size()), false);
+                const std::string stamp = id + ":" + std::to_string(file->size());
+                const auto releasable = releasable_.find(id);
+                if (releasable != releasable_.end()) {
+                    engine.addFile(
+                        id, std::shared_ptr<const bineye::ChunkSource>(releasable->second), stamp);
+                } else {
+                    engine.addFile(id, file, stamp, false);
+                }
                 shared_.insert(id);
             }
         }

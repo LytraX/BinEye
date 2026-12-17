@@ -13,11 +13,12 @@ import { DOCUMENT, FORMAT, openedOr } from './common';
 import { EXIT } from './exit-codes';
 import { assignments, giveInputs, openValues, type Assignment } from './run-inputs';
 import { asWritten, checkedFiles, outputAndFile, writeResult, type Written } from './run-writes';
+import { runBatch } from './run-batch';
 import { UsageError } from './usage-error';
 
-type Answer = RunOutput | NotRun;
+export type Answer = RunOutput | NotRun;
 
-const wasRun = (answer: Answer): answer is RunOutput => !('kind' in answer);
+export const wasRun = (answer: Answer): answer is RunOutput => !('kind' in answer);
 
 /** The one output a name means, or an id */
 function outputCalled(
@@ -55,7 +56,7 @@ function sheetOutputs(given: string, { inputs, outputs }: OpenDocument): Documen
 }
 
 /** The outputs to give, each once, in the order they were asked for, and those asked into files */
-function askedOutputs(
+export function askedOutputs(
   given: Given,
   opened: OpenDocument
 ): { asked: DocumentOutput[]; files: { output: DocumentOutput; file: string }[] } {
@@ -86,7 +87,7 @@ function askedOutputs(
   throw new UsageError(say('cli.names.nothingNamed'), listed(outputs, outputs, 'out'));
 }
 
-function secondsIn(given: Given): number | undefined {
+export function secondsIn(given: Given): number | undefined {
   const [text] = given.values('max-time') as readonly (string | undefined)[];
   if (text === undefined) return undefined;
   const seconds = /^\d*\.?\d+$/.test(text) ? Number(text) : 0;
@@ -102,7 +103,7 @@ const placeOf = ({ sheet, sheetId, name, id }: NamedNode): NamedNode => ({
 });
 
 /** Whether an answer is whole: a value with no error, not stopped, and a Check that passed */
-const isWhole = (answer: Answer): boolean =>
+export const isWhole = (answer: Answer): boolean =>
   wasRun(answer) && !answer.error && !answer.stoppedAt && answer.check?.passed !== false;
 
 /** A result as JSON has it: the text the text form prints isn't one of its fields */
@@ -116,7 +117,7 @@ function asJson(answer: RunOutput): RunOutput {
 const inPageOf = (answer: RunOutput): NotRun[] =>
   (answer.inPage ?? []).map(text => ({ ...placeOf(answer), kind: `monitor.${answer.type}`, text }));
 
-function resultOf(
+export function resultOf(
   document: string,
   { inputs }: OpenDocument,
   set: readonly Assignment[],
@@ -281,6 +282,7 @@ async function run(given: Given): Promise<number> {
   const seconds = secondsIn(given);
   const opened = openedOr(path, format === 'json');
   if (typeof opened === 'number') return opened;
+  if (given.has('each') || given.has('in-each')) return runBatch(given, opened, format);
 
   // Every name first: a wrong one is told before a file or stdin is read, or a file written
   const { asked, files: intoFiles } = askedOutputs(given, opened);
@@ -403,6 +405,17 @@ export const runDocument: Command = {
       help: 'cli.commands.run.options.max-time.help',
     },
     { name: 'checks', help: 'cli.commands.run.options.checks.help' },
+    {
+      name: 'each',
+      value: 'cli.commands.run.options.each.value',
+      help: 'cli.commands.run.options.each.help',
+    },
+    {
+      name: 'in-each',
+      value: 'cli.commands.run.options.in-each.value',
+      help: 'cli.commands.run.options.in-each.help',
+    },
+    { name: 'stop', help: 'cli.commands.run.options.stop.help' },
     { name: 'allow-writes', help: 'cli.commands.run.options.allow-writes.help' },
     { name: 'overwrite', help: 'cli.commands.run.options.overwrite.help' },
   ],
@@ -425,6 +438,10 @@ export const runDocument: Command = {
       line: 'run packet.bitsmixer.bineye --in Packet=@capture.bin --out Body=body.bin --allow-writes',
       help: 'cli.commands.run.examples.write',
     },
+    {
+      line: 'run packet.bitsmixer.bineye --each "in/*.bin" --in-each Packet --out Body=out/{name}.txt --allow-writes',
+      help: 'cli.commands.run.examples.each',
+    },
   ],
   notes: [
     'cli.commands.run.notes.saved',
@@ -433,6 +450,7 @@ export const runDocument: Command = {
     'cli.commands.run.notes.checks',
     'cli.commands.run.notes.patch',
     'cli.commands.run.notes.report',
+    'cli.commands.run.notes.batch',
     'cli.commands.run.notes.write',
     'cli.commands.run.notes.save',
     'cli.commands.run.notes.secret',

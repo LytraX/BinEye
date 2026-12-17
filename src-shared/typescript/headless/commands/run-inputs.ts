@@ -40,6 +40,15 @@ function unknownInput(given: string, by: By, { inputs, outputs }: OpenDocument):
     : new UsageError(`${text} ${say('cli.names.noneInputs')}`);
 }
 
+/** The one input a name means, or an id */
+export function inputCalled(given: string, opened: OpenDocument): DocumentInput {
+  const named = placesCalled(given, opened.inputs, 'name');
+  const found = named.length ? named : placesCalled(given, opened.inputs, 'id');
+  if (found.length === 1) return found[0];
+  if (!found.length) throw unknownInput(given, 'name', opened);
+  throw new UsageError(say('cli.names.ambiguous', { given }), listed(found, opened.inputs, 'in'));
+}
+
 /** `NAME=VALUE`, with every `=` tried as the one between them */
 function assignment(
   text: string,
@@ -116,8 +125,8 @@ export function assignments(given: Given, opened: OpenDocument): Assignment[] {
   return found;
 }
 
-function openedFile(path: string): { file: string; size: number } {
-  const opened = bineyeHost.openFile(path);
+export function openedFile(path: string, releasable = false): { file: string; size: number } {
+  const opened = bineyeHost.openFile(path, releasable);
   if ('error' in opened) throw new UsageError(say(`cli.file.${opened.error}`, { path }));
   return opened;
 }

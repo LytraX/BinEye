@@ -103,6 +103,17 @@ export default {
         overwrite: {
           help: 'Lets run replace a file that is there already. Without it, run stops before it starts',
         },
+        each: {
+          value: 'PATTERN',
+          help: 'Runs the document once for each file the pattern matches, in quotes: * is any characters of a name, ? one, ** any folders. In the order of their names',
+        },
+        'in-each': {
+          value: 'NAME',
+          help: 'The input each file of --each is given to',
+        },
+        stop: {
+          help: 'With --each: stops at the first file whose results aren’t all there',
+        },
       },
       examples: {
         plain: 'Every result, with the values saved in the document',
@@ -111,6 +122,7 @@ export default {
         all: 'Every result, for a program to read',
         checks: 'Only the Checks, for a build to stop on a failure',
         write: 'Writes one result into a file',
+        each: 'One result for each file, written beside the others as out/NAME.txt',
       },
       notes: {
         saved: 'An input you don’t set keeps the value saved in the document.',
@@ -126,6 +138,8 @@ export default {
         save: 'A Save to file node writes only where --out NAME=FILE says, and only with --allow-writes: the document never says where. Without them it gives its value like any output.',
         patch:
           'A Diff in Lines gives a patch of the lines it shows removed and added, whole with --out NAME=FILE (in json it is cut at 64 KB), with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
+        batch:
+          'With --each, run prints a line for each file, then one with the counts: done, not done and left. The document is read once, and what doesn’t depend on the file is worked out once. In --out NAME=FILE, {name} and {ext} are each file’s name without its extension, and its extension. --max-time is for all the files.',
         report:
           'A Report gives its page in Markdown, as BinEye saves it; written with --out NAME=FILE into a file named .html or .htm, the page in HTML. An Entropy view in it is its numbers, and the result’s notRun says so.',
       },
@@ -307,6 +321,26 @@ export default {
   },
   entropy: {
     blocksCut: 'Only the first {{count}} blocks are shown.',
+  },
+  // A batch: run --each
+  batch: {
+    needsEach: '--in-each needs --each PATTERN: the files to give the input.',
+    needsInEach: '--each needs --in-each NAME: the input each file is given to.',
+    raw: '--format raw gives the bytes of one result: a batch gives text or json.',
+    stdin: 'A batch’s files are on disk: --each can’t read stdin.',
+    oneFile:
+      'With --each, “{{name}}” would go into {{file}} for every file: name each one with {name}, as out/{name}.txt.',
+    none: 'No file matches {{pattern}}.',
+    sameFile:
+      '{{file}} would be written for two files, {{a}} and {{b}}: tell them apart in its name, with {ext} or a folder.',
+    unread: 'The file can’t be given to the input.',
+    line: '{{file}}: {{results}}',
+    value: '{{name}} = {{value}}',
+    written: '{{name}} → {{file}}',
+    failed: '{{name}}: {{text}}',
+    passed: 'passed',
+    notPassed: 'failed',
+    counts: '{{files}} files: {{ok}} done, {{failed}} not done, {{left}} left.',
   },
   // What of a Report only the app's window draws, and what is there in its place
   report: {

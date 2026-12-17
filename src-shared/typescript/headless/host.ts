@@ -24,7 +24,12 @@ export type OutputFailure = 'exists' | 'noFolder' | 'isFolder' | 'denied' | 'loc
 export interface HeadlessHost {
   platform: LinkPlatform;
   /** Opens a file to read; `path` is absolute, or relative to the program's folder */
-  openFile(path: string): HostFile;
+  /** `releasable`: a batch's file, which `releaseFile` closes though the engine keeps parts of it */
+  openFile(path: string, releasable?: boolean): HostFile;
+  /** Lets go of a file `openFile` opened releasable: nothing reads it after */
+  releaseFile(file: string): void;
+  /** A folder's entries; a link to a folder is `other`. Null when it can't be read */
+  listFolder(path: string): { name: string; kind: 'file' | 'folder' | 'other' }[] | null;
   /** Reads stdin to its end, into a temporary file */
   openStdin(): HostStdin;
   /** Writes text. A failed write to stdout ends the program with an error, whatever `main` gives */

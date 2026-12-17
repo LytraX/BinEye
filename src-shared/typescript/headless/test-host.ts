@@ -58,13 +58,16 @@ export interface StandInLog {
   written: Record<string, Uint8Array>;
   /** The files written and dropped before they had a name */
   dropped: string[];
+  /** The most of a batch's files open at once, and those open now */
+  mostOpen: number;
+  open: Set<string>;
 }
 
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
 export function installHost(given: StandIn): StandInLog {
   const log: StandInLog = {
     ...{ opened: [], commands: [], windows: [], stdout: '', stderr: '' },
-    ...{ written: {}, dropped: [] },
+    ...{ written: {}, dropped: [], mostOpen: 0, open: new Set<string>() },
   };
   const files = new Map<string, Uint8Array | { error: OpenFailure }>(
     Object.entries(given.files ?? {}).map(([path, content]) => [
@@ -89,11 +92,27 @@ export function installHost(given: StandIn): StandInLog {
     absolutePath: path => (/^\/|^[A-Z]:/.test(path) ? path : `/work/${path}`),
     realPath: path => given.leadsTo?.[path] ?? (files.has(path) ? path : null),
     remoteDrive: letter => (given.remoteDrives ?? '').includes(letter),
-    openFile(path) {
+    openFile(path, releasable) {
       log.opened.push(path);
       const file = files.get(path);
       if (!file) return { error: 'missing' };
-      return file instanceof Uint8Array ? { file: path, size: file.length } : file;
+      if (!(file instanceof Uint8Array)) return file;
+      if (releasable) log.open.add(path);
+      log.mostOpen = Math.max(log.mostOpen, log.open.size);
+      return { file: path, size: file.length };
+    },
+    releaseFile(path) {
+      log.open.delete(path);
+    },
+    listFolder(path) {
+      const inside = (entry: string) => entry.startsWith(`${path}/`);
+      const names = new Map<string, 'file' | 'folder'>();
+      for (const entry of [...files.keys(), ...folders].filter(inside)) {
+        const [name, ...deeper] = entry.slice(path.length + 1).split('/');
+        names.set(name, deeper.length || folders.has(entry) ? 'folder' : 'file');
+      }
+      if (!folders.has(path) && !names.size) return null;
+      return [...names].map(([name, kind]) => ({ name, kind }));
     },
     openStdin() {
       const { stdin } = given;

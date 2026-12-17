@@ -28,6 +28,8 @@ namespace bineye::cli {
 // goes one or more levels deeper with every node on a path
 constexpr size_t kThreadStack = 64u << 20;
 
+class ReleasableFile;
+
 class ScriptHost {
 public:
     ScriptHost();
@@ -49,7 +51,9 @@ public:
     bool flushOutput();
 
     // The functions of `bineyeHost`
-    std::string openFile(const std::string& path);
+    // `releasable`: a batch's file, which `releaseFile` closes though the engine has chunks of it
+    std::string openFile(const std::string& path, bool releasable = false);
+    void releaseFile(const std::string& id);
     bool readFile(const std::string& id, uint64_t offset, uint64_t length, std::string& bytes);
     std::string command(const std::string& text);
     std::string window(const std::string& node, const std::string& port, uint64_t offset,
@@ -66,7 +70,7 @@ public:
     void setDeadline(double seconds);
 
 private:
-    std::string addFile(const std::shared_ptr<const FileSource>& file);
+    std::string addFile(const std::shared_ptr<const FileSource>& file, bool releasable = false);
     // All of a value, a window at a time; `sink` false stops it. The reply of the last window
     std::string eachWindow(const std::string& node, const std::string& port,
                            const std::function<bool(std::string_view)>& sink);
@@ -89,9 +93,12 @@ private:
     std::map<std::string, std::shared_ptr<const FileSource>> files_;
     // Of these, the ones the session has
     std::set<std::string> shared_;
+    // Of these, the ones the session reads through a source that can let go of them
+    std::map<std::string, std::shared_ptr<ReleasableFile>> releasable_;
     // The files results are written into, until they're whole or dropped
     std::map<std::string, std::unique_ptr<OutputFile>> outputs_;
     uint64_t nextOutput_ = 1;
+    uint64_t nextFile_ = 1;
     uint64_t nextRequest_ = 1;
 
     bool outputFailed_ = false;

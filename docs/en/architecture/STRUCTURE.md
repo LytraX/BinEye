@@ -137,6 +137,10 @@ How to build it: [Development, The command-line program](../setup/development.md
   with no name of its own, or a hidden one beside it, and named at the end, so that a run that fails
   or is stopped leaves nothing (`output_file.cpp`). `commands/run-writes.ts` refuses a file before
   anything runs.
+- A batch (`run --each`, `commands/run-batch.ts`) runs one engine for every file: what doesn't
+  depend on the file is worked out once. `glob.ts` finds the files, by the script's own rules on
+  every system. Each file is opened so that the host can let go of it once its line is printed
+  (`releaseFile`), so a batch holds one of its files open at a time.
 - The C++ knows no command and no text of one. It has sentences only for when the script can't start
   or its output can't be written.
 - The program says an error with the app's own sentence. What only the program says is in
