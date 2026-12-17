@@ -3,17 +3,21 @@
 // can't have, and a client that goes away during a call. Each case says what it expects and what
 // the program did; the exit code is 1 when any differs.
 //
-// Usage: node scripts/cli/check-mcp.mjs --program <bineye-cli> --work <folder> [--documents <json>]
+// Usage: node scripts/cli/check-mcp.mjs --program <bineye-cli> --work <folder> [--also <folder>]…
+//        [--documents <json>]
 // The cases' documents come from the documentation's examples, which need the repository's
 // node_modules. Elsewhere, give them as `--documents`: `--save-documents <json>` writes that file.
 // `--work` gets the folders and files of the cases, and the program's own data folder (APPDATA,
 // XDG_DATA_HOME, HOME point into it). On Windows it must be on a drive that takes junctions, and
-// the cases through a share, `subst` and `net use` reach it as `\\localhost\X$\…`.
+// the cases through a share, `subst` and `net use` reach it as `\\localhost\X$\…`. Each `--also`
+// folder, on another volume (exFAT, FAT32), gets the cases that write files too.
 
 import { execFileSync, spawn } from 'node:child_process';
 import {
   existsSync,
+  linkSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -29,6 +33,7 @@ const { values: options } = parseArgs({
   options: {
     program: { type: 'string' },
     work: { type: 'string' },
+    also: { type: 'string', multiple: true },
     documents: { type: 'string' },
     'save-documents': { type: 'string' },
   },
@@ -53,6 +58,13 @@ if (!options.program || !options.work) throw new Error('--program and --work are
 const program = resolve(options.program);
 const work = resolve(options.work);
 const windows = process.platform === 'win32';
+
+/** The file system of a folder's volume */
+function volumeKind(folder) {
+  if (!windows) return process.platform;
+  const command = `(Get-Volume -DriveLetter ${resolve(folder)[0]}).FileSystem`;
+  return execFileSync('powershell', ['-NoProfile', '-Command', command]).toString().trim();
+}
 
 /** No call takes longer: one that does is stuck */
 const CALL_MS = 120_000;
@@ -195,14 +207,159 @@ function expect(name, got, wanted) {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${got}${ok ? '' : ` (expected ${wanted})`}`);
 }
 
+/** What `run --format raw` gives for the edit distance: what a file written with it must hold */
+const OUTPUT = 'Three edits apart';
+const rawBytes = execFileSync(program, ['run', doc, '--out', OUTPUT, '--format', 'raw'], { env });
+const RAW = 'the bytes of --format raw';
+/** Whether a file holds those bytes */
+function readBack(file) {
+  if (!existsSync(file)) return 'no file';
+  const bytes = readFileSync(file);
+  return bytes.equals(rawBytes) ? RAW : `other bytes: ${JSON.stringify(bytes.toString('latin1'))}`;
+}
+
 const run = (server, document, more = {}) =>
   server.call('run_document', { document, ...more }).then(outcome);
-const into = (server, file) => run(server, doc, { into: [{ output: 'Three edits apart', file }] });
+const into = (server, file) => run(server, doc, { into: [{ output: OUTPUT, file }] });
+
+/** `run --out` into a file: `ok`, or the program's exit code and what it said */
+function runOut(file, ...more) {
+  try {
+    execFileSync(program, ['run', doc, '--out', `${OUTPUT}=${file}`, '--allow-writes', ...more], {
+      env,
+      stdio: 'pipe',
+    });
+    return 'ok';
+  } catch (error) {
+    return `exit ${error.status}: ${String(error.stderr).trim()}`;
+  }
+}
+
+// ---- writing works, into a new file and over one made before ----------------------------------
+
+/** On the volume of `folder`, which agents may write in */
+async function writesIn(folder, volume) {
+  console.log(`# files written and read back, ${volume}`);
+  mkdirSync(folder, { recursive: true });
+  const fresh = join(folder, 'run-out.txt');
+  rmSync(fresh, { force: true });
+  const said = runOut(fresh);
+  expect(`run --out, a new file${said === 'ok' ? '' : ` (${said})`}`, readBack(fresh), RAW);
+  writeFileSync(fresh, 'old');
+  const again = runOut(fresh, '--overwrite');
+  expect(
+    `run --out --overwrite, over a file${again === 'ok' ? '' : ` (${again})`}`,
+    readBack(fresh),
+    RAW
+  );
+  const writer = startServer(['--allow-read', allowed, '--allow-write', folder]);
+  await writer.start();
+  const made = join(folder, 'mcp-out.txt');
+  rmSync(made, { force: true });
+  const first = await into(writer, made);
+  expect(`run_document into, a new file (${first})`, readBack(made), RAW);
+  writeFileSync(made, 'old');
+  const second = await into(writer, made);
+  expect(`run_document into, over the file it made (${second})`, readBack(made), RAW);
+  await writer.stop();
+}
 
 // ---- one server, the folders on its command line and in the settings --------------------------
 
+await writesIn(written, `the --work volume (${volumeKind(written)})`);
+for (const folder of options.also ?? [])
+  await writesIn(join(resolve(folder), 'written'), `--also ${folder} (${volumeKind(folder)})`);
+
 const server = startServer(['--allow-read', allowed, '--allow-write', written]);
 await server.start();
+
+console.log('# a refusal is the same, byte for byte, whether what lies outside is there or not');
+// The name given in capitals and on disk in small letters: where case doesn't count, a reply
+// that names the disk's spelling tells that the file is there
+const file = (...parts) => [() => writeFileSync(join(...parts), 'x'), () => rmSync(join(...parts))];
+const folder = (...parts) => [
+  () => mkdirSync(join(...parts)),
+  () => rmSync(join(...parts), { recursive: true }),
+];
+const pairs = [
+  [
+    'a document under a file outside',
+    'read',
+    join(outside, 'PAIR.TXT', 'doc.bitsmixer.bineye'),
+    ...file(outside, 'pair.txt'),
+  ],
+  [
+    'a document under a folder outside',
+    'read',
+    join(outside, 'PAIRS', 'doc.bitsmixer.bineye'),
+    ...folder(outside, 'pairs'),
+  ],
+  [
+    'a file to write under a file outside',
+    'write',
+    join(outside, 'PAIR.TXT', 'out.txt'),
+    ...file(outside, 'pair.txt'),
+  ],
+  [
+    'a file to write under a folder outside',
+    'write',
+    join(outside, 'PAIRS', 'out.txt'),
+    ...folder(outside, 'pairs'),
+  ],
+  [
+    'a document through a link whose target is outside',
+    'read',
+    join(allowed, 'lead', 'doc.bitsmixer.bineye'),
+    ...folder(outside, 'target'),
+  ],
+  [
+    'a file to write through a link whose target is outside',
+    'write',
+    join(written, 'lead', 'out.txt'),
+    ...folder(outside, 'target'),
+  ],
+];
+symlinkSync(join(outside, 'target'), join(allowed, 'lead'), 'junction');
+symlinkSync(join(outside, 'target'), join(written, 'lead'), 'junction');
+/** A call's whole reply, but for how long it took */
+const replyTo = async (how, path) =>
+  JSON.stringify(
+    await server.call(
+      'run_document',
+      how === 'read'
+        ? { document: path }
+        : { document: doc, into: [{ output: OUTPUT, file: path }] }
+    )
+  ).replace(/(\\?"ms\\?":)\d+/g, '$10');
+for (const [what, how, path, make, unmake] of pairs) {
+  const without = await replyTo(how, path);
+  make();
+  const withIt = await replyTo(how, path);
+  unmake();
+  const key = outcome(JSON.parse(without));
+  expect(
+    `${what} (${key})`,
+    without === withIt ? 'the same' : `differs:\n       ${without}\n       ${withIt}`,
+    'the same'
+  );
+}
+rmSync(join(allowed, 'lead'), { force: true });
+rmSync(join(written, 'lead'), { force: true });
+
+console.log('# a hard link in an allowed folder to a file in the data folder');
+writeFileSync(join(data, 'input.txt'), 'kitten');
+linkSync(join(data, 'kept.bitsmixer.bineye'), join(allowed, 'hard.bitsmixer.bineye'));
+linkSync(join(data, 'input.txt'), join(allowed, 'hard-input.txt'));
+expect(
+  'as the document',
+  await run(server, join(allowed, 'hard.bitsmixer.bineye')),
+  'cli.file.dataFolder'
+);
+expect(
+  'as an input',
+  await run(server, doc, { inputs: [{ name: 'A', file: join(allowed, 'hard-input.txt') }] }),
+  'cli.file.dataFolder'
+);
 
 console.log('# what lies outside isn’t told, whether it is there or not');
 expect(
@@ -261,6 +418,43 @@ if (windows) {
     ['c.bin', 'nul.txt'].filter(n => existsSync(join(written, n))).join(',') || 'none',
     'none'
   );
+  console.log('# a colon in the name of a file to write, which names a stream');
+  expect('into w.txt:evil', await into(server, join(written, 'w.txt:evil')), 'cli.write.badName');
+  expect(
+    'into BinEye:evil.txt beside the data folder',
+    await into(server, `${data}:evil.txt`),
+    'cli.write.badName'
+  );
+  expect('run --out into w.txt:evil', runOut(join(written, 'w.txt:evil')).split(':')[0], 'exit 4');
+  for (const where of [written, appData])
+    expect(
+      `nothing made in ${relative(work, where)}`,
+      readdirSync(where)
+        .filter(name => name.startsWith('.'))
+        .join(',') || 'none',
+      'none'
+    );
+
+  console.log('# no file held between two calls');
+  const held = join(allowed, 'held');
+  mkdirSync(held);
+  writeFileSync(join(held, 'in.txt'), 'kitten');
+  writeFileSync(join(held, 'doc.bitsmixer.bineye'), linkedTo(join(held, 'in.txt')));
+  expect(
+    'a document with its linked file there',
+    await run(server, join(held, 'doc.bitsmixer.bineye')),
+    '3'
+  );
+  let renamed;
+  try {
+    renameSync(held, `${held}-moved`);
+    renameSync(`${held}-moved`, held);
+    renamed = 'renamed';
+  } catch (error) {
+    renamed = error.code;
+  }
+  expect('their folder renamed between two calls', renamed, 'renamed');
+  expect('the next call', await run(server, join(held, 'doc.bitsmixer.bineye')), '3');
 }
 
 // Case counts as the volume says: Windows and the Mac's default volume ignore it, Linux doesn't
@@ -306,6 +500,16 @@ async function hashTime(on) {
   return Date.now() - started;
 }
 const quarter = (await hashTime(server)) / 4;
+const unmoved = await hashBig(server, {
+  into: [{ output: 'Digest', file: join(swap, 'first.bin') }],
+});
+expect(
+  `with no swap, the digest written (${outcome(unmoved)})`,
+  existsSync(join(swap, 'first.bin'))
+    ? `${readFileSync(join(swap, 'first.bin')).length} bytes`
+    : 'no file',
+  '32 bytes'
+);
 const pending = hashBig(server, {
   into: [{ output: 'Digest', file: join(swap, 'digest.bin') }],
 });
@@ -318,7 +522,13 @@ expect(
   existsSync(join(outside, 'digest.bin')) ? 'written outside' : 'not outside',
   'not outside'
 );
-console.log(`     (the call: ${swapped})`);
+// The file is opened once the digest is worked out, after the swap: then it's refused. One opened
+// before lands in the folder it was checked in, moved
+expect(
+  'refused, or in the folder it was checked in',
+  existsSync(join(written, 'swapped', 'digest.bin')) ? 'in the moved folder' : swapped,
+  ['cli.write.outside', 'in the moved folder']
+);
 rmSync(swap, { force: true, recursive: false });
 await server.stop();
 
