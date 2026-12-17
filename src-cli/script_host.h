@@ -80,6 +80,8 @@ private:
     uint64_t nextRequest_ = 1;
 
     bool outputFailed_ = false;
+    // A console's: the start of a character whose other bytes come with the next write
+    std::string halfCharacter_;
     std::optional<std::chrono::steady_clock::time_point> deadline_;
     // The script knows that its time is over, and has yet to say so
     bool scriptKnows_ = false;

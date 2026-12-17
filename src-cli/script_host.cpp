@@ -53,18 +53,36 @@ bool isTerminal(FILE* file) {
 #ifdef _WIN32
 // A console shows bytes by its own code page, and any text as UTF-16
 bool writeConsole(FILE* file, std::string_view text) {
-    const std::wstring wide = fs::path(std::u8string(text.begin(), text.end())).native();
+    if (text.empty()) return true;
+    // Bytes that aren't UTF-8 become U+FFFD: `raw` writes any
+    const int size = static_cast<int>(text.size());
+    std::wstring wide(text.size(), L'\0');
+    wide.resize(
+        static_cast<size_t>(MultiByteToWideChar(CP_UTF8, 0, text.data(), size, wide.data(), size)));
     std::fflush(file);
     HANDLE console = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(file)));
     for (size_t at = 0; at < wide.size();) {
         DWORD written = 0;
-        const DWORD count = static_cast<DWORD>(std::min<size_t>(wide.size() - at, 8192));
+        DWORD count = static_cast<DWORD>(std::min<size_t>(wide.size() - at, 8192));
+        // Both halves of a surrogate pair in one call
+        if (at + count < wide.size() && IS_HIGH_SURROGATE(wide[at + count - 1])) --count;
         if (!WriteConsoleW(console, wide.data() + at, count, &written, nullptr) || !written) {
             return false;
         }
         at += written;
     }
     return true;
+}
+
+// Where a character that the text ends inside of starts; its size when it ends on a whole one
+size_t wholeCharacters(std::string_view text) {
+    for (size_t back = 1; back <= std::min<size_t>(3, text.size()); ++back) {
+        const auto byte = static_cast<uint8_t>(text[text.size() - back]);
+        if ((byte & 0xC0) == 0x80) continue;
+        const size_t length = byte >= 0xF0 ? 4 : byte >= 0xE0 ? 3 : byte >= 0xC0 ? 2 : 1;
+        return length > back ? text.size() - back : text.size();
+    }
+    return text.size();
 }
 #endif
 
@@ -469,9 +487,18 @@ void ScriptHost::write(Stream stream, std::string_view text) {
     // Where both go to one place, a note comes after what it's about
     if (stream == Stream::Error) std::fflush(stdout);
 #ifdef _WIN32
-    const bool written = isTerminal(file)
-                             ? writeConsole(file, text)
-                             : std::fwrite(text.data(), 1, text.size(), file) == text.size();
+    bool written = true;
+    if (!isTerminal(file)) {
+        written = std::fwrite(text.data(), 1, text.size(), file) == text.size();
+    } else if (stream == Stream::Error) {
+        written = writeConsole(file, text);
+    } else {
+        // A value comes in windows, which may end inside a character
+        const std::string joined = std::exchange(halfCharacter_, {}).append(text);
+        const size_t whole = wholeCharacters(joined);
+        halfCharacter_ = joined.substr(whole);
+        written = writeConsole(file, std::string_view(joined).substr(0, whole));
+    }
 #else
     const bool written = std::fwrite(text.data(), 1, text.size(), file) == text.size();
 #endif
@@ -479,6 +506,11 @@ void ScriptHost::write(Stream stream, std::string_view text) {
 }
 
 bool ScriptHost::flushOutput() {
+#ifdef _WIN32
+    if (!halfCharacter_.empty() && !writeConsole(stdout, std::exchange(halfCharacter_, {}))) {
+        outputFailed_ = true;
+    }
+#endif
     if (std::fflush(stdout) != 0) outputFailed_ = true;
     return !outputFailed_;
 }
