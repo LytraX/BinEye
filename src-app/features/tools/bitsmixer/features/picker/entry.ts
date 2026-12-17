@@ -6,7 +6,7 @@ import { CATEGORY_ORDER } from '@shared/tools/bitsmixer/op-spec';
 import type { OpCategory } from '@shared/tools/bitsmixer/ops';
 import type { NewNode } from '@/bitsmixer/stores/sheet-store';
 import type { SignaturePort } from '@/bitsmixer/features/nodes/port-hover';
-import { sidebarGroups } from '@features/node-canvas/picker/ops-sidebar-search';
+import { sidebarGroups } from '@shared/utils/sidebar-search';
 import type { SidebarEntry } from '@features/node-canvas/picker/ops-sidebar-parts';
 
 export interface Entry extends SidebarEntry {

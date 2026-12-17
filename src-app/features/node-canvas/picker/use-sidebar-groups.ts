@@ -9,7 +9,7 @@ import {
   sidebarGroups,
   type SidebarGroup,
   type SidebarSearchEntry,
-} from './ops-sidebar-search';
+} from '@shared/utils/sidebar-search';
 
 /** The pinned entries' group, the sidebar's own: no tool gives a group this key */
 export const PINNED_GROUP = 'pinned';

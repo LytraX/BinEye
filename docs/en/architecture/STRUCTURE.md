@@ -141,6 +141,11 @@ How to build it: [Development, The command-line program](../setup/development.md
   depend on the file is worked out once. `glob.ts` finds the files, by the script's own rules on
   every system. Each file is opened so that the host can let go of it once its line is printed
   (`releaseFile`), so a batch holds one of its files open at a time.
+- `ops` searches with the palette's own search (`utils/sidebar-search.ts`) through the same entries
+  (`tools/bitsmixer/op-entries.ts`). `ops --id` prints an op's reference page as text: the pages
+  are a second file the program embeds (`reference.json`, made by `scripts/cli/build-script.mjs`
+  with `scripts/docs/reference.ts`), read through `bineyeHost.resource` only then, so the script
+  every start compiles doesn't carry them.
 - The C++ knows no command and no text of one. It has sentences only for when the script can't start
   or its output can't be written.
 - The program says an error with the app's own sentence. What only the program says is in

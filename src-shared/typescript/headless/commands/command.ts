@@ -13,6 +13,10 @@ export interface ArgumentSpec {
   /** How a usage line writes it (`<document>`) */
   value: TextKey;
   help: TextKey;
+  /** It may be left out; only those after the last needed one may */
+  optional?: true;
+  /** Any number of them: the last argument only */
+  many?: true;
 }
 
 export interface OptionSpec {
@@ -34,7 +38,10 @@ export interface ExampleSpec {
 
 /** The arguments and options of one command line, by name */
 export interface Given {
+  /** Each argument given, by name; for one that takes any number, the first */
   arguments: Readonly<Record<string, string>>;
+  /** All the values of an argument that takes any number, in their order */
+  list(argument: string): readonly string[];
   /** An option's values in the order they came; none for one that wasn't given */
   values(option: string): readonly string[];
   has(option: string): boolean;
@@ -43,7 +50,6 @@ export interface Given {
 export interface Command {
   name: string;
   summary: TextKey;
-  /** All of them are needed */
   arguments: readonly ArgumentSpec[];
   options: readonly OptionSpec[];
   examples: readonly ExampleSpec[];

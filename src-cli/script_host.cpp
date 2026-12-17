@@ -323,6 +323,12 @@ JSValue hostListFolder(JSContext* context, ScriptHost&, JSValueConst* a) {
     return JS_ParseJSON(context, text.c_str(), text.size(), "<listFolder>");
 }
 
+// One of the program's embedded files as text, or null
+JSValue hostResource(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::optional<std::string_view> text = host.resource(stringOf(context, a[0]));
+    return text ? JS_NewStringLen(context, text->data(), text->size()) : JS_NULL;
+}
+
 JSValue hostOpenStdin(JSContext* context, ScriptHost& host, JSValueConst*) {
     const std::string reply = host.openStdin();
     return JS_ParseJSON(context, reply.c_str(), reply.size(), "<openStdin>");
@@ -430,6 +436,7 @@ ScriptHost::ScriptHost() {
     add("dropOutput", hostFunction<hostDropOutput>, 1);
     add("fileKind", hostFunction<hostFileKind>, 1);
     add("listFolder", hostFunction<hostListFolder>, 1);
+    add("resource", hostFunction<hostResource>, 1);
     add("setDeadline", hostFunction<hostSetDeadline>, 1);
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);

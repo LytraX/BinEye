@@ -52,6 +52,26 @@ export default {
         values: 'The same, with the values it was saved with',
       },
     },
+    ops: {
+      summary: 'Finds ops by their names, or shows an op’s page',
+      arguments: {
+        words: {
+          value: 'WORDS',
+          help: 'Words of an op’s name, or of another name it’s found by, as in the app’s list of ops. Without them: every op, by category',
+        },
+      },
+      options: {
+        id: {
+          value: 'OP',
+          help: 'Shows the page of the op with this id: its inputs, outputs, parameters, errors and examples',
+        },
+      },
+      examples: {
+        all: 'Every op, by category',
+        search: 'The ops found by a word',
+        id: 'The page of one op',
+      },
+    },
     run: {
       summary: 'Runs a document and prints its results',
       options: {
@@ -323,6 +343,14 @@ export default {
     blocksCut: 'Only the first {{count}} blocks are shown.',
   },
   // A batch: run --each
+  // `ops`
+  ops: {
+    noneFound: 'No op is found by “{{words}}”.',
+    unknownId: 'No op has the id “{{given}}”.',
+    nearestIds: 'The nearest: {{ids}}',
+    search: 'ops WORDS finds an op by its name.',
+    idAndWords: '--id shows one op’s page: give it without words.',
+  },
   batch: {
     needsEach: '--in-each needs --each PATTERN: the files to give the input.',
     needsInEach: '--each needs --in-each NAME: the input each file is given to.',

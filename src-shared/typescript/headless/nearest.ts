@@ -18,13 +18,26 @@ function distance(a: string, b: string): number {
   return row[b.length];
 }
 
+/** Those of `known` that are near, nearest first: one slip in three letters */
+function nearOnes(word: string, known: readonly string[]): string[] {
+  return known
+    .map(name => ({ name, far: distance(word, name.toLowerCase()) }))
+    .filter(({ name, far }) => far <= Math.max(1, Math.floor(name.length / 3)))
+    .sort((a, b) => a.far - b.far)
+    .map(({ name }) => name);
+}
+
 /** The nearest of `known`, or undefined when none is near: one slip in three letters, or a start */
 export function nearest(given: string, known: readonly string[]): string | undefined {
   const word = given.toLowerCase();
-  const near = known
-    .map(name => ({ name, far: distance(word, name.toLowerCase()) }))
-    .filter(({ name, far }) => far <= Math.max(1, Math.floor(name.length / 3)))
-    .sort((a, b) => a.far - b.far);
-  if (near.length) return near[0].name;
+  const near = nearOnes(word, known);
+  if (near.length) return near[0];
   return word ? known.find(name => name.toLowerCase().startsWith(word)) : undefined;
+}
+
+/** Up to `most` of `known` near `given`, nearest first; then those that have it in them */
+export function nearestOnes(given: string, known: readonly string[], most: number): string[] {
+  const word = given.toLowerCase();
+  const holding = word ? known.filter(name => name.toLowerCase().includes(word)) : [];
+  return [...new Set([...nearOnes(word, known), ...holding])].slice(0, most);
 }

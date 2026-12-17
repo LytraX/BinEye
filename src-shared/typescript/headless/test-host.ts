@@ -43,6 +43,8 @@ export interface StandIn {
   folders?: readonly string[];
   /** Every file written fails so */
   writeFails?: OutputFailure;
+  /** The program's embedded files, by name */
+  resources?: Record<string, string>;
 }
 
 export interface StandInLog {
@@ -100,6 +102,9 @@ export function installHost(given: StandIn): StandInLog {
       if (releasable) log.open.add(path);
       log.mostOpen = Math.max(log.mostOpen, log.open.size);
       return { file: path, size: file.length };
+    },
+    resource(name) {
+      return given.resources?.[name] ?? null;
     },
     releaseFile(path) {
       log.open.delete(path);

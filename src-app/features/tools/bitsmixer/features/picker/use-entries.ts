@@ -6,7 +6,8 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { chainsGroup, useChainEntries, withBuiltInChains } from './chain-entries';
-import { allOps, opText, opTitle, parserTitles } from '@shared/tools/bitsmixer/ops';
+import { parserTitles } from '@shared/tools/bitsmixer/ops';
+import { opEntries } from '@shared/tools/bitsmixer/op-entries';
 import { categoryColor, nodeCategoryColor } from '@/bitsmixer/features/nodes/category-colour';
 import { NODE_ENTRIES, type EntryKind } from '@/bitsmixer/features/nodes/node-entries';
 import { entrySignature, opSignature } from '@/bitsmixer/features/nodes/port-hover';
@@ -52,44 +53,21 @@ export function useEntries(): Entry[] {
     );
     // Save to file comes last of all, and the Tree among the ops, with the other records
     const isApart = (kind: EntryKind) => kind === 'monitor.save' || kind === 'tree';
-    const ops: Entry[] = allOps()
-      .filter(spec => !spec.internal)
-      .map(spec => ({
-        key: spec.id,
-        title: opTitle(spec.id),
-        aliases: spec.aliases ?? [],
-        description: opText(spec.id, 'description'),
-        node: { kind: 'op', op: spec.id },
-        group: spec.category,
-        color: categoryColor(spec.category),
-        ...opSignature(spec),
-      }));
+    // An op whose operation is a choice (the Math ops, Reduce) has an entry per operation too,
+    // shown while searching; picking one adds the op set to it
+    const [ops, picks] = [false, true].map(searchOnly =>
+      opEntries()
+        .filter(entry => !!entry.searchOnly === searchOnly)
+        .map(
+          ({ spec, params, ...entry }): Entry => ({
+            ...entry,
+            node: { kind: 'op', op: spec.id, ...(params ? { params } : {}) },
+            color: categoryColor(spec.category),
+            ...opSignature(spec),
+          })
+        )
+    );
     ops.push(own('tree'));
-    // An op whose operation is a choice (the Math ops, Reduce): an entry per operation,
-    // found by its own names ("add", "xor", "shl") and shown while searching; picking one adds the
-    // op set to it
-    const picks: Entry[] = allOps()
-      .filter(spec => !spec.internal)
-      .flatMap(spec =>
-        spec.params
-          .filter(p => p.picks)
-          .flatMap(p =>
-            Object.entries(p.picks ?? {}).map(([value, names]) => ({
-              key: `${spec.id}#${value}`,
-              title: t('tools.bitsmixer.picker.pick', {
-                operation: opText(spec.id, `params.${p.id}.values.${value}`),
-                op: opTitle(spec.id),
-              }),
-              aliases: names,
-              description: opText(spec.id, `params.${p.id}.tooltip`),
-              node: { kind: 'op' as const, op: spec.id, params: { [p.id]: value } },
-              group: spec.category,
-              color: categoryColor(spec.category),
-              ...opSignature(spec),
-              searchOnly: true,
-            }))
-          )
-      );
     // A chain open here, or one holding it, can't go inside it: not offered while it's open
     const open = new Set(openIds.split(' ').filter(Boolean));
     const listed = chains.filter(

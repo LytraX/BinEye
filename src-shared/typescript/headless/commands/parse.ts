@@ -2,7 +2,13 @@
 import { quotedName } from '../names';
 import { nearest } from '../nearest';
 import { say } from '../texts';
-import { COMMON_OPTIONS, type Command, type Given, type OptionSpec } from './command';
+import {
+  COMMON_OPTIONS,
+  type ArgumentSpec,
+  type Command,
+  type Given,
+  type OptionSpec,
+} from './command';
 import { UsageError } from './usage-error';
 
 export type Parsed =
@@ -11,10 +17,16 @@ export type Parsed =
   | { kind: 'nothing' }
   | { kind: 'run'; command: Command; given: Given };
 
+/** How an argument is written in a usage line: `[words…]` for any number of them, or none */
+export function argumentWritten({ value, optional, many }: ArgumentSpec): string {
+  const written = `${say(value)}${many ? '…' : ''}`;
+  return optional ? `[${written}]` : written;
+}
+
 /** How a command is typed, with its arguments */
 export function usageLine(command: Command | undefined): string {
   const words = command
-    ? [command.name, ...command.arguments.map(({ value }) => say(value))]
+    ? [command.name, ...command.arguments.map(argumentWritten)]
     : [say('cli.help.command')];
   return [say('cli.program'), ...words].join(' ');
 }
@@ -102,17 +114,21 @@ export function parseCommandLine(commands: readonly Command[], words: readonly s
 
   const [, ...args] = rest;
   const { arguments: specs } = command;
-  if (args.length < specs.length)
+  const needed = specs.filter(spec => !spec.optional).length;
+  const many = specs.at(-1)?.many ? specs.length - 1 : -1;
+  if (args.length < needed)
     throw fail(
       say('cli.usage.missingArgument', { command: command.name, line: usageLine(command) })
     );
-  if (args.length > specs.length)
+  if (many < 0 && args.length > specs.length)
     throw fail(say('cli.usage.extraArgument', { given: args[specs.length] }));
+  const given = specs.flatMap(({ name }, i) => (i < args.length ? [[name, args[i]]] : []));
   return {
     kind: 'run',
     command,
     given: {
-      arguments: Object.fromEntries(specs.map(({ name }, i) => [name, args[i]])),
+      arguments: Object.fromEntries(given),
+      list: argument => (many >= 0 && specs[many].name === argument ? args.slice(many) : []),
       values: option => found.get(option) ?? [],
       has: option => found.has(option),
     },

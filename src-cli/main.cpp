@@ -6,6 +6,7 @@
 
 #include <cstdio>
 #include <exception>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,8 +26,14 @@ namespace {
 // The script knows the commands: here are only the sentences for when it can't say one
 int runScript(const std::vector<std::string>& arguments) {
     try {
-        const auto file = cmrc::bineye_cli::get_filesystem().open("cli.js");
+        const auto files = cmrc::bineye_cli::get_filesystem();
+        const auto file = files.open("cli.js");
         bineye::cli::ScriptHost host;
+        host.setResources([files](const std::string& name) -> std::optional<std::string_view> {
+            if (name == "cli.js" || !files.is_file(name)) return std::nullopt;
+            const auto resource = files.open(name);
+            return std::string_view(resource.begin(), resource.size());
+        });
         host.load(std::string_view(file.begin(), file.size()));
         const int exitCode = host.run(arguments);
         if (!host.flushOutput()) {

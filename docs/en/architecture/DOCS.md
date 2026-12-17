@@ -142,7 +142,7 @@ files from a finished `npm run build`, into a folder of their own:
 | `site/help-pages/en/….html` | a page: the app's own `index.html` with the page drawn in `#root`, its title, description and canonical address |
 | `site/assets/help-pages-<hash>.css` | the theme and the components' styles, which the app writes itself when it runs |
 | `site/sitemap.xml`, `site/robots.txt` | every page's address, and where the sitemap is |
-| `reference.json` | every reference page's text form, with its address, id, title and other names. For a command line to carry; it isn't put on the server |
+| `reference.json` | every reference page's text form, with its address, id, title and other names. For a command line to carry (`bineye-cli ops --id` has its own copy of the ops' pages, made by `scripts/cli/build-script.mjs`); it isn't put on the server |
 
 `dist/` stays as it was: the desktop app embeds it, and the service worker's precache is made from it.
 In `build.yml` the static pages are an artifact of their own (`…-web-pages`), which only the deploy

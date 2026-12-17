@@ -39,6 +39,13 @@ public:
 
     JSContext* context() { return context_; }
 
+    // The program's embedded files besides the script, by name: nothing for one it hasn't
+    using Resources = std::function<std::optional<std::string_view>(const std::string&)>;
+    void setResources(Resources resources) { resources_ = std::move(resources); }
+    std::optional<std::string_view> resource(const std::string& name) const {
+        return resources_ ? resources_(name) : std::nullopt;
+    }
+
     // Evaluates the bundle; throws std::runtime_error when it fails
     void load(std::string_view script);
 
@@ -101,6 +108,7 @@ private:
     uint64_t nextFile_ = 1;
     uint64_t nextRequest_ = 1;
 
+    Resources resources_;
     bool outputFailed_ = false;
     // A console's: the start of a character whose other bytes come with the next write
     std::string halfCharacter_;

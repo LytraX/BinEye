@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { COMMANDS } from './index';
-import { parseCommandLine, type Parsed } from './parse';
+import { parseCommandLine, usageLine, type Parsed } from './parse';
 import { UsageError } from './usage-error';
 
 const words = (line: string) => (line ? line.split(' ') : []);
@@ -51,6 +51,29 @@ describe('command lines that are understood', () => {
     ['describe doc --values', { kind: 'run', command: { name: 'describe' } }],
   ])('“%s”', (line, found) => {
     expect(parsed(line)).toMatchObject(found);
+  });
+});
+
+describe('an argument that may be left out, and that takes any number', () => {
+  it.each([
+    ['ops', []],
+    ['ops sha', ['sha']],
+    ['ops from base64 --format json', ['from', 'base64']],
+    ['ops -- --id', ['--id']],
+  ])('%s', (line, words) => {
+    const { kind, given } = parsed(line) as Extract<Parsed, { kind: 'run' }>;
+    expect(kind).toBe('run');
+    expect(given.list('words')).toEqual(words);
+    expect(given.arguments).toEqual(words.length ? { words: words[0] } : {});
+  });
+
+  it('a usage line writes it so', () => {
+    expect(usageLine(COMMANDS.find(({ name }) => name === 'ops'))).toBe('bineye-cli ops [WORDS…]');
+  });
+
+  it('one that is needed is no list', () => {
+    const { given } = parsed('run doc') as Extract<Parsed, { kind: 'run' }>;
+    expect(given.list('document')).toEqual([]);
   });
 });
 

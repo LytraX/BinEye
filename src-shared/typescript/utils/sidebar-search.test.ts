@@ -5,7 +5,7 @@ import {
   toggleFolded,
   togglePinned,
   type SidebarSearchEntry as PickerEntry,
-} from './ops-sidebar-search';
+} from './sidebar-search';
 
 const entries: PickerEntry[] = [
   {

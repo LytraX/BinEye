@@ -1005,7 +1005,7 @@ version a click or a drop adds and where it goes:
 
 **The entries** (`features/picker/chain-entries.ts`) are picker entries as an op's are (`key`
 `chain:<id>`, the title, the card's keywords as `aliases`, the description, the signature from the
-interface's ports), so the search (`ops-sidebar-search.ts`'s rules and order), Quick add and drop-to-add
+interface's ports), so the search (`sidebar-search.ts`'s rules and order), Quick add and drop-to-add
 find and offer them with no rules of their own. A user chain is found by its name and keywords,
 then its description, never by its random id (`searchId` empty); a built-in chain by the same fields
 as an op, its id included. A built-in chain is placed among its category's ops before the first
@@ -5363,7 +5363,7 @@ After Extract, three sections group the structured-data ops in this order:
 - **Format** writes records as JSON, YAML or TOML text. Format XML and Format CSV will appear here.
 
 Search matches every word in titles, ids and `aliases`, then in descriptions (the shared
-`ops-sidebar-search.ts`, tested): a title that starts with the query first, then a word of a title ("json" finds Parse
+`sidebar-search.ts`, tested): a title that starts with the query first, then a word of a title ("json" finds Parse
 JSON), then an alias, then the rest; while searching the groups come in the order of their best
 match (task 120 fix 1). Each entry shows its title, its category's colour and its signature, the
 input and output ports' glyphs drawn by the canvas's port component ("Ports", task 138). A click
@@ -5422,7 +5422,7 @@ still the main way to an op:
   before it, quietly. The title's words stay where they were.
 - **While searching, folding is ignored:** the titles aren't toggles then (plain titles, no
   chevron), and every group with a match is open, in the search's order. Clearing the search shows
-  the folding as it was (`sidebarGroups` in `ops-sidebar-search.ts`: the search never changes
+  the folding as it was (`sidebarGroups` in `sidebar-search.ts`: the search never changes
   what's folded).
 - **The first time** (nothing stored), every group is open, so nothing changes until a user folds
   one. A group not in the stored list (a category added later) is open.
@@ -5617,7 +5617,7 @@ each of the three.
 Jest: `graph-glue.test.ts` (the projection and the edits' order, and that the edits applied give
 the new graph), `sheet-store.test.ts` (nodes, validity, wired parameters, the engine store's
 merge), `hex-windows.test.ts` (windows for a scroll, a jump, a resize, the end; offsets; the
-scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `ops-sidebar-search.test.ts` (task 128: the
+scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `sidebar-search.test.ts` (task 128: the
 groups, open or folded, across a search and its clearing, a new category open),
 `format.test.ts`, the controls' `bytes-value.test.ts`, `segmented.test.tsx` and `splitter.test.tsx`
 (task 128: the clamp, the keys, a drag, the double-click, a pane shown smaller);

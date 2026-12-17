@@ -1,8 +1,9 @@
 // The command-line program's script (src-shared/typescript/headless/main.ts) as one file, for
 // src-cli/CMakeLists.txt to embed.
 //
-// Usage: node scripts/cli/build-script.mjs --out <file.js> [--depfile <file.d>]
-//          [--meta <file.json>] [--no-minify]
+// Usage: node scripts/cli/build-script.mjs --out <file.js> [--reference <file.json>]
+//          [--depfile <file.d>] [--meta <file.json>] [--no-minify]
+// --reference writes the reference pages as text (scripts/docs/reference.ts), for `ops --id`.
 // The depfile lists what the bundle is made from, for the build system: the script's modules, and
 // those of this file. The ops' JSON isn't in it: their folders are listed, so a new one counts too.
 
@@ -11,12 +12,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { opsModuleSource } from '../bitsmixer/vite-plugin-bitsmixer.mjs';
+import { importRepo } from '../bitsmixer/lib/ts-hooks.mjs';
 import { readPackage, REPO } from '../utils/repo.mjs';
 import { parseArgs } from 'node:util';
 
 const { values: options } = parseArgs({
   options: {
     out: { type: 'string' },
+    reference: { type: 'string' },
     depfile: { type: 'string' },
     meta: { type: 'string' },
     'no-minify': { type: 'boolean' },
@@ -95,6 +98,30 @@ if (fs.readFileSync(options.out, 'utf8').includes('localeCompare')) {
 const docsTexts = Object.keys(metafile.inputs).filter(file => /\/i18n\/.*\/docs[^/]*$/.test(file));
 if (docsTexts.length) fail(`the documentation's texts are in it: ${docsTexts.join(', ')}`);
 
+/** The files under a folder of the repository, for the depfile */
+const filesUnder = folder =>
+  fs
+    .readdirSync(path.join(REPO, folder), { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => path.relative(REPO, path.join(entry.parentPath, entry.name)));
+
+/** What the documentation is made of: its pages, the ops' folders, the texts */
+const REFERENCE_SOURCES = [
+  'docs/en',
+  'src-shared/ops',
+  'src-app/i18n/languages/en',
+  'scripts/docs',
+];
+
+if (options.reference) {
+  const { loadSite } = await importRepo('scripts/docs/site.ts');
+  const { referenceTexts } = await importRepo('scripts/docs/reference.ts');
+  const { pages } = await loadSite();
+  // Only the ops' pages: `ops --id` finds a page by its op's id
+  const reference = referenceTexts(pages).filter(page => page.id);
+  fs.writeFileSync(options.reference, JSON.stringify(reference));
+}
+
 if (options.depfile) {
   const { metafile: own } = await build({
     absWorkingDir: REPO,
@@ -108,7 +135,12 @@ if (options.depfile) {
     logLevel: 'error',
   });
   // The version comes from package.json
-  const files = ['package.json', ...Object.keys(metafile.inputs), ...Object.keys(own.inputs)]
+  const files = [
+    'package.json',
+    ...Object.keys(metafile.inputs),
+    ...Object.keys(own.inputs),
+    ...(options.reference ? REFERENCE_SOURCES.flatMap(filesUnder) : []),
+  ]
     .filter(file => !file.startsWith(`${OPS_ID}:`))
     .map(file => path.join(REPO, file));
   fs.writeFileSync(

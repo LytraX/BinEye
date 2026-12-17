@@ -30,6 +30,8 @@ export interface HeadlessHost {
   releaseFile(file: string): void;
   /** A folder's entries; a link to a folder is `other`. Null when it can't be read */
   listFolder(path: string): { name: string; kind: 'file' | 'folder' | 'other' }[] | null;
+  /** One of the program's embedded files as text (`reference.json`), or null */
+  resource(name: string): string | null;
   /** Reads stdin to its end, into a temporary file */
   openStdin(): HostStdin;
   /** Writes text. A failed write to stdout ends the program with an error, whatever `main` gives */

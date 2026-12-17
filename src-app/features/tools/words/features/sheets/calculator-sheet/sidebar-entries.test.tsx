@@ -6,7 +6,7 @@ import { render } from '@testing-library/react';
 import { i18n, type TranslationKey } from '@i18n';
 import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { themeColor } from '@shared/theme/theme';
-import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-search';
+import { searchSidebarEntries } from '@shared/utils/sidebar-search';
 import { kindOf } from '@/words/features/calculator/node-types/models';
 import { nodeAccentColor } from '@/words/features/calculator/node-types/node-colors';
 import { nodeColorToken } from '@/words/features/calculator/node-types/registry';

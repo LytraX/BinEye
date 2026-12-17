@@ -33,7 +33,7 @@ import { useNodeCanvasEngine } from '../engine/engine-context';
 import { SidebarGroupView } from './ops-sidebar-group';
 import type { SidebarEntry, SidebarGroupSpec, SidebarSlots } from './ops-sidebar-parts';
 import { EntryMark, SidebarRow } from './ops-sidebar-row';
-import { toggleFolded, togglePinned } from './ops-sidebar-search';
+import { toggleFolded, togglePinned } from '@shared/utils/sidebar-search';
 import {
   OPS_SIDEBAR_WIDTH,
   type OpsSidebarSettings,

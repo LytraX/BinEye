@@ -447,7 +447,7 @@ takes data and callbacks and reads no tool's store.
 - a click on a row (or Enter, or Space on a focused one) adds the entry; a drag shows a ghost and
   adds it where it's let go over the canvas, and nowhere else;
 - the search: every word must be in an entry's title, id or aliases, else in its description; Enter
-  adds the first match (`ops-sidebar-search.ts`, tested);
+  adds the first match (`sidebar-search.ts`, tested);
 - the groups fold by their titles, and the search ignores the folding; a group without entries
   isn't shown;
 - any entry is pinned by its row's pin or by **P**; the pinned ones are a group at the top while the
@@ -482,7 +482,7 @@ node drag, a pan or a zoom renders no row.
 as the view controls' `start`. The sheet's toolbar is a `ViewBar` with `ViewControls`: one
 row at any width, what doesn't fit in its "⋯" menu.
 
-Tests: `ops-sidebar.test.tsx` (a made-up tool, every slot), `ops-sidebar-search.test.ts`,
+Tests: `ops-sidebar.test.tsx` (a made-up tool, every slot), `sidebar-search.test.ts`,
 `ops-sidebar-settings.test.ts`.
 
 ### The ports' legend
@@ -633,7 +633,7 @@ tool, no types and no ordering of its own.
 the sidebar's, which finds `<<` and `+`). The popover's (`picker/search.ts`, task 160): `PickerEntry` (title, aliases),
 `searchEntries`/`rank` (every word of the query must be present; a title that starts with the query
 leads, then the earliest find), and `hasAll`/`wordsOf` under a tool's own filtering. The popover
-searches with it. The operations sidebar's search (`picker/ops-sidebar-search.ts`) is richer: it reads
+searches with it. The operations sidebar's search (`src-shared/typescript/utils/sidebar-search.ts`) is richer: it reads
 the descriptions too, and orders the groups.
 
 **What the tool supplies** — the whole interface between a canvas and its junctions:
