@@ -128,8 +128,9 @@ src-shared/typescript/mcp/
   tools/              a file for each group of tools, and index.ts, the list of them
   documents.ts        the documents a server keeps open between calls
   arguments.ts        a tool's arguments checked against its input schema
-scripts/cli/          the script's bundle, the check of the ops' examples, and check-mcp.mjs: the
-                      folder check's cases against a built program
+scripts/cli/          the script's bundle, the check of the ops' examples, check-mcp.mjs: the
+                      folder check's cases against a built program, and check-writes.mjs: a
+                      result of each kind written into a file
 ```
 
 How to build it: [Development, The command-line program](../setup/development.md#the-command-line-program).

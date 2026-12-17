@@ -83,20 +83,27 @@ leads before a byte of it is read or written:
 - BinEye's own data folder (`core/data_folder.h`, the one function both programs use) is never
   read or written, even inside an allowed folder. It is told by its identity (volume and file id on
   Windows, device and inode elsewhere), so a share, a mapped drive or a `subst` drive that reaches
-  it is refused too. A share of this computer (`\\localhost\C$\…`) is refused with a sentence that
-  gives the drive's path to allow instead.
-- A file outside the folders is refused with the same sentence whether it is there or not: the
-  refusal tells nothing of what lies outside.
+  it is refused too, and so is a file with another name in it (a hard link). A share of this
+  computer (`\\localhost\C$\…`) is refused with a sentence that gives the drive's path to allow
+  instead.
+- A file outside the folders is refused with the same sentence, byte for byte, whether it is there
+  or not: the refusal names the folder from the path as it was given, never from where it leads,
+  and a link that leads nowhere is taken as outside, as one whose target is there would be.
 - A file is written beside its name and named at the end (`output_file.cpp`). Its folder is checked
   through the handle it was opened by, again after the file is made in it and before it is named, and
   the name is given relative to that handle: a folder swapped for a link during the run takes
   nothing.
 - On Windows, a name the system keeps for a device (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`,
-  `LPT1` to `LPT9`, with any extension) or one that ends in a dot or a space is refused, for `run
---out` too.
+  `LPT1` to `LPT9`, with any extension), one that ends in a dot or a space, or one with a colon
+  (which names a stream of another file) is refused, for `run --out` too.
 - The settings are read again at each call, and a document's linked files are checked again at each
   call: a folder the user added or removed counts at once.
+- A kept document holds no file between calls: its own and its linked files are let go of at the
+  end of each call, so the user can move or delete their folders, and opened again at the next.
 
 `scripts/cli/check-mcp.mjs` runs these cases against a built program, in a work folder of its own
-with its own data folder: `node scripts/cli/check-mcp.mjs --program PATH --work FOLDER`. On Windows
-it also reaches the data folder through `\\localhost`, `subst` and `net use`.
+with its own data folder: `node scripts/cli/check-mcp.mjs --program PATH --work FOLDER`, with
+`--also FOLDER` for another volume to write on. On Windows it also reaches the data folder through
+`\\localhost`, `subst` and `net use`. `scripts/cli/check-writes.mjs` writes a result of each kind
+into a file (bytes, text, a Check, a Diff's patch, a Report in Markdown and HTML) and compares it
+with `--format raw`.
