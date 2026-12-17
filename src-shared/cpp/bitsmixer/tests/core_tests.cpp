@@ -237,6 +237,32 @@ void dropSource(Tally& t, const std::string& root) {
     t.check(pool.dropSource("bm.file:a:1") == 0, "nothing is dropped twice");
 }
 
+// A source that stays open, as the app's file does while its document is edited: the values the
+// pool lets go of, erased or under pressure, leave nothing of theirs under it
+void sourceKeysBounded(Tally& t, const std::string& root) {
+    Store s(config(4 * 65536, 65536, root));
+    ValuePool pool(s);
+    constexpr int kEdits = 10'000;
+    ValueKey last{};
+    for (int i = 0; i < kEdits; ++i) {
+        auto v = bytes(100, 7);
+        for (int k = 0; k < 4; ++k) v[k] = static_cast<uint8_t>(i >> (8 * k));
+        Rope r = ropeFromBytes(s, v.data(), v.size());
+        const ValueKey key = r.key();
+        pool.put(key, std::move(r));
+        pool.tag(key, {"bm.file:open:1"});
+        // Every other edit replaces the value the one before made
+        if (i % 2) pool.erase(last);
+        last = key;
+    }
+    t.check(pool.count() < kEdits, "the pool let values go");
+    t.check(pool.sourceKeys() == pool.count(),
+            "the source holds only the keys the pool has: " + std::to_string(pool.sourceKeys()) +
+                " for " + std::to_string(pool.count()));
+    pool.dropSource("bm.file:open:1");
+    t.check(pool.count() == 0 && pool.sourceKeys() == 0, "closed, it takes them all");
+}
+
 // An op's own memory, in a ceiling like the web worker's: the results the pool keeps give way to
 // it, those in use stay, and it's refused only when nothing more can go
 void opMemory(Tally& t, const std::string& root) {
@@ -821,6 +847,7 @@ void runCoreTests(Tally& t, const std::string& spillRoot, const TestItem& item) 
     group("budget-and-spill", [&] { budgetAndSpill(t, spillRoot); });
     group("disk-cap", [&] { diskCap(t, spillRoot); });
     group("drop-source", [&] { dropSource(t, spillRoot); });
+    group("source-keys-bounded", [&] { sourceKeysBounded(t, spillRoot); });
     group("op-memory", [&] { opMemory(t, spillRoot); });
     group("op-memory-count", [&] { opMemoryCount(t, spillRoot); });
     group("sink", [&] { sink(t, spillRoot); });

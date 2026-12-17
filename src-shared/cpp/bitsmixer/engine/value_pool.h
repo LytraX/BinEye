@@ -46,6 +46,8 @@ public:
     size_t dropSource(const std::string& identity);
 
     size_t count();
+    // The keys bySource_ has, for a test
+    size_t sourceKeys();
     uint64_t dropped() const { return dropped_; }
 
     // Drops unheld values, least recently used first, until about `bytes` are freed or none is
@@ -62,8 +64,10 @@ private:
         std::shared_ptr<FormatMemo> formats;
         // Its source is gone: dropped at its last release
         bool orphan = false;
+        // The keys of bySource_ it is under
+        std::vector<std::string> sources;
     };
-    // Unlocked: drops one entry into `gone`
+    // Unlocked: drops one entry into `gone`, and from bySource_
     void dropEntry(std::list<Entry>::iterator it, std::list<Entry>& gone);
     Store& store_;
     std::mutex mutex_;

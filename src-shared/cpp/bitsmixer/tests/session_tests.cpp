@@ -405,9 +405,11 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
         t.check(!s.cancel(11), "session " + mode + ": a finished request can't be cancelled");
         t.check(s.removeFile("big") && !s.removeFile("big"), "session " + mode + ": remove a file");
 
-        // A removed file's values leave the cache; one worked out from bytes in memory stays
+        // A removed file's values leave the cache; one worked out from bytes in memory stays. While
+        // the same file is open under another id, as two documents of it are, they stay
         {
             s.addFile("small", std::make_shared<GeneratedSource>("base64", 4096, 7), "small:1");
+            s.addFile("small2", std::make_shared<GeneratedSource>("base64", 4096, 7), "small:1");
             s.command(json::parse(R"({"cmd":"load","graph":{
                 "nodes": { "in": { "type": "input", "value": { "file": "small" } },
                            "b64": { "type": "op", "op": "encode.base64.decode" },
@@ -424,6 +426,8 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
             s.request(31, whole, 0);
             const bool fromBytes = waitFor(s, 31, c, 10000) && c.outcome == Ticket::Outcome::Value;
             const size_t kept = s.evaluator().cache().count();
+            s.removeFile("small2");
+            const size_t whileOpen = s.evaluator().cache().count();
             s.removeFile("small");
             const size_t left = s.evaluator().cache().count();
             Request again;
@@ -431,6 +435,9 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
             s.request(32, again, 0);
             const bool stays = waitFor(s, 32, c, 10000) && c.outcome == Ticket::Outcome::Value &&
                                s.evaluator().counters("own").runs == 1;
+            t.check(whileOpen == kept,
+                    "session " + mode + ": another id of the same file keeps its values (" +
+                        std::to_string(whileOpen) + " of " + std::to_string(kept) + ")");
             t.check(fromFile && fromBytes && kept >= 3 && left >= 1 && left < kept && stays,
                     "session " + mode + ": a removed file's values leave the cache (" +
                         std::to_string(kept) + " values, then " + std::to_string(left) + ")");

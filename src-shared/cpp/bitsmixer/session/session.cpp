@@ -105,16 +105,19 @@ void Session::addFile(const std::string& id, std::shared_ptr<const ChunkSource> 
 
 bool Session::removeFile(const std::string& id) {
     std::string stamp;
+    bool another = false;
     {
         std::lock_guard<std::mutex> l(filesMu_);
         auto it = files_.find(id);
         if (it == files_.end()) return false;
         stamp = it->second.stamp;
         files_.erase(it);
+        // The same file open under another id (two documents of it): its values still serve that
+        for (const auto& [other, entry] : files_) another = another || entry.stamp == stamp;
     }
     // Its values may hold chunks that read it, and a long-lived host's next file has a new stamp:
     // what was worked out from it would only fill the cache
-    eval_->cache().dropSource("bm.file:" + stamp);
+    if (!another) eval_->cache().dropSource("bm.file:" + stamp);
     return true;
 }
 
