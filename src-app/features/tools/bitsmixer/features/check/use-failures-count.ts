@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { CHECK_FAILURES, summaryId } from '@shared/tools/bitsmixer/projection/check';
-import { valueWords } from './check-words';
+import { valueWords } from '@shared/tools/bitsmixer/check/check-words';
 
 /**
  * The summary's failures (its second output), read by its own window when its key or its value

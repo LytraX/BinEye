@@ -9,12 +9,17 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
-import type { BmErrorInfo, BmRequest, BmWindow } from '@shared/tools/bitsmixer/client/types';
-import { LIST_TRAILER, itemRange, readListTrailer } from '@shared/tools/bitsmixer/list-value';
+import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
+import { LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { entropyId, frequencyId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { ENTROPY_ITEM, itemsOfSize, readEntropies } from './entropy-model';
+import {
+  ENTROPY_ITEM,
+  itemsOfSize,
+  readByteCounts,
+  readEntropies,
+} from '@shared/tools/bitsmixer/entropy/entropy-model';
 
 /** Blocks one request reads */
 export const BLOCKS_CHUNK = 8192;
@@ -144,22 +149,6 @@ export function useEntropyBlocks(
   useEffect(() => () => pending.current?.cancel(), []);
 
   return { ...state, values: buf.current };
-}
-
-export function readByteCounts(w: BmWindow): number[] | null {
-  const size = w.size ?? w.bytes.byteLength;
-  const info = readListTrailer(w.bytes.subarray(size - LIST_TRAILER, size), size);
-  if (!info || info.count !== 256) return null;
-  const counts: number[] = [];
-  for (let i = 0; i < 256; i++) {
-    const at = info.stride ? undefined : info.indexOffset + i * 16;
-    const range = itemRange(info, i, at === undefined ? undefined : w.bytes.subarray(at, at + 16));
-    const n = range
-      ? readNumber(w.bytes.subarray(range.offset, range.offset + range.length))
-      : null;
-    counts.push(n?.kind === 'integer' ? Number(n.value) : 0);
-  }
-  return counts;
 }
 
 export interface ByteCounts {

@@ -10,8 +10,8 @@
  * per value (`diffReader`).
  */
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import { BLOCK } from '@/bitsmixer/features/text/text-layout';
-import { INDEX_CHUNK } from '@/bitsmixer/features/text/use-line-index';
+import { BLOCK } from '../line-index';
+import { INDEX_CHUNK } from '../line-index';
 import {
   diffBytesId,
   diffDetectId,
@@ -32,7 +32,7 @@ import {
   type BytesSummary,
   type Hunk,
   type LinesSummary,
-} from './diff-model';
+} from './diff-answer';
 
 const PRIORITY = 4;
 /** Blocks of a side kept */

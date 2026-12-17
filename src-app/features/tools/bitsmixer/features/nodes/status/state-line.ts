@@ -15,7 +15,7 @@ import { formatSize } from '@shared/utils/format-size';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { secondsLeft, type ParamDraft, type StatusState } from './status-model';
 import { caseText } from '@/bitsmixer/features/library/chain-row';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 
 /** A draft's line: the parameter, its problem, and what the output uses (an alphabet by name) */
 function draftLine(

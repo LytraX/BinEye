@@ -15,8 +15,8 @@ import {
   type CheckRow,
   type CheckTest,
 } from '@shared/tools/bitsmixer/projection/check';
-import { boolShown, numberValueShown } from '@/bitsmixer/utils/value-text';
-import type { Tr } from '@/bitsmixer/utils/tr';
+import { boolShown, numberValueShown } from '../value-text';
+import type { Tr } from '../tr';
 
 const K = 'tools.bitsmixer.nodes.check';
 

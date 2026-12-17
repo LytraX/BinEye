@@ -26,12 +26,18 @@ import {
   type CheckRow,
 } from '@shared/tools/bitsmixer/projection/check';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
-import { failureWords, rowLine, rowTypes, type Typing } from './check-words';
-import { asTr } from '@/bitsmixer/utils/tr';
+import {
+  failureWords,
+  rowLine,
+  rowTypes,
+  type Typing,
+} from '@shared/tools/bitsmixer/check/check-words';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import { useRowFacts } from './use-row-facts';
 import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import styles from './check.module.scss';
-import { useRowResult, type RowInfo } from './use-row-result';
+import { useRowResult } from './use-row-result';
+import { type RowInfo } from '@shared/tools/bitsmixer/check/row-result';
 import { useRowHighlight } from './use-row-highlight';
 import { WhatChip } from './what-chip';
 import { IsChip, QuantChip } from './is-chip';

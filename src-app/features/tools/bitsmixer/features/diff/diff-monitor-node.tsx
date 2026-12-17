@@ -22,11 +22,6 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import type { TranslationKey } from '@i18n';
 import { ContextMenu } from '@ui/menu';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
-import {
-  encodingOrDefault,
-  replacedText,
-  type TextEncoding,
-} from '@shared/tools/bitsmixer/encodings/encodings';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { recordJsonId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
@@ -77,7 +72,6 @@ import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button'
 import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';
 import {
   alignPairs,
-  BYTE_UNIT,
   byteRows,
   pairsByLikeness,
   placePairs,
@@ -86,16 +80,21 @@ import {
   lineCells,
   lineDrawing,
   lineRows,
-  lineUnitOf,
   nextChange,
   previousChange,
   splitEnding,
   topFor,
   type ByteRow,
   type LineRow,
-  type LineUnit,
   type Rows,
 } from './diff-model';
+import {
+  bomLength,
+  sideReading,
+  utf8Source,
+  UTF8_READING,
+  type SideReading,
+} from '@shared/tools/bitsmixer/diff/diff-sides';
 import {
   clientReads,
   readAnswer,
@@ -105,14 +104,13 @@ import {
   type DiffAnswer,
   type SideLines,
   type SideText,
-} from './diff-read';
+} from '@shared/tools/bitsmixer/diff/diff-read';
 import {
   joinText,
   rangesText,
   unifiedText,
   type DiffTextWords,
-  type SideSource,
-} from './diff-text';
+} from '@shared/tools/bitsmixer/diff/diff-text';
 import {
   DiffView,
   diffRowsFor,
@@ -190,50 +188,11 @@ function again(e: unknown): boolean {
   );
 }
 
-/** How a side's lines are read: its encoding, its code unit, whether its value may open with a BOM */
-interface SideReading {
-  enc: TextEncoding;
-  unit: LineUnit;
-  /** A detected encoding: a BOM before the first line is skipped, as the line diff skips it */
-  bom: boolean;
-}
-
-const UTF8_READING: SideReading = { enc: encodingOrDefault('utf-8'), unit: BYTE_UNIT, bom: false };
-
-const BOMS: Record<string, readonly number[]> = {
-  'utf-8': [0xef, 0xbb, 0xbf],
-  'utf-16le': [0xff, 0xfe],
-  'utf-16be': [0xfe, 0xff],
-  'utf-32le': [0xff, 0xfe, 0, 0],
-  'utf-32be': [0, 0, 0xfe, 0xff],
-};
-
-/** The BOM's length at the start of a side's first line, in its encoding; 0: none */
-function bomLength(bytes: Uint8Array, side: SideReading): number {
-  const bom = side.bom ? BOMS[side.enc.kind] : undefined;
-  return bom && bom.length <= bytes.length && bom.every((b, i) => bytes[i] === b) ? bom.length : 0;
-}
-
 /** A line's cells as drawn and compared, read in its side's encoding, and its ending */
 function cellsOf(raw: Uint8Array, side: SideReading, first: boolean) {
   const { body, ending } = splitEnding(raw, side.unit);
   const text = body.subarray(first ? bomLength(body, side) : 0);
   return { cells: lineCells(side.enc.decode(text).segments, text), ending };
-}
-
-const utf8 = new TextEncoder();
-
-/** A side's lines for the copy and the save: as UTF-8, whatever the side's encoding */
-function utf8Source(r: SideLines, side: SideReading): SideSource {
-  if (side.enc.kind === 'utf-8' && !side.bom) return r;
-  return {
-    async line(n) {
-      const got = await r.line(n);
-      const bytes = got.bytes.subarray(n === 0 ? bomLength(got.bytes, side) : 0);
-      return { bytes: utf8.encode(replacedText(side.enc.decode(bytes))), cut: got.cut };
-    },
-    bytes: (start, end) => r.bytes(start, end),
-  };
 }
 
 /** A line's or a row's bytes as read */
@@ -418,12 +377,8 @@ export function DiffMonitorView({
   // Each side's reading: a text's UTF-8, or the encoding its detection names
   const liveReadings = useMemo(() => {
     if (!detection) return null;
-    const of = (x: DiffSide): SideReading => {
-      const d = detection[x];
-      if (!plan.sides[x]?.detect || !d) return UTF8_READING;
-      const enc = encodingOrDefault(d.encoding || 'utf-8');
-      return { enc, unit: lineUnitOf(enc.kind), bom: true };
-    };
+    const of = (x: DiffSide): SideReading =>
+      sideReading(plan.sides[x]?.detect ? detection[x] : undefined);
     return { a: of('a'), b: of('b') };
   }, [detection, plan]);
   // ---- the diff's answer

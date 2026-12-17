@@ -19,7 +19,7 @@ import { chainPortLabel } from '@shared/tools/bitsmixer/chain-texts';
 import { lineageText, originText } from '@/bitsmixer/features/library/chain-row';
 import { caseHasMark } from '@shared/tools/bitsmixer/chain-lineage';
 import { checksLine, useChainChecks } from '@/bitsmixer/features/library/use-chain-checks';
-import { asTr, type Tr } from '@/bitsmixer/utils/tr';
+import { asTr, type Tr } from '@shared/tools/bitsmixer/tr';
 
 /** Where a listed chain comes from, in words: one listed by the document says its copy's case */
 export function listedOrigin(t: Tr, c: ListedChain): string {

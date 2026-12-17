@@ -7,9 +7,9 @@ import {
   isRuntimeSource,
   type SourceRuntime,
 } from '@/bitsmixer/stores/source-store';
-import { hexPairs } from '@/bitsmixer/utils/format';
+import { hexPairs } from '@shared/utils/hex';
 import { loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
-import { boolShown, numberValueShown } from '@/bitsmixer/utils/value-text';
+import { boolShown, numberValueShown } from '@shared/tools/bitsmixer/value-text';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmWindow } from '@shared/tools/bitsmixer/client/types';
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
@@ -22,7 +22,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/graph';
 import { probePrefix } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { hexToBytes } from '@shared/utils/hex';
-import { readListInfo, readListItem } from '../lists/use-list';
+import { readListInfo, readListItem } from '@shared/tools/bitsmixer/list-read';
 import { detectImageType } from '../image/image-model';
 import { reportError, reportErrorText } from './report-errors';
 import { REPORT_IMAGE_MAX, reportImageData } from './report-images';

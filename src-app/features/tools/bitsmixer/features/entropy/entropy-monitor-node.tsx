@@ -43,7 +43,7 @@ import {
   type EntropyMonitorNode as EntropyMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@shared/utils/format-size';
-import { hexOffset } from '@/bitsmixer/utils/format';
+import { hexOffset } from '@shared/utils/hex';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
@@ -57,12 +57,13 @@ import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 import { EntropyChart, PLOT } from './entropy-chart';
 import {
   bitsText,
+  shareText,
   blockRange,
   blocksAt,
   blocksOfSize,
   byteName,
   parseBlockSize,
-} from './entropy-model';
+} from '@shared/tools/bitsmixer/entropy/entropy-model';
 import { useByteCounts, useEntropyBlocks } from './use-entropy-data';
 
 /** The bar over the graph, in CSS px */
@@ -228,7 +229,7 @@ function EntropyMonitorViewImpl({
       byte: name.hex,
       char: name.char,
       times: number(c),
-      share: all ? `${((100 * c) / all).toFixed(c && (100 * c) / all < 0.1 ? 3 : 1)} %` : '0 %',
+      share: shareText(c, all),
     });
   })();
 

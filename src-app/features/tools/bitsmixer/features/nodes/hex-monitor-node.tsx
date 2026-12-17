@@ -8,7 +8,7 @@
  * The view uses an eye icon and a darker byte grid to distinguish it from a bytes editor.
  */
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
-import { isScalar } from '@/bitsmixer/utils/value-text';
+import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -50,7 +50,8 @@ import {
   type HexMonitorNode as HexMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@shared/utils/format-size';
-import { hexOffset, hexPairs, offsetDigits } from '@/bitsmixer/utils/format';
+import { hexOffset, hexPairs } from '@shared/utils/hex';
+import { offsetDigits } from '@/bitsmixer/utils/format';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { nodeTitle } from './node-look';
 import { monitorHeader } from './monitor-header';

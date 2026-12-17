@@ -12,7 +12,8 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { WindowSlice } from '@/bitsmixer/features/hex/use-hex-windows';
-import { readListItem, useListFacts, type ListState } from './use-list';
+import { readListItem } from '@shared/tools/bitsmixer/list-read';
+import { useListFacts, type ListState } from './use-list';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 
 export interface ListView {

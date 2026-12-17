@@ -33,7 +33,7 @@ import {
   type ImageMonitorNode as ImageMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@shared/utils/format-size';
-import { hexPairs } from '@/bitsmixer/utils/format';
+import { hexPairs } from '@shared/utils/hex';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';

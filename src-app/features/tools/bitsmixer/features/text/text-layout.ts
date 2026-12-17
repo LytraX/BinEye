@@ -31,8 +31,8 @@ import {
   type Decoded,
   type TextEncoding,
 } from '@shared/tools/bitsmixer/encodings/encodings';
+import { BLOCK } from '@shared/tools/bitsmixer/line-index';
 
-export const BLOCK = 64 * 1024;
 export const TAB = 4;
 
 export interface Cell {

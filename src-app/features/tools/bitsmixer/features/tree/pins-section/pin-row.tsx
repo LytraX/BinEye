@@ -27,7 +27,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { PinType, TreePin } from '@shared/tools/bitsmixer/projection/sheet';
 import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
 import { numberText, pinPreview, pinStatus, type PinStatus } from '../pin-model';
-import { boolShown } from '@/bitsmixer/utils/value-text';
+import { boolShown } from '@shared/tools/bitsmixer/value-text';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemPreview, itemsWord } from '@/bitsmixer/features/lists/list-strip';

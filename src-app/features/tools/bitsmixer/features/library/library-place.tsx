@@ -45,7 +45,7 @@ import { getLibrary, type LibraryEntry, type ReadableEntry, type RemovedEntry } 
 import { chainActions } from './chain-menu';
 import { ChainRow } from './chain-row';
 import { checksLine, useChainChecks } from './use-chain-checks';
-import { asTr, type Tr } from '@/bitsmixer/utils/tr';
+import { asTr, type Tr } from '@shared/tools/bitsmixer/tr';
 import { failedWords } from './chain-checks';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { exportChains, importChains } from './chain-files';

@@ -6,14 +6,14 @@
  * differ. Written as UTF-8 bytes, a piece at a time: a Save streams them into its file, a Copy
  * joins them (up to its limit).
  */
-import { hexOffset, hexPairs } from '@/bitsmixer/utils/format';
+import { hexOffset, hexPairs } from '../../../utils/hex';
 import {
   CONTEXT,
   type ByteRange,
   type BytesSummary,
   type Hunk,
   type LinesSummary,
-} from './diff-model';
+} from './diff-answer';
 
 /** A side's lines and bytes (diff-read.ts's `SideLines`, or a test's) */
 export interface SideSource {
@@ -23,8 +23,11 @@ export interface SideSource {
 
 /** The words the text's notes use, in the page's language */
 export interface DiffTextWords {
-  /** The budget stopped the diff: lines from `a` of A and `b` of B (from 1) aren't compared */
-  stopped: (a: number, b: number) => string;
+  /**
+   * The budget stopped the diff: lines from `a` of A and `b` of B (from 1) aren't compared. None:
+   * it's said elsewhere, and the text is a patch alone
+   */
+  stopped?: (a: number, b: number) => string;
   /** More ranges differ than were read */
   cut: (shown: number, all: number) => string;
   /** `side` is `by` bytes longer */
@@ -34,7 +37,7 @@ export interface DiffTextWords {
 }
 
 const encoder = new TextEncoder();
-const NO_NEWLINE = encoder.encode('\n\\ No newline at end of file\n');
+const NO_NEWLINE = '\n\\ No newline at end of file\n';
 /** A range's bytes written: the rest is counted */
 export const RANGE_BYTES = 256;
 
@@ -69,7 +72,7 @@ export async function* unifiedText(
     const { bytes } = await side.line(n);
     const ended = bytes.length > 0 && bytes[bytes.length - 1] === 0x0a;
     const parts = [encoder.encode(prefix), bytes];
-    if (!ended) parts.push(NO_NEWLINE);
+    if (!ended) parts.push(encoder.encode(NO_NEWLINE));
     return parts;
   };
   for (const group of hunkGroups(hunks, context)) {
@@ -92,7 +95,7 @@ export async function* unifiedText(
     }
     for (; a < toA; a++) yield* await line(' ', sides.a, a);
   }
-  if (summary.stopped)
+  if (summary.stopped && words.stopped)
     yield encoder.encode(`${words.stopped(summary.stopA + 1, summary.stopB + 1)}\n`);
 }
 

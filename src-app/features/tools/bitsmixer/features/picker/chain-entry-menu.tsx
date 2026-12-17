@@ -3,7 +3,7 @@ import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
 import type { ListedChain } from '@/bitsmixer/stores/chain-list';
 import { chainActions, openListed } from '@/bitsmixer/features/library/chain-menu';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 
 export function ChainEntryMenu({

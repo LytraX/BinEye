@@ -12,7 +12,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/check';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { i18n } from '@i18n';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import { CheckRowView } from './check-row';
 import { againstChoices, againstOperand, defaultAgainst } from './operands';
 import { dropPlace, letterPorts } from './check-monitor-node';

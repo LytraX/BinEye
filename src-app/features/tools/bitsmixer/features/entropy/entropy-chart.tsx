@@ -15,7 +15,7 @@ import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { themeColor } from '@shared/theme/theme';
 import type { EntropyMode } from '@shared/tools/bitsmixer/projection/sheet';
-import { blockAt, columnsOf } from './entropy-model';
+import { blockAt, columnsOf } from '@shared/tools/bitsmixer/entropy/entropy-model';
 
 /** The plot's margins: the axis labels' room */
 export const PLOT = { left: 26, right: 8, top: 8, bottom: 18 };

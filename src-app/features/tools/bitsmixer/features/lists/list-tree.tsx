@@ -36,7 +36,7 @@ import { useHighlight, useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { itemPreview } from './list-strip';
 import { listSources } from './list-sources';
-import { ITEM_PREVIEW, type ListItem } from './use-list';
+import { ITEM_PREVIEW, type ListItem } from '@shared/tools/bitsmixer/list-read';
 import styles from './list-tree.module.scss';
 
 export const LIST_ROW_HEIGHT = 22;

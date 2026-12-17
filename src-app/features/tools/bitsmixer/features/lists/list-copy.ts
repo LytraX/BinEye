@@ -3,8 +3,8 @@ import { itemRange, LIST_ENTRY, type ListItemType } from '@shared/tools/bitsmixe
 import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
 import { numberText } from '@/bitsmixer/features/tree/pin-model';
 import { RowValueError } from '@/bitsmixer/features/tree/row-value';
-import { hexPairs } from '@/bitsmixer/utils/format';
-import { readListInfo } from './use-list';
+import { hexPairs } from '@shared/utils/hex';
+import { readListInfo } from '@shared/tools/bitsmixer/list-read';
 
 const WINDOW = 64 * 1024;
 const INDEX_BATCH = WINDOW / LIST_ENTRY;

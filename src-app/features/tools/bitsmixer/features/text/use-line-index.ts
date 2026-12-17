@@ -13,9 +13,8 @@ import type { BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { lineIndexId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { forgetWindow, sharedRequest } from '@/bitsmixer/engine/shared-reads';
+import { INDEX_CHUNK } from '@shared/tools/bitsmixer/line-index';
 
-/** Blocks one request counts: 1024 blocks of 64 KiB, 64 MiB of the value */
-export const INDEX_CHUNK = 1024;
 const PRIORITY = 4;
 /** Times a short answer for a value of known size is asked again (the index not wired yet) */
 const SHORT_RETRIES = 5;

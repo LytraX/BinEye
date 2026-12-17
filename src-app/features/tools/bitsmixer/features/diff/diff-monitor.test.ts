@@ -26,22 +26,30 @@ import {
   endingCells,
   endingMarks,
   lineDrawing,
-  lineUnitOf,
   lineCells,
   lineRows,
   nextChange,
-  parseHunks,
-  parseLinesSummary,
   previousChange,
   splitEnding,
   topFor,
   type ByteRow,
+  type LineRow,
+} from './diff-model';
+import {
+  lineUnitOf,
+  parseHunks,
+  parseLinesSummary,
   type BytesSummary,
   type Hunk,
-  type LineRow,
   type LinesSummary,
-} from './diff-model';
-import { hunkGroups, joinText, rangesText, unifiedText, type SideSource } from './diff-text';
+} from '@shared/tools/bitsmixer/diff/diff-answer';
+import {
+  hunkGroups,
+  joinText,
+  rangesText,
+  unifiedText,
+  type SideSource,
+} from '@shared/tools/bitsmixer/diff/diff-text';
 import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
 
 const node = (over: Partial<DiffMonitorNode> = {}): DiffMonitorNode => ({

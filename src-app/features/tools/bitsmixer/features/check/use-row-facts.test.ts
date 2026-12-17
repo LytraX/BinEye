@@ -16,7 +16,7 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 
 const mockInfo = jest.fn();
 const mockItem = jest.fn();
-jest.mock('@/bitsmixer/features/lists/use-list', () => ({
+jest.mock('@shared/tools/bitsmixer/list-read', () => ({
   ITEM_PREVIEW: 256,
   readListInfo: (...a: unknown[]) => mockInfo(...a),
   readListItem: (...a: unknown[]) => mockItem(...a),

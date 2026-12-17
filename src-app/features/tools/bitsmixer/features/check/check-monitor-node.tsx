@@ -43,14 +43,14 @@ import { portGlyph } from '../nodes/port-glyph';
 import { useCornerResize } from '@/bitsmixer/features/nodes/use-corner-resize';
 import { CornerHandle, type MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
-import { rowLine, type Typing } from './check-words';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { rowLine, type Typing } from '@shared/tools/bitsmixer/check/check-words';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import styles from './check.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';
 import { InputsSection } from './check-inputs';
 import { OutputsSection } from './check-outputs';
 import { CheckRowView } from './check-row';
-import { ofRow, type RowInfo } from './use-row-result';
+import { ofRow, type RowInfo } from '@shared/tools/bitsmixer/check/row-result';
 import { newRow } from './operands';
 
 const K = 'tools.bitsmixer.nodes.check';

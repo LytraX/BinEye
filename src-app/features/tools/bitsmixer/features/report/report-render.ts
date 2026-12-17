@@ -14,7 +14,7 @@ import {
   reportViewId,
   type ReportViewSettings,
 } from '@shared/tools/bitsmixer/projection/report-view-options';
-import { hexPairs } from '@/bitsmixer/utils/format';
+import { hexPairs } from '@shared/utils/hex';
 
 export type ReportValue = (
   | { kind: 'waiting' }
