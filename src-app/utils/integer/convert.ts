@@ -1,4 +1,4 @@
-import type { FloatVariant } from '@utils/float/formats';
+import type { FloatVariant } from '@shared/utils/float/formats';
 
 export type ConverterType = 'integer' | 'float';
 export type ConverterAlphabet =

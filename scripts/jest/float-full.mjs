@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 const jest = createRequire(import.meta.url).resolve('jest/bin/jest');
 const { status, error } = spawnSync(
   process.execPath,
-  [jest, 'src-app/utils/float', ...process.argv.slice(2)],
+  [jest, 'src-shared/typescript/utils/float', ...process.argv.slice(2)],
   { stdio: 'inherit', env: { ...process.env, FLOAT_SAMPLES: 'full' } }
 );
 

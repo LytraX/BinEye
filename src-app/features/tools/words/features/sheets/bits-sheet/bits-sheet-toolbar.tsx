@@ -26,7 +26,7 @@ import { selectSheetView, useViewStateStore } from '@/words/stores/view-state-st
 import { useConverters } from '@/words/stores/number-sheet-hooks';
 import { setNumberResolution } from '@/words/stores/sheet-actions';
 import { NumConverterPicker } from '@/words/ui/num-converter-picker';
-import { FLOAT_VARIANTS } from '@utils/float/formats';
+import { FLOAT_VARIANTS } from '@shared/utils/float/formats';
 import { blockTypeCaption } from '@utils/string';
 
 const FLAGS: readonly string[] = Object.values(FlagOptions);

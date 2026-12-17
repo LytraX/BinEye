@@ -158,7 +158,7 @@ so that the size of this is a table rather than a worry:
 | --- | --- | --- |
 | `compactNumberText`, `compactNumberLabels` (`src-app/ui/controls/compact-number/shared/utils.ts:214-230`, `233-255`) | masks with `(1n << 1n) - 1n`, prints the value, labels it `1 BIT` | works, no guard |
 | `printToBase`, `integerSignAdjust` (`src-app/utils/integer/convert.ts:126-146`) | the sign bit is `1n << 0n` | works: signed 1 bit reads `0` and `-1` |
-| the Number monitor's float rows: `compactNumberText`'s float branch (`utils.ts:224-226`) → `printToFloat` (`src-app/utils/float/convert.ts:5-10`) | `FloatFormats` holds 8, 16, 32, 64, 128 and 256 (`src-app/utils/float/types.ts:32-103`); an unknown width returns `NaN` and never throws | shows `NaN`, exactly as the 512 and 1024 rows already do |
+| the Number monitor's float rows: `compactNumberText`'s float branch (`utils.ts:224-226`) → `printToFloat` (`src-shared/typescript/utils/float/convert.ts:5-10`) | `FloatFormats` holds 8, 16, 32, 64, 128 and 256 (`src-shared/typescript/utils/float/types.ts:32-103`); an unknown width returns `NaN` and never throws | shows `NaN`, exactly as the 512 and 1024 rows already do |
 | the Bits monitor (`node-types/monitor-bits/model.ts:19-26`) | `1 bits: 1` | works |
 | Bit Range Selector (`selector-bit-range/ranges.ts:59-68`) | outputs `bitRangeResolution(length)`, which starts at 8 and doubles; only bit 0 of the input is a valid range | takes bit 0, hands out 8 bits, never emits 1 |
 | Integer Words Selector (`selector-integer-words/model.ts:34-49`) | every word starts past the end of a 1-bit input, so `extractWord` returns `null`; the same line already writes `bits >= 8 ? bits : 8` for a 4-bit word | no outputs, no wrong value |

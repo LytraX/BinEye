@@ -11,7 +11,7 @@ still going for the older commit.
 | **Checks** (`checks.yml`) | every pull request | the checks below; 15 minutes at most |
 | **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, or the engine and its ops | the desktop app compiled on Ubuntu 22.04 |
 | **BitsMixer engine** (`bitsmixer-engine.yml`) | a change to the engine, the ops, their scripts or the formats they read | the ops' schema, the code's format and the libraries' licenses; the engine and its vectors natively (Linux, Windows) and as WebAssembly; AddressSanitizer and ThreadSanitizer; a short fuzz run. Every op is fuzzed longer once a week |
-| **Float full** (`float-full.yml`) | a change under `src-app/utils/float` | every case of the float core's sample plan (below) |
+| **Float full** (`float-full.yml`) | a change under `src-shared/typescript/utils/float` | every case of the float core's sample plan (below) |
 
 The build of a release (`build.yml`), the deploy and the publishing workflows never run on a pull
 request: [Development](development.md#release). `build.yml` also builds every package from `master`
@@ -43,7 +43,7 @@ builds paths with `\`. Use the exact file name and `path.join` / `/`.
 ## Float full
 
 `npm test` checks a seeded stride of the float core's samples (every 29th case of
-`src-app/utils/float/arith-samples.test.ts`), which keeps it fast. **Float full** runs every case:
+`src-shared/typescript/utils/float/arith-samples.test.ts`), which keeps it fast. **Float full** runs every case:
 `npm run test:float-full`, the float tests with `FLOAT_SAMPLES=full` (every E4M3 and E5M2 pair,
 100,000 binary16 and bfloat16 pairs, 20,000 cases per operation; see
 [Float Operation Nodes](../architecture/sheets/calculator/nodes/FLOAT_OPERATION.md), "The test

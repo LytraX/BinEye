@@ -8,8 +8,8 @@
  * strips, the input rows, a wired parameter, the Hex and Text views, a list's items and a pin.
  */
 import { readNumber, type NumberValue } from '@shared/tools/bitsmixer/number-value';
-import { FLOAT_FORMATS } from '@utils/float/formats';
-import { shortestText } from '@utils/float/text';
+import { FLOAT_FORMATS } from '@shared/utils/float/formats';
+import { shortestText } from '@shared/utils/float/text';
 
 /** A number value's text and kind */
 export interface NumberShown {

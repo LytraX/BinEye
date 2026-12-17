@@ -80,7 +80,7 @@ written with them.
 
 ## 1. What exists today
 
-**The core** (`src-app/utils/float/`, task 91) works on bit patterns and never on JS numbers:
+**The core** (`src-shared/typescript/utils/float/`, task 91) works on bit patterns and never on JS numbers:
 - `formats.ts`: the eight formats, with their special-value rules;
 - `decode.ts`: decoding, `finiteValue`, `nanPayload`;
 - `text.ts`: the shortest text and the exact text;
@@ -493,7 +493,7 @@ format) is invalid.
 ### Where the work goes
 
 **The core** gains the arithmetic, beside the parsing and printing it already has, in
-`src-app/utils/float/`:
+`src-shared/typescript/utils/float/`:
 - `round.ts`: `roundScaled(negative, num, den, exponent2, format, mode)`. It rounds
   `num / den × 2^exponent2` once and returns the pattern and the five flags. The exponent stays a
   separate number, so no BigInt is ever wider than the significands plus a few bits (see
@@ -1062,7 +1062,7 @@ ever feels slow, the cut is in `shortestDigits`, not in the operations.
 
 ## 11. The test plan
 
-All in jest, in `src-app/utils/float/` for the core (T1) and beside `operations.test.ts` for the
+All in jest, in `src-shared/typescript/utils/float/` for the core (T1) and beside `operations.test.ts` for the
 nodes (T2, T3).
 
 **Oracles, computed at test time, never stored:**
@@ -1091,7 +1091,7 @@ nodes (T2, T3).
   every 29th case of each sample loop (seeded, the same cases on every run), about 6 s.
   `npm run test:float-full` (`FLOAT_SAMPLES=full`) checks every case, and the `float-full.yml`
   workflow runs it on the self-hosted Linux runner for pull requests that change
-  `src-app/utils/float/` ([CI checks](../../../../setup/ci.md#float-full)).
+  `src-shared/typescript/utils/float/` ([CI checks](../../../../setup/ci.md#float-full)).
 
 **The IEEE special cases, per operation, written out as inline cases with their standard answers:**
 

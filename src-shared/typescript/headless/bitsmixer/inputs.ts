@@ -13,7 +13,7 @@ import {
 } from '../../tools/bitsmixer/projection/number-input';
 import type { BmUiNode, NumberInputNode } from '../../tools/bitsmixer/projection/sheet';
 import { bytesToHex } from '../../utils/hex';
-import { validateFloatNumber } from '@utils/float/validate';
+import { validateFloatNumber } from '@shared/utils/float/validate';
 import { ValueProblem, type GivenValue, type SavedValue } from '../document';
 import { readInteger } from '../integer';
 import { typedNumber } from '../number-text';

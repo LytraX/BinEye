@@ -23,7 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BitOperations } from '@shared/domain/blocks';
 import type { BitIntResolution } from '@shared/domain/blocks';
-import { FLOAT_FORMATS } from '@utils/float/formats';
+import { FLOAT_FORMATS } from '@shared/utils/float/formats';
 import type { ComputedValue } from '@/words/features/calculator/hooks/use-node-values';
 import {
   absolute,

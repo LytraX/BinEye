@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { BitInt } from '@shared/tools/words/bitint';
-import type { FloatFormatName } from '@utils/float/formats';
+import type { FloatFormatName } from '@shared/utils/float/formats';
 import { CompactNumberView } from '@ui/controls/compact-number/compact-number-view';
 import { numberMonitorRows } from './number-monitor-rows';
 

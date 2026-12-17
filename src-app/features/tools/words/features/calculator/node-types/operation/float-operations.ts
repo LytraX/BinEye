@@ -1,7 +1,7 @@
 /**
  * The float operations as pure functions, beside the integer ones in `operations.ts`
  * (FLOAT_OPERATION.md, "Where the work goes"): each reads its operands' patterns in the node's
- * resolved format and calls the core (`@utils/float/arith`), which computes the exact result and
+ * resolved format and calls the core (`@shared/utils/float/arith`), which computes the exact result and
  * rounds it once. The format resolution and the invalid rules are in `float-format.ts`.
  */
 import type { OperationFlag, Resolution } from '@shared/format/words';
@@ -22,9 +22,9 @@ import {
   fsub,
   ftoi,
   itof,
-} from '@utils/float/arith';
-import type { FloatFormat } from '@utils/float/formats';
-import type { FloatFlags, FloatResult, RoundingMode } from '@utils/float/round';
+} from '@shared/utils/float/arith';
+import type { FloatFormat } from '@shared/utils/float/formats';
+import type { FloatFlags, FloatResult, RoundingMode } from '@shared/utils/float/round';
 import type { ComputedValue } from '../../hooks/use-node-values';
 
 type Value = NonNullable<ComputedValue>;

@@ -1,10 +1,10 @@
 import i18n from 'i18next';
 import { Converter, converterFloatVariant } from '@utils/integer/convert';
-import { DecodedFloat, decodeFloat, nanPayload } from '@utils/float/decode';
-import { FloatFormat, FloatVariant, floatFormatFor } from '@utils/float/formats';
-import { roundToFormat } from '@utils/float/parse';
-import { exactTextOf, floatText, powerOfTwoText, roundedFloatText } from '@utils/float/text';
-import { nextDown, nextUp, stepTo } from '@utils/float/neighbours';
+import { DecodedFloat, decodeFloat, nanPayload } from '@shared/utils/float/decode';
+import { FloatFormat, FloatVariant, floatFormatFor } from '@shared/utils/float/formats';
+import { roundToFormat } from '@shared/utils/float/parse';
+import { exactTextOf, floatText, powerOfTwoText, roundedFloatText } from '@shared/utils/float/text';
+import { nextDown, nextUp, stepTo } from '@shared/utils/float/neighbours';
 import { EXACT_HOVER_DIGITS } from '@ui/controls/compact-number/shared/float-text';
 import { BitsLabel, BitsLabelText } from './bits';
 

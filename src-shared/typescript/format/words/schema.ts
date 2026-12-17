@@ -338,7 +338,7 @@ const WRAPPING_OPERATIONS: readonly string[] = ['add', 'sub', 'mul', 'div', 'neg
 
 /**
  * The float formats a float operation stores in `format` and `targetFormat` (FLOAT_OPERATION.md,
- * "Format and width"): the core's names (`src-app/utils/float/formats.ts`)
+ * "Format and width"): the core's names (`src-shared/typescript/utils/float/formats.ts`)
  */
 export const FLOAT_FORMAT_NAMES = [
   'e4m3',
