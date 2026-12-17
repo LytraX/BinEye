@@ -1003,7 +1003,9 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
                 std::unique_lock<std::mutex> lock(wakeMutex_);
                 // A message the listener has yet to hear wakes it too
                 const bool listening = JS_IsFunction(context_, listener_);
-                const auto woken = [&] { return woken_ || (listening && messages_.size() > heard_); };
+                const auto woken = [&] {
+                    return woken_ || (listening && messages_.size() > heard_);
+                };
                 bool stop = false;
                 if (!deadline_) {
                     wakeSignal_.wait(lock, woken);

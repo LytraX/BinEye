@@ -96,7 +96,6 @@ The host (`src-bin/bineye.cpp`) starts an embedded HTTP server, opens a webview 
 ### The window's start
 
 `main()` (`bineye.cpp`), in order:
-
 1. **The log and the embedded server.** A server that can't bind says so in a message box and quits
    before any window.
 2. **BitsMixer's scheme** (macOS, Linux; before the web view exists).
@@ -123,14 +122,13 @@ The host (`src-bin/bineye.cpp`) starts an embedded HTTP server, opens a webview 
 6. **`run()`.**
 
 **A failed start:**
-
 - **WebView2 failed to start** (no runtime, or its environment refused): the fork destroys the
   early window before it throws, and the app says what happened in a message box and quits with 1.
   - No runtime is found before any window, so the box comes at once.
   - A runtime that's there but fails is tried again by the library, 60 times with 200 ms between
     tries. The early window stays, empty, until it gives up (8 to 69 s in task 148 fix 2's test).
-    Before task 148 fix 2 the exception was uncaught, and the process ended silently a few seconds
-    later (`0xC0000409`) with no window.
+  Before task 148 fix 2 the exception was uncaught, and the process ended silently a few seconds
+  later (`0xC0000409`) with no window.
 - **The user closed the early window before WebView2 was ready:** a quiet exit, with 0.
 
 ### The UI's origin
@@ -151,17 +149,17 @@ lose the data, and another program could own the port.
 
 Set by the init scripts, in this order, on every document:
 
-| Property            | Set by                                  | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `os`                | `AcknowledgeBackend.h`                  | `{ platform: 'windows' \| 'macos' \| 'linux' \| 'unknown', arch: 'x64' \| 'x86' \| 'arm64' \| 'arm' \| 'riscv64' \| 'riscv32' \| 'unknown' }` (compile-time)                                                                                                                                                                                                                                                                                                     |
-| `backend`           | `AcknowledgeBackend.h`                  | `{ implementation: 'cpp', msPackageName: string \| null, installKind: string \| null }`: the MSIX package's full name, or null when the app isn't packaged; how this copy was installed ([Updates](UPDATES.md#who-checks))                                                                                                                                                                                                                                       |
-| `args`              | `InitializeFrontend.h`                  | `{ error: string \| null, filePath: string \| null }`: the command line. `filePath` is the absolute path of the file argument (it must exist); `error` is the reason the arguments were refused, with the usage text                                                                                                                                                                                                                                             |
-| `storage`           | `HostStorage.cpp`                       | the storage file's content, `Record<string, string>`, read when the document is created; `null` when the host couldn't read it                                                                                                                                                                                                                                                                                                                                   |
-| `storageUnreadable` | `HostStorage.cpp`                       | the name of the unreadable storage file the host kept aside for this load, or `null`                                                                                                                                                                                                                                                                                                                                                                             |
-| `storageStamp`      | `HostStorage.cpp`                       | the storage file's change stamp at load (`"<size>-<last write time>"`, `"0"` with no file)                                                                                                                                                                                                                                                                                                                                                                       |
-| `readStorage`       | `HostStorage.cpp`                       | a function `readStorage(since)`: `{ status: 'changed', storage, stamp }` (the file read again now, the same request as at load), `{ status: 'unchanged' }` when the file's stamp is still `since` (nothing read), or `{ status: 'none' }` when there is nothing to take in (no file, a file kept aside as unreadable, or a failed request); the desktop storage calls it when the window gets the focus and before each write ([Two windows](#the-storage-file)) |
-| `beforeClose`       | the app (`before-close.ts`)             | called by the host when the window is asked to close; see [Closing](#closing)                                                                                                                                                                                                                                                                                                                                                                                    |
-| `openFile`          | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document)                                                                                                                                                                                                                                                                                                                                                 |
+| Property | Set by | Value |
+| --- | --- | --- |
+| `os` | `AcknowledgeBackend.h` | `{ platform: 'windows' \| 'macos' \| 'linux' \| 'unknown', arch: 'x64' \| 'x86' \| 'arm64' \| 'arm' \| 'riscv64' \| 'riscv32' \| 'unknown' }` (compile-time) |
+| `backend` | `AcknowledgeBackend.h` | `{ implementation: 'cpp', msPackageName: string \| null, installKind: string \| null }`: the MSIX package's full name, or null when the app isn't packaged; how this copy was installed ([Updates](UPDATES.md#who-checks)) |
+| `args` | `InitializeFrontend.h` | `{ error: string \| null, filePath: string \| null }`: the command line. `filePath` is the absolute path of the file argument (it must exist); `error` is the reason the arguments were refused, with the usage text |
+| `storage` | `HostStorage.cpp` | the storage file's content, `Record<string, string>`, read when the document is created; `null` when the host couldn't read it |
+| `storageUnreadable` | `HostStorage.cpp` | the name of the unreadable storage file the host kept aside for this load, or `null` |
+| `storageStamp` | `HostStorage.cpp` | the storage file's change stamp at load (`"<size>-<last write time>"`, `"0"` with no file) |
+| `readStorage` | `HostStorage.cpp` | a function `readStorage(since)`: `{ status: 'changed', storage, stamp }` (the file read again now, the same request as at load), `{ status: 'unchanged' }` when the file's stamp is still `since` (nothing read), or `{ status: 'none' }` when there is nothing to take in (no file, a file kept aside as unreadable, or a failed request); the desktop storage calls it when the window gets the focus and before each write ([Two windows](#the-storage-file)) |
+| `beforeClose` | the app (`before-close.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
+| `openFile` | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document) |
 
 `storage`, `storageUnreadable` and `readStorage` are only set in the app's own top-level document (not in frames or
 the initial blank page).
@@ -186,20 +184,20 @@ binding can fail a page in exactly two ways: a `{ success: false, error: code }`
 expected failure, or a rejection for everything else. The app catches the rejections that matter:
 a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 
-| Binding                | Arguments                                                                                      | Result                                                                                                                                       | Errors                                                                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `showOpenDialog`       | `filterName?`, `filterExtensions?` (`'*.words.bineye;*.bineye'`)                               | `{ success, path? }`                                                                                                                         | `user-cancelled`, `unsupported-platform`                                                                                   |
-| `showFolderDialog`     | `folder?`: where it starts                                                                     | `{ success, path? }`: a folder; Settings, Agents adds it                                                                                     | `user-cancelled`, `unsupported-platform`                                                                                   |
-| `showSaveDialog`       | `suggestedName?`, `filterName?`, `filterExtensions?`, `defaultExt?` (no dot: `'words.bineye'`) | `{ success, path? }`; the dialog asks before replacing a file                                                                                | `user-cancelled`, `unsupported-platform`                                                                                   |
-| `readFile`             | `path`                                                                                         | `{ success, data? }`: the bytes as a string, no newline translation                                                                          | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed`                             |
-| `writeFile`            | `path`, `content`                                                                              | `{ success }`: the string's bytes, binary mode (no newline translation)                                                                      | `invalid-arguments`, `file-write-failed`                                                                                   |
-| `writeBinaryFile`      | `path`, `base64` (standard, padding required, no line breaks)                                  | `{ success }`                                                                                                                                | `invalid-arguments` (also invalid base64), `file-write-failed`                                                             |
-| `openExternalUrl`      | `url` (`http://`, `https://` or `mailto:` only)                                                | `null`                                                                                                                                       | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
-| `writeStorage`         | `json`: the whole storage object as a string                                                   | `{ success }`; see [The storage file](#the-storage-file)                                                                                     | `invalid-arguments` (not a JSON object of string values), `file-write-failed`                                              |
-| `raiseSidebarWindow`   | –                                                                                              | `{ success }`: the sidebar's window brought to the front; `false` while there's none; see [The sidebar's window](#the-sidebars-window)       | –                                                                                                                          |
-| `sidebarWindowWasOpen` | –                                                                                              | `{ success, open }`: whether the page is to open the sidebar's window: it was open at the last quit, or before the page was loaded again     | –                                                                                                                          |
-| `checkForUpdate`       | –                                                                                              | `{ success, version?, status? }`: the newest released version. Only in a copy that checks for updates; see [Updates](UPDATES.md#the-request) | `offline`, `timeout`, `http` (with `status`), `invalid`                                                                    |
-| `readyToClose`         | –                                                                                              | `null`. Internal: the page's answer to the close request                                                                                     | –                                                                                                                          |
+| Binding | Arguments | Result | Errors |
+| --- | --- | --- | --- |
+| `showOpenDialog` | `filterName?`, `filterExtensions?` (`'*.words.bineye;*.bineye'`) | `{ success, path? }` | `user-cancelled`, `unsupported-platform` |
+| `showFolderDialog` | `folder?`: where it starts | `{ success, path? }`: a folder; Settings, Agents adds it | `user-cancelled`, `unsupported-platform` |
+| `showSaveDialog` | `suggestedName?`, `filterName?`, `filterExtensions?`, `defaultExt?` (no dot: `'words.bineye'`) | `{ success, path? }`; the dialog asks before replacing a file | `user-cancelled`, `unsupported-platform` |
+| `readFile` | `path` | `{ success, data? }`: the bytes as a string, no newline translation | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed` |
+| `writeFile` | `path`, `content` | `{ success }`: the string's bytes, binary mode (no newline translation) | `invalid-arguments`, `file-write-failed` |
+| `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success }` | `invalid-arguments` (also invalid base64), `file-write-failed` |
+| `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null` | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
+| `writeStorage` | `json`: the whole storage object as a string | `{ success }`; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed` |
+| `raiseSidebarWindow` | – | `{ success }`: the sidebar's window brought to the front; `false` while there's none; see [The sidebar's window](#the-sidebars-window) | – |
+| `sidebarWindowWasOpen` | – | `{ success, open }`: whether the page is to open the sidebar's window: it was open at the last quit, or before the page was loaded again | – |
+| `checkForUpdate` | – | `{ success, version?, status? }`: the newest released version. Only in a copy that checks for updates; see [Updates](UPDATES.md#the-request) | `offline`, `timeout`, `http` (with `status`), `invalid` |
+| `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
 `HostStorage.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp` and `WindowClose.cpp`.
@@ -246,15 +244,15 @@ One list, `HostErrorCodes` in `bindings.ts`, the same strings as the constants i
 `FileSystemBindings.h` and `UpdateRequest.h`. `src-shared/typescript/host/bindings.test.ts` reads the C++ headers and fails when
 the two lists differ.
 
-| Code                                    | Meaning                                                                                        |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `user-cancelled`                        | the user closed a dialog without choosing                                                      |
-| `invalid-arguments`                     | missing or mistyped arguments, invalid base64, a storage value that isn't an object of strings |
-| `file-not-found`                        | the file couldn't be opened for reading                                                        |
-| `file-read-failed`                      | reading failed after the file was opened                                                       |
-| `file-write-failed`                     | the file couldn't be written (or replaced)                                                     |
-| `unsupported-platform`                  | no dialog on this platform                                                                     |
-| `offline`, `timeout`, `http`, `invalid` | why the update check has no version ([Updates](UPDATES.md#the-request))                        |
+| Code | Meaning |
+| --- | --- |
+| `user-cancelled` | the user closed a dialog without choosing |
+| `invalid-arguments` | missing or mistyped arguments, invalid base64, a storage value that isn't an object of strings |
+| `file-not-found` | the file couldn't be opened for reading |
+| `file-read-failed` | reading failed after the file was opened |
+| `file-write-failed` | the file couldn't be written (or replaced) |
+| `unsupported-platform` | no dialog on this platform |
+| `offline`, `timeout`, `http`, `invalid` | why the update check has no version ([Updates](UPDATES.md#the-request)) |
 
 ### The storage file
 
@@ -263,11 +261,11 @@ What the browser keeps in localStorage, the desktop keeps in one file
 
 **Location.** `storage.json` in the per-user app data folder:
 
-| Platform | Folder                                                                                       |
-| -------- | -------------------------------------------------------------------------------------------- |
-| Windows  | `%APPDATA%\BinEye` (roaming; from the wide `APPDATA` variable, so non-ASCII user names work) |
-| macOS    | `~/Library/Application Support/BinEye`                                                       |
-| Linux    | `$XDG_DATA_HOME/BinEye`, by default `~/.local/share/BinEye`                                  |
+| Platform | Folder |
+| --- | --- |
+| Windows | `%APPDATA%\BinEye` (roaming; from the wide `APPDATA` variable, so non-ASCII user names work) |
+| macOS | `~/Library/Application Support/BinEye` |
+| Linux | `$XDG_DATA_HOME/BinEye`, by default `~/.local/share/BinEye` |
 
 The folder is created by the first write. (The WebView2 profile is a separate folder,
 `%APPDATA%\BinEye.exe`, made by the webview library.)
@@ -443,10 +441,7 @@ Writing one record reads the file again and keeps the other:
 ```json
 {
   "main": {
-    "x": -3000.57,
-    "y": 150.25,
-    "width": 1100,
-    "height": 800.5,
+    "x": -3000.57, "y": 150.25, "width": 1100, "height": 800.5,
     "maximized": false,
     "monitor": { "x": -3840, "y": 0, "width": 2194.29, "height": 1186.29, "scale": 1.75 }
   }
@@ -470,7 +465,6 @@ Writing one record reads the file again and keeps the other:
 
 **When it's written.** 1 s after the last move or resize (so a crash keeps the last place, and a
 drag writes once), and when the window closes or the app ends:
-
 - **Windows:** the `WM_CLOSE` that goes through (after the page's [close handshake](#closing)), and
   `WM_ENDSESSION` with `wParam` TRUE, before it returns: a logoff or a shutdown sends
   `WM_QUERYENDSESSION` and `WM_ENDSESSION`, not `WM_CLOSE`, and the process ends after it.
@@ -513,7 +507,6 @@ the last one to write wins.
 
 **Checked against the monitors there are now** (`placeWindow`, the same on every platform, with
 unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
-
 1. **The monitor:** the one whose work area overlaps the stored bounds most; the primary when none
    does. A record without a place uses the monitor it was on (matched the same way by its work
    area), or the primary. A maximized window uses the monitor it was maximized on, when that
@@ -535,7 +528,6 @@ unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
    of or above the primary) are ordinary.
 
 **Applied at creation** (the webview fork's `early_window` frame), never moved after:
-
 - **Windows:** the bounds are converted to pixels for the target monitor's DPI and the window is
   created there (`CreateWindowEx` with the rectangle), then shown with `SW_SHOWMAXIMIZED` or
   `SW_SHOWNORMAL`. Created on that monitor, a per-monitor-aware window has that monitor's DPI from
@@ -556,7 +548,6 @@ unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
     later (5–30 ms measured). Wayland takes it before the first frame.
 
 **Limits.**
-
 - A window snapped to half the screen (Windows Snap, GNOME's tiling) reopens at its size before
   the snap, not snapped, as Windows' own placement (`GetWindowPlacement`) does: a snapped window's
   normal bounds are the ones it had before. That holds on Windows and on GNOME's Wayland session,
@@ -603,7 +594,7 @@ webview fork's `new_window_hook`).
     session ends. It's true when the window is open at that moment, and when it was open at the quit
     before but BitsMixer hasn't been shown since, so it's still to be opened. The window's own close
     button, used on its own, leaves it closed.
-  - **Both asked to close at once.** The taskbar's _Close all windows_ and _Quit_ in GNOME's dash send
+  - **Both asked to close at once.** The taskbar's *Close all windows* and *Quit* in GNOME's dash send
     each window its own request, in either order. Requests within half a second of each other are one
     (`SidebarRules::openAtQuit`), and the window counts as open. Closed by its own button and the app
     later than that, it stays closed.
@@ -696,15 +687,15 @@ variable only, not the `.env` files.
 The nonce is 128 bits from `crypto.getRandomValues`, new for every HTML. Bundled, with
 `cspSource` the webview's resource origin:
 
-| Directive                 | Value                       | Needed by                                                                                                                    |
-| ------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `default-src`             | `'none'`                    | everything not listed is refused                                                                                             |
-| `script-src`              | `'nonce-…'`                 | the entry module, one file that imports no other (`scripts/check-vscode-bundle.mjs` checks it); no inline scripts, no `eval` |
-| `style-src`               | `cspSource 'unsafe-inline'` | the app's CSS file; the styles emotion (MUI Joy) injects                                                                     |
-| `font-src`                | `cspSource`                 | Inter (`@fontsource`, from the CSS)                                                                                          |
-| `img-src`                 | `data:`                     | the PNG export loads its SVG from a `data:` URL (`rasterize.ts`)                                                             |
-| `connect-src`             | `cspSource`                 | the SVG export fetches the Inter woff2 again to embed it (`fonts.ts`)                                                        |
-| `base-uri`, `form-action` | `'none'`                    | not used                                                                                                                     |
+| Directive | Value | Needed by |
+| --- | --- | --- |
+| `default-src` | `'none'` | everything not listed is refused |
+| `script-src` | `'nonce-…'` | the entry module, one file that imports no other (`scripts/check-vscode-bundle.mjs` checks it); no inline scripts, no `eval` |
+| `style-src` | `cspSource 'unsafe-inline'` | the app's CSS file; the styles emotion (MUI Joy) injects |
+| `font-src` | `cspSource` | Inter (`@fontsource`, from the CSS) |
+| `img-src` | `data:` | the PNG export loads its SVG from a `data:` URL (`rasterize.ts`) |
+| `connect-src` | `cspSource` | the SVG export fetches the Inter woff2 again to embed it (`fonts.ts`) |
+| `base-uri`, `form-action` | `'none'` | not used |
 
 BitsMixer's editor adds what its engine needs (bitsmixer/VSCODE.md). The documentation's panel adds
 `cspSource` to `script-src`, for its chunks, and to `img-src`, for the guides' pictures.
@@ -733,7 +724,7 @@ title's book opens too ([below](#the-documentations-panel)).
   (API docs), so the exclude pattern adds `**/node_modules/**` and the enabled `search.exclude`
   entries itself. While the first scan runs the view shows a message ("Looking for BinEye
   documents…") instead of an empty list: VS Code shows the welcome content only when the tree has
-  no children _and_ no message, so a transient empty list must not flash the welcome.
+  no children *and* no message, so a transient empty list must not flash the welcome.
 - **Refresh:** a file-system watcher for `**/*.bineye` (create and delete; renames come from
   `WorkspaceWillRenameFiles`-era `onDidRenameFiles`, moves in are creates), plus workspace-folder
   and exclude-settings changes; rescans are debounced 250 ms. The view title's Refresh button
@@ -744,7 +735,7 @@ title's book opens too ([below](#the-documentations-panel)).
   container icons as a mask image, so only its silhouette matters.
 - **BitsMixer's sheets** (task 113): the same glob lists them; a sheet's row has BitsMixer's icon
   and opens in BitsMixer's editor, any other file Words' (`editorFor` in `documents.ts`, by the
-  file's name). _Open Document…_ chooses the editor the same way. "New BitsMixer Sheet" is in the
+  file's name). *Open Document…* chooses the editor the same way. "New BitsMixer Sheet" is in the
   view's menu and its welcome content (bitsmixer/VSCODE.md, "New sheets").
 
 Checked in VS Code Insiders 1.145 (task 57): listing and exclusions in a single- and a multi-root
@@ -760,12 +751,12 @@ VS Code, and `docs-vscode.ts` the panel. `src-app/services/vscode/docs-panel.tsx
 and the messages are in `src-shared/typescript/docs/vscode-panel.ts`.
 
 - **The page** is the same bundle, told what it is by `<meta name="bineye-tool"
-content="documentation">` (`isVSCodeDocs`), and the page to open at by `bineye-docs-address`. It
+  content="documentation">` (`isVSCodeDocs`), and the page to open at by `bineye-docs-address`. It
   speaks neither tool's protocol. The editors load nothing of the documentation:
   `scripts/check-vscode-bundle.mjs` fails when a chunk of theirs does.
 - **There is one panel.** Opening it again shows it, at the page asked for when there is one. A page
   asked for while the app loads waits until it listens.
-- **The ways in** besides the command are the view title's book, _Documentation_ in a node's menu and
+- **The ways in** besides the command are the view title's book, *Documentation* in a node's menu and
   the link under a sheet's `?`. An editor sends `bineye.docs.open` with an address; the extension
   takes nothing else of the documentation's messages from an editor, and no address outside `/help`.
 - **An example** goes to the extension as the text of a document (`bineye.docs.example`) and opens as
@@ -842,16 +833,16 @@ into the extension (the extension's `tsconfig.json` maps `@shared/*` to `src-sha
 esbuild reads it, and `src-shared/tsconfig.json` for the src-shared files). Every message is a
 `{ type, ... }` object; a message of a type a side doesn't know is ignored.
 
-| Direction           | Message               | When                                                                                                                                                                                   | Content                                                                                                                                                                                       |
-| ------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| webview → extension | `ready`               | once, when the app has started (`src-app/services/vscode/host.ts`)                                                                                                                     | `protocol`: the app's `VSCODE_PROTOCOL_VERSION`; `role: "editor"`                                                                                                                             |
-| extension → webview | `loadDocument`        | after `ready`, and after every change of the text document that this webview didn't make itself (undo, redo, revert, another editor of the same file, a text editor, a change on disk) | `text`: the document's text as it is; `fileName`: the last segment of its path (`Untitled-1` for a new document); `isUntitled`; `revision`: the number of this load (increasing per document) |
-| webview → extension | `documentChanged`     | when a step closes with a change: once for a gesture, at its end ([Undo and redo](STATE_MANAGEMENT.md#undo-and-redo)); never for a load                                                | `text`: the document's file text (`serializeDocument`); `revision`: the `revision` of the last `loadDocument` the app applied                                                                 |
-| extension → webview | `protocolMismatch`    | instead of `loadDocument`, when `ready`'s `protocol` isn't the extension's                                                                                                             | `protocol`: the extension's version. Its shape never changes                                                                                                                                  |
-| webview → extension | `pickSaveFile`        | an export: before it is built ([Requests](#requests))                                                                                                                                  | `requestId`; `suggestedName`, e.g. `Calculator A.png`; `filter`: `{ name, extensions }`, extensions without the dot (`{ name: "PNG Image", extensions: ["png"] }`)                            |
-| extension → webview | `pickSaveFileResult`  | the answer                                                                                                                                                                             | `requestId`; `status: "picked"` with `token` and `name` (the chosen file's name), `"cancelled"`, or `"failed"` with `error`                                                                   |
-| webview → extension | `writeSaveFile`       | after the export is built                                                                                                                                                              | `requestId`; `token` from `pickSaveFileResult`; `bytes`: the file, a `Uint8Array`                                                                                                             |
-| extension → webview | `writeSaveFileResult` | the answer                                                                                                                                                                             | `requestId`; `success: true`, or `success: false` with `error`                                                                                                                                |
+| Direction | Message | When | Content |
+| --- | --- | --- | --- |
+| webview → extension | `ready` | once, when the app has started (`src-app/services/vscode/host.ts`) | `protocol`: the app's `VSCODE_PROTOCOL_VERSION`; `role: "editor"` |
+| extension → webview | `loadDocument` | after `ready`, and after every change of the text document that this webview didn't make itself (undo, redo, revert, another editor of the same file, a text editor, a change on disk) | `text`: the document's text as it is; `fileName`: the last segment of its path (`Untitled-1` for a new document); `isUntitled`; `revision`: the number of this load (increasing per document) |
+| webview → extension | `documentChanged` | when a step closes with a change: once for a gesture, at its end ([Undo and redo](STATE_MANAGEMENT.md#undo-and-redo)); never for a load | `text`: the document's file text (`serializeDocument`); `revision`: the `revision` of the last `loadDocument` the app applied |
+| extension → webview | `protocolMismatch` | instead of `loadDocument`, when `ready`'s `protocol` isn't the extension's | `protocol`: the extension's version. Its shape never changes |
+| webview → extension | `pickSaveFile` | an export: before it is built ([Requests](#requests)) | `requestId`; `suggestedName`, e.g. `Calculator A.png`; `filter`: `{ name, extensions }`, extensions without the dot (`{ name: "PNG Image", extensions: ["png"] }`) |
+| extension → webview | `pickSaveFileResult` | the answer | `requestId`; `status: "picked"` with `token` and `name` (the chosen file's name), `"cancelled"`, or `"failed"` with `error` |
+| webview → extension | `writeSaveFile` | after the export is built | `requestId`; `token` from `pickSaveFileResult`; `bytes`: the file, a `Uint8Array` |
+| extension → webview | `writeSaveFileResult` | the answer | `requestId`; `success: true`, or `success: false` with `error` |
 
 **Versions.** `VSCODE_PROTOCOL_VERSION` (1) is bumped when a message changes shape or meaning. The
 app and the extension ship together, so a mismatch means a stale webview or a development setup.
@@ -907,13 +898,13 @@ guards), `src-app/utils/store/settings/vscode-host.ts` (the page),
 `src-vscode/src/settings/settings-sync.ts` (the extension; one for all editors of a window). An
 editor routes a message to the settings first.
 
-| Direction                  | Message                         | When                                                                                                   | Content                                                                                                                                                                       |
-| -------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| extension → webview (HTML) | `<meta name="bineye-settings">` | in the page's HTML                                                                                     | the snapshot: `config` (each setting's current value), `state` (app state by storage key), `migrated` (keys moved from `localStorage`), `userSet` (the settings the user set) |
-| webview → extension        | `bineye.settings.ready`         | once, when the settings host starts                                                                    | —                                                                                                                                                                             |
-| webview → extension        | `bineye.settings.update`        | a change in the app (after the stores' 100 ms)                                                         | `config`: settings by name, only the changed ones; `state`: `{ key, path, value }` patches of app state                                                                       |
-| webview → extension        | `bineye.settings.migrate`       | once per key, when a key is first read and the extension hasn't moved it                               | `key`; `config`: the old `localStorage` value's settings; `state`: its app state                                                                                              |
-| extension → webview        | `bineye.settings.changed`       | the reply to `ready`; a change of the configuration; a state change (to every page); after a migration | any of `config`, `state` (a key's `null`: none kept), `migrated`, `userSet`                                                                                                   |
+| Direction | Message | When | Content |
+| --- | --- | --- | --- |
+| extension → webview (HTML) | `<meta name="bineye-settings">` | in the page's HTML | the snapshot: `config` (each setting's current value), `state` (app state by storage key), `migrated` (keys moved from `localStorage`), `userSet` (the settings the user set) |
+| webview → extension | `bineye.settings.ready` | once, when the settings host starts | — |
+| webview → extension | `bineye.settings.update` | a change in the app (after the stores' 100 ms) | `config`: settings by name, only the changed ones; `state`: `{ key, path, value }` patches of app state |
+| webview → extension | `bineye.settings.migrate` | once per key, when a key is first read and the extension hasn't moved it | `key`; `config`: the old `localStorage` value's settings; `state`: its app state |
+| extension → webview | `bineye.settings.changed` | the reply to `ready`; a change of the configuration; a state change (to every page); after a migration | any of `config`, `state` (a key's `null`: none kept), `migrated`, `userSet` |
 
 - The extension writes a setting with `update(..., ConfigurationTarget.Global)` only when it
   differs from the current value (writes in flight counted, checked again just before), and never a
@@ -934,7 +925,7 @@ every `loadDocument` it:
   document version is read and upgraded the same way; an empty text is a new document
   (`createEmptyDocument()`);
 - replaces the document with `openDocument(…, { name: fileName }, { keepViewState: true,
-unsaved: false })`: the active sheet stays when the document still has it, number sheets still in
+  unsaved: false })`: the active sheet stays when the document still has it, number sheets still in
   the document keep their focus, scroll and flags, nothing is marked unsaved (the text document
   tracks that), and nothing is sent back (a load is not an edit). What a gesture has made so far is
   dropped: the text changed underneath it (see the rule below);
@@ -966,8 +957,8 @@ shows and the revision of the last load it was sent.
   only when its `revision` is the last load sent to that editor and the document still has the text
   that editor was shown. A write that changes nothing isn't applied. Writes are applied one at a
   time, so a second editor's write is checked against the first one's result.
-- **Edits elsewhere during a gesture in the app.** The rule: _the newer text wins; an app edit
-  based on an older text is dropped._ If the text changes (a text editor, undo, the other editor)
+- **Edits elsewhere during a gesture in the app.** The rule: *the newer text wins; an app edit
+  based on an older text is dropped.* If the text changes (a text editor, undo, the other editor)
   while a gesture in the app is still going on, the extension sends the new text; the app's load
   drops what the gesture made so far, and what it goes on to do is an edit of the new text. If the app's `documentChanged` was already on its way, its `revision` is older than
   the load the extension sent, and the extension drops it. Either way the text edit is kept, the
@@ -996,7 +987,7 @@ same as the app's New (`src-shared/typescript/format/words/new-document.ts`), in
 editor (`vscode.openWith` with the editor's view type).
 
 - **VS Code creates the document:** `workspace.openTextDocument({ language: 'bineye-words-session',
-content })`, so it is a plain untitled document like the ones Ctrl+N makes. VS Code names it
+  content })`, so it is a plain untitled document like the ones Ctrl+N makes. VS Code names it
   `Untitled-N` (the tab title, and the `fileName` the app gets), with the first N that no untitled
   document of the window has, the ones hot exit restored included. A second New in a session and a
   New after a reload both get a new name.

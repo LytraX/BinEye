@@ -30,9 +30,9 @@ namespace {
 std::optional<fs::path> finalPath(HANDLE handle) {
     std::wstring text(MAX_PATH, L'\0');
     for (;;) {
-        const DWORD n = GetFinalPathNameByHandleW(handle, text.data(),
-                                                  static_cast<DWORD>(text.size()),
-                                                  FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+        const DWORD n =
+            GetFinalPathNameByHandleW(handle, text.data(), static_cast<DWORD>(text.size()),
+                                      FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
         if (n == 0) return std::nullopt;
         if (n < text.size()) {
             text.resize(n);
