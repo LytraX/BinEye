@@ -254,6 +254,49 @@ JSValue hostWriteValue(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return textValue(context, host.writeValue(stringOf(context, a[0]), stringOf(context, a[1])));
 }
 
+JSValue hostCreateOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string reply = host.createOutput(stringOf(context, a[0]), JS_ToBool(context, a[1]));
+    return JS_ParseJSON(context, reply.c_str(), reply.size(), "<createOutput>");
+}
+
+// null once written, or why not
+JSValue hostWriteOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string failure = host.writeOutput(stringOf(context, a[0]), stringOf(context, a[1]));
+    return failure.empty() ? JS_NULL : textValue(context, failure);
+}
+
+JSValue hostWriteOutputValue(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    return textValue(context,
+                     host.writeOutputValue(stringOf(context, a[0]), stringOf(context, a[1]),
+                                           stringOf(context, a[2])));
+}
+
+JSValue hostFinishOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string reply = host.finishOutput(stringOf(context, a[0]));
+    return JS_ParseJSON(context, reply.c_str(), reply.size(), "<finishOutput>");
+}
+
+JSValue hostDropOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    host.dropOutput(stringOf(context, a[0]));
+    return JS_UNDEFINED;
+}
+
+// What is at a path: "file", "folder", "other", or null for nothing
+JSValue hostFileKind(JSContext* context, ScriptHost&, JSValueConst* a) {
+    std::error_code error;
+    const fs::file_status status = fs::status(pathOf(stringOf(context, a[0])), error);
+    switch (status.type()) {
+    case fs::file_type::not_found:
+        return JS_NULL;
+    case fs::file_type::regular:
+        return JS_NewString(context, "file");
+    case fs::file_type::directory:
+        return JS_NewString(context, "folder");
+    default:
+        return error ? JS_NULL : JS_NewString(context, "other");
+    }
+}
+
 JSValue hostOpenStdin(JSContext* context, ScriptHost& host, JSValueConst*) {
     const std::string reply = host.openStdin();
     return JS_ParseJSON(context, reply.c_str(), reply.size(), "<openStdin>");
@@ -353,6 +396,12 @@ ScriptHost::ScriptHost() {
     add("isTerminal", hostFunction<hostIsTerminal>, 1);
     add("writeValue", hostFunction<hostWriteValue>, 2);
     add("openStdin", hostFunction<hostOpenStdin>, 0);
+    add("createOutput", hostFunction<hostCreateOutput>, 2);
+    add("writeOutput", hostFunction<hostWriteOutput>, 2);
+    add("writeOutputValue", hostFunction<hostWriteOutputValue>, 3);
+    add("finishOutput", hostFunction<hostFinishOutput>, 1);
+    add("dropOutput", hostFunction<hostDropOutput>, 1);
+    add("fileKind", hostFunction<hostFileKind>, 1);
     add("setDeadline", hostFunction<hostSetDeadline>, 1);
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);
@@ -360,6 +409,7 @@ ScriptHost::ScriptHost() {
 }
 
 ScriptHost::~ScriptHost() {
+    outputs_.clear();
     session_.reset();
     JS_FreeContext(context_);
     JS_FreeRuntime(runtime_);
@@ -515,17 +565,74 @@ bool ScriptHost::flushOutput() {
     return !outputFailed_;
 }
 
-// The value's bytes to stdout; the reply of the last window, which says why when it isn't a value
-std::string ScriptHost::writeValue(const std::string& node, const std::string& port) {
+std::string ScriptHost::eachWindow(const std::string& node, const std::string& port,
+                                   const std::function<bool(std::string_view)>& sink) {
     for (uint64_t offset = 0;;) {
         std::string bytes;
         const std::string reply = window(node, port, offset, kMaxWindow, bytes);
-        write(Stream::Out, bytes);
+        const bool more = sink(bytes);
         offset += bytes.size();
-        if (bytes.empty() || outputFailed_) return reply;
+        if (bytes.empty() || !more) return reply;
         const auto size = json::parse(reply).value("size", int64_t{-1});
         if (size >= 0 && offset >= static_cast<uint64_t>(size)) return reply;
     }
+}
+
+// The value's bytes to stdout; the reply of the last window, which says why when it isn't a value
+std::string ScriptHost::writeValue(const std::string& node, const std::string& port) {
+    return eachWindow(node, port, [this](std::string_view bytes) {
+        write(Stream::Out, bytes);
+        return !outputFailed_;
+    });
+}
+
+std::string ScriptHost::createOutput(const std::string& path, bool replace) {
+    auto file = std::make_unique<OutputFile>();
+    const OutputFile::Failure failure = file->open(path, replace);
+    if (failure != OutputFile::Failure::None) return json{{"error", failureName(failure)}}.dump();
+    const std::string id = "output-" + std::to_string(nextOutput_++);
+    outputs_[id] = std::move(file);
+    return json{{"output", id}}.dump();
+}
+
+OutputFile& ScriptHost::outputOf(const std::string& id) {
+    const auto found = outputs_.find(id);
+    if (found == outputs_.end()) throw std::runtime_error("no such output file: " + id);
+    return *found->second;
+}
+
+std::string ScriptHost::writeOutput(const std::string& id, std::string_view bytes) {
+    const OutputFile::Failure failure = outputOf(id).write(bytes);
+    return failure == OutputFile::Failure::None ? std::string() : failureName(failure);
+}
+
+// The value's bytes into the file: the reply of its last window, with `failure` when the file
+// couldn't take them
+std::string ScriptHost::writeOutputValue(const std::string& id, const std::string& node,
+                                         const std::string& port) {
+    OutputFile& file = outputOf(id);
+    OutputFile::Failure failure = OutputFile::Failure::None;
+    const std::string reply = eachWindow(node, port, [&](std::string_view bytes) {
+        failure = file.write(bytes);
+        return failure == OutputFile::Failure::None;
+    });
+    if (failure == OutputFile::Failure::None) return reply;
+    json said = json::parse(reply);
+    said["failure"] = failureName(failure);
+    return said.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+std::string ScriptHost::finishOutput(const std::string& id) {
+    OutputFile& file = outputOf(id);
+    const OutputFile::Failure failure = file.finish();
+    const uint64_t size = file.size();
+    outputs_.erase(id);
+    if (failure != OutputFile::Failure::None) return json{{"error", failureName(failure)}}.dump();
+    return json{{"size", size}}.dump();
+}
+
+void ScriptHost::dropOutput(const std::string& id) {
+    outputs_.erase(id);
 }
 
 void ScriptHost::setDeadline(double seconds) {

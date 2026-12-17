@@ -54,7 +54,7 @@ endif()
 cmrc_add_resource_library(bineye_cli_script NAMESPACE bineye_cli WHENCE "${CLI_SCRIPT_DIR}"
   "${CLI_SCRIPT}")
 
-add_executable(bineye-cli main.cpp script_host.cpp script_host.h)
+add_executable(bineye-cli main.cpp output_file.cpp output_file.h script_host.cpp script_host.h)
 bineye_cpp_settings(bineye-cli)
 target_link_libraries(bineye-cli PRIVATE bm_engine_session qjs bineye_cli_script)
 if(WIN32)

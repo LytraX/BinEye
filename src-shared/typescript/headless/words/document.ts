@@ -164,7 +164,10 @@ class WordsDocument implements OpenDocument {
     // Every value was read when it was given
   }
 
-  run(outputs: readonly DocumentOutput[]): Promise<(RunOutput | NotRun)[]> {
+  run(
+    outputs: readonly DocumentOutput[],
+    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void
+  ): Promise<(RunOutput | NotRun)[]> {
     const computed = new Map<string, ReturnType<typeof computeNodeValues>['ports']>();
     const portsOf = (sheet: CalculatorSheetV2) => {
       const known = computed.get(sheet.id);
@@ -173,33 +176,39 @@ class WordsDocument implements OpenDocument {
       computed.set(sheet.id, ports);
       return ports;
     };
+    const answerOf = (output: DocumentOutput): (RunOutput | NotRun)[] => {
+      const { sheetId, id, port, name } = output;
+      const sheet = this.sheets.find(s => s.id === sheetId);
+      if (!sheet || sheet.type === 'number') return [];
+      const node = this.nodesOf(sheet).find(n => n.id === id);
+      if (!node) return [];
+      const at: NamedNode = {
+        sheet: sheet.displayName,
+        sheetId,
+        ...(name === undefined ? {} : { name }),
+        id,
+        ...(port === undefined ? {} : { port }),
+      };
+      const notRun = output.notRun();
+      if (notRun) return [{ ...at, ...notRun }];
+      const ports = portsOf(sheet).get(id);
+      const value = port === undefined ? getNodeValue(node, ports) : (ports?.get(port) ?? null);
+      if (value) return [{ ...at, ...valueFields(value) }];
+      const error = { key: NO_INPUT, text: say(NO_INPUT), node: id, nodeTitle: output.title };
+      return [{ ...at, error }];
+    };
     return Promise.resolve(
-      outputs.flatMap((output): (RunOutput | NotRun)[] => {
-        const { sheetId, id, port, name } = output;
-        const sheet = this.sheets.find(s => s.id === sheetId);
-        if (!sheet || sheet.type === 'number') return [];
-        const node = this.nodesOf(sheet).find(n => n.id === id);
-        if (!node) return [];
-        const at: NamedNode = {
-          sheet: sheet.displayName,
-          sheetId,
-          ...(name === undefined ? {} : { name }),
-          id,
-          ...(port === undefined ? {} : { port }),
-        };
-        const notRun = output.notRun();
-        if (notRun) return [{ ...at, ...notRun }];
-        const ports = portsOf(sheet).get(id);
-        const value = port === undefined ? getNodeValue(node, ports) : (ports?.get(port) ?? null);
-        if (value) return [{ ...at, ...valueFields(value) }];
-        const error = { key: NO_INPUT, text: say(NO_INPUT), node: id, nodeTitle: output.title };
-        return [{ ...at, error }];
+      outputs.flatMap(output => {
+        const answers = answerOf(output);
+        for (const answer of answers) answered?.(output, answer);
+        return answers;
       })
     );
   }
 
-  writeRaw(name: string, { type }: RunOutput): string {
-    return say('cli.output.rawType', { name, type });
+  writeRaw(name: string, { type = '' }: RunOutput): RunError {
+    const values = { name, type };
+    return { key: 'cli.output.rawType', values, text: say('cli.output.rawType', values) };
   }
 }
 

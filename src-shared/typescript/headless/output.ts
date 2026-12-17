@@ -146,6 +146,8 @@ export interface RunOutput extends NamedNode, Partial<OutputValue> {
   shown?: string;
   /** What the text form says on stderr about the answer; JSON gives its facts as data */
   note?: string;
+  /** Where `--out NAME=FILE` wrote the result, and its size in bytes there: the value isn't here */
+  written?: { file: string; size: number };
 }
 
 /** A named node that only a page, or a newer BinEye, gives a value */

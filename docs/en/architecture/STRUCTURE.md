@@ -105,6 +105,7 @@ src-cli/
   CMakePresets.json   how it is built
   main.cpp            hands the script the arguments, and ends with the code it answers
   script_host.*       the JavaScript engine, and the C++ functions the script can call
+  output_file.*       a file a result is written into, which has its name only once it's whole
 src-shared/typescript/headless/
   main.ts             the script's entry: the arguments in, the exit code out
   commands/           a file for each command, and index.ts, the table of them. parse.ts reads a
@@ -128,7 +129,10 @@ How to build it: [Development, The command-line program](../setup/development.md
   `BmClient` over the host (`bitsmixer/client.ts`), and `bitsmixer/views.ts` makes a result of what
   they read.
 - A large value stays in the engine. The script asks for a window of it, and the host writes all of
-  one to stdout by itself (`writeValue`).
+  one to stdout by itself (`writeValue`), or into a file (`writeOutputValue`). That file is written
+  with no name of its own, or a hidden one beside it, and named at the end, so that a run that fails
+  or is stopped leaves nothing (`output_file.cpp`). `commands/run-writes.ts` refuses a file before
+  anything runs.
 - The C++ knows no command and no text of one. It has sentences only for when the script can't start
   or its output can't be written.
 - The program says an error with the app's own sentence. What only the program says is in
@@ -143,7 +147,8 @@ How to build it: [Development, The command-line program](../setup/development.md
 3. Its texts go in `cli.commands.<name>` of `src-app/i18n/languages/en/cli.ts`.
 4. `run` opens the document with `openedOr` (`commands/common.ts`), prints with `print`, tells what
    isn't the answer with `tell`, which goes to stderr, and returns one of `EXIT`
-   (`commands/exit-codes.ts`). What is wrong with the command line is a `UsageError`.
+   (`commands/exit-codes.ts`). What is wrong with the command line is a `UsageError`; what only an
+   option allows, such as writing, a `Refusal`.
 5. Its test runs the program by its arguments (`runProgram` in `test-documents.ts`), with the
    expected output written by hand.
 

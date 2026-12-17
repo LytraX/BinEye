@@ -28,6 +28,7 @@ import {
   type RunError,
   type RunOutput,
 } from '../output';
+import { fileError } from '../commands/run-writes';
 import { say } from '../texts';
 import { OUT_OF_TIME, settleValue, ValueError } from './engine-value';
 import { givenInput, isInput, savedValue, type InputNode } from './inputs';
@@ -347,6 +348,8 @@ class BitsMixerDocument implements OpenDocument {
         answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
         continue;
       }
+      // Before it's answered: the answer may be written into a file at once, by `writeRaw`
+      if (run && !answering) this.last = { sheet, run, view };
       answer(output, {
         ...at,
         ...(answering ? { type: answerType(view.kind) } : {}),
@@ -355,7 +358,6 @@ class BitsMixerDocument implements OpenDocument {
           ? await shownText(view, given as Partial<RunOutput>)
           : {}),
       });
-      if (run && !answering) this.last = { sheet, run, view };
     }
   }
 
@@ -381,27 +383,37 @@ class BitsMixerDocument implements OpenDocument {
     };
   }
 
-  writeRaw(name: string, result: RunOutput): string | null {
+  writeRaw(
+    name: string,
+    result: RunOutput,
+    into?: { output: string; file: string }
+  ): RunError | null {
     const { type = '' } = result;
     const from = this.last?.run.bytesOf(this.last.view);
-    if (type === 'record' && (!from || result.summary))
-      return say('cli.output.rawRecord', { name });
+    const said = (key: 'cli.output.rawRecord' | 'cli.output.rawType', values: object) => ({
+      key,
+      values: { name, ...values },
+      text: say(key, { name, ...values }),
+    });
+    if (type === 'record' && (!from || result.summary)) return said('cli.output.rawRecord', {});
     if (!from || (type !== 'record' && type !== 'bytes' && type !== 'text'))
-      return say('cli.output.rawType', { name, type });
-    const reply = JSON.parse(bineyeHost.writeValue(from.node, from.port)) as {
-      ok: boolean;
-      outcome?: string;
-      error?: EngineError;
-    };
+      return said('cli.output.rawType', { type });
+    const reply = JSON.parse(
+      into
+        ? bineyeHost.writeOutputValue(into.output, from.node, from.port)
+        : bineyeHost.writeValue(from.node, from.port)
+    ) as { ok: boolean; outcome?: string; error?: EngineError; failure?: string };
+    if (reply.failure && into) return fileError(reply.failure, into.file);
     if (reply.ok && reply.outcome === 'value') return null;
-    if (reply.outcome === 'outOfTime') return say('cli.output.outOfTime');
+    if (reply.outcome === 'outOfTime')
+      return { key: 'cli.output.outOfTime', text: say('cli.output.outOfTime') };
     const error = runError(reply.error ?? { code: reply.outcome ?? '' }, from.node);
     const { text = error.key } = withText(
       this.last?.sheet ?? { nodes: [], edges: [] },
       error,
       this.refOf
     );
-    return say('cli.output.stopped', { name, text });
+    return { ...error, text: say('cli.output.stopped', { name, text }) };
   }
 }
 

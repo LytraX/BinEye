@@ -367,6 +367,32 @@ describe('a Diff', () => {
     expect(result.outputs[0].diff).toMatchObject({ same: true, patch: '' });
   });
 
+  it('writes the whole patch into a file, where JSON has 64 KB of it', async () => {
+    const b = Array.from({ length: 10_000 }, (_, i) => `line ${i + 1}\n`).join('');
+    // The line index counts the newlines of each 64 KiB block
+    const blocks = [0, 65_536].map(at => newlines(b.slice(at, at + 65_536)));
+    const values = {
+      ...linesValues('', b, [[0, 0, 0, 10_000]]),
+      'node~b~lines:out': new Uint8Array(new Uint32Array(blocks).buffer),
+    };
+    const manifest = diffDocument('', b, 'lines');
+    // diff -u of an empty file and B: one hunk that adds every line
+    const fromDiff = `--- A\n+++ B\n@@ -0,0 +1,10000 @@\n${b.replace(/^/gm, '+').slice(0, -1)}`;
+    expect(fromDiff.length).toBeGreaterThan(100_000);
+    const { exitCode, log, stdout } = await runProgram({ manifest, values }, [
+      ...['run', '/work/doc.bineye', '--out', 'Changes=/work/b.diff', '--allow-writes'],
+      ...['--format', 'json'],
+    ]);
+    expect(exitCode).toBe(0);
+    expect(new TextDecoder().decode(log.written['/work/b.diff'])).toBe(fromDiff);
+    const [output] = (JSON.parse(stdout) as RunResult).outputs;
+    expect(output.written).toEqual({ file: '/work/b.diff', size: fromDiff.length });
+    expect(output.diff).not.toHaveProperty('patch');
+    const { result } = await runDocument({ manifest, values });
+    expect(result.outputs[0].diff).toMatchObject({ cut: true });
+    expect((result.outputs[0].diff as { patch: string }).patch.length).toBeLessThanOrEqual(65_536);
+  });
+
   it('says where its budget stopped it', async () => {
     const values = linesValues(TWENTY, CHANGED, [[1, 1, 1, 1]], [10, 10]);
     const { result, exitCode } = await runDocument({
@@ -606,6 +632,17 @@ describe('a Check', () => {
       ],
     });
     expect(result.outputs[0].check?.rows[1].reason).toBe('11 is not = 12');
+  });
+
+  it('writes its text into a file: the verdict and each row that failed', async () => {
+    const values = rowValues(graph, { r1: new Uint8Array([1]), r2: new Uint8Array([0]) });
+    const { exitCode, log, stdout } = await runProgram({ manifest, values }, [
+      ...['run', '/work/doc.bineye', '--out', 'Header=/work/check.txt', '--allow-writes'],
+    ]);
+    expect({ exitCode, stdout }).toEqual({ exitCode: 1, stdout: '' });
+    expect(new TextDecoder().decode(log.written['/work/check.txt'])).toBe(
+      'failed\nLength (a size = 12): 11 is not = 12\n'
+    );
   });
 
   it('fails a row on its own error, and one whose input failed isn’t checked', async () => {

@@ -74,10 +74,14 @@ describe('command lines that are not', () => {
       'bineye-cli run',
     ],
     ['run doc --max 3', 'run has no option --max. Did you mean --max-time?', 'bineye-cli run'],
-    ['run doc --allow-writes', 'run has no option --allow-writes.', 'bineye-cli run'],
-    ['run doc --out', '--out needs a value: --out NAME', 'bineye-cli run'],
-    ['run doc --out --in a=1', '--out needs a value: --out NAME', 'bineye-cli run'],
-    ['run doc --out -- x', '--out needs a value: --out NAME', 'bineye-cli run'],
+    [
+      'run doc --allow-wrtes',
+      'run has no option --allow-wrtes. Did you mean --allow-writes?',
+      'bineye-cli run',
+    ],
+    ['run doc --out', '--out needs a value: --out NAME[=FILE]', 'bineye-cli run'],
+    ['run doc --out --in a=1', '--out needs a value: --out NAME[=FILE]', 'bineye-cli run'],
+    ['run doc --out -- x', '--out needs a value: --out NAME[=FILE]', 'bineye-cli run'],
     [
       'run doc --format jsn',
       '--format can’t be “jsn”: it’s one of text, json, raw. Did you mean json?',

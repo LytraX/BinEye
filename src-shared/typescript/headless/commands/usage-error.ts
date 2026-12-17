@@ -8,3 +8,6 @@ export class UsageError extends Error {
     this.lines = lines;
   }
 }
+
+/** Something only an option allows, such as writing a file: told before anything is read or run */
+export class Refusal extends Error {}

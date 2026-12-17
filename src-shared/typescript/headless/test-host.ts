@@ -1,7 +1,7 @@
 /** The tests' stand-in for the program's C++ functions: files and node values are given as bytes */
 import { TextDecoder, TextEncoder } from 'node:util';
 import type { LinkPlatform, OpenFailure } from '../tools/bitsmixer/links/rules';
-import type { HeadlessHost } from './host';
+import type { HeadlessHost, OutputFailure } from './host';
 
 const encoder = new TextEncoder();
 const bufferOf = (bytes: Uint8Array): ArrayBuffer => new Uint8Array(bytes).buffer;
@@ -39,6 +39,10 @@ export interface StandIn {
   writes?: object;
   /** The stream is a terminal */
   terminal?: boolean;
+  /** The folders there are; without it, /work and those of the files */
+  folders?: readonly string[];
+  /** Every file written fails so */
+  writeFails?: OutputFailure;
 }
 
 export interface StandInLog {
@@ -50,17 +54,36 @@ export interface StandInLog {
   /** The output whose bytes were written to stdout */
   raw?: string;
   deadline?: number;
+  /** The files written, whole, by their paths */
+  written: Record<string, Uint8Array>;
+  /** The files written and dropped before they had a name */
+  dropped: string[];
 }
 
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
 export function installHost(given: StandIn): StandInLog {
-  const log: StandInLog = { opened: [], commands: [], windows: [], stdout: '', stderr: '' };
+  const log: StandInLog = {
+    ...{ opened: [], commands: [], windows: [], stdout: '', stderr: '' },
+    ...{ written: {}, dropped: [] },
+  };
   const files = new Map<string, Uint8Array | { error: OpenFailure }>(
     Object.entries(given.files ?? {}).map(([path, content]) => [
       path,
       typeof content === 'string' ? encoder.encode(content) : content,
     ])
   );
+  const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/'));
+  const folders = new Set(given.folders ?? ['/work', ...[...files.keys()].map(folderOf)]);
+  const outputs = new Map<string, { path: string; replace: boolean; parts: Uint8Array[] }>();
+  const bytesOf = (parts: readonly Uint8Array[]) => {
+    const all = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+    let at = 0;
+    for (const part of parts) {
+      all.set(part, at);
+      at += part.length;
+    }
+    return all;
+  };
   const host: HeadlessHost = {
     platform: given.platform ?? 'posix',
     absolutePath: path => (/^\/|^[A-Z]:/.test(path) ? path : `/work/${path}`),
@@ -87,6 +110,41 @@ export function installHost(given: StandIn): StandInLog {
       return JSON.stringify(given.writes ?? { ok: true, outcome: 'value' });
     },
     isTerminal: () => given.terminal ?? false,
+    fileKind: path => (files.has(path) ? 'file' : folders.has(path) ? 'folder' : null),
+    createOutput(path, replace) {
+      if (folders.has(path)) return { error: 'isFolder' };
+      if (files.has(path) && !replace) return { error: 'exists' };
+      if (!folders.has(folderOf(path))) return { error: 'noFolder' };
+      const output = `output-${outputs.size + 1}-${path}`;
+      outputs.set(output, { path, replace, parts: [] });
+      return { output };
+    },
+    writeOutput(output, text) {
+      if (given.writeFails) return given.writeFails;
+      outputs.get(output)?.parts.push(encoder.encode(text));
+      return null;
+    },
+    writeOutputValue(output, node, port) {
+      const { reply, bytes } = host.window(node, port, 0, Number.MAX_SAFE_INTEGER);
+      if (given.writeFails)
+        return JSON.stringify({ ...JSON.parse(reply), failure: given.writeFails });
+      outputs.get(output)?.parts.push(new Uint8Array(bytes));
+      return reply;
+    },
+    finishOutput(output) {
+      const file = outputs.get(output);
+      if (!file) throw new Error(`${output} isn't open`);
+      outputs.delete(output);
+      const bytes = bytesOf(file.parts);
+      log.written[file.path] = bytes;
+      files.set(file.path, bytes);
+      return { size: bytes.length };
+    },
+    dropOutput(output) {
+      const file = outputs.get(output);
+      if (file) log.dropped.push(file.path);
+      outputs.delete(output);
+    },
     setDeadline(seconds) {
       log.deadline = seconds;
     },

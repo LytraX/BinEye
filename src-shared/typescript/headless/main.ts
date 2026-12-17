@@ -10,7 +10,7 @@ import { commandHelp, programHelp } from './commands/help';
 import { parseCommandLine } from './commands/parse';
 import { stoppedRun } from './commands/run';
 import { printJson } from './output';
-import { UsageError } from './commands/usage-error';
+import { Refusal, UsageError } from './commands/usage-error';
 import { print, tell } from './print';
 import { say } from './texts';
 import { VERSION } from './version';
@@ -32,6 +32,10 @@ export async function main(words: string[]): Promise<number> {
         return await parsed.command.run(parsed.given);
     }
   } catch (error) {
+    if (error instanceof Refusal) {
+      tell(say('cli.usage.error', { text: error.message }));
+      return EXIT.refused;
+    }
     if (!(error instanceof UsageError)) throw error;
     tell(say('cli.usage.error', { text: error.message }), ...error.lines);
     return EXIT.usage;

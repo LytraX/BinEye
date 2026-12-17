@@ -18,6 +18,9 @@ export type HostStdin = { file: string; size: number } | { error: 'denied' | 'no
 
 export type HostStream = 'stdout' | 'stderr';
 
+/** Why a result can't be written into a file (src-cli/output_file.h) */
+export type OutputFailure = 'exists' | 'noFolder' | 'isFolder' | 'denied' | 'locked' | 'noSpace';
+
 export interface HeadlessHost {
   platform: LinkPlatform;
   /** Opens a file to read; `path` is absolute, or relative to the program's folder */
@@ -29,6 +32,24 @@ export interface HeadlessHost {
   /** Writes all the bytes of a node's output to stdout; the reply of its last window */
   writeValue(node: string, port: string): string;
   isTerminal(stream: HostStream): boolean;
+  /**
+   * A file to write a result into, by its absolute path. It has no name of its own until
+   * `finishOutput`: dropped, or with the program ended, it leaves nothing. An existing file is
+   * replaced only with `replace`
+   */
+  createOutput(path: string, replace: boolean): { output: string } | { error: OutputFailure };
+  /** Writes text as UTF-8; null once it's written */
+  writeOutput(output: string, text: string): OutputFailure | null;
+  /**
+   * Writes all the bytes of a node's output into the file; the reply of its last window, with
+   * `failure` where the file couldn't take them
+   */
+  writeOutputValue(output: string, node: string, port: string): string;
+  /** Gives the file its name; its size in bytes */
+  finishOutput(output: string): { size: number } | { error: OutputFailure };
+  dropOutput(output: string): void;
+  /** What is at a path, followed through links; null for nothing */
+  fileKind(path: string): 'file' | 'folder' | 'other' | null;
   /** From now on, how long the engine may be waited for, and the script compute */
   setDeadline(seconds: number): void;
   /** `path` in full */

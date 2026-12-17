@@ -72,12 +72,12 @@ export default {
           help: 'Sets the inputs in a JSON file: {"NAME": "VALUE"}, or [{"name": "NAME", "file": "FILE"}] to give one a file',
         },
         out: {
-          value: 'NAME',
-          help: 'The result to give, by its name or its id. Without it: every output that has a name',
+          value: 'NAME[=FILE]',
+          help: 'The result to give, by its name or its id. Without it: every output that has a name. NAME=FILE writes all of it into the file, with --allow-writes, and prints where it went',
         },
         'out-id': {
-          value: 'SHEET/NODE.PORT',
-          help: 'A result by its id: any output of any node. describe shows the ids',
+          value: 'SHEET/NODE.PORT[=FILE]',
+          help: 'A result by its id: any output of any node. describe shows the ids. =FILE as for --out',
         },
         sheet: {
           value: 'SHEET',
@@ -97,6 +97,12 @@ export default {
         checks: {
           help: 'Also runs every Check of the document, and ends with 1 when one fails. Without --out, --sheet or --all: only the Checks',
         },
+        'allow-writes': {
+          help: 'Lets run write the files that --out NAME=FILE names. Without it, run writes nothing and stops before it starts',
+        },
+        overwrite: {
+          help: 'Lets run replace a file that is there already. Without it, run stops before it starts',
+        },
       },
       examples: {
         plain: 'Every result, with the values saved in the document',
@@ -104,6 +110,7 @@ export default {
         pipe: 'Reads what is piped in, and writes the bytes to a file',
         all: 'Every result, for a program to read',
         checks: 'Only the Checks, for a build to stop on a failure',
+        write: 'Writes one result into a file',
       },
       notes: {
         saved: 'An input you don’t set keeps the value saved in the document.',
@@ -114,8 +121,11 @@ export default {
         each: 'A List takes an item a line. Anything awkward to quote can go in the file for --inputs.',
         checks:
           'A Check is a result too: one that --out, --sheet or --all asks for, or that --checks runs, ends with 1 when it fails.',
+        write:
+          'A result written into a file is all of it, never cut: the bytes that --format raw gives, the text of a Check or of a Diff’s patch. It gets its name only once it is whole, so a run that fails or is stopped leaves nothing. A folder that isn’t there isn’t made.',
+        save: 'A Save to file node writes only where --out NAME=FILE says, and only with --allow-writes: the document never says where. Without them it gives its value like any output.',
         patch:
-          'A Diff in Lines gives a patch of the lines it shows removed and added, with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
+          'A Diff in Lines gives a patch of the lines it shows removed and added, whole with --out NAME=FILE (in json it is cut at 64 KB), with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
       },
     },
   },
@@ -275,6 +285,23 @@ export default {
     turnOn: 'Turn on {{on}} in the Diff to include them.',
     turnOff: 'Turn off {{off}} in the Diff to include them.',
     turnOnOff: 'Turn on {{on}} and turn off {{off}} in the Diff to include them.',
+  },
+  // A result written into a file
+  write: {
+    notAllowed:
+      'run would write {{file}}, and it writes files only when --allow-writes is given. Nothing was run.',
+    exists: 'There is a file at {{file}} already. Add --overwrite to replace it. Nothing was run.',
+    isFolder: '{{file}} is a folder. Give the name of a file in it. Nothing was run.',
+    noFolder:
+      'There is no folder {{folder}} to write {{file}} in, and run doesn’t make folders. Nothing was run.',
+    denied: '{{file}} can’t be written. Do you have permission to write there?',
+    locked: '{{file}} is in use by another program. Close it there, and try again.',
+    noSpace: 'There isn’t enough room for {{file}}, so none of it was kept.',
+    done: '“{{name}}” is written to {{file}} ({{size}}).',
+    type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file. Leave out =FILE to see it as text or json.',
+    twice: '“{{name}}” is given two files. Give it one.',
+    sameFile: '{{file}} is given to two results. Give each its own file.',
+    noFile: 'There is no file name after the =. Write {{option}} {{name}}=FILE.',
   },
   entropy: {
     blocksCut: 'Only the first {{count}} blocks are shown.',

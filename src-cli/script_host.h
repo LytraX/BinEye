@@ -2,12 +2,14 @@
 // BinEye's own TypeScript (src-shared/typescript/headless, bundled into one script) running in
 // QuickJS beside BitsMixer's engine. The script has no I/O of its own: what it may call is the
 // object `bineyeHost` (headless/host.ts), and a value's bytes reach it only a window at a time.
+#include "output_file.h"
 #include "session/session.h"
 
 #include <quickjs.h>
 
 #include <chrono>
 #include <condition_variable>
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -54,11 +56,21 @@ public:
                        uint64_t length, std::string& bytes);
     void write(Stream stream, std::string_view text);
     std::string writeValue(const std::string& node, const std::string& port);
+    std::string createOutput(const std::string& path, bool replace);
+    std::string writeOutput(const std::string& id, std::string_view bytes);
+    std::string writeOutputValue(const std::string& id, const std::string& node,
+                                 const std::string& port);
+    std::string finishOutput(const std::string& id);
+    void dropOutput(const std::string& id);
     std::string openStdin();
     void setDeadline(double seconds);
 
 private:
     std::string addFile(const std::shared_ptr<const FileSource>& file);
+    // All of a value, a window at a time; `sink` false stops it. The reply of the last window
+    std::string eachWindow(const std::string& node, const std::string& port,
+                           const std::function<bool(std::string_view)>& sink);
+    OutputFile& outputOf(const std::string& id);
     bool pastDeadline() const;
     int settle(JSValueConst promise);
     static int interrupt(JSRuntime*, void* host);
@@ -77,6 +89,9 @@ private:
     std::map<std::string, std::shared_ptr<const FileSource>> files_;
     // Of these, the ones the session has
     std::set<std::string> shared_;
+    // The files results are written into, until they're whole or dropped
+    std::map<std::string, std::unique_ptr<OutputFile>> outputs_;
+    uint64_t nextOutput_ = 1;
     uint64_t nextRequest_ = 1;
 
     bool outputFailed_ = false;
