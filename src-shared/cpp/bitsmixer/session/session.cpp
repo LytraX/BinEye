@@ -350,18 +350,16 @@ json Session::command(const json& cmd) {
         return json{{"generation", eval_->edit(e)}};
     }
     if (name == "status") {
-        json out = statusJson();
-        if (cmd.contains("nodes")) {
-            if (!cmd["nodes"].is_array()) throw FormError("nodes must be an array of node ids");
-            json some = json::object();
-            for (auto& n : cmd["nodes"]) {
-                if (!n.is_string()) throw FormError("nodes must be an array of node ids");
-                auto id = n.get<std::string>();
-                some[id] = statusToJson(eval_->status(id));
-            }
-            out["nodes"] = some;
+        if (!cmd.contains("nodes")) return statusJson();
+        // Only the nodes asked: every node's status costs as much as the graph is large
+        if (!cmd["nodes"].is_array()) throw FormError("nodes must be an array of node ids");
+        json some = json::object();
+        for (auto& n : cmd["nodes"]) {
+            if (!n.is_string()) throw FormError("nodes must be an array of node ids");
+            auto id = n.get<std::string>();
+            some[id] = statusToJson(eval_->status(id));
         }
-        return out;
+        return json{{"generation", eval_->generation()}, {"nodes", some}};
     }
     if (name == "cancelNode") {
         // Every pending request on a node, or on any node inside it when it's a chain instance

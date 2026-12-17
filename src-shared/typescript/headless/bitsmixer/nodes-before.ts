@@ -16,17 +16,33 @@ function portOf(end: string): Port {
   return { node: end.slice(0, dot), port: end.slice(dot + 1) };
 }
 
+type Scope = Pick<BmGraph, 'nodes' | 'wires'> | BmChain;
+
+const wiresInto = new WeakMap<Scope, Map<string, { from: Port; port: string }[]>>();
+
+/** A scope's wires by the node they go into: a walk would read every wire for each node */
+export function wiresOf(scope: Scope, node: string): readonly { from: Port; port: string }[] {
+  let byNode = wiresInto.get(scope);
+  if (!byNode) {
+    byNode = new Map();
+    for (const { from, to } of scope.wires ?? []) {
+      const end = portOf(to);
+      const list = byNode.get(end.node) ?? [];
+      list.push({ from: portOf(from), port: end.port });
+      byNode.set(end.node, list);
+    }
+    wiresInto.set(scope, byNode);
+  }
+  return byNode.get(node) ?? [];
+}
+
 /** Nearest first. Only what `start` needs: not what feeds a chain's other outputs alone */
 export function nodesBefore(graph: BmGraph, specOf: OpLookup, start: Port): NodeBefore[] {
   const found = new Map<string, GraphNode>();
   walk(graph, '', [start]);
   return [...found];
 
-  function walk(
-    scope: Pick<BmGraph, 'nodes' | 'wires'> | BmChain,
-    prefix: string,
-    starts: Port[]
-  ): Set<string> {
+  function walk(scope: Scope, prefix: string, starts: Port[]): Set<string> {
     const nodes: Record<string, GraphNode | undefined> = scope.nodes;
     const queue = [...starts];
     const seen = new Set<string>();
@@ -43,10 +59,7 @@ export function nodesBefore(graph: BmGraph, specOf: OpLookup, start: Port): Node
       found.set(prefix + id, node);
       if (node.type === 'chainInput' && node.defaultFrom) add(portOf(node.defaultFrom));
       const takes = inputsFor(node, prefix + id, port);
-      for (const { from, to } of scope.wires ?? []) {
-        const end = portOf(to);
-        if (end.node === id && takes(end.port)) add(portOf(from));
-      }
+      for (const { from, port: into } of wiresOf(scope, id)) if (takes(into)) add(from);
     }
     return reached;
   }

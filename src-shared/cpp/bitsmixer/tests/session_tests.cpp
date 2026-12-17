@@ -534,6 +534,10 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
             json all = s.command({{"cmd", "status"}})["nodes"];
             t.check(all.contains("n5") && all.contains("n6") && !all.contains("n5/dec"),
                     "session " + mode + ": the status lists the sheet's nodes, instances too");
+            json some = s.command({{"cmd", "status"}, {"nodes", {"n6"}}});
+            t.check(some["nodes"].size() == 1 && some["nodes"].contains("n6") &&
+                        some.value("generation", uint64_t{1}) == gen0,
+                    "session " + mode + ": a status of some nodes has them alone: " + some.dump());
             json cn = s.command({{"cmd", "cancelNode"}, {"node", "n5"}});
             got = waitFor(s, 30, c, 5000);
             t.check(cn.value("cancelled", 0) == 1 && got && c.outcome == Ticket::Outcome::Cancelled,
