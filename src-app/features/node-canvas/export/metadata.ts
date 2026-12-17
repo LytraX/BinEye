@@ -4,7 +4,7 @@
  * the same sheet always gives the same file. See
  * docs/en/architecture/sheets/calculator/EXPORT.md#metadata.
  */
-import type { ExportSignature } from '@utils/export-signature';
+import type { ExportSignature } from '@shared/utils/export-signature';
 import { escapeXml } from './render-svg';
 
 type Signature = Pick<ExportSignature, 'generator' | 'url'>;

@@ -3,7 +3,7 @@
  * decimals, attributes in a fixed order, primitives in scene (DOM) order, ids numbered per export
  * in order of first use. See docs/en/architecture/sheets/calculator/EXPORT.md#3-render.
  */
-import type { ExportSignature } from '@utils/export-signature';
+import type { ExportSignature } from '@shared/utils/export-signature';
 import { xmlText } from '@utils/graphics/xml-text';
 import { svgMetadata } from './metadata';
 import type {

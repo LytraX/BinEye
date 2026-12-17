@@ -10,7 +10,7 @@ import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { themeColor } from '@shared/theme/theme';
-import { placement, smoothed, type Dimensions } from './image-model';
+import { placement, smoothed, type Dimensions } from '@shared/tools/bitsmixer/image-model';
 import { ownerWindowOf } from '@ui/owner-window';
 
 /** A checkerboard square, in CSS px */

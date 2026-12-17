@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { COMMANDS } from './index';
-import { parseCommandLine, type Parsed } from './parse';
+import { parseCommandLine, usageLine, type Parsed } from './parse';
 import { UsageError } from './usage-error';
 
 const words = (line: string) => (line ? line.split(' ') : []);
@@ -54,6 +54,29 @@ describe('command lines that are understood', () => {
   });
 });
 
+describe('an argument that may be left out, and that takes any number', () => {
+  it.each([
+    ['ops', []],
+    ['ops sha', ['sha']],
+    ['ops from base64 --format json', ['from', 'base64']],
+    ['ops -- --id', ['--id']],
+  ])('%s', (line, words) => {
+    const { kind, given } = parsed(line) as Extract<Parsed, { kind: 'run' }>;
+    expect(kind).toBe('run');
+    expect(given.list('words')).toEqual(words);
+    expect(given.arguments).toEqual(words.length ? { words: words[0] } : {});
+  });
+
+  it('a usage line writes it so', () => {
+    expect(usageLine(COMMANDS.find(({ name }) => name === 'ops'))).toBe('bineye-cli ops [WORDS…]');
+  });
+
+  it('one that is needed is no list', () => {
+    const { given } = parsed('run doc') as Extract<Parsed, { kind: 'run' }>;
+    expect(given.list('document')).toEqual([]);
+  });
+});
+
 describe('command lines that are not', () => {
   it.each([
     ['rum doc', '“rum” isn’t a command. Did you mean run?', 'bineye-cli'],
@@ -74,10 +97,14 @@ describe('command lines that are not', () => {
       'bineye-cli run',
     ],
     ['run doc --max 3', 'run has no option --max. Did you mean --max-time?', 'bineye-cli run'],
-    ['run doc --allow-writes', 'run has no option --allow-writes.', 'bineye-cli run'],
-    ['run doc --out', '--out needs a value: --out NAME', 'bineye-cli run'],
-    ['run doc --out --in a=1', '--out needs a value: --out NAME', 'bineye-cli run'],
-    ['run doc --out -- x', '--out needs a value: --out NAME', 'bineye-cli run'],
+    [
+      'run doc --allow-wrtes',
+      'run has no option --allow-wrtes. Did you mean --allow-writes?',
+      'bineye-cli run',
+    ],
+    ['run doc --out', '--out needs a value: --out NAME[=FILE]', 'bineye-cli run'],
+    ['run doc --out --in a=1', '--out needs a value: --out NAME[=FILE]', 'bineye-cli run'],
+    ['run doc --out -- x', '--out needs a value: --out NAME[=FILE]', 'bineye-cli run'],
     [
       'run doc --format jsn',
       '--format can’t be “jsn”: it’s one of text, json, raw. Did you mean json?',

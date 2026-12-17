@@ -36,15 +36,19 @@ find_package(CMakeRC CONFIG REQUIRED)
 set(BINEYE_CLI_SCRIPT "" CACHE FILEPATH "The script's bundle, made elsewhere")
 set(CLI_SCRIPT_DIR "${CMAKE_CURRENT_BINARY_DIR}/script")
 set(CLI_SCRIPT "${CLI_SCRIPT_DIR}/cli.js")
+# The reference pages as text, for `ops --id`: apart from the script, which every start compiles
+set(CLI_REFERENCE "${CLI_SCRIPT_DIR}/reference.json")
 if(BINEYE_CLI_SCRIPT)
+  get_filename_component(CLI_GIVEN_DIR "${BINEYE_CLI_SCRIPT}" DIRECTORY)
   configure_file("${BINEYE_CLI_SCRIPT}" "${CLI_SCRIPT}" COPYONLY)
+  configure_file("${CLI_GIVEN_DIR}/reference.json" "${CLI_REFERENCE}" COPYONLY)
 else()
   # The ops' JSON by folder, so that a new op is seen; the script names its other sources itself
   file(GLOB_RECURSE CLI_OPS_JSON CONFIGURE_DEPENDS "${CLI_REPO}/src-shared/ops/*.json")
   add_custom_command(
-    OUTPUT "${CLI_SCRIPT}"
+    OUTPUT "${CLI_SCRIPT}" "${CLI_REFERENCE}"
     COMMAND "${BM_NODE}" "${CLI_REPO}/scripts/cli/build-script.mjs" --out "${CLI_SCRIPT}"
-            --depfile "${CLI_SCRIPT}.d"
+            --reference "${CLI_REFERENCE}" --depfile "${CLI_SCRIPT}.d"
     DEPENDS ${CLI_OPS_JSON} "${CLI_REPO}/scripts/cli/build-script.mjs" "${CLI_REPO}/tsconfig.json"
     DEPFILE "${CLI_SCRIPT}.d"
     WORKING_DIRECTORY "${CLI_REPO}"
@@ -52,9 +56,9 @@ else()
     VERBATIM)
 endif()
 cmrc_add_resource_library(bineye_cli_script NAMESPACE bineye_cli WHENCE "${CLI_SCRIPT_DIR}"
-  "${CLI_SCRIPT}")
+  "${CLI_SCRIPT}" "${CLI_REFERENCE}")
 
-add_executable(bineye-cli main.cpp script_host.cpp script_host.h)
+add_executable(bineye-cli main.cpp output_file.cpp output_file.h script_host.cpp script_host.h)
 bineye_cpp_settings(bineye-cli)
 target_link_libraries(bineye-cli PRIVATE bm_engine_session qjs bineye_cli_script)
 if(WIN32)

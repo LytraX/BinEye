@@ -3,10 +3,7 @@
  * with a page whose title or other name is exactly what was typed before all others.
  */
 import type { DocSearchEntry } from '@shared/docs/page';
-import {
-  searchSidebarEntries,
-  type SidebarSearchEntry,
-} from '@features/node-canvas/picker/ops-sidebar-search';
+import { searchSidebarEntries, type SidebarSearchEntry } from '@shared/utils/sidebar-search';
 
 export interface DocHit extends SidebarSearchEntry {
   entry: DocSearchEntry;

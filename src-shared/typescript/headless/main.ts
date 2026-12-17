@@ -9,8 +9,9 @@ import { EXIT } from './commands/exit-codes';
 import { commandHelp, programHelp } from './commands/help';
 import { parseCommandLine } from './commands/parse';
 import { stoppedRun } from './commands/run';
+import { stoppedBatch } from './commands/run-batch';
 import { printJson } from './output';
-import { UsageError } from './commands/usage-error';
+import { Refusal, UsageError } from './commands/usage-error';
 import { print, tell } from './print';
 import { say } from './texts';
 import { VERSION } from './version';
@@ -32,6 +33,10 @@ export async function main(words: string[]): Promise<number> {
         return await parsed.command.run(parsed.given);
     }
   } catch (error) {
+    if (error instanceof Refusal) {
+      tell(say('cli.usage.error', { text: error.message }));
+      return EXIT.refused;
+    }
     if (!(error instanceof UsageError)) throw error;
     tell(say('cli.usage.error', { text: error.message }), ...error.lines);
     return EXIT.usage;
@@ -40,7 +45,9 @@ export async function main(words: string[]): Promise<number> {
 
 /** The program calls it when `--max-time` stops a computation of the script itself */
 export function outOfTime(): number {
-  const stopped = stoppedRun();
+  const batch = stoppedBatch();
+  if (batch) print(batch);
+  const stopped = batch ? null : stoppedRun();
   if (stopped) print(`${printJson(stopped)}\n`);
   tell(say('cli.usage.error', { text: say('cli.output.outOfTime') }));
   return EXIT.incomplete;

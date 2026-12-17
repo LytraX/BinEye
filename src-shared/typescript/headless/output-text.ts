@@ -62,9 +62,10 @@ function errorSentence(error: RunError, output: RunOutput): string {
 
 /** What there is to say of a result beside its value, a line each; `raw` is how to ask for its bytes */
 export function notesOn(name: string, output: RunOutput, raw: string): string[] {
-  const { error, stoppedAt, cut, items, size, summary, note } = output;
+  const { error, stoppedAt, cut, items, size, summary, note, inPage = [] } = output;
   const lines: string[] = [];
   if (note) lines.push(say('cli.output.note', { name, text: note }));
+  for (const text of inPage) lines.push(say('cli.output.note', { name, text }));
   if (error) lines.push(say('cli.output.noValue', { name, text: errorSentence(error, output) }));
   if (stoppedAt) {
     const { nodeTitle, text } = stoppedAt;

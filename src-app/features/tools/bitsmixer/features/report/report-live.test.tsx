@@ -18,7 +18,7 @@ import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { createManifest } from '@shared/format/bitsmixer';
 import { fromManifest } from '../document/manifest-glue';
-import { exportSignature } from '@utils/export-signature';
+import { exportSignature } from '@shared/utils/export-signature';
 
 const mockRequest = jest.fn();
 const mockSave = jest.fn();

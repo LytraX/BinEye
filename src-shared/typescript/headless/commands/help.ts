@@ -2,7 +2,7 @@
 import { say } from '../texts';
 import { COMMON_OPTIONS, type Command, type OptionSpec } from './command';
 import { EXIT } from './exit-codes';
-import { usageLine } from './parse';
+import { argumentWritten, usageLine } from './parse';
 
 /** The width a help is written for: a terminal's usual one, which is all a pipe can be told */
 const WIDTH = 80;
@@ -23,7 +23,7 @@ function wrapped(text: string, width: number): string[] {
 }
 
 /** Two columns: what is typed, and what it does */
-function rows(entries: readonly [string, string][]): string[] {
+export function rows(entries: readonly [string, string][]): string[] {
   const longest = Math.max(...entries.map(([first]) => first.length));
   const column = Math.min(longest, FIRST_COLUMN) + INDENT.length;
   return entries.flatMap(([first, text]) => {
@@ -65,7 +65,7 @@ export function commandHelp(command: Command): string {
     [say('cli.help.usage', { line: `${usageLine(command)} ${say('cli.help.options')}` })],
     [
       say('cli.help.argumentsTitle'),
-      ...rows(command.arguments.map(({ value, help }) => [say(value), `${say(help)}.`])),
+      ...rows(command.arguments.map(spec => [argumentWritten(spec), `${say(spec.help)}.`])),
     ],
     [
       say('cli.help.optionsTitle'),

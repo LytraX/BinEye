@@ -32,16 +32,17 @@ import {
   type RecordItem,
   type RecordTrailer,
 } from '@shared/tools/bitsmixer/record/record';
+import type { FieldTable } from '@shared/tools/bitsmixer/record/fields-text';
 import {
-  decodeFieldTables,
-  fieldTablesNeed,
-  type FieldTable,
-} from '@shared/tools/bitsmixer/record/fields-text';
+  MAX_TABLE_BYTES,
+  PAGE_ITEMS,
+  readFieldTables,
+} from '@shared/tools/bitsmixer/record/field-tables';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 
-export const PAGE_ITEMS = 256;
+export { MAX_TABLE_BYTES, PAGE_ITEMS, readFieldTables };
 export const BLOCK = 4096;
 const KEEP_PAGES = 1024;
 const KEEP_BLOCKS = 2048;
@@ -49,8 +50,6 @@ const STALE_MS = 1000;
 const PRIORITY = 10;
 /** The comments a view reads at most (16 bytes each): the first ones in the file past it */
 export const MAX_COMMENTS = 65536;
-/** A Fields record's tables, and its names, are read up to this size: past it, no names are shown */
-export const MAX_TABLE_BYTES = 1 << 20;
 /** Reads of a value's tables at most: one that failed is asked again, up to this many in all */
 const TABLE_TRIES = 3;
 /** Failed reads of a value after which the view asks again for what it misses, up to this many */
@@ -163,30 +162,6 @@ export interface RecordView {
   fieldTables?: FieldTable[] | null;
   /** Reads a Fields record's tables and their names, once */
   wantFieldTables?(): void;
-}
-
-/**
- * A Fields record's enum and flags tables with the names they point at, read through `get`: null
- * when they're larger than a view reads (MAX_TABLE_BYTES); a read that comes back short throws, as
- * one that failed does
- */
-export async function readFieldTables(
-  t: RecordTrailer,
-  get: (offset: number, n: number) => Promise<Uint8Array>
-): Promise<FieldTable[] | null> {
-  if (!t.tables) return [];
-  const room = Math.min(t.itemsOffset - t.tablesAt, MAX_TABLE_BYTES);
-  let bytes: Uint8Array = new Uint8Array(0);
-  // The directory, then the heads, then the entries: each read says what the next needs
-  for (let need = fieldTablesNeed(bytes, t.tables); need > bytes.length; ) {
-    if (need > room) return null;
-    bytes = await get(t.tablesAt, need);
-    if (bytes.length < need) throw new Error('The record is incomplete.');
-    need = fieldTablesNeed(bytes, t.tables);
-  }
-  const namesSize = t.tablesAt - t.namesAt;
-  const names = namesSize <= MAX_TABLE_BYTES ? await get(t.namesAt, namesSize) : new Uint8Array(0);
-  return decodeFieldTables(bytes, t.tables, names);
 }
 
 export function useRecord(end: RecordEnd | null): RecordView {

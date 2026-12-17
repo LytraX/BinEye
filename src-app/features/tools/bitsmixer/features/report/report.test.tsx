@@ -9,12 +9,12 @@ import type { BmWindow } from '@shared/tools/bitsmixer/client/types';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { fromManifest, nodeToDoc } from '../document/manifest-glue';
-import { reportHtml, reportMarkdownExport } from './report-export';
-import { reportImageData } from './report-images';
+import { reportHtml, reportMarkdownExport } from '@shared/tools/bitsmixer/report/export';
+import { reportImageData } from '@shared/tools/bitsmixer/report/images';
 import { ReportPreview, removeReportImage } from './report-preview';
-import { reportLink, renderReport, type ReportValue } from './report-render';
-import { REPORT_TEXT_MAX, reportWindow } from './report-values';
-import { reportOptions, writeOption } from './report-options';
+import { reportLink, renderReport, type ReportValue } from '@shared/tools/bitsmixer/report/render';
+import { REPORT_TEXT_MAX, reportWindow } from '@shared/tools/bitsmixer/report/values';
+import { reportOptions, writeOption } from '@shared/tools/bitsmixer/report/options';
 import { reportMarkdown } from '@shared/tools/bitsmixer/projection/report-markdown';
 
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle r="5"/></svg>';

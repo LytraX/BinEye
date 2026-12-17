@@ -19,7 +19,7 @@ import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { DropAddPopover } from '@features/node-canvas/picker/drop-add-popover';
-import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-search';
+import { searchSidebarEntries } from '@shared/utils/sidebar-search';
 import type { PaletteEntry } from '@/words/features/calculator/node-types/palette';
 import { wireWords } from '@/words/features/calculator/nodes/port-hover';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';

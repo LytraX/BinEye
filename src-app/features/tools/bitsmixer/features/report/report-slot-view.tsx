@@ -16,7 +16,7 @@ import { TreeMonitorView } from '../nodes/tree-monitor-node/tree-monitor-view';
 import { EntropyMonitorView } from '../entropy/entropy-monitor-node';
 import { ImageMonitorView } from '../image/image-monitor-node';
 import { setReportOption } from './report-editor';
-import type { ReportElement } from './report-render';
+import type { ReportElement } from '@shared/tools/bitsmixer/report/render';
 import type { ImageZoom } from '@shared/tools/bitsmixer/projection/sheet';
 import styles from './report.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';

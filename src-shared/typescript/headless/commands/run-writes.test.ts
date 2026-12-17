@@ -1,0 +1,233 @@
+/**
+ * @jest-environment node
+ */
+import type { StandIn } from '../test-host';
+import {
+  bitsMixerDocument,
+  bitsMixerSheet,
+  calculator,
+  dataSource,
+  inputNode,
+  number,
+  runProgram,
+  utf8,
+  viewNode,
+  wire,
+  wordsDocument,
+  wordsEdge,
+  wordsMonitor,
+} from '../test-documents';
+import type { RunResult } from '../output';
+import type { OutputFailure } from '../host';
+
+const DOC = 'doc.bineye';
+const run = (given: StandIn, ...options: string[]) => runProgram(given, ['run', DOC, ...options]);
+const text = (bytes: Uint8Array | undefined) => (bytes ? new TextDecoder().decode(bytes) : bytes);
+
+/** An Input wired to views named `names`, each showing its bytes */
+const views = (...names: string[]): StandIn => ({
+  manifest: bitsMixerDocument(
+    [
+      bitsMixerSheet(
+        's',
+        'Sheet',
+        [inputNode('in', 'src', 'In'), ...names.map((name, i) => viewNode(`v${i}`, 'hex', name))],
+        names.map((_, i) => wire('in', `v${i}`))
+      ),
+    ],
+    [dataSource('src', 'hello')]
+  ),
+  values: { 'in:out': utf8('hello') },
+});
+
+/** A refusal: said before any value was read, and nothing written */
+async function refused(given: StandIn, code: number, ...options: string[]) {
+  const { exitCode, stdout, stderr, log } = await run(given, ...options);
+  expect({ exitCode, stdout }).toEqual({ exitCode: code, stdout: '' });
+  expect(log.windows).toEqual([]);
+  expect(log.written).toEqual({});
+  return stderr;
+}
+
+describe('--out NAME=FILE', () => {
+  it('writes the bytes into the file, prints none of them, and says where they went', async () => {
+    const { exitCode, stdout, stderr, log } = await run(
+      views('Out'),
+      ...['--out', 'Out=out.bin', '--allow-writes']
+    );
+    expect({ exitCode, stdout }).toEqual({ exitCode: 0, stdout: '' });
+    expect(text(log.written['/work/out.bin'])).toBe('hello');
+    expect(stderr).toBe('“Out” is written to /work/out.bin (5 B).\n');
+  });
+
+  it('gives where and how large in JSON, in place of the value', async () => {
+    const { stdout, log } = await run(
+      views('Out', 'Shown'),
+      ...['--out', 'Out=out.bin', '--out', 'Shown', '--allow-writes', '--format', 'json']
+    );
+    const { outputs } = JSON.parse(stdout) as RunResult;
+    expect(outputs[0]).toEqual({
+      ...{ sheet: 'Sheet', sheetId: 's', name: 'Out', id: 'v0', type: 'bytes', size: 5 },
+      written: { file: '/work/out.bin', size: 5 },
+    });
+    expect(outputs[1]).toMatchObject({ name: 'Shown', hex: '68656c6c6f' });
+    expect(log.written).toEqual({ '/work/out.bin': utf8('hello') });
+  });
+
+  it('refuses raw for more than one printed result, saying a file needs no raw', async () => {
+    const stderr = await refused(
+      views('Out', 'A', 'B'),
+      2,
+      ...['--out', 'Out=out.bin', '--out', 'A', '--out', 'B', '--allow-writes', '--format', 'raw']
+    );
+    expect(stderr).toContain(
+      'this would be 2. Choose one with --out. A result written into a file is all its bytes already: --format raw isn’t needed for it.'
+    );
+  });
+
+  it('prints the other results as it would without the file, raw too', async () => {
+    const { stdout, exitCode, log } = await run(
+      views('Out', 'Shown'),
+      ...['--out', 'Out=out.bin', '--out', 'Shown', '--allow-writes', '--format', 'raw']
+    );
+    expect(exitCode).toBe(0);
+    expect(log.raw).toBe('in:out');
+    expect(stdout).toBe('');
+    expect(text(log.written['/work/out.bin'])).toBe('hello');
+  });
+
+  it('takes a name with = in it, and its id', async () => {
+    const { log, exitCode } = await run(
+      views('A=B', 'C'),
+      ...['--out', 'A=B=ab.bin', '--out-id', 's/v1=c.bin', '--allow-writes']
+    );
+    expect(exitCode).toBe(0);
+    expect(Object.keys(log.written)).toEqual(['/work/ab.bin', '/work/c.bin']);
+  });
+
+  it('reads NAME=VALUE with no file as the name alone', async () => {
+    const { stdout, log } = await run(views('A=B'), '--out', 'A=B');
+    expect(stdout).toBe('68656c6c6f');
+    expect(log.written).toEqual({});
+  });
+
+  it('asks which is meant where a name and a file can be read two ways', async () => {
+    const stderr = await refused(views('A', 'A=B'), 2, '--out', 'A=B=f.bin', '--allow-writes');
+    expect(stderr).toContain('“A=B=f.bin” can mean more than one of these');
+    expect(stderr).toContain('--out-id s/v1=f.bin');
+    expect(stderr).toContain('--out-id s/v0=B=f.bin');
+  });
+
+  it('refuses before anything runs without --allow-writes, naming the file and the option', async () => {
+    const stderr = await refused(views('Out'), 4, '--out', 'Out=out.bin');
+    expect(stderr).toBe(
+      'bineye-cli: run would write out.bin, and it writes files only when --allow-writes is given. Nothing was run.\n'
+    );
+  });
+
+  it('keeps a file that is there unless --overwrite is given', async () => {
+    const there = { ...views('Out'), files: { '/work/out.bin': 'old' } };
+    const stderr = await refused(there, 4, '--out', 'Out=out.bin', '--allow-writes');
+    expect(stderr).toContain('There is a file at out.bin already. Add --overwrite');
+    const { exitCode, log } = await run(
+      there,
+      '--out',
+      'Out=out.bin',
+      '--allow-writes',
+      '--overwrite'
+    );
+    expect(exitCode).toBe(0);
+    expect(text(log.written['/work/out.bin'])).toBe('hello');
+  });
+
+  it('makes no folder', async () => {
+    const stderr = await refused(views('Out'), 4, '--out', 'Out=no/out.bin', '--allow-writes');
+    expect(stderr).toContain('There is no folder /work/no to write no/out.bin in');
+  });
+
+  it('writes nothing into a folder', async () => {
+    const given = { ...views('Out'), folders: ['/work', '/work/dir'] };
+    const stderr = await refused(given, 4, '--out', 'Out=dir', '--allow-writes', '--overwrite');
+    expect(stderr).toContain('dir is a folder');
+  });
+
+  it('refuses one file for two results, and two files for one', async () => {
+    const same = await refused(
+      views('A', 'B'),
+      2,
+      '--out',
+      'A=f',
+      '--out',
+      'B=f',
+      '--allow-writes'
+    );
+    expect(same).toContain('f is given to two results');
+    const two = await refused(views('A'), 2, '--out', 'A=f', '--out', 'A=g', '--allow-writes');
+    expect(two).toContain('“A” is given two files');
+  });
+
+  it('asks for a file name after the =', async () => {
+    const stderr = await refused(views('Out'), 2, '--out', 'Out=', '--allow-writes');
+    expect(stderr).toContain('There is no file name after the =. Write --out Out=FILE.');
+  });
+
+  it('writes no number: it has no bytes of its own', async () => {
+    const words: StandIn = {
+      files: {
+        '/work/doc.bineye': wordsDocument(
+          calculator(
+            's',
+            'Sheet',
+            [number('n', '7', 8), wordsMonitor('a', 'Answer')],
+            [wordsEdge('n', 'a')]
+          )
+        ),
+      },
+    };
+    const stderr = await refused(words, 2, '--out', 'Answer=a.txt', '--allow-writes');
+    expect(stderr).toContain('“Answer” has the type number, which has no bytes of its own');
+  });
+
+  it('leaves no file when the disk fills while it writes, and ends with 1', async () => {
+    const { exitCode, log, stdout } = await run(
+      { ...views('Out'), writeFails: 'noSpace' },
+      ...['--out', 'Out=out.bin', '--allow-writes', '--format', 'json']
+    );
+    expect(exitCode).toBe(1);
+    expect(log.written).toEqual({});
+    expect(log.dropped).toEqual(['/work/out.bin']);
+    const { outputs, ok } = JSON.parse(stdout) as RunResult;
+    expect(ok).toBe(false);
+    expect(outputs[0].error).toMatchObject({
+      key: 'cli.write.noSpace',
+      text: 'There isn’t enough room for out.bin, so none of it was kept.',
+    });
+  });
+
+  it('says what changed while it ran, and never that nothing was run', async () => {
+    const cases: [OutputFailure, string, string][] = [
+      ['exists', 'cli.write.existsNow', 'A file was put at out.bin while the run was under way'],
+      ['noFolder', 'cli.write.noFolderNow', 'was taken away while the run was under way'],
+      ['isFolder', 'cli.write.isFolderNow', 'A folder was put at out.bin while the run'],
+    ];
+    for (const [failure, key, text] of cases) {
+      const { exitCode, stdout } = await run(
+        { ...views('Out'), finishFails: failure },
+        ...['--out', 'Out=out.bin', '--allow-writes', '--format', 'json']
+      );
+      expect(exitCode).toBe(1);
+      const { outputs } = JSON.parse(stdout) as RunResult;
+      expect(outputs[0].error?.key).toBe(key);
+      expect(outputs[0].error?.text).toContain(text);
+      expect(outputs[0].error?.text).not.toContain('Nothing was run');
+    }
+  });
+
+  it('writes nothing for a result that has an error', async () => {
+    const given = { ...views('Out'), values: { 'in:out': { key: 'engine.errors.failed' } } };
+    const { exitCode, log } = await run(given, '--out', 'Out=out.bin', '--allow-writes');
+    expect(exitCode).toBe(1);
+    expect(log.written).toEqual({});
+    expect(log.dropped).toEqual([]);
+  });
+});

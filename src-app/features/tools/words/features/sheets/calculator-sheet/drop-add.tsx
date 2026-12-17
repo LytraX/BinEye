@@ -8,7 +8,7 @@ import { dropDirection } from '@features/node-canvas/canvas/drop-place';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { samePort, type Edge, type PortRef } from '@features/node-canvas/graph/edges';
 import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
-import type { SidebarSearchEntry } from '@features/node-canvas/picker/ops-sidebar-search';
+import type { SidebarSearchEntry } from '@shared/utils/sidebar-search';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import { droppedWire } from './connection-drop';
 import { entryTrail, type CalculatorEntry } from './sidebar-entries';

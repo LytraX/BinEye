@@ -137,15 +137,34 @@ export type EntropyOutcome =
       counts: number[];
     };
 
+/** A Report's page as Markdown */
+export interface ReportOutcome {
+  markdown: string;
+  /** Only the page's start is here */
+  cut?: true;
+}
+
 export interface RunOutput extends NamedNode, Partial<OutputValue> {
   error?: RunError;
   check?: CheckOutcome;
   diff?: DiffOutcome;
   entropy?: EntropyOutcome;
+  report?: ReportOutcome;
+  /** A Report's page as HTML, for a file named .html or .htm: never printed in JSON */
+  page?: string;
+  /** What of the answer only a page draws, in words: the result lists each in `notRun` */
+  inPage?: string[];
   /** A view's answer as people read it, where JSON gives it as data: never printed in JSON */
   shown?: string;
   /** What the text form says on stderr about the answer; JSON gives its facts as data */
   note?: string;
+  /** Where `--out NAME=FILE` wrote the result, and its size in bytes there: the value isn't here */
+  written?: { file: string; size: number };
+  /**
+   * All of a view's text for a file, where `shown` stops at what the text form prints: each piece
+   * given to `write`, which answers why it failed. Never printed in JSON
+   */
+  whole?: (write: (text: string) => string | null) => Promise<string | null>;
 }
 
 /** A named node that only a page, or a newer BinEye, gives a value */

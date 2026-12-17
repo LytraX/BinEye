@@ -23,7 +23,7 @@ import {
   svgDimensions,
   zoomIn,
   zoomOut,
-} from './image-model';
+} from '@shared/tools/bitsmixer/image-model';
 import { IMAGE_CHUNK, useImageData, type Decoded } from './use-image-data';
 
 const mockRequest = jest.fn();

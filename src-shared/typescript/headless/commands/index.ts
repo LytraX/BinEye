@@ -1,6 +1,7 @@
 /** Every command, in the order the help lists them */
 import type { Command } from './command';
 import { describe } from './describe';
+import { ops } from './ops';
 import { runDocument } from './run';
 
-export const COMMANDS: readonly Command[] = [describe, runDocument];
+export const COMMANDS: readonly Command[] = [describe, runDocument, ops];

@@ -9,8 +9,9 @@ import {
   TRAILER_SIZE,
 } from '@shared/tools/bitsmixer/record/record';
 import { ENTROPY_ITEM } from '@shared/tools/bitsmixer/entropy/entropy-model';
-import { readReportViewExport } from './report-view-export';
-import { reportPalette } from './report-palette';
+import { canvasPictures } from './report-pictures';
+import { readReportViewExport } from '@shared/tools/bitsmixer/report/view-export';
+import { reportPalette } from '@shared/tools/bitsmixer/report/palette';
 
 jest.mock('@shared/theme/theme', () => ({
   ...jest.requireActual<object>('@shared/theme/theme'),
@@ -80,6 +81,7 @@ it('draws the Entropy picture in the page’s own colours on its background, wha
         encoding: 'auto',
         zoom: 'fit',
       },
+      canvasPictures,
       new AbortController().signal
     );
     expect(value).toEqual({ kind: 'image', data: 'data:image/png;base64,AA' });
@@ -164,6 +166,7 @@ it("exports a Fields record's enum field with its name, as the Tree view shows i
       typeof readReportViewExport
     >[4],
     { view: 'tree' } as Parameters<typeof readReportViewExport>[5],
+    canvasPictures,
     new AbortController().signal
   );
   expect(value).toMatchObject({ kind: 'code' });
@@ -197,6 +200,7 @@ it("exports a Fields record's enum field in bare hex when its tables can't be re
       typeof readReportViewExport
     >[4],
     { view: 'tree' } as Parameters<typeof readReportViewExport>[5],
+    canvasPictures,
     new AbortController().signal
   );
   expect(value).toMatchObject({ kind: 'code' });

@@ -1,0 +1,228 @@
+/**
+ * `run --each PATTERN --in-each NAME`: the document run once for each file a pattern matches, in one
+ * engine, so what doesn't depend on the file is worked out once. A line for each file, then the
+ * counts
+ */
+import type { DocumentInput, DocumentOutput, OpenDocument } from '../document';
+import { filesMatching, isDriveRelative, nameAndExtension } from '../glob';
+import { nameOf } from '../names';
+import { printJson, type RunResult } from '../output';
+import { valueText } from '../output-text';
+import { print } from '../print';
+import { say } from '../texts';
+import type { Given } from './command';
+import { EXIT } from './exit-codes';
+import { askedOutputs, resultOf, secondsIn, wasRun, type Answer } from './run';
+import { assignments, giveInputs, inputCalled, openedFile, openValues } from './run-inputs';
+import {
+  asWritten,
+  checkedFiles,
+  fileKey,
+  filesRead,
+  readKeys,
+  refuseReadFiles,
+  writeResult,
+  type OutputFile,
+} from './run-writes';
+import { UsageError, ValueRefusal } from './usage-error';
+
+const OUT_OF_TIME = 'cli.output.outOfTime';
+/** The most characters of a value the text form's line shows */
+const SHOWN = 60;
+
+interface Counts {
+  files: number;
+  ok: number;
+  failed: number;
+}
+
+/** The batch under way, for a time-out to say which file it stopped in */
+let under: { file: string; json: boolean; counts: Counts; start: number } | undefined;
+
+const countsOf = ({ files, ok, failed }: Counts, ms: number) => ({
+  version: 1,
+  files,
+  ok,
+  failed,
+  left: files - ok - failed,
+  ms,
+});
+
+function countsLine(counts: Counts, json: boolean, ms: number): string {
+  const all = countsOf(counts, ms);
+  return json ? `${oneLine(all)}\n` : `${say('cli.batch.counts', { ...all, count: all.files })}\n`;
+}
+
+/** JSON on one line: the text form's lines have none inside a string */
+const oneLine = (value: unknown) => printJson(value).replace(/\n */g, '');
+
+/**
+ * What a batch that `--max-time` stopped while the script computed prints: the file it was in, and
+ * the counts. Null when no batch is under way
+ */
+export function stoppedBatch(): string | null {
+  if (!under) return null;
+  const { file, json, counts, start } = under;
+  const text = say(OUT_OF_TIME);
+  const failed = { ...counts, failed: counts.failed + 1 };
+  return (
+    (json
+      ? `${oneLine({ file, ok: false, error: { key: OUT_OF_TIME, text } })}\n`
+      : `${say('cli.batch.line', { file, results: text })}\n`) +
+    countsLine(failed, json, Date.now() - start)
+  );
+}
+
+/** A result in a few words, for the text form's line of its file */
+function shortly(name: string, answer: Answer): string {
+  if (!wasRun(answer)) return say('cli.batch.failed', { name, text: answer.text });
+  if (answer.written) return say('cli.batch.written', { name, file: answer.written.file });
+  const why = answer.error?.text ?? answer.error?.key ?? answer.stoppedAt?.text;
+  if (why) return say('cli.batch.failed', { name, text: why });
+  if (answer.check)
+    return say('cli.batch.value', {
+      name,
+      value: say(answer.check.passed ? 'cli.batch.passed' : 'cli.batch.notPassed'),
+    });
+  const value = (valueText(answer) ?? '').split(/\r\n|[\r\n]/)[0];
+  return say('cli.batch.value', {
+    name,
+    value: value.length > SHOWN ? `${value.slice(0, SHOWN)}…` : value,
+  });
+}
+
+/** Each result's file for one input file, its `{name}` and `{ext}` put in */
+function filesFor(
+  templates: readonly { output: DocumentOutput; file: string }[],
+  path: string
+): { output: DocumentOutput; file: string }[] {
+  const { name, ext } = nameAndExtension(path);
+  return templates.map(({ output, file }) => ({
+    output,
+    file: file.split('{name}').join(name).split('{ext}').join(ext),
+  }));
+}
+
+export async function runBatch(
+  given: Given,
+  opened: OpenDocument,
+  format: string
+): Promise<number> {
+  const [pattern] = given.values('each');
+  const [inputName] = given.values('in-each');
+  if (pattern === undefined || inputName === undefined)
+    throw new UsageError(
+      say(pattern === undefined ? 'cli.batch.needsEach' : 'cli.batch.needsInEach')
+    );
+  if (format === 'raw') throw new UsageError(say('cli.batch.raw'));
+  if (pattern === '-') throw new UsageError(say('cli.batch.stdin'));
+  const json = format === 'json';
+  const input: DocumentInput = inputCalled(inputName, opened);
+  const { asked, files: templates } = askedOutputs(given, opened);
+  for (const { output, file } of templates)
+    if (!file.includes('{name}'))
+      throw new UsageError(
+        say('cli.batch.oneFile', { name: nameOf(output, opened.outputs).use, file })
+      );
+  const set = assignments(given, opened);
+  const eachName = nameOf(input, opened.inputs).use;
+  if (set.some(one => one.input === input))
+    throw new UsageError(say('cli.names.setTwice', { name: eachName }));
+  if (isDriveRelative(pattern, bineyeHost.platform))
+    throw new UsageError(say('cli.batch.driveRelative', { pattern, drive: pattern.slice(0, 2) }));
+  const paths = filesMatching(pattern, bineyeHost.platform);
+  if (!paths.length) throw new UsageError(say('cli.batch.none', { pattern }));
+  // Every file each result would be written into, told before anything runs
+  const into = new Map<string, Map<DocumentOutput, OutputFile>>();
+  const taken = new Map<string, string>();
+  for (const path of paths) {
+    const files = checkedFiles(filesFor(templates, path), given, opened.outputs);
+    for (const { path: file, given: shown } of files.values()) {
+      const key = fileKey(file);
+      const other = taken.get(key);
+      if (other !== undefined)
+        throw new UsageError(say('cli.batch.sameFile', { file: shown, a: other, b: path }));
+      taken.set(key, path);
+    }
+    into.set(path, files);
+  }
+  if (templates.length) {
+    const reads = readKeys([
+      ...filesRead(given.arguments.document, set, given),
+      ...paths.map(path => ({ path, what: say('cli.write.read.each') })),
+    ]);
+    for (const files of into.values()) refuseReadFiles(files.values(), reads);
+  }
+  const seconds = secondsIn(given);
+  await giveInputs(openValues(set), opened);
+  if (seconds !== undefined) bineyeHost.setDeadline(seconds);
+  const checks = given.has('checks') ? opened.outputs.filter(({ isCheck }) => isCheck) : undefined;
+  const replace = given.has('overwrite');
+  const stop = given.has('stop');
+  const counts: Counts = { files: paths.length, ok: 0, failed: 0 };
+  const start = Date.now();
+  for (const path of paths) {
+    under = { file: path, json, counts, start };
+    const began = Date.now();
+    let result: RunResult | { ok: false; error: { key: string; text: string } };
+    let file: string | undefined;
+    let shown: string[] = [];
+    try {
+      const opening = openedFile(path, true);
+      file = opening.file;
+      await giveInputs([{ input, name: eachName, value: { ...opening, called: path } }], opened);
+      const files = into.get(path) ?? new Map();
+      const done = new Map<DocumentOutput, Answer>();
+      await opened.run([...new Set([...asked, ...(checks ?? [])])], async (output, answer) => {
+        const target = files.get(output);
+        const name = nameOf(output, opened.outputs).use;
+        const write =
+          target && wasRun(answer) && (await writeResult(opened, name, answer, target, replace));
+        done.set(
+          output,
+          !write || !wasRun(answer)
+            ? answer
+            : 'written' in write
+              ? asWritten(answer, write.written)
+              : { ...answer, error: write.error }
+        );
+      });
+      const ran = [...asked, ...(checks ?? [])];
+      shown = [...new Set(ran)].map(output =>
+        shortly(nameOf(output, opened.outputs).use, done.get(output) as Answer)
+      );
+      result = resultOf(
+        path,
+        opened,
+        [...set, { input, name: eachName, wanted: { path } }],
+        asked.map(output => done.get(output) as Answer),
+        checks?.map(output => done.get(output) as Answer),
+        Date.now() - began
+      );
+    } catch (error) {
+      // Anything else isn't this file's own: the command stops
+      if (!(error instanceof ValueRefusal)) throw error;
+      result = { ok: false, error: { key: error.key, text: error.message } };
+      shown = [error.message];
+    } finally {
+      if (file !== undefined) bineyeHost.releaseFile(file);
+    }
+    if (result.ok) counts.ok += 1;
+    else counts.failed += 1;
+    under = undefined;
+    if (json) {
+      // The file in place of the document's name, which every line would repeat
+      const { document: _document, ...rest } = { document: '', ...result };
+      void _document;
+      print(`${oneLine({ file: path, ...rest })}\n`);
+    } else print(`${say('cli.batch.line', { file: path, results: shown.join('; ') })}\n`);
+    const outOfTime =
+      'outputs' in result &&
+      [...result.outputs, ...(result.checks ?? [])].some(
+        answer => wasRun(answer) && answer.error?.key === OUT_OF_TIME
+      );
+    if (outOfTime || (stop && !result.ok)) break;
+  }
+  print(countsLine(counts, json, Date.now() - start));
+  return counts.ok === counts.files ? EXIT.done : EXIT.incomplete;
+}

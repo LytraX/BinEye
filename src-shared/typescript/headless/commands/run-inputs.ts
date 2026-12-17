@@ -12,7 +12,7 @@ import { say } from '../texts';
 import { repeatedName } from '../../utils/json';
 import { sameName } from '../../utils/names';
 import type { Given } from './command';
-import { UsageError } from './usage-error';
+import { UsageError, ValueRefusal } from './usage-error';
 
 /** What an input gets, before any file is opened */
 type Wanted = { text: string; plain?: true } | { path: string } | { stdin: true };
@@ -38,6 +38,15 @@ function unknownInput(given: string, by: By, { inputs, outputs }: OpenDocument):
   return inputs.length
     ? new UsageError(`${text} ${say('cli.names.inputs')}`, listed(inputs, inputs, 'in'))
     : new UsageError(`${text} ${say('cli.names.noneInputs')}`);
+}
+
+/** The one input a name means, or an id */
+export function inputCalled(given: string, opened: OpenDocument): DocumentInput {
+  const named = placesCalled(given, opened.inputs, 'name');
+  const found = named.length ? named : placesCalled(given, opened.inputs, 'id');
+  if (found.length === 1) return found[0];
+  if (!found.length) throw unknownInput(given, 'name', opened);
+  throw new UsageError(say('cli.names.ambiguous', { given }), listed(found, opened.inputs, 'in'));
 }
 
 /** `NAME=VALUE`, with every `=` tried as the one between them */
@@ -116,9 +125,12 @@ export function assignments(given: Given, opened: OpenDocument): Assignment[] {
   return found;
 }
 
-function openedFile(path: string): { file: string; size: number } {
-  const opened = bineyeHost.openFile(path);
-  if ('error' in opened) throw new UsageError(say(`cli.file.${opened.error}`, { path }));
+export function openedFile(path: string, releasable = false): { file: string; size: number } {
+  const opened = bineyeHost.openFile(path, releasable);
+  if ('error' in opened) {
+    const key = `cli.file.${opened.error}` as const;
+    throw new ValueRefusal(key, say(key, { path }));
+  }
   return opened;
 }
 
@@ -158,7 +170,7 @@ export async function giveInputs(
   opened: OpenDocument
 ): Promise<void> {
   const refused = (name: string, { message: text }: ValueProblem) =>
-    new UsageError(say('cli.input.problem', { name, text }));
+    new ValueRefusal('cli.input.problem', say('cli.input.problem', { name, text }));
   for (const { input, name, value } of values) {
     try {
       await input.give(value);

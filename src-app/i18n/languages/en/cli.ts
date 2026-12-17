@@ -52,6 +52,26 @@ export default {
         values: 'The same, with the values it was saved with',
       },
     },
+    ops: {
+      summary: 'Finds ops by their names, or shows an op’s page',
+      arguments: {
+        words: {
+          value: 'WORDS',
+          help: 'Words of an op’s name, or of another name it’s found by, as in the app’s list of ops. Without them: every op, by category',
+        },
+      },
+      options: {
+        id: {
+          value: 'OP',
+          help: 'Shows the page of the op with this id: its inputs, outputs, parameters, errors and examples',
+        },
+      },
+      examples: {
+        all: 'Every op, by category',
+        search: 'The ops found by a word',
+        id: 'The page of one op',
+      },
+    },
     run: {
       summary: 'Runs a document and prints its results',
       options: {
@@ -72,12 +92,12 @@ export default {
           help: 'Sets the inputs in a JSON file: {"NAME": "VALUE"}, or [{"name": "NAME", "file": "FILE"}] to give one a file',
         },
         out: {
-          value: 'NAME',
-          help: 'The result to give, by its name or its id. Without it: every output that has a name',
+          value: 'NAME[=FILE]',
+          help: 'The result to give, by its name or its id. Without it: every output that has a name. NAME=FILE writes all of it into the file, with --allow-writes, and prints where it went',
         },
         'out-id': {
-          value: 'SHEET/NODE.PORT',
-          help: 'A result by its id: any output of any node. describe shows the ids',
+          value: 'SHEET/NODE.PORT[=FILE]',
+          help: 'A result by its id: any output of any node. describe shows the ids. =FILE as for --out',
         },
         sheet: {
           value: 'SHEET',
@@ -97,6 +117,23 @@ export default {
         checks: {
           help: 'Also runs every Check of the document, and ends with 1 when one fails. Without --out, --sheet or --all: only the Checks',
         },
+        'allow-writes': {
+          help: 'Lets run write the files that --out NAME=FILE names. Without it, run writes nothing and stops before it starts',
+        },
+        overwrite: {
+          help: 'Lets run replace a file that is there already. Without it, run stops before it starts',
+        },
+        each: {
+          value: 'PATTERN',
+          help: 'Runs the document once for each file the pattern matches, in quotes: * is any characters of a name, ? one, ** any folders, or every file below when it ends the pattern. In the order of their names',
+        },
+        'in-each': {
+          value: 'NAME',
+          help: 'The input each file of --each is given to',
+        },
+        stop: {
+          help: 'With --each: stops at the first file whose results aren’t all there',
+        },
       },
       examples: {
         plain: 'Every result, with the values saved in the document',
@@ -104,6 +141,8 @@ export default {
         pipe: 'Reads what is piped in, and writes the bytes to a file',
         all: 'Every result, for a program to read',
         checks: 'Only the Checks, for a build to stop on a failure',
+        write: 'Writes one result into a file',
+        each: 'One result for each file, written beside the others as out/NAME.txt',
       },
       notes: {
         saved: 'An input you don’t set keeps the value saved in the document.',
@@ -114,8 +153,15 @@ export default {
         each: 'A List takes an item a line. Anything awkward to quote can go in the file for --inputs.',
         checks:
           'A Check is a result too: one that --out, --sheet or --all asks for, or that --checks runs, ends with 1 when it fails.',
+        write:
+          'A result written into a file is all of it: the bytes that --format raw gives, the text of a Check, a Diff, an Entropy view or a Report, with every line the text form leaves out. A file gets its name only once it is whole, so a run that fails or is stopped leaves nothing. A folder that isn’t there isn’t made. A result can’t go into the document, or into a file the run reads.',
+        save: 'A Save to file node writes only where --out NAME=FILE says, and only with --allow-writes: the document never says where. Without them it gives its value like any output.',
         patch:
-          'A Diff in Lines gives a patch of the lines it shows removed and added, with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
+          'A Diff in Lines gives a patch of the lines it shows removed and added, whole with --out NAME=FILE (in json it is cut at 64 KB), with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
+        batch:
+          'With --each, run prints a line for each file, then one with the counts: done, not done and left. The document is read once, and what doesn’t depend on the file is worked out once. In --out NAME=FILE, {name} and {ext} are each file’s name without its extension, and its extension. --max-time is for all the files.',
+        report:
+          'A Report gives its page in Markdown, as BinEye saves it; written with --out NAME=FILE into a file named .html or .htm, the page in HTML. An Entropy view in it is its numbers, and the result’s notRun says so.',
       },
     },
   },
@@ -225,6 +271,8 @@ export default {
         'A tree that has no JSON ({{facts}}). Ask for --format json to see what’s known of it.',
     },
     rawOne: '--format raw gives one result, and this would be {{count}}. Choose one with --out.',
+    rawFiles:
+      'A result written into a file is all its bytes already: --format raw isn’t needed for it.',
     rawChecks:
       'The Checks write nothing to stdout, so --format raw has nothing to give. Leave it out, or name an output with --out.',
     rawType:
@@ -276,8 +324,78 @@ export default {
     turnOff: 'Turn off {{off}} in the Diff to include them.',
     turnOnOff: 'Turn on {{on}} and turn off {{off}} in the Diff to include them.',
   },
+  // A result written into a file
+  write: {
+    notAllowed:
+      'run would write {{file}}, and it writes files only when --allow-writes is given. Nothing was run.',
+    exists: 'There is a file at {{file}} already. Add --overwrite to replace it. Nothing was run.',
+    isFolder: '{{file}} is a folder. Give the name of a file in it. Nothing was run.',
+    noFolder:
+      'There is no folder {{folder}} to write {{file}} in, and run doesn’t make folders. Nothing was run.',
+    denied: '{{file}} can’t be written. Do you have permission to write there?',
+    locked: '{{file}} is in use by another program. Close it there, and try again.',
+    noSpace: 'There isn’t enough room for {{file}}, so none of it was kept.',
+    done: '“{{name}}” is written to {{file}} ({{size}}).',
+    type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file. Leave out =FILE to see it as text or json.',
+    twice: '“{{name}}” is given two files. Give it one.',
+    sameFile: '{{file}} is given to two results. Give each its own file.',
+    // The file was checked before the run; something changed it while it ran
+    existsNow:
+      'A file was put at {{file}} while the run was under way, so the result wasn’t written. Add --overwrite to replace it.',
+    noFolderNow:
+      'The folder {{folder}} was taken away while the run was under way, so {{file}} wasn’t written.',
+    isFolderNow:
+      'A folder was put at {{file}} while the run was under way, so the result wasn’t written.',
+    readToo:
+      '{{file}} is {{what}}, which this run reads: a result can’t be written over it. Write the result to another file.',
+    read: {
+      document: 'the document',
+      input: 'the file given to “{{name}}”',
+      inputs: 'the file of --inputs',
+      each: 'one of the files of --each',
+    },
+    noFile: 'There is no file name after the =. Write {{option}} {{name}}=FILE.',
+  },
   entropy: {
     blocksCut: 'Only the first {{count}} blocks are shown.',
+  },
+  // A batch: run --each
+  // `ops`
+  ops: {
+    noneFound: 'No op is found by “{{words}}”.',
+    unknownId: 'No op has the id “{{given}}”.',
+    nearestIds: 'The nearest: {{ids}}',
+    search: 'ops WORDS finds an op by its name.',
+    idAndWords: '--id shows one op’s page: give it without words.',
+  },
+  batch: {
+    needsEach: '--in-each needs --each PATTERN: the files to give the input.',
+    needsInEach: '--each needs --in-each NAME: the input each file is given to.',
+    raw: '--format raw gives the bytes of one result: a batch gives text or json.',
+    stdin: 'A batch’s files are on disk: --each can’t read stdin.',
+    oneFile:
+      'With --each, “{{name}}” would go into {{file}} for every file: name each one with {name}, as out/{name}.txt.',
+    none: 'No file matches {{pattern}}.',
+    sameFile:
+      '{{file}} would be written for two files, {{a}} and {{b}}: {name} and {ext} don’t tell them apart. Run a batch for each folder, each writing into a folder of its own.',
+    driveRelative:
+      '{{pattern}} starts in the current folder of drive {{drive}}, which this program doesn’t know. Write {{drive}}/ for the drive’s root, or a full path.',
+    line: '{{file}}: {{results}}',
+    value: '{{name}} = {{value}}',
+    written: '{{name}} → {{file}}',
+    failed: '{{name}}: {{text}}',
+    passed: 'passed',
+    notPassed: 'failed',
+    counts_one: '{{count}} file: {{ok}} done, {{failed}} not done, {{left}} left.',
+    counts_other: '{{count}} files: {{ok}} done, {{failed}} not done, {{left}} left.',
+  },
+  // What of a Report only the app's window draws, and what is there in its place
+  report: {
+    chart: 'The Entropy view of “{{slot}}” is its numbers: the chart is drawn in the app’s window.',
+    ownImage:
+      'The Image view of “{{slot}}” is the image’s own {{type}}: the app’s window draws it again as PNG.',
+    unscaled:
+      'The Image view of “{{slot}}” is at its own size: its header doesn’t say it, and only the app’s window reads it from the picture.',
   },
   // What needs the app's window, or another BinEye
   notRun: {

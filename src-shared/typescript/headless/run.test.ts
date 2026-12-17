@@ -396,12 +396,13 @@ describe('a BitsMixer document', () => {
     });
   });
 
-  it('names a monitor that only the page can work out', async () => {
+  it('runs a Report, which needs no page now', async () => {
     const { result, exitCode } = await runDocument({
       manifest: manifest([input, monitor('report')], [], [{ ...text, value: 'abc' }]),
     });
-    expect(exitCode).toBe(1);
-    expect(result.notRun).toMatchObject([{ ...OUT, kind: 'monitor.report' }]);
+    expect(exitCode).toBe(0);
+    expect(result.notRun).toEqual([]);
+    expect(result.outputs).toMatchObject([{ ...OUT, type: 'report' }]);
   });
 
   it("names a damaged container by the app's key", async () => {

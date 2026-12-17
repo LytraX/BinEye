@@ -27,6 +27,8 @@ const sheet = (id: string, name: string) =>
       opNode('sha', 'hash.sha1.digest'),
       viewNode('view', 'hex', 'Digest'),
       viewNode('plot', 'report', 'Plot'),
+      // A kind of node from a newer BinEye
+      { id: 'later', type: 'hologram', x: 0, y: 0, name: 'Later' },
     ],
     [wire('data', 'sha'), wire('sha', 'view')]
   );
@@ -53,9 +55,11 @@ Inputs without a name of their own, set with --in-id ID=VALUE:
   s2/data  bytes  Two    Input
 
 Outputs, given with --out NAME:
-  NAME        ID       TYPE   SHEET  WHAT
-  One/Digest  s1/view  bytes  One    Hex view
-  Two/Digest  s2/view  bytes  Two    Hex view
+  NAME        ID       TYPE    SHEET  WHAT
+  One/Digest  s1/view  bytes   One    Hex view
+  One/Plot    s1/plot  report  One    Report
+  Two/Digest  s2/view  bytes   Two    Hex view
+  Two/Plot    s2/plot  report  Two    Report
 
 Other outputs, given with --out-id ID:
   ID          TYPE   SHEET  WHAT
@@ -63,8 +67,8 @@ Other outputs, given with --out-id ID:
   s2/sha.out  bytes  Two    SHA-1
 
 Not run here:
-  One/Plot (s1/plot): only BinEye’s window works out this kind of node, Report. Open the document in BinEye to see it.
-  Two/Plot (s2/plot): only BinEye’s window works out this kind of node, Report. Open the document in BinEye to see it.
+  One/Later (s1/later): it was made by a newer BinEye. Update to run it.
+  Two/Later (s2/later): it was made by a newer BinEye. Update to run it.
 `);
 });
 
@@ -86,11 +90,11 @@ it('gives the same as JSON', async () => {
     ...{ by: 'name', use: 'One/Key', sheet: 'One', sheetId: 's1', name: 'Key', id: 'key' },
     ...{ type: 'bytes', title: 'Input', value: { text: 'c0ffee' } },
   });
-  expect(found.outputs[2]).toEqual({
+  expect(found.outputs[4]).toEqual({
     ...{ by: 'id', use: 's1/sha.out', sheet: 'One', sheetId: 's1', id: 'sha', port: 'out' },
     ...{ type: 'bytes', title: 'SHA-1' },
   });
-  expect(found.notRun[0]).toMatchObject({ use: 'One/Plot', kind: 'monitor.report' });
+  expect(found.notRun[0]).toMatchObject({ use: 'One/Later' });
 });
 
 it('tells the type an output has by itself, not what its own input would turn it into', async () => {

@@ -49,8 +49,16 @@ import { useLineEndsEdit } from '../input-editor/use-line-ends-edit';
 import { nodeTitle } from '../nodes/node-look';
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { reportCommand, type ReportCommand } from './report-commands';
-import { reportOptions, reportWarningText, writeOption } from './report-options';
-import { reportValueType, type ReportValue, type ReportValues } from './report-render';
+import {
+  reportOptions,
+  reportWarningText,
+  writeOption,
+} from '@shared/tools/bitsmixer/report/options';
+import {
+  reportValueType,
+  type ReportValue,
+  type ReportValues,
+} from '@shared/tools/bitsmixer/report/render';
 import { ValuePopover } from '@ui/popover/value-popover';
 import styles from './report.module.scss';
 import { ownerWindowOf, useOwnerDocument } from '@ui/owner-window';

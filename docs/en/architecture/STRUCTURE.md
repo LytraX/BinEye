@@ -105,6 +105,7 @@ src-cli/
   CMakePresets.json   how it is built
   main.cpp            hands the script the arguments, and ends with the code it answers
   script_host.*       the JavaScript engine, and the C++ functions the script can call
+  output_file.*       a file a result is written into, which has its name only once it's whole
 src-shared/typescript/headless/
   main.ts             the script's entry: the arguments in, the exit code out
   commands/           a file for each command, and index.ts, the table of them. parse.ts reads a
@@ -114,7 +115,7 @@ src-shared/typescript/headless/
   names.ts            the names of inputs and outputs, and what one that is typed means
   texts.ts            the program's texts, said by the app's i18next options
   host.ts             those C++ functions, as one typed interface; a test gives its own
-  globals.ts intl.ts  what a browser has and QuickJS doesn't
+  globals.ts intl.ts  what a browser has and QuickJS doesn't (url.ts: the links a Report keeps)
 scripts/cli/          the script's bundle, and the check of the ops' examples
 ```
 
@@ -127,8 +128,24 @@ How to build it: [Development, The command-line program](../setup/development.md
   own readers, in `tools/bitsmixer/check/`, `diff/` and `entropy/`. The script gives them a
   `BmClient` over the host (`bitsmixer/client.ts`), and `bitsmixer/views.ts` makes a result of what
   they read.
+- A Report is read and made by the code of the app's own export, in `tools/bitsmixer/report/`
+  (`bitsmixer/report.ts`). What that code draws on a canvas, or reads through the page's runtime,
+  it is given: the app's canvas and probe (`features/report/report-pictures.ts`,
+  `report-probe.ts`), the script's numbers in words and nodes it adds to the engine for a while.
 - A large value stays in the engine. The script asks for a window of it, and the host writes all of
-  one to stdout by itself (`writeValue`).
+  one to stdout by itself (`writeValue`), or into a file (`writeOutputValue`). That file is written
+  with no name of its own, or a hidden one beside it, and named at the end, so that a run that fails
+  or is stopped leaves nothing (`output_file.cpp`). `commands/run-writes.ts` refuses a file before
+  anything runs, the files the run reads among them, compared as the file system compares names.
+- A batch (`run --each`, `commands/run-batch.ts`) runs one engine for every file: what doesn't
+  depend on the file is worked out once. `glob.ts` finds the files, by the script's own rules on
+  every system; `**` never goes through a linked folder, so a link can't make it loop. Each file is opened so that the host can let go of it once its line is printed
+  (`releaseFile`), so a batch holds one of its files open at a time.
+- `ops` searches with the palette's own search (`utils/sidebar-search.ts`) through the same entries
+  (`tools/bitsmixer/op-entries.ts`). `ops --id` prints an op's reference page as text: the pages
+  are a second file the program embeds (`reference.json`, made by `scripts/cli/build-script.mjs`
+  with `scripts/docs/reference.ts`), read through `bineyeHost.resource` only then, so the script
+  every start compiles doesn't carry them.
 - The C++ knows no command and no text of one. It has sentences only for when the script can't start
   or its output can't be written.
 - The program says an error with the app's own sentence. What only the program says is in
@@ -143,7 +160,8 @@ How to build it: [Development, The command-line program](../setup/development.md
 3. Its texts go in `cli.commands.<name>` of `src-app/i18n/languages/en/cli.ts`.
 4. `run` opens the document with `openedOr` (`commands/common.ts`), prints with `print`, tells what
    isn't the answer with `tell`, which goes to stderr, and returns one of `EXIT`
-   (`commands/exit-codes.ts`). What is wrong with the command line is a `UsageError`.
+   (`commands/exit-codes.ts`). What is wrong with the command line is a `UsageError`; what only an
+   option allows, such as writing, a `Refusal`.
 5. Its test runs the program by its arguments (`runProgram` in `test-documents.ts`), with the
    expected output written by hand.
 

@@ -1005,7 +1005,7 @@ version a click or a drop adds and where it goes:
 
 **The entries** (`features/picker/chain-entries.ts`) are picker entries as an op's are (`key`
 `chain:<id>`, the title, the card's keywords as `aliases`, the description, the signature from the
-interface's ports), so the search (`ops-sidebar-search.ts`'s rules and order), Quick add and drop-to-add
+interface's ports), so the search (`sidebar-search.ts`'s rules and order), Quick add and drop-to-add
 find and offer them with no rules of their own. A user chain is found by its name and keywords,
 then its description, never by its random id (`searchId` empty); a built-in chain by the same fields
 as an op, its id included. A built-in chain is placed among its category's ops before the first
@@ -4456,7 +4456,7 @@ uses the same heights, and resolved Markdown keeps the block's full capped conte
 Code blocks are coloured by their language: a fenced block's info string, a code slot's `lang`
 option, or the format Auto detected. The languages are JSON, XML and HTML, YAML, TOML and INI,
 Markdown, JavaScript, TypeScript, Python, C, C++, C#, Rust, Go, Java, Bash (`shell` too),
-PowerShell, SQL, diff and CSS, with their usual short names (`report-highlight.ts`). A block with
+PowerShell, SQL, diff and CSS, with their usual short names (`report/highlight.ts` in src-shared). A block with
 no language, another one (CSV and hex among them) or more than 64 KB of text stays plain: the
 language is never guessed. The colours follow the app's theme, in the Tree view's family. The
 highlighter (`lowlight`, drawing React elements) is its own chunk, loaded when a Report first has a
@@ -4484,7 +4484,7 @@ HTML as Save, without the signature. The runtime reads slots for sheets and chai
 Hex, Text and Tree views export their initial rows as searchable text. Entropy exports a chart
 PNG at 720 px wide, and Image exports a PNG at its chosen zoom. Hex and Text export the initial
 item of a list. Tree exports the list's outline. The chart is drawn in the exported page's own
-colours on its background (`report-palette.ts`), so a page saved from the dark theme and one from
+colours on its background (`report/palette.ts`), so a page saved from the dark theme and one from
 the light theme are the same.
 
 **The signature** (`src-app/utils/export-signature.ts`) is in saved files only. The HTML has a
@@ -4754,7 +4754,7 @@ written.
 
 ### The Text view's Auto
 
-- **The picker's first chip is Auto** (`text-monitor-node.tsx`, `features/text/use-auto-encoding.ts`;
+- **The picker's first chip is Auto** (`text-monitor-node.tsx`, `encodings/auto.ts`;
   the picker's `extras`, with the trigger's own words). It's a new view's encoding (`TEXT_AUTO`);
   a view in a document keeps the encoding it was saved with (DOCUMENT.md).
 - **The detector is the engine's Detect encoding** (ENGINE.md), the same code as the op and Decode
@@ -5363,7 +5363,7 @@ After Extract, three sections group the structured-data ops in this order:
 - **Format** writes records as JSON, YAML or TOML text. Format XML and Format CSV will appear here.
 
 Search matches every word in titles, ids and `aliases`, then in descriptions (the shared
-`ops-sidebar-search.ts`, tested): a title that starts with the query first, then a word of a title ("json" finds Parse
+`sidebar-search.ts`, tested): a title that starts with the query first, then a word of a title ("json" finds Parse
 JSON), then an alias, then the rest; while searching the groups come in the order of their best
 match (task 120 fix 1). Each entry shows its title, its category's colour and its signature, the
 input and output ports' glyphs drawn by the canvas's port component ("Ports", task 138). A click
@@ -5422,7 +5422,7 @@ still the main way to an op:
   before it, quietly. The title's words stay where they were.
 - **While searching, folding is ignored:** the titles aren't toggles then (plain titles, no
   chevron), and every group with a match is open, in the search's order. Clearing the search shows
-  the folding as it was (`sidebarGroups` in `ops-sidebar-search.ts`: the search never changes
+  the folding as it was (`sidebarGroups` in `sidebar-search.ts`: the search never changes
   what's folded).
 - **The first time** (nothing stored), every group is open, so nothing changes until a user folds
   one. A group not in the stored list (a category added later) is open.
@@ -5617,7 +5617,7 @@ each of the three.
 Jest: `graph-glue.test.ts` (the projection and the edits' order, and that the edits applied give
 the new graph), `sheet-store.test.ts` (nodes, validity, wired parameters, the engine store's
 merge), `hex-windows.test.ts` (windows for a scroll, a jump, a resize, the end; offsets; the
-scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `ops-sidebar-search.test.ts` (task 128: the
+scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `sidebar-search.test.ts` (task 128: the
 groups, open or folded, across a search and its clearing, a new category open),
 `format.test.ts`, the controls' `bytes-value.test.ts`, `segmented.test.tsx` and `splitter.test.tsx`
 (task 128: the clamp, the keys, a drag, the double-click, a pane shown smaller);

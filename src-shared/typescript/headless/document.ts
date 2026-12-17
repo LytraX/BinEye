@@ -1,7 +1,13 @@
 /** A document as the commands see it: what it takes and what it gives, the same for both tools */
 import { detectFileKind, DETECT_BYTES } from '../format/common/detect';
 import { openBitsMixer } from './bitsmixer/document';
-import { DocumentError, type NamedNode, type NotRun, type RunOutput } from './output';
+import {
+  DocumentError,
+  type NamedNode,
+  type NotRun,
+  type RunError,
+  type RunOutput,
+} from './output';
 import { openWords } from './words/document';
 
 /** A place in a document, and its id in the form `--in-id` and `--out-id` take */
@@ -58,13 +64,17 @@ export interface OpenDocument {
   /** One answer for each, in their order; nothing else is computed. `answered` hears of each */
   run(
     outputs: readonly DocumentOutput[],
-    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void
+    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void | Promise<void>
   ): Promise<(RunOutput | NotRun)[]>;
   /**
-   * Writes all the bytes of the output that ran last, called `name`, to stdout. A sentence says why
-   * there are none; null when they're written
+   * Writes all the bytes of the output that ran last, called `name`, to stdout, or into a file of
+   * the host's. An error, with its sentence, says why there are none; null when they're written
    */
-  writeRaw(name: string, result: RunOutput): string | null;
+  writeRaw(
+    name: string,
+    result: RunOutput,
+    into?: { output: string; file: string }
+  ): RunError | null;
 }
 
 /** An input that can't take what it was given, in words */

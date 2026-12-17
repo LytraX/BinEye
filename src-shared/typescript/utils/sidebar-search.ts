@@ -1,10 +1,10 @@
 /**
  * The operations sidebar's list: its search, its groups, its pins and its folding. An entry
  * matches when every word typed is in its title, its id or its aliases; then, after those, when the
- * words are in its description. Pure.
+ * words are in its description. Pure. The command line's `ops` searches with it too.
  *
- * Not the drop-to-add popover's search (`search.ts`), which has no groups or descriptions and
- * orders what it finds by where the words are in the title.
+ * Not the drop-to-add popover's search (`src-app/features/node-canvas/picker/search.ts`), which has
+ * no groups or descriptions and orders what it finds by where the words are in the title.
  */
 
 /** What the sidebar's search reads of an entry */

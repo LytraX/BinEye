@@ -6,9 +6,9 @@ import {
   type ReportSlotToken,
 } from '@shared/tools/bitsmixer/projection/report-markdown';
 import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { highlightedCode, reportGrammar, reportHighlighterReady } from './report-highlight';
-import { safeImageData } from './report-images';
-import { reportOptions } from './report-options';
+import { highlightedCode, reportGrammar, reportHighlighterReady } from './highlight';
+import { safeImageData } from './images';
+import { reportOptions } from './options';
 import {
   readReportView,
   reportViewId,

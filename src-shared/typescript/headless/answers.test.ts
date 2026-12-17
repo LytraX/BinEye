@@ -21,12 +21,13 @@ import {
   wire,
 } from './test-documents';
 
-const u64s = (...values: number[]) => {
+const u64s = (...values: number[]) => u64Array(values);
+function u64Array(values: readonly number[]): Uint8Array {
   const bytes = new Uint8Array(values.length * 8);
   const view = new DataView(bytes.buffer);
   values.forEach((v, i) => view.setBigUint64(i * 8, BigInt(v), true));
   return bytes;
-};
+}
 const u32 = (value: number) => new Uint8Array(new Uint32Array([value]).buffer);
 /** An 8-bit unsigned integer, as the number value holds it */
 const byteNumber = (value: number) => new Uint8Array([0, 0, 8, 0, value]);
@@ -367,6 +368,32 @@ describe('a Diff', () => {
     expect(result.outputs[0].diff).toMatchObject({ same: true, patch: '' });
   });
 
+  it('writes the whole patch into a file, where JSON has 64 KB of it', async () => {
+    const b = Array.from({ length: 10_000 }, (_, i) => `line ${i + 1}\n`).join('');
+    // The line index counts the newlines of each 64 KiB block
+    const blocks = [0, 65_536].map(at => newlines(b.slice(at, at + 65_536)));
+    const values = {
+      ...linesValues('', b, [[0, 0, 0, 10_000]]),
+      'node~b~lines:out': new Uint8Array(new Uint32Array(blocks).buffer),
+    };
+    const manifest = diffDocument('', b, 'lines');
+    // diff -u of an empty file and B: one hunk that adds every line
+    const fromDiff = `--- A\n+++ B\n@@ -0,0 +1,10000 @@\n${b.replace(/^/gm, '+').slice(0, -1)}`;
+    expect(fromDiff.length).toBeGreaterThan(100_000);
+    const { exitCode, log, stdout } = await runProgram({ manifest, values }, [
+      ...['run', '/work/doc.bineye', '--out', 'Changes=/work/b.diff', '--allow-writes'],
+      ...['--format', 'json'],
+    ]);
+    expect(exitCode).toBe(0);
+    expect(new TextDecoder().decode(log.written['/work/b.diff'])).toBe(fromDiff);
+    const [output] = (JSON.parse(stdout) as RunResult).outputs;
+    expect(output.written).toEqual({ file: '/work/b.diff', size: fromDiff.length });
+    expect(output.diff).not.toHaveProperty('patch');
+    const { result } = await runDocument({ manifest, values });
+    expect(result.outputs[0].diff).toMatchObject({ cut: true });
+    expect((result.outputs[0].diff as { patch: string }).patch.length).toBeLessThanOrEqual(65_536);
+  });
+
   it('says where its budget stopped it', async () => {
     const values = linesValues(TWENTY, CHANGED, [[1, 1, 1, 1]], [10, 10]);
     const { result, exitCode } = await runDocument({
@@ -608,6 +635,17 @@ describe('a Check', () => {
     expect(result.outputs[0].check?.rows[1].reason).toBe('11 is not = 12');
   });
 
+  it('writes its text into a file: the verdict and each row that failed', async () => {
+    const values = rowValues(graph, { r1: new Uint8Array([1]), r2: new Uint8Array([0]) });
+    const { exitCode, log, stdout } = await runProgram({ manifest, values }, [
+      ...['run', '/work/doc.bineye', '--out', 'Header=/work/check.txt', '--allow-writes'],
+    ]);
+    expect({ exitCode, stdout }).toEqual({ exitCode: 1, stdout: '' });
+    expect(new TextDecoder().decode(log.written['/work/check.txt'])).toBe(
+      'failed\nLength (a size = 12): 11 is not = 12\n'
+    );
+  });
+
   it('fails a row on its own error, and one whose input failed isn’t checked', async () => {
     const own = graph.rows.get('r1')?.final ?? '';
     const values = rowValues(graph, {
@@ -802,5 +840,63 @@ describe('a time-out while the script computes', () => {
       { name: 'Two', error: { key: 'cli.output.outOfTime' } },
     ]);
     expect(log.stderr).toBe('bineye-cli: The time given with --max-time ran out.\n');
+  });
+});
+
+// ---- A written file is whole ---------------------------------------------------------------------
+
+describe('a file a view’s text is written into', () => {
+  // Past the 65,536 lines the text form shows
+  const MANY = 70000;
+  const write = (given: Parameters<typeof runDocument>[0], name: string, file: string) =>
+    runDocument(given, '/work/doc.bineye', '--out', `${name}=${file}`, '--allow-writes');
+  const linesOf = (bytes: Uint8Array) => Buffer.from(bytes).toString('utf8').trimEnd().split('\n');
+
+  it('has every block of an Entropy view', async () => {
+    const blocks = Array.from({ length: MANY }, (_, i) => (i % 2 ? 4 : 0));
+    const values = {
+      'node~entropy:blocks': numberList(blocks.map(float)),
+      'node~entropy:entropy': float(2),
+    };
+    const { result, log, exitCode } = await write(
+      { manifest: entropyDocument('entropy'), values },
+      'Map',
+      '/work/map.txt'
+    );
+    expect(exitCode).toBe(0);
+    const lines = linesOf(log.written['/work/map.txt']);
+    // The whole value's line, then one a block: 16 bytes each
+    expect(lines).toHaveLength(MANY + 1);
+    expect(lines[MANY]).toBe(`0x${((MANY - 1) * 16).toString(16).padStart(8, '0')}  4.00`);
+    expect(result.ok).toBe(true);
+    expect(result.outputs[0].written).toEqual({ file: '/work/map.txt', size: expect.any(Number) });
+  });
+
+  // Each row of 16 bytes has its first byte changed
+  // Each row of 16 bytes has its first byte changed: a range a row, more than the 65,536 ranges
+  // the text form reads
+  const a = Buffer.alloc(MANY * 16);
+  const rowsDiff = {
+    manifest: diffDocument('', '', 'bytes', 'hex'),
+    values: {
+      'a:out': a,
+      'b:out': Buffer.from(a.map((byte, i) => (i % 16 ? byte : 1))),
+      'node~bytes:summary': u64s(a.length, a.length, MANY, MANY),
+      'node~bytes:out': u64Array(
+        Array.from({ length: MANY }, (_, i) => [i * 16, i * 16 + 1]).flat()
+      ),
+    },
+  };
+
+  it('has every row of a Diff of bytes, where the text form stops', async () => {
+    const { result, log, exitCode } = await write(rowsDiff, 'Changes', '/work/d.txt');
+    expect(exitCode).toBe(0);
+    expect(result.ok).toBe(true);
+    const lines = linesOf(log.written['/work/d.txt']);
+    expect(lines).toHaveLength(MANY);
+    // The last row: 69,999 × 16 = 1,119,984 = 0x1116f0, its first byte 00 in A and 01 in B
+    expect(lines[MANY - 1]).toMatch(/^0x001116f0 {2}00 00 .* {2}01 00 /);
+    const text = await runProgram(rowsDiff, ['run', '/work/doc.bineye']);
+    expect(text.stdout).toContain('Showing the first 65,536 of 70,000 differing ranges');
   });
 });

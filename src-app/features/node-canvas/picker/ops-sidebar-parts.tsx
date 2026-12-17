@@ -6,7 +6,7 @@ import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 import cc from 'classcat';
 import { LuPin } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import type { SidebarSearchEntry } from './ops-sidebar-search';
+import type { SidebarSearchEntry } from '@shared/utils/sidebar-search';
 import styles from './ops-sidebar.module.scss';
 
 /** An entry: a way to add a node. A tool's own carries what it adds besides */

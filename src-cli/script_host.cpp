@@ -186,8 +186,13 @@ JSValue hostFunction(JSContext* context, JSValueConst, int, JSValueConst* argume
 }
 
 JSValue hostOpenFile(JSContext* context, ScriptHost& host, JSValueConst* a) {
-    const std::string reply = host.openFile(stringOf(context, a[0]));
+    const std::string reply = host.openFile(stringOf(context, a[0]), JS_ToBool(context, a[1]) > 0);
     return JS_ParseJSON(context, reply.c_str(), reply.size(), "<openFile>");
+}
+
+JSValue hostReleaseFile(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    host.releaseFile(stringOf(context, a[0]));
+    return JS_UNDEFINED;
 }
 
 JSValue hostAbsolutePath(JSContext* context, ScriptHost&, JSValueConst* a) {
@@ -252,6 +257,78 @@ JSValue hostIsTerminal(JSContext* context, ScriptHost&, JSValueConst* a) {
 
 JSValue hostWriteValue(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return textValue(context, host.writeValue(stringOf(context, a[0]), stringOf(context, a[1])));
+}
+
+JSValue hostCreateOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string reply = host.createOutput(stringOf(context, a[0]), JS_ToBool(context, a[1]));
+    return JS_ParseJSON(context, reply.c_str(), reply.size(), "<createOutput>");
+}
+
+JSValue hostWriteOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string failure = host.writeOutput(stringOf(context, a[0]), stringOf(context, a[1]));
+    return failure.empty() ? JS_NULL : textValue(context, failure);
+}
+
+JSValue hostWriteOutputValue(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    return textValue(context,
+                     host.writeOutputValue(stringOf(context, a[0]), stringOf(context, a[1]),
+                                           stringOf(context, a[2])));
+}
+
+JSValue hostFinishOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string reply = host.finishOutput(stringOf(context, a[0]));
+    return JS_ParseJSON(context, reply.c_str(), reply.size(), "<finishOutput>");
+}
+
+JSValue hostDropOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    host.dropOutput(stringOf(context, a[0]));
+    return JS_UNDEFINED;
+}
+
+// What is at a path: "file", "folder", "other", or null for nothing
+JSValue hostFileKind(JSContext* context, ScriptHost&, JSValueConst* a) {
+    std::error_code error;
+    const fs::file_status status = fs::status(pathOf(stringOf(context, a[0])), error);
+    switch (status.type()) {
+    case fs::file_type::not_found:
+        return JS_NULL;
+    case fs::file_type::regular:
+        return JS_NewString(context, "file");
+    case fs::file_type::directory:
+        return JS_NewString(context, "folder");
+    default:
+        return error ? JS_NULL : JS_NewString(context, "other");
+    }
+}
+
+// A folder's files and folders, by name, each through its link; `link` marks one reached through a
+// link or junction, which `**` doesn't walk, so it never goes round a loop. Null when it can't be
+// read
+JSValue hostListFolder(JSContext* context, ScriptHost&, JSValueConst* a) {
+    std::error_code error;
+    fs::directory_iterator it(pathOf(stringOf(context, a[0])), error);
+    if (error) return JS_NULL;
+    json entries = json::array();
+    for (const fs::directory_iterator end; it != end; it.increment(error)) {
+        if (error) return JS_NULL;
+        std::error_code kindError;
+        const fs::file_type own = it->symlink_status(kindError).type();
+        const fs::file_type led = it->status(kindError).type();
+        const char* kind = led == fs::file_type::directory ? "folder"
+                           : led == fs::file_type::regular ? "file"
+                                                           : "other";
+        json entry = {{"name", utf8Path(it->path().filename())}, {"kind", kind}};
+        if (own != led) entry["link"] = true;
+        entries.push_back(std::move(entry));
+    }
+    const std::string text = entries.dump(-1, ' ', false, json::error_handler_t::replace);
+    return JS_ParseJSON(context, text.c_str(), text.size(), "<listFolder>");
+}
+
+// One of the program's embedded files as text, or null
+JSValue hostResource(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::optional<std::string_view> text = host.resource(stringOf(context, a[0]));
+    return text ? JS_NewStringLen(context, text->data(), text->size()) : JS_NULL;
 }
 
 JSValue hostOpenStdin(JSContext* context, ScriptHost& host, JSValueConst*) {
@@ -338,11 +415,19 @@ ScriptHost::ScriptHost() {
     const char* platform = "posix";
 #endif
     JS_SetPropertyStr(context_, host, "platform", JS_NewString(context_, platform));
+#if defined(_WIN32) || defined(__APPLE__)
+    // APFS as macOS formats it, and NTFS, take names that differ only in case as one
+    const bool caseless = true;
+#else
+    const bool caseless = false;
+#endif
+    JS_SetPropertyStr(context_, host, "caselessFiles", JS_NewBool(context_, caseless));
     const auto add = [&](const char* name, JSCFunction* function, int arguments) {
         JS_SetPropertyStr(context_, host, name,
                           JS_NewCFunction(context_, function, name, arguments));
     };
-    add("openFile", hostFunction<hostOpenFile>, 1);
+    add("openFile", hostFunction<hostOpenFile>, 2);
+    add("releaseFile", hostFunction<hostReleaseFile>, 1);
     add("absolutePath", hostFunction<hostAbsolutePath>, 1);
     add("realPath", hostFunction<hostRealPath>, 1);
     add("remoteDrive", hostFunction<hostRemoteDrive>, 1);
@@ -353,6 +438,14 @@ ScriptHost::ScriptHost() {
     add("isTerminal", hostFunction<hostIsTerminal>, 1);
     add("writeValue", hostFunction<hostWriteValue>, 2);
     add("openStdin", hostFunction<hostOpenStdin>, 0);
+    add("createOutput", hostFunction<hostCreateOutput>, 2);
+    add("writeOutput", hostFunction<hostWriteOutput>, 2);
+    add("writeOutputValue", hostFunction<hostWriteOutputValue>, 3);
+    add("finishOutput", hostFunction<hostFinishOutput>, 1);
+    add("dropOutput", hostFunction<hostDropOutput>, 1);
+    add("fileKind", hostFunction<hostFileKind>, 1);
+    add("listFolder", hostFunction<hostListFolder>, 1);
+    add("resource", hostFunction<hostResource>, 1);
     add("setDeadline", hostFunction<hostSetDeadline>, 1);
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);
@@ -360,6 +453,7 @@ ScriptHost::ScriptHost() {
 }
 
 ScriptHost::~ScriptHost() {
+    outputs_.clear();
     session_.reset();
     JS_FreeContext(context_);
     JS_FreeRuntime(runtime_);
@@ -436,7 +530,33 @@ bitsmixer::Session& ScriptHost::session() {
     return *session_;
 }
 
-std::string ScriptHost::openFile(const std::string& path) {
+// A file the engine reads until the program lets go of it: chunks of it the engine keeps, in the
+// values it worked out, would keep the file open as long as they're kept
+class ReleasableFile : public bineye::ChunkSource {
+public:
+    explicit ReleasableFile(std::shared_ptr<const FileSource> file)
+        : file_(std::move(file)), size_(file_->size()) {}
+    uint64_t size() const override { return size_; }
+    bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return file_ && file_->readAt(offset, dst, n);
+    }
+    bool stillReadable() const override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return file_ && file_->stillReadable();
+    }
+    void release() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        file_.reset();
+    }
+
+private:
+    mutable std::mutex mutex_;
+    std::shared_ptr<const FileSource> file_;
+    uint64_t size_;
+};
+
+std::string ScriptHost::openFile(const std::string& path, bool releasable) {
     std::error_code error;
     const fs::file_status status = fs::status(pathOf(path), error);
     if (status.type() == fs::file_type::not_found) return R"({"error":"missing"})";
@@ -448,13 +568,25 @@ std::string ScriptHost::openFile(const std::string& path) {
     if (status.type() != fs::file_type::regular) return R"({"error":"notRegular"})";
     const plat::File opened = plat::openFile(path, plat::OpenMode::Read);
     if (!opened.ok()) return json{{"error", openFailure(opened.error)}}.dump();
-    return addFile(FileSource::adopt(opened));
+    return addFile(FileSource::adopt(opened), releasable);
 }
 
-std::string ScriptHost::addFile(const std::shared_ptr<const FileSource>& file) {
-    const std::string id = "file-" + std::to_string(files_.size() + 1);
+std::string ScriptHost::addFile(const std::shared_ptr<const FileSource>& file, bool releasable) {
+    // Never one a released file had: the engine may still name it in a value it keeps
+    const std::string id = "file-" + std::to_string(nextFile_++);
     files_[id] = file;
+    if (releasable) releasable_[id] = std::make_shared<ReleasableFile>(file);
     return json{{"file", id}, {"size", file->size()}}.dump();
+}
+
+void ScriptHost::releaseFile(const std::string& id) {
+    const auto found = releasable_.find(id);
+    if (found != releasable_.end()) {
+        found->second->release();
+        releasable_.erase(found);
+    }
+    files_.erase(id);
+    if (shared_.erase(id) && session_) session_->removeFile(id);
 }
 
 // All of stdin in a temporary file, gone with the program: the engine reads a file from any offset,
@@ -515,17 +647,74 @@ bool ScriptHost::flushOutput() {
     return !outputFailed_;
 }
 
-// The value's bytes to stdout; the reply of the last window, which says why when it isn't a value
-std::string ScriptHost::writeValue(const std::string& node, const std::string& port) {
+std::string ScriptHost::eachWindow(const std::string& node, const std::string& port,
+                                   const std::function<bool(std::string_view)>& sink) {
     for (uint64_t offset = 0;;) {
         std::string bytes;
         const std::string reply = window(node, port, offset, kMaxWindow, bytes);
-        write(Stream::Out, bytes);
+        const bool more = sink(bytes);
         offset += bytes.size();
-        if (bytes.empty() || outputFailed_) return reply;
+        if (bytes.empty() || !more) return reply;
         const auto size = json::parse(reply).value("size", int64_t{-1});
         if (size >= 0 && offset >= static_cast<uint64_t>(size)) return reply;
     }
+}
+
+// The value's bytes to stdout; the reply of the last window, which says why when it isn't a value
+std::string ScriptHost::writeValue(const std::string& node, const std::string& port) {
+    return eachWindow(node, port, [this](std::string_view bytes) {
+        write(Stream::Out, bytes);
+        return !outputFailed_;
+    });
+}
+
+std::string ScriptHost::createOutput(const std::string& path, bool replace) {
+    auto file = std::make_unique<OutputFile>();
+    const OutputFile::Failure failure = file->open(path, replace);
+    if (failure != OutputFile::Failure::None) return json{{"error", failureName(failure)}}.dump();
+    const std::string id = "output-" + std::to_string(nextOutput_++);
+    outputs_[id] = std::move(file);
+    return json{{"output", id}}.dump();
+}
+
+OutputFile& ScriptHost::outputOf(const std::string& id) {
+    const auto found = outputs_.find(id);
+    if (found == outputs_.end()) throw std::runtime_error("no such output file: " + id);
+    return *found->second;
+}
+
+std::string ScriptHost::writeOutput(const std::string& id, std::string_view bytes) {
+    const OutputFile::Failure failure = outputOf(id).write(bytes);
+    return failure == OutputFile::Failure::None ? std::string() : failureName(failure);
+}
+
+// The value's bytes into the file: the reply of its last window, with `failure` when the file
+// couldn't take them
+std::string ScriptHost::writeOutputValue(const std::string& id, const std::string& node,
+                                         const std::string& port) {
+    OutputFile& file = outputOf(id);
+    OutputFile::Failure failure = OutputFile::Failure::None;
+    const std::string reply = eachWindow(node, port, [&](std::string_view bytes) {
+        failure = file.write(bytes);
+        return failure == OutputFile::Failure::None;
+    });
+    if (failure == OutputFile::Failure::None) return reply;
+    json said = json::parse(reply);
+    said["failure"] = failureName(failure);
+    return said.dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+std::string ScriptHost::finishOutput(const std::string& id) {
+    OutputFile& file = outputOf(id);
+    const OutputFile::Failure failure = file.finish();
+    const uint64_t size = file.size();
+    outputs_.erase(id);
+    if (failure != OutputFile::Failure::None) return json{{"error", failureName(failure)}}.dump();
+    return json{{"size", size}}.dump();
+}
+
+void ScriptHost::dropOutput(const std::string& id) {
+    outputs_.erase(id);
 }
 
 void ScriptHost::setDeadline(double seconds) {
@@ -563,7 +752,14 @@ std::string ScriptHost::command(const std::string& text) {
         for (const auto& [id, file] : files_) {
             // Nothing the program opens changes hands: an id and a size name a file for one run
             if (!shared_.contains(id)) {
-                engine.addFile(id, file, id + ":" + std::to_string(file->size()), false);
+                const std::string stamp = id + ":" + std::to_string(file->size());
+                const auto releasable = releasable_.find(id);
+                if (releasable != releasable_.end()) {
+                    engine.addFile(
+                        id, std::shared_ptr<const bineye::ChunkSource>(releasable->second), stamp);
+                } else {
+                    engine.addFile(id, file, stamp, false);
+                }
                 shared_.insert(id);
             }
         }

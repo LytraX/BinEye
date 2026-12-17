@@ -1,6 +1,6 @@
 /** The addresses the update check offers, always opened by the user, in the browser */
 import { InstallKinds, type InstallKind } from '@shared/host/bindings';
-import { BINEYE_URL } from '@utils/export-signature';
+import { BINEYE_URL } from '@shared/utils/export-signature';
 
 /** The web app's own page: the site always runs the newest version, whose changelog it holds */
 export const WHATS_NEW_URL = `${BINEYE_URL}/help/whats-new`;

@@ -29,7 +29,7 @@ import { Button, Checkbox, Modal, ModalClose, ModalDialog, Typography } from '@m
 import { cardCategory, type ChainDoc } from '@shared/format/bitsmixer/schema';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-search';
+import { searchSidebarEntries } from '@shared/utils/sidebar-search';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { SectionHeading } from '@ui/section-heading';
 import { CardFields } from '@/bitsmixer/features/surface/chain-properties';

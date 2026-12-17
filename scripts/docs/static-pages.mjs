@@ -25,7 +25,7 @@ import { pageFile } from './static-files.mjs';
 
 const { startLoaderHtml } = await importRepo('src-shared/typescript/ui/start-loader-html.ts');
 const { STATIC_PAGE_ATTRIBUTE } = await importRepo('src-shared/typescript/docs/static-page.ts');
-const { renderText } = await importRepo('src-shared/typescript/docs/text.ts');
+const { referenceTexts } = await importRepo('scripts/docs/reference.ts');
 const { missingWords } = await importRepo('scripts/docs/static-page-check.ts');
 const { loadSite } = await importRepo('scripts/docs/site.ts');
 
@@ -279,15 +279,7 @@ async function main() {
     `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`
   );
 
-  const reference = all
-    .filter(page => page.address.includes('/reference/'))
-    .map(page => ({
-      address: page.address,
-      title: page.title,
-      ...(page.search.id ? { id: page.search.id } : {}),
-      names: page.search.aliases,
-      text: renderText(page),
-    }));
+  const reference = referenceTexts(all);
   write(path.join(out, 'reference.json'), JSON.stringify(reference));
 
   for (const problem of problems) console.log(problem);

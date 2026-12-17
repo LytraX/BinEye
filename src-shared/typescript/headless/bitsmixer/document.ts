@@ -28,6 +28,7 @@ import {
   type RunError,
   type RunOutput,
 } from '../output';
+import { fileError } from '../commands/run-writes';
 import { say } from '../texts';
 import { OUT_OF_TIME, settleValue, ValueError } from './engine-value';
 import { givenInput, isInput, savedValue, type InputNode } from './inputs';
@@ -133,6 +134,14 @@ class BitsMixerDocument implements OpenDocument {
   }
 
   private readonly refOf = (source: string) => this.refs.get(source);
+
+  private readonly reportSources = {
+    value: (id: string) => this.sources.values.get(id),
+    name: (id: string) => {
+      const name = (this.refs.get(id) as { name?: unknown } | undefined)?.name;
+      return typeof name === 'string' ? name : undefined;
+    },
+  };
 
   private inputOf(sheet: ReadSheet, node: InputNode): DocumentInput {
     const ref = 'source' in node && node.source !== null ? this.refs.get(node.source) : undefined;
@@ -250,9 +259,16 @@ class BitsMixerDocument implements OpenDocument {
 
   private async loadSources(sheet: ReadSheet): Promise<void> {
     const { values, unread } = this.sources;
-    for (const node of sheet.nodes) {
-      const source = 'source' in node ? node.source : null;
-      const ref = source === null ? undefined : this.refs.get(source);
+    // A Report's pictures are sources of the document, on no node
+    const ids = sheet.nodes.flatMap(node =>
+      node.kind === 'monitor.report'
+        ? node.images.map(image => image.source)
+        : 'source' in node && node.source !== null
+          ? [node.source]
+          : []
+    );
+    for (const id of ids) {
+      const ref = this.refs.get(id);
       if (!ref || values.has(ref.id) || unread.has(ref.id)) continue;
       const value = await sourceValue(ref, this.path, this.entries);
       if ('key' in value) unread.set(ref.id, value);
@@ -280,12 +296,12 @@ class BitsMixerDocument implements OpenDocument {
 
   async run(
     outputs: readonly DocumentOutput[],
-    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void
+    answered?: (output: DocumentOutput, answer: RunOutput | NotRun) => void | Promise<void>
   ): Promise<(RunOutput | NotRun)[]> {
     const answers = new Map<DocumentOutput, RunOutput | NotRun>();
-    const answer = (output: DocumentOutput, given: RunOutput | NotRun) => {
+    const answer = async (output: DocumentOutput, given: RunOutput | NotRun) => {
       answers.set(output, given);
-      answered?.(output, given);
+      await answered?.(output, given);
     };
     for (const [id, sheet] of this.sheets) {
       const asked = outputs.filter(({ sheetId }) => sheetId === id);
@@ -298,7 +314,7 @@ class BitsMixerDocument implements OpenDocument {
   private async runSheet(
     sheet: ReadSheet,
     asked: readonly DocumentOutput[],
-    answer: (output: DocumentOutput, given: RunOutput | NotRun) => void
+    answer: (output: DocumentOutput, given: RunOutput | NotRun) => Promise<void>
   ): Promise<void> {
     const views = new Map<DocumentOutput, BmUiNode>();
     const withViews: ReadSheet = { ...sheet, nodes: [...sheet.nodes], edges: [...sheet.edges] };
@@ -335,19 +351,21 @@ class BitsMixerDocument implements OpenDocument {
       const at = namedNode(output);
       const answering = ANSWERS.has(view.kind);
       if (!SHOWS_INPUT.has(view.kind) && !answering) {
-        answer(output, { ...at, ...pageKind(view, this.titleIn) });
+        await answer(output, { ...at, ...pageKind(view, this.titleIn) });
         continue;
       }
       const given = !run
         ? { error: refused }
         : answering
-          ? await run.answerOf(view as AnswerView)
+          ? await run.answerOf(view as AnswerView, this.reportSources)
           : run.valueOf(view);
       if ('needs' in given && given.needs !== undefined) {
-        answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
+        await answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
         continue;
       }
-      answer(output, {
+      // Before it's answered: the answer may be written into a file at once, by `writeRaw`
+      if (run && !answering) this.last = { sheet, run, view };
+      await answer(output, {
         ...at,
         ...(answering ? { type: answerType(view.kind) } : {}),
         ...this.withTexts(sheet, view.id, output.id, given as Partial<RunOutput>),
@@ -355,7 +373,6 @@ class BitsMixerDocument implements OpenDocument {
           ? await shownText(view, given as Partial<RunOutput>)
           : {}),
       });
-      if (run && !answering) this.last = { sheet, run, view };
     }
   }
 
@@ -381,27 +398,37 @@ class BitsMixerDocument implements OpenDocument {
     };
   }
 
-  writeRaw(name: string, result: RunOutput): string | null {
+  writeRaw(
+    name: string,
+    result: RunOutput,
+    into?: { output: string; file: string }
+  ): RunError | null {
     const { type = '' } = result;
     const from = this.last?.run.bytesOf(this.last.view);
-    if (type === 'record' && (!from || result.summary))
-      return say('cli.output.rawRecord', { name });
+    const said = (key: 'cli.output.rawRecord' | 'cli.output.rawType', values: object) => ({
+      key,
+      values: { name, ...values },
+      text: say(key, { name, ...values }),
+    });
+    if (type === 'record' && (!from || result.summary)) return said('cli.output.rawRecord', {});
     if (!from || (type !== 'record' && type !== 'bytes' && type !== 'text'))
-      return say('cli.output.rawType', { name, type });
-    const reply = JSON.parse(bineyeHost.writeValue(from.node, from.port)) as {
-      ok: boolean;
-      outcome?: string;
-      error?: EngineError;
-    };
+      return said('cli.output.rawType', { type });
+    const reply = JSON.parse(
+      into
+        ? bineyeHost.writeOutputValue(into.output, from.node, from.port)
+        : bineyeHost.writeValue(from.node, from.port)
+    ) as { ok: boolean; outcome?: string; error?: EngineError; failure?: string };
+    if (reply.failure && into) return fileError(reply.failure, into.file);
     if (reply.ok && reply.outcome === 'value') return null;
-    if (reply.outcome === 'outOfTime') return say('cli.output.outOfTime');
+    if (reply.outcome === 'outOfTime')
+      return { key: 'cli.output.outOfTime', text: say('cli.output.outOfTime') };
     const error = runError(reply.error ?? { code: reply.outcome ?? '' }, from.node);
     const { text = error.key } = withText(
       this.last?.sheet ?? { nodes: [], edges: [] },
       error,
       this.refOf
     );
-    return say('cli.output.stopped', { name, text });
+    return { ...error, text: say('cli.output.stopped', { name, text }) };
   }
 }
 
@@ -425,7 +452,7 @@ function freeId(taken: Set<string>, wanted: string): string {
   return id;
 }
 
-/** What a Check, a Diff or an Entropy view gives: an answer of its own kind */
+/** What a Check, a Diff, an Entropy view or a Report gives: an answer of its own kind */
 function answerType(kind: BmUiNode['kind']): string {
   return kind.slice('monitor.'.length);
 }

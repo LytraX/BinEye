@@ -19,7 +19,8 @@ import {
   sideReaders,
   type SideText,
 } from '../../tools/bitsmixer/diff/diff-read';
-import type { Hunk } from '../../tools/bitsmixer/diff/diff-answer';
+import { parseRanges, RANGES_SHOWN, type Hunk } from '../../tools/bitsmixer/diff/diff-answer';
+import { diffBytesId } from '../../tools/bitsmixer/projection/diff';
 import { pairsDifference, type Ignored } from '../../tools/bitsmixer/diff/diff-exact';
 import {
   bomLength,
@@ -105,7 +106,7 @@ async function orError(answer: () => Promise<ViewAnswer>): Promise<ViewAnswer> {
 }
 
 /** Text cut to the most a result holds, at a line's end */
-function cutText(text: string): { text: string; cut?: true } {
+export function cutText(text: string): { text: string; cut?: true } {
   const bytes = new TextEncoder().encode(text);
   if (bytes.length <= VALUE_MAX) return { text };
   const head = new TextDecoder().decode(bytes.subarray(0, VALUE_MAX));
@@ -347,27 +348,46 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
       if (!sides) return { error: noDiff(sheet, view, 'missing') };
       const { summary, ranges, cut } = answer;
       const same = summary.ranges === 0 && summary.sizeA === summary.sizeB;
-      const lines: string[] = [];
       const digits = Math.max(8, Math.max(summary.sizeA, summary.sizeB).toString(16).length);
-      let rowsCut = false;
-      let last = -1;
-      for (const range of ranges) {
-        for (let at = range.start - (range.start % ROW); at < range.end; at += ROW) {
-          if (at <= last) continue;
-          if (lines.length === LINES_MAX) {
-            rowsCut = true;
-            break;
-          }
-          last = at;
-          const a = await sides.a.bytes(at, at + ROW);
-          const b = await sides.b.bytes(at, at + ROW);
-          const width = ROW * 3 - 1;
-          lines.push(
-            `${offsetText(at, digits)}  ${hexPairs(a).padEnd(width)}  ${hexPairs(b)}`.trimEnd()
-          );
+      // The rows of the ranges read, or of every range there is, each row once, up to `most`
+      async function* allRanges() {
+        yield* ranges;
+        for (let from = ranges.length; from < summary.ranges; ) {
+          const window = await read(diffBytesId(view.id), 'out', from * 16, RANGES_SHOWN * 16);
+          const more = parseRanges(window.bytes);
+          if (!more.length) return;
+          yield* more;
+          from += more.length;
         }
-        if (rowsCut) break;
       }
+      const rows = async (most: number, each: (line: string) => boolean, every = false) => {
+        let count = 0;
+        let last = -1;
+        for await (const range of every ? allRanges() : ranges)
+          for (let at = range.start - (range.start % ROW); at < range.end; at += ROW) {
+            if (at <= last) continue;
+            if (count === most) return true;
+            last = at;
+            const a = await sides.a.bytes(at, at + ROW);
+            const b = await sides.b.bytes(at, at + ROW);
+            const width = ROW * 3 - 1;
+            count += 1;
+            const row = `${offsetText(at, digits)}  ${hexPairs(a).padEnd(width)}  ${hexPairs(b)}`;
+            if (!each(row.trimEnd())) return false;
+          }
+        return false;
+      };
+      const lines: string[] = [];
+      const rowsCut = await rows(LINES_MAX, line => lines.push(line) > 0);
+      const tail =
+        summary.sizeA !== summary.sizeB
+          ? [
+              t(`${DIFF}.longer`, {
+                side: t(`${DIFF}.inputs.${summary.sizeA > summary.sizeB ? 'a' : 'b'}`),
+                count: Math.abs(summary.sizeA - summary.sizeB),
+              }),
+            ]
+          : [];
       if (rowsCut) lines.push(say('cli.diff.rowsCut', { count: localeNumber(LINES_MAX) }));
       else if (cut)
         lines.push(
@@ -376,13 +396,27 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
             all: localeNumber(summary.ranges),
           })
         );
-      if (summary.sizeA !== summary.sizeB)
-        lines.push(
-          t(`${DIFF}.longer`, {
-            side: t(`${DIFF}.inputs.${summary.sizeA > summary.sizeB ? 'a' : 'b'}`),
-            count: Math.abs(summary.sizeA - summary.sizeB),
-          })
+      lines.push(...tail);
+      // A file has every row of every range, a thousand rows a write
+      const writeAll = async (write: (text: string) => string | null) => {
+        let failure: string | null = null;
+        let batch: string[] = [];
+        const flush = () => {
+          failure = batch.length ? write(`${batch.join('\n')}\n`) : null;
+          batch = [];
+          return failure === null;
+        };
+        await rows(
+          Number.POSITIVE_INFINITY,
+          line => {
+            batch.push(line);
+            return batch.length < 1000 || flush();
+          },
+          true
         );
+        if (flush() && tail.length) failure = write(`${tail.join('\n')}\n`);
+        return failure;
+      };
       return {
         diff: {
           mode: 'bytes',
@@ -394,6 +428,7 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
           ...(cut ? { cut: true as const } : {}),
         },
         shown: lines.length ? `${lines.join('\n')}\n` : '',
+        ...(rowsCut || cut ? { whole: writeAll } : {}),
       };
     }
     const readings = {
@@ -489,6 +524,32 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
 
 // ---- Entropy -----------------------------------------------------------------------------------
 
+/** Each byte value there is, its count and its share, as the Entropy view lists them */
+export function frequencyText(counts: readonly number[]): string {
+  const all = counts.reduce((sum, n) => sum + n, 0);
+  const lines = counts.flatMap((count, byte) => {
+    if (!count) return [];
+    const { hex, char } = byteName(byte);
+    return [
+      t(`${ENTROPY}.byteAt`, {
+        byte: hex,
+        char,
+        times: localeNumber(count),
+        share: shareText(count, all),
+      }),
+    ];
+  });
+  return lines.length ? `${lines.join('\n')}\n` : `${t(`${ENTROPY}.empty`)}\n`;
+}
+
+/** A line for each block, its offset and its bits a byte; then, when `cut`, that more are left */
+export function blockLines(blocks: readonly number[], blockSize: number, cut: boolean): string[] {
+  return [
+    ...blocks.map((bits, i) => `${offsetText(i * blockSize)}  ${bitsText(bits).padStart(4)}`),
+    ...(cut ? [say('cli.entropy.blocksCut', { count: localeNumber(blocks.length) })] : []),
+  ];
+}
+
 export function entropyAnswer(view: EntropyMonitorNode): Promise<ViewAnswer> {
   return orError(async () => {
     const client = headlessClient();
@@ -500,52 +561,51 @@ export function entropyAnswer(view: EntropyMonitorNode): Promise<ViewAnswer> {
         256 * (ENTROPY_ITEM + 16) + LIST_TRAILER
       ).result;
       const counts = readByteCounts(window) ?? [];
-      const all = counts.reduce((sum, n) => sum + n, 0);
-      const lines = counts.flatMap((count, byte) => {
-        if (!count) return [];
-        const { hex, char } = byteName(byte);
-        return [
-          t(`${ENTROPY}.byteAt`, {
-            byte: hex,
-            char,
-            times: localeNumber(count),
-            share: shareText(count, all),
-          }),
-        ];
-      });
-      return {
-        entropy: { mode: 'frequency', counts },
-        shown: lines.length ? `${lines.join('\n')}\n` : `${t(`${ENTROPY}.empty`)}\n`,
-      };
+      return { entropy: { mode: 'frequency', counts }, shown: frequencyText(counts) };
     }
     const id = entropyId(view.id);
-    const blocks: number[] = [];
-    let total = Number.POSITIVE_INFINITY;
-    while (blocks.length < Math.min(total, LINES_MAX)) {
-      const want = Math.min(BLOCKS_CHUNK, LINES_MAX - blocks.length);
-      const window = await client.request(
-        id,
-        'blocks',
-        blocks.length * ENTROPY_ITEM,
-        want * ENTROPY_ITEM
-      ).result;
-      if (window.size !== null) total = itemsOfSize(window.size);
-      const got = readEntropies(window.bytes, Math.max(0, total - blocks.length));
-      if (!got.length) break;
-      blocks.push(...got);
-    }
+    /** Blocks from `from`, up to `most`, and how many there are */
+    const blocksFrom = async (from: number, most: number) => {
+      const blocks: number[] = [];
+      let total = Number.POSITIVE_INFINITY;
+      while (blocks.length < Math.min(total - from, most)) {
+        const want = Math.min(BLOCKS_CHUNK, most - blocks.length);
+        const window = await client.request(
+          id,
+          'blocks',
+          (from + blocks.length) * ENTROPY_ITEM,
+          want * ENTROPY_ITEM
+        ).result;
+        if (window.size !== null) total = itemsOfSize(window.size);
+        const got = readEntropies(window.bytes, Math.max(0, total - from - blocks.length));
+        if (!got.length) break;
+        blocks.push(...got);
+      }
+      return { blocks, total };
+    };
+    const { blocks, total } = await blocksFrom(0, LINES_MAX);
     const whole = readNumber((await client.request(id, 'entropy', 0, ENTROPY_ITEM).result).bytes);
     const bitsPerByte = whole?.kind === 'float' ? whole.value : 0;
     const cut = total > blocks.length;
+    const head = t(`${ENTROPY}.whole`, { entropy: bitsText(bitsPerByte) });
     const lines = blocks.length
-      ? [
-          t(`${ENTROPY}.whole`, { entropy: bitsText(bitsPerByte) }),
-          ...blocks.map(
-            (bits, i) => `${offsetText(i * view.blockSize)}  ${bitsText(bits).padStart(4)}`
-          ),
-          ...(cut ? [say('cli.entropy.blocksCut', { count: localeNumber(blocks.length) })] : []),
-        ]
+      ? [head, ...blockLines(blocks, view.blockSize, cut)]
       : [t(`${ENTROPY}.empty`)];
+    const line = (bits: number, i: number) =>
+      `${offsetText(i * view.blockSize)}  ${bitsText(bits).padStart(4)}\n`;
+    // A block at a time would be millions of writes: a chunk of lines each
+    const writeAll = async (write: (text: string) => string | null) => {
+      if (!blocks.length) return write(`${t(`${ENTROPY}.empty`)}\n`);
+      let failure = write(`${head}\n`);
+      for (let from = 0; failure === null; ) {
+        const some =
+          from < blocks.length ? blocks.slice(from) : (await blocksFrom(from, BLOCKS_CHUNK)).blocks;
+        if (!some.length) break;
+        failure = write(some.map((bits, i) => line(bits, from + i)).join(''));
+        from += some.length;
+      }
+      return failure;
+    };
     return {
       entropy: {
         mode: 'entropy',
@@ -555,6 +615,7 @@ export function entropyAnswer(view: EntropyMonitorNode): Promise<ViewAnswer> {
         ...(cut ? { cut: true as const } : {}),
       },
       shown: `${lines.join('\n')}\n`,
+      ...(cut ? { whole: writeAll } : {}),
     };
   });
 }

@@ -24,10 +24,9 @@ import {
   TRAILER_SIZE,
   XML_STYLE,
 } from '@shared/tools/bitsmixer/record/record';
-import { asciiOf, offsetDigits } from '@/bitsmixer/utils/format';
+import { asciiOf, offsetDigits } from '../byte-text';
 import { hexOffset, hexPairs } from '@shared/utils/hex';
 import { boolShown, numberValueShown } from '@shared/tools/bitsmixer/value-text';
-import { drawEntropyChart } from '../entropy/entropy-chart';
 import {
   BLOCKS_CHUNK,
   ENTROPY_ITEM,
@@ -37,19 +36,17 @@ import {
 } from '@shared/tools/bitsmixer/entropy/entropy-model';
 import {
   detectImageType,
-  drawnSize,
-  fitScale,
   headerDimensions,
-  IMAGE_MIME,
+  IMAGE_CHUNK,
   overLimit,
-  scaleOf,
-} from '../image/image-model';
-import { decodeImage, IMAGE_CHUNK } from '../image/use-image-data';
+  type Dimensions,
+  type ImageType,
+} from '../image-model';
 import { readListInfo, readListItem } from '@shared/tools/bitsmixer/list-read';
-import { itemPreview } from '../lists/list-strip';
+import { itemPreview } from '../list-preview';
 import { recordFactsOf } from '@shared/tools/bitsmixer/record/record-facts';
-import { recordLineText } from '../nodes/record-in-view';
-import { autoEncodingId, autoFrom } from '../text/use-auto-encoding';
+import { recordLineText } from '../record/record-line';
+import { autoEncodingId, autoFrom } from '../encodings/auto';
 import {
   keyOf,
   previewOf,
@@ -57,36 +54,44 @@ import {
   treeContainerText,
   xmlLeafText,
   xmlPreviewOf,
-} from '../tree/tree-view/row-text';
-import { PAGE_ITEMS, readFieldTables } from '../tree/use-record';
-import { clipped, reportReader, REPORT_TEXT_MAX, type ReportSlotSource } from './report-values';
-import { reportError } from './report-errors';
-import { REPORT_IMAGE_MAX, reportImageData } from './report-images';
-import { reportPalette } from './report-palette';
-import type { ReportValue } from './report-render';
+} from '../record/row-text';
+import { PAGE_ITEMS, readFieldTables } from '../record/field-tables';
+import { clipped, reportReader, REPORT_TEXT_MAX, type ReportSlotSource } from './values';
+import { reportError } from './errors';
+import { REPORT_IMAGE_MAX } from './images';
+import type { ReportValue } from './render';
 
-const WIDTH = 720;
-/** The Entropy picture in the page's own colours */
-const CHART_COLOURS = {
-  axis: reportPalette.fg,
-  grid: reportPalette.rule,
-  bar: reportPalette.link,
-  barRange: '#245da366',
-  selected: reportPalette.error,
-  hover: reportPalette.soft,
-};
+/** How wide a view's chart is drawn, and the most an image is shown at by its zoom's fit */
+export const REPORT_VIEW_WIDTH = 720;
+
+/** What an Entropy view's chart is drawn from */
+export interface ReportEntropy {
+  settings: ReportViewSettings;
+  /** Each block's entropy, in bits a byte (the blocks modes) */
+  values: number[];
+  /** Each byte value's count (the frequency mode) */
+  counts: number[] | null;
+  /** The last offset, as the axis writes it */
+  axisEnd: string;
+}
+
+/** An Image view's picture: its bytes whole, an image of `type` within the limits by its header */
+export interface ReportPicture {
+  type: ImageType;
+  bytes: Uint8Array;
+  header: Dimensions | null;
+  settings: ReportViewSettings;
+}
+
+/** What draws a view's chart and picture: a canvas in the app, without one what stands in */
+export interface ReportPictures {
+  entropy(chart: ReportEntropy): ReportValue;
+  image(picture: ReportPicture): Promise<ReportValue>;
+}
+
 const utf8 = new TextDecoder();
 const encoder = new TextEncoder();
 type Read = ReturnType<typeof reportReader>;
-
-function canvas(width: number, height: number) {
-  const image = document.createElement('canvas');
-  image.width = width;
-  image.height = height;
-  const context = image.getContext('2d');
-  if (!context) throw reportError('canvas');
-  return { image, context };
-}
 
 function hexRows(bytes: Uint8Array, size: number) {
   const digits = offsetDigits(size);
@@ -223,9 +228,10 @@ async function recordSummary(read: Read): Promise<ReportValue> {
 async function entropyPicture(
   read: Read,
   id: string,
-  settings: ReportViewSettings
+  settings: ReportViewSettings,
+  pictures: ReportPictures
 ): Promise<ReportValue> {
-  const { mode, height } = settings;
+  const { mode } = settings;
   let counts: number[] | null = null;
   const values: number[] = [];
   let axisEnd = '';
@@ -250,29 +256,14 @@ async function entropyPicture(
     const size = source.size ?? values.length * settings.blockSize;
     axisEnd = '0x' + hexOffset(size, Math.max(4, size.toString(16).length)).toUpperCase();
   }
-  const { image, context } = canvas(WIDTH, height);
-  context.fillStyle = reportPalette.bg;
-  context.fillRect(0, 0, WIDTH, height);
-  drawEntropyChart(
-    context,
-    {
-      width: WIDTH,
-      height,
-      mode,
-      values,
-      count: values.length,
-      total: values.length,
-      counts,
-      selected: null,
-      axisEnd,
-    },
-    null,
-    CHART_COLOURS
-  );
-  return { kind: 'image', data: image.toDataURL('image/png') };
+  return pictures.entropy({ settings, values, counts, axisEnd });
 }
 
-async function imagePicture(read: Read, settings: ReportViewSettings): Promise<ReportValue> {
+async function imagePicture(
+  read: Read,
+  settings: ReportViewSettings,
+  pictures: ReportPictures
+): Promise<ReportValue> {
   const chunks: Uint8Array[] = [];
   const first = await read(0, IMAGE_CHUNK);
   const type = detectImageType(first.bytes);
@@ -291,34 +282,13 @@ async function imagePicture(read: Read, settings: ReportViewSettings): Promise<R
     if (!window.bytes.length) throw new BmError('stale', 'The image is still being read.');
     window = await read(total, IMAGE_CHUNK);
   }
-  const decoded = await decodeImage(
-    type,
-    new Blob(chunks as BlobPart[], { type: IMAGE_MIME[type] }),
-    header
-  );
-  try {
-    if (overLimit(total, decoded.dims)) throw reportError('imageLimits');
-    const dims = drawnSize(decoded.dims);
-    const scale = scaleOf(settings.zoom, fitScale(dims, { width: WIDTH, height: settings.height }));
-    let data: string;
-    if (type === 'png') {
-      const bytes = new Uint8Array(total);
-      let at = 0;
-      for (const chunk of chunks) {
-        bytes.set(chunk, at);
-        at += chunk.length;
-      }
-      data = reportImageData(bytes)?.data ?? '';
-    } else {
-      const { image, context } = canvas(dims.width, dims.height);
-      context.drawImage(decoded.picture, 0, 0, dims.width, dims.height);
-      data = image.toDataURL('image/png');
-    }
-    if (!data.startsWith('data:image/png')) throw reportError('imageExport');
-    return { kind: 'image', data, displayWidth: Math.max(1, Math.round(dims.width * scale)) };
-  } finally {
-    decoded.release();
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.length;
   }
+  return pictures.image({ type, bytes, header, settings });
 }
 
 export async function readReportViewExport(
@@ -328,14 +298,15 @@ export async function readReportViewExport(
   id: string,
   source: ReportSlotSource,
   settings: ReportViewSettings,
+  pictures: ReportPictures,
   signal: AbortSignal
 ): Promise<ReportValue> {
   const read = reportReader(client, source, signal);
   const item = itemOf(source.type);
   if (settings.view === 'tree')
     return item ? listOutline(client, source, signal) : treeOutline(read);
-  if (settings.view === 'entropy') return entropyPicture(read, id, settings);
-  if (settings.view === 'image') return imagePicture(read, settings);
+  if (settings.view === 'entropy') return entropyPicture(read, id, settings, pictures);
+  if (settings.view === 'image') return imagePicture(read, settings, pictures);
   let type = item ?? source.type;
   let bytes: Uint8Array;
   let size: number | null;

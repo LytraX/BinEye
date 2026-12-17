@@ -1,7 +1,7 @@
 /** The tests' stand-in for the program's C++ functions: files and node values are given as bytes */
 import { TextDecoder, TextEncoder } from 'node:util';
 import type { LinkPlatform, OpenFailure } from '../tools/bitsmixer/links/rules';
-import type { HeadlessHost } from './host';
+import type { HeadlessHost, OutputFailure } from './host';
 
 const encoder = new TextEncoder();
 const bufferOf = (bytes: Uint8Array): ArrayBuffer => new Uint8Array(bytes).buffer;
@@ -18,6 +18,8 @@ export interface StandIn {
   /** A file's bytes, or why it can't be opened though it's there */
   files?: Record<string, Uint8Array | string | { error: OpenFailure }>;
   platform?: LinkPlatform;
+  /** Without it, as Windows has them */
+  caselessFiles?: boolean;
   /** Links on disk, by their path: where each leads */
   leadsTo?: Record<string, string>;
   /** Windows' mapped network drives */
@@ -39,6 +41,16 @@ export interface StandIn {
   writes?: object;
   /** The stream is a terminal */
   terminal?: boolean;
+  /** The folders there are; without it, /work and those of the files */
+  folders?: readonly string[];
+  /** Every file written fails so */
+  writeFails?: OutputFailure;
+  /** Every file's naming at its end fails so: something changed there while the run went on */
+  finishFails?: OutputFailure;
+  /** Folders reached through a link or junction */
+  linkFolders?: readonly string[];
+  /** The program's embedded files, by name */
+  resources?: Record<string, string>;
 }
 
 export interface StandInLog {
@@ -50,27 +62,81 @@ export interface StandInLog {
   /** The output whose bytes were written to stdout */
   raw?: string;
   deadline?: number;
+  /** The files written, whole, by their paths */
+  written: Record<string, Uint8Array>;
+  /** The files written and dropped before they had a name */
+  dropped: string[];
+  /** The most of a batch's files open at once, and those open now */
+  mostOpen: number;
+  open: Set<string>;
+  /** How often a path was followed through its links: each a call to the file system */
+  realPaths: number;
 }
 
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
 export function installHost(given: StandIn): StandInLog {
-  const log: StandInLog = { opened: [], commands: [], windows: [], stdout: '', stderr: '' };
+  const log: StandInLog = {
+    ...{ opened: [], commands: [], windows: [], stdout: '', stderr: '' },
+    ...{ written: {}, dropped: [], mostOpen: 0, open: new Set<string>(), realPaths: 0 },
+  };
   const files = new Map<string, Uint8Array | { error: OpenFailure }>(
     Object.entries(given.files ?? {}).map(([path, content]) => [
       path,
       typeof content === 'string' ? encoder.encode(content) : content,
     ])
   );
+  const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/'));
+  const folders = new Set(given.folders ?? ['/work', ...[...files.keys()].map(folderOf)]);
+  const outputs = new Map<string, { path: string; replace: boolean; parts: Uint8Array[] }>();
+  const bytesOf = (parts: readonly Uint8Array[]) => {
+    const all = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+    let at = 0;
+    for (const part of parts) {
+      all.set(part, at);
+      at += part.length;
+    }
+    return all;
+  };
   const host: HeadlessHost = {
     platform: given.platform ?? 'posix',
+    caselessFiles: given.caselessFiles ?? given.platform === 'windows',
     absolutePath: path => (/^\/|^[A-Z]:/.test(path) ? path : `/work/${path}`),
-    realPath: path => given.leadsTo?.[path] ?? (files.has(path) ? path : null),
+    realPath: path => {
+      log.realPaths++;
+      return given.leadsTo?.[path] ?? (files.has(path) ? path : null);
+    },
     remoteDrive: letter => (given.remoteDrives ?? '').includes(letter),
-    openFile(path) {
+    openFile(path, releasable) {
       log.opened.push(path);
       const file = files.get(path);
       if (!file) return { error: 'missing' };
-      return file instanceof Uint8Array ? { file: path, size: file.length } : file;
+      if (!(file instanceof Uint8Array)) return file;
+      if (releasable) log.open.add(path);
+      log.mostOpen = Math.max(log.mostOpen, log.open.size);
+      return { file: path, size: file.length };
+    },
+    resource(name) {
+      return given.resources?.[name] ?? null;
+    },
+    releaseFile(path) {
+      log.open.delete(path);
+    },
+    listFolder(path) {
+      // A drive's current folder, which the stand-in has none of
+      if (/^[A-Za-z]:$/.test(path)) return null;
+      const folder = path.endsWith('/') ? path : `${path}/`;
+      const names = new Map<string, 'file' | 'folder'>();
+      for (const entry of [...files.keys(), ...folders].filter(e => e.startsWith(folder))) {
+        const [name, ...deeper] = entry.slice(folder.length).split('/');
+        names.set(name, deeper.length || folders.has(entry) ? 'folder' : 'file');
+      }
+      if (!folders.has(path) && !names.size) return null;
+      const links = new Set(given.linkFolders ?? []);
+      return [...names].map(([name, kind]) => ({
+        name,
+        kind,
+        ...(links.has(`${folder}${name}`) ? { link: true as const } : {}),
+      }));
     },
     openStdin() {
       const { stdin } = given;
@@ -87,6 +153,45 @@ export function installHost(given: StandIn): StandInLog {
       return JSON.stringify(given.writes ?? { ok: true, outcome: 'value' });
     },
     isTerminal: () => given.terminal ?? false,
+    fileKind: path => (files.has(path) ? 'file' : folders.has(path) ? 'folder' : null),
+    createOutput(path, replace) {
+      if (folders.has(path)) return { error: 'isFolder' };
+      if (files.has(path) && !replace) return { error: 'exists' };
+      if (!folders.has(folderOf(path))) return { error: 'noFolder' };
+      const output = `output-${outputs.size + 1}-${path}`;
+      outputs.set(output, { path, replace, parts: [] });
+      return { output };
+    },
+    writeOutput(output, text) {
+      if (given.writeFails) return given.writeFails;
+      outputs.get(output)?.parts.push(encoder.encode(text));
+      return null;
+    },
+    writeOutputValue(output, node, port) {
+      const { reply, bytes } = host.window(node, port, 0, Number.MAX_SAFE_INTEGER);
+      if (given.writeFails)
+        return JSON.stringify({ ...JSON.parse(reply), failure: given.writeFails });
+      outputs.get(output)?.parts.push(new Uint8Array(bytes));
+      return reply;
+    },
+    finishOutput(output) {
+      const file = outputs.get(output);
+      if (!file) throw new Error(`${output} isn't open`);
+      outputs.delete(output);
+      if (given.finishFails) {
+        log.dropped.push(file.path);
+        return { error: given.finishFails };
+      }
+      const bytes = bytesOf(file.parts);
+      log.written[file.path] = bytes;
+      files.set(file.path, bytes);
+      return { size: bytes.length };
+    },
+    dropOutput(output) {
+      const file = outputs.get(output);
+      if (file) log.dropped.push(file.path);
+      outputs.delete(output);
+    },
     setDeadline(seconds) {
       log.deadline = seconds;
     },

@@ -8,7 +8,7 @@ import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { twinPortId, type PortType } from '@features/node-canvas/geometry/ports';
 import type { Edge } from '@features/node-canvas/graph/edges';
-import { searchSidebarEntries } from '@features/node-canvas/picker/ops-sidebar-search';
+import { searchSidebarEntries } from '@shared/utils/sidebar-search';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import type { PaletteEntry } from '@/words/features/calculator/node-types/palette';
 import { wireWords } from '@/words/features/calculator/nodes/port-hover';

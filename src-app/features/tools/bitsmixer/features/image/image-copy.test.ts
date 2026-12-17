@@ -1,7 +1,7 @@
 import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy';
 import { useClipboardRefusal } from '@ui/clipboard';
 import type { ImageData } from './use-image-data';
-import type { ImageType } from './image-model';
+import type { ImageType } from '@shared/tools/bitsmixer/image-model';
 
 class Item {
   constructor(private readonly data: Record<string, Blob | Promise<Blob>>) {}

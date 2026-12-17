@@ -1,4 +1,4 @@
-import { asciiOf, firstLine, offsetDigits } from './format';
+import { asciiOf, firstLine, offsetDigits } from './byte-text';
 import { hexOffset, hexPairs } from '@shared/utils/hex';
 
 describe('hex', () => {

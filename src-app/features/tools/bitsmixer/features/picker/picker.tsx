@@ -29,7 +29,7 @@ import {
   type SidebarSlots,
 } from '@features/node-canvas/picker/ops-sidebar-parts';
 import { PortMarks } from '@features/node-canvas/picker/port-marks';
-import { togglePinned } from '@features/node-canvas/picker/ops-sidebar-search';
+import { togglePinned } from '@shared/utils/sidebar-search';
 import { newChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';

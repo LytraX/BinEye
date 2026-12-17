@@ -58,7 +58,7 @@ import {
   scaleOf,
   zoomIn,
   zoomOut,
-} from './image-model';
+} from '@shared/tools/bitsmixer/image-model';
 import { useImageData, type ImageData } from './use-image-data';
 import { useBarFold } from './use-bar-fold';
 

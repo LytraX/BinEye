@@ -13,6 +13,7 @@ import {
   type CheckMonitorNode,
   type DiffMonitorNode,
   type EntropyMonitorNode,
+  type ReportNode,
 } from '../../tools/bitsmixer/projection/sheet';
 import { QUERY_OP } from '../../tools/bitsmixer/record/record-facts';
 import { documentNode, engineCommand, nodeFields } from '../host';
@@ -23,14 +24,16 @@ import { say } from '../texts';
 import type { Sources } from './sources';
 import { missingInput, projectGraph, wireSource, wireType } from './specs';
 import { checkAnswer, diffAnswer, entropyAnswer, notWired } from './views';
+import { reportAnswer, type ReportSources } from './report';
 
 /** The views that work out an answer of their own from the values wired into them */
-export type AnswerView = CheckMonitorNode | DiffMonitorNode | EntropyMonitorNode;
+export type AnswerView = CheckMonitorNode | DiffMonitorNode | EntropyMonitorNode | ReportNode;
 
 export const ANSWERS: ReadonlySet<BmUiNode['kind']> = new Set([
   'monitor.check',
   'monitor.diff',
   'monitor.entropy',
+  'monitor.report',
 ]);
 
 /** A view with no wire, and one whose wire brings nothing */
@@ -276,13 +279,21 @@ export class SheetRun {
     }
   }
 
-  /** A Check's, a Diff's or an Entropy view's answer, why it has none, or the node it needs a page for */
-  async answerOf(view: AnswerView): Promise<Partial<RunOutput> | Pick<NotRun, 'needs'>> {
+  /** A Check's, a Diff's, an Entropy view's or a Report's answer, why it has none, or the node it needs a page for */
+  async answerOf(
+    view: AnswerView,
+    sources: ReportSources
+  ): Promise<Partial<RunOutput> | Pick<NotRun, 'needs'>> {
     const { sheet, graph } = this;
     const wired = sheet.edges.filter(({ to }) => to.node === view.id);
-    const unwired = notWired(sheet, view);
+    const unwired = view.kind === 'monitor.report' ? null : notWired(sheet, view);
     if (unwired) return { error: unwired };
-    if (view.kind !== 'monitor.check' && this.missing(view.id) !== null)
+    // A Report's slot with nothing in it says so on its page
+    if (
+      view.kind !== 'monitor.check' &&
+      view.kind !== 'monitor.report' &&
+      this.missing(view.id) !== null
+    )
       return { error: this.missingError(view.id) };
     const froms = wired.flatMap(edge => wireSource(sheet, edge) ?? []);
     try {
@@ -291,7 +302,9 @@ export class SheetRun {
           ? await checkAnswer(sheet, view, this.checks.get(view.id))
           : view.kind === 'monitor.diff'
             ? await diffAnswer(sheet, view)
-            : await entropyAnswer(view);
+            : view.kind === 'monitor.entropy'
+              ? await entropyAnswer(view)
+              : await reportAnswer(sheet, view, sources);
       if (answer.error || answer.stoppedAt) return answer;
       // The view's own hidden ops can stop at a limit too
       const own = Object.keys(graph.nodes).filter(id => hiddenOwner(id) === view.id);

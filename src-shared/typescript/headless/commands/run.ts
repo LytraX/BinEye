@@ -1,5 +1,6 @@
 /** `run`: sets a document's inputs, works out the outputs asked for, and prints them */
 import { baseName } from '../../utils/path';
+import { formatSize } from '../../utils/format-size';
 import { sameName } from '../../utils/names';
 import type { DocumentOutput, OpenDocument, Place } from '../document';
 import { didYouMean, listed, nameOf, placesCalled, quotedName, type PlaceName } from '../names';
@@ -11,11 +12,22 @@ import type { Command, Given } from './command';
 import { DOCUMENT, FORMAT, openedOr } from './common';
 import { EXIT } from './exit-codes';
 import { assignments, giveInputs, openValues, type Assignment } from './run-inputs';
+import {
+  asWritten,
+  checkedFiles,
+  filesRead,
+  outputAndFile,
+  readKeys,
+  refuseReadFiles,
+  writeResult,
+  type Written,
+} from './run-writes';
+import { runBatch } from './run-batch';
 import { UsageError } from './usage-error';
 
-type Answer = RunOutput | NotRun;
+export type Answer = RunOutput | NotRun;
 
-const wasRun = (answer: Answer): answer is RunOutput => !('kind' in answer);
+export const wasRun = (answer: Answer): answer is RunOutput => !('kind' in answer);
 
 /** The one output a name means, or an id */
 function outputCalled(
@@ -52,29 +64,39 @@ function sheetOutputs(given: string, { inputs, outputs }: OpenDocument): Documen
   );
 }
 
-/** The outputs to give, each once, in the order they were asked for */
-function askedOutputs(given: Given, opened: OpenDocument): DocumentOutput[] {
+/** The outputs to give, each once, in the order they were asked for, and those asked into files */
+export function askedOutputs(
+  given: Given,
+  opened: OpenDocument
+): { asked: DocumentOutput[]; files: { output: DocumentOutput; file: string }[] } {
   const { outputs } = opened;
+  const files: { output: DocumentOutput; file: string }[] = [];
+  const called = (text: string, by: PlaceName['by']) => {
+    const withFile = outputAndFile(text, by, opened);
+    if (!withFile) return outputCalled(text, by, opened);
+    files.push(withFile);
+    return withFile.output;
+  };
   // The Checks alone
   if (given.has('checks') && !['out', 'out-id', 'sheet', 'all'].some(name => given.has(name)))
-    return [];
+    return { asked: [], files };
   const asked = [
-    ...given.values('out').map(name => outputCalled(name, 'name', opened)),
-    ...given.values('out-id').map(id => outputCalled(id, 'id', opened)),
+    ...given.values('out').map(name => called(name, 'name')),
+    ...given.values('out-id').map(id => called(id, 'id')),
     ...given.values('sheet').flatMap(sheet => sheetOutputs(sheet, opened)),
   ];
   if (given.has('all')) {
     if (!outputs.length) throw new UsageError(say('cli.names.nothing'));
-    return [...outputs];
+    return { asked: [...outputs], files };
   }
-  if (asked.length) return [...new Set(asked)];
+  if (asked.length) return { asked: [...new Set(asked)], files };
   const named = outputs.filter(({ name }) => name !== undefined);
-  if (named.length) return named;
+  if (named.length) return { asked: named, files };
   if (!outputs.length) throw new UsageError(say('cli.names.nothing'));
   throw new UsageError(say('cli.names.nothingNamed'), listed(outputs, outputs, 'out'));
 }
 
-function secondsIn(given: Given): number | undefined {
+export function secondsIn(given: Given): number | undefined {
   const [text] = given.values('max-time') as readonly (string | undefined)[];
   if (text === undefined) return undefined;
   const seconds = /^\d*\.?\d+$/.test(text) ? Number(text) : 0;
@@ -90,18 +112,28 @@ const placeOf = ({ sheet, sheetId, name, id }: NamedNode): NamedNode => ({
 });
 
 /** Whether an answer is whole: a value with no error, not stopped, and a Check that passed */
-const isWhole = (answer: Answer): boolean =>
+export const isWhole = (answer: Answer): boolean =>
   wasRun(answer) && !answer.error && !answer.stoppedAt && answer.check?.passed !== false;
 
 /** A result as JSON has it: the text the text form prints isn't one of its fields */
 function asJson(answer: RunOutput): RunOutput {
-  const { shown: _shown, note: _note, ...rest } = answer;
-  void _shown;
-  void _note;
+  const {
+    shown: _shown,
+    note: _note,
+    page: _page,
+    inPage: _inPage,
+    whole: _whole,
+    ...rest
+  } = answer;
+  void [_shown, _note, _page, _inPage, _whole];
   return rest;
 }
 
-function resultOf(
+/** What of an answer only a page draws: one each in the result's `notRun`, on the answer's node */
+const inPageOf = (answer: RunOutput): NotRun[] =>
+  (answer.inPage ?? []).map(text => ({ ...placeOf(answer), kind: `monitor.${answer.type}`, text }));
+
+export function resultOf(
   document: string,
   { inputs }: OpenDocument,
   set: readonly Assignment[],
@@ -110,7 +142,10 @@ function resultOf(
   ms: number
 ): RunResult {
   const outputs = answers.filter(wasRun);
-  const notRun = answers.filter(answer => !wasRun(answer)) as NotRun[];
+  const notRun = [
+    ...(answers.filter(answer => !wasRun(answer)) as NotRun[]),
+    ...outputs.flatMap(inPageOf),
+  ];
   return {
     version: 1,
     document,
@@ -161,6 +196,15 @@ function rawHint({ by, use }: PlaceName): string {
   return say(by === 'id' ? 'cli.output.cutRawId' : 'cli.output.cutRaw', { use: quotedName(use) });
 }
 
+/** Where a result went: a line to stderr, with what else there is to say of it */
+function tellWritten(name: string, answer: RunOutput, written: Written): void {
+  const { cut: _cut, summary: _summary, ...rest } = answer;
+  void [_cut, _summary];
+  const facts = { name, file: written.file, size: formatSize(written.size) };
+  const done = say('cli.write.done', facts);
+  tell(done, ...notesOn(name, rest, ''));
+}
+
 /** Prints the values, and says the rest; false when a value that is there has no text */
 function printText(
   asked: readonly DocumentOutput[],
@@ -168,17 +212,21 @@ function printText(
   all: readonly DocumentOutput[]
 ): boolean {
   let whole = true;
+  const printed = answers.filter(answer => !wasRun(answer) || !answer.written).length;
   answers.forEach((answer, i) => {
     const name = nameOf(asked[i], all);
     if (!wasRun(answer)) {
       tell(say('cli.output.notRun', { name: name.use, text: answer.text }));
       return;
     }
+    if (answer.written) {
+      tellWritten(name.use, answer, answer.written);
+      return;
+    }
     const value = valueText(answer);
     if (value !== null && !answer.error) {
-      print(answers.length > 1 ? namedValue(name.use, value) : value);
-      if (answers.length === 1 && !value.endsWith('\n') && bineyeHost.isTerminal('stdout'))
-        print('\n');
+      print(printed > 1 ? namedValue(name.use, value) : value);
+      if (printed === 1 && !value.endsWith('\n') && bineyeHost.isTerminal('stdout')) print('\n');
     } else if (answer.summary) whole = false;
     const notes = notesOn(name.use, answer, rawHint(name));
     if (notes.length) tell(...notes);
@@ -200,7 +248,7 @@ function printRaw(opened: OpenDocument, name: PlaceName, answer: Answer): boolea
   void _summary;
   const notes = notesOn(name.use, rest, '');
   if (notes.length) tell(...notes);
-  if (problem !== null) tell(problem);
+  if (problem !== null) tell(problem.text ?? problem.key);
   return isWhole(answer) && problem === null;
 }
 
@@ -247,17 +295,24 @@ async function run(given: Given): Promise<number> {
   const seconds = secondsIn(given);
   const opened = openedOr(path, format === 'json');
   if (typeof opened === 'number') return opened;
+  if (given.has('each') || given.has('in-each')) return runBatch(given, opened, format);
 
-  // Every name first: a wrong one is told before a file or stdin is read
-  const asked = askedOutputs(given, opened);
+  // Every name first: a wrong one is told before a file or stdin is read, or a file written
+  const { asked, files: intoFiles } = askedOutputs(given, opened);
+  const files = checkedFiles(intoFiles, given, opened.outputs);
+  const printed = asked.filter(output => !files.has(output));
   if (format === 'raw' && !asked.length && given.has('checks'))
     throw new UsageError(say('cli.output.rawChecks'));
-  if (format === 'raw' && asked.length !== 1)
+  if (format === 'raw' && printed.length !== 1 && !(files.size && !printed.length))
     throw new UsageError(
-      say('cli.output.rawOne', { count: asked.length }),
-      listed(asked, opened.outputs, 'out')
+      [
+        say('cli.output.rawOne', { count: printed.length }),
+        ...(files.size ? [say('cli.output.rawFiles')] : []),
+      ].join(' '),
+      listed(printed, opened.outputs, 'out')
     );
   const set = assignments(given, opened);
+  refuseReadFiles(files.values(), readKeys(filesRead(path, set, given)));
   const values = openValues(set);
   if (seconds !== undefined) bineyeHost.setDeadline(seconds);
   await giveInputs(values, opened);
@@ -266,20 +321,37 @@ async function run(given: Given): Promise<number> {
   const checks = given.has('checks') ? opened.outputs.filter(({ isCheck }) => isCheck) : undefined;
   const done = new Map<DocumentOutput, Answer>();
   if (format === 'json') running = { path, opened, set, asked, checks, answers: done, start };
-  const all = await opened.run([...new Set([...asked, ...(checks ?? [])])], (output, answer) =>
-    done.set(output, answer)
-  );
+  const replace = given.has('overwrite');
+  await opened.run([...new Set([...asked, ...(checks ?? [])])], async (output, answer) => {
+    const file = files.get(output);
+    // The engine has this result's sheet only until the next one is run
+    const name = nameOf(output, opened.outputs).use;
+    const write =
+      file && wasRun(answer) && (await writeResult(opened, name, answer, file, replace));
+    done.set(
+      output,
+      !write || !wasRun(answer)
+        ? answer
+        : 'written' in write
+          ? asWritten(answer, write.written)
+          : { ...answer, error: write.error }
+    );
+  });
   running = undefined;
-  const answerOf = new Map(
-    all.map(answer => [
-      `${answer.sheetId}/${answer.id}${answer.port === undefined ? '' : `.${answer.port}`}`,
-      answer,
-    ])
-  );
-  const answers = asked.map(({ ref }) => answerOf.get(ref) as Answer);
-  const checked = checks?.map(({ ref }) => answerOf.get(ref) as Answer);
+  const answers = asked.map(output => done.get(output) as Answer);
+  const checked = checks?.map(output => done.get(output) as Answer);
   if (format === 'raw') {
-    const whole = printRaw(opened, nameOf(asked[0], opened.outputs), answers[0]);
+    let whole = true;
+    answers.forEach((answer, i) => {
+      const name = nameOf(asked[i], opened.outputs);
+      if (!files.has(asked[i])) whole = printRaw(opened, name, answer) && whole;
+      else if (wasRun(answer) && answer.written) tellWritten(name.use, answer, answer.written);
+      else {
+        whole = false;
+        if (!wasRun(answer)) tell(say('cli.output.notRun', { name: name.use, text: answer.text }));
+        else tell(...notesOn(name.use, answer, ''));
+      }
+    });
     if (checked) tellChecks(checked);
     return whole && (checked ?? []).every(isWhole) ? EXIT.done : EXIT.incomplete;
   }
@@ -351,6 +423,19 @@ export const runDocument: Command = {
       help: 'cli.commands.run.options.max-time.help',
     },
     { name: 'checks', help: 'cli.commands.run.options.checks.help' },
+    {
+      name: 'each',
+      value: 'cli.commands.run.options.each.value',
+      help: 'cli.commands.run.options.each.help',
+    },
+    {
+      name: 'in-each',
+      value: 'cli.commands.run.options.in-each.value',
+      help: 'cli.commands.run.options.in-each.help',
+    },
+    { name: 'stop', help: 'cli.commands.run.options.stop.help' },
+    { name: 'allow-writes', help: 'cli.commands.run.options.allow-writes.help' },
+    { name: 'overwrite', help: 'cli.commands.run.options.overwrite.help' },
   ],
   examples: [
     { line: 'run packet.bitsmixer.bineye', help: 'cli.commands.run.examples.plain' },
@@ -367,6 +452,14 @@ export const runDocument: Command = {
       help: 'cli.commands.run.examples.all',
     },
     { line: 'run packet.bitsmixer.bineye --checks', help: 'cli.commands.run.examples.checks' },
+    {
+      line: 'run packet.bitsmixer.bineye --in Packet=@capture.bin --out Body=body.bin --allow-writes',
+      help: 'cli.commands.run.examples.write',
+    },
+    {
+      line: 'run packet.bitsmixer.bineye --each "in/*.bin" --in-each Packet --out Body=out/{name}.txt --allow-writes',
+      help: 'cli.commands.run.examples.each',
+    },
   ],
   notes: [
     'cli.commands.run.notes.saved',
@@ -374,8 +467,12 @@ export const runDocument: Command = {
     'cli.commands.run.notes.each',
     'cli.commands.run.notes.checks',
     'cli.commands.run.notes.patch',
+    'cli.commands.run.notes.report',
+    'cli.commands.run.notes.batch',
+    'cli.commands.run.notes.write',
+    'cli.commands.run.notes.save',
     'cli.commands.run.notes.secret',
   ],
-  exitCodes: ['done', 'incomplete', 'usage', 'unreadable'],
+  exitCodes: ['done', 'incomplete', 'usage', 'unreadable', 'refused'],
   run,
 };
