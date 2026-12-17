@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { checksWords, runChecks, type ChecksResult } from './chain-checks';
-import type { Tr } from '@/bitsmixer/utils/tr';
+import type { Tr } from '@shared/tools/bitsmixer/tr';
 
 export type ChecksState =
   | { state: 'idle' }

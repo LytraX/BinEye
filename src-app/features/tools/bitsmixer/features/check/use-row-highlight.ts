@@ -41,9 +41,7 @@ export function useRowHighlight(
     if (facts.item && row.what.prop === 'items') {
       void import('@/bitsmixer/engine/runtime').then(({ runtime }) =>
         runtime.ensureClient().then(async client => {
-          const { readListInfo, readListItem } = await import(
-            '@/bitsmixer/features/lists/use-list'
-          );
+          const { readListInfo, readListItem } = await import('@shared/tools/bitsmixer/list-read');
           const info = await readListInfo(client, src, e.from.port);
           if (!info || !facts.item) return;
           const it = await readListItem(client, src, e.from.port, info, facts.item.index, 1);

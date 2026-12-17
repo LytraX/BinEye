@@ -2,17 +2,36 @@
 import type { BmGraph, BmNodeStatus } from '../../tools/bitsmixer/client/types';
 import { cutLine, repeatLimitLine, type Cut } from '../../tools/bitsmixer/limit-text';
 import { specOf } from '../../tools/bitsmixer/ops';
-import { pinNodeId, recordJsonId } from '../../tools/bitsmixer/projection/hidden-ids';
+import { hiddenOwner, pinNodeId, recordJsonId } from '../../tools/bitsmixer/projection/hidden-ids';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
-import { MONITOR_IN, type BmEdge, type BmUiNode } from '../../tools/bitsmixer/projection/sheet';
+import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
+import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
+import {
+  MONITOR_IN,
+  type BmEdge,
+  type BmUiNode,
+  type CheckMonitorNode,
+  type DiffMonitorNode,
+  type EntropyMonitorNode,
+} from '../../tools/bitsmixer/projection/sheet';
 import { QUERY_OP } from '../../tools/bitsmixer/record/record-facts';
 import { documentNode, engineCommand, nodeFields } from '../host';
 import type { NotRun, RunError, RunOutput, StoppedAt } from '../output';
 import { NeedsPage, readValue, settleValue, ValueError } from './engine-value';
-import { nodesBefore, type NodeBefore } from './nodes-before';
+import { nodesBefore, wiresOf, type NodeBefore } from './nodes-before';
 import { say } from '../texts';
 import type { Sources } from './sources';
 import { missingInput, projectGraph, wireSource, wireType } from './specs';
+import { checkAnswer, diffAnswer, entropyAnswer, notWired } from './views';
+
+/** The views that work out an answer of their own from the values wired into them */
+export type AnswerView = CheckMonitorNode | DiffMonitorNode | EntropyMonitorNode;
+
+export const ANSWERS: ReadonlySet<BmUiNode['kind']> = new Set([
+  'monitor.check',
+  'monitor.diff',
+  'monitor.entropy',
+]);
 
 /** A view with no wire, and one whose wire brings nothing */
 const NOT_WIRED = 'tools.bitsmixer.sidebar.noInput';
@@ -37,13 +56,23 @@ function limitText(cut: Cut, repeat: BmNodeStatus['repeat']): string {
   );
 }
 
+/** States a node's status keeps: what it says of a limit won't change any more */
+const SETTLED: ReadonlySet<BmNodeStatus['state']> = new Set([
+  'done',
+  'cut',
+  'error',
+  'cancelled',
+  'bypassed',
+  'opaque',
+]);
+
 /** Where a limit stopped a value that this node's is made from: it has only what came before */
-function limitBefore(before: NodeBefore[]): StoppedAt | undefined {
-  const paths = before.map(([path]) => path);
-  const { nodes } = engineCommand({ cmd: 'status', nodes: paths });
-  const states = nodes as Record<string, BmNodeStatus>;
-  for (const path of paths) {
-    const { cut, repeat } = states[path];
+function limitBefore(
+  before: NodeBefore[],
+  statuses: ReadonlyMap<string, BmNodeStatus>
+): StoppedAt | undefined {
+  for (const [path] of before) {
+    const { cut, repeat } = statuses.get(path) ?? {};
     if (cut)
       return {
         limit: cut.limit,
@@ -61,6 +90,27 @@ export class SheetRun {
   private readonly sources: Sources;
   private readonly pins = new Map<string, RunError | null>();
   private readonly graph: BmGraph;
+  private readonly checks = new Map<string, CheckGraph>();
+  /** The statuses that won't change: a sheet's many outputs don't ask for the same nodes again */
+  private readonly settled = new Map<string, BmNodeStatus>();
+
+  /** The engine's status of each of these nodes */
+  private statusesOf(paths: Iterable<string>): Map<string, BmNodeStatus> {
+    const found = new Map<string, BmNodeStatus>();
+    const asked: string[] = [];
+    for (const path of paths) {
+      const known = this.settled.get(path);
+      if (known) found.set(path, known);
+      else asked.push(path);
+    }
+    if (!asked.length) return found;
+    const { nodes } = engineCommand({ cmd: 'status', nodes: asked });
+    for (const [path, status] of Object.entries(nodes as Record<string, BmNodeStatus>)) {
+      found.set(path, status);
+      if (SETTLED.has(status.state)) this.settled.set(path, status);
+    }
+    return found;
+  }
 
   /** Throws an `EngineRefusal` for a sheet the engine doesn't take */
   constructor(sheet: ReadSheet, sources: Sources) {
@@ -75,8 +125,9 @@ export class SheetRun {
   private load(pinHasValue: (tree: string, pin: string) => boolean): BmGraph {
     const { sheet, sources } = this;
     const valueOf = (id: string | null) => (id === null ? null : (sources.values.get(id) ?? null));
+    this.checks.clear();
     const graph = {
-      ...projectGraph(sheet, valueOf, { pinHasValue }),
+      ...projectGraph(sheet, valueOf, { pinHasValue, checks: this.checks }),
       ...(sheet.chains ? { chains: sheet.chains.graph } : {}),
     };
     engineCommand({ cmd: 'load', graph });
@@ -108,8 +159,48 @@ export class SheetRun {
       node,
       new Set(),
       id => id !== null && this.sources.values.has(id),
-      (tree, pin) => this.pinError(tree, pin) === null
+      (tree, pin) => this.pinError(tree, pin) === null,
+      undefined,
+      undefined,
+      this.missingKnown
     );
+  }
+
+  private readonly missingKnown = new Map<string, string | null>();
+
+  /**
+   * Nodes from which up nothing stopped at a limit: most sheets have none, and a walk up for each of
+   * their outputs would grow with the square of a long line of ops
+   */
+  private readonly unstopped = new Set<string>();
+
+  private limitBefore(before: NodeBefore[]): StoppedAt | undefined {
+    return limitBefore(before, this.statusesOf(before.map(([path]) => path)));
+  }
+
+  /** Whether no node before `start`, or it, stopped at a limit; false also where it can't tell */
+  private noLimitBefore(start: string): boolean {
+    const { nodes } = this.graph;
+    const seen = new Set<string>();
+    const stack = [start];
+    while (stack.length) {
+      const id = stack.pop() as string;
+      if (seen.has(id) || this.unstopped.has(id)) continue;
+      // A chain's inner nodes are walked by `nodesBefore` alone
+      if (nodes[id]?.type === 'chain') return false;
+      seen.add(id);
+      for (const { from } of wiresOf(this.graph, id)) stack.push(from.node);
+    }
+    // Only an op stops at a limit; an input never runs, and its status stays idle
+    const statuses = this.statusesOf([...seen].filter(id => nodes[id]?.type === 'op'));
+    for (const status of statuses.values()) if (status.cut) return false;
+    // The op just read is often still running though its value is whole: it's asked again next
+    // time, the others are known
+    for (const id of seen) {
+      const state = statuses.get(id)?.state;
+      if (state === undefined || SETTLED.has(state)) this.unstopped.add(id);
+    }
+    return true;
   }
 
   /** What gives a node's missing input no value: a source that can't be read, or a pin */
@@ -120,14 +211,14 @@ export class SheetRun {
     for (let at = node; !seen.has(at); ) {
       seen.add(at);
       const port = this.missing(at);
-      const found = nodes.find(n => n.id === at);
+      const found = nodeIn(nodes, at);
       const source = found && 'source' in found && found.source;
       const unread = source ? this.sources.unread.get(source) : undefined;
       if (unread) return { ...unread, node: at };
-      const from = edges.find(e => e.to.node === at && e.to.port === port)?.from;
+      const from = port === null ? undefined : edgeTo(edges, { node: at, port })?.from;
       if (!from) return none;
       if (this.missing(from.node) === null) {
-        const tree = nodes.find(n => n.id === from.node)?.kind === 'monitor.tree';
+        const tree = nodeIn(nodes, from.node)?.kind === 'monitor.tree';
         const cause = tree ? this.pinError(from.node, from.port) : null;
         return cause && cause.key !== NO_INPUT ? { ...none, cause } : none;
       }
@@ -145,7 +236,7 @@ export class SheetRun {
   }
 
   private wireOf(view: BmUiNode): BmEdge | undefined {
-    return this.sheet.edges.find(e => e.to.node === view.id && e.to.port === MONITOR_IN);
+    return edgeTo(this.sheet.edges, { node: view.id, port: MONITOR_IN });
   }
 
   /** Where a record's JSON is, for one that a view of it made */
@@ -163,13 +254,18 @@ export class SheetRun {
     const from = this.missing(view.id) === null ? wireSource(sheet, edge) : null;
     if (!from) return { error: this.missingError(view.id) };
     const type = wireType(sheet, edge);
-    const start = sheet.nodes.find(node => node.id === from.node);
+    const start = nodeIn(sheet.nodes, from.node);
     try {
       const value = readValue(type, from, {
         json: this.jsonOf(from),
         query: start?.kind === 'op' && start.op === QUERY_OP,
       });
-      return { ...value, stoppedAt: limitBefore(nodesBefore(graph, specOf, from)) };
+      return {
+        ...value,
+        stoppedAt: this.noLimitBefore(from.node)
+          ? undefined
+          : this.limitBefore(nodesBefore(graph, specOf, from)),
+      };
     } catch (error) {
       if (error instanceof ValueError) return { type, error: error.error };
       if (!(error instanceof NeedsPage)) throw error;
@@ -177,6 +273,44 @@ export class SheetRun {
       return needs
         ? { needs }
         : { type, error: { key: NEVER_READY, node: documentNode(from.node) } };
+    }
+  }
+
+  /** A Check's, a Diff's or an Entropy view's answer, why it has none, or the node it needs a page for */
+  async answerOf(view: AnswerView): Promise<Partial<RunOutput> | Pick<NotRun, 'needs'>> {
+    const { sheet, graph } = this;
+    const wired = sheet.edges.filter(({ to }) => to.node === view.id);
+    const unwired = notWired(sheet, view);
+    if (unwired) return { error: unwired };
+    if (view.kind !== 'monitor.check' && this.missing(view.id) !== null)
+      return { error: this.missingError(view.id) };
+    const froms = wired.flatMap(edge => wireSource(sheet, edge) ?? []);
+    try {
+      const answer =
+        view.kind === 'monitor.check'
+          ? await checkAnswer(sheet, view, this.checks.get(view.id))
+          : view.kind === 'monitor.diff'
+            ? await diffAnswer(sheet, view)
+            : await entropyAnswer(view);
+      if (answer.error || answer.stoppedAt) return answer;
+      // The view's own hidden ops can stop at a limit too
+      const own = Object.keys(graph.nodes).filter(id => hiddenOwner(id) === view.id);
+      const stopped = this.limitBefore(own.map(id => [id, graph.nodes[id]]));
+      if (stopped) return { ...answer, stoppedAt: stopped };
+      for (const from of froms) {
+        if (this.noLimitBefore(from.node)) continue;
+        const stoppedAt = this.limitBefore(nodesBefore(graph, specOf, from));
+        if (stoppedAt) return { ...answer, stoppedAt };
+      }
+      return answer;
+    } catch (error) {
+      if (error instanceof ValueError) return { error: error.error };
+      if (!(error instanceof NeedsPage)) throw error;
+      for (const from of froms) {
+        const needs = pageNodeBefore(nodesBefore(graph, specOf, from));
+        if (needs) return { needs };
+      }
+      return { error: { key: NEVER_READY, node: view.id } };
     }
   }
 }

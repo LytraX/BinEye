@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { CHECK_FAILURES, CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import styles from './check.module.scss';
 import { useFailuresCount } from './use-failures-count';
 

@@ -8,7 +8,7 @@ import { BitInt } from '@shared/tools/words/bitint';
 import { CalculatorNodeSelectorTypes, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { pickResolution } from '@ui/controls/compact-number/shared/utils';
 import { printToBase, integerSignAdjust } from '@utils/integer/convert';
-import { printToFloat } from '@utils/float/convert';
+import { printToFloat } from '@shared/utils/float/convert';
 import type { ComputedValue, PortValues } from './use-node-values';
 import type { NodeInputs, ValidityContext } from '../node-types/types';
 import { bitsMonitorCopyText, BitsMonitorNode } from '../node-types/monitor-bits/model';

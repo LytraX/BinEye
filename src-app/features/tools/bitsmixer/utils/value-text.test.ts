@@ -3,7 +3,12 @@
  * with a long expansion, NaN, the infinities and -0, a kind this BinEye doesn't know, bytes that
  * aren't a value
  */
-import { boolShown, floatValueText, numberShown, numberValueShown } from './value-text';
+import {
+  boolShown,
+  floatValueText,
+  numberShown,
+  numberValueShown,
+} from '@shared/tools/bitsmixer/value-text';
 
 /** An integer value: kind 0, its sign, its width, then its two's complement, little-endian */
 function int(value: bigint, width: number, signed: boolean, chosen = true): Uint8Array {

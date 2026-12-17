@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { TextField } from '@ui/controls/text-field/text-field';
 import type { CheckQuant, CheckRow, CheckTest } from '@shared/tools/bitsmixer/projection/check';
 import { ChoiceChip } from './choice-chip';
-import type { Typing } from './check-words';
-import { asTr } from '@/bitsmixer/utils/tr';
+import type { Typing } from '@shared/tools/bitsmixer/check/check-words';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import styles from './check.module.scss';
 import { testsFor } from './operands';
 

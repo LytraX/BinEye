@@ -14,7 +14,7 @@ import {
   FALLBACK_CHAR_WIDTH_RATIO,
   measureCharWidthRatio,
 } from '@ui/controls/compact-number/shared/utils';
-import { boolShown, numberShown } from '@/bitsmixer/utils/value-text';
+import { boolShown, numberShown } from '@shared/tools/bitsmixer/value-text';
 import styles from './bm-node.module.scss';
 
 type T = ReturnType<typeof useTranslation>['t'];

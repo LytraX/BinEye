@@ -1,10 +1,10 @@
 import i18n from 'i18next';
 import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import { printToBase } from '@utils/integer/convert';
-import { printToFloat } from '@utils/float/convert';
-import { FLOAT_FORMATS, FloatFormat, FloatFormatName } from '@utils/float/formats';
-import { floatText } from '@utils/float/text';
-import { FloatStandard } from '@utils/float/types';
+import { printToFloat } from '@shared/utils/float/convert';
+import { FLOAT_FORMATS, FloatFormat, FloatFormatName } from '@shared/utils/float/formats';
+import { floatText } from '@shared/utils/float/text';
+import { FloatStandard } from '@shared/utils/float/types';
 
 /** Get number of bits required to represent the value */
 export function getBitLength(value: bigint): number {

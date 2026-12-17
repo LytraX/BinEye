@@ -16,3 +16,23 @@ export function hexToBytes(hex: string): Uint8Array {
   for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
   return out;
 }
+
+/** Bytes as hex pairs separated by spaces: `89 50 4e 47` */
+export function hexPairs(bytes: Uint8Array): string {
+  const chunks: string[] = [];
+  const pairs: string[] = [];
+  for (let offset = 0; offset < bytes.length; offset += 4096) {
+    const count = Math.min(4096, bytes.length - offset);
+    for (let i = 0; i < count; i++) pairs[i] = HEX_PAIR[bytes[offset + i]];
+    pairs.length = count;
+    chunks.push(pairs.join(' '));
+  }
+  return chunks.join(' ');
+}
+
+const HEX_PAIR = Array.from({ length: 256 }, (_, byte) => byte.toString(16).padStart(2, '0'));
+
+/** An offset as hex, at least `digits` digits */
+export function hexOffset(offset: number, digits: number): string {
+  return offset.toString(16).padStart(digits, '0');
+}

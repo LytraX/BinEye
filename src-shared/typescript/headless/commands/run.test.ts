@@ -568,6 +568,11 @@ describe('the names of inputs', () => {
       '“A/Key” in in.json: only a List takes a list of values.',
     ],
     [
+      'a name twice, which JSON.parse would keep once',
+      { ...both, files: { 'in.json': '{"A/Key": "1", "B/Key": {"A/Key": 0}, "A/Key": "2"}' } },
+      '“A/Key” is set twice. Give it one value.',
+    ],
+    [
       'no JSON',
       { ...both, files: { 'in.json': '{' } },
       'in.json isn’t JSON that can be read: {"NAME": "VALUE"}.',

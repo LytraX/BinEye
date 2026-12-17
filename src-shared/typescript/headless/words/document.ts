@@ -18,8 +18,8 @@ import {
   isTopSigned,
   isValueNumberNode,
 } from '@/words/features/calculator/node-types/number/model';
-import { FLOAT_FORMATS } from '@utils/float/formats';
-import { floatText } from '@utils/float/text';
+import { FLOAT_FORMATS } from '@shared/utils/float/formats';
+import { floatText } from '@shared/utils/float/text';
 import type { DocumentInput, DocumentOutput, OpenDocument } from '../document';
 import {
   DocumentError,

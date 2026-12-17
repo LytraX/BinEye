@@ -10,8 +10,8 @@
  * per value (`diffReader`).
  */
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import { BLOCK } from '@/bitsmixer/features/text/text-layout';
-import { INDEX_CHUNK } from '@/bitsmixer/features/text/use-line-index';
+import { BLOCK } from '../line-index';
+import { INDEX_CHUNK } from '../line-index';
 import {
   diffBytesId,
   diffDetectId,
@@ -32,7 +32,7 @@ import {
   type BytesSummary,
   type Hunk,
   type LinesSummary,
-} from './diff-model';
+} from './diff-answer';
 
 const PRIORITY = 4;
 /** Blocks of a side kept */
@@ -197,6 +197,52 @@ export class SideLines {
       previous = unitAt(bytes, bytes.length - w, this.unit);
     }
     return null;
+  }
+
+  /**
+   * A reader of lines in increasing order, each found from where the last one ended: a pass over
+   * the side reads and scans each block once, where `line` scans its block from its start
+   */
+  cursor(): (n: number) => Promise<Uint8Array> {
+    // Line `next` starts at byte `at` of block `b`
+    let b = 0;
+    let at = 0;
+    let next = 0;
+    return async n => {
+      if (n < next) return (await this.line(n)).bytes;
+      let bytes = await this.block(b);
+      const step = async (): Promise<boolean> => {
+        if (bytes.length < BLOCK) return false;
+        bytes = await this.block(++b);
+        at = 0;
+        return true;
+      };
+      while (next < n) {
+        const i = this.afterNewline(bytes, at);
+        if (i >= 0) {
+          at = i;
+          next++;
+        } else if (!(await step())) return new Uint8Array(0);
+      }
+      const parts: Uint8Array[] = [];
+      let length = 0;
+      for (;;) {
+        if (at >= bytes.length && !(await step())) break;
+        const i = this.afterNewline(bytes, at);
+        const end = i < 0 ? bytes.length : i;
+        parts.push(bytes.subarray(at, end));
+        length += end - at;
+        at = end;
+        if (i >= 0) break;
+      }
+      next++;
+      return joinBytes(parts, length);
+    };
+  }
+
+  /** The size of the side's value in bytes; null: the engine doesn't know it yet */
+  async size(): Promise<number | null> {
+    return (await this.read(this.value.node, this.value.port, 0, 1)).size;
   }
 
   /** Bytes [start, end) of the side's value, a block at a time */

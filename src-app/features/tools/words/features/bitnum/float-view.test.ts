@@ -1,5 +1,5 @@
-import { decodeFloat } from '@utils/float/decode';
-import { FLOAT_FORMATS } from '@utils/float/formats';
+import { decodeFloat } from '@shared/utils/float/decode';
+import { FLOAT_FORMATS } from '@shared/utils/float/formats';
 import { expandConverterOptions } from '@utils/integer/convert';
 import { floatBitsLabels, floatLines } from './float-view';
 import { floatClassTag } from '@ui/controls/compact-number/shared/float-text';

@@ -8,8 +8,8 @@ import {
   textWords,
   valueWords,
   wholeChars,
-} from './check-words';
-import type { Tr } from '@/bitsmixer/utils/tr';
+} from '@shared/tools/bitsmixer/check/check-words';
+import type { Tr } from '@shared/tools/bitsmixer/tr';
 
 /** The app's own texts, its plurals and interpolation */
 const t: Tr = (key, values) => i18n.t(key as never, values as never) as unknown as string;

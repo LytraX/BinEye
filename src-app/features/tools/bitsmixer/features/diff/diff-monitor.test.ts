@@ -26,22 +26,30 @@ import {
   endingCells,
   endingMarks,
   lineDrawing,
-  lineUnitOf,
   lineCells,
   lineRows,
   nextChange,
-  parseHunks,
-  parseLinesSummary,
   previousChange,
   splitEnding,
   topFor,
   type ByteRow,
+  type LineRow,
+} from './diff-model';
+import {
+  lineUnitOf,
+  parseHunks,
+  parseLinesSummary,
   type BytesSummary,
   type Hunk,
-  type LineRow,
   type LinesSummary,
-} from './diff-model';
-import { hunkGroups, joinText, rangesText, unifiedText, type SideSource } from './diff-text';
+} from '@shared/tools/bitsmixer/diff/diff-answer';
+import {
+  hunkGroups,
+  joinText,
+  rangesText,
+  unifiedText,
+  type SideSource,
+} from '@shared/tools/bitsmixer/diff/diff-text';
 import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
 
 const node = (over: Partial<DiffMonitorNode> = {}): DiffMonitorNode => ({
@@ -591,7 +599,7 @@ describe('the Diff monitor’s copy and save text', () => {
         words
       )
     );
-    expect(out.split('\n')[2]).toBe('@@ -1,1 +1,2 @@');
+    expect(out.split('\n')[2]).toBe('@@ -1 +1,2 @@');
     const empty = await text(
       unifiedText(
         [{ a: 0, an: 0, b: 0, bn: 1 }],
@@ -601,7 +609,7 @@ describe('the Diff monitor’s copy and save text', () => {
         words
       )
     );
-    expect(empty.split('\n')[2]).toBe('@@ -0,0 +1,1 @@');
+    expect(empty.split('\n')[2]).toBe('@@ -0,0 +1 @@');
   });
 
   it('ends with the budget’s note when it stopped', async () => {
@@ -615,7 +623,7 @@ describe('the Diff monitor’s copy and save text', () => {
       )
     );
     expect(out.endsWith('stopped at 2 and 2\n')).toBe(true);
-    expect(out).toContain('@@ -1,1 +1,1 @@');
+    expect(out).toContain('@@ -1 +1 @@');
   });
 
   it('writes the differing ranges with both sides’ bytes and the size difference', async () => {

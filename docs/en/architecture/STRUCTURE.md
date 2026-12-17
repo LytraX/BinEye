@@ -123,6 +123,10 @@ How to build it: [Development, The command-line program](../setup/development.md
 - What both programs need is in `src-shared/cpp`, not in `src-bin` or `src-cli`.
 - The script imports what the app runs. Code it needs can't import React or a store: that part moves
   to a file of its own.
+- A view that works out its own answer (Check, Diff, Entropy) is read and put in words by the app's
+  own readers, in `tools/bitsmixer/check/`, `diff/` and `entropy/`. The script gives them a
+  `BmClient` over the host (`bitsmixer/client.ts`), and `bitsmixer/views.ts` makes a result of what
+  they read.
 - A large value stays in the engine. The script asks for a window of it, and the host writes all of
   one to stdout by itself (`writeValue`).
 - The C++ knows no command and no text of one. It has sentences only for when the script can't start

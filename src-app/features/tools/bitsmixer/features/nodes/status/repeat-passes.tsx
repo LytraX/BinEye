@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { formatSize } from '@shared/utils/format-size';
-import { hexPairs } from '@/bitsmixer/utils/format';
+import { hexPairs } from '@shared/utils/hex';
 import type { RepeatMode } from '@shared/tools/bitsmixer/projection/sheet';
 import { hexToBytes } from '@shared/utils/hex';
 import styles from './status.module.scss';

@@ -19,7 +19,7 @@ import { useLibraryStore } from '@/bitsmixer/stores/library-store';
 import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { builtInVersions, nestedVersions } from '@/bitsmixer/stores/builtin-versions';
 import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
-import type { Tr } from '@/bitsmixer/utils/tr';
+import type { Tr } from '@shared/tools/bitsmixer/tr';
 import {
   addChainToLibrary,
   addToLibrary,

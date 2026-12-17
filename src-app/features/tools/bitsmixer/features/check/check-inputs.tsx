@@ -10,9 +10,9 @@ import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { valueWords } from './check-words';
-import { asTr } from '@/bitsmixer/utils/tr';
-import { typeWords } from '@/bitsmixer/features/nodes/type-words';
+import { valueWords } from '@shared/tools/bitsmixer/check/check-words';
+import { asTr } from '@shared/tools/bitsmixer/tr';
+import { typeWords } from '@shared/tools/bitsmixer/type-words';
 import styles from './check.module.scss';
 
 const K = 'tools.bitsmixer.nodes.check';

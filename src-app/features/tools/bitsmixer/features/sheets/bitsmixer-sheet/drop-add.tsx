@@ -26,7 +26,7 @@ import {
   useSheetStore,
   type NewNode,
 } from '@/bitsmixer/stores/sheet-store';
-import type { Tr } from '@/bitsmixer/utils/tr';
+import type { Tr } from '@shared/tools/bitsmixer/tr';
 
 /** One offer, with what the sheet does when it's chosen */
 export interface DropCandidate {

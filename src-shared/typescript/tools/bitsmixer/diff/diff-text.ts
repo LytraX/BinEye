@@ -6,14 +6,14 @@
  * differ. Written as UTF-8 bytes, a piece at a time: a Save streams them into its file, a Copy
  * joins them (up to its limit).
  */
-import { hexOffset, hexPairs } from '@/bitsmixer/utils/format';
+import { hexOffset, hexPairs } from '../../../utils/hex';
 import {
   CONTEXT,
   type ByteRange,
   type BytesSummary,
   type Hunk,
   type LinesSummary,
-} from './diff-model';
+} from './diff-answer';
 
 /** A side's lines and bytes (diff-read.ts's `SideLines`, or a test's) */
 export interface SideSource {
@@ -23,8 +23,11 @@ export interface SideSource {
 
 /** The words the text's notes use, in the page's language */
 export interface DiffTextWords {
-  /** The budget stopped the diff: lines from `a` of A and `b` of B (from 1) aren't compared */
-  stopped: (a: number, b: number) => string;
+  /**
+   * The budget stopped the diff: lines from `a` of A and `b` of B (from 1) aren't compared. None:
+   * it's said elsewhere, and the text is a patch alone
+   */
+  stopped?: (a: number, b: number) => string;
   /** More ranges differ than were read */
   cut: (shown: number, all: number) => string;
   /** `side` is `by` bytes longer */
@@ -34,7 +37,7 @@ export interface DiffTextWords {
 }
 
 const encoder = new TextEncoder();
-const NO_NEWLINE = encoder.encode('\n\\ No newline at end of file\n');
+const NO_NEWLINE = '\n\\ No newline at end of file\n';
 /** A range's bytes written: the rest is counted */
 export const RANGE_BYTES = 256;
 
@@ -50,8 +53,116 @@ export function hunkGroups(hunks: readonly Hunk[], context = CONTEXT): Hunk[][] 
   return groups;
 }
 
-/** A range's numbers as `diff -u` writes them: from 1; an empty range names the line before it */
+/**
+ * The hunks with the first pair of lines the diff kept equal taken into the first hunk, for two
+ * sides that each have that line (`patchLines`)
+ */
+export function withFirstLines(hunks: readonly Hunk[]): Hunk[] {
+  const [first, ...rest] = hunks;
+  const atStart = first !== undefined && first.a === 0 && first.b === 0;
+  // A side's lines before the first pair the diff kept equal, and that pair's
+  const lead = atStart ? { a: 0, an: first.an, b: 0, bn: first.bn } : { a: 0, an: 0, b: 0, bn: 0 };
+  if (!lead.an || !lead.bn) {
+    lead.an++;
+    lead.bn++;
+  }
+  const out: Hunk[] = [lead];
+  // Hunks the widened one reaches join it
+  for (const h of atStart ? rest : hunks) {
+    const last = out[out.length - 1];
+    if (h.a < last.a + last.an || h.b < last.b + last.bn) {
+      last.an = Math.max(last.a + last.an, h.a + h.an) - last.a;
+      last.bn = Math.max(last.b + last.bn, h.b + h.bn) - last.b;
+    } else out.push({ ...h });
+  }
+  return out;
+}
+
+/** The line of `side`'s other side that the diff kept equal with line `n`; null: `n` is in a hunk */
+export function partnerOf(hunks: readonly Hunk[], side: 'a' | 'b', n: number): number | null {
+  let shift = 0;
+  for (const h of hunks) {
+    const [start, count, other] = side === 'a' ? [h.a, h.an, h.bn] : [h.b, h.bn, h.an];
+    if (n < start) break;
+    if (n < start + count) return null;
+    shift += other - count;
+  }
+  return n + shift;
+}
+
+/** The hunks with the pair of lines `a` and `b`, which the diff kept equal, taken into them */
+export function withPair(hunks: readonly Hunk[], a: number, b: number): Hunk[] {
+  const all = [...hunks, { a, an: 1, b, bn: 1 }].sort((x, y) => x.a - y.a || x.b - y.b);
+  const out: Hunk[] = [];
+  for (const h of all) {
+    const last = out[out.length - 1];
+    // Joined when no line is kept equal between them, on either side
+    if (last && h.a <= last.a + last.an && h.b <= last.b + last.bn) {
+      last.an = Math.max(last.a + last.an, h.a + h.an) - last.a;
+      last.bn = Math.max(last.b + last.bn, h.b + h.bn) - last.b;
+    } else out.push({ ...h });
+  }
+  return out;
+}
+
+/**
+ * The hunks with each pair the diff kept equal whose lines end differently taken into them: a
+ * line without a line break, a side's last, is context only beside another without one, so `\ No
+ * newline at end of file` only ever follows a side's last line. `unbroken`: the side's last line
+ * has no line break
+ */
+export function withEndsMatched(
+  hunks: readonly Hunk[],
+  lines: { a: number; b: number },
+  unbroken: { a: boolean; b: boolean }
+): readonly Hunk[] {
+  let out = hunks;
+  const last = { a: lines.a - 1, b: lines.b - 1 };
+  for (const side of ['a', 'b'] as const) {
+    if (!unbroken[side] || last[side] < 0) continue;
+    const other = side === 'a' ? 'b' : 'a';
+    const partner = partnerOf(out, side, last[side]);
+    if (partner === null || (partner === last[other] && unbroken[other])) continue;
+    out = side === 'a' ? withPair(out, last.a, partner) : withPair(out, partner, last.b);
+  }
+  return out;
+}
+
+/** What the line diff left out of a side: nothing, its BOM, or the whole side, a BOM alone */
+export type SkippedBom = 'none' | 'bom' | 'alone';
+
+/**
+ * A patch's hunks and line counts, from a line diff that skipped BOMs. A BOM is part of its side's
+ * first line, so that line is context only beside a first line with a BOM too; and a side that is
+ * a BOM alone has one line, the BOM, which the line diff never saw.
+ */
+export function patchLines(
+  hunks: readonly Hunk[],
+  lines: { a: number; b: number },
+  skipped: { a: SkippedBom; b: SkippedBom }
+): { hunks: readonly Hunk[]; lines: { a: number; b: number } } {
+  const alone = { a: skipped.a === 'alone', b: skipped.b === 'alone' };
+  if (alone.a || alone.b) {
+    const counted = { a: alone.a ? 1 : lines.a, b: alone.b ? 1 : lines.b };
+    if (alone.a && alone.b) return { hunks: [], lines: counted };
+    return { hunks: [{ a: 0, an: counted.a, b: 0, bn: counted.b }], lines: counted };
+  }
+  // The first pair the diff kept equal: past the first hunk, when that one opens both sides
+  const [first] = hunks;
+  const atStart = first !== undefined && first.a === 0 && first.b === 0;
+  const pair = atStart ? { a: first.an, b: first.bn } : { a: 0, b: 0 };
+  const hasBom = (side: 'a' | 'b') => pair[side] === 0 && skipped[side] === 'bom';
+  const paired = pair.a < lines.a && pair.b < lines.b;
+  if (paired && hasBom('a') !== hasBom('b')) return { hunks: withFirstLines(hunks), lines };
+  return { hunks, lines };
+}
+
+/**
+ * A range's numbers as `diff -u` writes them: from 1, the count left out when it's 1; an empty
+ * range names the line before it
+ */
 function range(start: number, count: number): string {
+  if (count === 1) return `${start + 1}`;
   return `${count === 0 ? start : start + 1},${count}`;
 }
 
@@ -69,7 +180,7 @@ export async function* unifiedText(
     const { bytes } = await side.line(n);
     const ended = bytes.length > 0 && bytes[bytes.length - 1] === 0x0a;
     const parts = [encoder.encode(prefix), bytes];
-    if (!ended) parts.push(NO_NEWLINE);
+    if (!ended) parts.push(encoder.encode(NO_NEWLINE));
     return parts;
   };
   for (const group of hunkGroups(hunks, context)) {
@@ -92,7 +203,7 @@ export async function* unifiedText(
     }
     for (; a < toA; a++) yield* await line(' ', sides.a, a);
   }
-  if (summary.stopped)
+  if (summary.stopped && words.stopped)
     yield encoder.encode(`${words.stopped(summary.stopA + 1, summary.stopB + 1)}\n`);
 }
 

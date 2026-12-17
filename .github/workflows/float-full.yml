@@ -2,7 +2,7 @@ name: Float full
 
 # The float core's full sample plan (`npm run test:float-full`: every E4M3 and E5M2 pair, 100,000
 # binary16 and bfloat16 pairs, 20,000 cases per operation; FLOAT_OPERATION.md, "The test plan") on
-# pull requests into master or a release branch that change src-app/utils/float, and by hand.
+# pull requests into master or a release branch that change src-shared/typescript/utils/float, and by hand.
 # `npm test` (checks.yml) runs a seeded stride of the same samples; this runs every case, about
 # 2.5 minutes of jest. Where it runs: the runners choice (the runners input of a manual run, else
 # the repository variable RUNNERS, else github; a pull request from a fork always github) self
@@ -14,7 +14,7 @@ on:
   pull_request:
     branches: [master, 'release/**']
     paths:
-      - 'src-app/utils/float/**'
+      - 'src-shared/typescript/utils/float/**'
   workflow_dispatch:
     inputs:
       # No default: a run from the CLI without -f runners follows the RUNNERS variable

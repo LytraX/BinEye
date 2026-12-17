@@ -2,7 +2,7 @@
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { Drawing, DrawnNode, DrawnPort, DrawnValue } from '@shared/docs/drawing';
 import { fill } from '@shared/docs/texts';
-import { FLOAT_FORMATS } from '@utils/float/formats';
+import { FLOAT_FORMATS } from '@shared/utils/float/formats';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import { gateIconKind } from '../calculator/nodes/operator/gate-icon';
 import { isKind, kindOf } from '../calculator/node-types/models';

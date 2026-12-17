@@ -26,8 +26,8 @@ import { catalogueOf } from '@/bitsmixer/stores/chains';
 import { definitionSheet } from '@/bitsmixer/stores/chain-sheet';
 import { outputTypeOf } from '@/bitsmixer/stores/ports';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { rowLine } from '@/bitsmixer/features/check/check-words';
-import { asTr, type Tr } from '@/bitsmixer/utils/tr';
+import { rowLine } from '@shared/tools/bitsmixer/check/check-words';
+import { asTr, type Tr } from '@shared/tools/bitsmixer/tr';
 
 /** One check that didn't pass: its monitor's title and its row's words */
 export interface FailedCheck {

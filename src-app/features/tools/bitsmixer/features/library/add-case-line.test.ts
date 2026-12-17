@@ -1,5 +1,5 @@
 import { i18n } from '@i18n';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import { addCaseLine } from './library-dialogs';
 
 describe('the add list’s line for each case', () => {

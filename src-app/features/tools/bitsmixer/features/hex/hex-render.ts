@@ -8,7 +8,8 @@
  */
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { themeColor } from '@shared/theme/theme';
-import { asciiOf, hexOffset } from '@/bitsmixer/utils/format';
+import { asciiOf } from '@/bitsmixer/utils/format';
+import { hexOffset } from '@shared/utils/hex';
 
 /** A row's height and the column header's, in CSS px */
 export const ROW_HEIGHT = 17;

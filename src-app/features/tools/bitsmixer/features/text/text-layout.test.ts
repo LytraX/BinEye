@@ -1,5 +1,6 @@
 import { encodingOrDefault, loadEncoding } from '@shared/tools/bitsmixer/encodings/encodings';
-import { BLOCK, layoutBlock, offsetAtColumn, rowAt, type BlockLayout } from './text-layout';
+import { BLOCK } from '@shared/tools/bitsmixer/line-index';
+import { layoutBlock, offsetAtColumn, rowAt, type BlockLayout } from './text-layout';
 
 const utf8 = (s: string) => new TextEncoder().encode(s);
 const rowText = (l: BlockLayout) => l.rows.map(r => r.cells.map(c => c.text).join(''));

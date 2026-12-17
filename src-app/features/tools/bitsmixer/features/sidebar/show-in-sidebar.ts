@@ -22,7 +22,7 @@ import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import { outputTypeOf, portOf } from '@/bitsmixer/stores/ports';
 import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
 import { refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
-import { isScalar } from '@/bitsmixer/utils/value-text';
+import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { entryPorts, takeTier } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-add';
 import { followPlace, roughAt } from '@/bitsmixer/features/sheets/bitsmixer-sheet/place-new';
 import { showInSidebar } from './sidebar';

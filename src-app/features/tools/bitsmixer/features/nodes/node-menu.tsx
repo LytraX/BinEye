@@ -41,7 +41,7 @@ import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { chainActions } from '@/bitsmixer/features/library/chain-menu';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import { saveMonitorDataFromMenu } from '@/bitsmixer/features/save/save-monitor';
 import { sharedListItem, sharedListKey } from '@/bitsmixer/features/lists/list-stepper';
 import { useMonitorSaveBlocked } from '@/bitsmixer/features/save/monitor-save-button';

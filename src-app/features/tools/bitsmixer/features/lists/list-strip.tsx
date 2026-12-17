@@ -9,8 +9,10 @@ import type { BmLiftFacts } from '@shared/tools/bitsmixer/client/types';
 import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { numberText } from '@/bitsmixer/features/tree/pin-model';
-import { firstLine, hexPairs } from '@/bitsmixer/utils/format';
-import type { ListItem, ListState } from './use-list';
+import { firstLine } from '@/bitsmixer/utils/format';
+import { hexPairs } from '@shared/utils/hex';
+import type { ListItem } from '@shared/tools/bitsmixer/list-read';
+import type { ListState } from './use-list';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 
 type T = ReturnType<typeof useTranslation>['t'];

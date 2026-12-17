@@ -15,8 +15,8 @@ import {
 } from '@shared/tools/bitsmixer/projection/check';
 import { QueryField } from '@/bitsmixer/features/query/query-field';
 import { ChoiceChip } from './choice-chip';
-import { operandWords, type Typing } from './check-words';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { operandWords, type Typing } from '@shared/tools/bitsmixer/check/check-words';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import styles from './check.module.scss';
 import { operandChoices, operandOf, testsFor } from './operands';
 

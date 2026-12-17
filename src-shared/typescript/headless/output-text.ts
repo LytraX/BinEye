@@ -1,6 +1,12 @@
 /** Results as text for people: the values to stdout, and what there is to say of them to stderr */
 import { formatSize } from '../utils/format-size';
-import { printJson, type RecordSummary, type RunError, type RunOutput } from './output';
+import {
+  printJson,
+  type CheckRowOutcome,
+  type RecordSummary,
+  type RunError,
+  type RunOutput,
+} from './output';
 import { say } from './texts';
 
 function summaryText({ format, textSize, items, matches }: RecordSummary): string {
@@ -17,9 +23,16 @@ function itemText(item: unknown): string {
   return typeof item === 'string' ? item : String(item);
 }
 
+/** A Check's row that didn't pass, as a line: its name or its words, and why */
+export function checkRowText({ name, text, reason }: CheckRowOutcome): string {
+  const row = name ? say('cli.check.named', { name, text }) : text;
+  return reason ? say('cli.check.row', { row, why: reason }) : row;
+}
+
 /** A result's value as text; null for one that has none */
 export function valueText(output: RunOutput): string | null {
-  const { text, hex, number, bool, record, items, type } = output;
+  const { text, hex, number, bool, record, items, type, shown } = output;
+  if (shown !== undefined) return shown;
   if (items) return items.map(itemText).join('\n');
   if (record) return printJson(record);
   if (text !== undefined) return text;
@@ -49,8 +62,9 @@ function errorSentence(error: RunError, output: RunOutput): string {
 
 /** What there is to say of a result beside its value, a line each; `raw` is how to ask for its bytes */
 export function notesOn(name: string, output: RunOutput, raw: string): string[] {
-  const { error, stoppedAt, cut, items, size, summary } = output;
+  const { error, stoppedAt, cut, items, size, summary, note } = output;
   const lines: string[] = [];
+  if (note) lines.push(say('cli.output.note', { name, text: note }));
   if (error) lines.push(say('cli.output.noValue', { name, text: errorSentence(error, output) }));
   if (stoppedAt) {
     const { nodeTitle, text } = stoppedAt;

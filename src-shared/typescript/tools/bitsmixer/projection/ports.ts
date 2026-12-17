@@ -2,6 +2,7 @@ import type { Edge, PortRef } from '../../../format/words';
 import type { OpSpec } from '../op-spec';
 import { isList, itemOf, listOf, typing, type Typing } from '../list-types';
 import { bypassRules } from './bypass';
+import { edgesInto, edgeTo, nodeIn } from './lookup';
 import { chainPorts, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
 import { nodeSpec, templateSlotOf, templateSlotWord } from './template';
@@ -54,10 +55,6 @@ export interface NodeFlow {
 }
 
 export type FlowSheet = Pick<BmSheet, 'nodes' | 'edges'>;
-function edgeTo(edges: readonly BmEdge[], to: PortRef): BmEdge | undefined {
-  return edges.find(edge => edge.to.node === to.node && edge.to.port === to.port);
-}
-
 export function portRules(specOf: OpLookup) {
   const { activeConverter } = converterRules(specOf);
   const { passingPair } = bypassRules(specOf);
@@ -258,14 +255,14 @@ export function portRules(specOf: OpLookup) {
     const memo = memoOf(sheet);
     const known = memo.get(nodeId);
     if (known) return known;
-    const node = sheet.nodes.find(n => n.id === nodeId);
+    const node = nodeIn(sheet.nodes, nodeId);
     const fixed: NodeFlow = { typing: null, outputs: {} };
     if (!node || seen.has(nodeId)) return fixed;
     seen.add(nodeId);
     for (const p of portsOf(node)) if (p.direction === 'out') fixed.outputs[p.id] = p.type;
     // The Reroute: its output carries whatever feeds its input; with nothing on it, `any`
     if (node.kind === 'reroute') {
-      const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === 'in');
+      const e = edgeTo(sheet.edges, { node: nodeId, port: 'in' });
       fixed.outputs.out = e ? outputTypeOf(sheet, e.from, seen) : 'any';
       if (e && !typeKnown(sheet, e.from, seen)) fixed.unknown = new Set(['out']);
       memo.set(nodeId, fixed);
@@ -273,7 +270,7 @@ export function portRules(specOf: OpLookup) {
     }
     // A Tree view on a list: each pin is an item, of the list's item type
     if (node.kind === 'monitor.tree') {
-      const e = sheet.edges.find(x => x.to.node === nodeId && x.to.port === MONITOR_IN);
+      const e = edgeTo(sheet.edges, { node: nodeId, port: MONITOR_IN });
       const item = e ? itemOf(outputTypeOf(sheet, e.from, seen)) : null;
       if (item) for (const p of node.pins) fixed.outputs[p.id] = item;
       if (e && !typeKnown(sheet, e.from, seen)) fixed.unknown = new Set(node.pins.map(p => p.id));
@@ -295,8 +292,7 @@ export function portRules(specOf: OpLookup) {
     const spec = nodeSpec(opSpec, node.params);
     const inputs: Record<string, string> = {};
     const unsure = new Set<string>();
-    for (const e of sheet.edges) {
-      if (e.to.node !== nodeId) continue;
+    for (const e of edgesInto(sheet.edges, nodeId)) {
       if (!typeKnown(sheet, e.from, seen)) {
         unsure.add(e.to.port);
         continue;
@@ -335,8 +331,7 @@ export function portRules(specOf: OpLookup) {
     const inputs: Record<string, string> = {};
     const liftedPorts: string[] = [];
     const unsure = new Set<string>();
-    for (const e of sheet.edges) {
-      if (e.to.node !== node.id) continue;
+    for (const e of edgesInto(sheet.edges, node.id)) {
       if (!typeKnown(sheet, e.from, seen)) {
         unsure.add(e.to.port);
         continue;
@@ -386,7 +381,7 @@ export function portRules(specOf: OpLookup) {
    * which, is then for the build that can: it stays as the document has it
    */
   function unknownEnd(sheet: FlowSheet, edge: BmEdge): boolean {
-    const to = sheet.nodes.find(n => n.id === edge.to.node);
+    const to = nodeIn(sheet.nodes, edge.to.node);
     return !to || !portOf(to, edge.to.port) || !typeKnown(sheet, edge.from);
   }
 
@@ -398,7 +393,7 @@ export function portRules(specOf: OpLookup) {
   function neededConverter(sheet: FlowSheet, edge: BmEdge): ConverterOp | null {
     // A newer BinEye's converter: none this build runs
     if (edge.converter?.raw || unknownEnd(sheet, edge)) return null;
-    const b = sheet.nodes.find(n => n.id === edge.to.node);
+    const b = nodeIn(sheet.nodes, edge.to.node);
     const port = b && portOf(b, edge.to.port);
     return converterOpFor(outputTypeOf(sheet, edge.from), port?.type, port?.accepts);
   }
@@ -424,11 +419,45 @@ export function portRules(specOf: OpLookup) {
     pinHasValue: (tree: string, pin: string) => boolean = () => true,
     /** A Chain input's value inside an instance (its port's wire, else its default) */
     boundaryHasValue: (node: string) => boolean = () => true,
-    checkInput?: string
+    checkInput?: string,
+    /**
+     * The answers found so far, by node, for asking of many nodes of one sheet whose values don't
+     * change: each walk would go all the way up again
+     */
+    known?: Map<string, string | null>
+  ): string | null {
+    if (!known || checkInput !== undefined)
+      return missingOf(sheet, nodeId, seen, hasValue, pinHasValue, boundaryHasValue, checkInput);
+    const found = known.get(nodeId);
+    if (found !== undefined) return found;
+    const first = !seen.has(nodeId);
+    const missing = missingOf(
+      sheet,
+      nodeId,
+      seen,
+      hasValue,
+      pinHasValue,
+      boundaryHasValue,
+      checkInput,
+      known
+    );
+    if (first) known.set(nodeId, missing);
+    return missing;
+  }
+
+  function missingOf(
+    sheet: BmSheet,
+    nodeId: string,
+    seen: Set<string>,
+    hasValue: (source: string | null) => boolean,
+    pinHasValue: (tree: string, pin: string) => boolean,
+    boundaryHasValue: (node: string) => boolean,
+    checkInput?: string,
+    known?: Map<string, string | null>
   ): string | null {
     if (seen.has(nodeId)) return null;
     seen.add(nodeId);
-    const node = sheet.nodes.find(n => n.id === nodeId);
+    const node = nodeIn(sheet.nodes, nodeId);
     if (!node) return null;
     if (node.kind === 'file' || node.kind === 'input' || node.kind === 'input.list')
       return hasValue(node.source) ? null : FILE_OUT;
@@ -440,8 +469,16 @@ export function portRules(specOf: OpLookup) {
     if (node.kind === 'reroute') {
       const e = edgeTo(sheet.edges, { node: nodeId, port: 'in' });
       if (!e) return 'in';
-      return missingInput(sheet, e.from.node, seen, hasValue, pinHasValue, boundaryHasValue) !==
-        null
+      return missingInput(
+        sheet,
+        e.from.node,
+        seen,
+        hasValue,
+        pinHasValue,
+        boundaryHasValue,
+        undefined,
+        known
+      ) !== null
         ? 'in'
         : null;
     }
@@ -478,17 +515,26 @@ export function portRules(specOf: OpLookup) {
       const edge = edgeTo(sheet.edges, { node: nodeId, port });
       if (!edge) return port;
       // From a bypassed node's other output (Query's count): no value, as an unwired input
-      const fromPair = passingPair(sheet.nodes.find(n => n.id === edge.from.node));
+      const fromPair = passingPair(nodeIn(sheet.nodes, edge.from.node));
       if (fromPair && edge.from.port !== fromPair.to) return port;
       // A newer BinEye's converter on the wire: this build doesn't run it
       if (edge.converter?.raw) return port;
       if (
-        missingInput(sheet, edge.from.node, seen, hasValue, pinHasValue, boundaryHasValue) !== null
+        missingInput(
+          sheet,
+          edge.from.node,
+          seen,
+          hasValue,
+          pinHasValue,
+          boundaryHasValue,
+          undefined,
+          known
+        ) !== null
       )
         return port;
       // A Tree monitor's pin with no value (not in this data, no data, a wrong kind, several
       // matches): its wire stays and gives what an unwired input gives
-      const from = sheet.nodes.find(n => n.id === edge.from.node);
+      const from = nodeIn(sheet.nodes, edge.from.node);
       if (from?.kind === 'monitor.tree' && !pinHasValue(from.id, edge.from.port)) return port;
     }
     return null;

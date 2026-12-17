@@ -1,5 +1,5 @@
 import { BitIntResolution, BlockType } from '@shared/domain/blocks';
-import type { FloatFormatName } from '@utils/float/formats';
+import type { FloatFormatName } from '@shared/utils/float/formats';
 import { expandConverterOption } from '@utils/integer/convert';
 import {
   compactNumberLabels,

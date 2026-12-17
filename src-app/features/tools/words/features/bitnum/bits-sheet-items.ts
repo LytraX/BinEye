@@ -6,7 +6,7 @@
 import type { TranslationKey } from '@i18n';
 import type { BlockType } from '@shared/domain/blocks';
 import type { WordOperation } from '@/words/stores/document/number-sheet';
-import { FLOAT_VARIANTS } from '@utils/float/formats';
+import { FLOAT_VARIANTS } from '@shared/utils/float/formats';
 import { BASE_FORMATS } from '@utils/integer/convert';
 
 /** One float down or up, in the first float format the integer shows */

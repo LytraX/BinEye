@@ -15,7 +15,7 @@ import {
   itemsOfSize,
   parseBlockSize,
   readEntropies,
-} from './entropy-model';
+} from '@shared/tools/bitsmixer/entropy/entropy-model';
 
 // The Entropy view, its numbers from the engine's ops, read as they stream
 

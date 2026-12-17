@@ -40,7 +40,8 @@ import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-pi
 import { HEX_FONT } from '@/bitsmixer/features/hex/hex-render';
 import { parseOffset, ROWS_PER_WINDOW } from '@/bitsmixer/features/hex/hex-windows';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
-import { BLOCK, layoutBlock, rowAt, type BlockLayout } from '@/bitsmixer/features/text/text-layout';
+import { BLOCK } from '@shared/tools/bitsmixer/line-index';
+import { layoutBlock, rowAt, type BlockLayout } from '@/bitsmixer/features/text/text-layout';
 import { moveAnchor, type Anchor } from '@/bitsmixer/features/text/text-rows';
 import {
   gutterChars,
@@ -76,7 +77,7 @@ import { useRecordFacts } from './record-facts';
 import { addFromRecord, RecordChip, RecordInView } from './record-in-view';
 import { useRecordJson } from './record-json';
 import { ScalarCopy, ScalarInView } from './scalar-value';
-import { isScalar } from '@/bitsmixer/utils/value-text';
+import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { useCornerResize } from './use-corner-resize';
 import {
   CornerHandle,

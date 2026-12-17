@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { BitIntResolution } from '@shared/domain/blocks';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { expandConverterOptions } from '@utils/integer/convert';
-import { nextDown, nextUp } from '@utils/float/neighbours';
+import { nextDown, nextUp } from '@shared/utils/float/neighbours';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { useViewStateStore } from '@/words/stores/view-state-store';
 import { useConverters, useIsFocused } from '@/words/stores/number-sheet-hooks';

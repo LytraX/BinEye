@@ -13,7 +13,7 @@ import {
   type StoredFloatRounding,
 } from '@shared/format/words';
 import type { TranslationKey } from '@i18n';
-import { FLOAT_FORMATS } from '@utils/float/formats';
+import { FLOAT_FORMATS } from '@shared/utils/float/formats';
 import {
   getNodeDynamicInputCountDefinitions,
   operationFlagLabelKey,

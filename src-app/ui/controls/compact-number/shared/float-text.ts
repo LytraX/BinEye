@@ -3,8 +3,8 @@
  * float-view.ts uses them too): the class tag and the exact decimal of the hover.
  */
 import i18n from 'i18next';
-import { DecodedFloat } from '@utils/float/decode';
-import { exactTextOf } from '@utils/float/text';
+import { DecodedFloat } from '@shared/utils/float/decode';
+import { exactTextOf } from '@shared/utils/float/text';
 
 /** The exact decimals in a hover are complete up to this many digits (every binary64 is) */
 export const EXACT_HOVER_DIGITS = 800;

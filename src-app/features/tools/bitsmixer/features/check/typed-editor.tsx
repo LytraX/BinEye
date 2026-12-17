@@ -17,7 +17,7 @@ import {
   type CheckRow,
 } from '@shared/tools/bitsmixer/projection/check';
 import { RegexField } from '@/bitsmixer/features/nodes/regex-field';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import styles from './check.module.scss';
 import { useOwnerDocument } from '@ui/owner-window';
 

@@ -24,7 +24,7 @@ import IconButton from '@mui/joy/IconButton';
 import { ContextMenu } from '@ui/menu';
 import { chainActions, usePropertiesRequest } from '@/bitsmixer/features/library/chain-menu';
 import { useLineage } from '@/bitsmixer/stores/library-store';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import { Note } from './note';
 import { ChainProperties } from './chain-properties';
 import { HoverHint } from '@ui/controls/hint-tooltip';

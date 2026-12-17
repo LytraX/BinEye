@@ -10,7 +10,7 @@
  * - several: a filter finds more than one, and the pin doesn't take the first;
  * - pending: the engine hasn't answered yet.
  */
-import { numberShown, numberValueShown } from '@/bitsmixer/utils/value-text';
+import { numberShown, numberValueShown } from '@shared/tools/bitsmixer/value-text';
 import {
   FORMAT,
   friendlyPath,

@@ -1,19 +1,24 @@
 /**
  * The float compares and conversions (FLOAT_OPERATION.md, "The test plan", T3): `compute` for
  * `FEQ`, `FLT`, `FLE`, `FUNORD`, `ITOF`, `FTOI` and `FCVT` through the node, against T1's core
- * (`@utils/float/arith`) as the oracle, with JavaScript's own compares for binary64; the plan's
+ * (`@shared/utils/float/arith`) as the oracle, with JavaScript's own compares for binary64; the plan's
  * rows for each; the trichotomy; the results' signs and tags; `ITOF`'s Auto by width, `FTOI`'s
  * target width and "Unsigned result", `FCVT`'s target format and its unset state; ports, rows,
  * `create()` and copy text. No output goldens.
  */
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { fcompare, fcvt, FloatPredicate, ftoi, itof } from '@utils/float/arith';
-import { randomBits } from '@utils/float/arith-test-utils';
-import { FLOAT_FORMATS, FloatFormatName, maxFiniteMagnitude, signBit } from '@utils/float/formats';
-import type { FloatResult } from '@utils/float/round';
-import { ROUNDING_MODES } from '@utils/float/round';
-import { floatText } from '@utils/float/text';
+import { fcompare, fcvt, FloatPredicate, ftoi, itof } from '@shared/utils/float/arith';
+import { randomBits } from '@shared/utils/float/arith-test-utils';
+import {
+  FLOAT_FORMATS,
+  FloatFormatName,
+  maxFiniteMagnitude,
+  signBit,
+} from '@shared/utils/float/formats';
+import type { FloatResult } from '@shared/utils/float/round';
+import { ROUNDING_MODES } from '@shared/utils/float/round';
+import { floatText } from '@shared/utils/float/text';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import type { ComputeContext, NodeInputs } from '../types';
 import {

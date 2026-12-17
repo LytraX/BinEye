@@ -41,7 +41,7 @@ import { useWiredSource } from './use-wired-source';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
-import { isScalar } from '@/bitsmixer/utils/value-text';
+import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { ScalarSummary } from './scalar-value';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
 import { sizeHint } from '@shared/utils/size-units';

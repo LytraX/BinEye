@@ -4,8 +4,8 @@ import type { OperationFlag, Resolution } from '@shared/format/words';
 import { numberToAZBase } from '@utils/string';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { FLOAT_FORMATS, type FloatFormatName } from '@utils/float/formats';
-import { floatText } from '@utils/float/text';
+import { FLOAT_FORMATS, type FloatFormatName } from '@shared/utils/float/formats';
+import { floatText } from '@shared/utils/float/text';
 import type {
   ConnectionPointDefinition,
   PortDescription,

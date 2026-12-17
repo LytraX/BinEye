@@ -3526,7 +3526,7 @@ A `number` or a `bool` is shown as its value everywhere, never as the bytes of i
 
 - **A number:** an integer's digits (`12`, `-3`, the whole of a 1024-bit one), a binary64 as Words
   writes one (the shortest text that reads back: `19.99`, `0.30000000000000004`, `20.0` for a whole
-  one, `NaN`, `Infinity`, `-0.0`; `@utils/float/text`'s `shortestText`). An adapted integer
+  one, `NaN`, `Infinity`, `-0.0`; `@shared/utils/float/text`'s `shortestText`). An adapted integer
   shows its digits alone. A chosen width adds the reading in quiet text, such as `uint8` or
   `int16`. A float shows `binary64`.
   A kind this BinEye doesn't know (2, the reserved decimal) says so.

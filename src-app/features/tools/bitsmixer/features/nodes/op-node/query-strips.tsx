@@ -11,7 +11,7 @@ import { usePortHead, useWiredSource } from '../use-wired-source';
 import { ResultStrip } from '../result-strip';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { missingInput } from '@/bitsmixer/stores/ports';
-import { numberValueShown } from '@/bitsmixer/utils/value-text';
+import { numberValueShown } from '@shared/tools/bitsmixer/value-text';
 import { QueryField, countText } from '@/bitsmixer/features/query/query-field';
 import { useQueryCount } from '@/bitsmixer/features/query/use-query-count';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';

@@ -8,7 +8,7 @@ import {
   TRAILER_SCATTERED,
   TRAILER_SIZE,
 } from '@shared/tools/bitsmixer/record/record';
-import { ENTROPY_ITEM } from '../entropy/entropy-model';
+import { ENTROPY_ITEM } from '@shared/tools/bitsmixer/entropy/entropy-model';
 import { readReportViewExport } from './report-view-export';
 import { reportPalette } from './report-palette';
 

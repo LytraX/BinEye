@@ -1,4 +1,5 @@
-import { asciiOf, firstLine, hexOffset, hexPairs, offsetDigits } from './format';
+import { asciiOf, firstLine, offsetDigits } from './format';
+import { hexOffset, hexPairs } from '@shared/utils/hex';
 
 describe('hex', () => {
   it('pairs, offsets and their width', () => {

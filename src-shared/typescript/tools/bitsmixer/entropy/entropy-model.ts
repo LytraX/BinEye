@@ -9,11 +9,15 @@
  * - **Wider than a pixel:** more blocks than the plot's pixels are drawn by each pixel column's
  *   least and greatest entropy, so a spike in one block of thousands isn't lost.
  */
-import { LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
+import type { BmWindow } from '../client/types';
+import { itemRange, LIST_TRAILER, readListTrailer } from '../list-value';
+import { readNumber } from '../number-value';
 import { ENTROPY_BLOCK_MAX, ENTROPY_BLOCK_MIN } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** A number item of Per block: its head and a binary64 */
 export const ENTROPY_ITEM = 12;
+/** Blocks one request reads */
+export const BLOCKS_CHUNK = 8192;
 
 /**
  * The entropies in a window of Per block's bytes: `bytes` from item `first`, at most `limit` items
@@ -146,7 +150,31 @@ export function byteName(b: number): { hex: string; char: string } {
   return { hex, char: b >= 0x21 && b < 0x7f ? ` '${String.fromCharCode(b)}'` : '' };
 }
 
+/** A byte value's share of all, as the Frequency hover writes it: a very small one to 3 decimals */
+export function shareText(count: number, all: number): string {
+  if (!all) return '0 %';
+  const share = (100 * count) / all;
+  return `${share.toFixed(count && share < 0.1 ? 3 : 1)} %`;
+}
+
 /** Bits per byte as the view writes them: two decimals */
 export function bitsText(v: number): string {
   return v.toFixed(2);
+}
+
+/** Byte frequency's 256 counts, from its whole list; null when it isn't one of 256 */
+export function readByteCounts(w: BmWindow): number[] | null {
+  const size = w.size ?? w.bytes.byteLength;
+  const info = readListTrailer(w.bytes.subarray(size - LIST_TRAILER, size), size);
+  if (!info || info.count !== 256) return null;
+  const counts: number[] = [];
+  for (let i = 0; i < 256; i++) {
+    const at = info.stride ? undefined : info.indexOffset + i * 16;
+    const range = itemRange(info, i, at === undefined ? undefined : w.bytes.subarray(at, at + 16));
+    const n = range
+      ? readNumber(w.bytes.subarray(range.offset, range.offset + range.length))
+      : null;
+    counts.push(n?.kind === 'integer' ? Number(n.value) : 0);
+  }
+  return counts;
 }

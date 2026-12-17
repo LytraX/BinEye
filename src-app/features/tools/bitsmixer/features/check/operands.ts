@@ -18,9 +18,9 @@ import {
   type CheckTest,
 } from '@shared/tools/bitsmixer/projection/check';
 import type { Choice } from './choice-chip';
-import type { Typing } from './check-words';
-import type { Tr } from '@/bitsmixer/utils/tr';
-import { typeWords } from '@/bitsmixer/features/nodes/type-words';
+import type { Typing } from '@shared/tools/bitsmixer/check/check-words';
+import type { Tr } from '@shared/tools/bitsmixer/tr';
+import { typeWords } from '@shared/tools/bitsmixer/type-words';
 
 const K = 'tools.bitsmixer.nodes.check';
 

@@ -8,6 +8,8 @@ import { COMMANDS } from './commands';
 import { EXIT } from './commands/exit-codes';
 import { commandHelp, programHelp } from './commands/help';
 import { parseCommandLine } from './commands/parse';
+import { stoppedRun } from './commands/run';
+import { printJson } from './output';
 import { UsageError } from './commands/usage-error';
 import { print, tell } from './print';
 import { say } from './texts';
@@ -38,6 +40,8 @@ export async function main(words: string[]): Promise<number> {
 
 /** The program calls it when `--max-time` stops a computation of the script itself */
 export function outOfTime(): number {
+  const stopped = stoppedRun();
+  if (stopped) print(`${printJson(stopped)}\n`);
   tell(say('cli.usage.error', { text: say('cli.output.outOfTime') }));
   return EXIT.incomplete;
 }

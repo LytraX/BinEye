@@ -29,7 +29,7 @@ import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { chainColor } from './node-look';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { originText } from '@/bitsmixer/features/library/chain-row';
-import { asTr } from '@/bitsmixer/utils/tr';
+import { asTr } from '@shared/tools/bitsmixer/tr';
 import { InputType } from './op-node/input-type';
 import { OP_NODE_MIN_WIDTH } from './op-node/op-node';
 import { PassLine } from './op-node/pass-line';

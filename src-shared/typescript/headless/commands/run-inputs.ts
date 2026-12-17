@@ -9,6 +9,7 @@ import {
 import { assignmentsIn, didYouMean, listed, nameOf, placesCalled, type PlaceName } from '../names';
 import { readTextFile } from '../read-text-file';
 import { say } from '../texts';
+import { repeatedName } from '../../utils/json';
 import { sameName } from '../../utils/names';
 import type { Given } from './command';
 import { UsageError } from './usage-error';
@@ -183,17 +184,21 @@ function jsonInputs(
   if (size > INPUTS_MAX) throw new UsageError(say('cli.input.jsonTooLarge', { file }));
   const unreadable = new UsageError(say('cli.input.json', { file }));
   let json: unknown;
+  const text = readTextFile(id, size, INPUTS_MAX) ?? '';
   try {
-    json = JSON.parse(readTextFile(id, size, INPUTS_MAX) ?? '');
+    json = JSON.parse(text);
   } catch {
     throw unreadable;
   }
   if (typeof json !== 'object' || json === null) throw unreadable;
-  if (!Array.isArray(json))
+  if (!Array.isArray(json)) {
+    const twice = repeatedName(text);
+    if (twice !== null) throw new UsageError(say('cli.names.setTwice', { name: twice }));
     return Object.entries(json).map(([name, value]) => {
       const input = oneInput(placesCalled(name, opened.inputs, 'name'), name, 'name', opened);
       return { input, wanted: jsonValue(value, input, name, file) };
     });
+  }
   return json.map((entry: unknown, i) => {
     const fields = entryFields(entry);
     if (!fields) throw new UsageError(say('cli.input.jsonEntry', { entry: i + 1, file }));

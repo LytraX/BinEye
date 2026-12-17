@@ -36,6 +36,7 @@ import {
 } from './hidden-ids';
 import { numberInputHex } from './number-input';
 import { listIndexOf } from './list-index';
+import { edgeTo, nodeIn } from './lookup';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
 import { diffGraph, diffOutputEnd, diffPlan, diffValueKind } from './diff';
 import { convertedType, converterId, passesThrough } from './converters';
@@ -239,7 +240,7 @@ export function graphProjection(specOf: OpLookup) {
       more = false;
       for (const t of trees) {
         if (done.has(t.id)) continue;
-        const e = sheet.edges.find(x => x.to.node === t.id && x.to.port === MONITOR_IN);
+        const e = edgeTo(sheet.edges, { node: t.id, port: MONITOR_IN });
         const from = e ? endOf(e.from) : null;
         if (!from) continue;
         done.add(t.id);
@@ -329,8 +330,7 @@ export function graphProjection(specOf: OpLookup) {
     // The Check monitors: each checkable row a chain of hidden ops, and the summary
     // whose outputs are the node's; rows that can't be checked are counted, with no ops
     const projectCheck = (c: CheckMonitorNode) => {
-      const edgeOf = (letter: string) =>
-        sheet.edges.find(x => x.to.node === c.id && x.to.port === letter);
+      const edgeOf = (letter: string) => edgeTo(sheet.edges, { node: c.id, port: letter });
       const g = checkGraph(
         c,
         {
@@ -363,7 +363,7 @@ export function graphProjection(specOf: OpLookup) {
     // a record is compared as its JSON
     const projectDiff = (n: DiffMonitorNode) => {
       const plan = diffPlan(n, side => {
-        const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === side);
+        const e = edgeTo(sheet.edges, { node: n.id, port: side });
         const from = e ? endOf(e.from) : null;
         const kind = e ? diffValueKind(outputTypeOf(sheet, e.from)) : 'other';
         if (!e || !from) return { kind, end: null };
@@ -393,7 +393,7 @@ export function graphProjection(specOf: OpLookup) {
       const ready = [...pending].filter(id => !waits(id));
       for (const id of ready.length ? ready : [...pending].slice(0, 1)) {
         pending.delete(id);
-        const n = sheet.nodes.find(x => x.id === id);
+        const n = nodeIn(sheet.nodes, id);
         if (n?.kind === 'monitor.check') projectCheck(n);
         if (n?.kind === 'monitor.diff') projectDiff(n);
       }
@@ -424,7 +424,7 @@ export function graphProjection(specOf: OpLookup) {
         continue;
       }
       if (!endOf(e.from) || !nodes[e.to.node]) continue;
-      const target = sheet.nodes.find(n => n.id === e.to.node);
+      const target = nodeIn(sheet.nodes, e.to.node);
       if (target?.kind === 'monitor.report') {
         // The Report reads its slots from the page. A record's formatted text is read from the
         // corresponding formatter after the page reads the record's format.
@@ -521,7 +521,7 @@ export function graphProjection(specOf: OpLookup) {
     }
     // A Query field completing: the prefix's query, from the Query's own record
     for (const [query, expression] of Object.entries(completes)) {
-      const e = sheet.edges.find(x => x.to.node === query && x.to.port === 'in');
+      const e = edgeTo(sheet.edges, { node: query, port: 'in' });
       // A Check row's path: its hidden Query's record
       const from = isCheckQuery(query)
         ? (wires.find(w => w.to === `${query}.in`)?.from ?? null)
@@ -544,7 +544,7 @@ export function graphProjection(specOf: OpLookup) {
     // a list: Detect encoding gives a record, which the run per item refuses
     for (const n of sheet.nodes) {
       if (n.kind !== 'op' || n.op !== DECODE_OP || n.params.encoding !== 'detect') continue;
-      const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === 'in');
+      const e = edgeTo(sheet.edges, { node: n.id, port: 'in' });
       const from = e ? intoEnd(e) : null;
       if (!e || !from || isList(outputTypeOf(sheet, e.from))) continue;
       const det = detectId(n.id);
@@ -571,7 +571,7 @@ export function graphProjection(specOf: OpLookup) {
     for (const n of sheet.nodes) {
       if (n.kind !== 'op' || !ARCHIVE_OPS.has(n.op) || (n.params.format ?? 'detect') !== 'detect')
         continue;
-      const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === 'in');
+      const e = edgeTo(sheet.edges, { node: n.id, port: 'in' });
       const from = e ? intoEnd(e) : null;
       if (!e || !from || isList(outputTypeOf(sheet, e.from))) continue;
       const id = archiveDetectId(n.id);
@@ -625,8 +625,8 @@ export function graphProjection(specOf: OpLookup) {
       ]);
     for (const n of sheet.nodes) {
       if (n.kind !== 'monitor.text' && n.kind !== 'monitor.tree') continue;
-      const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === MONITOR_IN);
-      const fromNode = e && sheet.nodes.find(x => x.id === e.from.node);
+      const e = edgeTo(sheet.edges, { node: n.id, port: MONITOR_IN });
+      const fromNode = e && nodeIn(sheet.nodes, e.from.node);
       const from = e ? endOf(e.from) : null;
       if (!e || !fromNode || !from) continue;
       const type = outputTypeOf(sheet, e.from);
@@ -693,7 +693,7 @@ export function graphProjection(specOf: OpLookup) {
     const entropyInputs = reportViews.filter(view => view.view === 'entropy');
     for (const n of sheet.nodes) {
       if (n.kind !== 'monitor.entropy') continue;
-      const e = sheet.edges.find(x => x.to.node === n.id && x.to.port === MONITOR_IN);
+      const e = edgeTo(sheet.edges, { node: n.id, port: MONITOR_IN });
       const from = e ? endOf(e.from) : null;
       if (!e || !from) continue;
       entropyInputs.push({
@@ -736,7 +736,7 @@ export function graphProjection(specOf: OpLookup) {
         .filter(n => n.kind === 'chainOutput')
         .sort((a, b) => a.raw.order - b.raw.order);
       for (const n of ordered) {
-        const edge = sheet.edges.find(e => e.to.node === n.id && e.to.port === 'in');
+        const edge = edgeTo(sheet.edges, { node: n.id, port: 'in' });
         const from = edge && !edge.converter?.raw ? intoEnd(edge) : null;
         outputs.push({
           port: n.raw.port,
@@ -762,16 +762,16 @@ export function graphProjection(specOf: OpLookup) {
   ): { node: string; port: string } | null {
     let cur = from;
     for (let hops = 0; hops < 64; hops++) {
-      const n = sheet.nodes.find(x => x.id === cur.node);
+      const n = nodeIn(sheet.nodes, cur.node);
       if (n?.kind !== 'reroute') break;
-      const e = sheet.edges.find(x => x.to.node === cur.node && x.to.port === 'in');
+      const e = edgeTo(sheet.edges, { node: cur.node, port: 'in' });
       if (!e) return null;
       cur = e.from;
     }
     // A bypassed node's other outputs give no value
-    const pair = passingPair(sheet.nodes.find(x => x.id === cur.node));
+    const pair = passingPair(nodeIn(sheet.nodes, cur.node));
     if (pair && cur.port !== pair.to) return null;
-    const node = sheet.nodes.find(x => x.id === cur.node);
+    const node = nodeIn(sheet.nodes, cur.node);
     if (node?.kind === 'monitor.tree') return { node: pinNodeId(node.id, cur.port), port: 'out' };
     // The Check monitor's outputs are its summary's
     if (node?.kind === 'monitor.check') return checkOutputEnd(node.id, cur.port);

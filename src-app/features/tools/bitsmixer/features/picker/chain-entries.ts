@@ -19,7 +19,7 @@ import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import { chainColor } from '@/bitsmixer/features/nodes/node-look';
 import { kindSignature, type SignaturePort } from '@/bitsmixer/features/nodes/port-hover';
 import { lineageText } from '@/bitsmixer/features/library/chain-row';
-import { asTr, type Tr } from '@/bitsmixer/utils/tr';
+import { asTr, type Tr } from '@shared/tools/bitsmixer/tr';
 import type { Entry } from './entry';
 
 /** A chain's ports in the picker's signature, in their order; the labels when a side has several */

@@ -24,11 +24,17 @@ import {
   TRAILER_SIZE,
   XML_STYLE,
 } from '@shared/tools/bitsmixer/record/record';
-import { asciiOf, hexOffset, hexPairs, offsetDigits } from '@/bitsmixer/utils/format';
-import { boolShown, numberValueShown } from '@/bitsmixer/utils/value-text';
+import { asciiOf, offsetDigits } from '@/bitsmixer/utils/format';
+import { hexOffset, hexPairs } from '@shared/utils/hex';
+import { boolShown, numberValueShown } from '@shared/tools/bitsmixer/value-text';
 import { drawEntropyChart } from '../entropy/entropy-chart';
-import { ENTROPY_ITEM, itemsOfSize, readEntropies } from '../entropy/entropy-model';
-import { BLOCKS_CHUNK, readByteCounts } from '../entropy/use-entropy-data';
+import {
+  BLOCKS_CHUNK,
+  ENTROPY_ITEM,
+  itemsOfSize,
+  readByteCounts,
+  readEntropies,
+} from '@shared/tools/bitsmixer/entropy/entropy-model';
 import {
   detectImageType,
   drawnSize,
@@ -39,7 +45,7 @@ import {
   scaleOf,
 } from '../image/image-model';
 import { decodeImage, IMAGE_CHUNK } from '../image/use-image-data';
-import { readListInfo, readListItem } from '../lists/use-list';
+import { readListInfo, readListItem } from '@shared/tools/bitsmixer/list-read';
 import { itemPreview } from '../lists/list-strip';
 import { recordFactsOf } from '@shared/tools/bitsmixer/record/record-facts';
 import { recordLineText } from '../nodes/record-in-view';

@@ -8,7 +8,7 @@
  * Plain data: an entry of the sidebar without an example here doesn't compile.
  */
 import type { BitIntResolution, BitOperation } from '@shared/domain/blocks';
-import type { FloatFormatName } from '@utils/float/formats';
+import type { FloatFormatName } from '@shared/utils/float/formats';
 import type { NodeKind } from '../calculator/node-types/models';
 
 /** An entry of the sidebar, by its key there (`PaletteEntry.key`) */

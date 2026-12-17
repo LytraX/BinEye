@@ -42,7 +42,7 @@ import { useChainsStore, versionOf } from '@/bitsmixer/stores/chains';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { setCard, setInterfaceOrder, setPair } from '@/bitsmixer/stores/chain-actions';
 import { chainPortLabel } from '@shared/tools/bitsmixer/chain-texts';
-import { typeWords } from '@/bitsmixer/features/nodes/type-words';
+import { typeWords } from '@shared/tools/bitsmixer/type-words';
 import styles from './chain-properties.module.scss';
 
 /**

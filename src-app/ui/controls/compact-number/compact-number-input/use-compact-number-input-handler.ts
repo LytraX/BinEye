@@ -3,10 +3,10 @@ import { BitIntResolution, SignMode } from '@shared/domain/blocks';
 import { extractRGBAColorPartFromKey } from '@utils/color/extract';
 import { validateMultibaseNumber } from '@utils/integer/validate';
 import { composePartialRGBAColor } from '@utils/color/compose';
-import { validateFloatNumber } from '@utils/float/validate';
+import { validateFloatNumber } from '@shared/utils/float/validate';
 import { printToBase } from '@utils/integer/convert';
-import { printToFloat } from '@utils/float/convert';
-import { FloatStandard } from '@utils/float/types';
+import { printToFloat } from '@shared/utils/float/convert';
+import { FloatStandard } from '@shared/utils/float/types';
 import {
   determineOptimalSignAndResolution,
   pickFloatResolution,

@@ -31,6 +31,8 @@ interface Description {
   document: string;
   inputs: DescribedInput[];
   outputs: Described[];
+  /** The Checks, which `--checks` runs and `--out` gives like an output */
+  checks: Described[];
   notRun: DescribedNotRun[];
 }
 
@@ -129,7 +131,7 @@ function idOf({ sheetId, id, port }: NamedNode): string {
 }
 
 function describedText(found: Description, values: boolean): string {
-  const { document, inputs, outputs, notRun } = found;
+  const { document, inputs, outputs, checks, notRun } = found;
   const parts = [
     ...sections(
       inputs,
@@ -141,6 +143,14 @@ function describedText(found: Description, values: boolean): string {
       { name: say('cli.describe.outputs'), id: say('cli.describe.outputsById') },
       false
     ),
+    ...(checks.length
+      ? [
+          [
+            `${say('cli.describe.checks')}:`,
+            ...checks.map(place => `  ${place.use}${place.by === 'id' ? '' : ` (${idOf(place)})`}`),
+          ],
+        ]
+      : []),
     ...(notRun.length
       ? [
           [
@@ -165,12 +175,13 @@ function run(given: Given): number {
   const values = given.has('values');
   const { inputs, outputs } = opened;
   const runs: Described[] = [];
+  const checks: Described[] = [];
   const notRun: DescribedNotRun[] = [];
   for (const output of outputs) {
     const place = describedPlace(output, outputs);
     const why = output.notRun();
     if (why) notRun.push({ ...place, ...why });
-    else runs.push(place);
+    else (output.isCheck ? checks : runs).push(place);
   }
   const description: Description = {
     version: 1,
@@ -182,6 +193,7 @@ function run(given: Given): number {
       }))
     ),
     outputs: namedFirst(runs),
+    checks: namedFirst(checks),
     notRun: namedFirst(notRun),
   };
   print(json ? `${printJson(description)}\n` : describedText(description, values));

@@ -398,10 +398,10 @@ describe('a BitsMixer document', () => {
 
   it('names a monitor that only the page can work out', async () => {
     const { result, exitCode } = await runDocument({
-      manifest: hashOf({ ...text, value: 'abc' }, 'entropy'),
+      manifest: manifest([input, monitor('report')], [], [{ ...text, value: 'abc' }]),
     });
     expect(exitCode).toBe(1);
-    expect(result.notRun).toMatchObject([{ ...OUT, kind: 'monitor.entropy' }]);
+    expect(result.notRun).toMatchObject([{ ...OUT, kind: 'monitor.report' }]);
   });
 
   it("names a damaged container by the app's key", async () => {
