@@ -122,7 +122,7 @@ function page(id: string, json: boolean): number {
 
 function run(given: Given): number {
   const json = given.values('format')[0] === 'json';
-  const words = given.list('words');
+  const words = given.list('words').filter(word => word.trim() !== '');
   const [id] = given.values('id');
   if (id !== undefined) {
     if (words.length) throw new UsageError(say('cli.ops.idAndWords'));

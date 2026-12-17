@@ -25,6 +25,13 @@ const listed = async (...words: string[]) => {
 
 describe('ops WORDS', () => {
   // The ids, names and aliases are those of the ops' op.json files
+  it('lists every op for an empty word, as for none', async () => {
+    const all = await ops('--format', 'json');
+    expect(all.exitCode).toBe(0);
+    expect((await ops('', '--format', 'json')).stdout).toBe(all.stdout);
+    expect((await ops(' ', '--format', 'json')).stdout).toBe(all.stdout);
+  });
+
   it('finds an op by its name, first', async () => {
     const { ids, exitCode } = await listed('SHA-2');
     expect(exitCode).toBe(0);
