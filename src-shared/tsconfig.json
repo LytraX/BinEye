@@ -36,6 +36,10 @@
       "@shared/services/*": ["./services/*"],
       "@shared/theme": ["./theme"],
       "@shared/theme/*": ["./theme/*"],
+
+      // value-text.ts writes a float as Words does; Vite resolves a src-shared file's imports
+      // through this file, not the root one
+      "@utils/float/*": ["../../src-app/utils/float/*"],
     }
   },
   "include": [
