@@ -14,7 +14,7 @@ namespace bineye::cli {
 std::filesystem::path dataFolder();
 
 // The key of storage.json, the app's settings file, that lists the folders (src-app's
-// features/settings/agents-folders.ts writes it)
+// features/settings/agent-folders.ts writes it)
 inline constexpr const char* kFoldersKey = "bineye.agents.folders";
 
 class FolderGuard {
