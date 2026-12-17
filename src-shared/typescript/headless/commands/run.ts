@@ -17,6 +17,7 @@ import {
   checkedFiles,
   filesRead,
   outputAndFile,
+  readKeys,
   refuseReadFiles,
   writeResult,
   type Written,
@@ -308,7 +309,7 @@ async function run(given: Given): Promise<number> {
       listed(printed, opened.outputs, 'out')
     );
   const set = assignments(given, opened);
-  refuseReadFiles(files.values(), filesRead(path, set, given));
+  refuseReadFiles(files.values(), readKeys(filesRead(path, set, given)));
   const values = openValues(set);
   if (seconds !== undefined) bineyeHost.setDeadline(seconds);
   await giveInputs(values, opened);

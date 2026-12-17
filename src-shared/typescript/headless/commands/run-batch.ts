@@ -19,6 +19,7 @@ import {
   checkedFiles,
   fileKey,
   filesRead,
+  readKeys,
   refuseReadFiles,
   writeResult,
   type OutputFile,
@@ -145,11 +146,13 @@ export async function runBatch(
     }
     into.set(path, files);
   }
-  const read = [
-    ...filesRead(given.arguments.document, set, given),
-    ...paths.map(path => ({ path, what: say('cli.write.read.each') })),
-  ];
-  for (const files of into.values()) refuseReadFiles(files.values(), read);
+  if (templates.length) {
+    const reads = readKeys([
+      ...filesRead(given.arguments.document, set, given),
+      ...paths.map(path => ({ path, what: say('cli.write.read.each') })),
+    ]);
+    for (const files of into.values()) refuseReadFiles(files.values(), reads);
+  }
   const seconds = secondsIn(given);
   await giveInputs(openValues(set), opened);
   if (seconds !== undefined) bineyeHost.setDeadline(seconds);

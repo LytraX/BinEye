@@ -69,13 +69,15 @@ export interface StandInLog {
   /** The most of a batch's files open at once, and those open now */
   mostOpen: number;
   open: Set<string>;
+  /** How often a path was followed through its links: each a call to the file system */
+  realPaths: number;
 }
 
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
 export function installHost(given: StandIn): StandInLog {
   const log: StandInLog = {
     ...{ opened: [], commands: [], windows: [], stdout: '', stderr: '' },
-    ...{ written: {}, dropped: [], mostOpen: 0, open: new Set<string>() },
+    ...{ written: {}, dropped: [], mostOpen: 0, open: new Set<string>(), realPaths: 0 },
   };
   const files = new Map<string, Uint8Array | { error: OpenFailure }>(
     Object.entries(given.files ?? {}).map(([path, content]) => [
@@ -99,7 +101,10 @@ export function installHost(given: StandIn): StandInLog {
     platform: given.platform ?? 'posix',
     caselessFiles: given.caselessFiles ?? given.platform === 'windows',
     absolutePath: path => (/^\/|^[A-Z]:/.test(path) ? path : `/work/${path}`),
-    realPath: path => given.leadsTo?.[path] ?? (files.has(path) ? path : null),
+    realPath: path => {
+      log.realPaths++;
+      return given.leadsTo?.[path] ?? (files.has(path) ? path : null);
+    },
     remoteDrive: letter => (given.remoteDrives ?? '').includes(letter),
     openFile(path, releasable) {
       log.opened.push(path);

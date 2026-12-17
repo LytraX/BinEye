@@ -224,6 +224,22 @@ describe('a batch’s JSON', () => {
   });
 });
 
+describe('a batch of many files', () => {
+  it('asks the file system about each file a few times, not once for every other file', async () => {
+    const many = Object.fromEntries(
+      Array.from({ length: 200 }, (_, i) => [`/work/in/f${i}.bin`, `${i}`])
+    );
+    for (const out of [[], ['--out', 'Body=/work/out/{name}.txt', '--allow-writes']]) {
+      const { exitCode, log } = await runProgram(
+        { ...given(many), folders: ['/work', '/work/in', '/work/out'] },
+        ['run', '/work/doc.bineye', '--in-each', 'Packet', '--each', '/work/in/*.bin', ...out]
+      );
+      expect(exitCode).toBe(0);
+      expect(log.realPaths).toBeLessThan(200 * 4);
+    }
+  });
+});
+
 describe('a result’s file that the run reads', () => {
   const writes = (files: StandIn['files'], ...words: string[]) =>
     runProgram({ ...given(files), folders: ['/work', '/work/in', '/work/in/sub'] }, [

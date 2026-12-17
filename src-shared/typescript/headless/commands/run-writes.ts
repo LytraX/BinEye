@@ -103,9 +103,12 @@ export function filesRead(
   ];
 }
 
+/** The files a run reads, by their `fileKey`: what each is to the run */
+export const readKeys = (read: readonly ReadFile[]) =>
+  new Map(read.map(file => [fileKey(file.path), file.what]));
+
 /** Refuses a result's file that the run reads too: it would be replaced while, or before, it's read */
-export function refuseReadFiles(files: Iterable<OutputFile>, read: readonly ReadFile[]): void {
-  const reads = new Map(read.map(file => [fileKey(file.path), file.what]));
+export function refuseReadFiles(files: Iterable<OutputFile>, reads: Map<string, string>): void {
   for (const { given, path } of files) {
     const what = reads.get(fileKey(path));
     if (what !== undefined) throw new UsageError(say('cli.write.readToo', { file: given, what }));
