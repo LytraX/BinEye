@@ -46,7 +46,7 @@ function askedOutputs(given: Given, opened: OpenDocument): DocumentOutput[] {
   if (asked.length) return [...new Set(asked)];
   const named = outputs.filter(({ name }) => name !== undefined);
   if (named.length) return named;
-  if (!outputs.length) throw new UsageError(say('cli.names.noneOutputs'));
+  if (!outputs.length) throw new UsageError(say('cli.names.nothing'));
   throw new UsageError(say('cli.names.nothingNamed'), listed(outputs, outputs, 'out'));
 }
 

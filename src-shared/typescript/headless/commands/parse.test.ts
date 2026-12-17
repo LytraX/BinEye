@@ -27,6 +27,7 @@ describe('command lines that are understood', () => {
     ['run doc --in=--out', 'doc', { in: ['--out'] }],
     ['run -- --out', '--out', {}],
     ['run --out A -- doc', 'doc', { out: ['A'] }],
+    ['-- run doc', 'doc', {}],
     ['run doc --format json', 'doc', { format: ['json'] }],
     ['run -', '-', {}],
   ])('%s', (line, document, options: Record<string, string[]>) => {

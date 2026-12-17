@@ -33,6 +33,8 @@ export interface StandIn {
   sizeLater?: boolean;
   /** What is piped in */
   stdin?: string | Uint8Array;
+  /** The reply to writing a whole value */
+  writes?: object;
   /** The stream is a terminal */
   terminal?: boolean;
 }
@@ -80,7 +82,7 @@ export function installHost(given: StandIn): StandInLog {
     },
     writeValue(node, port) {
       log.raw = `${node}:${port}`;
-      return JSON.stringify({ ok: true, outcome: 'value' });
+      return JSON.stringify(given.writes ?? { ok: true, outcome: 'value' });
     },
     isTerminal: () => given.terminal ?? false,
     setDeadline(seconds) {

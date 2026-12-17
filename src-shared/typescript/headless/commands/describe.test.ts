@@ -93,6 +93,18 @@ it('gives the same as JSON', async () => {
   expect(found.notRun[0]).toMatchObject({ use: 'One/Plot', kind: 'monitor.entropy' });
 });
 
+it('tells the type an output has by itself, not what its own input would turn it into', async () => {
+  const nodes = [inputNode('in', 'text'), opNode('json', 'parse.json.parse')];
+  const given = {
+    manifest: bitsMixerDocument(
+      [bitsMixerSheet('s', 'Sheet', nodes, [wire('in', 'json')])],
+      [dataSource('text', '{}')]
+    ),
+  };
+  const { stdout } = await runProgram(given, ['describe', 'doc.bineye']);
+  expect(stdout).toMatch(/s\/json\.out +record /);
+});
+
 it('reads a Words document: its number sheets, and its nodes with a name or without', async () => {
   const numberSheet = {
     ...{ id: 'n', displayName: 'Number A', type: 'number', int: '0xff', intResolution: 8 },

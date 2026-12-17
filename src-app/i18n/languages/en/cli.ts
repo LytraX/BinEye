@@ -69,7 +69,7 @@ export default {
         },
         inputs: {
           value: 'FILE',
-          help: 'Sets the inputs in a JSON file: {"NAME": "VALUE"}',
+          help: 'Sets the inputs in a JSON file: {"NAME": "VALUE"}, or [{"name": "NAME", "file": "FILE"}] to give one a file',
         },
         out: {
           value: 'NAME',
@@ -85,7 +85,7 @@ export default {
         },
         'max-time': {
           value: 'SECONDS',
-          help: 'Stops after this time, however far it is',
+          help: 'Stops when the results take longer than this',
         },
       },
       examples: {
@@ -134,6 +134,7 @@ export default {
     outputs: 'It has these:',
     noneInputs: 'It has no inputs to set.',
     noneOutputs: 'It has no outputs.',
+    nothing: 'The document has no outputs.',
     more: 'and {{count}} more: {{program}} describe shows all of them',
     noEquals: '{{option}} needs a name and a value: {{option}} {{value}}',
     setTwice: '“{{name}}” is set twice. Give it one value.',
@@ -160,7 +161,6 @@ export default {
     notText: 'The file isn’t UTF-8 text.',
     tooLong: 'The file is too large for a number.',
     items: 'An item of a List can’t hold a line break.',
-    onlyFile: 'Only a file can be given here.',
     json: '{{file}} isn’t JSON that can be read: {"NAME": "VALUE"}.',
     jsonTooLarge: '{{file}} is too large. Give large values as files.',
     jsonEntry: 'Entry {{entry}} of {{file}} needs a “name” or an “id”, and a “value” or a “file”.',

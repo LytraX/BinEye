@@ -408,6 +408,14 @@ describe('the outputs', () => {
     );
   });
 
+  it('raw that fails while it is written says why', async () => {
+    const outcome = { ok: true, outcome: 'error', error: { key: 'engine.errors.cancelled' } };
+    const given = { ...two(values), writes: outcome };
+    const { exitCode, stderr } = await run(given, '--out', 'Second', '--format', 'raw');
+    expect(exitCode).toBe(1);
+    expect(stderr).toMatch(/^“Second” isn’t complete: (?!engine\.)\S.*\n$/);
+  });
+
   it('raw writes nothing for an error', async () => {
     const error = { key: 'engine.errors.cancelled', node: 'a' };
     const given = two({ ...values, 'a:out': error });
@@ -421,6 +429,43 @@ describe('the outputs', () => {
       expect(await refusal(two(values), `--max-time=${wrong}`)).toBe(
         `bineye-cli: --max-time takes a number of seconds above 0, not “${wrong}”.\n`
       );
+  });
+});
+
+describe('a Text view', () => {
+  const shown = (bytes: Uint8Array, encoding = 'auto'): StandIn => ({
+    manifest: bitsMixerDocument(
+      [
+        bitsMixerSheet(
+          's',
+          'Sheet',
+          [inputNode('in', 'src'), { ...viewNode('m', 'text', 'Out'), encoding }],
+          [wire('in', 'm')]
+        ),
+      ],
+      [dataSource('src', 'x')]
+    ),
+    values: { 'in:out': bytes },
+  });
+
+  it.each([
+    ['UTF-8', [0xc3, 0xa9, 0x0a], 'auto', 'é\n'],
+    ['its own encoding', [0xe9], 'iso-8859-1', 'é'],
+    ['no text, so hex', [0xe9], 'auto', 'e9'],
+    ['control characters, so hex', [0x1b, 0x5b], 'auto', '1b5b'],
+    ['nothing', [], 'auto', ''],
+  ])('prints bytes as the text it shows: %s', async (_, bytes, encoding, stdout) => {
+    expect((await run(shown(Uint8Array.from(bytes), encoding))).stdout).toBe(stdout);
+  });
+
+  it('keeps the bytes beside the text in JSON', async () => {
+    const { result } = await runDocument(shown(utf8('é')), DOC);
+    expect(result.outputs[0]).toMatchObject({ type: 'bytes', hex: 'c3a9', text: 'é' });
+  });
+
+  it('leaves out a character that the cut went through', async () => {
+    const { stdout } = await run(shown(utf8(`a${'é'.repeat(40 * 1024)}`)));
+    expect(stdout).toBe(`a${'é'.repeat(32 * 1024 - 1)}`);
   });
 });
 

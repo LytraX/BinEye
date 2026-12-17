@@ -84,7 +84,7 @@ function difference(output, expect) {
       : 'another number';
   }
   if (output.type === 'record') return 'a record';
-  return sameItem(output.type, out, output.text ?? output.hex ?? output.bool)
+  return sameItem(output.type, out, output.hex ?? output.text ?? output.bool)
     ? null
     : 'another value';
 }

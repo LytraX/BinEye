@@ -38,6 +38,7 @@ export interface OutputValue {
   /** A node stopped at a limit: the value is what was made up to there, or is made from that */
   stoppedAt?: StoppedAt;
   hex?: string;
+  /** Also beside `hex`, where a Text view shows bytes that are text */
   text?: string;
   /** A string where a JSON number would lose digits, and for a float that is none (NaN) */
   number?: number | string;

@@ -122,8 +122,9 @@ export function parseCommandLine(commands: readonly Command[], words: readonly s
 /** The command: the first word that is no option, nor the value of one that some command has */
 function findCommand(commands: readonly Command[], words: readonly string[]): Command | undefined {
   const all = [...commands.flatMap(({ options }) => options), ...COMMON_OPTIONS];
-  for (let i = 0; i < words.length && words[i] !== '--'; i++) {
+  for (let i = 0; i < words.length; i++) {
     const word = words[i];
+    if (word === '--') return commands.find(({ name }) => name === words[i + 1]);
     if (!word.startsWith('-')) return commands.find(({ name }) => name === word);
     if (optionOf(all, word)?.value) i++;
   }

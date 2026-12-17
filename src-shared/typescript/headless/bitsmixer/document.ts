@@ -3,7 +3,7 @@ import { parseManifest, type ManifestReadError } from '../../format/bitsmixer';
 import type { SourceDoc } from '../../format/bitsmixer/schema';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import { isEffectOp, opText, registerOpTexts, specOf } from '../../tools/bitsmixer/ops';
-import { kindTitle } from '../../tools/bitsmixer/node-titles';
+import { kindTitle, opaqueKind } from '../../tools/bitsmixer/node-titles';
 import { chainPortLabel } from '../../tools/bitsmixer/chain-texts';
 import { givenName } from '../../tools/bitsmixer/projection/node-names';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
@@ -19,7 +19,7 @@ import {
   type DocumentOutput,
   type OpenDocument,
 } from '../document';
-import { EngineRefusal, engineCommand, runError } from '../host';
+import { EngineRefusal, engineCommand, runError, type EngineError } from '../host';
 import {
   DocumentError,
   type NamedNode,
@@ -32,8 +32,17 @@ import { OUT_OF_TIME, settleValue, ValueError } from './engine-value';
 import { givenInput, isInput, savedValue, type InputNode } from './inputs';
 import { nodesBefore } from './nodes-before';
 import { SheetRun, pageNodeBefore } from './sheet-run';
+import { shownText } from './shown-text';
 import { sourceValue, type Sources } from './sources';
-import { DOC, fromManifest, portsOf, projectGraph, wireSource, wireType } from './specs';
+import {
+  DOC,
+  fromManifest,
+  outputTypeOf,
+  portsOf,
+  projectGraph,
+  wireSource,
+  wireType,
+} from './specs';
 import { kindTitleOf, titleOf, withText } from './texts';
 
 const TEXTS = 'tools.bitsmixer.document';
@@ -74,13 +83,6 @@ function manifestError(error: ManifestReadError): RunError {
   return error.code === 'invalidValue' ? { key, values: { where: error.where } } : { key };
 }
 
-/** What a node is, also one this build doesn't know: its names in the document */
-function kindOf(node: BmUiNode): string {
-  if (node.kind !== 'opaque') return node.kind;
-  const { type, monitorType } = node.raw as { type: string; monitorType?: unknown };
-  return typeof monitorType === 'string' ? `${type}.${monitorType}` : type;
-}
-
 /** A view the program puts on a sheet, for an output that nothing shows */
 function viewOf(id: string): TextMonitorNode {
   return { id, x: 0, y: 0, kind: 'monitor.text', width: 0, height: 0, encoding: 'utf-8' };
@@ -111,7 +113,7 @@ class BitsMixerDocument implements OpenDocument {
   } = { values: new Map(), unread: new Map() };
   /** Lists whose items only the engine can read */
   private readonly lists: DocumentInput[] = [];
-  private last: { run: SheetRun; view: BmUiNode } | undefined;
+  private last: { sheet: ReadSheet; run: SheetRun; view: BmUiNode } | undefined;
 
   constructor(
     sheets: readonly ReadSheet[],
@@ -185,11 +187,10 @@ class BitsMixerDocument implements OpenDocument {
     const ports = portsOf(node).filter(({ direction }) => direction === 'out');
     for (const { id: port } of ports) {
       const label = ports.length > 1 || found.length ? portTitle(node, port) : undefined;
-      const from = { node: node.id, port };
       found.push({
         ...this.placeOf(sheet, node, port),
         title: label ? `${title}: ${label}` : title,
-        type: wireType(sheet, { from, to: { node: node.id, port: MONITOR_IN } }),
+        type: outputTypeOf(sheet, { node: node.id, port }),
         notRun: () => this.notRun(sheet, node, port),
       });
     }
@@ -324,8 +325,9 @@ class BitsMixerDocument implements OpenDocument {
       answers.set(output, {
         ...at,
         ...this.withTexts(sheet, view.id, output.id, given as Partial<RunOutput>),
+        ...(output.port === undefined ? await shownText(view, given as Partial<RunOutput>) : {}),
       });
-      if (run) this.last = { run, view };
+      if (run) this.last = { sheet, run, view };
     }
   }
 
@@ -361,12 +363,17 @@ class BitsMixerDocument implements OpenDocument {
     const reply = JSON.parse(bineyeHost.writeValue(from.node, from.port)) as {
       ok: boolean;
       outcome?: string;
+      error?: EngineError;
     };
-    return reply.ok && reply.outcome === 'value'
-      ? null
-      : say(reply.outcome === 'outOfTime' ? 'cli.output.outOfTime' : 'cli.output.failed', {
-          message: String(reply.outcome ?? ''),
-        });
+    if (reply.ok && reply.outcome === 'value') return null;
+    if (reply.outcome === 'outOfTime') return say('cli.output.outOfTime');
+    const error = runError(reply.error ?? { code: reply.outcome ?? '' }, from.node);
+    const { text = error.key } = withText(
+      this.last?.sheet ?? { nodes: [], edges: [] },
+      error,
+      this.refOf
+    );
+    return say('cli.output.stopped', { name, text });
   }
 }
 
@@ -395,7 +402,7 @@ function pageKind(
   titleIn: (node: BmUiNode) => string
 ): { kind: string; text: string } {
   return {
-    kind: kindOf(node),
+    kind: node.kind === 'opaque' ? opaqueKind(node.raw) : node.kind,
     text:
       node.kind === 'opaque'
         ? say('cli.notRun.newer')
