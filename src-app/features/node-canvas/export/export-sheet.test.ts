@@ -25,7 +25,7 @@ jest.mock('./measure-scene', () => ({
 jest.mock('./fonts', () => ({ embeddedFontCss: () => Promise.resolve('') }));
 jest.mock('./rasterize', () => ({ rasterizeSvg: jest.fn() }));
 jest.mock('@i18n', () => ({ i18n: { t: (key: string) => key } }));
-jest.mock('@utils/export-signature', () => ({
+jest.mock('@shared/utils/export-signature', () => ({
   exportSignature: (tool: string) => ({
     generator: `BinEye 1.0.0 (${tool})`,
     madeWith: 'Made with',

@@ -105,7 +105,7 @@ async function orError(answer: () => Promise<ViewAnswer>): Promise<ViewAnswer> {
 }
 
 /** Text cut to the most a result holds, at a line's end */
-function cutText(text: string): { text: string; cut?: true } {
+export function cutText(text: string): { text: string; cut?: true } {
   const bytes = new TextEncoder().encode(text);
   if (bytes.length <= VALUE_MAX) return { text };
   const head = new TextDecoder().decode(bytes.subarray(0, VALUE_MAX));
@@ -489,6 +489,32 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
 
 // ---- Entropy -----------------------------------------------------------------------------------
 
+/** Each byte value there is, its count and its share, as the Entropy view lists them */
+export function frequencyText(counts: readonly number[]): string {
+  const all = counts.reduce((sum, n) => sum + n, 0);
+  const lines = counts.flatMap((count, byte) => {
+    if (!count) return [];
+    const { hex, char } = byteName(byte);
+    return [
+      t(`${ENTROPY}.byteAt`, {
+        byte: hex,
+        char,
+        times: localeNumber(count),
+        share: shareText(count, all),
+      }),
+    ];
+  });
+  return lines.length ? `${lines.join('\n')}\n` : `${t(`${ENTROPY}.empty`)}\n`;
+}
+
+/** A line for each block, its offset and its bits a byte; then, when `cut`, that more are left */
+export function blockLines(blocks: readonly number[], blockSize: number, cut: boolean): string[] {
+  return [
+    ...blocks.map((bits, i) => `${offsetText(i * blockSize)}  ${bitsText(bits).padStart(4)}`),
+    ...(cut ? [say('cli.entropy.blocksCut', { count: localeNumber(blocks.length) })] : []),
+  ];
+}
+
 export function entropyAnswer(view: EntropyMonitorNode): Promise<ViewAnswer> {
   return orError(async () => {
     const client = headlessClient();
@@ -500,23 +526,7 @@ export function entropyAnswer(view: EntropyMonitorNode): Promise<ViewAnswer> {
         256 * (ENTROPY_ITEM + 16) + LIST_TRAILER
       ).result;
       const counts = readByteCounts(window) ?? [];
-      const all = counts.reduce((sum, n) => sum + n, 0);
-      const lines = counts.flatMap((count, byte) => {
-        if (!count) return [];
-        const { hex, char } = byteName(byte);
-        return [
-          t(`${ENTROPY}.byteAt`, {
-            byte: hex,
-            char,
-            times: localeNumber(count),
-            share: shareText(count, all),
-          }),
-        ];
-      });
-      return {
-        entropy: { mode: 'frequency', counts },
-        shown: lines.length ? `${lines.join('\n')}\n` : `${t(`${ENTROPY}.empty`)}\n`,
-      };
+      return { entropy: { mode: 'frequency', counts }, shown: frequencyText(counts) };
     }
     const id = entropyId(view.id);
     const blocks: number[] = [];
@@ -540,10 +550,7 @@ export function entropyAnswer(view: EntropyMonitorNode): Promise<ViewAnswer> {
     const lines = blocks.length
       ? [
           t(`${ENTROPY}.whole`, { entropy: bitsText(bitsPerByte) }),
-          ...blocks.map(
-            (bits, i) => `${offsetText(i * view.blockSize)}  ${bitsText(bits).padStart(4)}`
-          ),
-          ...(cut ? [say('cli.entropy.blocksCut', { count: localeNumber(blocks.length) })] : []),
+          ...blockLines(blocks, view.blockSize, cut),
         ]
       : [t(`${ENTROPY}.empty`)];
     return {

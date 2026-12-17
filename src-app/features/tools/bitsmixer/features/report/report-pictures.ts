@@ -8,11 +8,13 @@ import {
 import { reportError } from '@shared/tools/bitsmixer/report/errors';
 import { reportImageData } from '@shared/tools/bitsmixer/report/images';
 import { reportPalette } from '@shared/tools/bitsmixer/report/palette';
-import type { ReportPictures } from '@shared/tools/bitsmixer/report/view-export';
+import {
+  REPORT_VIEW_WIDTH as WIDTH,
+  type ReportPictures,
+} from '@shared/tools/bitsmixer/report/view-export';
 import { drawEntropyChart } from '../entropy/entropy-chart';
 import { decodeImage } from '../image/use-image-data';
 
-const WIDTH = 720;
 /** The Entropy picture in the page's own colours */
 const CHART_COLOURS = {
   axis: reportPalette.fg,

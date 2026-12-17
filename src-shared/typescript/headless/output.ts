@@ -137,11 +137,23 @@ export type EntropyOutcome =
       counts: number[];
     };
 
+/** A Report's page as Markdown */
+export interface ReportOutcome {
+  markdown: string;
+  /** Only the page's start is here */
+  cut?: true;
+}
+
 export interface RunOutput extends NamedNode, Partial<OutputValue> {
   error?: RunError;
   check?: CheckOutcome;
   diff?: DiffOutcome;
   entropy?: EntropyOutcome;
+  report?: ReportOutcome;
+  /** A Report's page as HTML, for a file named .html or .htm: never printed in JSON */
+  page?: string;
+  /** What of the answer only a page draws, in words: the result lists each in `notRun` */
+  inPage?: string[];
   /** A view's answer as people read it, where JSON gives it as data: never printed in JSON */
   shown?: string;
   /** What the text form says on stderr about the answer; JSON gives its facts as data */

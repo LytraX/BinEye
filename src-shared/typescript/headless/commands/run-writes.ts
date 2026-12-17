@@ -136,8 +136,10 @@ export function writeResult(
   if ('error' in created) return { error: fileError(created.error, given) };
   const { output } = created;
   let problem: RunError | null;
-  if (answer.shown !== undefined) {
-    const failure = bineyeHost.writeOutput(output, answer.shown);
+  // A Report's page as the app saves it: HTML for a file named so, else Markdown
+  const text = answer.page !== undefined && /\.html?$/i.test(path) ? answer.page : answer.shown;
+  if (text !== undefined) {
+    const failure = bineyeHost.writeOutput(output, text);
     problem = failure ? fileError(failure, given) : null;
   } else problem = opened.writeRaw(name, answer, { output, file: given });
   if (problem) {
@@ -161,9 +163,10 @@ export function asWritten(answer: RunOutput, written: Written): RunOutput {
     cut: _cut,
     diff,
     entropy,
+    report: _report,
     ...rest
   } = answer;
-  void [_hex, _text, _record, _items, _summary, _cut];
+  void [_hex, _text, _record, _items, _summary, _cut, _report];
   let shownDiff = diff;
   if (diff?.mode === 'lines') {
     const { patch: _patch, cut: _diffCut, ...facts } = diff;

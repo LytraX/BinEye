@@ -126,6 +126,8 @@ export default {
         save: 'A Save to file node writes only where --out NAME=FILE says, and only with --allow-writes: the document never says where. Without them it gives its value like any output.',
         patch:
           'A Diff in Lines gives a patch of the lines it shows removed and added, whole with --out NAME=FILE (in json it is cut at 64 KB), with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
+        report:
+          'A Report gives its page in Markdown, as BinEye saves it; written with --out NAME=FILE into a file named .html or .htm, the page in HTML. An Entropy view in it is its numbers, and the result’s notRun says so.',
       },
     },
   },
@@ -305,6 +307,14 @@ export default {
   },
   entropy: {
     blocksCut: 'Only the first {{count}} blocks are shown.',
+  },
+  // What of a Report only the app's window draws, and what is there in its place
+  report: {
+    chart: 'The Entropy view of “{{slot}}” is its numbers: the chart is drawn in the app’s window.',
+    ownImage:
+      'The Image view of “{{slot}}” is the image’s own {{type}}: the app’s window draws it again as PNG.',
+    unscaled:
+      'The Image view of “{{slot}}” is at its own size: its header doesn’t say it, and only the app’s window reads it from the picture.',
   },
   // What needs the app's window, or another BinEye
   notRun: {

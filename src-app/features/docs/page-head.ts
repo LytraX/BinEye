@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import type { TFunction } from 'i18next';
 import { plainText } from '@shared/docs/body';
 import type { DocPage } from '@shared/docs/page';
-import { BINEYE_URL } from '@utils/export-signature';
+import { BINEYE_URL } from '@shared/utils/export-signature';
 
 export interface PageHead {
   title: string;

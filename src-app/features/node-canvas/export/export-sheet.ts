@@ -5,7 +5,7 @@
  */
 import { i18n } from '@i18n';
 import type { Tool } from '@shared/domain/tools';
-import { exportSignature } from '@utils/export-signature';
+import { exportSignature } from '@shared/utils/export-signature';
 import type { FileFilter } from '@utils/filesystem';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import { embeddedFontCss } from './fonts';

@@ -61,6 +61,9 @@ import { reportError } from './errors';
 import { REPORT_IMAGE_MAX } from './images';
 import type { ReportValue } from './render';
 
+/** How wide a view's chart is drawn, and the most an image is shown at by its zoom's fit */
+export const REPORT_VIEW_WIDTH = 720;
+
 /** What an Entropy view's chart is drawn from */
 export interface ReportEntropy {
   settings: ReportViewSettings;

@@ -135,6 +135,14 @@ class BitsMixerDocument implements OpenDocument {
 
   private readonly refOf = (source: string) => this.refs.get(source);
 
+  private readonly reportSources = {
+    value: (id: string) => this.sources.values.get(id),
+    name: (id: string) => {
+      const name = (this.refs.get(id) as { name?: unknown } | undefined)?.name;
+      return typeof name === 'string' ? name : undefined;
+    },
+  };
+
   private inputOf(sheet: ReadSheet, node: InputNode): DocumentInput {
     const ref = 'source' in node && node.source !== null ? this.refs.get(node.source) : undefined;
     const input: DocumentInput = {
@@ -251,9 +259,16 @@ class BitsMixerDocument implements OpenDocument {
 
   private async loadSources(sheet: ReadSheet): Promise<void> {
     const { values, unread } = this.sources;
-    for (const node of sheet.nodes) {
-      const source = 'source' in node ? node.source : null;
-      const ref = source === null ? undefined : this.refs.get(source);
+    // A Report's pictures are sources of the document, on no node
+    const ids = sheet.nodes.flatMap(node =>
+      node.kind === 'monitor.report'
+        ? node.images.map(image => image.source)
+        : 'source' in node && node.source !== null
+          ? [node.source]
+          : []
+    );
+    for (const id of ids) {
+      const ref = this.refs.get(id);
       if (!ref || values.has(ref.id) || unread.has(ref.id)) continue;
       const value = await sourceValue(ref, this.path, this.entries);
       if ('key' in value) unread.set(ref.id, value);
@@ -342,7 +357,7 @@ class BitsMixerDocument implements OpenDocument {
       const given = !run
         ? { error: refused }
         : answering
-          ? await run.answerOf(view as AnswerView)
+          ? await run.answerOf(view as AnswerView, this.reportSources)
           : run.valueOf(view);
       if ('needs' in given && given.needs !== undefined) {
         answer(output, { ...at, ...this.needsPage(sheet, view, given.needs) });
@@ -437,7 +452,7 @@ function freeId(taken: Set<string>, wanted: string): string {
   return id;
 }
 
-/** What a Check, a Diff or an Entropy view gives: an answer of its own kind */
+/** What a Check, a Diff, an Entropy view or a Report gives: an answer of its own kind */
 function answerType(kind: BmUiNode['kind']): string {
   return kind.slice('monitor.'.length);
 }

@@ -107,11 +107,14 @@ const isWhole = (answer: Answer): boolean =>
 
 /** A result as JSON has it: the text the text form prints isn't one of its fields */
 function asJson(answer: RunOutput): RunOutput {
-  const { shown: _shown, note: _note, ...rest } = answer;
-  void _shown;
-  void _note;
+  const { shown: _shown, note: _note, page: _page, inPage: _inPage, ...rest } = answer;
+  void [_shown, _note, _page, _inPage];
   return rest;
 }
+
+/** What of an answer only a page draws: one each in the result's `notRun`, on the answer's node */
+const inPageOf = (answer: RunOutput): NotRun[] =>
+  (answer.inPage ?? []).map(text => ({ ...placeOf(answer), kind: `monitor.${answer.type}`, text }));
 
 function resultOf(
   document: string,
@@ -122,7 +125,10 @@ function resultOf(
   ms: number
 ): RunResult {
   const outputs = answers.filter(wasRun);
-  const notRun = answers.filter(answer => !wasRun(answer)) as NotRun[];
+  const notRun = [
+    ...(answers.filter(answer => !wasRun(answer)) as NotRun[]),
+    ...outputs.flatMap(inPageOf),
+  ];
   return {
     version: 1,
     document,
@@ -426,6 +432,7 @@ export const runDocument: Command = {
     'cli.commands.run.notes.each',
     'cli.commands.run.notes.checks',
     'cli.commands.run.notes.patch',
+    'cli.commands.run.notes.report',
     'cli.commands.run.notes.write',
     'cli.commands.run.notes.save',
     'cli.commands.run.notes.secret',

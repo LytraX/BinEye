@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import type { ExportSignature } from '@utils/export-signature';
+import type { ExportSignature } from '@shared/utils/export-signature';
 import { loadReportHighlighter } from './highlight';
 import { plainText, reportAwaitsHighlight, type ReportElement, type ReportPart } from './render';
 import { REPORT_CODE_CLASSES, reportPalette, type ReportCodeColour } from './palette';

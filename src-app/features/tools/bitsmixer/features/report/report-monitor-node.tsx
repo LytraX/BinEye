@@ -55,7 +55,7 @@ import {
 } from '@shared/tools/bitsmixer/report/render';
 import styles from './report.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';
-import { exportSignature } from '@utils/export-signature';
+import { exportSignature } from '@shared/utils/export-signature';
 
 const K = 'tools.bitsmixer.nodes.report';
 const MODES = ['edit', 'split', 'preview'] as const;
