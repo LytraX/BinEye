@@ -1,4 +1,5 @@
 import { themeColor } from '@shared/theme/theme';
+import type { NodeCategory } from '@shared/tools/bitsmixer/node-entries';
 import type { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 
 /**
@@ -10,7 +11,7 @@ export function categoryColor(category: (typeof CATEGORIES)[number] | 'input' | 
 }
 
 /** What a node has its colour by; a chain without a colour of its own has the first one */
-export type NodeCategory = Parameters<typeof categoryColor>[0] | 'chain';
+export type { NodeCategory };
 
 export const nodeCategoryColor = (category: NodeCategory): string =>
   category === 'chain' ? themeColor('tools.bitsmixer.chain.c1') : categoryColor(category);

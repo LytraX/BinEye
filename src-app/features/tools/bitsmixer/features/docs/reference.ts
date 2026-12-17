@@ -21,7 +21,7 @@ import {
   type EntryKind,
   type NodeEntry,
   type NodeEntryPort,
-} from '../nodes/node-entries';
+} from '@shared/tools/bitsmixer/node-entries';
 import { CONTROLS, type ControlName, type ControlPlace } from './controls';
 import { drawnEntry, exampleDocument, exampleDrawing, type GraphTools } from './example-graph';
 import { EXAMPLES, type NodeExample } from './examples';

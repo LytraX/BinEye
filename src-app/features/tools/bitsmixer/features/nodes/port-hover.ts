@@ -27,7 +27,7 @@ import {
   portWires,
   sentence,
 } from '@features/node-canvas/nodes/port-hover';
-import type { NodeEntryPort } from './node-entries';
+import type { NodeEntryPort } from '@shared/tools/bitsmixer/node-entries';
 import { nodeTitle } from './node-look';
 
 const K = 'tools.bitsmixer.ports';

@@ -16,7 +16,11 @@ import {
   type DrawnPort,
   type DrawnWire,
 } from '@shared/docs/drawing';
-import { NODE_ENTRIES, type EntryKind, type NodeEntryPort } from '../nodes/node-entries';
+import {
+  NODE_ENTRIES,
+  type EntryKind,
+  type NodeEntryPort,
+} from '@shared/tools/bitsmixer/node-entries';
 import type { ExampleNode, ExampleView, NodeExample } from './examples';
 
 /** What a drawing needs of the app: an op by its id, and the words */

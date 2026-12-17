@@ -87,7 +87,7 @@ document.
 
 `src-app/features/tools/bitsmixer/features/docs/` describes the nodes that aren't ops (File, Input,
 the views, Tree, a chain's ports) the same way, as BitsMixer's second reference. The list of them is
-`NODE_ENTRIES` (`features/nodes/node-entries.ts`), which the picker, the sidebar and the search read too.
+`NODE_ENTRIES` (`src-shared/typescript/tools/bitsmixer/node-entries.ts`), which the picker, the sidebar and the search read too.
 
 | On the page | Comes from |
 | --- | --- |

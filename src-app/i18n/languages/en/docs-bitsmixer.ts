@@ -6,7 +6,7 @@
  */
 import type { CONTROLS, ControlPlace } from '@/bitsmixer/features/docs/controls';
 import type { ExampleId } from '@/bitsmixer/features/docs/examples';
-import type { EntryKind, NodeEntry } from '@/bitsmixer/features/nodes/node-entries';
+import type { EntryKind, NodeEntry } from '@shared/tools/bitsmixer/node-entries';
 
 interface PortText {
   id: string;

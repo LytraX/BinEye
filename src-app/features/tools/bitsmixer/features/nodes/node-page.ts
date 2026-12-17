@@ -5,7 +5,7 @@
 import { opAddress, referenceAddress } from '@shared/docs/address';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { opFolderOf, specOf } from '@shared/tools/bitsmixer/ops';
-import { NODE_ENTRIES, NODE_PAGES } from './node-entries';
+import { NODE_ENTRIES, NODE_PAGES } from '@shared/tools/bitsmixer/node-entries';
 
 export function nodePage(node: BmUiNode): string | null {
   if (node.kind === 'chain' || node.kind === 'opaque') return null;

@@ -8,7 +8,7 @@
  * they need a file of the reader's.
  */
 import type { DrawnValue } from '@shared/docs/drawing';
-import type { EntryKind } from '../nodes/node-entries';
+import type { EntryKind } from '@shared/tools/bitsmixer/node-entries';
 
 /** A view of any kind, with the fields its document has besides its place and size */
 export interface ExampleView {
