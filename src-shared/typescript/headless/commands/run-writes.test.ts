@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import type { StandIn } from '../test-host';
+import { installHost, type StandIn } from '../test-host';
 import {
   bitsMixerDocument,
   bitsMixerSheet,
@@ -19,6 +19,7 @@ import {
 } from '../test-documents';
 import type { RunResult } from '../output';
 import type { OutputFailure } from '../host';
+import { fileError } from './run-writes';
 
 const DOC = 'doc.bineye';
 const run = (given: StandIn, ...options: string[]) => runProgram(given, ['run', DOC, ...options]);
@@ -264,6 +265,23 @@ describe('--out NAME=FILE', () => {
       key: 'cli.write.failed',
       text: 'out.bin wasn’t written: the system gave the error 87.',
     });
+  });
+
+  it('says only that the file wasn’t written: the result has its value', async () => {
+    const { exitCode, stderr } = await run(
+      { ...views('Out'), finishFails: 'failed:24' },
+      ...['--out', 'Out=out.bin', '--allow-writes']
+    );
+    expect(exitCode).toBe(1);
+    expect(stderr).toBe('out.bin wasn’t written: the system gave the error 24.\n');
+  });
+
+  it('says a folder whose place its volume can’t tell is that, not a link out', () => {
+    installHost({});
+    const refused = { allowed: '/work', unknown: true as const };
+    const { key, text } = fileError('outside', '/work/out.bin', refused);
+    expect(key).toBe('cli.write.outsideUnknown');
+    expect(text).not.toContain('link');
   });
 
   it('writes nothing for a result that has an error', async () => {

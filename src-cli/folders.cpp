@@ -462,6 +462,7 @@ FolderGuard::Verdict FolderGuard::opened(intptr_t handle, const fs::path& path) 
     if (!real) real = resolved(path);
     // A file whose place can't be told is not taken to be inside
     Verdict verdict = judge(real, path, false);
+    if (!real && verdict.refusal == Refusal::Outside) verdict.unknown = true;
     if (verdict.refusal == Refusal::None && linkedIntoDataFolder(handle, *real))
         verdict.refusal = Refusal::DataFolder;
     return verdict;
@@ -479,7 +480,10 @@ FolderGuard::Verdict FolderGuard::writing(const fs::path& path) const {
 
 FolderGuard::Verdict FolderGuard::writingAt(intptr_t handle, const fs::path& path) const {
     if (!active_) return {};
-    return judge(resolvedHandle(handle), path, true);
+    const std::optional<fs::path> real = resolvedHandle(handle);
+    Verdict verdict = judge(real, path, true);
+    if (!real && verdict.refusal == Refusal::Outside) verdict.unknown = true;
+    return verdict;
 }
 
 const char* refusalName(FolderGuard::Refusal refusal) {

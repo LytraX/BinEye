@@ -678,6 +678,7 @@ static std::string refusedReply(const FolderGuard::Verdict& verdict) {
     if (!verdict.drive.empty()) reply["drive"] = verdict.drive;
     if (!verdict.allowed.empty()) reply["allowed"] = verdict.allowed;
     if (verdict.gone) reply["gone"] = true;
+    if (verdict.unknown) reply["unknown"] = true;
     return reply.dump();
 }
 

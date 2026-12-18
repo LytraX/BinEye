@@ -66,7 +66,10 @@ export function notesOn(name: string, output: RunOutput, raw: string): string[] 
   const lines: string[] = [];
   if (note) lines.push(say('cli.output.note', { name, text: note }));
   for (const text of inPage) lines.push(say('cli.output.note', { name, text }));
-  if (error) lines.push(say('cli.output.noValue', { name, text: errorSentence(error, output) }));
+  // A file that wasn't written: the result has its value
+  if (error?.key.startsWith('cli.write.')) lines.push(error.text ?? error.key);
+  else if (error)
+    lines.push(say('cli.output.noValue', { name, text: errorSentence(error, output) }));
   if (stoppedAt) {
     const { nodeTitle, text } = stoppedAt;
     lines.push(

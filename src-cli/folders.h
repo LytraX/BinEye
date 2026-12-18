@@ -36,6 +36,9 @@ public:
         // was moved: asking to allow it would ask for one allowed already
         std::string allowed;
         bool gone = false;
+        // For `Outside`: a file or folder open by its handle whose place the system can't tell
+        // (GetFinalPathNameByHandle fails on some virtual volumes): no link is known of
+        bool unknown = false;
     };
 
     void allow(std::vector<std::filesystem::path> read, std::vector<std::filesystem::path> write);

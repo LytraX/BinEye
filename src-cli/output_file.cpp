@@ -143,14 +143,13 @@ constexpr int kFileRenameInformation = 10;
 constexpr int kFileRenameInformationEx = 65;
 constexpr ULONG kReplaceIfExists = 0x1;
 constexpr ULONG kPosixSemantics = 0x2;
-// A class the system or its file system doesn't have
-constexpr LONG kInvalidInfoClass = static_cast<LONG>(0xC0000003);
-constexpr LONG kInvalidParameter = static_cast<LONG>(0xC000000D);
-constexpr LONG kNotSupported = static_cast<LONG>(0xC00000BB);
 
 LONG renameAs(HANDLE file, HANDLE root, const std::wstring& name, ULONG flags, int infoClass) {
-    std::vector<unsigned char> buffer(offsetof(RenameInformation, name) +
-                                      name.size() * sizeof(wchar_t));
+    // Never under the structure's own size, which a name of one character is: the call refuses a
+    // shorter buffer (STATUS_INFO_LENGTH_MISMATCH)
+    std::vector<unsigned char> buffer(
+        std::max(sizeof(RenameInformation),
+                 offsetof(RenameInformation, name) + name.size() * sizeof(wchar_t)));
     auto* rename = reinterpret_cast<RenameInformation*>(buffer.data());
     rename->flags = flags;
     rename->root = root;
@@ -170,9 +169,9 @@ DWORD renameTo(HANDLE file, HANDLE root, const std::wstring& name, bool replace)
     if (replace) {
         const LONG result = renameAs(file, root, name, kReplaceIfExists | kPosixSemantics,
                                      kFileRenameInformationEx);
+        // Any failure: a system or file system without the class answers with one of several
+        // codes, and a target the plain rename can't replace fails it the same way
         if (result >= 0) return ERROR_SUCCESS;
-        if (result != kInvalidInfoClass && result != kInvalidParameter && result != kNotSupported)
-            return calls.toError(result);
     }
     const LONG result =
         renameAs(file, root, name, replace ? kReplaceIfExists : 0, kFileRenameInformation);
@@ -309,8 +308,9 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace, Plac
         CloseHandle(file);
         handle_ = -1;
         HANDLE gone = INVALID_HANDLE_VALUE;
-        if (openAt(folder, name, DELETE, 0, FILE_OPEN, FILE_DELETE_ON_CLOSE, 0, &gone) ==
-            ERROR_SUCCESS)
+        if (openAt(folder, name, DELETE, 0, FILE_OPEN,
+                   FILE_DELETE_ON_CLOSE | FILE_OPEN_REPARSE_POINT | FILE_NON_DIRECTORY_FILE, 0,
+                   &gone) == ERROR_SUCCESS)
             CloseHandle(gone);
         drop();
         return failed(error);
@@ -458,6 +458,13 @@ OutputFile::Failure OutputFile::finish() {
         if (::fstatat(folder, name.c_str(), &there, AT_SYMLINK_NOFOLLOW) == 0) return EEXIST;
         return ::renameat(folder, from, folder, name.c_str()) == 0 ? 0 : errno;
     };
+    // The folder's permission decides a rename here: a file its owner marked read-only (no write
+    // permission for anyone) is refused, as on Windows
+    struct stat marked{};
+    if (replace_ && ::fstatat(folder, name.c_str(), &marked, AT_SYMLINK_NOFOLLOW) == 0 &&
+        S_ISREG(marked.st_mode) && !(marked.st_mode & (S_IWUSR | S_IWGRP | S_IWOTH))) {
+        return Failure::ReadOnlyFile;
+    }
     int error = 0;
     if (temporary_.empty()) {
         const std::string proc = "/proc/self/fd/" + std::to_string(file);

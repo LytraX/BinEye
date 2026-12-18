@@ -273,6 +273,8 @@ export default {
       'BinEye can’t read {{path}}: it leads out of {{folder}}, the folder agents may use, through a link. Give a file that is in the folder itself.',
     outsideGone:
       'BinEye can’t read {{path}}: {{folder}}, the folder agents may use, isn’t there. If it was moved, allow it where it is now.',
+    outsideUnknown:
+      'BinEye can’t read {{path}}: its volume doesn’t tell where the file is, so whether it is in a folder agents may use can’t be told. Copy it to a folder on another drive.',
     readOnly:
       'BinEye can’t write {{path}}: agents may only read in the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and set the folder to “Read and write”. Without the app, start the server with --allow-write "{{folder}}".',
     dataFolder:
@@ -375,7 +377,7 @@ export default {
     failed: '{{file}} wasn’t written: the system gave the error {{code}}.',
     locked: '{{file}} is in use by another program. Close it there, and try again.',
     readOnlyFile:
-      '{{file}} is read-only, so it wasn’t replaced. Take its read-only mark off to let run replace it.',
+      '{{file}} is read-only, so it wasn’t replaced. To replace it, take its read-only mark off first.',
     noSpace: 'There isn’t enough room for {{file}}, so none of it was kept.',
     done: '“{{name}}” is written to {{file}} ({{size}}).',
     type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file. Leave out =FILE to see it as text or json.',
@@ -403,6 +405,8 @@ export default {
       'BinEye can’t write {{file}}: it leads out of {{folder}}, the folder agents may use, through a link. Write it in the folder itself.',
     outsideGone:
       'BinEye can’t write {{file}}: {{folder}}, the folder agents may use, isn’t there. If it was moved, allow it where it is now.',
+    outsideUnknown:
+      'BinEye can’t write {{file}}: its volume doesn’t tell where the folder is, so whether it is one agents may use can’t be told. Write it on another drive.',
     readOnly:
       'BinEye can’t write {{file}}: agents may only read in the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and set the folder to “Read and write”. Without the app, start the server with --allow-write "{{folder}}".',
     dataFolder:
