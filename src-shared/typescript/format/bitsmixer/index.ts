@@ -7,4 +7,5 @@ export * from './parse';
 export * from './serialize';
 export * from './new-document';
 export * from './chains';
+export * from './entries';
 export * from './library';

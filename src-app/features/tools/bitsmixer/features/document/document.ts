@@ -39,6 +39,7 @@ import {
   chainsOf,
   createManifest,
   isEmbedded,
+  unreferencedEntries,
   isKnownSourceDoc,
   newDocumentId,
   resolveManifestChains,
@@ -2063,12 +2064,6 @@ export class Documents {
     return historyDirty();
   }
 
-  /** Entries no source of the manifest refers to (left out of the next directory) */
-  private unreferenced(names: string[], m: ManifestDoc): string[] {
-    const live = new Set(m.sources.filter(isEmbedded).map(s => s.entry));
-    return names.filter(n => n.startsWith('sources/') && !live.has(n));
-  }
-
   /** Resolves once a save under way has ended, whether it wrote the file or not */
   settled(): Promise<void> {
     return this.saving;
@@ -2127,7 +2122,7 @@ export class Documents {
       const r = await client.docSave(base.doc, {
         manifest: serializeManifest(manifest),
         add,
-        drop: this.unreferenced([...inBase], manifest),
+        drop: unreferencedEntries([...inBase], manifest),
       });
       this.manifest = manifest;
       // Every entry the file has is read from it from now on (the working copy goes below)
@@ -2241,7 +2236,7 @@ export class Documents {
     const res = await client.docCompact(from.doc, into, String(opened.file), {
       manifest: serializeManifest(manifest),
       add,
-      drop: this.unreferenced([...inFrom], manifest),
+      drop: unreferencedEntries([...inFrom], manifest),
     });
     this.manifest = manifest;
     const oldBase = this.base;
@@ -2290,7 +2285,7 @@ export class Documents {
     await client.docCompact(work.doc, out, f.file, {
       manifest: serializeManifest(manifest),
       add,
-      drop: this.unreferenced(
+      drop: unreferencedEntries(
         info.entries.map(e => e.name),
         manifest
       ),
@@ -2757,7 +2752,7 @@ export class Documents {
     const res = await client.docCompact(from.doc, into, f.file, {
       manifest: serializeManifest(manifest),
       add,
-      drop: this.unreferenced([...inFrom], manifest),
+      drop: unreferencedEntries([...inFrom], manifest),
     });
     vs.serve(name, () => handle.getFile());
     return {

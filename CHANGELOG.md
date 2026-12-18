@@ -474,6 +474,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer: *Collapse into a chain* of a Split, or of another node that gives what it is given, no
   longer breaks the sheet when a text goes in. The chain's output was made for bytes, and the sheet
   said that the types don't match. The wires' colours and hovers say text there too.
+- BitsMixer: saving a document keeps the bytes of a source made by a later version of BinEye. They were
+  left out of the file.
 - BitsMixer: a node no longer shows another sheet's failed checks. After you switched sheets, a
   node with the same id as a failing Check on the sheet before could show that Check's rows in its
   status icon.
