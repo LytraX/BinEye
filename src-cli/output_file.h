@@ -2,8 +2,8 @@
 // A file the program writes a result into, which gets its name only once it is whole, in the folder
 // it was checked in: the folder is opened first, and a folder swapped for a link meanwhile, or
 // moved, doesn't move the file.
-// - Windows: a hidden file beside it, deleted when the program ends until it is whole, is named
-//   through the folder's handle. A run that stops, fails or is killed leaves nothing.
+// - Windows: a hidden file beside it, deleted when the program ends until it is whole, is made and
+//   named through the folder's handle. A run that stops, fails or is killed leaves nothing.
 // - Linux: a file of no name (O_TMPFILE) in the folder's descriptor, linked under its name there.
 //   Nothing is left either.
 // - macOS, and a Linux file system without O_TMPFILE: a temporary name made in the folder's
@@ -19,8 +19,9 @@ namespace bineye::cli {
 class OutputFile {
 public:
     // Why a file can't be written, in the words the script turns into sentences. `Refused`: the
-    // place check said no; `BadName`: a name Windows can't have (reservedName); `Failed`: an
-    // error of the system's none of the others is, with its code in `code()`
+    // place check said no; `BadName`: a name Windows can't have (reservedName); `ReadOnlyFile`: a
+    // file to replace that its owner marked read-only, which stays; `Failed`: an error of the
+    // system's none of the others is, with its code in `code()`
     enum class Failure {
         None,
         Exists,
@@ -31,6 +32,7 @@ public:
         NoSpace,
         Refused,
         BadName,
+        ReadOnlyFile,
         Failed
     };
     // Whether a file or folder open to be written in may be, by its handle (a HANDLE, a file

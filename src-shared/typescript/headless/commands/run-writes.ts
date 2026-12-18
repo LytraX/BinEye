@@ -4,6 +4,7 @@
  */
 import { parentOf } from '../../tools/bitsmixer/links/rules';
 import type { DocumentOutput, OpenDocument } from '../document';
+import { refusalKind, type Refused } from '../host';
 import { nameOf, placesCalled, quotedName, type PlaceName } from '../names';
 import type { RunError, RunOutput } from '../output';
 import { baseName } from '../../utils/path';
@@ -177,14 +178,13 @@ export function checkedFiles(
  * Why a file can't be written, as a result's error; `refused`, what the folders' check said. The
  * folder named is the given path's: nothing of where it leads is told
  */
-export function fileError(given: string, file: string, refused: { drive?: string } = {}): RunError {
+export function fileError(given: string, file: string, refused: Refused = {}): RunError {
   const [failure, code] = given.split(':');
   // A file or folder that changed since the run began: the run did start
   const changed = failure === 'exists' || failure === 'noFolder' || failure === 'isFolder';
-  const elsewhere = failure === 'localShare' && !refused.drive;
-  const key = `cli.write.${failure}${changed ? 'Now' : elsewhere ? 'Elsewhere' : ''}`;
+  const key = `cli.write.${failure}${changed ? 'Now' : refusalKind(failure, refused)}`;
   const { platform } = bineyeHost;
-  const folder = parentOf(bineyeHost.absolutePath(file), platform);
+  const folder = refused.allowed ?? parentOf(bineyeHost.absolutePath(file), platform);
   const values = {
     file,
     folder,

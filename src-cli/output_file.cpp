@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <cstring>
 #include <filesystem>
 #include <system_error>
@@ -85,30 +86,123 @@ bool setDeleted(HANDLE file, bool deleted) {
                                       sizeof disposition) != 0;
 }
 
-// The file's new name, in the folder `root` is open on: a folder swapped for a junction after it
-// was checked doesn't move the file. SetFileInformationByHandle refuses a name relative to a
-// RootDirectory (ERROR_INVALID_PARAMETER on NTFS, ERROR_INVALID_NAME on exFAT); the native call
-// under it takes one
-DWORD renameTo(HANDLE file, HANDLE root, const std::wstring& name, bool replace) {
+// The native calls, by name: the program links nothing of ntdll's
+struct Native {
+    using Create = LONG(NTAPI*)(HANDLE*, ACCESS_MASK, OBJECT_ATTRIBUTES*, IO_STATUS_BLOCK*,
+                                LARGE_INTEGER*, ULONG, ULONG, ULONG, ULONG, void*, ULONG);
     using SetInformation = LONG(NTAPI*)(HANDLE, IO_STATUS_BLOCK*, void*, ULONG, int);
     using ToError = ULONG(NTAPI*)(LONG);
-    static const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
-    static const auto set =
-        reinterpret_cast<SetInformation>(GetProcAddress(ntdll, "NtSetInformationFile"));
-    static const auto toError =
-        reinterpret_cast<ToError>(GetProcAddress(ntdll, "RtlNtStatusToDosError"));
-    if (!set || !toError) return ERROR_PROC_NOT_FOUND;
-    constexpr int kFileRenameInformation = 10;
-    std::vector<unsigned char> buffer(sizeof(FILE_RENAME_INFO) + name.size() * sizeof(wchar_t));
-    auto* rename = reinterpret_cast<FILE_RENAME_INFO*>(buffer.data());
-    rename->ReplaceIfExists = replace ? TRUE : FALSE;
-    rename->RootDirectory = root;
-    rename->FileNameLength = static_cast<DWORD>(name.size() * sizeof(wchar_t));
-    std::memcpy(rename->FileName, name.c_str(), rename->FileNameLength);
+    Create create = nullptr;
+    SetInformation set = nullptr;
+    ToError toError = nullptr;
+};
+
+const Native& native() {
+    static const Native calls = [] {
+        const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        Native found;
+        found.create = reinterpret_cast<Native::Create>(GetProcAddress(ntdll, "NtCreateFile"));
+        found.set =
+            reinterpret_cast<Native::SetInformation>(GetProcAddress(ntdll, "NtSetInformationFile"));
+        found.toError =
+            reinterpret_cast<Native::ToError>(GetProcAddress(ntdll, "RtlNtStatusToDosError"));
+        return found;
+    }();
+    return calls;
+}
+
+// A file opened or made by its name in the folder `root` is open on, never by a path: a folder
+// swapped for a junction after it was checked doesn't lead it elsewhere. With the access
+// CreateFileW adds by itself, without which its attributes can't be read
+DWORD openAt(HANDLE root, const std::wstring& name, ACCESS_MASK access, ULONG share,
+             ULONG disposition, ULONG options, ULONG attributes, HANDLE* opened) {
+    const Native& calls = native();
+    if (!calls.create || !calls.toError) return ERROR_PROC_NOT_FOUND;
+    UNICODE_STRING named{};
+    named.Buffer = const_cast<wchar_t*>(name.c_str());
+    named.Length = static_cast<USHORT>(name.size() * sizeof(wchar_t));
+    named.MaximumLength = named.Length;
+    OBJECT_ATTRIBUTES object{};
+    InitializeObjectAttributes(&object, &named, OBJ_CASE_INSENSITIVE, root, nullptr);
     IO_STATUS_BLOCK status{};
+    const LONG result = calls.create(opened, access | SYNCHRONIZE | FILE_READ_ATTRIBUTES, &object,
+                                     &status, nullptr, attributes, share, disposition,
+                                     options | FILE_SYNCHRONOUS_IO_NONALERT, nullptr, 0);
+    return result >= 0 ? ERROR_SUCCESS : calls.toError(result);
+}
+
+// FILE_RENAME_INFORMATION and its Ex form, whose first field is a BOOLEAN in the one and flags in
+// the other
+struct RenameInformation {
+    ULONG flags;
+    HANDLE root;
+    ULONG length;
+    WCHAR name[1];
+};
+constexpr int kFileRenameInformation = 10;
+constexpr int kFileRenameInformationEx = 65;
+constexpr ULONG kReplaceIfExists = 0x1;
+constexpr ULONG kPosixSemantics = 0x2;
+// A class the system or its file system doesn't have
+constexpr LONG kInvalidInfoClass = static_cast<LONG>(0xC0000003);
+constexpr LONG kInvalidParameter = static_cast<LONG>(0xC000000D);
+constexpr LONG kNotSupported = static_cast<LONG>(0xC00000BB);
+
+LONG renameAs(HANDLE file, HANDLE root, const std::wstring& name, ULONG flags, int infoClass) {
+    std::vector<unsigned char> buffer(offsetof(RenameInformation, name) +
+                                      name.size() * sizeof(wchar_t));
+    auto* rename = reinterpret_cast<RenameInformation*>(buffer.data());
+    rename->flags = flags;
+    rename->root = root;
+    rename->length = static_cast<ULONG>(name.size() * sizeof(wchar_t));
+    std::memcpy(rename->name, name.c_str(), rename->length);
+    IO_STATUS_BLOCK status{};
+    return native().set(file, &status, rename, static_cast<ULONG>(buffer.size()), infoClass);
+}
+
+// The file's new name in the folder `root` is open on. SetFileInformationByHandle refuses a name
+// relative to a RootDirectory (ERROR_INVALID_PARAMETER on NTFS, ERROR_INVALID_NAME on exFAT); the
+// native call under it takes one. A file replaced with POSIX semantics may be open in another
+// program that let it be deleted: Windows 10 1809 and later, on NTFS
+DWORD renameTo(HANDLE file, HANDLE root, const std::wstring& name, bool replace) {
+    const Native& calls = native();
+    if (!calls.set || !calls.toError) return ERROR_PROC_NOT_FOUND;
+    if (replace) {
+        const LONG result = renameAs(file, root, name, kReplaceIfExists | kPosixSemantics,
+                                     kFileRenameInformationEx);
+        if (result >= 0) return ERROR_SUCCESS;
+        if (result != kInvalidInfoClass && result != kInvalidParameter && result != kNotSupported)
+            return calls.toError(result);
+    }
     const LONG result =
-        set(file, &status, rename, static_cast<ULONG>(buffer.size()), kFileRenameInformation);
-    return result >= 0 ? ERROR_SUCCESS : toError(result);
+        renameAs(file, root, name, replace ? kReplaceIfExists : 0, kFileRenameInformation);
+    return result >= 0 ? ERROR_SUCCESS : calls.toError(result);
+}
+
+// Why a file to replace wasn't: the system's error says "denied", or on exFAT "exists", for a file
+// that is read-only and one another program has open alike
+OutputFile::Failure replaceFailure(HANDLE root, const std::wstring& name, DWORD error) {
+    HANDLE target = INVALID_HANDLE_VALUE;
+    if (openAt(root, name, FILE_READ_ATTRIBUTES,
+               FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, FILE_OPEN,
+               FILE_OPEN_REPARSE_POINT, 0, &target) == ERROR_SUCCESS) {
+        FILE_BASIC_INFO basic{};
+        const bool known =
+            GetFileInformationByHandleEx(target, FileBasicInfo, &basic, sizeof basic) != 0;
+        CloseHandle(target);
+        if (known && (basic.FileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+            return OutputFile::Failure::IsFolder;
+        if (known && (basic.FileAttributes & FILE_ATTRIBUTE_READONLY))
+            return OutputFile::Failure::ReadOnlyFile;
+    }
+    // Sharing nothing conflicts with any handle open on it, whatever that one shares
+    const DWORD sharing =
+        openAt(root, name, DELETE, 0, FILE_OPEN, FILE_OPEN_REPARSE_POINT, 0, &target);
+    if (sharing == ERROR_SUCCESS) CloseHandle(target);
+    if (sharing == ERROR_SHARING_VIOLATION) return OutputFile::Failure::Locked;
+    // A file that is there was to be replaced: no other came meanwhile
+    const OutputFile::Failure failure = failureOf(error);
+    return failure == OutputFile::Failure::Exists ? OutputFile::Failure::Failed : failure;
 }
 #else
 OutputFile::Failure failureOf(int error) {
@@ -159,6 +253,8 @@ const char* failureName(OutputFile::Failure failure) {
         return "badName";
     case OutputFile::Failure::Failed:
         return "failed";
+    case OutputFile::Failure::ReadOnlyFile:
+        return "readOnlyFile";
     case OutputFile::Failure::Denied:
         break;
     }
@@ -199,10 +295,10 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace, Plac
         return Failure::Refused;
     }
     const fs::path temporary = temporaryBeside(target);
-    HANDLE file = CreateFileW(temporary.c_str(), GENERIC_WRITE | DELETE, 0, nullptr, CREATE_NEW,
-                              FILE_ATTRIBUTE_HIDDEN, nullptr);
-    if (file == INVALID_HANDLE_VALUE) {
-        const DWORD error = GetLastError();
+    const std::wstring name = temporary.filename().wstring();
+    HANDLE file = INVALID_HANDLE_VALUE;
+    if (const DWORD error = openAt(folder, name, GENERIC_WRITE | DELETE, 0, FILE_CREATE,
+                                   FILE_NON_DIRECTORY_FILE, FILE_ATTRIBUTE_HIDDEN, &file)) {
         drop();
         return failed(error);
     }
@@ -211,8 +307,11 @@ OutputFile::Failure OutputFile::open(const std::string& path, bool replace, Plac
     if (!setDeleted(file, true)) {
         const DWORD error = GetLastError();
         CloseHandle(file);
-        DeleteFileW(temporary.c_str());
         handle_ = -1;
+        HANDLE gone = INVALID_HANDLE_VALUE;
+        if (openAt(folder, name, DELETE, 0, FILE_OPEN, FILE_DELETE_ON_CLOSE, 0, &gone) ==
+            ERROR_SUCCESS)
+            CloseHandle(gone);
         drop();
         return failed(error);
     }
@@ -249,9 +348,12 @@ OutputFile::Failure OutputFile::finish() {
         return Failure::Refused;
     }
     if (!setDeleted(file, false)) return failed(GetLastError());
-    if (const DWORD error = renameTo(file, folder, target.filename().wstring(), replace_)) {
+    const std::wstring name = target.filename().wstring();
+    if (const DWORD error = renameTo(file, folder, name, replace_)) {
         setDeleted(file, true);
-        return failed(error);
+        if (!replace_) return failed(error);
+        code_ = static_cast<long>(error);
+        return replaceFailure(folder, name, error);
     }
     FILE_BASIC_INFO basic{};
     if (GetFileInformationByHandleEx(file, FileBasicInfo, &basic, sizeof basic)) {

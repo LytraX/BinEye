@@ -35,7 +35,17 @@ export const isGuardFailure = (failure: string): failure is GuardFailure =>
 export type HostFile =
   | { file: string; size: number }
   | { error: OpenFailure }
-  | { error: GuardFailure; drive?: string };
+  | ({ error: GuardFailure } & Refused);
+
+/**
+ * What a refusal tells besides its kind: for `localShare`, the drive's own path; for `outside`,
+ * the folder of the user's list that the path as given lies in, and whether that folder is gone
+ */
+export interface Refused {
+  drive?: string;
+  allowed?: string;
+  gone?: true;
+}
 
 /** Everything on stdin as a file, or why it can't be one: `noSpace` in the temporary folder */
 export type HostStdin = { file: string; size: number } | { error: 'denied' | 'noSpace' };
@@ -52,6 +62,8 @@ export type OutputFailure =
   | 'noSpace'
   /** A name Windows keeps for a device, one ending in a dot or a space, or one with a colon */
   | 'badName'
+  /** A file to replace that its owner marked read-only: it stays */
+  | 'readOnlyFile'
   /** An error of the system's none of the others is, with its code */
   | `failed:${number}`
   | GuardFailure;
@@ -93,7 +105,7 @@ export interface HeadlessHost {
   createOutput(
     path: string,
     replace: boolean
-  ): { output: string } | { error: OutputFailure; drive?: string };
+  ): { output: string } | ({ error: OutputFailure } & Refused);
   /** Writes text as UTF-8; null once it's written */
   writeOutput(output: string, text: string): OutputFailure | null;
   /**
@@ -102,7 +114,7 @@ export interface HeadlessHost {
    */
   writeOutputValue(output: string, node: string, port: string): string;
   /** Gives the file its name; its size in bytes */
-  finishOutput(output: string): { size: number } | { error: OutputFailure; drive?: string };
+  finishOutput(output: string): { size: number } | ({ error: OutputFailure } & Refused);
   dropOutput(output: string): void;
   /** What is at a path, followed through links; null for nothing */
   fileKind(path: string): 'file' | 'folder' | 'other' | null;
@@ -166,12 +178,24 @@ export function refusedFile(
   opened: HostFile
 ): { key: string; values: { path: string; folder: string; drive?: string } } {
   const error = 'error' in opened ? opened.error : 'missing';
-  const drive = 'drive' in opened ? opened.drive : undefined;
+  const refused: Refused =
+    'error' in opened && isGuardFailure(opened.error) ? (opened as Refused) : {};
+  const { drive, allowed } = refused;
   const folder = parentOf(bineyeHost.absolutePath(path), bineyeHost.platform);
   return {
-    key: `cli.file.${error}${error === 'localShare' && !drive ? 'Elsewhere' : ''}`,
-    values: { path, folder, ...(drive ? { drive } : {}) },
+    key: `cli.file.${error}${refusalKind(error, refused)}`,
+    values: { path, folder: allowed ?? folder, ...(drive ? { drive } : {}) },
   };
+}
+
+/**
+ * The end of a refusal's key: `outside` of a folder the user allowed already says why it is
+ * refused all the same, rather than asking to allow it
+ */
+export function refusalKind(error: string, { drive, allowed, gone }: Refused): string {
+  if (error === 'localShare' && !drive) return 'Elsewhere';
+  if (error !== 'outside' || allowed === undefined) return '';
+  return gone ? 'Gone' : 'Allowed';
 }
 
 declare global {

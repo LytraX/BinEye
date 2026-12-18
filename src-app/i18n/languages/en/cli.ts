@@ -268,6 +268,11 @@ export default {
     unreadable: '{{path}} can’t be read any more.',
     outside:
       'BinEye can’t read {{path}}: agents have no access to the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and add the folder with “Read”. Without the app, start the server with --allow-read "{{folder}}".',
+    // In a folder allowed already: a link leads out of it, or the folder isn't there
+    outsideAllowed:
+      'BinEye can’t read {{path}}: it leads out of {{folder}}, the folder agents may use, through a link. Give a file that is in the folder itself.',
+    outsideGone:
+      'BinEye can’t read {{path}}: {{folder}}, the folder agents may use, isn’t there. If it was moved, allow it where it is now.',
     readOnly:
       'BinEye can’t write {{path}}: agents may only read in the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and set the folder to “Read and write”. Without the app, start the server with --allow-write "{{folder}}".',
     dataFolder:
@@ -369,6 +374,8 @@ export default {
     denied: '{{file}} can’t be written. Do you have permission to write there?',
     failed: '{{file}} wasn’t written: the system gave the error {{code}}.',
     locked: '{{file}} is in use by another program. Close it there, and try again.',
+    readOnlyFile:
+      '{{file}} is read-only, so it wasn’t replaced. Take its read-only mark off to let run replace it.',
     noSpace: 'There isn’t enough room for {{file}}, so none of it was kept.',
     done: '“{{name}}” is written to {{file}} ({{size}}).',
     type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file. Leave out =FILE to see it as text or json.',
@@ -392,6 +399,10 @@ export default {
     noFile: 'There is no file name after the =. Write {{option}} {{name}}=FILE.',
     outside:
       'BinEye can’t write {{file}}: agents have no access to the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and add the folder with “Read and write”. Without the app, start the server with --allow-write "{{folder}}".',
+    outsideAllowed:
+      'BinEye can’t write {{file}}: it leads out of {{folder}}, the folder agents may use, through a link. Write it in the folder itself.',
+    outsideGone:
+      'BinEye can’t write {{file}}: {{folder}}, the folder agents may use, isn’t there. If it was moved, allow it where it is now.',
     readOnly:
       'BinEye can’t write {{file}}: agents may only read in the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and set the folder to “Read and write”. Without the app, start the server with --allow-write "{{folder}}".',
     dataFolder:

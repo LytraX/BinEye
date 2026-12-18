@@ -31,6 +31,11 @@ public:
         // For `LocalShare` through a drive's own share (`\\host\D$\…`): the same place on the
         // drive, from the path as given
         std::string drive;
+        // For `Outside`: the folder of the user's list that the path as given lies in, and
+        // whether that folder is gone. The path then leads outside through a link, or the folder
+        // was moved: asking to allow it would ask for one allowed already
+        std::string allowed;
+        bool gone = false;
     };
 
     void allow(std::vector<std::filesystem::path> read, std::vector<std::filesystem::path> write);
@@ -49,6 +54,7 @@ private:
     // `real`: where the path leads, none when that can't be told; `given`: the path as given
     Verdict judge(const std::optional<std::filesystem::path>& real,
                   const std::filesystem::path& given, bool write) const;
+    Verdict outsideOf(const std::filesystem::path& given) const;
 
     bool active_ = false;
     std::vector<std::filesystem::path> read_;

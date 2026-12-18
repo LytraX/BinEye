@@ -676,6 +676,8 @@ private:
 static std::string refusedReply(const FolderGuard::Verdict& verdict) {
     json reply{{"error", refusalName(verdict.refusal)}};
     if (!verdict.drive.empty()) reply["drive"] = verdict.drive;
+    if (!verdict.allowed.empty()) reply["allowed"] = verdict.allowed;
+    if (verdict.gone) reply["gone"] = true;
     return reply.dump();
 }
 

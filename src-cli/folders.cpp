@@ -397,12 +397,34 @@ void FolderGuard::allow(std::vector<fs::path> read, std::vector<fs::path> write)
     write_ = std::move(write);
 }
 
+// A path as written, without `.`, `..` or a separator at its end
+static fs::path plainPath(const fs::path& path) {
+    fs::path plain = path.lexically_normal();
+    if (!plain.has_filename() && plain != plain.root_path()) plain = plain.parent_path();
+    return plain;
+}
+
 // Outside, or through a share of this computer, as the path was given: what it leads to outside
 // isn't told by the kind of refusal either
-static FolderGuard::Verdict outsideOf(const fs::path& given) {
-    FolderGuard::Verdict verdict;
-    verdict.refusal = givenThroughShare(given, verdict.drive) ? FolderGuard::Refusal::LocalShare
-                                                              : FolderGuard::Refusal::Outside;
+FolderGuard::Verdict FolderGuard::outsideOf(const fs::path& given) const {
+    Verdict verdict;
+    if (givenThroughShare(given, verdict.drive)) {
+        verdict.refusal = Refusal::LocalShare;
+        return verdict;
+    }
+    verdict.refusal = Refusal::Outside;
+    std::vector<fs::path> read = read_;
+    std::vector<fs::path> write = write_;
+    settingsFolders(read, write);
+    read.insert(read.end(), write.begin(), write.end());
+    const fs::path at = plainPath(given);
+    for (const fs::path& folder : read) {
+        const fs::path plain = plainPath(folder);
+        if (!inside(at, plain, caselessAt(plain))) continue;
+        verdict.allowed = utf8Path(folder);
+        verdict.gone = !resolved(folder);
+        break;
+    }
     return verdict;
 }
 
