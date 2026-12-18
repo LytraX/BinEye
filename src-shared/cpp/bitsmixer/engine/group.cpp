@@ -1130,7 +1130,7 @@ struct RepeatRun : Work {
     }
 
     bool stopsAt(const Failed& f) const {
-        return mode.until == RepeatMode::Until::Fails && !f->closed;
+        return mode.until == RepeatMode::Until::Fails && endsRepeat(f->key);
     }
 
     bool finish(const Pass& last, uint64_t lastPass) {

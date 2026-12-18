@@ -1290,7 +1290,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
             const char* name;
             uint64_t failAt;
             const char* graph;
-            bool value = false; // a failure there is a value: the input absent, Repeat's last pass
+            bool value = false; // a failure there is a value: the input is absent
             bool pin = false;
         };
         const std::vector<Case> cases{
@@ -1314,8 +1314,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                 "file":{"type":"input","value":{"hex":""}},
                 "in":{"type":"input","value":{"hex":"000000"}},
                 "read":{"type":"op","op":"bytes.join.concat","repeat":{"until":"fails"}}},
-                "wires":[{"from":"in.out","to":"read.a"},{"from":"file.out","to":"read.b"}]})",
-             true},
+                "wires":[{"from":"in.out","to":"read.a"},{"from":"file.out","to":"read.b"}]})"},
             {"Repeat's text rule", kSideChunk, R"({"nodes":{
                 "file":{"type":"input","value":{"hex":""}},
                 "read":{"type":"op","op":"bytes.range.slice","params":{"start":4096},
@@ -1361,8 +1360,7 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                     "side":{"type":"chainInput","port":"side","valueType":"bytes"},
                     "eat":{"type":"op","op":"bytes.join.concat","repeat":{"until":"fails"}}},
                     "wires":[{"from":"one.out","to":"eat.a"},{"from":"side.out","to":"eat.b"}],
-                    "outputs":[{"port":"out","from":"eat.out","valueType":"bytes"}]}}})",
-             true},
+                    "outputs":[{"port":"out","from":"eat.out","valueType":"bytes"}]}}})"},
             {"an input that may be absent in a chain per item", kSideChunk, R"({"nodes":{
                 "file":{"type":"input","value":{"hex":""}},
                 "items":{"type":"input","value":{"list":{"type":"bytes",

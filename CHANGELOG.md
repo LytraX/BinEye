@@ -476,6 +476,8 @@ own; their changes are listed under the release they lead to. Versions follow
   said that the types don't match. The wires' colours and hovers say text there too, and a converter
   you chose on such a wire no longer applies where the value is already text (a text into Split,
   then into a text input).
+- BitsMixer: Repeat *until it fails* shows the error when a file it reads can't be read any more. It
+  took that as the end and gave the pass before as its result.
 - BitsMixer: saving a document keeps the bytes of a source made by a later version of BinEye. They were
   left out of the file.
 - BitsMixer: a node no longer shows another sheet's failed checks. After you switched sheets, a

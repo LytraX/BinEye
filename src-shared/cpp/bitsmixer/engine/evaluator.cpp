@@ -53,8 +53,8 @@ struct Failure {
     std::vector<ErrorValue> values;
     NodeId node; // where it came from
     // A read of a source its host had let go of (SourceReadError). It is no fact about the value:
-    // whoever waits gets it, a later request runs again, and no rule takes it for an op's failure
-    // (an absent input, Repeat's `fails`)
+    // whoever waits gets it, a later request runs again, and an input that may be absent isn't
+    // absent for it
     bool closed = false;
 
     Failure() = default;
@@ -1526,7 +1526,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         f.passes = rr.pass;
         f.errorKey = failure.key;
         f.errorValues = failure.values;
-        if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1 && !failure.closed)
+        if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1 && endsRepeat(failure.key))
             return finishRepeat(j, rr.prev, rr.pass - 1, "fails", false);
         if (const Node* n = graph.node(head.node); n && keptChain(*n)) {
             // A chain's pass failing: the inner node's error, with the pass

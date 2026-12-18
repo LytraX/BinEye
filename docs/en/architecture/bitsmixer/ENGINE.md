@@ -8538,9 +8538,9 @@ else it's made again.
 
 A run can still be reading when its host lets go of the file. That read fails with `ioError`, but it says
 nothing about the value (`SourceReadError::closed`): the requests that wait get the error, and the next
-request runs again, where a damaged file's error is kept and not read again. No rule takes it for a
-failure of the op either: an input that may be absent isn't absent for it, and Repeat's `fails` doesn't
-end on the pass before. Nor is any failure of a cancelled run kept; a run that waits on it plans it again.
+request runs again, where a damaged file's error is kept and not read again. An input that may be absent
+isn't absent for it either. Nor is any failure of a cancelled run kept; a run that waits on it plans it
+again.
 
 ### Generations, cancel, states and progress
 
@@ -8742,7 +8742,8 @@ pass. **Bypass wins:** a bypassed node doesn't repeat.
 **The stop rules**, looked at after each pass in this order:
 1. **A failure.** Under `fails` (the default), a pass after the first that gives an error ends the
    run on the pass before: the last good pass. Pass 1 failing is the node's error, as without
-   repeat; so is any pass failing under `same` or `count`.
+   repeat; so is any pass failing under `same` or `count`, and any pass whose bytes couldn't be
+   read (`ioError`): that isn't the op refusing its input.
 2. **The text rule** (`text`, on a bytes or text pair): a pass whose output isn't readable text (valid
    UTF-8 with no control characters but tab, LF and CR; no overlongs or surrogates) ends the run on
    the pass before. Pass 1 is kept whatever it is. Plain words like "test" are valid Base64, so a
