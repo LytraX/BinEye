@@ -6,9 +6,8 @@
 import { chainRefusal, commitDefinition, newChainId } from '../tools/bitsmixer/chain-edit';
 import type { ManifestDoc } from '../format/bitsmixer/schema';
 import { collapseSelection, type CollapseRefusal } from '../tools/bitsmixer/edit/collapse';
-import { collapseEnv } from '../tools/bitsmixer/edit/collapse-env';
+import { collapseEnv, sizeInChain } from '../tools/bitsmixer/edit/collapse-env';
 import * as edits from '../tools/bitsmixer/edit/document-edits';
-import { estimatedSize } from '../tools/bitsmixer/edit/node-sizes';
 import { nextNodeId } from '../tools/bitsmixer/edit/new-node';
 import { isEffectOp } from '../tools/bitsmixer/ops';
 import { unnamedNodeTitle } from '../tools/bitsmixer/node-titles';
@@ -54,7 +53,7 @@ export function saveChain(
       },
       typeWords: type => typeWords(tr, type),
       nodeTitle,
-      sizeOf: node => estimatedSize(node),
+      sizeOf: sizeInChain,
     })
   );
   if ('refusal' in result) return { refused: words(result.refusal) };

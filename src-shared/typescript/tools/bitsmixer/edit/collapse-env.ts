@@ -23,6 +23,7 @@ import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet'
 import { bytesToHex } from '@shared/utils/hex';
 import { definitionBody } from './chain-sheet';
 import { UNKNOWN, type CollapseEnv } from './collapse';
+import { estimatedSize } from './node-sizes';
 import { outputTypeOf, portsOf, typeKnown } from './wires';
 
 /**
@@ -120,10 +121,17 @@ export function outputLabelOf(
   return nodeTitle(node);
 }
 
+/** A node's size for placing a chain's ports round it, before it is measured: an Input's with its footer */
+export function sizeInChain(node: BmUiNode): { width: number; height: number } {
+  const size = estimatedSize(node);
+  return node.kind === 'input' || node.kind === 'input.list'
+    ? { width: node.width ?? size.width, height: (node.height ?? size.height) + 60 }
+    : size;
+}
+
 export interface CollapseFacts {
   /** The instance's id on the sheet */
   instanceId: string;
-  /** The new chain's name */
   name: string;
   /** The sheet's sources, by id */
   sourceOf: (id: string) => HeldSource | undefined;

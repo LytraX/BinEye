@@ -18,7 +18,6 @@ import {
   nextParamId,
   type ChainRef,
 } from '@shared/tools/bitsmixer/chain-edit';
-import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmEdge, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isEffectOp, specOf } from '@shared/tools/bitsmixer/ops';
@@ -33,6 +32,7 @@ import { heldSource, sourceForChain, useSourceStore, type SourceRuntime } from '
 import {
   collapseEnv,
   newDefinition as sharedDefinition,
+  sizeInChain,
 } from '@shared/tools/bitsmixer/edit/collapse-env';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { useChainsStore, versionOf } from './chains';
@@ -149,10 +149,7 @@ function prepareCollapse(
             : null;
         if (element?.offsetWidth && element.offsetHeight)
           return { width: element.offsetWidth, height: element.offsetHeight };
-        const size = estimatedSize(node);
-        return node.kind === 'input' || node.kind === 'input.list'
-          ? { width: node.width ?? size.width, height: (node.height ?? size.height) + 60 }
-          : size;
+        return sizeInChain(node);
       },
     })
   );
