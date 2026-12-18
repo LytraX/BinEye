@@ -62,7 +62,7 @@ import { MonitorCopyButton, useMonitorCopy } from '@/bitsmixer/features/nodes/mo
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { useMonitorTexts, type MonitorText } from '@/bitsmixer/features/save/save-monitor';
-import { suggestedName } from '@/bitsmixer/features/save/save-value';
+import { suggestedName } from '@shared/tools/bitsmixer/save-name';
 import { hexCharWidth, fitHexLayout } from '@/bitsmixer/features/hex/hex-render';
 import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
 import { RowValueError } from '@/bitsmixer/features/tree/row-value';

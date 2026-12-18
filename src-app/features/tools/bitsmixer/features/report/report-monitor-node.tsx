@@ -34,7 +34,7 @@ import { CornerHandle, type MonitorViewProps } from '../nodes/monitor-view';
 import { portGlyph } from '../nodes/port-glyph';
 import { useCornerResize } from '../nodes/use-corner-resize';
 import { MonitorSaveButton } from '../save/monitor-save-button';
-import { suggestedName } from '../save/save-value';
+import { suggestedName } from '@shared/tools/bitsmixer/save-name';
 import { saveMonitorText, settleSave, useMonitorTexts } from '../save/save-monitor';
 import nodeStyles from '../nodes/bm-node.module.scss';
 import { jumpToReportSlot, ReportEditor } from './report-editor';
