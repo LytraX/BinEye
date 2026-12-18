@@ -22,7 +22,13 @@ import {
   type JsonObject,
   type RequestId,
 } from './protocol';
-import { ToolRefusal, type McpTool, type ToolAnswer, type ToolError } from './tool';
+import {
+  ToolRefusal,
+  type McpTool,
+  type ToolAnswer,
+  type ToolContent,
+  type ToolError,
+} from './tool';
 import type { McpClock, McpTransport } from './transport';
 
 /** How long a call may take when its tool says nothing else */
@@ -56,11 +62,15 @@ function errorResult(error: ToolError, modern: boolean): JsonObject {
   };
 }
 
-function valueResult(value: Record<string, unknown>, modern: boolean): JsonObject {
+function valueResult(
+  value: Record<string, unknown>,
+  content: readonly ToolContent[],
+  modern: boolean
+): JsonObject {
   return {
     ...(modern ? { resultType: 'complete' } : {}),
     // A client that reads only text gets the same JSON
-    content: [{ type: 'text', text: JSON.stringify(value) }],
+    content: [{ type: 'text', text: JSON.stringify(value) }, ...content],
     structuredContent: value,
   };
 }
@@ -338,7 +348,9 @@ export class McpServer {
     this.send(
       answer(
         id,
-        'error' in given_ ? errorResult(given_.error, modern) : valueResult(given_.value, modern)
+        'error' in given_
+          ? errorResult(given_.error, modern)
+          : valueResult(given_.value, given_.content ?? [], modern)
       )
     );
   }

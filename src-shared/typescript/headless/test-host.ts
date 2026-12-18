@@ -33,6 +33,8 @@ export interface StandIn {
   entries?: readonly string[];
   /** A node's output, by `node:port` */
   values?: Record<string, StandInValue>;
+  /** What the engine's format detection finds in a node's output, by `node:port` */
+  formats?: Record<string, object>;
   /** The nodes that stopped at a limit */
   limits?: Record<string, { limit: string; value: string }>;
   /** A value's size is known only once a window asks past its start */
@@ -332,7 +334,13 @@ export function installHost(given: StandIn): StandInLog {
       }
       const size = given.sizeLater && offset < value.length ? -1 : value.length;
       return {
-        reply: JSON.stringify({ ok: true, outcome: 'value', state: 'ready', size }),
+        reply: JSON.stringify({
+          ok: true,
+          outcome: 'value',
+          state: 'ready',
+          size,
+          ...(given.formats?.[id] ? { formats: given.formats[id] } : {}),
+        }),
         bytes: bufferOf(value.subarray(offset, offset + length)),
       };
     },

@@ -6,8 +6,8 @@
 import { forgetDocuments, releaseDocuments } from '../mcp/documents';
 import { McpServer } from '../mcp/server';
 import { MCP_TOOLS } from '../mcp/tools';
-import { nameAsArguments } from './names';
 import { EXIT } from './commands/exit-codes';
+import { speakToAgents } from './texts';
 import { VERSION } from './version';
 
 let server: McpServer | undefined;
@@ -26,7 +26,7 @@ async function serving(running: McpServer): Promise<number> {
 
 /** Serves until stdin ends */
 export function serve(): Promise<number> {
-  nameAsArguments();
+  speakToAgents();
   const running = new McpServer(
     { send: message => bineyeHost.write('stdout', `${message}\n`) },
     { limit: seconds => bineyeHost.setDeadline(seconds) },

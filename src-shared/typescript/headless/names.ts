@@ -5,7 +5,7 @@
 import { sameName } from '../utils/names';
 import type { Place } from './document';
 import { nearest } from './nearest';
-import { say } from './texts';
+import { say, speaksToAgents } from './texts';
 
 /** A way to write a place in a command: its name, with its sheet's before it or not, or its id */
 export interface PlaceName {
@@ -65,23 +65,13 @@ export function assignmentsIn<T extends Place>(
 /** The most names an error lists */
 const LISTED = 20;
 
-/**
- * How messages name a place: as the command line's options take it, or as the MCP server's tools
- * take it in their arguments. One program is one or the other, so the server switches it at start
- */
-let naming: 'options' | 'arguments' = 'options';
-
-export function nameAsArguments(): void {
-  naming = 'arguments';
-}
-
 /** A place as an option, or a tool's argument, takes it */
 export function placeWords(
   option: 'in' | 'out' | 'sheet',
   by: PlaceName['by'],
   use: string
 ): string {
-  if (naming === 'options') return `--${option}${by === 'id' ? '-id' : ''} ${quotedName(use)}`;
+  if (!speaksToAgents()) return `--${option}${by === 'id' ? '-id' : ''} ${quotedName(use)}`;
   // An input is an entry of `inputs`; an output and a sheet are taken by their name or their id
   return option === 'in' ? JSON.stringify({ [by]: use }) : JSON.stringify(use);
 }

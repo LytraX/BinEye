@@ -8,7 +8,12 @@ import { readLibraryFile } from '../format/bitsmixer/library';
 import { chainTitle } from '../tools/bitsmixer/chain-texts';
 import { NODE_ENTRIES, type EntryKind } from '../tools/bitsmixer/node-entries';
 import { opEntries, type OpEntry } from '../tools/bitsmixer/op-entries';
-import { searchSidebarEntries, type SidebarSearchEntry } from '../utils/sidebar-search';
+import {
+  nameRank,
+  searchSidebarEntries,
+  searchWords,
+  type SidebarSearchEntry,
+} from '../utils/sidebar-search';
 import { say } from './texts';
 
 export type CatalogKind = 'op' | 'node' | 'chain';
@@ -136,6 +141,47 @@ export function catalogFound(words: string): CatalogItem[] {
     seen.add(key);
     return true;
   });
+}
+
+/** One thing found by some of the words: those it has */
+export interface RankedItem extends CatalogItem {
+  /** The words it has, where it hasn't every one */
+  matched?: string[];
+}
+
+/**
+ * What any of the words finds, best first: by how many of them it has, then by how many of those
+ * are in its names rather than its text, then as the app's list ranks a name. `every` says whether
+ * the first has them all. The MCP server's ranking: the app's list keeps its own search
+ */
+export function catalogRanked(words: string): { found: RankedItem[]; every: boolean } {
+  const { entries, own } = searchable();
+  const ws = searchWords(words);
+  const scored = entries.flatMap((entry, i) => {
+    const names = [entry.title, entry.searchId ?? entry.key, ...entry.aliases]
+      .join('\n')
+      .toLowerCase();
+    const text = entry.description.toLowerCase();
+    const inNames = ws.filter(w => names.includes(w));
+    const inText = ws.filter(w => !names.includes(w) && text.includes(w));
+    const count = inNames.length + inText.length;
+    if (!count) return [];
+    const rank = Math.min(4, ...inNames.map(w => nameRank(entry, w)));
+    return [{ entry, i, count, inNames: inNames.length, rank, matched: [...inNames, ...inText] }];
+  });
+  scored.sort((a, b) => b.count - a.count || b.inNames - a.inNames || a.rank - b.rank || a.i - b.i);
+  const seen = new Set<string>();
+  const found: RankedItem[] = [];
+  for (const { entry, count, matched } of scored) {
+    const item = 'item' in entry ? entry.item : (own.get(entry.spec.id) as CatalogItem);
+    const key = `${item.kind}:${item.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    found.push(
+      count < ws.length ? { ...item, matched: ws.filter(w => matched.includes(w)) } : item
+    );
+  }
+  return { found, every: !found.length || found[0].matched === undefined };
 }
 
 /** Every op, then the other kinds of node, then the library's chains */

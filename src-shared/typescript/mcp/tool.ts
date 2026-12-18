@@ -9,8 +9,17 @@ export interface ToolError {
   values?: Record<string, string>;
 }
 
-/** A tool's answer: its structured result, or why there is none */
-export type ToolAnswer = { value: Record<string, unknown> } | { error: ToolError };
+/** An MCP content item of a tool's result, after the text that repeats its value: a picture */
+export interface ToolContent {
+  type: 'image';
+  data: string;
+  mimeType: string;
+}
+
+/** A tool's answer: its structured result, and what comes with it; or why there is none */
+export type ToolAnswer =
+  | { value: Record<string, unknown>; content?: ToolContent[] }
+  | { error: ToolError };
 
 /** A refusal or a mistake a tool throws, which its call answers as an error result */
 export class ToolRefusal extends Error {

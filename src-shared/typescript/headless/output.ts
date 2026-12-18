@@ -1,4 +1,5 @@
 /** What a run prints (one JSON shape for both tools) */
+import type { FormatDetection } from '../format/detection/types';
 
 /** An error as the app names it: its key, the values its sentence takes, the node it's on */
 export interface RunError {
@@ -73,6 +74,12 @@ export interface NamedNode {
   id: string;
   /** Which of the node's outputs, for one asked for by it */
   port?: string;
+}
+
+/** A node's id as `describe` prints it and the tools take it: a sheet's own node by its id alone */
+export function idOf({ sheetId, id, port }: NamedNode): string {
+  if (sheetId === id) return id;
+  return `${sheetId}/${id}${port === undefined ? '' : `.${port}`}`;
 }
 
 /** A Check's row: its words as the app shows them, and whether it passed */
@@ -165,6 +172,13 @@ export interface RunOutput extends NamedNode, Partial<OutputValue> {
    * given to `write`, which answers why it failed. Never printed in JSON
    */
   whole?: (write: (text: string) => string | null) => Promise<string | null>;
+  /**
+   * The engine's port the value is read from, `node:port`: two results from one port are one
+   * value. Never printed in JSON
+   */
+  source?: string;
+  /** What the engine's format detection found in bytes. Never printed in JSON */
+  formats?: FormatDetection;
 }
 
 /** A named node that only a page, or a newer BinEye, gives a value */

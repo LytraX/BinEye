@@ -1,5 +1,5 @@
 /** The tools that read what BinEye has, and need no file: `find_ops`, `describe_op`, `read_guide` */
-import { catalogFound, referencePage } from '../../headless/catalog';
+import { catalogRanked, referencePage } from '../../headless/catalog';
 import { nearestOnes } from '../../headless/nearest';
 import { say } from '../../headless/texts';
 import { opEntries } from '../../tools/bitsmixer/op-entries';
@@ -22,6 +22,7 @@ const ITEM: JsonSchema = {
     name: { type: 'string' },
     category: { type: 'string' },
     line: { type: 'string' },
+    matched: { type: 'array', items: { type: 'string' } },
   },
   required: ['kind', 'id', 'name', 'line'],
 };
@@ -58,18 +59,21 @@ export const findOps: McpTool = {
       version: VERSION,
       found: { type: 'array', items: ITEM },
       more: { type: 'integer' },
+      every: { type: 'boolean' },
+      text: { type: 'string' },
       error: ERROR,
     },
   }),
   call(args) {
     const words = String(args.words);
     const limit = typeof args.limit === 'number' ? args.limit : FOUND_MOST;
-    const found = catalogFound(words);
+    const { found, every } = catalogRanked(words);
     return Promise.resolve({
       value: {
         version: 1,
         found: found.slice(0, limit),
         ...(found.length > limit ? { more: found.length - limit } : {}),
+        ...(every ? {} : { every: false, text: say('mcp.tools.find_ops.partial') }),
       },
     });
   },

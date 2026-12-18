@@ -20,6 +20,26 @@ export default {
     unknownTool: 'Unknown tool: {{name}}',
     arguments: 'The tool’s arguments must be an object.',
   },
+  // The command line's sentences, as an agent is told them: by the tools' arguments, not options
+  cli: {
+    names: {
+      outputGiven:
+        '“{{given}}” is an output of the document: ask for it in outputs, not in inputs.',
+      inputGiven:
+        '“{{given}}” is an input of the document: give it a value in inputs, or read the value it has with read_value.',
+      nothingNamed:
+        'No output of this document has a name. Ask for outputs by their ids (describe_document lists them), or for all.',
+      more: 'and {{count}} more: describe_document lists all of them',
+    },
+    output: {
+      outOfTime:
+        'The call ran out of time and was stopped. Ask for less, or give run_document more seconds.',
+    },
+    write: {
+      existsNow:
+        'A file was put at {{file}} while the call was under way, so the result wasn’t written. Give another name, or ask the user to remove that file.',
+    },
+  },
   errors: {
     outOfTime_one:
       'The call took longer than its {{count}} second and was stopped. Ask for less, or give run_document more seconds.',
@@ -47,6 +67,39 @@ export default {
     inputs:
       'Values for the document’s inputs: {"NAME": "VALUE"}, or a list of {"name" or "id", "sheet"?, and one of "value" (read as typing it would be: hex for an Input that shows hex), "text" (the text itself), "file" (a full path)}. An input not given keeps the document’s value.',
     inputsName: 'inputs',
+    preview:
+      'How much of each value to show, in bytes, at most {{most}}: a value up to it comes whole, a longer one as its start. Without it, bytes up to 2 KB and text up to 4 KB come whole, and a longer value as its first 64 bytes or 1 KB of text.',
+    node: 'One node: SHEET/NODE, each by its name or its id (sheet-9/n14), or a node’s name alone where one node has it.',
+  },
+  // A value too long to give whole, and a reply too long to give everything
+  values: {
+    more: 'Only the start is here. read_value with "output": "{{output}}" and an offset reads the rest, at most {{most}} bytes a call.',
+    next: 'More follows: read on from offset {{offset}}.',
+    items: 'Only {{count}} of the {{all}} items are here. A preview gives more of them.',
+    page: 'Only the start is here. into writes all of it into a file.',
+  },
+  left: {
+    run_one:
+      '{{count}} result was left out, to keep the reply under {{budget}} characters. Ask for it by sheets, node or outputs; read_value reads a value of any size.',
+    run_other:
+      '{{count}} results were left out, to keep the reply under {{budget}} characters. Ask for them by sheets, node or outputs; read_value reads a value of any size.',
+    describe_one:
+      '{{count}} entry was left out, to keep the reply under {{budget}} characters. Ask for fewer by sheets, or for one node.',
+    describe_other:
+      '{{count}} entries were left out, to keep the reply under {{budget}} characters. Ask for fewer by sheets, or for one node.',
+  },
+  images: {
+    type: 'A {{name}} picture isn’t sent: clients show PNG, JPEG, GIF and WebP. read_value reads its bytes.',
+    large:
+      'The picture isn’t sent: a reply carries at most {{most}} of pictures. Ask for this result alone, or write it into a file with into.',
+  },
+  node: {
+    unknown: 'The document has no node “{{given}}”.',
+    nearest: 'The nearest names: {{nearest}}.',
+    ambiguous: '“{{given}}” can be more than one node: {{nodes}}. Give one as SHEET/NODE.',
+    noResults:
+      'The node “{{given}}” gives no result of its own: describe_document with this node shows what it is wired to.',
+    paths: 'Only the first {{count}} ways up are here.',
   },
   inputs: {
     file: '“{{name}}” takes a file: give it as {"name": "{{name}}", "file": "FULL PATH"}.',
@@ -69,8 +122,11 @@ export default {
     find_ops: {
       title: 'Find ops',
       description:
-        'Finds BinEye’s ops, other kinds of node (Input, the views, Check, Diff, Report…) and the chains of the library on this machine by what they do, as the app’s list of ops finds them. Gives each one’s kind, id, name and what it does in a line; describe_op gives its page.',
-      words: 'Words of a name, or of what it does: “base64”, “sha-256”, “xor”.',
+        'Finds BinEye’s ops, other kinds of node (Input, the views, Check, Diff, Report…) and the chains of the library on this machine by what they do: by any of the words, those with the most first, by name before by description. Gives each one’s kind, id, name and what it does in a line; describe_op gives its page.',
+      words:
+        'Words of a name, or of what it does: “base64”, “sha-256”, “xor”. An op is found by any of them; one that has more of them comes first.',
+      partial:
+        'No op has every word: these have some of them, the most first, and matched says which.',
       limit: 'The most to give; without it, 20.',
     },
     describe_op: {
@@ -91,30 +147,34 @@ export default {
     describe_document: {
       title: 'Describe a document',
       description:
-        'What a document takes and gives: its named inputs and outputs first, then the others by id, its Checks, and what only the app can work out. With full, every sheet, node and wire, with ids and names.',
+        'What a document takes and gives: its named inputs and outputs first, then the others by id, its Checks, and what only the app can work out. With full, every sheet, node and wire, with ids and names. sheets gives only those sheets; node gives one node: what it is, its wires in and out, and every way up from it to the inputs, a line each. A reply stays under its budget and says what it left out.',
+      sheets: 'Only these sheets, by name or id.',
       full: 'Also every sheet, node, wire and parameter.',
       values: 'Also the values the inputs are saved with. One may be a key.',
     },
     run_document: {
       title: 'Run a document',
       description:
-        'Runs a document as BinEye would, with the options its author set: sets the inputs given, works out the outputs asked for, and gives each value with its type (bytes as hex, text, numbers, records as JSON, lists), its errors in BinEye’s words, and what couldn’t run. Values past 64 KB are cut; read_value reads the rest, and into writes all of a result into a file.',
+        'Runs a document as BinEye would, with the options its author set: sets the inputs given, works out the outputs asked for, and gives each value with its type (bytes as hex, with their media type and extension, text, numbers, records as JSON, lists), its errors in BinEye’s words, and what couldn’t run. A long value comes as its start, its size and SHA-256; read_value reads the rest, and into writes all of it into a file. A value that two results give comes once: the other says same_as. With images, a PNG, JPEG, GIF or WebP result comes as a picture too; an SVG comes as its text.',
       outputs:
         'The outputs to give, by name or by id (SHEET/NODE.PORT). Without them, every named one.',
       sheets: 'Every output of these sheets, by name or id.',
       all: 'Every output of the document.',
       checks: 'Also runs every Check of the document.',
-      into: 'Results to write whole into files, each {"output", "file"} with a full path, in a folder the user allowed for writing. A file there already is replaced only if this server made it.',
+      into: 'Results to write whole into files, each {"output", "file"} with a full path, in a folder the user allowed for writing. file may be a folder: the file is then named after the result, with the extension its type has, and the reply says the name. A file there already is replaced only if this server made it.',
+      images: 'Also each PNG, JPEG, GIF or WebP result as a picture, within what a reply carries.',
       html: 'Also a Report’s page as HTML.',
       seconds: 'How long it may take; without it, 60.',
     },
     read_value: {
       title: 'Read a value',
       description:
-        'A part of any node’s value, from an offset: bytes as hex, or as text in an encoding, with the value’s whole size. A large value is never sent whole: read it a part at a time.',
-      output: 'The output, by name or by id (SHEET/NODE.PORT): describe_document lists them.',
+        'A part of any node’s value, or of an input’s, from an offset: bytes as hex, or as text in an encoding, with the value’s whole size. A large value is never sent whole: read it a part at a time.',
+      output:
+        'The output, or an input, by name or by id (SHEET/NODE.PORT): describe_document lists them.',
       offset: 'The first byte; without it, 0.',
-      length: 'How many bytes, at most 65536; without it, 4096.',
+      length:
+        'How many bytes; without it, 4096. A reply gives at most {{most}}, and length says how many came.',
       as: 'hex, or text; without it, hex.',
       encoding: 'The text’s encoding; without it, utf-8.',
     },

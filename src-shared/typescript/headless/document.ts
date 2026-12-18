@@ -81,6 +81,11 @@ export interface OpenDocument {
    * with no bytes of its own (a Words number), an error for one that can't be read
    */
   readWindow(offset: number, length: number): { bytes: Uint8Array; size: number } | RunError | null;
+  /**
+   * An input's own value as an output, to run and read like one; null where its saved value's text
+   * is all of it (a Words number)
+   */
+  inputValue(input: DocumentInput): DocumentOutput | null;
   /** Takes back every value given: each input has the document's own again */
   reset(): void;
   /** Every sheet, node and wire, as the document has them */

@@ -11,6 +11,7 @@ import {
 import { isList } from '../../tools/bitsmixer/list-types';
 import { readNumber } from '../../tools/bitsmixer/number-value';
 import { FACTS_TAIL, formatName, recordFactsOf } from '../../tools/bitsmixer/record/record-facts';
+import type { FormatDetection } from '../../format/detection/types';
 import { bytesToHex } from '../../utils/hex';
 import type { Edge } from '@features/node-canvas/graph/edges';
 import { runError, type EngineError } from '../host';
@@ -46,6 +47,8 @@ export const OUT_OF_TIME: RunError = { key: 'cli.output.outOfTime' };
 interface Piece {
   bytes: Uint8Array;
   size: number | null;
+  /** What the engine's format detection found in the value */
+  formats?: FormatDetection;
 }
 
 function piece({ node, port }: Port, offset: number, length: number): Piece {
@@ -56,13 +59,18 @@ function piece({ node, port }: Port, offset: number, length: number): Piece {
   if (!reply.ok || reply.outcome !== 'value')
     throw new ValueError(runError(reply.error ?? ({ code: reply.outcome } as EngineError), node));
   const size = reply.size ?? -1;
-  return { bytes: new Uint8Array(bytes), size: size < 0 ? null : size };
+  return {
+    bytes: new Uint8Array(bytes),
+    size: size < 0 ? null : size,
+    ...(reply.formats ? { formats: reply.formats } : {}),
+  };
 }
 
 /** A value whose first bytes are here, and whose size is known */
 interface OpenValue {
   size: number;
   head: Uint8Array;
+  formats?: FormatDetection;
   read(offset: number, length: number): Uint8Array;
 }
 
@@ -73,9 +81,11 @@ function openValue(port: Port, headSize: number): OpenValue {
   const first = piece(port, 0, headSize);
   // A value still being made gives its first bytes before its size, and may yet fail
   const whole = first.size === null ? piece(port, PAST_END, 1) : first;
+  const formats = whole.formats ?? first.formats;
   return {
     size: whole.size ?? first.bytes.length,
     head: first.bytes,
+    ...(formats ? { formats } : {}),
     read: (offset, length) =>
       offset + length <= first.bytes.length
         ? first.bytes.subarray(offset, offset + length)
@@ -185,8 +195,15 @@ export interface RecordSource {
   query: boolean;
 }
 
-/** The value a port gives */
-export function readValue(type: string, port: Port, { json, query }: RecordSource): OutputValue {
+/**
+ * The value a port gives; bytes with what the engine's format detection found in them, which no
+ * JSON prints
+ */
+export function readValue(
+  type: string,
+  port: Port,
+  { json, query }: RecordSource
+): OutputValue & { formats?: FormatDetection } {
   if (type === 'record') {
     const shown = json && recordJson(type, json);
     if (shown) return shown;
@@ -207,6 +224,12 @@ export function readValue(type: string, port: Port, { json, query }: RecordSourc
     case 'bool':
       return { type, size, bool: head[0] === 1 };
     default:
-      return { type, size, hex: bytesToHex(head), ...cut };
+      return {
+        type,
+        size,
+        hex: bytesToHex(head),
+        ...cut,
+        ...(value.formats ? { formats: value.formats } : {}),
+      };
   }
 }

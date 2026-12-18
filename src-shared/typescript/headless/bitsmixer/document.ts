@@ -234,6 +234,19 @@ class BitsMixerDocument implements OpenDocument {
     };
   }
 
+  inputValue(input: DocumentInput): DocumentOutput | null {
+    const sheet = this.own.find(({ id }) => id === input.sheetId);
+    const node = sheet && nodeIn(sheet.nodes, input.id);
+    const port = node && portsOf(node).find(({ direction }) => direction === 'out');
+    if (!sheet || !node || !port) return null;
+    return {
+      ...this.placeOf(sheet, node, port.id),
+      title: input.title,
+      type: outputTypeOf(sheet, { node: node.id, port: port.id }),
+      notRun: () => this.notRun(sheet, node, port.id),
+    };
+  }
+
   readWindow(
     offset: number,
     length: number
@@ -498,8 +511,10 @@ class BitsMixerDocument implements OpenDocument {
       }
       // Before it's answered: the answer may be written into a file at once, by `writeRaw`
       if (run && !answering) this.last = { sheet, run, view };
+      const from = run && !answering ? run.bytesOf(view) : null;
       await answer(output, {
         ...at,
+        ...(from ? { source: `${sheet.id}/${from.node}:${from.port}` } : {}),
         ...(answering ? { type: answerType(view.kind) } : {}),
         ...this.withTexts(sheet, view.id, output.id, given as Partial<RunOutput>),
         ...(output.port === undefined && !answering

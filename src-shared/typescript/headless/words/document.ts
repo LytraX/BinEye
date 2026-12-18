@@ -110,6 +110,10 @@ class WordsDocument implements OpenDocument {
     return null;
   }
 
+  inputValue(): null {
+    return null;
+  }
+
   graph(): DocumentGraph {
     return {
       sheets: this.sheets.map(sheet => {
