@@ -82,11 +82,7 @@ import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { embeddedValue } from '@shared/tools/bitsmixer/projection/embedded-data';
 import { unreadDataReason } from '@shared/tools/bitsmixer/links/unread-source';
 import { lookOf } from '@shared/tools/bitsmixer/input-look';
-import {
-  lookFields,
-  patchOfRef,
-  refWithPatch,
-} from '@/bitsmixer/features/input-editor/input-value';
+import { lookFields, patchOfRef, refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import {
   PATCH_MAX_BYTES,
   splitPatch,

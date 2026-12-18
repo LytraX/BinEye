@@ -2,7 +2,7 @@ import i18n from 'i18next';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { isBuiltInChainId, isEmbedded, type SourceDoc } from '@shared/format/bitsmixer/schema';
 import { baseSizeOf, type PatchPiece } from '@/bitsmixer/features/input-editor/patched-bytes';
-import { patchOfRef } from '@/bitsmixer/features/input-editor/input-value';
+import { patchOfRef } from '@shared/tools/bitsmixer/edit/input-value';
 import type { TreeRow } from '@shared/tools/bitsmixer/projection/tree-rows';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import {

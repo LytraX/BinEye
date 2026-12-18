@@ -32,7 +32,7 @@ import { formatSize } from '@shared/utils/format-size';
 import type { EditState } from './hex-edit-model';
 import { HexEditor } from './hex-editor';
 import { lookOf, type InputLook, type InputMode } from '@shared/tools/bitsmixer/input-look';
-import { exactText } from './input-value';
+import { exactText } from '@shared/tools/bitsmixer/edit/input-value';
 import { LineEndsChip } from './line-ends-chip';
 import {
   defaultEnter,

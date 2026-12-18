@@ -14,7 +14,7 @@ import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { resetHistory, rewriteHistorySource } from '@/bitsmixer/stores/history';
 import { WINDOW_BYTES } from '@/bitsmixer/features/hex/hex-windows';
-import { patchOfRef, refWithPatch } from './input-value';
+import { patchOfRef, refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import { applyPatch, PATCH_MAX_BYTES, splitPatch } from './patched-bytes';
 import { COMMIT_DELAY_MS, ENGINE_WAIT_MS, useInputBytes } from './use-input-bytes';
 

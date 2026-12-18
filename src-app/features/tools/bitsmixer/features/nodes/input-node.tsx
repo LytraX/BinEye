@@ -33,7 +33,7 @@ import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { adoptedSources } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import { hexToBytes } from '@shared/utils/hex';
 import { lookOf } from '@shared/tools/bitsmixer/input-look';
-import { inlineRef } from '@/bitsmixer/features/input-editor/input-value';
+import { inlineRef } from '@shared/tools/bitsmixer/edit/input-value';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import {

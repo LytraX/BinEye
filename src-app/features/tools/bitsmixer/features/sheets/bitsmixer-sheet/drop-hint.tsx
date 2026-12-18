@@ -11,60 +11,15 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { twinPortId } from '@features/node-canvas/geometry/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { dropRefusal } from '@/bitsmixer/stores/ports';
-import { portByKey, type DropRefusal } from '@shared/tools/bitsmixer/edit/wires';
-import { opText, opTitle } from '@shared/tools/bitsmixer/ops';
+import { portByKey } from '@shared/tools/bitsmixer/edit/wires';
+import { dropHintText, type Say } from '@shared/tools/bitsmixer/edit/wire-words';
+import { opText } from '@shared/tools/bitsmixer/ops';
 import styles from './bitsmixer-sheet.module.scss';
-
-type T = ReturnType<typeof useTranslation>['t'];
-
-function carried(t: T, type: string): string {
-  return t(`tools.bitsmixer.sheet.carries.${type}`, { defaultValue: type });
-}
 
 /** A parameter's words for a record refused on its port (its texts' `fromRecord`), or null */
 export function fromRecordText(op: string, param: string): string | null {
   const key = `tools.bitsmixer.ops.${op}.params.${param}.fromRecord`;
   return i18n.exists(key) ? opText(op, `params.${param}.fromRecord`) : null;
-}
-
-/** The hint's words for a refusal */
-export function dropHintText(t: T, refusal: DropRefusal, target: string): string {
-  const base = 'tools.bitsmixer.sheet.drop';
-  switch (refusal.kind) {
-    case 'parseJson':
-      return t(`${base}.parseJson`, { target });
-    case 'tree':
-      return t(`${base}.tree`, { target, carries: carried(t, refusal.carries) });
-    case 'decode':
-      return t(`${base}.decode`);
-    case 'formatJson':
-    case 'recordListJson':
-      return t(`${base}.${refusal.kind}`);
-    case 'toNumber':
-      return t(`${base}.toNumber`);
-    case 'perItem':
-      return t(`${base}.${refusal.bools ? 'perItemBool' : 'perItem'}`, { target });
-    case 'listOfLists':
-    case 'listOfRecords':
-      return t(
-        `${base}.${refusal.kind}${refusal.kind === 'listOfRecords' && refusal.name ? 'Chain' : ''}`,
-        {
-          op: refusal.name ?? (refusal.op ? opTitle(refusal.op) : ''),
-        }
-      );
-    case 'treeSlots':
-      return t('tools.bitsmixer.nodes.treeBuilder.limits.slots');
-    case 'treeKeyList':
-      return t('tools.bitsmixer.nodes.treeBuilder.wireKeyType');
-    case 'loop':
-      return t(`${base}.loop`);
-    case 'types': {
-      const takes = refusal.takes
-        .map(type => carried(t, type))
-        .reduce((a, b) => t(`${base}.or`, { a, b }));
-      return t(`${base}.types`, { takes, carries: carried(t, refusal.carries) });
-    }
-  }
 }
 
 /** Room kept between the hint and the canvas's sides */
@@ -138,10 +93,10 @@ export function DropHint() {
     >
       {instead
         ? t('tools.bitsmixer.sheet.drop.instead', {
-            why: dropHintText(t, refusal, name),
+            why: dropHintText(t as Say, refusal, name),
             instead,
           })
-        : dropHintText(t, refusal, name)}
+        : dropHintText(t as Say, refusal, name)}
     </div>
   );
 }

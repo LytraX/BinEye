@@ -30,6 +30,7 @@ import { setSourceIdNamed, useSourceStore } from './source-store';
 import { useCheckResults } from './check-results';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
+import { nextSheetId, nextSheetName } from '@shared/tools/bitsmixer/edit/sheet-names';
 
 /** A sheet of the document: its id, its name, and what it holds */
 export interface SheetTab {
@@ -65,25 +66,6 @@ export interface SheetsState {
 }
 
 const EMPTY_VIEWPORT = { x: 0, y: 0, zoom: 1 };
-
-/**
- * "Sheet 1", "Sheet 2", ...: the next number, counting the sheets there are, that no sheet's name
- * has (a document of "AES" and "Greek" adds "Sheet 3")
- */
-export function nextSheetName(tabs: readonly SheetTab[]): string {
-  const names = new Set(tabs.map(t => t.displayName));
-  let n = tabs.length + 1;
-  while (names.has(`Sheet ${n}`)) n++;
-  return `Sheet ${n}`;
-}
-
-/** "sheet-<n>": the first number no sheet's id has */
-export function nextSheetId(tabs: readonly SheetTab[]): string {
-  const ids = new Set(tabs.map(t => t.id));
-  let n = 1;
-  while (ids.has(`sheet-${n}`)) n++;
-  return `sheet-${n}`;
-}
 
 function heldOf(sheet: LoadedSheet, drafts: DraftsSnapshot = EMPTY_DRAFTS): HeldSheet {
   return {

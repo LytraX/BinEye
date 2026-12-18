@@ -20,7 +20,7 @@ import {
   READS_AS_TEXT_PREFIX,
   textCheck,
   withLook,
-} from '@/bitsmixer/features/input-editor/input-value';
+} from '@shared/tools/bitsmixer/edit/input-value';
 import { MEMORY_EDIT_MAX } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 

@@ -17,7 +17,7 @@ import {
   encodingOf,
   type EncodingId,
 } from '@shared/tools/bitsmixer/encodings/encodings';
-import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import type { BmInputValue, BmPatchPiece } from '@shared/tools/bitsmixer/client/types';
 import {
   embeddedDataVersion,
   type EmbeddedDataDoc,
@@ -25,7 +25,7 @@ import {
   type SourceDoc,
 } from '@shared/format/bitsmixer/schema';
 import { bytesToHex } from '@shared/utils/hex';
-import type { PatchPiece } from './patched-bytes';
+
 import type { DataRef, InputLook } from '@shared/tools/bitsmixer/input-look';
 
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
@@ -179,9 +179,12 @@ export { patchOfRef } from '@shared/tools/bitsmixer/projection/embedded-data';
  * A new patch that reuses the pieces of the one before it that did not change, so the steps of a
  * history that each hold their patch share them instead of each holding its own copy of the hex
  */
-export function sharePatchPieces(next: PatchPiece[], before: readonly PatchPiece[]): PatchPiece[] {
+export function sharePatchPieces(
+  next: BmPatchPiece[],
+  before: readonly BmPatchPiece[]
+): BmPatchPiece[] {
   if (!before.length) return next;
-  const earlier = new Map<number, PatchPiece[]>();
+  const earlier = new Map<number, BmPatchPiece[]>();
   for (const piece of before) {
     const same = earlier.get(piece.at);
     if (same) same.push(piece);
@@ -198,7 +201,7 @@ export function sharePatchPieces(next: PatchPiece[], before: readonly PatchPiece
  * An embedded value's reference with this patch (`kindVersion` 2), or without one (1); `size` is
  * the patched value's
  */
-export function refWithPatch(ref: SourceDoc, patch: PatchPiece[], size: number): SourceDoc {
+export function refWithPatch(ref: SourceDoc, patch: BmPatchPiece[], size: number): SourceDoc {
   const r = ref as SourceDoc & { kind?: unknown; mode?: unknown };
   if (r.kind !== 'data' || r.mode !== 'embedded') return ref;
   const { patch: _old, ...rest } = r as EmbeddedDataDoc;
@@ -212,7 +215,7 @@ export function refWithPatch(ref: SourceDoc, patch: PatchPiece[], size: number):
 }
 
 /** An engine value ({ entry } or { file }) with this patch, or without one when it's empty */
-export function valueWithPatch(value: BmInputValue, patch: PatchPiece[]): BmInputValue {
+export function valueWithPatch(value: BmInputValue, patch: BmPatchPiece[]): BmInputValue {
   if (!('entry' in value) && !('file' in value)) return value;
   const { patch: _old, ...rest } = value as { patch?: unknown } & BmInputValue;
   void _old;

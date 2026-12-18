@@ -11,10 +11,8 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { dropRefusal } from '@/bitsmixer/stores/ports';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import {
-  dropHintText,
-  fromRecordText,
-} from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-hint';
+import { fromRecordText } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-hint';
+import { dropHintText } from '@shared/tools/bitsmixer/edit/wire-words';
 import { ParamRow, wiredText } from './param-row';
 
 void i18n;
