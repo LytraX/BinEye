@@ -1,5 +1,6 @@
 #include "value_pool.h"
 
+#include <algorithm>
 #include <iterator>
 #include <vector>
 
@@ -23,23 +24,30 @@ ValuePool::~ValuePool() {
 
 void ValuePool::put(const ValueKey& key, Rope value) {
     Rope old; // destroyed after the lock is released
+    auto reads = value.sources();
     Lock l(*this);
     auto it = index_.find(key);
     if (it != index_.end()) {
         old = std::move(it->second->value);
         it->second->value = std::move(value);
+        it->second->reads = std::move(reads);
         it->second->orphan = false;
         lru_.splice(lru_.begin(), lru_, it->second);
         return;
     }
-    lru_.push_front(Entry{key, std::move(value), 0, {}, false, {}});
+    lru_.push_front(Entry{key, std::move(value), 0, {}, false, {}, std::move(reads)});
     index_[key] = lru_.begin();
+}
+
+bool ValuePool::readable(const Entry& entry) {
+    return std::all_of(entry.reads.begin(), entry.reads.end(),
+                       [](const ChunkSource* source) { return source->open(); });
 }
 
 bool ValuePool::get(const ValueKey& key, Rope& out) {
     Lock l(*this);
     auto it = index_.find(key);
-    if (it == index_.end()) return false;
+    if (it == index_.end() || !readable(*it->second)) return false;
     lru_.splice(lru_.begin(), lru_, it->second);
     out = it->second->value;
     return true;
@@ -47,7 +55,8 @@ bool ValuePool::get(const ValueKey& key, Rope& out) {
 
 bool ValuePool::contains(const ValueKey& key) {
     Lock l(*this);
-    return index_.count(key) != 0;
+    const auto it = index_.find(key);
+    return it != index_.end() && readable(*it->second);
 }
 
 std::shared_ptr<FormatMemo> ValuePool::formats(const ValueKey& key) {

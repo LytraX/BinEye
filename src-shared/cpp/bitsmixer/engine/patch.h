@@ -46,6 +46,7 @@ class PatchedSource : public ChunkSource {
 public:
     PatchedSource(std::shared_ptr<const ChunkSource> base, Patch patch);
     bool stillReadable() const override { return base_->stillReadable(); }
+    bool open() const override { return base_->open(); }
     std::string_view inputNode() const override { return base_->inputNode(); }
     std::string_view inputStamp() const override { return base_->inputStamp(); }
     uint64_t size() const override { return size_; }

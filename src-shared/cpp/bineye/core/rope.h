@@ -45,6 +45,8 @@ public:
     size_t read(uint64_t offset, size_t n, uint8_t* dst) const;
     // At a streaming run's end, check the backing snapshots once per source in this rope.
     void checkSources() const;
+    // The distinct sources its bytes may still be read from; they live as long as the rope
+    std::vector<const ChunkSource*> sources() const;
 
     // The structural key (scheme A)
     ValueKey key() const;

@@ -93,6 +93,18 @@ void Rope::checkSources() const {
     }
 }
 
+std::vector<const ChunkSource*> Rope::sources() const {
+    std::vector<const ChunkSource*> found;
+    std::unordered_set<const ChunkSource*> seen;
+    const ChunkSource* previous = nullptr;
+    for (const Piece& piece : pieces_) {
+        const ChunkSource* source = piece.chunk->external_.get();
+        if (source && source != previous && seen.insert(source).second) found.push_back(source);
+        previous = source;
+    }
+    return found;
+}
+
 Rope ropeOverFile(Store& store, const plat::File& f) {
     Rope r;
     size_t chunk = store.config().chunkSize;

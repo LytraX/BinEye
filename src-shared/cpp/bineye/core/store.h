@@ -57,6 +57,8 @@ public:
     virtual bool readAt(uint64_t offset, uint8_t* dst, size_t n) const = 0;
     // Files can recheck their snapshots after reads served from retained chunks.
     virtual bool stillReadable() const { return true; }
+    // False once the host let go of it: it reads nothing, unless it's given back (docClose's keep)
+    virtual bool open() const { return true; }
     virtual std::string_view inputNode() const { return {}; }
     virtual std::string_view inputStamp() const { return {}; }
 };

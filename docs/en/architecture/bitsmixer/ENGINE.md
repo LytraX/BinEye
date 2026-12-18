@@ -8530,6 +8530,12 @@ finished inputs: always before a whole op, and at a cut whose upstream finished 
 fused run it can't happen, since the nodes run together; that's what fusion gives up, and why the
 run is cut where a value is shared or named. Finished values are stored under both keys.
 
+A value often reads its source instead of holding a copy (a record's text, a slice of an entry). When
+a host lets go of a file but goes on (`docClose` with `keep`, the command line's released files), such
+a value stays in the cache with nothing to read, and a document with the same bytes would find it by
+its inputs' contents. So a value is a hit only while every source it reads is open (`ChunkSource::open`):
+else it's made again.
+
 ### Generations, cancel, states and progress
 
 - **Every edit makes a new generation.** The keys are worked out again; work whose key isn't in the

@@ -674,6 +674,10 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         return file_ && file_->stillReadable();
     }
+    bool open() const override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return file_ != nullptr;
+    }
     void release() {
         std::lock_guard<std::mutex> lock(mutex_);
         file_.reset();
