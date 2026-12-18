@@ -200,6 +200,19 @@ They make each change with the rules the canvas uses, from the same code:
   doesn't rewrite the others. The container's other entries are copied (`docCompact`), and those
   of the sources the document no longer has are left out.
 
+**The edits.** BitsMixer: `add_node`, `remove_node`, `move_node`, `name_node`, `set_param`,
+`set_value` (an Input's text, hex or number), `connect`, `disconnect`, `repeat`, `bypass`,
+`report_text`, `template_text`, `add_check_rule`, `remove_check_rule`, `add_sheet`,
+`rename_sheet`, `remove_sheet`. Words: `add_sheet`, `rename_sheet`, `remove_sheet`, `set_number`
+and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`, `move_node`,
+`name_node`, `set_value`, `connect`, `disconnect`. What they leave to the app:
+
+- A name is an Input's or a view's, as on the canvas; an op isn't named. A sheet's new name can't be
+  another sheet's.
+- A File node keeps no file: `run_document` gives it one. Parameters go to an op only.
+- `save_chain` makes a chain of the document. The user's library is never written: the user adds
+  the chain to it in the app.
+
 **The revision.** `describe_document` and `run_document` give a document's revision: the SHA-256 of
 its file's bytes, worked out by the engine's own digest (`mcp/revision.ts`). The tools that change a
 document take the revision the agent read. They read the file again and compare its digest before
