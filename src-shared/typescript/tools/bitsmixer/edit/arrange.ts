@@ -8,6 +8,7 @@ import type { PortRef } from '@shared/domain/edges';
 import { findFreeNear, type Rect } from '@shared/domain/placement';
 import { layoutGraph, type NodeSize } from '@shared/docs/drawing-layout';
 import type { BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import measured from './measured-node-sizes.json';
 import { estimatedSize } from './node-sizes';
 import { portsOf } from './wires';
 
@@ -15,9 +16,20 @@ import { portsOf } from './wires';
 export const ARRANGE_GAP = { x: 80, y: 40 };
 /** The room between two parts not wired to each other */
 const PART_GAP = 80;
-/** A node's ports under its title, a row each */
-const PORT_TOP = 52;
-const PORT_ROW = 30;
+/**
+ * Where a node's ports are, as measured-node-sizes.json has them: the inputs under the title, a
+ * row each; the outputs at the foot. The Diff's ports and the Report's output are under its header
+ */
+const IN_TOP = 45;
+/** A view's inputs, under its header */
+const VIEW_IN_TOP = 40;
+const IN_ROW = 31;
+const OUT_FOOT = 22;
+const OUT_ROW = 24;
+const HEADER_PORTS: Partial<Record<BmUiNode['kind'], { top: number; row: number }>> = {
+  'monitor.diff': { top: 69, row: 22 },
+  'monitor.report': { top: 41, row: 24 },
+};
 
 const VIEWS: ReadonlySet<BmUiNode['kind']> = new Set([
   'monitor.hex',
@@ -31,20 +43,47 @@ const VIEWS: ReadonlySet<BmUiNode['kind']> = new Set([
   'monitor.save',
 ]);
 
-/** A node's size and where its ports are, before it is measured */
-export function nodeSize(node: BmUiNode): NodeSize {
-  const { width, height } = estimatedSize(node);
+/** How far down a node of `height` its port is */
+export function portHeight(node: BmUiNode, height: number): NodeSize['portY'] {
   const ports = portsOf(node);
   const rowOf = (port: string, side: 'in' | 'out') => {
     const row = ports.filter(p => p.direction === side).findIndex(p => p.id === port);
     return row < 0 ? 0 : row;
   };
-  if (node.kind === 'reroute') return { width, height, portY: () => height / 2 };
-  return {
-    width,
-    height,
-    portY: (port, side) => Math.min(height - 10, PORT_TOP + rowOf(port, side) * PORT_ROW),
+  if (node.kind === 'reroute') return () => height / 2;
+  const header = HEADER_PORTS[node.kind];
+  const outs = ports.filter(p => p.direction === 'out').length;
+  return (port, side) => {
+    const row = rowOf(port, side);
+    if (header) return header.top + row * header.row;
+    if (side === 'in')
+      return (
+        (VIEWS.has(node.kind) && node.kind !== 'monitor.save' ? VIEW_IN_TOP : IN_TOP) + row * IN_ROW
+      );
+    return height - OUT_FOOT - (outs - 1 - row) * OUT_ROW;
   };
+}
+
+/**
+ * The size the canvas draws a node of each kind at first, but an op's, which its title and
+ * parameters decide. `estimatedSize` gives some kinds less (an Input 300 px wide, drawn 600), and
+ * a sheet arranged by it would have nodes over each other
+ */
+const DRAWN = new Map(
+  Object.values(
+    measured as Record<string, { node: { kind: string }; width: number; height: number }>
+  )
+    .filter(m => m.node.kind !== 'op')
+    .map(m => [m.node.kind, m])
+);
+
+/** A node's size and where its ports are, before it is measured */
+export function nodeSize(node: BmUiNode): NodeSize {
+  const estimate = estimatedSize(node);
+  const drawn = 'width' in node && node.width ? undefined : DRAWN.get(node.kind);
+  const width = Math.max(estimate.width, drawn?.width ?? 0);
+  const height = Math.max(estimate.height, drawn?.height ?? 0);
+  return { width, height, portY: portHeight(node, height) };
 }
 
 /** The sheet's parts that no wire joins, each its nodes' ids, in the order of their first node */

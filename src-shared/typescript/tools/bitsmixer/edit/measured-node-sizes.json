@@ -1,0 +1,195 @@
+{
+  "op": {
+    "node": {
+      "kind": "op",
+      "op": "encode.hex.encode"
+    },
+    "width": 300,
+    "height": 170,
+    "ports": {
+      "in": 45,
+      "out": 148
+    }
+  },
+  "op, two inputs": {
+    "node": {
+      "kind": "op",
+      "op": "bits.logic.xor"
+    },
+    "width": 349,
+    "height": 149,
+    "ports": {
+      "in": 45,
+      "key": 76,
+      "out": 127
+    }
+  },
+  "template": {
+    "node": {
+      "kind": "op",
+      "op": "text.template.fill"
+    },
+    "width": 460,
+    "height": 263,
+    "ports": {
+      "slot:name": 44,
+      "out": 241
+    }
+  },
+  "file": {
+    "node": {
+      "kind": "file"
+    },
+    "width": 300,
+    "height": 134,
+    "ports": {
+      "out": 112
+    }
+  },
+  "input": {
+    "node": {
+      "kind": "input"
+    },
+    "width": 600,
+    "height": 121,
+    "ports": {
+      "out": 99
+    }
+  },
+  "input.number": {
+    "node": {
+      "kind": "input.number"
+    },
+    "width": 300,
+    "height": 162,
+    "ports": {
+      "out": 140
+    }
+  },
+  "input.list": {
+    "node": {
+      "kind": "input.list"
+    },
+    "width": 600,
+    "height": 179,
+    "ports": {
+      "out": 157
+    }
+  },
+  "reroute": {
+    "node": {
+      "kind": "reroute"
+    },
+    "width": 32,
+    "height": 32,
+    "ports": {
+      "in": 16,
+      "out": 16
+    }
+  },
+  "monitor.hex": {
+    "node": {
+      "kind": "monitor.hex"
+    },
+    "width": 600,
+    "height": 346,
+    "ports": {
+      "in": 40
+    }
+  },
+  "monitor.text": {
+    "node": {
+      "kind": "monitor.text"
+    },
+    "width": 560,
+    "height": 346,
+    "ports": {
+      "in": 40
+    }
+  },
+  "monitor.tree": {
+    "node": {
+      "kind": "monitor.tree"
+    },
+    "width": 460,
+    "height": 386,
+    "ports": {
+      "in": 40
+    }
+  },
+  "monitor.check": {
+    "node": {
+      "kind": "monitor.check"
+    },
+    "width": 560,
+    "height": 406,
+    "ports": {
+      "a": 41,
+      "passed": 359,
+      "failures": 383
+    }
+  },
+  "tree": {
+    "node": {
+      "kind": "tree"
+    },
+    "width": 540,
+    "height": 326,
+    "ports": {
+      "out": 304
+    }
+  },
+  "monitor.entropy": {
+    "node": {
+      "kind": "monitor.entropy"
+    },
+    "width": 560,
+    "height": 286,
+    "ports": {
+      "in": 40
+    }
+  },
+  "monitor.diff": {
+    "node": {
+      "kind": "monitor.diff"
+    },
+    "width": 840,
+    "height": 406,
+    "ports": {
+      "a": 69,
+      "b": 91,
+      "same": 69,
+      "changes": 91
+    }
+  },
+  "monitor.report": {
+    "node": {
+      "kind": "monitor.report"
+    },
+    "width": 840,
+    "height": 406,
+    "ports": {
+      "html": 41
+    }
+  },
+  "monitor.image": {
+    "node": {
+      "kind": "monitor.image"
+    },
+    "width": 360,
+    "height": 386,
+    "ports": {
+      "in": 40
+    }
+  },
+  "monitor.save": {
+    "node": {
+      "kind": "monitor.save"
+    },
+    "width": 400,
+    "height": 64,
+    "ports": {
+      "in": 45
+    }
+  }
+}

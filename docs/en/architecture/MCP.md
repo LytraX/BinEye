@@ -216,7 +216,10 @@ first: a document BinEye couldn't open is never written (`mcp.edits.unreadable`)
 **Layout.** `arrange_sheet` places a sheet's nodes with the layout the documentation's drawings use
 (`docs/drawing-layout.ts`, `layoutGraph`): columns by how far each node is from the inputs, views in
 the last. A node's size is `edit/node-sizes.ts` (`estimatedSize`), as the canvas gives a node it
-hasn't measured yet.
+hasn't measured yet, or the size the canvas draws its kind at first when that is larger
+(`edit/measured-node-sizes.json`, measured in Chrome by `scripts/e2e/measure-node-sizes.mjs`;
+`measured-node-sizes.test.ts` holds the sizes and the ports' places to it). Run the script again
+when a node's drawing changes.
 
 ## The folder check
 
