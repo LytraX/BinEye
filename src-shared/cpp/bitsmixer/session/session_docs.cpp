@@ -28,7 +28,8 @@ public:
     bool open() const override { return container_() != nullptr; }
     bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
         auto c = container_();
-        if (!c || !c->readEntry(name_, offset, dst, n)) return false;
+        if (!c) return refuseClosed();
+        if (!c->readEntry(name_, offset, dst, n)) return false;
         if (mask_) maskXor(*mask_, offset, dst, n);
         return true;
     }

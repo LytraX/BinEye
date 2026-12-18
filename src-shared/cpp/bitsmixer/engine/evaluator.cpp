@@ -52,11 +52,21 @@ struct Failure {
     std::string key;
     std::vector<ErrorValue> values;
     NodeId node; // where it came from
+    // A read of a source its host had let go of (SourceReadError). It is no fact about the value:
+    // whoever waits gets it, a later request runs again, and no rule takes it for an op's failure
+    // (an absent input, Repeat's `fails`)
+    bool closed = false;
 
     Failure() = default;
     // Its values capped as an OpError's are (errors.h), however it is made
-    Failure(std::string k, std::vector<ErrorValue> v, NodeId n)
-        : key(std::move(k)), values(cappedErrorValues(std::move(v))), node(std::move(n)) {}
+    Failure(std::string k, std::vector<ErrorValue> v, NodeId n, bool c = false)
+        : key(std::move(k)),
+          values(cappedErrorValues(std::move(v))),
+          node(std::move(n)),
+          closed(c) {}
+    Failure(const OpError& e, const std::string& op, const NodeId& ran)
+        : Failure(e.key(op), e.values(), sourceErrorNode(e, ran), sourceClosed(e)) {}
+    explicit Failure(const GroupFailure& f) : Failure(f.key, f.values, f.node, f.closed) {}
 };
 
 struct Job;
@@ -1516,7 +1526,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         f.passes = rr.pass;
         f.errorKey = failure.key;
         f.errorValues = failure.values;
-        if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1)
+        if (rr.mode.until == RepeatMode::Until::Fails && rr.pass > 1 && !failure.closed)
             return finishRepeat(j, rr.prev, rr.pass - 1, "fails", false);
         if (const Node* n = graph.node(head.node); n && keptChain(*n)) {
             // A chain's pass failing: the inner node's error, with the pass
@@ -1900,7 +1910,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (lj.builders[p]) lj.sinks[p].setWholeBudget(UINT64_MAX, false);
         }
         if (const auto& f = r.failure()) {
-            Failure fl{f->key, f->values, f->node};
+            Failure fl(*f);
             for (auto it = fl.values.begin(); it != fl.values.end();) {
                 it =
                     it->name == "item" || it->name == "items" ? fl.values.erase(it) : std::next(it);
@@ -2197,7 +2207,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (j.cancel.cancelled() || e.kind() == OpError::Kind::Cancelled)
                 abandon(j, 0, true);
             else
-                failFrom(j, 0, {e.key(""), e.values(), sourceErrorNode(e, st.node)}, false);
+                failFrom(j, 0, {e, "", st.node}, false);
             return StepResult::Finished;
         }
     }
@@ -2271,7 +2281,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         std::shared_ptr<const GroupFailure> bad;
         bool have = r.value(gj.probeNode, gj.probePort, v, bad);
         if (bad) {
-            failRun(out, {bad->key, withWhere(bad->values), bad->node});
+            failRun(out, {bad->key, withWhere(bad->values), bad->node, bad->closed});
         } else if (!have) {
             failRun(out, {"engine.errors.inputMissing", {{"name", gj.probeNode}}, gj.probeNode});
         } else {
@@ -2592,17 +2602,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     void abandon(Job& j, size_t from, bool cancelled) {
         for (size_t i = from; i < j.stages.size(); ++i) {
             for (auto& r : j.stages[i]->outs) {
-                if (r->complete || r->failed) continue;
-                r->job.reset();
-                auto it = runs.find(r->key);
-                bool current = it != runs.end() && it->second == r;
-                if (current) runs.erase(it);
-                // A newer run of the key (planned after this job's cancel) goes on: not cancelled
-                if (cancelled && (current || it == runs.end())) cancelledKeys[r->key] = true;
-                wakeWaiters(*r);
-                failTickets(*r, nullptr, cancelled);
+                if (!r->complete && !r->failed) giveUp(r, cancelled);
             }
         }
+    }
+
+    void giveUp(const RunPtr& r, bool cancelled) {
+        r->job.reset();
+        auto it = runs.find(r->key);
+        bool current = it != runs.end() && it->second == r;
+        if (current) runs.erase(it);
+        // A newer run of the key (planned after this job's cancel) goes on: not cancelled
+        if (cancelled && (current || it == runs.end())) cancelledKeys[r->key] = true;
+        wakeWaiters(*r);
+        failTickets(*r, nullptr, cancelled);
     }
 
     void reapJobs() {
@@ -2651,15 +2664,20 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     }
 
     void failRun(const RunPtr& r, const Failure& f) {
-        r->failed = true;
-        r->failure = f;
         r->produced = Rope();
         r->heldBack = Rope();
+        // A cancelled job's step goes on to its next check, and what it reads may be gone by then:
+        // its failure isn't the value's. Those waiting on the run plan it again (refresh).
+        if (r->job && r->job->cancel.cancelled()) return giveUp(r, true);
+        r->failed = true;
+        r->failure = f;
         r->job.reset();
         // The failure stays in the table for later requests, unless a newer run of the key (planned
         // after this job's cancel) is going on
         auto it = runs.find(r->key);
-        if (it == runs.end())
+        if (f.closed) {
+            if (it != runs.end() && it->second == r) runs.erase(it);
+        } else if (it == runs.end())
             runs.emplace(r->key, r);
         else if (!it->second->job || it->second->job->cancel.cancelled())
             it->second = r;
@@ -2680,7 +2698,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 in.present = true;
                 // An input's key is already its content or identity: hashing a 2 GB file's chunks
                 // here would read all of it before the first preview
-                in.key = r->input ? r->key : contentKey(r->produced);
+                try {
+                    in.key = r->input ? r->key : contentKey(r->produced);
+                } catch (const SourceReadError&) {
+                    // A value that reads its source (a slice): the op that reads it says so, and
+                    // one that doesn't has its value
+                    return false;
+                }
             }
             inputs.push_back(in);
             return true;
@@ -2713,6 +2737,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto id : ids) deliver(id);
     }
 
+    void failTicket(Ticket& t, Run& r, const Failure& f) {
+        t.outcome_ = Ticket::Outcome::Error;
+        t.status_.state = NodeState::Error;
+        t.status_.errorKey = f.key;
+        t.status_.errorValues = f.values;
+        t.status_.errorNode = relocated(f, r.node, t.req_.node).node;
+        if (auto facts = factsFor(r)) t.status_.repeat = *facts;
+        if (auto facts = liftFactsFor(r)) t.status_.lift = *facts;
+    }
+
     void failTickets(Run& r, const Failure* f, bool cancelled) {
         auto ids = r.tickets;
         r.tickets.clear();
@@ -2720,13 +2754,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             auto t = tickets[id].lock();
             if (!t || t->outcome_ != Ticket::Outcome::Pending) continue;
             if (f) {
-                t->outcome_ = Ticket::Outcome::Error;
-                t->status_.state = NodeState::Error;
-                t->status_.errorKey = f->key;
-                t->status_.errorValues = f->values;
-                t->status_.errorNode = relocated(*f, r.node, t->req_.node).node;
-                if (auto facts = factsFor(r)) t->status_.repeat = *facts;
-                if (auto facts = liftFactsFor(r)) t->status_.lift = *facts;
+                failTicket(*t, r, *f);
             } else {
                 t->outcome_ = cancelled ? Ticket::Outcome::Cancelled : Ticket::Outcome::Stale;
                 t->status_.state = cancelled ? NodeState::Cancelled : NodeState::Stale;
@@ -2784,8 +2812,18 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (auto f = liftFactsFor(r)) t->status_.lift = *f;
         }
         if (t->req_.pin) {
-            for (size_t k = 0; k < t->window_.pieceCount(); ++k) {
-                t->pins_.emplace_back(t->window_.piece(k).chunk);
+            try {
+                for (size_t k = 0; k < t->window_.pieceCount(); ++k) {
+                    t->pins_.emplace_back(t->window_.piece(k).chunk);
+                }
+            } catch (const SourceReadError& e) {
+                // A value that reads its source: the window can't be given, whatever the run made
+                t->pins_.clear();
+                t->window_ = Rope();
+                failTicket(*t, r, {e, "", r.node});
+                closeTicket(id);
+                notifyAll();
+                return;
             }
             if (r.complete && !r.cut) {
                 cache.hold(r.key);
@@ -2824,21 +2862,25 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (hooked.sliceStart) hooked.sliceStart(nodes);
         size_t used = 0;
         StepResult res = StepResult::Finished;
-        try {
-            OpMemoryScope memory(store);
-            res = step(*job, std::max<size_t>(maxChunks, 1), used);
-        } catch (...) {
-            // A bug in the engine (an op's typed errors are handled in step): end the job
+        auto endWith = [&](const Failure& f) {
             std::lock_guard<std::mutex> l(mu);
-            Failure f{"engine.errors.ioError",
-                      {{"what", "the engine"}},
-                      job->stages.empty() ? "" : job->stages.front()->node};
             for (auto& st : job->stages) {
                 for (auto& r : st->outs) {
                     if (!r->complete && !r->failed) failRun(r, f);
                 }
             }
             res = StepResult::Finished;
+        };
+        const NodeId head = job->stages.empty() ? "" : job->stages.front()->node;
+        try {
+            OpMemoryScope memory(store);
+            res = step(*job, std::max<size_t>(maxChunks, 1), used);
+        } catch (const SourceReadError& e) {
+            // Around the ops: a Repeat's rules read each pass's value
+            endWith({e, "", head});
+        } catch (...) {
+            // A bug in the engine (an op's typed errors are handled in step): end the job
+            endWith({"engine.errors.ioError", {{"what", "the engine"}}, head});
         }
         if (hooked.sliceEnd) hooked.sliceEnd(nodes);
         {
@@ -2958,7 +3000,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (n.failure || n.wait) return;
             if (r->failed) {
                 // An input that takes a failure as absence is ready
-                if (!absentWhenFailed(st, port)) n.failure = r->failure;
+                if (!absentWhenFailed(st, port) || r->failure.closed) n.failure = r->failure;
             } else if (!r->complete) {
                 n.wait = r;
             }
@@ -3131,7 +3173,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     StageError stageError(size_t i, const Stage& st, const OpError& e) {
         StageError se;
         se.index = i;
-        se.failure = {e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)};
+        se.failure = {e, st.spec->id, st.node};
         se.limit = e.kind() == OpError::Kind::Limit;
         se.cancelled = e.kind() == OpError::Kind::Cancelled;
         if (e.id().name == std::string("limitOutput")) {
@@ -3521,8 +3563,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             st.progress.set(lj.next, lj.count);
             return;
         }
-        throw LiftFailure{
-            withItem(lj, {e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)})};
+        throw LiftFailure{withItem(lj, {e, st.spec->id, st.node})};
     }
 
     // An item's failure: the op's error with the item's number, the count, and where the item's
@@ -3634,8 +3675,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (j.cancel.cancelled() || e.kind() == OpError::Kind::Cancelled)
                 abandon(j, 0, true);
             else
-                failFrom(j, 0, {e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)},
-                         false);
+                failFrom(j, 0, {e, st.spec->id, st.node}, false);
             return StepResult::Finished;
         }
     }
@@ -4218,7 +4258,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         } catch (const Cancelled&) {
             cancelled = true;
         } catch (const OpError& e) {
-            failure = Failure{e.key(st.spec->id), e.values(), sourceErrorNode(e, st.node)};
+            failure = Failure{e, st.spec->id, st.node};
             overLimit = e.kind() == OpError::Kind::Limit;
             // A streaming op's run keeps its prefix at the output limit, cut: the window comes
             // from that run, as a declined window does

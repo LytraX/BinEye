@@ -53,7 +53,9 @@ class ChunkSource {
 public:
     virtual ~ChunkSource() = default;
     virtual uint64_t size() const = 0;
-    // Exactly n bytes at offset; false on an error
+    // Exactly n bytes at offset; false on an error. One that may open again after its host let go
+    // of it (docClose's keep) answers a read it refuses in between with refuseClosed(): asked
+    // afterwards, open() could be true again.
     virtual bool readAt(uint64_t offset, uint8_t* dst, size_t n) const = 0;
     // Files can recheck their snapshots after reads served from retained chunks.
     virtual bool stillReadable() const { return true; }
@@ -61,6 +63,9 @@ public:
     virtual bool open() const { return true; }
     virtual std::string_view inputNode() const { return {}; }
     virtual std::string_view inputStamp() const { return {}; }
+
+protected:
+    static bool refuseClosed();
 };
 
 class Chunk {

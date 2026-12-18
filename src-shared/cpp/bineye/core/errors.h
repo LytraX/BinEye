@@ -122,9 +122,13 @@ struct EngineError : OpError {
 };
 
 struct SourceReadError : EngineError {
-    explicit SourceReadError(std::string node, std::string stamp = {})
-        : EngineError(engine_errors::ioError, valuesFor(std::move(stamp))), node(std::move(node)) {}
+    explicit SourceReadError(std::string node, std::string stamp = {}, bool closed = false)
+        : EngineError(engine_errors::ioError, valuesFor(std::move(stamp))),
+          node(std::move(node)),
+          closed(closed) {}
     std::string node;
+    // The host had let go of the source: nothing is wrong with its bytes, and opened again it reads
+    bool closed;
 
 private:
     static std::vector<ErrorValue> valuesFor(std::string stamp) {
@@ -137,6 +141,11 @@ private:
 inline const std::string& sourceErrorNode(const OpError& error, const std::string& fallback) {
     const auto* source = dynamic_cast<const SourceReadError*>(&error);
     return source && !source->node.empty() ? source->node : fallback;
+}
+
+inline bool sourceClosed(const OpError& error) {
+    const auto* source = dynamic_cast<const SourceReadError*>(&error);
+    return source && source->closed;
 }
 
 // A byte count for an error's values ("1 048 576 bytes" is the UI's to format; this is plain)

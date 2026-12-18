@@ -8536,6 +8536,12 @@ a value stays in the cache with nothing to read, and a document with the same by
 its inputs' contents. So a value is a hit only while every source it reads is open (`ChunkSource::open`):
 else it's made again.
 
+A run can still be reading when its host lets go of the file. That read fails with `ioError`, but it says
+nothing about the value (`SourceReadError::closed`): the requests that wait get the error, and the next
+request runs again, where a damaged file's error is kept and not read again. No rule takes it for a
+failure of the op either: an input that may be absent isn't absent for it, and Repeat's `fails` doesn't
+end on the pass before. Nor is any failure of a cancelled run kept; a run that waits on it plans it again.
+
 ### Generations, cancel, states and progress
 
 - **Every edit makes a new generation.** The keys are worked out again; work whose key isn't in the

@@ -621,7 +621,17 @@ bool Store::evictOne(std::unique_lock<std::mutex>& l) {
     return false;
 }
 
+// Set by the read of this thread that was refused; a source over another (PatchedSource) reads it
+// on the same thread, so it needn't pass it on
+static thread_local bool refusedClosed = false;
+
+bool ChunkSource::refuseClosed() {
+    refusedClosed = true;
+    return false;
+}
+
 bool Chunk::readInput(size_t offset, uint8_t* dst, size_t n) const {
+    refusedClosed = false;
     if (external_) return external_->readAt(sourceOffset_ + offset, dst, n);
     return plat::readAt(*source_, sourceOffset_ + offset, dst, n);
 }
@@ -633,10 +643,12 @@ const void* Chunk::inputIdentity() const {
 SourceReadError Chunk::inputError() const {
     if (!external_) return SourceReadError("");
     return SourceReadError(std::string(external_->inputNode()),
-                           std::string(external_->inputStamp()));
+                           std::string(external_->inputStamp()),
+                           refusedClosed || !external_->open());
 }
 
 void Chunk::checkInput() const {
+    refusedClosed = false;
     const bool readable =
         external_ ? external_->stillReadable() : !source_ || plat::inputFileReadable(*source_);
     if (!readable) throw inputError();

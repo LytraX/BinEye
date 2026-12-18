@@ -36,6 +36,7 @@ struct GroupFailure {
     std::string key;
     std::vector<ErrorValue> values;
     NodeId node;
+    bool closed = false; // a read of a source its host had let go of (SourceReadError)
 };
 
 struct GroupProgram {

@@ -270,6 +270,71 @@ void valuesOfClosedDocuments(Tally& t, const std::string& spillRoot,
     }
 }
 
+// A document let go of just as a run reads its entry, then opened again under the same id: the
+// request that waited is told, and the next one gets the value. Closed for good (what the app does
+// when it closes a document), the run reads on and the request has its value
+void documentClosedDuringRun(Tally& t, const std::string& spillRoot,
+                             const std::function<std::string(const std::string&)>& keep,
+                             bool letGo) {
+    SessionConfig sc;
+    sc.store.memoryBudget = 64u << 20;
+    sc.store.spillRoot = spillRoot;
+    sc.sliced = true;
+    Session s(sc);
+    const std::string path = keep(tmpPath("reopened.bitsmixer.bineye"));
+    s.addFile("f1", FileSource::adopt(plat::openFile(path, plat::OpenMode::Create)), "f1", true);
+    s.command({{"cmd", "docCreate"}, {"doc", "d"}, {"file", "f1"}});
+    s.command({{"cmd", "docSave"},
+               {"doc", "d"},
+               {"manifest", "{}"},
+               {"add", json::array({{{"name", "sources/s/1.bin"}, {"from", {{"text", "abc"}}}}})}});
+    json graph = json::parse(R"({"nodes":{"in":{"type":"input"},
+        "rev":{"type":"op","op":"bytes.order.reverse"}},
+        "wires":[{"from":"in.out","to":"rev.in"}]})");
+    graph["nodes"]["in"]["value"] = {{"entry", {{"doc", "d"}, {"name", "sources/s/1.bin"}}}};
+    s.command({{"cmd", "load"}, {"graph", graph}});
+    auto open = [&](const std::string& file) {
+        s.addFile(file, FileSource::adopt(plat::openFile(path, plat::OpenMode::ReadWrite)), file,
+                  true);
+        s.command({{"cmd", "docOpen"}, {"doc", "d"}, {"file", file}});
+    };
+    uint64_t rid = 0;
+    auto result = [&]() -> std::string {
+        Request rq;
+        rq.node = "rev";
+        s.request(++rid, rq, 0);
+        for (int k = 0; k < 1000; ++k) {
+            for (auto& c : s.takeCompletions()) {
+                if (c.rid != rid) continue;
+                if (c.outcome != Ticket::Outcome::Value) return c.status.errorKey;
+                std::string got(static_cast<size_t>(c.window.size()), '\0');
+                c.window.read(0, got.size(), reinterpret_cast<uint8_t*>(got.data()));
+                return got;
+            }
+            s.pump(16);
+        }
+        return "(no answer)";
+    };
+    EvaluatorHooks hooks;
+    hooks.sliceStart = [&](const std::vector<NodeId>&) {
+        s.command({{"cmd", "docClose"}, {"doc", "d"}, {"keep", letGo}});
+        s.removeFile("f1");
+    };
+    s.evaluator().setHooks(hooks);
+    const std::string during = result();
+    if (!letGo) {
+        t.check(during == "cba",
+                "a document closed for good as a run reads it: its value: " + during);
+        return;
+    }
+    t.check(during == "engine.errors.ioError",
+            "a document closed as a run reads it: the request is told: " + during);
+    s.evaluator().setHooks({});
+    open("f2");
+    const std::string again = result();
+    t.check(again == "cba", "opened again: the value: " + again);
+}
+
 } // namespace
 
 void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* reportOut) {
@@ -833,6 +898,8 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
     }
 
     valuesOfClosedDocuments(t, spillRoot, keep);
+    documentClosedDuringRun(t, spillRoot, keep, true);
+    documentClosedDuringRun(t, spillRoot, keep, false);
 
     // BM_KEEP_CONTAINERS=<dir> keeps three of them there, for the outside tools (7-Zip, tar,
     // Python's zipfile: DOCUMENT.md, "Outside tools")
