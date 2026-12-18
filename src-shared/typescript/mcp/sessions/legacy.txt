@@ -18,9 +18,9 @@
 ← {"jsonrpc":"2.0","id":"p","result":{}}
 
 # tools/list: each tool with its schemas and hints. run_document writes files, but never over one
-# it didn't make itself
+# it didn't make itself; create_document never over a file; the three that change a document may
 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-← {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"find_ops","annotations":{"readOnlyHint":true,"destructiveHint":false}},{"name":"describe_op","annotations":{"readOnlyHint":true}},{"name":"read_guide","annotations":{"readOnlyHint":true}},{"name":"describe_document","annotations":{"readOnlyHint":true}},{"name":"run_document","annotations":{"readOnlyHint":false,"destructiveHint":false}},{"name":"read_value","annotations":{"readOnlyHint":true}}]}}
+← {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"find_ops","annotations":{"readOnlyHint":true,"destructiveHint":false}},{"name":"describe_op","annotations":{"readOnlyHint":true}},{"name":"read_guide","annotations":{"readOnlyHint":true}},{"name":"describe_document","annotations":{"readOnlyHint":true}},{"name":"run_document","annotations":{"readOnlyHint":false,"destructiveHint":false}},{"name":"read_value","annotations":{"readOnlyHint":true}},{"name":"create_document","annotations":{"readOnlyHint":false,"destructiveHint":false}},{"name":"edit_document","annotations":{"readOnlyHint":false,"destructiveHint":true}},{"name":"arrange_sheet","annotations":{"readOnlyHint":false,"destructiveHint":true}},{"name":"save_chain","annotations":{"readOnlyHint":false,"destructiveHint":true}}]}}
 
 # Each tool
 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"find_ops","arguments":{"words":"atob","limit":1}}}

@@ -124,9 +124,9 @@ function randomEdit(rng: Rng, doc: edits.EditedDocument): Edit {
           ? rng.pick(TEXTS)
           : param.type === 'bool'
             ? rng.int(2) === 0
-            : param.type === 'enum' && param.options?.length
-              ? rng.pick(param.options).value
-              : (param.default ?? '');
+            : param.type === 'enum' && param.values?.length
+              ? rng.pick(param.values)
+              : ((param.default as BmParam | undefined) ?? '');
       return { do: 'param', sheet: sheet.id, id: n.id, param: param.id, value };
     }
     case 'value': {

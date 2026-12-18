@@ -505,7 +505,7 @@ describe('the hash of a value given in part', () => {
         ['In', 'Second', bytes],
       ])
     );
-    expect(log.digests).toEqual(['In:out']);
+    expect(log.digests.filter(port => !port.includes('~revision-'))).toEqual(['In:out']);
     expect(structuredContent.outputs?.[0]).toMatchObject({ sha256: sha256(bytes) });
   });
 
@@ -515,7 +515,7 @@ describe('the hash of a value given in part', () => {
       { into: [{ output: 'Out', file: '/out' }] },
       sheetOf([['In', 'Out', noise(100_000)]])
     );
-    expect(log.digests).toEqual([]);
+    expect(log.digests.filter(port => !port.includes('~revision-'))).toEqual([]);
     // Nor read whole to hash it here
     expect(log.windows.filter(({ length }) => length === 100_000)).toEqual([]);
     expect(log.written['/out/Out.bin']).toHaveLength(100_000);

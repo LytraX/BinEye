@@ -3,8 +3,25 @@ import { createHash } from 'node:crypto';
 import { TextDecoder, TextEncoder } from 'node:util';
 import type { LinkPlatform, OpenFailure } from '../tools/bitsmixer/links/rules';
 import type { HeadlessHost, OutputFailure } from './host';
+import { BITSMIXER_MIMETYPE } from '../format/bitsmixer/schema';
+import { DETECT_BYTES } from '../format/common/detect';
 
 const encoder = new TextEncoder();
+
+/** How a BitsMixer document's file starts: the engine reads the rest */
+export const CONTAINER = new Uint8Array(DETECT_BYTES);
+CONTAINER.set([0x50, 0x4b, 3, 4]);
+CONTAINER[26] = 'mimetype'.length;
+CONTAINER.set(encoder.encode(`mimetype${BITSMIXER_MIMETYPE}`), 30);
+
+/** A stand-in container: its start, then its manifest's text */
+const containerOf = (manifest: string) => {
+  const text = encoder.encode(manifest);
+  const all = new Uint8Array(CONTAINER.length + text.length);
+  all.set(CONTAINER);
+  all.set(text, CONTAINER.length);
+  return all;
+};
 const bufferOf = (bytes: Uint8Array): ArrayBuffer => new Uint8Array(bytes).buffer;
 
 export type StandInValue =
@@ -71,6 +88,13 @@ export interface StandIn {
   allowed?: { read?: string[]; write?: string[] };
   /** Told of each line the server reads, as it reads it */
   onMessage?: (message: string) => void;
+  /**
+   * A document's file is `CONTAINER` and its manifest's text, as the engine's container would hold
+   * it: docOpen reads it, docCompact and docSave write one
+   */
+  containers?: boolean;
+  /** Runs before the engine's command, as another program could do meanwhile */
+  beforeCommand?: (command: Record<string, unknown>, log: StandInLog) => void;
 }
 
 export interface StandInLog {
@@ -99,6 +123,8 @@ export interface StandInLog {
   digests: string[];
   /** Puts other bytes in a file, as another program would */
   change(path: string, content: string): void;
+  /** The scratch files made */
+  scratch: string[];
 }
 
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
@@ -110,7 +136,12 @@ export function installHost(given: StandIn): StandInLog {
     heard: [],
     digests: [],
     change: (path, content) => files.set(path, encoder.encode(content)),
+    scratch: [],
   };
+  /** An engine input node's file, by the node's id */
+  const fileInputs = new Map<string, string>();
+  /** Each document's file, as the containers have them */
+  const docFiles = new Map<string, string>();
   const messages = [...(given.messages ?? [])];
   /** A digest node's output: the output it hashes */
   const digestOf = new Map<string, string>();
@@ -262,6 +293,19 @@ export function installHost(given: StandIn): StandInLog {
       if (file) log.dropped.push(file.path);
       outputs.delete(output);
     },
+    scratchFile() {
+      const file = `scratch-${log.scratch.length + 1}`;
+      log.scratch.push(file);
+      files.set(file, new Uint8Array(0));
+      return { file, size: 0 };
+    },
+    writeOutputFile(output, file) {
+      if (given.writeFails) return given.writeFails;
+      const bytes = files.get(file);
+      if (!(bytes instanceof Uint8Array)) throw new Error(`${file} isn't a scratch file`);
+      outputs.get(output)?.parts.push(bytes);
+      return null;
+    },
     setDeadline(seconds) {
       log.deadline = seconds ?? undefined;
       stopped = false;
@@ -285,6 +329,7 @@ export function installHost(given: StandIn): StandInLog {
     },
     command(json) {
       const command = JSON.parse(json) as Record<string, unknown>;
+      given.beforeCommand?.(command, log);
       log.commands.push(command);
       if (command.cmd === 'status') {
         const nodes = (command.nodes as string[]).map(id => [
@@ -298,6 +343,8 @@ export function installHost(given: StandIn): StandInLog {
           | { addNode?: { id: string; op?: string; wires?: { from: string }[] } }
           | undefined
       )?.addNode;
+      const value = (added as { value?: { file?: string } } | undefined)?.value;
+      if (added && typeof value?.file === 'string') fileInputs.set(added.id, value.file);
       if (added?.op === 'hash.sha2.digest') {
         const from = added.wires?.[0]?.from ?? '';
         const at = from.lastIndexOf('.');
@@ -305,6 +352,25 @@ export function installHost(given: StandIn): StandInLog {
       }
       if (given.failsCommand?.(command))
         return JSON.stringify({ ok: false, error: { code: 'internal', message: 'failed' } });
+      if (given.containers && typeof command.cmd === 'string' && command.cmd.startsWith('doc')) {
+        const doc = String(command.doc);
+        if (command.cmd === 'docOpen' || command.cmd === 'docCreate')
+          docFiles.set(doc, String(command.file));
+        if (command.cmd === 'docCompact') docFiles.set(String(command.into), String(command.file));
+        const write = command.cmd === 'docCompact' ? String(command.file) : docFiles.get(doc);
+        if ((command.cmd === 'docCompact' || command.cmd === 'docSave') && write)
+          files.set(write, containerOf(String(command.manifest)));
+        if (command.cmd !== 'docOpen') return JSON.stringify({ ok: true });
+        const bytes = files.get(String(command.file));
+        return JSON.stringify({
+          ok: true,
+          manifest:
+            bytes instanceof Uint8Array
+              ? new TextDecoder().decode(bytes.subarray(CONTAINER.length))
+              : '',
+          entries: (given.entries ?? []).map(name => ({ name })),
+        });
+      }
       if (command.cmd !== 'docOpen') {
         const { nodes = {} } = (command.graph ?? {}) as { nodes?: object };
         return JSON.stringify(
@@ -343,7 +409,8 @@ export function installHost(given: StandIn): StandInLog {
       const digested = digestOf.get(id);
       if (digested !== undefined) {
         log.digests.push(digested);
-        const whole = given.values?.[digested];
+        const read = fileInputs.get(digested.slice(0, digested.lastIndexOf(':')));
+        const whole = read !== undefined ? files.get(read) : given.values?.[digested];
         if (!(whole instanceof Uint8Array)) throw new Error(`the test gives ${digested} no bytes`);
         const sum = createHash('sha256').update(whole).digest();
         return {

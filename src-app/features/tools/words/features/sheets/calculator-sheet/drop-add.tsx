@@ -10,7 +10,7 @@ import { samePort, type Edge, type PortRef } from '@shared/domain/edges';
 import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import type { SidebarSearchEntry } from '@shared/utils/sidebar-search';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
-import { droppedWire } from './connection-drop';
+import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
 import { entryTrail, type CalculatorEntry } from './sidebar-entries';
 
 /** A row of the popover: a sidebar's entry, found by the sidebar's search */

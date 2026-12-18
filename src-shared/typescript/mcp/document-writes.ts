@@ -1,0 +1,87 @@
+/**
+ * A document written by a tool: into a temporary file in its folder, named only once it is whole
+ * (the host's createOutput, finishOutput), so a failure leaves the file as it was. The folders'
+ * guard refuses a folder the user didn't allow for writing before anything is made
+ */
+import { fileError } from '../headless/commands/run-writes';
+import { engineCommand, type OutputFailure, type Refused } from '../headless/host';
+import { serializeManifest } from '../format/bitsmixer';
+import type { ManifestDoc } from '../format/bitsmixer/schema';
+import { say } from '../headless/texts';
+import { ToolRefusal } from './tool';
+
+let writes = 0;
+
+function refusal(failure: OutputFailure, path: string, refused: Refused = {}): ToolRefusal {
+  const { key, text } = fileError(failure, path, refused);
+  return new ToolRefusal({ key, text: text ?? key, values: { file: path } });
+}
+
+/**
+ * A file to write at `path`: refused for a folder the user didn't allow for writing, and, without
+ * `replace`, for a file there already
+ */
+export function startWrite(path: string, replace: boolean): string {
+  const made = bineyeHost.createOutput(path, replace);
+  if ('error' in made) {
+    const { error, ...refused } = made;
+    if (error === 'exists')
+      throw new ToolRefusal({
+        key: 'mcp.tools.create_document.exists',
+        text: say('mcp.tools.create_document.exists', { path }),
+      });
+    throw refusal(error, path, refused);
+  }
+  return made.output;
+}
+
+/** Gives the file its name, over what was there */
+export function finishWrite(output: string, path: string): void {
+  const done = bineyeHost.finishOutput(output);
+  if ('error' in done) {
+    const { error, ...refused } = done;
+    throw refusal(error, path, refused);
+  }
+}
+
+/** Writes text as the file's bytes */
+export function writeText(output: string, path: string, text: string): void {
+  const failed = bineyeHost.writeOutput(output, text);
+  if (failed) throw refusal(failed, path);
+}
+
+/**
+ * A BitsMixer document's container, written by the engine as the app's Save writes it: `from` the
+ * document open in the engine, its entries copied and those of `drop` left out, or a new one
+ */
+export function writeContainer(
+  output: string,
+  path: string,
+  manifest: ManifestDoc,
+  from?: { doc: string; drop: readonly string[] }
+): void {
+  const scratch = bineyeHost.scratchFile();
+  if ('error' in scratch) throw refusal('noSpace', path);
+  const doc = `write-${++writes}`;
+  const text = serializeManifest(manifest);
+  try {
+    if (from)
+      engineCommand({
+        cmd: 'docCompact',
+        doc: from.doc,
+        into: doc,
+        file: scratch.file,
+        manifest: text,
+        ...(from.drop.length ? { drop: from.drop } : {}),
+      });
+    else {
+      engineCommand({ cmd: 'docCreate', doc, file: scratch.file });
+      engineCommand({ cmd: 'docSave', doc, manifest: text });
+    }
+    engineCommand({ cmd: 'docClose', doc });
+    const failed = bineyeHost.writeOutputFile(output, scratch.file);
+    if (failed) throw refusal(failed, path);
+  } finally {
+    bineyeHost.releaseFile(scratch.file);
+  }
+}

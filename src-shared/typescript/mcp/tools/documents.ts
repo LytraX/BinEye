@@ -50,7 +50,8 @@ import {
   WINDOW_MOST,
   type Preview,
 } from '../replies';
-import { ToolRefusal, type McpTool, type ToolCall } from '../tool';
+import { ToolRefusal, type McpTool, type ToolAnswer, type ToolCall } from '../tool';
+import { revisionOf } from '../revision';
 
 /** The longest a `run_document` call may be given */
 const LONGEST = 3600;
@@ -410,6 +411,7 @@ export const describeDocumentTool: McpTool = {
     properties: {
       version: { type: 'integer' },
       document: { type: 'string' },
+      revision: { type: 'string' },
       inputs: { type: 'array', items: OPEN },
       outputs: { type: 'array', items: OPEN },
       checks: { type: 'array', items: OPEN },
@@ -428,6 +430,14 @@ export const describeDocumentTool: McpTool = {
   }),
   call(args) {
     const path = String(args.document);
+    // Before it is read: a change meanwhile makes an edit over this revision refused, never lost
+    const revision = revisionOf(bineyeHost.absolutePath(fullPath(path)));
+    return describeCall(args, path).then(answer => withRevision(answer, revision));
+  },
+};
+
+function describeCall(args: Record<string, unknown>, path: string): Promise<ToolAnswer> {
+  {
     const opened = documentAt(path);
     const document = baseName(path);
     const preview = previewOf(args.preview);
@@ -504,8 +514,13 @@ export const describeDocumentTool: McpTool = {
       else room.leave('graphs', { ref: String(one.id), sheet: String(one.name) });
     }
     return Promise.resolve({ value: { ...value, ...room.said('mcp.left.describe') } });
-  },
-};
+  }
+}
+
+/** The answer with the document's revision, which the tools that change it take */
+function withRevision(answer: ToolAnswer, revision: string): ToolAnswer {
+  return 'value' in answer ? { ...answer, value: { ...answer.value, revision } } : answer;
+}
 
 export const runDocumentTool: McpTool = {
   name: 'run_document',
@@ -551,6 +566,7 @@ export const runDocumentTool: McpTool = {
     properties: {
       version: { type: 'integer' },
       document: { type: 'string' },
+      revision: { type: 'string' },
       ok: { type: 'boolean' },
       inputs: OPEN,
       outputs: { type: 'array', items: OPEN },
@@ -564,6 +580,7 @@ export const runDocumentTool: McpTool = {
   seconds: args => (typeof args.seconds === 'number' ? args.seconds : undefined),
   async call(args, call) {
     const path = String(args.document);
+    const revision = revisionOf(bineyeHost.absolutePath(fullPath(path)));
     const opened = documentAt(path);
     const asked = askedOutputs(args, opened);
     const { set, values } = givenValues(args, opened, call);
@@ -605,7 +622,7 @@ export const runDocumentTool: McpTool = {
       if (wasRun(answer) && answer.written) made.add(fileKey(answer.written.file));
     let result = forServer(done.result, typeof args.seconds === 'number' ? args.seconds : 60);
     if (args.html === true) result = withPages(result, done.answers);
-    return fitRun(result, done.answers, facts, preview, images);
+    return withRevision(fitRun(result, done.answers, facts, preview, images), revision);
   },
 };
 

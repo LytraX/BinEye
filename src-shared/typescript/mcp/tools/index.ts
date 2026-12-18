@@ -2,6 +2,7 @@
 import type { McpTool } from '../tool';
 import { describeOp, findOps, readGuide } from './catalog';
 import { describeDocumentTool, readValueTool, runDocumentTool } from './documents';
+import { arrangeSheetTool, createDocumentTool, editDocumentTool, saveChainTool } from './edits';
 
 export const MCP_TOOLS: readonly McpTool[] = [
   findOps,
@@ -10,4 +11,8 @@ export const MCP_TOOLS: readonly McpTool[] = [
   describeDocumentTool,
   runDocumentTool,
   readValueTool,
+  createDocumentTool,
+  editDocumentTool,
+  arrangeSheetTool,
+  saveChainTool,
 ];
