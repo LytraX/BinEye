@@ -103,6 +103,7 @@ export default {
     asTwice: 'Another edit of the call has the as “{{as}}”.',
     notTemplate: '“{{node}}” isn’t a Template.',
     unknownEdit: 'There is no edit “{{given}}”. The edits: {{edits}}.',
+    strayField: '{{edit}} has no field “{{field}}”. Its fields: {{fields}}.',
     badRule:
       'The rule isn’t one a Check has: {{issue}}. A rule is {what: {input, prop}, test, against?}, as a document’s Check rows are.',
     unreadable:

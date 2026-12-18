@@ -21,22 +21,27 @@ import { NODE_MODELS } from '@/words/features/calculator/node-types/models';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import * as calculator from '@/words/stores/document/calculator-sheet';
 import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
-import { EditsRefused } from './bitsmixer-edits';
+import { EditsRefused, strayField } from './bitsmixer-edits';
 
-export const WORDS_EDITS = [
-  'add_sheet',
-  'rename_sheet',
-  'remove_sheet',
-  'set_number',
-  'set_width',
-  'add_node',
-  'remove_node',
-  'move_node',
-  'name_node',
-  'set_value',
-  'connect',
-  'disconnect',
-] as const;
+const NODE = ['sheet', 'node'];
+
+/** Each edit and the fields it takes besides `do` */
+const WORDS_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  add_sheet: ['type', 'name', 'as'],
+  rename_sheet: ['sheet', 'name'],
+  remove_sheet: ['sheet'],
+  set_number: ['sheet', 'value'],
+  set_width: ['sheet', 'bits'],
+  add_node: ['sheet', 'type', 'operation', 'link', 'as', 'name', 'at'],
+  remove_node: NODE,
+  move_node: [...NODE, 'x', 'y'],
+  name_node: [...NODE, 'name'],
+  set_value: [...NODE, 'value'],
+  connect: ['sheet', 'from', 'to'],
+  disconnect: ['sheet', 'to'],
+};
+
+export const WORDS_EDITS = Object.keys(WORDS_FIELDS);
 
 /** The widths a number sheet may have */
 const WIDTHS: readonly number[] = [8, 16, 32, 64, 128, 256, 512, 1024];
@@ -163,6 +168,8 @@ function portOf(
 }
 
 function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void {
+  const stray = strayField(edit, WORDS_FIELDS);
+  if (stray) fail('mcp.edits.strayField', { ...stray, edit: String(edit.do) });
   switch (edit.do) {
     case 'add_sheet': {
       const type = edit.type === 'calculator' ? 'calculator' : 'number';

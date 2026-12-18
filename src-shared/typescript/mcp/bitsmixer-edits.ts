@@ -47,25 +47,42 @@ const KINDS: Record<string, NewNode> = {
   'monitor.image': { kind: 'monitor.image' },
 };
 
-export const BM_EDITS = [
-  'add_node',
-  'remove_node',
-  'move_node',
-  'name_node',
-  'set_param',
-  'set_value',
-  'connect',
-  'disconnect',
-  'repeat',
-  'bypass',
-  'report_text',
-  'template_text',
-  'add_check_rule',
-  'remove_check_rule',
-  'add_sheet',
-  'rename_sheet',
-  'remove_sheet',
-] as const;
+const NODE = ['node', 'sheet'];
+const REPEAT_FIELDS = ['until', 'max', 'maxSize', 'pass', 'text', 'rule'] as const;
+
+/** Each edit and the fields it takes besides `do`: another is refused, not passed over */
+const BM_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  add_node: ['type', 'sheet', 'as', 'name', 'params', 'at'],
+  remove_node: NODE,
+  move_node: [...NODE, 'x', 'y'],
+  name_node: [...NODE, 'name'],
+  set_param: [...NODE, 'param', 'value'],
+  set_value: [...NODE, 'text', 'hex', 'number'],
+  connect: ['sheet', 'from', 'to'],
+  disconnect: ['sheet', 'from', 'to'],
+  repeat: [...NODE, 'on', ...REPEAT_FIELDS],
+  bypass: [...NODE, 'on'],
+  report_text: [...NODE, 'text'],
+  template_text: [...NODE, 'text'],
+  add_check_rule: [...NODE, 'rule', 'as'],
+  remove_check_rule: [...NODE, 'rule'],
+  add_sheet: ['name', 'as'],
+  rename_sheet: ['sheet', 'name'],
+  remove_sheet: ['sheet'],
+};
+
+export const BM_EDITS = Object.keys(BM_FIELDS);
+
+/** The first field of `edit` its kind doesn't take */
+export function strayField(
+  edit: Record<string, unknown>,
+  fields: Readonly<Record<string, readonly string[]>>
+): { field: string; fields: string } | null {
+  const known = fields[String(edit.do)];
+  if (!known) return null;
+  const stray = Object.keys(edit).find(field => field !== 'do' && !known.includes(field));
+  return stray === undefined ? null : { field: stray, fields: known.join(', ') };
+}
 
 /** Why one edit can't be made: its sentence, said to the agent with the edit's place */
 export class EditFailure extends Error {
@@ -287,10 +304,10 @@ function connect(calls: Calls, edit: Record<string, unknown>, at: number): void 
   }
 }
 
-const REPEAT_FIELDS = ['until', 'max', 'maxSize', 'pass', 'text', 'rule'] as const;
-
 function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void {
   const { doc } = calls;
+  const stray = strayField(edit, BM_FIELDS);
+  if (stray) fail('mcp.edits.strayField', { ...stray, edit: String(edit.do) });
   const node = () => calls.nodeCalled(edit.node, edit.sheet);
   switch (edit.do) {
     case 'add_node':

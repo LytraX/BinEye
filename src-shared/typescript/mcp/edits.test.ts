@@ -248,6 +248,10 @@ describe('edit_document', () => {
       ],
       ['a sheet name taken', [{ do: 'rename_sheet', sheet: 'Main', name: 'Metadata' }]],
       ['no sheet said where there are two', [{ do: 'add_node', type: 'monitor.hex' }]],
+      [
+        'a field the edit doesn’t take',
+        [{ do: 'add_node', sheet: 'Main', type: 'input', value: 'hello' }],
+      ],
     ])('%s', async (_, edits) => {
       const { structuredContent, written, isError } = await edit(twoSheets(), edits);
       expect(isError).toBe(true);
