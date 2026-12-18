@@ -4,7 +4,7 @@ import { bytesToHex } from '@shared/utils/hex';
 import { focusForReplacement } from '@ui/controls/field-replacement';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
-import { rangeOf, toStored } from './number-param';
+import { rangeOf, toStored } from '@shared/tools/bitsmixer/number-param';
 import { actionReplacesField } from '@/bitsmixer/stores/param-action-edit';
 import { discardHistoryTypingDraft } from '@/bitsmixer/stores/history';
 

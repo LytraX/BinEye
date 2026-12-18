@@ -23,7 +23,14 @@ import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { TextProblem } from '@ui/controls/compact-number/compact-number-input/types';
 import type { NumberParamBase, ParamForm } from '@shared/tools/bitsmixer/projection/sheet';
-import { baseOf, commit, fromCommitted, isSigned, rangeOf, storedToBigInt } from './number-param';
+import {
+  baseOf,
+  commit,
+  fromCommitted,
+  isSigned,
+  rangeOf,
+  storedToBigInt,
+} from '@shared/tools/bitsmixer/number-param';
 import styles from './bm-node.module.scss';
 
 /**

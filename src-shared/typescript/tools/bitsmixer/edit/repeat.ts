@@ -12,7 +12,7 @@ import {
 } from '@shared/tools/bitsmixer/op-spec';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { chainPair } from '@shared/tools/bitsmixer/projection/chain-interface';
+import { chainPair, chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { chainRefOf, versionKey } from '@shared/tools/bitsmixer/chain-edit';
 import type {
@@ -22,7 +22,12 @@ import type {
   RepeatMode,
 } from '@shared/tools/bitsmixer/projection/sheet';
 
-import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
+import {
+  DEFAULT_REPEAT,
+  REPEAT_MAX_LIMIT,
+  REPEAT_SIZE_LIMIT,
+  REPEAT_SIZE_MIN,
+} from '@shared/tools/bitsmixer/projection/repeat-form';
 
 /**
  * The mode *Repeat…* starts from: until it fails on an op some inputs fail (a
@@ -67,6 +72,56 @@ export function chainFailsOnInput(definition: ChainDoc, pool: readonly ChainDoc[
 export function defaultChainRepeat(definition: ChainDoc, pool: readonly ChainDoc[]): RepeatMode {
   if (chainFailsOnInput(definition, pool)) return DEFAULT_REPEAT;
   return { ...DEFAULT_REPEAT, until: 'count', max: 2 };
+}
+
+/** *Until it fails* is offered for a node: something in it fails on some inputs */
+export function failsOffered(node: OpNode | ChainNode, pool: readonly ChainDoc[]): boolean {
+  return node.kind === 'chain'
+    ? chainFailsOnInput(node.definition, pool)
+    : untilFailsOffered(specOf(node.op));
+}
+
+/** *Stop at readable text* is offered for a node: what it repeats is bytes or a text */
+export function textOffered(node: OpNode | ChainNode): boolean {
+  let type: string | undefined;
+  if (node.kind === 'chain') {
+    const to = chainPair(node.definition)?.to;
+    type = chainPorts(node.definition).outputs.find(p => p.port === to)?.valueType;
+  } else {
+    const spec = specOf(node.op);
+    const pair = spec && repeatPair(spec);
+    if (pair && isBypassPair(pair)) type = spec.outputs.find(p => p.id === pair.to)?.type;
+  }
+  return type === 'bytes' || type === 'text';
+}
+
+/** A field of a mode the popover doesn't give for the node, and the values it does */
+export interface RepeatProblem {
+  field: 'until' | 'neverFails' | 'max' | 'maxSize' | 'pass' | 'text' | 'noText';
+  min?: number;
+  max?: number;
+}
+
+/** The first of a mode's fields the popover wouldn't set on the node, or null */
+export function repeatProblem(
+  node: OpNode | ChainNode,
+  mode: { [F in keyof RepeatMode]?: unknown },
+  pool: readonly ChainDoc[]
+): RepeatProblem | null {
+  const { until, max, maxSize, pass, text } = mode;
+  const whole = (value: unknown, least: number, most: number) =>
+    Number.isInteger(value) && (value as number) >= least && (value as number) <= most;
+  if (until !== undefined && until !== 'fails' && until !== 'same' && until !== 'count')
+    return { field: 'until' };
+  if (until === 'fails' && !failsOffered(node, pool)) return { field: 'neverFails' };
+  if (max !== undefined && !whole(max, 1, REPEAT_MAX_LIMIT))
+    return { field: 'max', min: 1, max: REPEAT_MAX_LIMIT };
+  if (maxSize !== undefined && !whole(maxSize, REPEAT_SIZE_MIN, REPEAT_SIZE_LIMIT))
+    return { field: 'maxSize', min: REPEAT_SIZE_MIN, max: REPEAT_SIZE_LIMIT };
+  if (pass !== undefined && pass !== 'last' && !whole(pass, 1, REPEAT_MAX_LIMIT))
+    return { field: 'pass', min: 1, max: REPEAT_MAX_LIMIT };
+  if (text !== undefined && typeof text !== 'boolean') return { field: 'text' };
+  return text === true && !textOffered(node) ? { field: 'noText' } : null;
 }
 
 /** Why the node's op can't repeat; null when it can, or for a node that isn't an op */

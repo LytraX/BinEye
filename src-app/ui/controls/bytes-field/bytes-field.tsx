@@ -11,9 +11,9 @@ import {
   hexToText,
   lengthOk,
   lengthsText,
-  parseHexInput,
   parseTextInput,
 } from './bytes-value';
+import { parseHexInput } from '@shared/utils/hex';
 import styles from './bytes-field.module.scss';
 
 export type BytesFieldForm = 'hex' | 'text';

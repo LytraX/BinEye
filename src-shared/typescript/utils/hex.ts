@@ -17,6 +17,14 @@ export function hexToBytes(hex: string): Uint8Array {
   return out;
 }
 
+/** Hex digits typed by a person, as clean lower-case hex; null when it isn't whole bytes of hex */
+export function parseHexInput(input: string): string | null {
+  let s = input.replace(/[\s:_-]/g, '');
+  if (s.startsWith('0x') || s.startsWith('0X')) s = s.slice(2);
+  if (!/^[0-9a-fA-F]*$/.test(s) || s.length % 2 !== 0) return null;
+  return s.toLowerCase();
+}
+
 /** Bytes as hex pairs separated by spaces: `89 50 4e 47` */
 export function hexPairs(bytes: Uint8Array): string {
   const chunks: string[] = [];

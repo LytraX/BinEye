@@ -13,14 +13,6 @@ export const GROUP_BYTES = 4;
 
 const HEX = /^[0-9a-fA-F]*$/;
 
-/** Hex digits typed by a person, as clean lower-case hex; null when it isn't whole bytes of hex */
-export function parseHexInput(input: string): string | null {
-  let s = input.replace(/[\s:_-]/g, '');
-  if (s.startsWith('0x') || s.startsWith('0X')) s = s.slice(2);
-  if (!HEX.test(s) || s.length % 2 !== 0) return null;
-  return s.toLowerCase();
-}
-
 /** The hex of a text's UTF-8 bytes */
 export function textToHex(text: string): string {
   return bytesToHex(new TextEncoder().encode(text));

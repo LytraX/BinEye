@@ -34,7 +34,7 @@ export function isInput(node: BmUiNode): node is InputNode {
 }
 
 /** Text as an Input in Text mode takes it: in its encoding, with the line end its Enter types */
-async function typedText(text: string, ref: SourceDoc | undefined): Promise<Uint8Array> {
+export async function typedText(text: string, ref: SourceDoc | undefined): Promise<Uint8Array> {
   const { encoding: id, enter } = lookOf(ref);
   const encoding = await loadEncoding(id);
   if (!encoding) throw new ValueProblem(say('cli.input.encoding', { encoding: id }));
@@ -57,7 +57,8 @@ async function typedBytes(
   return bytes;
 }
 
-function typedIntoNumber(node: NumberInputNode, given: GivenValue): NumberInputNode {
+/** A Number input with a number typed into its field, as its kind, width and reading take it */
+export function typedIntoNumber(node: NumberInputNode, given: GivenValue): NumberInputNode {
   const text = typedNumber(given);
   if (isFloatText(node.text)) {
     const typed = validateFloatNumber(text, { bits: 64, standard: 'IEEE754' });

@@ -1,11 +1,8 @@
-/**
- * Naming a node of the shown calculator, as typed in its editor: the rules of a name, and one name
- * for one node of the sheet. Only a changed name is checked, so a document's that breaks a rule, or
- * that two nodes have, can be confirmed as it is.
- */
-import { isNameable, storedName } from '@shared/tools/words/domain/node-names';
-import { cleanName, namesOf } from '@shared/utils/names';
-import { nameRefusal, openNameEditor } from '@features/node-canvas/nodes/name-editor';
+/** Naming a node of the shown calculator, as typed in its editor (tools/words/edit/node-name.ts) */
+import i18n from 'i18next';
+import { isNameable } from '@shared/tools/words/domain/node-names';
+import { naming } from '@shared/tools/words/edit/node-name';
+import { openNameEditor } from '@features/node-canvas/nodes/name-editor';
 import { unnamedTitle } from '../features/calculator/node-types/node-titles';
 import { getCalculatorNodes, useCalculatorStore } from './calculator-store';
 import { useDocumentStore } from './document-store';
@@ -15,15 +12,10 @@ import { useDocumentStore } from './document-store';
  * words, or null
  */
 export function nameNode(id: string, text: string): string | null {
-  const nodes = getCalculatorNodes();
-  const node = nodes.find(n => n.id === id);
-  if (!node || !isNameable(node) || text === (node.name ?? '')) return null;
-  const name = cleanName(text);
-  const refusal = name ? nameRefusal(name, namesOf(nodes, storedName, id), 'nodeTaken') : null;
-  if (refusal !== null) return refusal;
-  useDocumentStore
-    .getState()
-    .setNodeName(useCalculatorStore.getState().sheetId, id, name || undefined);
+  const named = naming(getCalculatorNodes(), id, text);
+  if (named === null) return null;
+  if ('refused' in named) return i18n.t(named.refused.key, named.refused.values);
+  useDocumentStore.getState().setNodeName(useCalculatorStore.getState().sheetId, id, named.name);
   return null;
 }
 

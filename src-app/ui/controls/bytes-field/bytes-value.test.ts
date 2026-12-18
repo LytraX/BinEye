@@ -4,10 +4,10 @@ import {
   hexToText,
   lengthOk,
   lengthsText,
-  parseHexInput,
   parseTextInput,
   textToHex,
 } from './bytes-value';
+import { parseHexInput } from '@shared/utils/hex';
 
 describe('parseHexInput', () => {
   it('takes hex digits with spaces, colons and a 0x, as lower case', () => {

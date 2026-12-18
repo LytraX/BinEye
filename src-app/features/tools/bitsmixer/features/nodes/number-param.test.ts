@@ -18,7 +18,7 @@ import {
   rangeOf,
   storedToBigInt,
   toStored,
-} from './number-param';
+} from '@shared/tools/bitsmixer/number-param';
 
 const param = (op: string, id: string) => {
   const p = specOf(op)?.params.find(q => q.id === id);
