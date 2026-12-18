@@ -1,18 +1,24 @@
 /**
  * The canvas's rules as an agent's edits meet them (document-edits.ts), each with its answer
  * written by hand. The rules' other tests are the stores': sheet-store (the types, loops, a wire
- * replaced, what a node starts with), converters, bypass, repeat, check, template, tree,
- * twin-sockets, node-name, sheets-store, lists, collapse
+ * replaced, what a node starts with), converters, reroute, bypass, repeat, check, report.model,
+ * template, tree, twin-sockets, open-chain (a Chain port's type), node-name, sheets-store, lists,
+ * collapse
  */
 import '@i18n';
-import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
+import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { DECODE_TEXT } from '@shared/tools/bitsmixer/projection/converters';
+import { TREE_ROOT, type TreeRow } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { arrangedAmong, arrangedPlaces } from './arrange';
 import * as edits from './document-edits';
+import { canWire, wireRefusal } from './wires';
 
 const at = { x: 0, y: 0 };
+const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 function opened(insertConverters = true, more: Partial<ManifestDoc> = {}): edits.EditedDocument {
   const read = parseManifest(JSON.stringify({ ...createManifest('rules'), ...more }));
@@ -27,6 +33,50 @@ const view = (doc: edits.EditedDocument) => edits.addNode(doc, SHEET, { kind: 'm
 const input = (doc: edits.EditedDocument) => edits.addNode(doc, SHEET, { kind: 'input' }, at);
 const wired = (doc: edits.EditedDocument, from: string, to: string, port = 'in') =>
   edits.connect(doc, SHEET, { node: from, port: 'out' }, { node: to, port });
+
+/** A chain that gives what it takes, values of `type` */
+function passing(type: string): ChainDoc {
+  const port = { x: 0, y: 0, order: 0, valueType: type };
+  return {
+    id: `ch-${type}`,
+    defVersion: 1,
+    hash: type,
+    history: [],
+    card: { name: 'Passing' },
+    inputs: [{ port: 'i1', node: 'a' }],
+    outputs: [{ port: 'o1', node: 'b' }],
+    params: [],
+    pair: { from: 'i1', to: 'o1' },
+    sheet: {
+      nodes: [
+        { id: 'a', type: 'chainInput', port: 'i1', name: 'In', ...port },
+        { id: 'b', type: 'chainOutput', port: 'o1', name: 'Out', ...port },
+      ],
+      edges: [{ from: { node: 'a', port: 'out' }, to: { node: 'b', port: 'in' } }],
+    },
+    sources: [],
+    view: { zoom: 1, pan: { x: 0, y: 0 } },
+  } as unknown as ChainDoc;
+}
+const chain = (doc: edits.EditedDocument, type: string) => {
+  const version = passing(type);
+  return edits.addNode(doc, SHEET, { kind: 'chain', version, uses: [version] }, at);
+};
+
+/** A Tree record with these rows under its root, and wires into their cells from `from` */
+function tree(doc: edits.EditedDocument, rows: TreeRow[], from: string, cells: string[]): string {
+  const id = edits.addNode(doc, SHEET, { kind: 'tree' }, at);
+  const root: TreeRow = { id: TREE_ROOT, parent: null, kind: 'object' };
+  const sheet = edits.sheetOf(doc, SHEET);
+  sheet.nodes = sheet.nodes.map(n =>
+    n.id === id ? ({ ...n, rows: [root, ...rows] } as BmUiNode) : n
+  );
+  sheet.edges = [
+    ...sheet.edges,
+    ...cells.map(port => ({ from: { node: from, port: 'out' }, to: { node: id, port } })),
+  ];
+  return id;
+}
 
 /** Why an edit is refused: the reason, or a wire's */
 function refused(edit: () => unknown): string {
@@ -73,6 +123,85 @@ describe('a wire', () => {
   });
 });
 
+describe('what follows a wire’s change', () => {
+  it('a converter goes when what is wired in is text already', () => {
+    const doc = opened();
+    const [bytes, text] = [input(doc), op(doc, 'text.encoding.fix-mojibake')];
+    const bend = edits.addNode(doc, SHEET, { kind: 'reroute' }, at);
+    const shown = op(doc, 'text.encoding.fix-mojibake');
+    wired(doc, bytes, bend);
+    wired(doc, bend, shown);
+    // An encoding chosen on the wire: only what isn't the default is kept on it
+    const sheet = edits.sheetOf(doc, SHEET);
+    const chosen = { op: DECODE_TEXT, params: { encoding: 'windows-1252' } };
+    sheet.edges = sheet.edges.map(e => (e.to.node === shown ? { ...e, converter: chosen } : e));
+    const converter = () =>
+      edits.sheetOf(doc, SHEET).edges.find(e => e.to.node === shown)?.converter !== undefined;
+    expect(converter()).toBe(true);
+    wired(doc, text, bend);
+    expect(converter()).toBe(false);
+  });
+
+  it('a Tree record’s cell is typed again when the node wired into it goes', () => {
+    const doc = opened();
+    const from = input(doc);
+    const row: TreeRow = { id: 'r1', parent: TREE_ROOT, kind: 'text', name: 'a', wiredValue: true };
+    const id = tree(doc, [row], from, ['r1:value']);
+    edits.removeNode(doc, SHEET, from);
+    const node = edits.nodeOf(doc, SHEET, id);
+    expect(node.kind === 'tree' && node.rows[1].wiredValue).toBeUndefined();
+  });
+
+  it('a Template’s wire goes with its slot’s new name, and goes away with the slot', () => {
+    const doc = opened();
+    const [from, fill] = [input(doc), op(doc, 'text.template.fill')];
+    const ports = () => edits.sheetOf(doc, SHEET).edges.map(e => e.to.port);
+    edits.setParam(doc, SHEET, fill, 'template', 'Dear ${who},');
+    wired(doc, from, fill, 'slot:who');
+    edits.setParam(doc, SHEET, fill, 'template', 'Dear ${name},');
+    expect(ports()).toEqual(['slot:name']);
+    edits.setParam(doc, SHEET, fill, 'template', 'Dear all,');
+    expect(ports()).toEqual([]);
+  });
+});
+
+describe('ports with a rule of their own', () => {
+  it('a chain’s list input takes that list, and no other', () => {
+    const doc = opened();
+    const to = chain(doc, 'list<bytes>');
+    const list = (itemType: 'bytes' | 'text') => {
+      const id = edits.addNode(doc, SHEET, { kind: 'input.list' }, at);
+      const sheet = edits.sheetOf(doc, SHEET);
+      sheet.nodes = sheet.nodes.map(n => (n.id === id ? ({ ...n, itemType } as BmUiNode) : n));
+      return id;
+    };
+    expect(refused(() => wired(doc, list('bytes'), to, 'i1'))).toBe('made');
+    expect(refused(() => wired(doc, list('text'), to, 'i1'))).toBe('types');
+    expect(refused(() => wired(doc, input(doc), to, 'i1'))).toBe('types');
+  });
+
+  it('a Tree record takes 256 wires', () => {
+    const rows = (count: number) =>
+      Array.from({ length: count }, (_, i): TreeRow => {
+        const cell = { id: `r${i}`, parent: TREE_ROOT, kind: 'null' as const };
+        return i < 128 ? { ...cell, wiredName: true, wiredValue: true } : { ...cell, name: 'last' };
+      });
+    const asked = (wiredRows: number) => {
+      const doc = opened();
+      const from = input(doc);
+      const id = tree(doc, rows(129).slice(128 - wiredRows), from, []);
+      const sheet = edits.sheetOf(doc, SHEET);
+      const ends = [
+        { node: from, port: 'out' },
+        { node: id, port: 'r128:value' },
+      ] as const;
+      return [canWire(sheet, ...ends, true), wireRefusal(sheet, ...ends, true)?.kind];
+    };
+    expect(asked(127)).toEqual([true, undefined]);
+    expect(asked(128)).toEqual([false, 'treeSlots']);
+  });
+});
+
 describe('a parameter takes what its control gives', () => {
   const set = (id: string, param: string, value: unknown) => {
     const doc = opened();
@@ -92,6 +221,10 @@ describe('a parameter takes what its control gives', () => {
     ['list.split.split', 'separator', ',', 'param.hex', { hex: '2c' }],
     ['list.split.split', 'pattern', 'a\nb', 'param.line', ''],
     ['list.split.split', 'nothing', 1, 'noParam', undefined],
+    // Base58's alphabet has 58 letters
+    ['encode.base58.encode', 'custom', 'abc', 'paramAlphabet', BASE58],
+    // The node writes it from its slots' rules
+    ['text.template.fill', 'slots', '[]', 'noParam', '[{"name":"name"}]'],
   ])('%s %s %j: %s', (id, param, value, why, kept) => {
     expect(set(id, param, value)).toEqual([why, kept]);
   });
@@ -127,6 +260,9 @@ describe('repeat and bypass', () => {
     ['encode.base64.encode', { until: 'fails' }, 'repeat.neverFails'],
     ['encode.base64.encode', { until: 'count', max: 3 }, 'made'],
     ['parse.json.parse', {}, 'cantRepeat'],
+    ['encode.base64.decode', { text: true }, 'made'],
+    // Query passes a record on, which is no text to stop at
+    ['record.path.query', { until: 'count', text: true }, 'repeat.noText'],
   ])('%s repeats with %j: %s', (id, mode, why) => {
     expect(repeat(id, mode)).toBe(why);
   });
@@ -141,6 +277,19 @@ describe('repeat and bypass', () => {
     expect(refused(() => edits.setBypass(doc, SHEET, hash, true))).toBe('made');
     expect(refused(() => edits.setBypass(doc, SHEET, parse, true))).toBe('cantBypass');
     expect(refused(() => edits.setBypass(doc, SHEET, shown, true))).toBe('cantBypass');
+  });
+
+  it('a chain is bypassed on the node the document keeps', () => {
+    const doc = opened();
+    const id = chain(doc, 'bytes');
+    const kept = () => {
+      const node = edits.nodeOf(doc, SHEET, id);
+      return node.kind === 'chain' ? node.raw.bypass : 'no chain';
+    };
+    edits.setBypass(doc, SHEET, id, true);
+    expect(kept()).toBe(true);
+    edits.setBypass(doc, SHEET, id, false);
+    expect(kept()).toBeUndefined();
   });
 });
 
