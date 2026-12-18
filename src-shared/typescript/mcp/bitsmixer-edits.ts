@@ -5,9 +5,10 @@
  * refused stops the call, and says which it was and why
  */
 import type { PortRef } from '../domain/edges';
+import { rectsOverlap } from '../domain/placement';
 import type { BmParam } from '../tools/bitsmixer/client/types';
 import * as edits from '../tools/bitsmixer/edit/document-edits';
-import { placeNear } from '../tools/bitsmixer/edit/arrange';
+import { placeNear, rectOf } from '../tools/bitsmixer/edit/arrange';
 import { brokenBypass } from '../tools/bitsmixer/edit/bypass';
 import { brokenRepeat } from '../tools/bitsmixer/edit/repeat';
 import type { NewNode } from '../tools/bitsmixer/edit/new-node';
@@ -26,11 +27,11 @@ import { hexToBytes, parseHexInput } from '../utils/hex';
 import { sameName } from '../utils/names';
 import { typedIntoNumber, typedText } from '../headless/bitsmixer/inputs';
 import { runAnswers, wasRun } from '../headless/commands/run-result';
+import { ToolRefusal } from './tool';
 import { ValueProblem, type OpenDocument } from '../headless/document';
 import { say } from '../headless/texts';
+import { ruleExample, ruleProblem } from './check-rules';
 import { isFloatText, toFloatText } from '../tools/bitsmixer/projection/number-input';
-import { CheckRowSchema } from '../format/bitsmixer/schema';
-import { issueText } from '../format/bitsmixer/chains';
 
 /** The kinds of node an edit adds by `type`, besides an op's id */
 const KINDS: Record<string, NewNode> = {
@@ -108,6 +109,8 @@ export interface BmApplied {
   sheets: Record<string, string>;
   rules: Record<string, string>;
   converters: { edit: number; wire: string; converter: string }[];
+  /** The nodes added or moved that lie over others now: SHEET/NODE, and those others' */
+  over: { node: string; nodes: string[] }[];
 }
 
 interface Found {
@@ -134,7 +137,9 @@ class Calls {
   readonly tempSheets = new Map<string, string>();
   /** The nodes added without a place: they go beside what they're wired to, once all are made */
   readonly unplaced: Found[] = [];
-  readonly applied: BmApplied = { nodes: {}, sheets: {}, rules: {}, converters: [] };
+  /** The nodes added or moved, by SHEET/NODE */
+  readonly placed = new Map<string, Found>();
+  readonly applied: BmApplied = { nodes: {}, sheets: {}, rules: {}, converters: [], over: [] };
 
   constructor(readonly doc: edits.EditedDocument) {}
 
@@ -276,6 +281,7 @@ function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void 
   );
   const found = { sheet, id };
   if (!place) calls.unplaced.push(found);
+  calls.placed.set(`${sheet}/${id}`, found);
   const as = addedName(edit, at, calls.applied.nodes);
   if (edit.as) calls.temp.set(as, found);
   calls.applied.nodes[as] = `${sheet}/${id}`;
@@ -354,6 +360,7 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       // Put where the edit says: not placed again once all are made
       const unplaced = calls.unplaced.findIndex(u => u.sheet === sheet && u.id === id);
       if (unplaced >= 0) calls.unplaced.splice(unplaced, 1);
+      calls.placed.set(`${sheet}/${id}`, { sheet, id });
       return edits.moveNode(doc, sheet, id, number(edit.x, 'x'), number(edit.y, 'y'));
     }
     case 'name_node': {
@@ -406,12 +413,19 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       const { sheet, id } = node();
       const rule = edit.rule;
       if (!rule || typeof rule !== 'object' || Array.isArray(rule))
-        return fail('mcp.edits.needsObject', { name: 'rule' });
-      const checked = CheckRowSchema.safeParse({ id: 'r1', ...rule });
-      if (!checked.success)
-        return fail('mcp.edits.badRule', { issue: issueText(checked.error.issues) });
+        return fail('mcp.edits.needsRule', { example: ruleExample() });
+      // A rule read from a document comes with its id there: the one added gets its own
+      const { id: _id, ...given } = rule as Record<string, unknown>;
+      void _id;
+      const problem = ruleProblem(given, edits.sheetOf(doc, sheet), id);
+      if (problem !== null) throw new ValueProblem(problem);
       const as = addedName(edit, at, calls.applied.rules);
-      calls.applied.rules[as] = edits.addCheckRow(doc, sheet, id, rule as Omit<CheckRow, 'id'>);
+      calls.applied.rules[as] = edits.addCheckRow(
+        doc,
+        sheet,
+        id,
+        given as unknown as Omit<CheckRow, 'id'>
+      );
       return;
     }
     case 'remove_check_rule': {
@@ -487,7 +501,52 @@ export async function applyBmEdits(
     const at = placeNear(node, others, on.edges, sourceOf);
     edits.moveNode(doc, sheet, id, at.x, at.y);
   }
+  calls.applied.over = overOthers(doc, calls.placed);
   return calls.applied;
+}
+
+/** The nodes of `placed` that lie over others of their sheet, at the sizes they'll be drawn at */
+function overOthers(
+  doc: edits.EditedDocument,
+  placed: ReadonlyMap<string, Found>
+): BmApplied['over'] {
+  const sourceOf = edits.sourcesOf(doc);
+  return [...placed].flatMap(([called, { sheet, id }]) => {
+    const nodes = doc.sheets.find(s => s.id === sheet)?.nodes ?? [];
+    const node = nodes.find(n => n.id === id);
+    if (!node) return [];
+    const at = rectOf(node, sourceOf);
+    const under = nodes.filter(n => n.id !== id && rectsOverlap(at, rectOf(n, sourceOf)));
+    return under.length ? [{ node: called, nodes: under.map(n => `${sheet}/${n.id}`) }] : [];
+  });
+}
+
+/**
+ * The nodes of one sheet that `arrange_sheet` or `save_chain` names, as an edit names them; the
+ * sheet is the nodes' own, or the one named, or the only one
+ */
+export function nodesOfSheet(
+  doc: edits.EditedDocument,
+  given: readonly string[],
+  sheet: unknown
+): { sheet: string; ids: string[] } {
+  const calls = new Calls(doc);
+  try {
+    const named = sheet === undefined || sheet === '' ? undefined : calls.sheetCalled(sheet);
+    const found = given.map(one => calls.nodeCalled(one, named));
+    const on = named ?? found[0]?.sheet ?? calls.sheetCalled(undefined);
+    const other = found.findIndex(one => one.sheet !== on);
+    if (other >= 0)
+      fail(named === undefined ? 'mcp.edits.nodesOfTwo' : 'mcp.edits.nodeElsewhere', {
+        node: given[other],
+        sheet: edits.sheetOf(doc, on).displayName,
+      });
+    return { sheet: on, ids: found.map(({ id }) => id) };
+  } catch (error) {
+    if (!(error instanceof EditFailure)) throw error;
+    const { key, values } = error;
+    throw new ToolRefusal({ key, text: say(key as 'mcp.edits.needsNode', values) });
+  }
 }
 
 /** What is wrong with a node of an edited sheet: which, and the sentence */

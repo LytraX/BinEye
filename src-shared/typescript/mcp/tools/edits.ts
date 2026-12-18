@@ -19,14 +19,19 @@ import { say } from '../../headless/texts';
 import { arrangedAmong, arrangedPlaces } from '../../tools/bitsmixer/edit/arrange';
 import * as edits from '../../tools/bitsmixer/edit/document-edits';
 import { registerOpTexts } from '../../tools/bitsmixer/ops';
-import { givenName } from '../../tools/bitsmixer/projection/node-names';
-import type { BmUiNode } from '../../tools/bitsmixer/projection/sheet';
 import { fromDocument, toDocument } from '../../tools/words/edit/sheets';
-import { sameName } from '../../utils/names';
 import { baseName } from '../../utils/path';
 import type { JsonSchema } from '../arguments';
-import { applyBmEdits, BM_EDITS, EditsRefused, runErrors, sheetErrors } from '../bitsmixer-edits';
+import {
+  applyBmEdits,
+  BM_EDITS,
+  EditsRefused,
+  nodesOfSheet,
+  runErrors,
+  sheetErrors,
+} from '../bitsmixer-edits';
 import { saveChain } from '../chain-save';
+import { ruleExample } from '../check-rules';
 import { documentAt, fullPath } from '../documents';
 import { Room, sizeInReply } from '../replies';
 import { finishWrite, startWrite, writeContainer, writeText } from '../document-writes';
@@ -314,7 +319,7 @@ export const editDocumentTool: McpTool = {
         type: 'array',
         items: EDIT_ITEM,
         minItems: 1,
-        description: say('mcp.tools.edit_document.edits'),
+        description: say('mcp.tools.edit_document.edits', { rule: ruleExample() }),
       },
     },
     required: ['document', 'revision', 'edits'],
@@ -329,6 +334,7 @@ export const editDocumentTool: McpTool = {
       sheets: OPEN,
       rules: OPEN,
       converters: { type: 'array', items: OPEN },
+      over: { type: 'array', items: OPEN },
       errors: { type: 'array', items: OPEN },
       notRun: { type: 'string' },
       left: OPEN,
@@ -391,6 +397,7 @@ export const editDocumentTool: McpTool = {
         ...idsIn(room, 'sheets', applied.sheets),
         ...idsIn(room, 'rules', applied.rules),
         ...listIn(room, 'converters', applied.converters, one => one.wire),
+        ...listIn(room, 'over', applied.over, one => one.node),
         ...listIn(room, 'errors', errors, one => one.node),
       };
       return { value: { ...value, ...room.said('mcp.left.edit') } };
@@ -400,46 +407,25 @@ export const editDocumentTool: McpTool = {
   },
 };
 
-/** The nodes of a sheet an agent names, by name or id; refused for one it doesn't find */
-function nodesCalled(nodes: readonly BmUiNode[], given: readonly string[]): string[] {
-  return given.map(called => {
-    const found = nodes.filter(n => n.id === called || sameName(givenName(n) ?? '', called));
-    if (found.length !== 1) {
-      const key = found.length ? 'mcp.edits.twoNodes' : 'mcp.edits.noNode';
-      throw new ToolRefusal({ key, text: say(key, { given: called }) });
-    }
-    return found[0].id;
-  });
-}
-
-/** A BitsMixer document read for a change of one of its sheets, and that sheet's id */
-function bitsMixerSheet(path: string, revision: string, sheet: unknown) {
-  const read = readForEdit(path, revision);
-  if (read.kind !== 'bitsmixer') {
+/**
+ * A BitsMixer document read for a change of one of its sheets, that sheet's id and the ids of the
+ * nodes named
+ */
+function bitsMixerSheet(args: Record<string, unknown>, path: string) {
+  const read = readForEdit(path, String(args.revision));
+  try {
+    if (read.kind !== 'bitsmixer')
+      throw new ToolRefusal({
+        key: 'mcp.edits.notBitsMixer',
+        text: say('mcp.edits.notBitsMixer', { path }),
+      });
+    const doc = edits.editDocument(read.manifest, true);
+    const { sheet, ids } = nodesOfSheet(doc, (args.nodes ?? []) as string[], args.sheet);
+    return { read, doc, sheet, ids };
+  } catch (error) {
     close(read);
-    throw new ToolRefusal({
-      key: 'mcp.edits.notBitsMixer',
-      text: say('mcp.edits.notBitsMixer', { path }),
-    });
+    throw error;
   }
-  const doc = edits.editDocument(read.manifest, true);
-  const given = typeof sheet === 'string' ? sheet : '';
-  const found = given
-    ? doc.sheets.filter(s => s.id === given || sameName(s.displayName, given))
-    : doc.sheets.length === 1
-      ? doc.sheets
-      : [];
-  if (found.length !== 1) {
-    close(read);
-    throw new ToolRefusal({
-      key: 'mcp.edits.noSheet',
-      text: say('mcp.edits.noSheet', {
-        given,
-        sheets: doc.sheets.map(s => `“${s.displayName}”`).join(', '),
-      }),
-    });
-  }
-  return { read, doc, sheet: found[0].id };
 }
 
 export const arrangeSheetTool: McpTool = {
@@ -475,12 +461,12 @@ export const arrangeSheetTool: McpTool = {
   call(args) {
     const path = bineyeHost.absolutePath(fullPath(String(args.document)));
     bineyeHost.dropOutput(startWrite(path, true));
-    const { read, doc, sheet } = bitsMixerSheet(path, String(args.revision), args.sheet);
+    const { read, doc, sheet, ids } = bitsMixerSheet(args, path);
     try {
       const on = edits.sheetOf(doc, sheet);
       let moved = 0;
       const places = args.nodes
-        ? arrangedAmong(on, nodesCalled(on.nodes, args.nodes as string[]), edits.sourcesOf(doc))
+        ? arrangedAmong(on, ids, edits.sourcesOf(doc))
         : arrangedPlaces(on, edits.sourcesOf(doc));
       for (const [id, at] of places) {
         const node = on.nodes.find(n => n.id === id);
@@ -532,10 +518,8 @@ export const saveChainTool: McpTool = {
   call(args) {
     const path = bineyeHost.absolutePath(fullPath(String(args.document)));
     bineyeHost.dropOutput(startWrite(path, true));
-    const { read, doc, sheet } = bitsMixerSheet(path, String(args.revision), args.sheet);
+    const { read, doc, sheet, ids } = bitsMixerSheet(args, path);
     try {
-      const on = edits.sheetOf(doc, sheet);
-      const ids = nodesCalled(on.nodes, args.nodes as string[]);
       const saved = saveChain(doc, sheet, ids, String(args.name).trim());
       if ('refused' in saved)
         throw new ToolRefusal({ key: 'mcp.tools.save_chain.refused', text: saved.refused });

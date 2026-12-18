@@ -12,6 +12,7 @@ import { inputNode, opNode, viewNode, wire } from '../headless/test-documents';
 import { inlineBytes } from '../tools/bitsmixer/projection/inline-data';
 import { bytesToHex } from '../utils/hex';
 import { REPLY_BUDGET } from './replies';
+import { editDocumentTool } from './tools/edits';
 
 const META = {
   'io.modelcontextprotocol/protocolVersion': '2026-07-28',
@@ -799,5 +800,289 @@ describe('save_chain', () => {
       main.edges.filter(e => e.to.node === instance?.id || e.from.node === instance?.id)
     ).toHaveLength(2);
     expect(log.written).not.toHaveProperty('library');
+  });
+});
+
+/** A call on the document another call wrote */
+const askOf = (bytes: Uint8Array, name: string, args: object) =>
+  ask(name, { document: DOC, ...args }, { files: { [DOC]: bytes }, manifest: manifestOf(bytes) });
+
+type Nodes = { id: string; [field: string]: unknown }[];
+
+const RULE = {
+  what: { input: 'a', prop: 'value' },
+  test: 'eq',
+  against: { kind: 'input', operand: { input: 'b', prop: 'value' } },
+};
+
+/** A Check on the sheet Main, its a the Input's bytes */
+const WITH_CHECK = [
+  { do: 'add_node', sheet: 'Main', type: 'monitor.check', as: 'c' },
+  { do: 'connect', sheet: 'Main', from: 'hex', to: 'c' },
+];
+
+/** The rules a text gives as JSON */
+function objectsIn(text: string): unknown[] {
+  return [...text.matchAll(/\{"what".*?\}\}\}/g)].map(([found]) => JSON.parse(found) as unknown);
+}
+
+describe('where nodes lie', () => {
+  it('is given with each node’s size, in a sheet and for one node', async () => {
+    const bytes = container(twoSheets());
+    const { structuredContent } = await askOf(bytes, 'describe_document', { full: true });
+    const [main] = structuredContent.sheets as { nodes: Nodes }[];
+    for (const node of main.nodes)
+      expect(node).toMatchObject({
+        x: expect.any(Number) as number,
+        y: expect.any(Number) as number,
+        width: expect.any(Number) as number,
+        height: expect.any(Number) as number,
+      });
+    const one = await askOf(bytes, 'describe_document', { node: 'Main/hex' });
+    expect(one.structuredContent.node).toMatchObject({ x: 0, y: 0, width: 300, height: 170 });
+  });
+
+  it('says which nodes an edit put over others, and only those', async () => {
+    const { structuredContent } = await edit(twoSheets(), [
+      { do: 'add_node', sheet: 'Metadata', type: 'monitor.hex', as: 'over', at: { x: 100, y: 50 } },
+      { do: 'add_node', sheet: 'Metadata', type: 'monitor.hex', as: 'free', at: { x: 0, y: 900 } },
+      { do: 'add_node', sheet: 'Metadata', type: 'monitor.hex', as: 'placed' },
+    ]);
+    // The three of Main are at one place already, and no edit moved them
+    expect(structuredContent.over).toEqual([{ node: 'sheet-2/n1', nodes: ['sheet-2/meta'] }]);
+  });
+
+  it('takes a node away from a wide or a long Input', async () => {
+    const before = twoSheets();
+    (before.sources[1] as { value: string }).value = 'a line of text\n'.repeat(40);
+    const { manifest } = await edit(before, [
+      { do: 'add_node', sheet: 'Metadata', type: 'monitor.hex', as: 'v' },
+      { do: 'add_node', sheet: 'Metadata', type: 'encode.hex.encode', as: 'h' },
+      { do: 'connect', sheet: 'Metadata', from: 'Meta', to: 'h' },
+    ]);
+    const { nodes } = sheetOf(manifest, 'Metadata');
+    // Drawn 600 by 338: a field of 240 at most
+    for (const node of nodes.slice(1))
+      expect(node.x >= 600 || node.y >= 338 || node.y <= -346 || node.x <= -600).toBe(true);
+  });
+});
+
+describe('a Check’s rules', () => {
+  it('are given with their ids, whole and for one node, and a rule read can be given back', async () => {
+    const made = await edit(twoSheets(), [
+      ...WITH_CHECK,
+      { do: 'add_check_rule', node: 'c', rule: RULE },
+      {
+        do: 'add_check_rule',
+        node: 'c',
+        rule: {
+          what: { input: 'a', prop: 'size' },
+          test: 'gt',
+          against: { kind: 'typed', text: '2' },
+        },
+      },
+    ]);
+    const one = await askOf(made.written, 'describe_document', { node: 'Main/n1' });
+    const { rules } = one.structuredContent.node as { rules: Nodes };
+    expect(rules).toEqual([
+      { id: 'r1', ...RULE },
+      {
+        id: 'r2',
+        what: { input: 'a', prop: 'size' },
+        test: 'gt',
+        against: { kind: 'typed', text: '2' },
+      },
+    ]);
+    const whole = await askOf(made.written, 'describe_document', { full: true });
+    const [main] = whole.structuredContent.sheets as { nodes: Nodes }[];
+    expect(main.nodes.find(({ id }) => id === 'n1')?.rules).toEqual(rules);
+
+    const again = await edit(made.manifest, [
+      { do: 'add_check_rule', node: 'Main/n1', rule: rules[1], as: 'again' },
+    ]);
+    expect(again.structuredContent.rules).toEqual({ again: 'r3' });
+    const check = sheetOf(again.manifest, 'Main').nodes.find(n => n.id === 'n1');
+    expect((check as { rows?: Nodes }).rows?.map(({ id }) => id)).toEqual(['r1', 'r2', 'r3']);
+  });
+
+  it('are made from every example the texts give', async () => {
+    installHost({});
+    const { properties } = editDocumentTool.inputSchema() as {
+      properties: { edits: { description: string } };
+    };
+    const refused = await edit(twoSheets(), [
+      ...WITH_CHECK,
+      { do: 'add_check_rule', node: 'c', rule: 'a = b' },
+    ]);
+    const wrong = await edit(twoSheets(), [
+      ...WITH_CHECK,
+      { do: 'add_check_rule', node: 'c', rule: { ...RULE, test: 'equals' } },
+    ]);
+    for (const text of [
+      properties.edits.description,
+      refused.structuredContent.error?.text ?? '',
+      wrong.structuredContent.error?.text ?? '',
+    ]) {
+      const examples = objectsIn(text);
+      expect(examples).toHaveLength(1);
+      for (const rule of examples) {
+        const { structuredContent } = await edit(twoSheets(), [
+          ...WITH_CHECK,
+          { do: 'add_check_rule', node: 'c', rule },
+        ]);
+        expect(structuredContent.error).toBeUndefined();
+        expect(structuredContent.rules).toEqual({ 2: 'r1' });
+      }
+    }
+  });
+
+  it.each([
+    [
+      'a test there isn’t, with those the input’s type has',
+      { ...RULE, test: 'equals' },
+      'rule.test is one of: eq, ne, contains, starts, ends, empty, utf8.',
+    ],
+    [
+      'a property the input’s type hasn’t',
+      { ...RULE, what: { input: 'a', prop: 'bytes' } },
+      'rule.what.prop is one of: value, size.',
+    ],
+    [
+      'a test of nothing wired in, with every one',
+      { ...RULE, what: { input: 'b', prop: 'value' }, test: 'is' },
+      'rule.test is one of: eq, ne, lt, le, gt, ge, within, contains, starts, ends, matches, isNumber, empty, exists, missing, ofType, utf8.',
+    ],
+    [
+      'what it is against, of no kind',
+      { ...RULE, against: { input: 'b' } },
+      'rule.against.kind is one of: typed, input.',
+    ],
+    [
+      'what it is against, in the form its kind has',
+      { ...RULE, against: { kind: 'input', operand: { input: 'b', prop: 'whole' } } },
+      'rule.against.operand.prop is one of: value, size, length, count, first, last, item, items, path, matches.',
+    ],
+  ])('say %s', async (_, rule, sentence) => {
+    const { structuredContent, written } = await edit(twoSheets(), [
+      ...WITH_CHECK,
+      { do: 'add_check_rule', node: 'c', rule },
+    ]);
+    expect(structuredContent.error?.text).toContain(sentence);
+    expect(written).toBeUndefined();
+  });
+});
+
+describe('what a chain holds', () => {
+  /** Hex encode and a Reverse in a chain, used twice */
+  async function withChain(nodes = 0) {
+    const made = await edit(twoSheets(), [
+      { do: 'add_node', sheet: 'Main', type: 'bytes.order.reverse', as: 'r' },
+      { do: 'connect', sheet: 'Main', from: 'Data', to: 'r' },
+      { do: 'connect', sheet: 'Main', from: 'r', to: 'hex' },
+      ...Array.from({ length: nodes }, () => ({
+        do: 'add_node',
+        sheet: 'Main',
+        type: 'encode.hex.encode',
+      })),
+    ]);
+    const ids = sheetOf(made.manifest, 'Main').nodes.flatMap(n => (n.type === 'op' ? [n.id] : []));
+    const saved = await askOf(made.written, 'save_chain', {
+      revision: sha256(made.written),
+      nodes: ids.map(id => `sheet-1/${id}`),
+      name: 'Reversed hex',
+    });
+    expect(saved.structuredContent.error).toBeUndefined();
+    const { chain, instance } = saved.structuredContent as { chain: string; instance: string };
+    return { bytes: saved.log.written[DOC], chain, instance };
+  }
+
+  it('comes with its node: nodes, parameters, wires and its ports', async () => {
+    const { bytes, chain, instance } = await withChain();
+    const { structuredContent } = await askOf(bytes, 'describe_document', { node: instance });
+    expect(structuredContent.node).toMatchObject({ kind: 'chain', chain: { id: chain } });
+    const held = structuredContent.chain as {
+      nodes: Nodes;
+      wires: { from: { node: string }; to: { node: string } }[];
+      inputs: { node: string; name: string; type: string }[];
+      outputs: { node: string }[];
+      name: string;
+    };
+    expect(held.name).toBe('Reversed hex');
+    expect(held.nodes.flatMap(({ op }) => op ?? []).sort()).toEqual([
+      'bytes.order.reverse',
+      'encode.hex.encode',
+    ]);
+    expect(held.nodes.find(({ op }) => op === 'encode.hex.encode')?.params).toBeDefined();
+    const idOf = (op: string) => held.nodes.find(node => node.op === op)?.id;
+    const joined = held.wires.map(({ from, to }) => [from.node, to.node]);
+    expect(joined).toContainEqual([held.inputs[0].node, idOf('bytes.order.reverse')]);
+    expect(joined).toContainEqual([idOf('encode.hex.encode'), held.outputs[0].node]);
+  });
+
+  it('comes once with the whole document, however many nodes use it', async () => {
+    const { bytes, chain } = await withChain();
+    const twice = await edit(manifestOf(bytes), [
+      { do: 'add_node', sheet: 'Metadata', type: 'Reversed hex' },
+      { do: 'add_node', sheet: 'Main', type: 'Reversed hex' },
+    ]);
+    for (const args of [{ full: true }, { full: true, sheets: ['Metadata'] }]) {
+      const { structuredContent } = await askOf(twice.written, 'describe_document', args);
+      expect((structuredContent.chains as Nodes).map(({ id }) => id)).toEqual([chain]);
+    }
+    const plain = await askOf(twice.written, 'describe_document', {});
+    expect(plain.structuredContent.chains).toBeUndefined();
+  });
+
+  it.each([
+    ['with its node', (instance: string) => ({ node: instance }), 'chain'],
+    ['with its sheet', () => ({ full: true, sheets: ['Main'] }), 'chains'],
+  ] as const)('comes in parts %s, each node once', async (_, argsOf, list) => {
+    const { bytes, instance } = await withChain(400);
+    const found: string[] = [];
+    let from: number | undefined = 0;
+    let calls = 0;
+    for (; from !== undefined && calls < 40; calls++) {
+      const { structuredContent } = await askOf(bytes, 'describe_document', {
+        ...argsOf(instance),
+        from,
+      });
+      expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
+      const given = structuredContent[list] as { nodes: Nodes } | { nodes: Nodes }[] | undefined;
+      for (const one of given ? [given].flat() : []) found.push(...one.nodes.map(({ id }) => id));
+      from = (structuredContent.left as { from?: number } | undefined)?.from;
+    }
+    expect(calls).toBeGreaterThan(1);
+    expect(found.length).toBeGreaterThan(400);
+    expect(new Set(found).size).toBe(found.length);
+  });
+});
+
+describe('nodes named as SHEET/NODE', () => {
+  it.each([
+    ['arrange_sheet', {}],
+    ['save_chain', { name: 'Made' }],
+  ])('%s takes them, and the sheet from them', async (tool, more) => {
+    const bytes = container(twoSheets());
+    const call = (args: object) =>
+      askOf(bytes, tool, { revision: sha256(bytes), ...more, ...args });
+    for (const args of [
+      { nodes: ['sheet-1/hex'] },
+      { nodes: ['Main/hex'] },
+      { sheet: 'Main', nodes: ['sheet-1/hex'] },
+    ])
+      expect((await call(args)).structuredContent.error).toBeUndefined();
+    const two = await call({ nodes: ['sheet-1/hex', 'sheet-2/meta'] });
+    expect(two.structuredContent.error).toMatchObject({
+      key: 'mcp.edits.nodesOfTwo',
+      text: expect.stringContaining('“sheet-2/meta” isn’t of Main') as string,
+    });
+    const other = await call({ sheet: 'Metadata', nodes: ['Main/hex'] });
+    expect(other.structuredContent.error).toMatchObject({ key: 'mcp.edits.nodeElsewhere' });
+  });
+
+  it('arrange_sheet asks for the sheet where nothing says it', async () => {
+    const bytes = container(twoSheets());
+    const { structuredContent } = await askOf(bytes, 'arrange_sheet', { revision: sha256(bytes) });
+    expect(structuredContent.error).toMatchObject({ key: 'mcp.edits.whichSheet' });
   });
 });

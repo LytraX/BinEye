@@ -50,6 +50,9 @@ function overlaps(
   );
 }
 
+/** Whether a rectangle lies over another, any part of it */
+export const rectsOverlap = (a: Rect, b: Rect): boolean => overlaps(a.x, a.y, a, b, 0);
+
 /**
  * The top-left corner for a new node of `size`, not overlapping `existing` (with `margin`).
  *
