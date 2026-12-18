@@ -2,8 +2,9 @@
 // src-cli/CMakeLists.txt to embed.
 //
 // Usage: node scripts/cli/build-script.mjs --out <file.js> [--reference <file.json>]
-//          [--depfile <file.d>] [--meta <file.json>] [--no-minify]
-// --reference writes the reference pages as text (scripts/docs/reference.ts), for `ops --id`.
+//          [--guides <file.json>] [--depfile <file.d>] [--meta <file.json>] [--no-minify]
+// --reference writes the reference pages as text and data (scripts/docs/reference.ts), for `ops --id`
+// and the MCP server's describe_op; --guides the documentation's guides, for its read_guide.
 // The depfile lists what the bundle is made from, for the build system: the script's modules, and
 // those of this file. The ops' JSON isn't in it: their folders are listed, so a new one counts too.
 
@@ -20,6 +21,7 @@ const { values: options } = parseArgs({
   options: {
     out: { type: 'string' },
     reference: { type: 'string' },
+    guides: { type: 'string' },
     depfile: { type: 'string' },
     meta: { type: 'string' },
     'no-minify': { type: 'boolean' },
@@ -113,13 +115,14 @@ const REFERENCE_SOURCES = [
   'scripts/docs',
 ];
 
-if (options.reference) {
+if (options.reference || options.guides) {
   const { loadSite } = await importRepo('scripts/docs/site.ts');
-  const { referenceTexts } = await importRepo('scripts/docs/reference.ts');
+  const { guideTexts, referenceData } = await importRepo('scripts/docs/reference.ts');
   const { pages } = await loadSite();
-  // Only the ops' pages: `ops --id` finds a page by its op's id
-  const reference = referenceTexts(pages).filter(page => page.id);
-  fs.writeFileSync(options.reference, JSON.stringify(reference));
+  // The ops' pages, which `ops --id` finds by their ids, and the other nodes' pages
+  const reference = referenceData(pages).filter(page => page.id || page.kind === 'node');
+  if (options.reference) fs.writeFileSync(options.reference, JSON.stringify(reference));
+  if (options.guides) fs.writeFileSync(options.guides, JSON.stringify(guideTexts(pages)));
 }
 
 if (options.depfile) {

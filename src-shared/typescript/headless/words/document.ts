@@ -20,7 +20,7 @@ import {
 } from '@/words/features/calculator/node-types/number/model';
 import { FLOAT_FORMATS } from '@shared/utils/float/formats';
 import { floatText } from '@shared/utils/float/text';
-import type { DocumentInput, DocumentOutput, OpenDocument } from '../document';
+import type { DocumentGraph, DocumentInput, DocumentOutput, OpenDocument } from '../document';
 import {
   DocumentError,
   jsonFloat,
@@ -68,10 +68,12 @@ class WordsDocument implements OpenDocument {
   private readonly numbers = new Map<string, NumberSheetV2>();
   private readonly nodes = new Map<string, CalculatorNode[]>();
 
-  constructor(private readonly sheets: readonly (NumberSheetV2 | CalculatorSheetV2)[]) {
-    for (const sheet of sheets)
-      if (sheet.type === 'number') this.numbers.set(sheet.id, sheet);
-      else this.nodes.set(sheet.id, sheet.nodes as CalculatorNode[]);
+  constructor(
+    private readonly sheets: readonly (NumberSheetV2 | CalculatorSheetV2)[],
+    private readonly text: string,
+    private readonly readAgain: () => string | null
+  ) {
+    this.reset();
     this.inputs = sheets.flatMap(sheet =>
       sheet.type === 'number'
         ? [this.sheetInput(sheet)]
@@ -82,6 +84,61 @@ class WordsDocument implements OpenDocument {
         ? []
         : this.nodesOf(sheet).flatMap(node => this.outputsOf(sheet, node))
     );
+  }
+
+  reset(): void {
+    this.numbers.clear();
+    this.nodes.clear();
+    for (const sheet of this.sheets)
+      if (sheet.type === 'number') this.numbers.set(sheet.id, sheet);
+      else this.nodes.set(sheet.id, sheet.nodes as CalculatorNode[]);
+  }
+
+  close(): void {
+    // It was read whole: the program holds nothing of it
+  }
+
+  release(): void {
+    // Nor between calls
+  }
+
+  reopen(): boolean {
+    return this.readAgain() === this.text;
+  }
+
+  readWindow(): null {
+    return null;
+  }
+
+  graph(): DocumentGraph {
+    return {
+      sheets: this.sheets.map(sheet => {
+        if (sheet.type === 'number')
+          return { id: sheet.id, name: sheet.displayName, kind: 'number', nodes: [], wires: [] };
+        return {
+          id: sheet.id,
+          name: sheet.displayName,
+          kind: 'calculator',
+          nodes: (sheet.nodes as CalculatorNode[]).map(node => {
+            const name = givenName(node);
+            const { id, x, y, ...value } = node as CalculatorNode & { x?: number; y?: number };
+            return {
+              id,
+              kind: kindName(node),
+              title: unnamedTitle(node),
+              ...(name === undefined ? {} : { name }),
+              value,
+              x,
+              y,
+            };
+          }),
+          wires: sheet.edges.map(({ from, to }) => ({
+            from: { node: from.node, port: from.port },
+            to: { node: to.node, port: to.port },
+          })),
+        };
+      }),
+    };
   }
 
   private nodesOf(sheet: CalculatorSheetV2): CalculatorNode[] {
@@ -235,8 +292,8 @@ const newerNode = (node: CalculatorNode) => ({
 });
 
 /** Throws a `DocumentError` for a text that isn't one */
-export function openWords(json: string): OpenDocument {
+export function openWords(json: string, readAgain: () => string | null): OpenDocument {
   const parsed = parseDocument(json);
   if (!parsed.success) throw new DocumentError(readingError(parsed.error));
-  return new WordsDocument(parsed.document.sheets);
+  return new WordsDocument(parsed.document.sheets, json, readAgain);
 }

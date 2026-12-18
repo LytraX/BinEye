@@ -43,7 +43,7 @@ function hang(lines: readonly string[], mark: string): string[] {
 const withSymbol = (title: string, symbol?: string) => (symbol ? `${title} (${symbol})` : title);
 
 /** Blocks with an empty line between them */
-function blocksText(blocks: readonly Block[], width: number): string[] {
+export function blocksText(blocks: readonly Block[], width: number): string[] {
   return blocks.flatMap((block, i) => {
     const lines = blockText(block, width);
     return i && lines.length ? ['', ...lines] : lines;

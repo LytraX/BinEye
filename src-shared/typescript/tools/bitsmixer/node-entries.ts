@@ -5,18 +5,14 @@
  * node without an entry doesn't compile.
  */
 import type { TranslationKey } from '@i18n';
-import type { BmNodeKind } from '@shared/tools/bitsmixer/projection/sheet';
-import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
-import {
-  DIFF_A,
-  DIFF_B,
-  DIFF_CHANGES,
-  DIFF_SAME,
-  FILE_OUT,
-  MONITOR_IN,
-} from '@shared/tools/bitsmixer/projection/sheet';
-import { REPORT_HTML } from '@shared/tools/bitsmixer/projection/report-markdown';
-import type { NodeCategory } from './category-colour';
+import type { BmNodeKind } from './projection/sheet';
+import { CHECK_FAILURES, CHECK_PASSED } from './projection/check';
+import { DIFF_A, DIFF_B, DIFF_CHANGES, DIFF_SAME, FILE_OUT, MONITOR_IN } from './projection/sheet';
+import { REPORT_HTML } from './projection/report-markdown';
+import type { CATEGORIES } from './op-spec';
+
+/** What gives a node its colour: an op category, or the inputs', the views' or a chain's */
+export type NodeCategory = (typeof CATEGORIES)[number] | 'input' | 'monitor' | 'chain';
 
 /** The kinds with an entry of their own: an op and a chain have theirs from their definitions */
 export type EntryKind = Exclude<BmNodeKind, 'op' | 'chain' | 'opaque'>;

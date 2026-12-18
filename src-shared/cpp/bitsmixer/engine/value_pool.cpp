@@ -17,6 +17,7 @@ ValuePool::~ValuePool() {
         Lock l(*this);
         gone.swap(lru_);
         index_.clear();
+        bySource_.clear();
     }
 }
 
@@ -27,10 +28,11 @@ void ValuePool::put(const ValueKey& key, Rope value) {
     if (it != index_.end()) {
         old = std::move(it->second->value);
         it->second->value = std::move(value);
+        it->second->orphan = false;
         lru_.splice(lru_.begin(), lru_, it->second);
         return;
     }
-    lru_.push_front(Entry{key, std::move(value), 0, {}});
+    lru_.push_front(Entry{key, std::move(value), 0, {}, false, {}});
     index_[key] = lru_.begin();
 }
 
@@ -64,9 +66,11 @@ void ValuePool::hold(const ValueKey& key) {
 }
 
 void ValuePool::release(const ValueKey& key) {
+    std::list<Entry> gone;
     Lock l(*this);
     auto it = index_.find(key);
-    if (it != index_.end() && it->second->holds > 0) it->second->holds--;
+    if (it == index_.end() || it->second->holds == 0) return;
+    if (--it->second->holds == 0 && it->second->orphan) dropEntry(it->second, gone);
 }
 
 void ValuePool::erase(const ValueKey& key) {
@@ -74,13 +78,68 @@ void ValuePool::erase(const ValueKey& key) {
     Lock l(*this);
     auto it = index_.find(key);
     if (it == index_.end()) return;
-    gone.splice(gone.begin(), lru_, it->second);
-    index_.erase(it);
+    dropEntry(it->second, gone);
+}
+
+void ValuePool::dropEntry(std::list<Entry>::iterator it, std::list<Entry>& gone) {
+    for (const std::string& source : it->sources) {
+        const auto under = bySource_.find(source);
+        if (under == bySource_.end()) continue;
+        under->second.erase(it->key);
+        if (under->second.empty()) bySource_.erase(under);
+    }
+    index_.erase(it->key);
+    gone.splice(gone.begin(), lru_, it);
+}
+
+void ValuePool::tag(const ValueKey& key, const std::vector<std::string>& sources) {
+    Lock l(*this);
+    const auto it = index_.find(key);
+    if (it == index_.end()) return;
+    for (const std::string& source : sources) {
+        if (bySource_[source].insert(key).second) it->second->sources.push_back(source);
+    }
+}
+
+size_t ValuePool::dropSource(const std::string& identity) {
+    std::list<Entry> gone;
+    Lock l(*this);
+    std::unordered_set<ValueKey, ValueKeyHash> keys;
+    for (auto at = bySource_.begin(); at != bySource_.end();) {
+        const std::string& source = at->first;
+        // A patched source's identity is the base's with ":patch:" and the patch's hash
+        const bool of = source.compare(0, identity.size(), identity) == 0 &&
+                        (source.size() == identity.size() || source[identity.size()] == ':');
+        if (!of) {
+            ++at;
+            continue;
+        }
+        keys.insert(at->second.begin(), at->second.end());
+        at = bySource_.erase(at);
+    }
+    // Dropping one changes bySource_, so not while it's walked
+    for (const ValueKey& key : keys) {
+        auto it = index_.find(key);
+        if (it == index_.end()) continue;
+        if (it->second->holds > 0) {
+            it->second->orphan = true;
+        } else {
+            dropEntry(it->second, gone);
+        }
+    }
+    return keys.size();
 }
 
 size_t ValuePool::count() {
     Lock l(*this);
     return lru_.size();
+}
+
+size_t ValuePool::sourceKeys() {
+    Lock l(*this);
+    size_t n = 0;
+    for (const auto& [source, keys] : bySource_) n += keys.size();
+    return n;
 }
 
 uint64_t ValuePool::droppable() {
@@ -104,8 +163,7 @@ bool ValuePool::relieve(uint64_t bytes) {
             victims.push_back(std::prev(it.base()));
         }
         for (auto& v : victims) {
-            index_.erase(v->key);
-            gone.splice(gone.end(), lru_, v);
+            dropEntry(v, gone);
             dropped_++;
         }
     }

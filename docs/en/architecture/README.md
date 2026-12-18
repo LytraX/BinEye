@@ -12,6 +12,8 @@
 - [SETTINGS.md](SETTINGS.md): the settings layer, each host's store, the settings screen, and VS
   Code's settings.
 - [UPDATES.md](UPDATES.md): who checks for a newer version, when, and what the request says.
+- [MCP.md](MCP.md): `bineye-cli mcp`: the protocol's two generations as the server follows them,
+  its transport, how to add a tool, and the check of the folders an agent may use.
 - [formats/](formats/README.md): the persisted formats (Words' documents, sessions, the VS Code
   view state).
 - [node-canvas/](node-canvas/README.md): the node canvas both tools draw on.

@@ -12,16 +12,15 @@ import { print } from '../print';
 import { say } from '../texts';
 import type { Given } from './command';
 import { EXIT } from './exit-codes';
-import { askedOutputs, resultOf, secondsIn, wasRun, type Answer } from './run';
+import { askedOutputs, secondsIn } from './run';
 import { assignments, giveInputs, inputCalled, openedFile, openValues } from './run-inputs';
+import { runResult, wasRun, type Answer } from './run-result';
 import {
-  asWritten,
   checkedFiles,
   fileKey,
   filesRead,
   readKeys,
   refuseReadFiles,
-  writeResult,
   type OutputFile,
 } from './run-writes';
 import { UsageError, ValueRefusal } from './usage-error';
@@ -110,28 +109,34 @@ export async function runBatch(
 ): Promise<number> {
   const [pattern] = given.values('each');
   const [inputName] = given.values('in-each');
-  if (pattern === undefined || inputName === undefined)
-    throw new UsageError(
-      say(pattern === undefined ? 'cli.batch.needsEach' : 'cli.batch.needsInEach')
-    );
-  if (format === 'raw') throw new UsageError(say('cli.batch.raw'));
-  if (pattern === '-') throw new UsageError(say('cli.batch.stdin'));
+  if (pattern === undefined || inputName === undefined) {
+    const key = pattern === undefined ? 'cli.batch.needsEach' : 'cli.batch.needsInEach';
+    throw new UsageError(say(key), [], key);
+  }
+  if (format === 'raw') throw new UsageError(say('cli.batch.raw'), [], 'cli.batch.raw');
+  if (pattern === '-') throw new UsageError(say('cli.batch.stdin'), [], 'cli.batch.stdin');
   const json = format === 'json';
   const input: DocumentInput = inputCalled(inputName, opened);
   const { asked, files: templates } = askedOutputs(given, opened);
   for (const { output, file } of templates)
     if (!file.includes('{name}'))
       throw new UsageError(
-        say('cli.batch.oneFile', { name: nameOf(output, opened.outputs).use, file })
+        say('cli.batch.oneFile', { name: nameOf(output, opened.outputs).use, file }),
+        [],
+        'cli.batch.oneFile'
       );
   const set = assignments(given, opened);
   const eachName = nameOf(input, opened.inputs).use;
   if (set.some(one => one.input === input))
-    throw new UsageError(say('cli.names.setTwice', { name: eachName }));
+    throw new UsageError(say('cli.names.setTwice', { name: eachName }), [], 'cli.names.setTwice');
   if (isDriveRelative(pattern, bineyeHost.platform))
-    throw new UsageError(say('cli.batch.driveRelative', { pattern, drive: pattern.slice(0, 2) }));
+    throw new UsageError(
+      say('cli.batch.driveRelative', { pattern, drive: pattern.slice(0, 2) }),
+      [],
+      'cli.batch.driveRelative'
+    );
   const paths = filesMatching(pattern, bineyeHost.platform);
-  if (!paths.length) throw new UsageError(say('cli.batch.none', { pattern }));
+  if (!paths.length) throw new UsageError(say('cli.batch.none', { pattern }), [], 'cli.batch.none');
   // Every file each result would be written into, told before anything runs
   const into = new Map<string, Map<DocumentOutput, OutputFile>>();
   const taken = new Map<string, string>();
@@ -141,7 +146,11 @@ export async function runBatch(
       const key = fileKey(file);
       const other = taken.get(key);
       if (other !== undefined)
-        throw new UsageError(say('cli.batch.sameFile', { file: shown, a: other, b: path }));
+        throw new UsageError(
+          say('cli.batch.sameFile', { file: shown, a: other, b: path }),
+          [],
+          'cli.batch.sameFile'
+        );
       taken.set(key, path);
     }
     into.set(path, files);
@@ -163,42 +172,29 @@ export async function runBatch(
   const start = Date.now();
   for (const path of paths) {
     under = { file: path, json, counts, start };
-    const began = Date.now();
     let result: RunResult | { ok: false; error: { key: string; text: string } };
     let file: string | undefined;
     let shown: string[] = [];
     try {
       const opening = openedFile(path, true);
       file = opening.file;
-      await giveInputs([{ input, name: eachName, value: { ...opening, called: path } }], opened);
-      const files = into.get(path) ?? new Map();
-      const done = new Map<DocumentOutput, Answer>();
-      await opened.run([...new Set([...asked, ...(checks ?? [])])], async (output, answer) => {
-        const target = files.get(output);
-        const name = nameOf(output, opened.outputs).use;
-        const write =
-          target && wasRun(answer) && (await writeResult(opened, name, answer, target, replace));
-        done.set(
-          output,
-          !write || !wasRun(answer)
-            ? answer
-            : 'written' in write
-              ? asWritten(answer, write.written)
-              : { ...answer, error: write.error }
-        );
-      });
-      const ran = [...asked, ...(checks ?? [])];
-      shown = [...new Set(ran)].map(output =>
-        shortly(nameOf(output, opened.outputs).use, done.get(output) as Answer)
-      );
-      result = resultOf(
-        path,
+      const ran = await runResult({
+        document: path,
         opened,
-        [...set, { input, name: eachName, wanted: { path } }],
-        asked.map(output => done.get(output) as Answer),
-        checks?.map(output => done.get(output) as Answer),
-        Date.now() - began
+        values: [{ input, name: eachName, value: { ...opening, called: path } }],
+        set: [...set, { input }],
+        asked,
+        checks,
+        files: { files: into.get(path) ?? new Map(), replace: () => replace },
+      });
+      const answers = [...ran.answers, ...(ran.checked ?? [])];
+      const outputs = [...asked, ...(checks ?? [])];
+      const named = new Map<DocumentOutput, Answer>();
+      outputs.forEach((output, i) => named.set(output, answers[i]));
+      shown = [...named].map(([output, answer]) =>
+        shortly(nameOf(output, opened.outputs).use, answer)
       );
+      result = ran.result;
     } catch (error) {
       // Anything else isn't this file's own: the command stops
       if (!(error instanceof ValueRefusal)) throw error;

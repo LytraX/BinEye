@@ -23,14 +23,16 @@ std::string createPathResponse(bool success, const std::string& path = "", const
 // Platform-specific dialog functions. `folder`: where the dialog starts, the one
 // the page remembers (src-app/utils/dialog-folders.ts); empty, or one that isn't a folder, is the
 // OS's own choice
+// `pickFolder`: a folder is chosen, not a file, and the filter is not used
 #ifdef _WIN32
 // The open dialog on a thread of its own, owned by BinEye's window: `done` gets the path response
 // once, from that thread, as soon as the user presses Open, or the cancel when it ends
 void showOpenDialogAsync(const std::string& filterName, const std::string& filterExtensions,
-                         const std::string& folder, std::function<void(const std::string&)> done);
+                         const std::string& folder, std::function<void(const std::string&)> done,
+                         bool pickFolder = false);
 #else
 std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions,
-                           const std::string& folder);
+                           const std::string& folder, bool pickFolder = false);
 #endif
 std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
                            const std::string& filterExtensions, const std::string& defaultExt,

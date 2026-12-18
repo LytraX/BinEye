@@ -165,6 +165,8 @@ export interface DesktopBindings {
     filterExtensions?: string,
     folder?: string
   ): Promise<DialogResult>;
+  /** The system's dialog that chooses a folder; `folder`: where it starts, as the open dialog's */
+  showFolderDialog?(folder?: string): Promise<DialogResult>;
   /**
    * `defaultExt` without the dot (`words.bineye`); the dialog asks before overwriting. `folder`:
    * where it starts, as the open dialog's

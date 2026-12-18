@@ -1,0 +1,228 @@
+/** The tools that read what BinEye has, and need no file: `find_ops`, `describe_op`, `read_guide` */
+import { catalogFound, referencePage } from '../../headless/catalog';
+import { nearestOnes } from '../../headless/nearest';
+import { say } from '../../headless/texts';
+import { opEntries } from '../../tools/bitsmixer/op-entries';
+import { NODE_ENTRIES } from '../../tools/bitsmixer/node-entries';
+import type { JsonSchema } from '../arguments';
+import { ToolRefusal, type McpTool } from '../tool';
+
+/** Found by `find_ops` at most, unless a call asks for fewer */
+const FOUND_MOST = 20;
+
+const VERSION: JsonSchema = { type: 'integer', enum: [1] };
+
+const string = (description: string): JsonSchema => ({ type: 'string', description });
+
+const ITEM: JsonSchema = {
+  type: 'object',
+  properties: {
+    kind: { type: 'string', enum: ['op', 'node', 'chain'] },
+    id: { type: 'string' },
+    name: { type: 'string' },
+    category: { type: 'string' },
+    line: { type: 'string' },
+  },
+  required: ['kind', 'id', 'name', 'line'],
+};
+
+const ERROR: JsonSchema = {
+  type: 'object',
+  properties: { key: { type: 'string' }, text: { type: 'string' } },
+};
+
+export const findOps: McpTool = {
+  name: 'find_ops',
+  title: 'mcp.tools.find_ops.title',
+  description: 'mcp.tools.find_ops.description',
+  readOnly: true,
+  destructive: false,
+  inputSchema: () => ({
+    type: 'object',
+    properties: {
+      words: string(say('mcp.tools.find_ops.words')),
+      limit: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 100,
+        default: FOUND_MOST,
+        description: say('mcp.tools.find_ops.limit'),
+      },
+    },
+    required: ['words'],
+    additionalProperties: false,
+  }),
+  outputSchema: () => ({
+    type: 'object',
+    properties: {
+      version: VERSION,
+      found: { type: 'array', items: ITEM },
+      more: { type: 'integer' },
+      error: ERROR,
+    },
+  }),
+  call(args) {
+    const words = String(args.words);
+    const limit = typeof args.limit === 'number' ? args.limit : FOUND_MOST;
+    const found = catalogFound(words);
+    return Promise.resolve({
+      value: {
+        version: 1,
+        found: found.slice(0, limit),
+        ...(found.length > limit ? { more: found.length - limit } : {}),
+      },
+    });
+  },
+};
+
+const FIELD: JsonSchema = {
+  type: 'object',
+  properties: {
+    name: { type: 'string' },
+    type: { type: 'string' },
+    text: { type: 'string' },
+    values: { type: 'array', items: { type: 'string' } },
+    facts: { type: 'object', additionalProperties: { type: 'string' } },
+  },
+};
+
+export const describeOp: McpTool = {
+  name: 'describe_op',
+  title: 'mcp.tools.describe_op.title',
+  description: 'mcp.tools.describe_op.description',
+  readOnly: true,
+  destructive: false,
+  inputSchema: () => ({
+    type: 'object',
+    properties: { id: string(say('mcp.tools.describe_op.id')) },
+    required: ['id'],
+    additionalProperties: false,
+  }),
+  outputSchema: () => ({
+    type: 'object',
+    properties: {
+      version: VERSION,
+      id: { type: 'string' },
+      kind: { type: 'string', enum: ['op', 'node'] },
+      name: { type: 'string' },
+      line: { type: 'string' },
+      names: { type: 'array', items: { type: 'string' } },
+      sections: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            fields: { type: 'array', items: FIELD },
+            text: { type: 'string' },
+          },
+        },
+      },
+      error: ERROR,
+    },
+  }),
+  call(args) {
+    const id = String(args.id);
+    const page = referencePage(id);
+    if (!page) {
+      const ids = [
+        ...opEntries()
+          .filter(e => !e.searchOnly)
+          .map(e => e.spec.id),
+        ...Object.keys(NODE_ENTRIES),
+      ];
+      const near = nearestOnes(id, ids, 5);
+      throw new ToolRefusal({
+        key: 'mcp.tools.describe_op.unknown',
+        text: [
+          say('mcp.tools.describe_op.unknown', { id }),
+          ...(near.length
+            ? [say('mcp.tools.describe_op.nearest', { nearest: near.join(', ') })]
+            : []),
+        ].join(' '),
+      });
+    }
+    return Promise.resolve({
+      value: {
+        version: 1,
+        id: page.id ?? id,
+        kind: page.kind === 'node' ? 'node' : 'op',
+        name: page.title,
+        line: page.line,
+        names: page.names,
+        sections: page.sections,
+      },
+    });
+  },
+};
+
+/** A guide of the documentation (scripts/docs/reference.ts, `GuideText`) */
+interface Guide {
+  address: string;
+  title: string;
+  line: string;
+  text: string;
+}
+
+function guides(): Guide[] {
+  const text = bineyeHost.resource('guides.json');
+  if (text === null) throw new Error('the program has no guides.json');
+  return JSON.parse(text) as Guide[];
+}
+
+/** The part of a guide's address that names it: what follows the documentation's language */
+const guideId = ({ address }: Guide) => address.replace(/^\/help\/[a-z]+\//, '');
+
+export const readGuide: McpTool = {
+  name: 'read_guide',
+  title: 'mcp.tools.read_guide.title',
+  description: 'mcp.tools.read_guide.description',
+  readOnly: true,
+  destructive: false,
+  inputSchema: () => ({
+    type: 'object',
+    properties: { guide: string(say('mcp.tools.read_guide.guide')) },
+    additionalProperties: false,
+  }),
+  outputSchema: () => ({
+    type: 'object',
+    properties: {
+      version: VERSION,
+      guides: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            guide: { type: 'string' },
+            title: { type: 'string' },
+            line: { type: 'string' },
+          },
+        },
+      },
+      guide: { type: 'string' },
+      title: { type: 'string' },
+      text: { type: 'string' },
+      error: ERROR,
+    },
+  }),
+  call(args) {
+    const all = guides();
+    if (typeof args.guide !== 'string')
+      return Promise.resolve({
+        value: {
+          version: 1,
+          guides: all.map(one => ({ guide: guideId(one), title: one.title, line: one.line })),
+        },
+      });
+    const wanted = args.guide.replace(/^\/+|\/+$/g, '');
+    const found = all.find(one => guideId(one) === wanted || one.address === args.guide);
+    if (!found)
+      throw new ToolRefusal({
+        key: 'mcp.tools.read_guide.unknown',
+        text: say('mcp.tools.read_guide.unknown', { guide: wanted }),
+      });
+    return Promise.resolve({
+      value: { version: 1, guide: guideId(found), title: found.title, text: found.text },
+    });
+  },
+};

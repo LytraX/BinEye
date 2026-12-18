@@ -55,6 +55,7 @@ std::shared_ptr<const InputValue> InputValue::file(Store& store, const std::stri
     auto v = std::make_shared<InputValue>();
     v->rope = ropeOverSource(store, src);
     v->key = h.finish();
+    v->origin = "bm.input.file:" + path;
     return v;
 }
 
@@ -68,6 +69,7 @@ std::shared_ptr<const InputValue> InputValue::source(Store& store,
     v->rope = ropeOverSource(store, std::move(src));
     v->key = h.finish();
     v->type = type;
+    v->origin = identity;
     return v;
 }
 

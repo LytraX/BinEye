@@ -185,10 +185,12 @@ static std::wstring existingFolder(const std::string& folder) {
 }
 
 void showOpenDialogAsync(const std::string& filterName, const std::string& filterExtensions,
-                         const std::string& folder, std::function<void(const std::string&)> done) {
+                         const std::string& folder, std::function<void(const std::string&)> done,
+                         bool pickFolder) {
     const DialogOwner owner;
     owner.disableOther();
-    std::thread([owner, filterName, filterExtensions, folder, done = std::move(done)] {
+    std::thread([owner, filterName, filterExtensions, folder, pickFolder,
+                 done = std::move(done)] {
         // Answered once: at Open, or at the end (cancelled, or a dialog that failed)
         bool answered = false;
         auto answer = [&](const std::string& result) {
@@ -208,11 +210,12 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
             // "All Files", unless that's what was asked for
             if (types.empty() || !isAllFiles(filterExtensions))
                 types.push_back({L"All Files (*.*)", L"*.*"});
-            dialog->SetFileTypes(static_cast<UINT>(types.size()), types.data());
+            if (!pickFolder) dialog->SetFileTypes(static_cast<UINT>(types.size()), types.data());
             FILEOPENDIALOGOPTIONS options = 0;
             dialog->GetOptions(&options);
             dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST |
-                               FOS_FILEMUSTEXIST | FOS_NOCHANGEDIR);
+                               FOS_NOCHANGEDIR |
+                               (pickFolder ? FOS_PICKFOLDERS : FOS_FILEMUSTEXIST));
             // The folder of the last file opened (the page keeps it): Windows' own memory is one
             // folder per executable name, shared by every dialog of every BinEye.exe
             std::wstring start = existingFolder(folder);
@@ -372,16 +375,18 @@ static NSModalResponse runPanel(NSSavePanel* panel) {
 }
 
 std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
-                           const std::string& filterExtensions, const std::string& folder) {
+                           const std::string& filterExtensions, const std::string& folder,
+                           bool pickFolder) {
     @autoreleasepool {
         NSOpenPanel* panel = [NSOpenPanel openPanel];
         if (NSURL* start = existingFolderURL(folder)) panel.directoryURL = start;
-        [panel setCanChooseFiles:YES];
-        [panel setCanChooseDirectories:NO];
+        [panel setCanChooseFiles:!pickFolder];
+        [panel setCanChooseDirectories:pickFolder];
+        [panel setCanCreateDirectories:pickFolder];
         [panel setAllowsMultipleSelection:NO];
 
         // Parse extensions: "*.words.bineye;*.bineye" -> the allowed content types
-        if (!filterExtensions.empty()) {
+        if (!pickFolder && !filterExtensions.empty()) {
             NSArray<UTType*>* types = allowedTypesFromExtensions(filterExtensions);
             if (types.count > 0) {
                 panel.allowedContentTypes = types;
@@ -452,22 +457,23 @@ static void startIn(GtkWidget* dialog, const std::string& folder) {
 }
 
 std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions,
-                           const std::string& folder) {
+                           const std::string& folder, bool pickFolder) {
     std::string result;
 
     GtkWidget* dialog = gtk_file_chooser_dialog_new(
-        "Open File",
+        pickFolder ? "Select Folder" : "Open File",
         askingWindow(),
-        GTK_FILE_CHOOSER_ACTION_OPEN,
+        pickFolder ? GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER : GTK_FILE_CHOOSER_ACTION_OPEN,
         "_Cancel", GTK_RESPONSE_CANCEL,
-        "_Open", GTK_RESPONSE_ACCEPT,
+        pickFolder ? "_Select" : "_Open", GTK_RESPONSE_ACCEPT,
         NULL
     );
     startIn(dialog, folder);
 
     // Add file filter if provided; every file is the "All Files" filter below (GTK's "*.*" would
     // also leave out the names without a dot)
-    if (!filterName.empty() && !filterExtensions.empty() && !isAllFiles(filterExtensions)) {
+    if (!pickFolder && !filterName.empty() && !filterExtensions.empty() &&
+        !isAllFiles(filterExtensions)) {
         GtkFileFilter* filter = gtk_file_filter_new();
         gtk_file_filter_set_name(filter, filterName.c_str());
 
@@ -480,10 +486,12 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
     }
 
     // Add "All Files" filter
-    GtkFileFilter* all_filter = gtk_file_filter_new();
-    gtk_file_filter_set_name(all_filter, "All Files");
-    gtk_file_filter_add_pattern(all_filter, "*");
-    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog), all_filter);
+    if (!pickFolder) {
+        GtkFileFilter* all_filter = gtk_file_filter_new();
+        gtk_file_filter_set_name(all_filter, "All Files");
+        gtk_file_filter_add_pattern(all_filter, "*");
+        gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog), all_filter);
+    }
 
     gint res = gtk_dialog_run(GTK_DIALOG(dialog));
 
@@ -585,7 +593,7 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
 
 #else
 // Fallback for unsupported platforms
-std::string showOpenDialog(const std::string&, const std::string&, const std::string&) {
+std::string showOpenDialog(const std::string&, const std::string&, const std::string&, bool) {
     return createPathResponse(false, "", FSB_ERROR_UNSUPPORTED_PLATFORM);
 }
 
@@ -776,6 +784,31 @@ void registerBindings(webview::webview& w) {
                                   BitsMixerBindings::approvePickedFile(result);
 #endif
                                   return result;
+                              });
+#endif
+
+    // The folder dialog: a folder agents may use (Settings, Agents). Args: [folder to start in]
+    auto folderArgs = [](const std::string& args) {
+        std::string folder;
+        json_object* jarr = args.empty() ? nullptr : json_tokener_parse(args.c_str());
+        if (jarr && json_object_get_type(jarr) == json_type_array &&
+            json_object_array_length(jarr) > 0) {
+            json_object* jfolder = json_object_array_get_idx(jarr, 0);
+            if (json_object_get_type(jfolder) == json_type_string)
+                folder = json_object_get_string(jfolder);
+        }
+        if (jarr) json_object_put(jarr);
+        return folder;
+    };
+#ifdef _WIN32
+    BindingGuard::bindGuardedAsync(
+        w, "showFolderDialog", [folderArgs](const std::string& args, BindingGuard::Done done) {
+            showOpenDialogAsync("", "", folderArgs(args), std::move(done), true);
+        });
+#else
+    BindingGuard::bindGuarded(w, "showFolderDialog",
+                              [folderArgs](const std::string& args) -> std::string {
+                                  return showOpenDialog("", "", folderArgs(args), true);
                               });
 #endif
 

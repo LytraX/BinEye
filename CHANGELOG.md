@@ -471,6 +471,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer: a node no longer shows another sheet's failed checks. After you switched sheets, a
+  node with the same id as a failing Check on the sheet before could show that Check's rows in its
+  status icon.
 - Words: the calculator's zoom shows each step while you zoom, not only once you stop.
 - Words: Maximum gives the larger number when one input is signed and the other isn't. An unsigned 255
   beside a signed 8-bit number came out as -1; it is 255 now, at 16 bits.

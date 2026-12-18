@@ -1,0 +1,63 @@
+# A session in the older generation (MCP 2025-11-25), written from its specification: lifecycle,
+# tools, cancellation, base protocol. "→" is what the client sends, "←" what the server answers; an
+# answer is checked for the fields written here, and every answer the server gives is listed.
+# The server runs as `bineye-cli mcp --allow-read /work`; /work/doc.bineye has an Input "In"
+# (bytes "hello") shown by a view "Out".
+
+# Before initialize, nothing but a ping is served
+→ {"jsonrpc":"2.0","id":0,"method":"tools/list"}
+← {"jsonrpc":"2.0","id":0,"error":{"code":-32602}}
+
+# Lifecycle: the client's latest version is the server's too
+→ {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"recorded","version":"1"}}}
+← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"bineye"}}}
+→ {"jsonrpc":"2.0","method":"notifications/initialized"}
+
+# ping: an empty result
+→ {"jsonrpc":"2.0","id":"p","method":"ping"}
+← {"jsonrpc":"2.0","id":"p","result":{}}
+
+# tools/list: each tool with its schemas and hints. run_document writes files, but never over one
+# it didn't make itself
+→ {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+← {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"find_ops","annotations":{"readOnlyHint":true,"destructiveHint":false}},{"name":"describe_op","annotations":{"readOnlyHint":true}},{"name":"read_guide","annotations":{"readOnlyHint":true}},{"name":"describe_document","annotations":{"readOnlyHint":true}},{"name":"run_document","annotations":{"readOnlyHint":false,"destructiveHint":false}},{"name":"read_value","annotations":{"readOnlyHint":true}}]}}
+
+# Each tool
+→ {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"find_ops","arguments":{"words":"atob","limit":1}}}
+← {"jsonrpc":"2.0","id":3,"result":{"structuredContent":{"version":1,"found":[{"kind":"op","id":"encode.base64.decode"}]}}}
+→ {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"describe_op","arguments":{"id":"hash.sha2.digest"}}}
+← {"jsonrpc":"2.0","id":4,"result":{"structuredContent":{"version":1,"id":"hash.sha2.digest","kind":"op","name":"SHA-2"}}}
+→ {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"read_guide","arguments":{}}}
+← {"jsonrpc":"2.0","id":5,"result":{"structuredContent":{"version":1,"guides":[{"guide":"guides/first-steps","title":"First steps"}]}}}
+→ {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"describe_document","arguments":{"document":"/work/doc.bineye"}}}
+← {"jsonrpc":"2.0","id":6,"result":{"structuredContent":{"version":1,"inputs":[{"name":"In"}],"outputs":[{"name":"Out"}]}}}
+→ {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"run_document","arguments":{"document":"/work/doc.bineye"}}}
+← {"jsonrpc":"2.0","id":7,"result":{"structuredContent":{"version":1,"ok":true,"outputs":[{"name":"Out","size":5}]}}}
+→ {"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"read_value","arguments":{"document":"/work/doc.bineye","output":"Out","offset":1,"length":3,"as":"hex"}}}
+← {"jsonrpc":"2.0","id":8,"result":{"structuredContent":{"version":1,"size":5,"offset":1,"length":3,"hex":"656c6c"}}}
+
+# A refusal is the tool's result, not a protocol error
+→ {"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"describe_document","arguments":{"document":"/home/doc.bineye"}}}
+← {"jsonrpc":"2.0","id":9,"result":{"isError":true,"structuredContent":{"error":{"key":"cli.file.outside"}}}}
+
+# Cancellation: the request it names is stopped, and answered no more
+→ {"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"run_document","arguments":{"document":"/work/doc.bineye"}}}
+  ~ while the engine works on in:out: {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":10,"reason":"no longer needed"}}
+
+# Protocol errors
+→ {"jsonrpc":"2.0","id":11,"method":"resources/list"}
+← {"jsonrpc":"2.0","id":11,"error":{"code":-32601}}
+→ {"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"no_such_tool","arguments":{}}}
+← {"jsonrpc":"2.0","id":12,"error":{"code":-32602}}
+→ {"jsonrpc":"2.0","id":13,"method":"tools/call"
+← {"jsonrpc":"2.0","id":null,"error":{"code":-32700}}
+
+# A request that waits for a call under way, cancelled before its turn: never run, never answered
+→ {"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"name":"run_document","arguments":{"document":"/work/doc.bineye"}}}
+  ~ while the engine works on in:out: {"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"describe_document","arguments":{"document":"/work/doc.bineye"}}}
+  ~ while the engine works on in:out: {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":15}}
+← {"jsonrpc":"2.0","id":14,"result":{"structuredContent":{"version":1,"ok":true}}}
+
+# The lifecycle has one initialization
+→ {"jsonrpc":"2.0","id":16,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"recorded","version":"1"}}}
+← {"jsonrpc":"2.0","id":16,"error":{"code":-32600}}

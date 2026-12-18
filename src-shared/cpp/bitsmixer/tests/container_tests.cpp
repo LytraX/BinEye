@@ -700,6 +700,42 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
         }
         t.check(got == "olleh",
                 "session: an embedded, masked source read through the graph (" + got + ")");
+        {
+            // Closed with `keep`: the container lets go of its file, and the same file opened
+            // again under the id serves its entries
+            s.command({{"cmd", "docClose"}, {"doc", "d1"}, {"keep", true}});
+            s.removeFile("w1");
+            std::weak_ptr<const FileSource> held;
+            {
+                auto again = FileSource::adopt(plat::openFile(work, plat::OpenMode::ReadWrite));
+                t.check(again != nullptr, "session: the file opens again once it's let go of");
+                if (!again) return;
+                held = again;
+                s.addFile("w1b", again, "w1b", true);
+            }
+            s.command({{"cmd", "docOpen"}, {"doc", "d1"}, {"file", "w1b"}});
+            s.command({{"cmd", "docClose"}, {"doc", "d1"}, {"keep", true}});
+            s.removeFile("w1b");
+            t.check(held.expired(), "session: docClose with keep lets go of the file");
+            auto reopened = FileSource::adopt(plat::openFile(work, plat::OpenMode::ReadWrite));
+            s.addFile("w1c", reopened, "w1c", true);
+            s.command({{"cmd", "docOpen"}, {"doc", "d1"}, {"file", "w1c"}});
+            Request again;
+            again.node = "rev";
+            again.length = 64;
+            s.request(2, again, 0);
+            std::string read;
+            for (int k = 0; k < 2000 && read.empty(); ++k) {
+                for (auto& c : s.takeCompletions()) {
+                    read.resize(static_cast<size_t>(c.window.size()));
+                    c.window.read(0, read.size(), reinterpret_cast<uint8_t*>(read.data()));
+                    if (read.empty()) read = "(empty)";
+                }
+                s.pump(16);
+            }
+            t.check(read == "olleh",
+                    "session: opened again under its id, its entry reads (" + read + ")");
+        }
         // The copy kept its stored form: unmasked with the first container's key, the pattern
         auto opened = s.command({{"cmd", "docInfo"}, {"doc", "d1"}});
         t.check(opened["entries"].size() == 4, "session: docInfo lists the entries");

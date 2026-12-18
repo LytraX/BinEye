@@ -18,14 +18,16 @@ export interface StandIn {
   /** A file's bytes, or why it can't be opened though it's there */
   files?: Record<string, Uint8Array | string | { error: OpenFailure }>;
   platform?: LinkPlatform;
-  /** Without it, as Windows has them */
-  caselessFiles?: boolean;
+  /** Without it, as Windows has them; by folder, a volume of each kind */
+  caselessFiles?: boolean | ((folder: string) => boolean);
   /** Links on disk, by their path: where each leads */
   leadsTo?: Record<string, string>;
   /** Windows' mapped network drives */
   remoteDrives?: string;
   /** The engine refuses each sheet that has this node */
   refuses?: { node: string; error: object };
+  /** The engine fails each command this says so of */
+  failsCommand?: (command: Record<string, unknown>) => boolean;
   /** The manifest the engine finds in any document, or the container's error */
   manifest?: object | { reason: string };
   entries?: readonly string[];
@@ -51,6 +53,21 @@ export interface StandIn {
   linkFolders?: readonly string[];
   /** The program's embedded files, by name */
   resources?: Record<string, string>;
+  /** stdin's lines, as a server reads them */
+  messages?: string[];
+  /** Lines that come while the engine works on a window, by `node:port` */
+  arrive?: Record<string, string[]>;
+  /** Each file's stamp; without it, its size */
+  stamps?: Record<string, string>;
+  /** The library's chain files */
+  library?: string[];
+  /**
+   * The folders a server may use, once it guards them: a path outside every one is refused, as
+   * is a write in one that is only read
+   */
+  allowed?: { read?: string[]; write?: string[] };
+  /** Told of each line the server reads, as it reads it */
+  onMessage?: (message: string) => void;
 }
 
 export interface StandInLog {
@@ -69,8 +86,14 @@ export interface StandInLog {
   /** The most of a batch's files open at once, and those open now */
   mostOpen: number;
   open: Set<string>;
+  /** Every file open now, releasable or not, by how many times */
+  held: Map<string, number>;
   /** How often a path was followed through its links: each a call to the file system */
   realPaths: number;
+  /** What a listener said of each line that came during a window */
+  heard: string[];
+  /** Puts other bytes in a file, as another program would */
+  change(path: string, content: string): void;
 }
 
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
@@ -78,7 +101,23 @@ export function installHost(given: StandIn): StandInLog {
   const log: StandInLog = {
     ...{ opened: [], commands: [], windows: [], stdout: '', stderr: '' },
     ...{ written: {}, dropped: [], mostOpen: 0, open: new Set<string>(), realPaths: 0 },
+    held: new Map<string, number>(),
+    heard: [],
+    change: (path, content) => files.set(path, encoder.encode(content)),
   };
+  const messages = [...(given.messages ?? [])];
+  let listener: ((message: string) => string) | undefined;
+  let guard: { read: string[]; write: string[] } | undefined;
+  const inside = (path: string, folders: readonly string[]) =>
+    folders.some(folder => path === folder || path.startsWith(`${folder}/`));
+  const guarded = (path: string, writing: boolean) => {
+    if (!guard) return null;
+    const real = given.leadsTo?.[path] ?? path;
+    if (inside(real, guard.write)) return null;
+    if (inside(real, guard.read)) return writing ? { error: 'readOnly' as const } : null;
+    return { error: 'outside' as const };
+  };
+  let stopped = false;
   const files = new Map<string, Uint8Array | { error: OpenFailure }>(
     Object.entries(given.files ?? {}).map(([path, content]) => [
       path,
@@ -99,7 +138,10 @@ export function installHost(given: StandIn): StandInLog {
   };
   const host: HeadlessHost = {
     platform: given.platform ?? 'posix',
-    caselessFiles: given.caselessFiles ?? given.platform === 'windows',
+    caselessAt: folder =>
+      typeof given.caselessFiles === 'function'
+        ? given.caselessFiles(folder)
+        : (given.caselessFiles ?? given.platform === 'windows'),
     absolutePath: path => (/^\/|^[A-Z]:/.test(path) ? path : `/work/${path}`),
     realPath: path => {
       log.realPaths++;
@@ -107,19 +149,33 @@ export function installHost(given: StandIn): StandInLog {
     },
     remoteDrive: letter => (given.remoteDrives ?? '').includes(letter),
     openFile(path, releasable) {
+      const refused = guarded(path, false);
+      if (refused) return refused;
       log.opened.push(path);
       const file = files.get(path);
       if (!file) return { error: 'missing' };
       if (!(file instanceof Uint8Array)) return file;
       if (releasable) log.open.add(path);
+      log.held.set(path, (log.held.get(path) ?? 0) + 1);
       log.mostOpen = Math.max(log.mostOpen, log.open.size);
       return { file: path, size: file.length };
     },
     resource(name) {
       return given.resources?.[name] ?? null;
     },
+    libraryChains: () => given.library ?? [],
+    guardFolders(read, write) {
+      if (guard) throw new Error('the folders are guarded already');
+      guard = {
+        read: [...read, ...(given.allowed?.read ?? [])],
+        write: [...write, ...(given.allowed?.write ?? [])],
+      };
+    },
     releaseFile(path) {
       log.open.delete(path);
+      const count = (log.held.get(path) ?? 0) - 1;
+      if (count > 0) log.held.set(path, count);
+      else log.held.delete(path);
     },
     listFolder(path) {
       // A drive's current folder, which the stand-in has none of
@@ -155,6 +211,8 @@ export function installHost(given: StandIn): StandInLog {
     isTerminal: () => given.terminal ?? false,
     fileKind: path => (files.has(path) ? 'file' : folders.has(path) ? 'folder' : null),
     createOutput(path, replace) {
+      const refused = guarded(path, true);
+      if (refused) return { error: refused.error };
       if (folders.has(path)) return { error: 'isFolder' };
       if (files.has(path) && !replace) return { error: 'exists' };
       if (!folders.has(folderOf(path))) return { error: 'noFolder' };
@@ -193,7 +251,20 @@ export function installHost(given: StandIn): StandInLog {
       outputs.delete(output);
     },
     setDeadline(seconds) {
-      log.deadline = seconds;
+      log.deadline = seconds ?? undefined;
+      stopped = false;
+    },
+    nextMessage: () => {
+      const message = messages.shift() ?? null;
+      if (message !== null) given.onMessage?.(message);
+      return message;
+    },
+    listen(heard) {
+      listener = heard;
+    },
+    fileStamp: path => {
+      const file = files.get(path);
+      return given.stamps?.[path] ?? (file instanceof Uint8Array ? String(file.length) : null);
     },
     readFile(path, offset, length) {
       const file = files.get(path);
@@ -210,6 +281,8 @@ export function installHost(given: StandIn): StandInLog {
         ]);
         return JSON.stringify({ ok: true, nodes: Object.fromEntries(nodes) as object });
       }
+      if (given.failsCommand?.(command))
+        return JSON.stringify({ ok: false, error: { code: 'internal', message: 'failed' } });
       if (command.cmd !== 'docOpen') {
         const { nodes = {} } = (command.graph ?? {}) as { nodes?: object };
         return JSON.stringify(
@@ -232,6 +305,19 @@ export function installHost(given: StandIn): StandInLog {
     window(node, port, offset, length) {
       const id = `${node}:${port}`;
       log.windows.push({ port: id, offset, length });
+      const kept: string[] = [];
+      for (const line of given.arrive?.[id]?.splice(0) ?? []) {
+        const said = listener?.(line) ?? 'later';
+        log.heard.push(said);
+        if (said === 'stop') stopped = true;
+        if (said === 'later') kept.push(line);
+      }
+      messages.unshift(...kept);
+      if (stopped)
+        return {
+          reply: JSON.stringify({ ok: true, outcome: 'outOfTime' }),
+          bytes: new ArrayBuffer(0),
+        };
       const value = given.values?.[id];
       if (!value) throw new Error(`the test gives ${id} no value`);
       if (typeof value === 'object' && 'refused' in value)

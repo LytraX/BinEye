@@ -310,6 +310,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::map<std::pair<NodeId, size_t>, ValueKey> outKeys;
     std::unordered_map<ValueKey, std::vector<NodeId>, ValueKeyHash> keyNodes; // output 0's key
     std::map<NodeId, ValueKey> lastValue; // a node's output 0 key when it last had a value
+    std::map<NodeId, std::vector<std::string>> nodeSources; // sourcesOf's, until the keys change
 
     std::unordered_map<ValueKey, RunPtr, ValueKeyHash> runs; // in progress, or failed
     std::unordered_map<ValueKey, bool, ValueKeyHash> cancelledKeys;
@@ -374,6 +375,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // ---- keys ---------------------------------------------------------------------------------
 
     void rebuildKeys() {
+        nodeSources.clear();
         runKeys.clear();
         outKeys.clear();
         keyNodes.clear();
@@ -391,6 +393,32 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         for (auto& [np, k] : outKeys) {
             if (np.second == 0) keyNodes[k].push_back(np.first);
         }
+    }
+
+    // The sources a node's values are worked out from: those of the inputs upstream of it
+    const std::vector<std::string>& sourcesOf(const NodeId& id) {
+        if (auto memo = nodeSources.find(id); memo != nodeSources.end()) return memo->second;
+        std::set<std::string> found;
+        std::set<NodeId> seen{id};
+        std::vector<NodeId> work{id};
+        while (!work.empty()) {
+            const NodeId at = std::move(work.back());
+            work.pop_back();
+            const Node* n = graph.node(at);
+            if (!n) continue;
+            if (n->kind == Node::Kind::Input && n->value && !n->value->origin.empty())
+                found.insert(n->value->origin);
+            for (const Wire* w : graph.wiresInto(at)) {
+                if (seen.insert(w->from.node).second) work.push_back(w->from.node);
+            }
+        }
+        return nodeSources[id] = std::vector<std::string>(found.begin(), found.end());
+    }
+
+    // A finished value into the cache, with the sources it came from
+    void keep(const ValueKey& key, const Rope& value, const NodeId& node) {
+        cache.put(key, value);
+        cache.tag(key, sourcesOf(node));
     }
 
     // Where a node's output really comes from, through bypassed nodes; false if it gives no value
@@ -1947,7 +1975,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     KeyHasher h;
                     h.add(std::string("bm.group.unwired")).add(r->key);
                     auto key = h.finish();
-                    cache.put(key, outs[p]);
+                    keep(key, outs[p], st.node);
                     lj.memo->outs.push_back(key);
                 } else {
                     lj.memo->outs.push_back(r->key);
@@ -2233,9 +2261,9 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 std::shared_ptr<const GroupFailure> bad;
                 if (step.path == gj.probeNode && p == gj.probePort) continue;
                 if (r.value(step.path, p, v, bad) && !bad)
-                    cache.put(probeKey(st.runKey, gj.item, step.path, p,
-                                       gj.probeRecipes.at(step.path).at(p)),
-                              v);
+                    keep(probeKey(st.runKey, gj.item, step.path, p,
+                                  gj.probeRecipes.at(step.path).at(p)),
+                         v, st.node);
             }
         }
         const RunPtr& out = st.outs[0];
@@ -2607,11 +2635,11 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         r->job.reset();
         // A cut at the time limit depends on the machine: kept for this run only, not cached
         bool timeCut = r->cut && r->cutLimit == "time";
-        if (!timeCut) cache.put(r->key, r->produced);
+        if (!timeCut) keep(r->key, r->produced, r->node);
         if (r->cut && !timeCut) cutInfo[r->key] = {r->cutLimit, r->cutValue};
         // Early cutoff: the same value under the key of its inputs' contents
         if (st && !r->cut) {
-            if (auto ck = contentRunKey(*st)) cache.put(outputKey(*ck, r->port), r->produced);
+            if (auto ck = contentRunKey(*st)) keep(outputKey(*ck, r->port), r->produced, r->node);
         }
         if (auto kn = keyNodes.find(r->key); kn != keyNodes.end()) {
             for (auto& node : kn->second) lastValue[node] = r->key;

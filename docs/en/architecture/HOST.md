@@ -187,6 +187,7 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | Binding | Arguments | Result | Errors |
 | --- | --- | --- | --- |
 | `showOpenDialog` | `filterName?`, `filterExtensions?` (`'*.words.bineye;*.bineye'`) | `{ success, path? }` | `user-cancelled`, `unsupported-platform` |
+| `showFolderDialog` | `folder?`: where it starts | `{ success, path? }`: a folder; Settings, Agents adds it | `user-cancelled`, `unsupported-platform` |
 | `showSaveDialog` | `suggestedName?`, `filterName?`, `filterExtensions?`, `defaultExt?` (no dot: `'words.bineye'`) | `{ success, path? }`; the dialog asks before replacing a file | `user-cancelled`, `unsupported-platform` |
 | `readFile` | `path` | `{ success, data? }`: the bytes as a string, no newline translation | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed` |
 | `writeFile` | `path`, `content` | `{ success }`: the string's bytes, binary mode (no newline translation) | `invalid-arguments`, `file-write-failed` |

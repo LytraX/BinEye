@@ -27,6 +27,7 @@ import {
 import { sheetFit } from './sheet-fit';
 import { EMPTY_DRAFTS, useParamDrafts, type DraftsSnapshot } from './param-drafts';
 import { setSourceIdNamed, useSourceStore } from './source-store';
+import { useCheckResults } from './check-results';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 
@@ -153,6 +154,9 @@ export function showHeld(sheet: HeldSheet): void {
   // The drafts first: the fields drawn by the load start from them
   useParamDrafts.getState().restore(sheet.drafts);
   useSheetStore.getState().load(sheet);
+  useCheckResults
+    .getState()
+    .keepOnly(new Set(sheet.nodes.filter(n => n.kind === 'monitor.check').map(n => n.id)));
 }
 
 /** Run before a tab switch takes the sheet shown away (the Input editors' waiting edits) */

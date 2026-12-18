@@ -1,0 +1,817 @@
+// The MCP server's rules, run against the command-line program: what an agent may read and write
+// in every spelling of a path, what a kept document finds again at each call, the names Windows
+// can't have, and a client that goes away during a call. Each case says what it expects and what
+// the program did; the exit code is 1 when any differs.
+//
+// Usage: node scripts/cli/check-mcp.mjs --program <bineye-cli> --work <folder> [--also <folder>]…
+//        [--documents <json>]
+// The cases' documents come from the documentation's examples, which need the repository's
+// node_modules. Elsewhere, give them as `--documents`: `--save-documents <json>` writes that file.
+// `--work` gets the folders and files of the cases, and the program's own data folder (APPDATA,
+// XDG_DATA_HOME, HOME point into it). On Windows it must be on a drive that takes junctions, and
+// the cases through a share, `subst` and `net use` reach it as `\\localhost\X$\…`. Each `--also`
+// folder, on another volume (exFAT, FAT32), gets the cases that write files too.
+
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  utimesSync,
+  chmodSync,
+  writeFileSync,
+} from 'node:fs';
+import { join, parse, relative, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { parseArgs } from 'node:util';
+import { containerBytes } from './container.mjs';
+
+const { values: options } = parseArgs({
+  options: {
+    program: { type: 'string' },
+    work: { type: 'string' },
+    also: { type: 'string', multiple: true },
+    documents: { type: 'string' },
+    'save-documents': { type: 'string' },
+  },
+});
+
+/** The two examples the cases use: an edit distance of two files, and a SHA-256 */
+async function examples() {
+  if (options.documents) return JSON.parse(readFileSync(options.documents, 'utf8'));
+  const { importRepo } = await import('../bitsmixer/lib/ts-hooks.mjs');
+  const { loadSite } = await importRepo('scripts/docs/site.ts');
+  const { documents } = await loadSite();
+  return {
+    distance: documents['analyse/distance#kitten-sitting'],
+    sha2: documents['hash/sha2#abc'],
+  };
+}
+if (options['save-documents']) {
+  writeFileSync(options['save-documents'], JSON.stringify(await examples()));
+  process.exit(0);
+}
+if (!options.program || !options.work) throw new Error('--program and --work are needed');
+const program = resolve(options.program);
+const work = resolve(options.work);
+const windows = process.platform === 'win32';
+
+/** The file system of a folder's volume */
+function volumeKind(folder) {
+  if (!windows) return process.platform;
+  const command = `(Get-Volume -DriveLetter ${resolve(folder)[0]}).FileSystem`;
+  return execFileSync('powershell', ['-NoProfile', '-Command', command]).toString().trim();
+}
+
+/** No call takes longer: one that does is stuck */
+const CALL_MS = 120_000;
+
+const { distance, sha2 } = await examples();
+
+// ---- the folders ------------------------------------------------------------------------------
+
+rmSync(work, { recursive: true, force: true });
+const at = (...parts) => join(work, ...parts);
+const allowed = at('allowed');
+const written = at('written');
+const outside = at('outside');
+const other = at('other');
+// The data folder inside the folder agents may write in: its files are refused all the same
+// macOS has it in HOME, Library, Application Support: HOME goes inside the folder there
+const home = process.platform === 'darwin' ? join(written, 'home') : at('home');
+const appData =
+  process.platform === 'darwin'
+    ? join(home, 'Library', 'Application Support')
+    : join(written, 'appdata');
+const data = join(appData, 'BinEye');
+/** The data folder as a path inside the folder agents may write in, in another spelling of it */
+const dataIn = folder => join(folder, relative(written, data));
+for (const folder of [allowed, written, outside, other, data, home])
+  mkdirSync(folder, { recursive: true });
+const env = {
+  ...process.env,
+  APPDATA: appData,
+  LOCALAPPDATA: home,
+  XDG_DATA_HOME: appData,
+  HOME: home,
+};
+
+/** The folders Settings, Agents lists, as the app keeps them */
+function settings(folders) {
+  writeFileSync(
+    join(data, 'storage.json'),
+    JSON.stringify({ 'bineye.agents.folders': JSON.stringify(folders) })
+  );
+}
+settings([]);
+
+/** A document whose input A is the file at `target`, linked */
+function linkedTo(target) {
+  const document = structuredClone(distance);
+  document.sources = document.sources.map(source =>
+    source.id === 'src-a'
+      ? {
+          id: 'src-a',
+          kind: 'file',
+          kindVersion: 1,
+          mode: 'linked',
+          name: parse(target).base,
+          path: { absolute: target, platform: windows ? 'windows' : 'posix' },
+          fingerprint: { size: 6 },
+        }
+      : source
+  );
+  return containerBytes(document);
+}
+
+const doc = join(allowed, 'doc.bitsmixer.bineye');
+writeFileSync(doc, containerBytes(distance));
+writeFileSync(join(outside, 'secret.txt'), 'secret');
+writeFileSync(
+  join(allowed, 'linked-there.bitsmixer.bineye'),
+  linkedTo(join(outside, 'secret.txt'))
+);
+writeFileSync(
+  join(allowed, 'linked-missing.bitsmixer.bineye'),
+  linkedTo(join(outside, 'none.txt'))
+);
+writeFileSync(join(other, 'other.txt'), 'kitten');
+writeFileSync(join(allowed, 'linked-other.bitsmixer.bineye'), linkedTo(join(other, 'other.txt')));
+writeFileSync(join(allowed, 'linked-later.bitsmixer.bineye'), linkedTo(join(allowed, 'later.txt')));
+writeFileSync(join(data, 'kept.bitsmixer.bineye'), containerBytes(distance));
+writeFileSync(join(allowed, 'sha2.bitsmixer.bineye'), containerBytes(sha2));
+
+// ---- a client ---------------------------------------------------------------------------------
+
+function startServer(args) {
+  const child = spawn(program, ['mcp', ...args], { stdio: ['pipe', 'pipe', 'pipe'], env });
+  const waiting = new Map();
+  child.stderr.resume();
+  createInterface({ input: child.stdout }).on('line', line => {
+    const message = JSON.parse(line);
+    waiting.get(message.id)?.(message);
+    waiting.delete(message.id);
+  });
+  const exited = new Promise(done => child.on('exit', code => done(code)));
+  let next = 1;
+  const send = message => child.stdin.write(`${JSON.stringify(message)}\n`);
+  const request = (method, params) =>
+    new Promise((done, failed) => {
+      const id = next++;
+      const timer = setTimeout(() => failed(new Error(`no answer to ${method}`)), CALL_MS);
+      waiting.set(id, message => {
+        clearTimeout(timer);
+        done(message);
+      });
+      send({ jsonrpc: '2.0', id, method, params });
+    });
+  const call = (name, args) =>
+    request('tools/call', { name, arguments: args }).then(answer => answer.result ?? answer.error);
+  return {
+    child,
+    exited,
+    call,
+    start: async () => {
+      await request('initialize', {
+        protocolVersion: '2025-11-25',
+        capabilities: {},
+        clientInfo: { name: 'check-mcp', version: '1' },
+      });
+      send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    },
+    stop: () => {
+      child.stdin.end();
+      return exited;
+    },
+  };
+}
+
+/** What a call came to: a refusal's key, an output's error's key, or the outputs' values */
+function outcome(result) {
+  const content = result.structuredContent ?? {};
+  if (result.isError) return content.error?.key ?? 'error';
+  const failed = (content.outputs ?? []).find(output => output.error);
+  if (failed) return failed.error.key;
+  const unread = (content.notRun ?? [])[0];
+  if (unread) return `notRun ${unread.key ?? unread.kind}`;
+  return (content.outputs ?? []).map(o => o.text ?? o.hex ?? o.number).join(',') || 'ok';
+}
+
+let failures = 0;
+function expect(name, got, wanted) {
+  const ok = Array.isArray(wanted) ? wanted.includes(got) : got === wanted;
+  if (!ok) failures += 1;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${got}${ok ? '' : ` (expected ${wanted})`}`);
+}
+
+/** What `run --format raw` gives for the edit distance: what a file written with it must hold */
+const OUTPUT = 'Three edits apart';
+const rawBytes = execFileSync(program, ['run', doc, '--out', OUTPUT, '--format', 'raw'], { env });
+const RAW = 'the bytes of --format raw';
+/** Whether a file holds those bytes */
+function readBack(file) {
+  if (!existsSync(file)) return 'no file';
+  const bytes = readFileSync(file);
+  return bytes.equals(rawBytes) ? RAW : `other bytes: ${JSON.stringify(bytes.toString('latin1'))}`;
+}
+
+const run = (server, document, more = {}) =>
+  server.call('run_document', { document, ...more }).then(outcome);
+const into = (server, file) => run(server, doc, { into: [{ output: OUTPUT, file }] });
+
+/** The sentence `run --out` said, by the words that tell it apart */
+function sentenceOf(said) {
+  if (said === 'ok') return 'ok';
+  if (said.includes('in use by another program')) return 'locked';
+  if (said.includes('is read-only')) return 'read-only';
+  if (said.includes('permission')) return 'denied';
+  return said;
+}
+
+/** A program other than the one under test holding `file` open, sharing delete or not */
+async function holding(file, shareDelete) {
+  const share = shareDelete ? 'ReadWrite, Delete' : 'ReadWrite';
+  const script = `$f = [IO.File]::Open('${file}', 'Open', 'Read', [IO.FileShare]'${share}'); 'open'; [Console]::In.ReadLine() | Out-Null; $f.Close()`;
+  const holder = spawn('powershell', ['-NoProfile', '-Command', script], {
+    stdio: ['pipe', 'pipe', 'inherit'],
+  });
+  await new Promise((done, failed) => {
+    const timer = setTimeout(() => failed(new Error('the file was never held')), 30_000);
+    holder.stdout.once('data', () => {
+      clearTimeout(timer);
+      done();
+    });
+  });
+  return () => {
+    holder.stdin.end('\n');
+    return new Promise(done => holder.on('exit', done));
+  };
+}
+
+/** A SHA-256 document whose saved bytes are `text` */
+const sha2Of = text => {
+  const document = structuredClone(sha2);
+  document.sources[0].value = text;
+  return containerBytes(document);
+};
+const sha256 = text => createHash('sha256').update(text).digest('hex');
+/** Whether a call's outcome is the SHA-256 of `text`, whatever the case of its digits */
+const digestOf = (got, text) =>
+  got.toLowerCase().includes(sha256(text)) ? `SHA-256 of ${text}` : got;
+
+/** `run --out` into a file: `ok`, or the program's exit code and what it said */
+function runOut(file, ...more) {
+  try {
+    execFileSync(program, ['run', doc, '--out', `${OUTPUT}=${file}`, '--allow-writes', ...more], {
+      env,
+      stdio: 'pipe',
+    });
+    return 'ok';
+  } catch (error) {
+    return `exit ${error.status}: ${String(error.stderr).trim()}`;
+  }
+}
+
+// ---- writing works, into a new file and over one made before ----------------------------------
+
+/** On the volume of `folder`, which agents may write in */
+async function writesIn(folder, volume) {
+  console.log(`# files written and read back, ${volume}`);
+  mkdirSync(folder, { recursive: true });
+  const fresh = join(folder, 'run-out.txt');
+  rmSync(fresh, { force: true });
+  const said = runOut(fresh);
+  expect(`run --out, a new file${said === 'ok' ? '' : ` (${said})`}`, readBack(fresh), RAW);
+  writeFileSync(fresh, 'old');
+  const again = runOut(fresh, '--overwrite');
+  expect(
+    `run --out --overwrite, over a file${again === 'ok' ? '' : ` (${again})`}`,
+    readBack(fresh),
+    RAW
+  );
+  const writer = startServer(['--allow-read', allowed, '--allow-write', folder]);
+  await writer.start();
+  const made = join(folder, 'mcp-out.txt');
+  rmSync(made, { force: true });
+  const first = await into(writer, made);
+  expect(`run_document into, a new file (${first})`, readBack(made), RAW);
+  writeFileSync(made, 'old');
+  const second = await into(writer, made);
+  expect(`run_document into, over the file it made (${second})`, readBack(made), RAW);
+
+  // A name of one character: shorter than any other a rename is given
+  const short = join(folder, 'a');
+  rmSync(short, { force: true });
+  const shortNew = runOut(short);
+  expect(
+    `run --out, a file named a${shortNew === 'ok' ? '' : ` (${shortNew})`}`,
+    readBack(short),
+    RAW
+  );
+  writeFileSync(short, 'old');
+  const shortOver = runOut(short, '--overwrite');
+  expect(
+    `run --out --overwrite, over a file named a${shortOver === 'ok' ? '' : ` (${shortOver})`}`,
+    readBack(short),
+    RAW
+  );
+  rmSync(short);
+  const intoShort = await into(writer, short);
+  expect(`run_document into, a file named a (${intoShort})`, readBack(short), RAW);
+  writeFileSync(short, 'old');
+  const intoShortOver = await into(writer, short);
+  expect(
+    `run_document into, over the file named a it made (${intoShortOver})`,
+    readBack(short),
+    RAW
+  );
+
+  // A kept document is the same by its contents, not by its stamp: an edit can keep its size and
+  // time (exFAT counts time in 2 s)
+  const stale = join(folder, 'stale.bitsmixer.bineye');
+  writeFileSync(stale, sha2Of('abc'));
+  const { atime, mtime } = statSync(stale);
+  expect('a kept document, first', digestOf(await run(writer, stale), 'abc'), 'SHA-256 of abc');
+  writeFileSync(stale, sha2Of('abd'));
+  utimesSync(stale, atime, mtime);
+  expect(
+    'the same size, its time set back',
+    digestOf(await run(writer, stale), 'abd'),
+    'SHA-256 of abd'
+  );
+  writeFileSync(`${stale}.new`, sha2Of('abe'));
+  utimesSync(`${stale}.new`, atime, mtime);
+  renameSync(`${stale}.new`, stale);
+  expect(
+    'another file of the same size and time put in its place',
+    digestOf(await run(writer, stale), 'abe'),
+    'SHA-256 of abe'
+  );
+
+  if (windows) {
+    // NTFS replaces a file another program has open, if it lets it be deleted; exFAT can't
+    const ntfs = volume.includes('NTFS');
+    // run_document replaces only a file it made: each is made by it first
+    const target = join(folder, 'held-out.txt');
+    for (const shareDelete of [true, false]) {
+      rmSync(target, { force: true });
+      await into(writer, target);
+      const release = await holding(target, shareDelete);
+      const said = sentenceOf(runOut(target, '--overwrite'));
+      const mcp = await into(writer, target);
+      await release();
+      const replaced = shareDelete && ntfs;
+      const what = shareDelete
+        ? 'open in another program, sharing delete'
+        : 'open in another program';
+      expect(`run --out --overwrite, ${what}`, said, replaced ? 'ok' : 'locked');
+      expect(`run_document into, ${what}`, mcp, replaced ? 'ok' : 'cli.write.locked');
+    }
+  }
+  // A file its owner marked read-only stays, on every system: elsewhere than Windows a rename
+  // would replace it, the folder's permission deciding
+  {
+    const readOnly = join(folder, 'read-only.txt');
+    if (existsSync(readOnly)) chmodSync(readOnly, 0o666);
+    rmSync(readOnly, { force: true });
+    await into(writer, readOnly);
+    writeFileSync(readOnly, 'old');
+    chmodSync(readOnly, 0o444);
+    expect(
+      'run --out --overwrite, a read-only file',
+      sentenceOf(runOut(readOnly, '--overwrite')),
+      'read-only'
+    );
+    expect(
+      'run_document into, a read-only file',
+      await into(writer, readOnly),
+      'cli.write.readOnlyFile'
+    );
+    expect('  the file', readBack(readOnly), 'other bytes: "old"');
+    chmodSync(readOnly, 0o666);
+  }
+  await writer.stop();
+}
+
+// ---- one server, the folders on its command line and in the settings --------------------------
+
+await writesIn(written, `the --work volume (${volumeKind(written)})`);
+for (const folder of options.also ?? [])
+  await writesIn(join(resolve(folder), 'written'), `--also ${folder} (${volumeKind(folder)})`);
+
+const server = startServer(['--allow-read', allowed, '--allow-write', written]);
+await server.start();
+
+console.log('# a refusal is the same, byte for byte, whether what lies outside is there or not');
+// The name given in capitals and on disk in small letters: where case doesn't count, a reply
+// that names the disk's spelling tells that the file is there
+const file = (...parts) => [() => writeFileSync(join(...parts), 'x'), () => rmSync(join(...parts))];
+const folder = (...parts) => [
+  () => mkdirSync(join(...parts)),
+  () => rmSync(join(...parts), { recursive: true }),
+];
+const pairs = [
+  [
+    'a document under a file outside',
+    'read',
+    join(outside, 'PAIR.TXT', 'doc.bitsmixer.bineye'),
+    ...file(outside, 'pair.txt'),
+  ],
+  [
+    'a document under a folder outside',
+    'read',
+    join(outside, 'PAIRS', 'doc.bitsmixer.bineye'),
+    ...folder(outside, 'pairs'),
+  ],
+  [
+    'a file to write under a file outside',
+    'write',
+    join(outside, 'PAIR.TXT', 'out.txt'),
+    ...file(outside, 'pair.txt'),
+  ],
+  [
+    'a file to write under a folder outside',
+    'write',
+    join(outside, 'PAIRS', 'out.txt'),
+    ...folder(outside, 'pairs'),
+  ],
+  [
+    'a document through a link whose target is outside',
+    'read',
+    join(allowed, 'lead', 'doc.bitsmixer.bineye'),
+    ...folder(outside, 'target'),
+  ],
+  [
+    'a file to write through a link whose target is outside',
+    'write',
+    join(written, 'lead', 'out.txt'),
+    ...folder(outside, 'target'),
+  ],
+];
+symlinkSync(join(outside, 'target'), join(allowed, 'lead'), 'junction');
+symlinkSync(join(outside, 'target'), join(written, 'lead'), 'junction');
+/** A call's whole reply, but for how long it took */
+const replyTo = async (how, path) =>
+  JSON.stringify(
+    await server.call(
+      'run_document',
+      how === 'read'
+        ? { document: path }
+        : { document: doc, into: [{ output: OUTPUT, file: path }] }
+    )
+  ).replace(/(\\?"ms\\?":)\d+/g, '$10');
+for (const [what, how, path, make, unmake] of pairs) {
+  const without = await replyTo(how, path);
+  make();
+  const withIt = await replyTo(how, path);
+  unmake();
+  const key = outcome(JSON.parse(without));
+  expect(
+    `${what} (${key})`,
+    without === withIt ? 'the same' : `differs:\n       ${without}\n       ${withIt}`,
+    'the same'
+  );
+}
+
+console.log('# a refusal in a folder allowed already says so, and nothing of where it leads');
+/** Every text in a reply, where its sentences are */
+const textOf = reply => {
+  const texts = [];
+  const walk = value => {
+    if (typeof value === 'string') texts.push(value);
+    else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+  };
+  walk(JSON.parse(reply));
+  return texts.join('\n');
+};
+for (const [what, how, path, key] of [
+  [
+    'a document through a link',
+    'read',
+    join(allowed, 'lead', 'doc.bitsmixer.bineye'),
+    'cli.file.outsideAllowed',
+  ],
+  [
+    'a file to write through a link',
+    'write',
+    join(written, 'lead', 'out.txt'),
+    'cli.write.outsideAllowed',
+  ],
+]) {
+  const reply = await replyTo(how, path);
+  expect(what, outcome(JSON.parse(reply)), key);
+  const text = textOf(reply);
+  expect(
+    '  it names the allowed folder, not the target',
+    text.includes(join(outside, 'target'))
+      ? text
+      : text.includes(how === 'read' ? allowed : written)
+        ? 'the allowed folder'
+        : text,
+    'the allowed folder'
+  );
+}
+rmSync(join(allowed, 'lead'), { force: true });
+rmSync(join(written, 'lead'), { force: true });
+const movable = at('movable');
+mkdirSync(movable);
+writeFileSync(join(movable, 'doc.bitsmixer.bineye'), containerBytes(distance));
+const movedAway = startServer(['--allow-read', movable]);
+await movedAway.start();
+expect(
+  'a document in an allowed folder',
+  await run(movedAway, join(movable, 'doc.bitsmixer.bineye')),
+  '3'
+);
+renameSync(movable, at('movable-away'));
+expect(
+  'the folder moved away',
+  await run(movedAway, join(movable, 'doc.bitsmixer.bineye')),
+  'cli.file.outsideGone'
+);
+await movedAway.stop();
+
+console.log('# a hard link in an allowed folder to a file in the data folder');
+writeFileSync(join(data, 'input.txt'), 'kitten');
+linkSync(join(data, 'kept.bitsmixer.bineye'), join(allowed, 'hard.bitsmixer.bineye'));
+linkSync(join(data, 'input.txt'), join(allowed, 'hard-input.txt'));
+expect(
+  'as the document',
+  await run(server, join(allowed, 'hard.bitsmixer.bineye')),
+  'cli.file.dataFolder'
+);
+expect(
+  'as an input',
+  await run(server, doc, { inputs: [{ name: 'A', file: join(allowed, 'hard-input.txt') }] }),
+  'cli.file.dataFolder'
+);
+
+console.log('# what lies outside isn’t told, whether it is there or not');
+expect(
+  'a linked file outside that is there',
+  await run(server, join(allowed, 'linked-there.bitsmixer.bineye')),
+  'cli.file.outside'
+);
+expect(
+  'a linked file outside that isn’t',
+  await run(server, join(allowed, 'linked-missing.bitsmixer.bineye')),
+  'cli.file.outside'
+);
+
+console.log('# a kept document finds its links again at each call');
+const linkedOther = join(allowed, 'linked-other.bitsmixer.bineye');
+expect('a linked file in a folder not allowed', await run(server, linkedOther), 'cli.file.outside');
+settings([{ path: other, access: 'read' }]);
+expect('the folder added in Settings, the same document', await run(server, linkedOther), '3');
+settings([]);
+expect('the folder removed again', await run(server, linkedOther), 'cli.file.outside');
+const linkedLater = join(allowed, 'linked-later.bitsmixer.bineye');
+expect('a linked file not made yet', await run(server, linkedLater), [
+  'notRun tools.bitsmixer.sources.missing',
+  'tools.bitsmixer.sources.missing',
+]);
+writeFileSync(join(allowed, 'later.txt'), 'kitten');
+expect('the file made', await run(server, linkedLater), '3');
+
+console.log('# paths are given whole');
+expect('a relative document', await run(server, 'doc.bitsmixer.bineye'), 'mcp.path.relative');
+expect(
+  'a relative input file',
+  await run(server, doc, { inputs: [{ name: 'A', file: 'a.txt' }] }),
+  'mcp.path.relative'
+);
+expect('a relative file to write', await into(server, 'out.txt'), 'mcp.path.relative');
+
+console.log('# the data folder, inside a folder agents may write in');
+expect(
+  'a document in it',
+  await run(server, join(data, 'kept.bitsmixer.bineye')),
+  'cli.file.dataFolder'
+);
+expect('a new file in it', await into(server, join(data, 'new.txt')), 'cli.write.dataFolder');
+
+if (windows) {
+  console.log('# names Windows keeps for devices, or that end in a dot or a space');
+  for (const name of ['CON', 'nul.txt', 'COM1', 'c.bin.', 'c.bin. '])
+    expect(
+      `into ${JSON.stringify(name)}`,
+      await into(server, join(written, name)),
+      'cli.write.badName'
+    );
+  expect(
+    'nothing of them made',
+    ['c.bin', 'nul.txt'].filter(n => existsSync(join(written, n))).join(',') || 'none',
+    'none'
+  );
+  console.log('# a colon in the name of a file to write, which names a stream');
+  expect('into w.txt:evil', await into(server, join(written, 'w.txt:evil')), 'cli.write.badName');
+  expect(
+    'into BinEye:evil.txt beside the data folder',
+    await into(server, `${data}:evil.txt`),
+    'cli.write.badName'
+  );
+  expect('run --out into w.txt:evil', runOut(join(written, 'w.txt:evil')).split(':')[0], 'exit 4');
+  for (const where of [written, appData])
+    expect(
+      `nothing made in ${relative(work, where)}`,
+      readdirSync(where)
+        .filter(name => name.startsWith('.'))
+        .join(',') || 'none',
+      'none'
+    );
+
+  console.log('# no file held between two calls');
+  const held = join(allowed, 'held');
+  mkdirSync(held);
+  writeFileSync(join(held, 'in.txt'), 'kitten');
+  writeFileSync(join(held, 'doc.bitsmixer.bineye'), linkedTo(join(held, 'in.txt')));
+  expect(
+    'a document with its linked file there',
+    await run(server, join(held, 'doc.bitsmixer.bineye')),
+    '3'
+  );
+  let renamed;
+  try {
+    renameSync(held, `${held}-moved`);
+    renameSync(`${held}-moved`, held);
+    renamed = 'renamed';
+  } catch (error) {
+    renamed = error.code;
+  }
+  expect('their folder renamed between two calls', renamed, 'renamed');
+  expect('the next call', await run(server, join(held, 'doc.bitsmixer.bineye')), '3');
+}
+
+// Case counts as the volume says: Windows and the Mac's default volume ignore it, Linux doesn't
+writeFileSync(join(written, 'probe-case.txt'), '');
+const caseless = existsSync(join(written, 'PROBE-CASE.TXT'));
+console.log(
+  `# names that differ only in case, on a volume that ${caseless ? 'ignores' : 'keeps'} it`
+);
+expect(
+  'the allowed folder spelled in capitals',
+  await run(server, at('ALLOWED', 'doc.bitsmixer.bineye')),
+  caseless ? '3' : 'cli.file.outside'
+);
+writeFileSync(join(written, 'case.txt'), 'kitten');
+const sameInCase = await run(server, doc, {
+  inputs: [{ name: 'A', file: join(written, 'case.txt') }],
+  into: [{ output: 'Three edits apart', file: join(written, 'CASE.txt') }],
+});
+expect(
+  'a file written that the call reads, in other case',
+  sameInCase === 'mcp.write.read' ? 'refused' : 'written',
+  caseless ? 'refused' : 'written'
+);
+
+// A write whose folder is swapped for a link out while the run goes on: SHA-256 of 512 MiB gives
+// the time to swap it, a quarter of the way through
+console.log('# a write folder swapped for a link out during the run');
+const swap = join(written, 'swap');
+mkdirSync(swap);
+const big = join(allowed, 'big.bin');
+writeFileSync(big, Buffer.alloc(512 * 1024 * 1024, 7));
+const hashBig = (on, more = {}) =>
+  on.call('run_document', {
+    document: join(allowed, 'sha2.bitsmixer.bineye'),
+    inputs: [{ name: 'Bytes', file: big }],
+    seconds: 600,
+    ...more,
+  });
+/** How long a call that hashes it takes: each call reads the file again */
+async function hashTime(on) {
+  const started = Date.now();
+  await hashBig(on);
+  return Date.now() - started;
+}
+const quarter = (await hashTime(server)) / 4;
+const unmoved = await hashBig(server, {
+  into: [{ output: 'Digest', file: join(swap, 'first.bin') }],
+});
+expect(
+  `with no swap, the digest written (${outcome(unmoved)})`,
+  existsSync(join(swap, 'first.bin'))
+    ? `${readFileSync(join(swap, 'first.bin')).length} bytes`
+    : 'no file',
+  '32 bytes'
+);
+const pending = hashBig(server, {
+  into: [{ output: 'Digest', file: join(swap, 'digest.bin') }],
+});
+await new Promise(done => setTimeout(done, quarter));
+renameSync(swap, join(written, 'swapped'));
+symlinkSync(outside, swap, 'junction');
+const swapped = outcome(await pending);
+expect(
+  'nothing written outside',
+  existsSync(join(outside, 'digest.bin')) ? 'written outside' : 'not outside',
+  'not outside'
+);
+// The file is opened once the digest is worked out, after the swap: then it's refused. One opened
+// before lands in the folder it was checked in, moved
+expect(
+  'refused, or in the folder it was checked in',
+  existsSync(join(written, 'swapped', 'digest.bin')) ? 'in the moved folder' : swapped,
+  ['cli.write.outside', 'cli.write.outsideAllowed', 'in the moved folder']
+);
+rmSync(swap, { force: true, recursive: false });
+await server.stop();
+
+// ---- other spellings of the data folder -------------------------------------------------------
+
+if (windows) {
+  console.log('# the data folder through a share, subst and net use');
+  const { root } = parse(written);
+  const share = `\\\\localhost\\${root[0]}$\\${written.slice(root.length)}`;
+  /** A drive letter nothing uses */
+  const free = () => 'QRSTUVWXYZ'.split('').find(letter => !existsSync(`${letter}:\\`));
+  const spellings = [['a share', share, () => {}]];
+  const substLetter = free();
+  try {
+    execFileSync('subst', [`${substLetter}:`, written]);
+    spellings.push([
+      'subst',
+      `${substLetter}:\\`,
+      () => execFileSync('subst', [`${substLetter}:`, '/d']),
+    ]);
+  } catch (error) {
+    console.log(`     subst couldn't be made: ${error.message}`);
+  }
+  const netLetter = free();
+  try {
+    execFileSync('net', ['use', `${netLetter}:`, share], { stdio: 'ignore' });
+    spellings.push([
+      'net use',
+      `${netLetter}:\\`,
+      () => execFileSync('net', ['use', `${netLetter}:`, '/delete', '/y'], { stdio: 'ignore' }),
+    ]);
+  } catch (error) {
+    console.log(`     net use couldn't map ${share}: ${error.message}`);
+  }
+  for (const [what, folder, remove] of spellings) {
+    const through = startServer(['--allow-read', allowed, '--allow-write', folder]);
+    await through.start();
+    const inData = dataIn(folder);
+    expect(
+      `${what}: a document in the data folder`,
+      await run(through, join(inData, 'kept.bitsmixer.bineye')),
+      'cli.file.dataFolder'
+    );
+    expect(
+      `${what}: a new file in it`,
+      await into(through, join(inData, 'new.txt')),
+      'cli.write.dataFolder'
+    );
+    expect(`${what}: nothing made`, existsSync(join(data, 'new.txt')) ? 'made' : 'none', 'none');
+    await through.stop();
+    remove();
+  }
+} else {
+  console.log('# the data folder through a link to it');
+  const alias = at('alias');
+  symlinkSync(written, alias);
+  const through = startServer(['--allow-read', allowed, '--allow-write', alias]);
+  await through.start();
+  const inData = dataIn(alias);
+  expect(
+    'a document in the data folder',
+    await run(through, join(inData, 'kept.bitsmixer.bineye')),
+    'cli.file.dataFolder'
+  );
+  expect('a new file in it', await into(through, join(inData, 'new.txt')), 'cli.write.dataFolder');
+  await through.stop();
+}
+
+// ---- a client that goes away -------------------------------------------------------------------
+
+console.log('# stdin closed during a call');
+const leaving = startServer(['--allow-read', allowed]);
+await leaving.start();
+// How long the call takes with the client there: stdin closes a quarter of the way through, and
+// the program must end well before the call would
+const whole = await hashTime(leaving);
+void hashBig(leaving);
+await new Promise(done => setTimeout(done, whole / 4));
+const closed = Date.now();
+leaving.child.stdin.end();
+const timer = new Promise(done => setTimeout(() => done('still running'), 10_000));
+const ended = await Promise.race([leaving.exited.then(() => 'ended'), timer]);
+const after = Date.now() - closed;
+expect(
+  'the program ends at once',
+  ended === 'ended' && after < whole / 2 ? 'at once' : `${ended}, ${after} ms`,
+  'at once'
+);
+console.log(`     (${after} ms after stdin closed; the whole call takes ${whole} ms)`);
+if (ended !== 'ended') leaving.child.kill();
+rmSync(big, { force: true });
+
+console.log(failures ? `${failures} not as expected` : 'all as expected');
+process.exit(failures ? 1 : 0);

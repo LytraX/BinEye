@@ -4,8 +4,10 @@
  */
 import { parentOf } from '../../tools/bitsmixer/links/rules';
 import type { DocumentOutput, OpenDocument } from '../document';
+import { refusalKind, type Refused } from '../host';
 import { nameOf, placesCalled, quotedName, type PlaceName } from '../names';
 import type { RunError, RunOutput } from '../output';
+import { baseName } from '../../utils/path';
 import { say } from '../texts';
 import type { Given } from './command';
 import { Refusal, UsageError } from './usage-error';
@@ -28,7 +30,7 @@ export interface Written {
 }
 
 /** Types whose results have no bytes of their own: `--format raw` refuses them too */
-const hasNoBytes = (type: string | undefined) =>
+export const hasNoBytes = (type: string | undefined) =>
   type === 'number' || type === 'bool' || type?.startsWith('list<') === true;
 
 function outputsCalled(text: string, by: PlaceName['by'], { outputs }: OpenDocument) {
@@ -61,12 +63,15 @@ export function outputAndFile(
       readings.map(
         ({ output, file }) =>
           `  --out-id ${quotedName(output.ref)}${file === undefined ? '' : `=${quotedName(file)}`}`
-      )
+      ),
+      'cli.names.ambiguous'
     );
   const [{ output, file = '' }] = readings;
   if (!file)
     throw new UsageError(
-      say('cli.write.noFile', { option, name: quotedName(nameOf(output, opened.outputs).use) })
+      say('cli.write.noFile', { option, name: quotedName(nameOf(output, opened.outputs).use) }),
+      [],
+      'cli.write.noFile'
     );
   return { output, file };
 }
@@ -75,7 +80,7 @@ export function outputAndFile(
 export function fileKey(path: string): string {
   const full = bineyeHost.realPath(path) ?? bineyeHost.absolutePath(path);
   const key = bineyeHost.platform === 'windows' ? full.replace(/\//g, '\\') : full;
-  return bineyeHost.caselessFiles ? key.toLowerCase() : key;
+  return bineyeHost.caselessAt(parentOf(full, bineyeHost.platform)) ? key.toLowerCase() : key;
 }
 
 const sameFile = (a: string, b: string) => fileKey(a) === fileKey(b);
@@ -111,7 +116,12 @@ export const readKeys = (read: readonly ReadFile[]) =>
 export function refuseReadFiles(files: Iterable<OutputFile>, reads: Map<string, string>): void {
   for (const { given, path } of files) {
     const what = reads.get(fileKey(path));
-    if (what !== undefined) throw new UsageError(say('cli.write.readToo', { file: given, what }));
+    if (what !== undefined)
+      throw new UsageError(
+        say('cli.write.readToo', { file: given, what }),
+        [],
+        'cli.write.readToo'
+      );
   }
 }
 
@@ -130,37 +140,71 @@ export function checkedFiles(
     const path = bineyeHost.absolutePath(file);
     const known = files.get(output);
     if (known && !sameFile(known.path, path))
-      throw new UsageError(say('cli.write.twice', { name }));
+      throw new UsageError(say('cli.write.twice', { name }), [], 'cli.write.twice');
     const taken = [...files].find(
       ([other, { path: used }]) => other !== output && sameFile(used, path)
     );
-    if (taken) throw new UsageError(say('cli.write.sameFile', { file }));
+    if (taken) throw new UsageError(say('cli.write.sameFile', { file }), [], 'cli.write.sameFile');
     if (hasNoBytes(output.type))
-      throw new UsageError(say('cli.write.type', { name, type: output.type }));
+      throw new UsageError(
+        say('cli.write.type', { name, type: output.type }),
+        [],
+        'cli.write.type'
+      );
     files.set(output, { given: file, path });
   }
   if (!files.size) return files;
   if (!given.has('allow-writes'))
-    throw new Refusal(say('cli.write.notAllowed', { file: [...files.values()][0].given }));
+    throw new Refusal(
+      say('cli.write.notAllowed', { file: [...files.values()][0].given }),
+      'cli.write.notAllowed'
+    );
   for (const { given: file, path } of files.values()) {
+    if (reservedName(file))
+      throw new Refusal(say('cli.write.badName', { name: baseName(file) }), 'cli.write.badName');
     const kind = bineyeHost.fileKind(path);
-    if (kind === 'folder') throw new Refusal(say('cli.write.isFolder', { file }));
+    if (kind === 'folder')
+      throw new Refusal(say('cli.write.isFolder', { file }), 'cli.write.isFolder');
     if (kind !== null && !given.has('overwrite'))
-      throw new Refusal(say('cli.write.exists', { file }));
+      throw new Refusal(say('cli.write.exists', { file }), 'cli.write.exists');
     const folder = parentOf(path, bineyeHost.platform);
     if (bineyeHost.fileKind(folder) !== 'folder')
-      throw new Refusal(say('cli.write.noFolder', { file, folder }));
+      throw new Refusal(say('cli.write.noFolder', { file, folder }), 'cli.write.noFolder');
   }
   return files;
 }
 
-/** Why a file can't be written, as a result's error */
-export function fileError(failure: string, file: string): RunError {
+/**
+ * Why a file can't be written, as a result's error; `refused`, what the folders' check said. The
+ * folder named is the given path's: nothing of where it leads is told
+ */
+export function fileError(given: string, file: string, refused: Refused = {}): RunError {
+  const [failure, code] = given.split(':');
   // A file or folder that changed since the run began: the run did start
   const changed = failure === 'exists' || failure === 'noFolder' || failure === 'isFolder';
-  const key = `cli.write.${failure}${changed ? 'Now' : ''}`;
-  const folder = parentOf(file, bineyeHost.platform);
-  return { key, values: { file }, text: say(key as 'cli.write.denied', { file, folder }) };
+  const key = `cli.write.${failure}${changed ? 'Now' : refusalKind(failure, refused)}`;
+  const { platform } = bineyeHost;
+  const folder = refused.allowed ?? parentOf(bineyeHost.absolutePath(file), platform);
+  const values = {
+    file,
+    folder,
+    name: baseName(file),
+    ...(code !== undefined ? { code } : {}),
+    ...(refused.drive ? { drive: refused.drive } : {}),
+  };
+  return { key, values: { file }, text: say(key as 'cli.write.denied', values) };
+}
+
+/**
+ * Whether Windows can't have a file of this name (src-cli's reservedName). Given as typed: making a
+ * path whole drops a trailing dot or space
+ */
+export function reservedName(path: string): boolean {
+  if (bineyeHost.platform !== 'windows') return false;
+  // `C:name` is a name on drive C, in the folder the program is in there
+  const name = baseName(path.replace(/^[a-z]:(?![\\/])/i, ''));
+  if (/[. ]$/.test(name) || name.includes(':')) return true;
+  return /^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9]|LPT[1-9]) *$/i.test(name.split('.')[0]);
 }
 
 /**
@@ -176,7 +220,7 @@ export async function writeResult(
 ): Promise<{ written: Written } | { error: RunError } | null> {
   if (answer.error) return null;
   const created = bineyeHost.createOutput(path, replace);
-  if ('error' in created) return { error: fileError(created.error, given) };
+  if ('error' in created) return { error: fileError(created.error, given, created) };
   const { output } = created;
   let problem: RunError | null;
   // A Report's page as the app saves it: HTML for a file named so, else Markdown
@@ -195,7 +239,7 @@ export async function writeResult(
     return { error: problem };
   }
   const done = bineyeHost.finishOutput(output);
-  if ('error' in done) return { error: fileError(done.error, given) };
+  if ('error' in done) return { error: fileError(done.error, given, done) };
   return { written: { file: path, size: done.size } };
 }
 

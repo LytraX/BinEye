@@ -1,6 +1,7 @@
 import { useSheetStore, onBeforeLoad } from './sheet-store';
 import { useParamDrafts } from './param-drafts';
 import { useSourceStore } from './source-store';
+import { useCheckResults } from './check-results';
 import {
   allSheets,
   nextSheetName,
@@ -113,6 +114,20 @@ describe('the document’s sheets', () => {
     // The document's view of both, the active one as it is now
     expect(sheetOf('sheet-1')?.viewport).toEqual({ x: -120, y: 45, zoom: 0.5 });
     expect(sheetOf('sheet-2')?.nodes.map(n => n.id)).toEqual(['n1']);
+  });
+
+  it('a node shows only the failed checks of its own sheet’s Check monitor with its id', () => {
+    // Another sheet whose node n1 is an op
+    useSheetsStore.getState().add();
+    useSheetStore.getState().addNode({ kind: 'op', op: B64 }, { x: 0, y: 0 });
+    useSheetsStore.getState().select('sheet-1');
+    const check = useSheetStore.getState().addNode({ kind: 'monitor.check' }, { x: 0, y: 0 });
+    expect(check).toBe('n1');
+    const row = { id: 'r1', label: 'a = b as UTF-8', notChecked: false };
+    useCheckResults.getState().setFailing(check, [row]);
+
+    useSheetsStore.getState().select('sheet-2');
+    expect(useCheckResults.getState().failing[check]).toBeUndefined();
   });
 
   it('a switch takes the canvas’s viewport and the waiting edits first, and counts a load', () => {

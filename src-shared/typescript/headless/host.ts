@@ -4,14 +4,50 @@
  */
 import type { BmPieceReply } from '../tools/bitsmixer/client/types';
 import { hiddenOwner, isHiddenNode } from '../tools/bitsmixer/projection/hidden-ids';
-import type { LinkPlatform, OpenFailure } from '../tools/bitsmixer/links/rules';
+import { parentOf, type LinkPlatform, type OpenFailure } from '../tools/bitsmixer/links/rules';
 import type { RunError } from './output';
 
 /** The encodings `TextDecoder` is used with here */
 export type HostEncoding = 'utf-8' | 'utf-16le' | 'utf-16be';
 
-/** A file open in the engine, as its input values name it (`{ file }`), or why it can't be */
-export type HostFile = { file: string; size: number } | { error: OpenFailure };
+/**
+ * Why a path given to a server is refused before any byte of it is read or written: outside every
+ * folder the user allowed, only allowed to be read, in the app's own data folder, or reached
+ * through a share of this computer rather than its drive
+ */
+export type GuardFailure = 'outside' | 'readOnly' | 'dataFolder' | 'localShare';
+
+const GUARD_FAILURES: ReadonlySet<string> = new Set<GuardFailure>([
+  'outside',
+  'readOnly',
+  'dataFolder',
+  'localShare',
+]);
+
+export const isGuardFailure = (failure: string): failure is GuardFailure =>
+  GUARD_FAILURES.has(failure);
+
+/**
+ * A file open in the engine, as its input values name it (`{ file }`), or why it can't be. A
+ * refusal says nothing of where the path leads: only, for a share of this computer, the drive's
+ * own path, from the path as given
+ */
+export type HostFile =
+  | { file: string; size: number }
+  | { error: OpenFailure }
+  | ({ error: GuardFailure } & Refused);
+
+/**
+ * What a refusal tells besides its kind: for `localShare`, the drive's own path; for `outside`,
+ * the folder of the user's list that the path as given lies in, and whether that folder is gone
+ */
+export interface Refused {
+  drive?: string;
+  allowed?: string;
+  gone?: true;
+  /** A file or folder open whose place its volume can't tell */
+  unknown?: true;
+}
 
 /** Everything on stdin as a file, or why it can't be one: `noSpace` in the temporary folder */
 export type HostStdin = { file: string; size: number } | { error: 'denied' | 'noSpace' };
@@ -19,12 +55,25 @@ export type HostStdin = { file: string; size: number } | { error: 'denied' | 'no
 export type HostStream = 'stdout' | 'stderr';
 
 /** Why a result can't be written into a file (src-cli/output_file.h) */
-export type OutputFailure = 'exists' | 'noFolder' | 'isFolder' | 'denied' | 'locked' | 'noSpace';
+export type OutputFailure =
+  | 'exists'
+  | 'noFolder'
+  | 'isFolder'
+  | 'denied'
+  | 'locked'
+  | 'noSpace'
+  /** A name Windows keeps for a device, one ending in a dot or a space, or one with a colon */
+  | 'badName'
+  /** A file to replace that its owner marked read-only: it stays */
+  | 'readOnlyFile'
+  /** An error of the system's none of the others is, with its code */
+  | `failed:${number}`
+  | GuardFailure;
 
 export interface HeadlessHost {
   platform: LinkPlatform;
-  /** Two names that differ only in case are one file: Windows, and macOS's default APFS */
-  caselessFiles: boolean;
+  /** Whether two names that differ only in case are one file in a folder, as its volume says */
+  caselessAt(folder: string): boolean;
   /** Opens a file to read; `path` is absolute, or relative to the program's folder */
   /** `releasable`: a batch's file, which `releaseFile` closes though the engine keeps parts of it */
   openFile(path: string, releasable?: boolean): HostFile;
@@ -36,6 +85,13 @@ export interface HeadlessHost {
   ): { name: string; kind: 'file' | 'folder' | 'other'; link?: true }[] | null;
   /** One of the program's embedded files as text (`reference.json`), or null */
   resource(name: string): string | null;
+  /** The texts of the files of the chain library on this machine, which the app keeps */
+  libraryChains(): string[];
+  /**
+   * From now on, every path read or written must lie in a folder the user allowed: these, and
+   * those of the app's settings, read again at each path. Once only: nothing takes it back
+   */
+  guardFolders(read: readonly string[], write: readonly string[]): void;
   /** Reads stdin to its end, into a temporary file */
   openStdin(): HostStdin;
   /** Writes text. A failed write to stdout ends the program with an error, whatever `main` gives */
@@ -48,7 +104,10 @@ export interface HeadlessHost {
    * `finishOutput`: dropped, or with the program ended, it leaves nothing. An existing file is
    * replaced only with `replace`
    */
-  createOutput(path: string, replace: boolean): { output: string } | { error: OutputFailure };
+  createOutput(
+    path: string,
+    replace: boolean
+  ): { output: string } | ({ error: OutputFailure } & Refused);
   /** Writes text as UTF-8; null once it's written */
   writeOutput(output: string, text: string): OutputFailure | null;
   /**
@@ -57,12 +116,24 @@ export interface HeadlessHost {
    */
   writeOutputValue(output: string, node: string, port: string): string;
   /** Gives the file its name; its size in bytes */
-  finishOutput(output: string): { size: number } | { error: OutputFailure };
+  finishOutput(output: string): { size: number } | ({ error: OutputFailure } & Refused);
   dropOutput(output: string): void;
   /** What is at a path, followed through links; null for nothing */
   fileKind(path: string): 'file' | 'folder' | 'other' | null;
-  /** From now on, how long the engine may be waited for, and the script compute */
-  setDeadline(seconds: number): void;
+  /** From now on, how long the engine may be waited for, and the script compute; null for no limit */
+  setDeadline(seconds: number | null): void;
+  /**
+   * The next line of stdin, once it comes, a message each; null once stdin has ended. What was
+   * written to stdout is out before it waits
+   */
+  nextMessage(): string | null;
+  /**
+   * Hears each message that comes while the engine works on a call. `stop` ends the call's waits
+   * as its deadline would; `later` keeps it for `nextMessage`; anything else drops it, dealt with
+   */
+  listen(heard: (message: string) => 'stop' | 'later' | 'done'): void;
+  /** A file's size and when it was last written, to tell that it changed; null for nothing there */
+  fileStamp(path: string): string | null;
   /** `path` in full */
   absolutePath(path: string): string;
   /** `path` with its links followed; null when nothing is there */
@@ -100,6 +171,37 @@ export interface HeadlessHost {
   ): string | null;
 }
 
+/**
+ * The key and values of a file's refusal: the path as given, the folder to allow, from the path as
+ * given, and for a share of this computer the drive's own path where it has one
+ */
+export function refusedFile(
+  path: string,
+  opened: HostFile
+): { key: string; values: { path: string; folder: string; drive?: string } } {
+  const error = 'error' in opened ? opened.error : 'missing';
+  const refused: Refused =
+    'error' in opened && isGuardFailure(opened.error) ? (opened as Refused) : {};
+  const { drive, allowed } = refused;
+  const folder = parentOf(bineyeHost.absolutePath(path), bineyeHost.platform);
+  return {
+    key: `cli.file.${error}${refusalKind(error, refused)}`,
+    values: { path, folder: allowed ?? folder, ...(drive ? { drive } : {}) },
+  };
+}
+
+/**
+ * The end of a refusal's key: `outside` of a folder the user allowed already says why it is
+ * refused all the same, rather than asking to allow it
+ */
+export function refusalKind(error: string, { drive, allowed, gone, unknown }: Refused): string {
+  if (error === 'localShare' && !drive) return 'Elsewhere';
+  if (error !== 'outside') return '';
+  if (unknown) return 'Unknown';
+  if (allowed === undefined) return '';
+  return gone ? 'Gone' : 'Allowed';
+}
+
 declare global {
   var bineyeHost: HeadlessHost;
 }
@@ -121,6 +223,14 @@ export class EngineRefusal extends Error {
     this.error = error;
   }
 }
+
+/**
+ * What the engine or the program's own functions throw when they fail: an engine's refusal, or the
+ * `InternalError` a host function throws (src-cli/script_host.cpp). Anything else is a mistake of
+ * the script's
+ */
+export const isHostFailure = (error: unknown): boolean =>
+  error instanceof EngineRefusal || (error instanceof Error && error.name === 'InternalError');
 
 /** An engine's error as a run prints it: on a node the document has */
 export function runError({ key, code, message, values, node }: EngineError, at?: string): RunError {

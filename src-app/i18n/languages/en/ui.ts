@@ -200,6 +200,18 @@ export default {
     freeSoftware:
       'BinEye is free software under the GNU AGPL, version 3. What you make with it is yours.',
     installNotes: 'Install notes',
+    agents: {
+      title: 'Agents',
+      folders: 'Folders agents can use',
+      about:
+        'An AI agent reads documents and files only in these folders, and writes only in those set to “Read and write”. Connecting an agent to the app comes in a later version; the command-line program’s server already follows this list.',
+      none: 'No folders yet: agents can read no file of yours.',
+      add: 'Add folder',
+      access: 'What agents may do in {{folder}}',
+      read: 'Read',
+      readWrite: 'Read and write',
+      remove: 'Remove {{folder}}',
+    },
   },
   startScreen: {
     // The side bar's first link

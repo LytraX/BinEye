@@ -1,5 +1,5 @@
 /** `describe`: what a document takes and gives, in the names `run` takes */
-import type { DocumentInput, DocumentOutput, SavedValue } from '../document';
+import type { DocumentInput, DocumentOutput, OpenDocument, SavedValue } from '../document';
 import { baseName } from '../../utils/path';
 import { formatSize } from '../../utils/format-size';
 import { nameOf, type PlaceName } from '../names';
@@ -26,7 +26,7 @@ interface DescribedNotRun extends Described {
   text: string;
 }
 
-interface Description {
+export interface Description {
   version: 1;
   document: string;
   inputs: DescribedInput[];
@@ -167,12 +167,12 @@ function describedText(found: Description, values: boolean): string {
   return `${[[document], ...parts].map(lines => lines.join('\n')).join('\n\n')}\n`;
 }
 
-function run(given: Given): number {
-  const path = given.arguments[DOCUMENT.name];
-  const json = given.values(FORMAT.name)[0] === 'json';
-  const opened = openedOr(path, json);
-  if (typeof opened === 'number') return opened;
-  const values = given.has('values');
+/** What a document takes and gives, as `describe --format json` prints it */
+export function describeDocument(
+  opened: OpenDocument,
+  document: string,
+  values: boolean
+): Description {
   const { inputs, outputs } = opened;
   const runs: Described[] = [];
   const checks: Described[] = [];
@@ -183,9 +183,9 @@ function run(given: Given): number {
     if (why) notRun.push({ ...place, ...why });
     else (output.isCheck ? checks : runs).push(place);
   }
-  const description: Description = {
+  return {
     version: 1,
-    document: baseName(path),
+    document,
     inputs: namedFirst(
       inputs.map(input => ({
         ...describedPlace(input, inputs),
@@ -196,6 +196,15 @@ function run(given: Given): number {
     checks: namedFirst(checks),
     notRun: namedFirst(notRun),
   };
+}
+
+function run(given: Given): number {
+  const path = given.arguments[DOCUMENT.name];
+  const json = given.values(FORMAT.name)[0] === 'json';
+  const opened = openedOr(path, json);
+  if (typeof opened === 'number') return opened;
+  const values = given.has('values');
+  const description = describeDocument(opened, baseName(path), values);
   print(json ? `${printJson(description)}\n` : describedText(description, values));
   return EXIT.done;
 }

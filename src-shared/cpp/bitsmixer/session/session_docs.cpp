@@ -423,8 +423,24 @@ json Session::docCommand(const std::string& name, const json& cmd) {
         if (name == "docInfo") return infoJson(*containerOf(idString(cmd, "doc")));
         if (name == "docClose") {
             std::string d = idString(cmd, "doc");
+            bool keep = false;
+            if (cmd.contains("keep")) {
+                if (!cmd["keep"].is_boolean()) throw FormError("keep: a bool");
+                keep = cmd["keep"].get<bool>();
+            }
             std::lock_guard<std::mutex> l(docsMu_);
-            return json{{"found", docs_.erase(d) > 0}};
+            const auto it = docs_.find(d);
+            if (it == docs_.end()) return json{{"found", false}};
+            // `keep`: its file is let go of and its id stays. The values worked out from its
+            // entries read them through the id, so a docOpen of the same file under it serves
+            // them again; till then they read nothing
+            if (keep) {
+                std::lock_guard<std::mutex> m(it->second->mu);
+                it->second->container.reset();
+            } else {
+                docs_.erase(it);
+            }
+            return json{{"found", true}};
         }
         if (name == "fileQuick") {
             // The quick fingerprint (bitsmixer-sources.md 2.2): BLAKE3 of the size (8 bytes,

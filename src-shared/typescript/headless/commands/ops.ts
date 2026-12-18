@@ -1,11 +1,17 @@
 /**
- * `ops`: the ops found by the palette's search, or all of them by category; `--id` prints an op's
- * reference page, kept apart from the script (`reference.json`, read only here)
+ * `ops`: the ops, kinds of node and library chains found by the palette's search, or all of them,
+ * the ops by category; `--id` prints an op's or a node's reference page, kept apart from the script
+ * (`reference.json`)
  */
 import { CATEGORY_ORDER } from '../../tools/bitsmixer/op-spec';
-import { opEntries, type OpEntry } from '../../tools/bitsmixer/op-entries';
-import type { OpCategory } from '../../tools/bitsmixer/ops';
-import { searchSidebarEntries } from '../../utils/sidebar-search';
+import { opEntries } from '../../tools/bitsmixer/op-entries';
+import {
+  catalogAll,
+  catalogFound,
+  referencePage,
+  type CatalogItem,
+  type ReferencePage,
+} from '../catalog';
 import { nearestOnes } from '../nearest';
 import { printJson } from '../output';
 import { print, tell } from '../print';
@@ -16,68 +22,36 @@ import { EXIT } from './exit-codes';
 import { rows } from './help';
 import { UsageError } from './usage-error';
 
-/** A page of `reference.json` (scripts/docs/reference.ts) */
-interface ReferencePage {
-  address: string;
-  title: string;
-  id: string;
-  names: readonly string[];
-  text: string;
-}
-
-interface ListedOp {
-  id: string;
-  name: string;
-  category: OpCategory;
-  /** What it does, in a line */
-  line: string;
-}
-
-/** The first sentence: up to a full stop that ends a word, before a space */
-function firstSentence(text: string): string {
-  const end = /[^\s.]\.(\s|$)/.exec(text);
-  return end ? text.slice(0, end.index + 2) : text;
-}
-
-const listed = ({ spec, title, description }: OpEntry): ListedOp => ({
-  id: spec.id,
-  name: title,
-  category: spec.category,
-  line: firstSentence(description),
-});
-
-/** The ops a search finds, each once: an operation's entry stands for its op */
-function found(words: readonly string[]): ListedOp[] {
-  const entries = opEntries();
-  const own = new Map(entries.filter(e => !e.searchOnly).map(e => [e.spec.id, e]));
-  const ids = searchSidebarEntries(entries, words.join(' ')).map(e => e.spec.id);
-  return [...new Set(ids)].map(id => listed(own.get(id) as OpEntry));
-}
+type ListedOp = CatalogItem;
 
 function allByCategory(): ListedOp[] {
-  const ops = opEntries()
-    .filter(e => !e.searchOnly)
-    .map(listed);
-  return CATEGORY_ORDER.flatMap(category => ops.filter(op => op.category === category));
+  const all = catalogAll();
+  const ops = all.filter(item => item.kind === 'op');
+  return [
+    ...CATEGORY_ORDER.flatMap(category => ops.filter(op => op.category === category)),
+    ...all.filter(item => item.kind !== 'op'),
+  ];
 }
 
 function listText(ops: readonly ListedOp[], byCategory: boolean): string {
   const lines = (some: readonly ListedOp[]) =>
     rows(some.map(op => [op.id, `${op.name}. ${op.line}`]));
   if (!byCategory) return `${lines(ops).join('\n')}\n`;
-  const sections = CATEGORY_ORDER.map(category => ({
-    category,
-    some: ops.filter(op => op.category === category),
-  }))
+  const sections = [
+    ...CATEGORY_ORDER.map(category => ({
+      title: say(`tools.bitsmixer.picker.categories.${category}`),
+      some: ops.filter(op => op.kind === 'op' && op.category === category),
+    })),
+    { title: say('cli.ops.nodes'), some: ops.filter(op => op.kind === 'node') },
+    { title: say('cli.ops.chains'), some: ops.filter(op => op.kind === 'chain') },
+  ]
     .filter(({ some }) => some.length)
-    .map(({ category, some }) =>
-      [say(`tools.bitsmixer.picker.categories.${category}`), ...lines(some)].join('\n')
-    );
+    .map(({ title, some }) => [title, ...lines(some)].join('\n'));
   return `${sections.join('\n\n')}\n`;
 }
 
 function list(words: readonly string[], json: boolean): number {
-  const ops = words.length ? found(words) : allByCategory();
+  const ops = words.length ? catalogFound(words.join(' ')) : allByCategory();
   if (json) print(`${printJson({ version: 1, ops })}\n`);
   else if (ops.length) print(listText(ops, !words.length));
   if (!ops.length) {
@@ -87,12 +61,6 @@ function list(words: readonly string[], json: boolean): number {
   return EXIT.done;
 }
 
-function referencePages(): ReferencePage[] {
-  const text = bineyeHost.resource('reference.json');
-  if (text === null) throw new Error('the program has no reference.json');
-  return JSON.parse(text) as ReferencePage[];
-}
-
 function page(id: string, json: boolean): number {
   const ops = new Map(
     opEntries()
@@ -100,6 +68,8 @@ function page(id: string, json: boolean): number {
       .map(e => [e.spec.id.toLowerCase(), e])
   );
   const op = ops.get(id.toLowerCase());
+  const nodePage = op ? null : referencePage(id);
+  if (nodePage) return printPage(nodePage, json);
   if (!op) {
     const near = nearestOnes(
       id,
@@ -108,14 +78,21 @@ function page(id: string, json: boolean): number {
     );
     throw new UsageError(
       say('cli.ops.unknownId', { given: id }),
-      near.length ? [say('cli.ops.nearestIds', { ids: near.join(', ') })] : [say('cli.ops.search')]
+      near.length ? [say('cli.ops.nearestIds', { ids: near.join(', ') })] : [say('cli.ops.search')],
+      'cli.ops.unknownId'
     );
   }
-  const found = referencePages().find(p => p.id === op.spec.id);
+  const found = referencePage(op.spec.id);
   if (!found) throw new Error(`reference.json has no page for ${op.spec.id}`);
+  return printPage(found, json);
+}
+
+function printPage(found: ReferencePage, json: boolean): number {
   if (json) {
     const { id: pageId, title, names, text } = found;
-    print(`${printJson({ version: 1, id: pageId, name: title, names, text })}\n`);
+    print(
+      `${printJson({ version: 1, ...(pageId ? { id: pageId } : {}), name: title, names, text })}\n`
+    );
   } else print(found.text.endsWith('\n') ? found.text : `${found.text}\n`);
   return EXIT.done;
 }
@@ -125,7 +102,7 @@ function run(given: Given): number {
   const words = given.list('words').filter(word => word.trim() !== '');
   const [id] = given.values('id');
   if (id !== undefined) {
-    if (words.length) throw new UsageError(say('cli.ops.idAndWords'));
+    if (words.length) throw new UsageError(say('cli.ops.idAndWords'), [], 'cli.ops.idAndWords');
     return page(id, json);
   }
   return list(words, json);

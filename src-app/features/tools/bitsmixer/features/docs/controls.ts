@@ -4,7 +4,7 @@
  * src-app/i18n/languages/en/docs-bitsmixer.ts, which doesn't compile without a text for every one.
  */
 import type { TranslationKey } from '@i18n';
-import type { EntryKind } from '../nodes/node-entries';
+import type { EntryKind } from '@shared/tools/bitsmixer/node-entries';
 
 /** Where a control is: in the node itself, on its bar, in the bar's ⋯, or in the node's menu */
 export type ControlPlace = 'node' | 'bar' | 'options' | 'menu';

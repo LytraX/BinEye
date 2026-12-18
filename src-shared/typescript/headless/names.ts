@@ -65,6 +65,27 @@ export function assignmentsIn<T extends Place>(
 /** The most names an error lists */
 const LISTED = 20;
 
+/**
+ * How messages name a place: as the command line's options take it, or as the MCP server's tools
+ * take it in their arguments. One program is one or the other, so the server switches it at start
+ */
+let naming: 'options' | 'arguments' = 'options';
+
+export function nameAsArguments(): void {
+  naming = 'arguments';
+}
+
+/** A place as an option, or a tool's argument, takes it */
+export function placeWords(
+  option: 'in' | 'out' | 'sheet',
+  by: PlaceName['by'],
+  use: string
+): string {
+  if (naming === 'options') return `--${option}${by === 'id' ? '-id' : ''} ${quotedName(use)}`;
+  // An input is an entry of `inputs`; an output and a sheet are taken by their name or their id
+  return option === 'in' ? JSON.stringify({ [by]: use }) : JSON.stringify(use);
+}
+
 /** Places as an option takes them, a line each and the named ones first */
 export function listed(
   places: readonly Place[],
@@ -76,7 +97,7 @@ export function listed(
   const others = names.filter(({ by }) => by === 'id');
   const shown = [...named, ...others].slice(0, LISTED).map(({ place, by, use }) => {
     const id = by === 'id' ? `  (${place.title}, ${place.sheet})` : '';
-    return `  --${option}${by === 'id' ? '-id' : ''} ${quotedName(use)}${id}`;
+    return `  ${placeWords(option, by, use)}${id}`;
   });
   const more = places.length - shown.length;
   return more > 0 ? [...shown, `  ${say('cli.names.more', { count: more })}`] : shown;
