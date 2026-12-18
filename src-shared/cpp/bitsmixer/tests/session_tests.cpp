@@ -427,7 +427,12 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
             const bool fromBytes = waitFor(s, 31, c, 10000) && c.outcome == Ticket::Outcome::Value;
             const size_t kept = s.evaluator().cache().count();
             s.removeFile("small2");
-            const size_t whileOpen = s.evaluator().cache().count();
+            Request kept2;
+            kept2.node = "rev";
+            s.request(33, kept2, 0);
+            const bool stillThere = waitFor(s, 33, c, 10000) &&
+                                    c.outcome == Ticket::Outcome::Value &&
+                                    s.evaluator().counters("rev").runs == 1;
             s.removeFile("small");
             const size_t left = s.evaluator().cache().count();
             Request again;
@@ -435,9 +440,8 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
             s.request(32, again, 0);
             const bool stays = waitFor(s, 32, c, 10000) && c.outcome == Ticket::Outcome::Value &&
                                s.evaluator().counters("own").runs == 1;
-            t.check(whileOpen == kept,
-                    "session " + mode + ": another id of the same file keeps its values (" +
-                        std::to_string(whileOpen) + " of " + std::to_string(kept) + ")");
+            t.check(stillThere,
+                    "session " + mode + ": another id of the same file keeps its values");
             t.check(fromFile && fromBytes && kept >= 3 && left >= 1 && left < kept && stays,
                     "session " + mode + ": a removed file's values leave the cache (" +
                         std::to_string(kept) + " values, then " + std::to_string(left) + ")");
