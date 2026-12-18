@@ -69,7 +69,7 @@ import { slotSyntaxOf, type SlotSyntax } from '@shared/tools/bitsmixer/projectio
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { canConnect, insertingConverters } from './ports';
 import { converterOf, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
-import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
+import { typeGiven } from '@shared/tools/bitsmixer/projection/converters';
 import { withConverterParam } from '@shared/tools/bitsmixer/edit/converters';
 import { useSourceStore } from './source-store';
 import {
@@ -673,8 +673,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
         const edge = edges.find(edge => samePort(edge.to, to));
         const conv = edge && converterOf(sheet, edge);
         const carried = outputTypeOf(sheet, wire.from);
-        const type =
-          conv && carried && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
+        const type = typeGiven(carried, conv);
         const role = edit.action === 'wireTreeCell' ? edit.cell : 'value';
         nodes = mapNode(nodes, id, n =>
           n.kind === 'tree'

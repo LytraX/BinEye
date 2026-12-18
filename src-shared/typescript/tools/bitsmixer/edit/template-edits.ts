@@ -15,7 +15,7 @@ import {
   type TemplateEdit,
 } from '@shared/tools/bitsmixer/projection/template';
 import type { SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
-import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
+import { typeGiven } from '@shared/tools/bitsmixer/projection/converters';
 import type { BmEdge, BmSheet, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterOf, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 
@@ -141,7 +141,6 @@ export function templateWired(
   const edge = sheet.edges.find(e => samePort(e.to, to));
   const conv = edge && converterOf(sheet, edge);
   const carried = outputTypeOf(sheet, from);
-  const type = conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
-  if (type !== 'bytes') return sheet.nodes;
+  if (typeGiven(carried, conv) !== 'bytes') return sheet.nodes;
   return withTemplateRule(sheet.nodes, to.node, slot, { bytes: 'detect' }) ?? sheet.nodes;
 }

@@ -396,6 +396,25 @@ describe('Collapse', () => {
     expect(readsOf(b.outer, [b.definition], ['up', 'up2'])).toEqual(before);
   });
 
+  it('types a port as the engine does: the items of a text split are texts', () => {
+    const sheet = {
+      nodes: [
+        op('n1', 'text.template.fill', 0, 0, { template: 'a,b,c' }),
+        op('n2', 'list.split.split', 400, 0, { by: 'separator', separator: { hex: '2c' } }),
+        newNodeOf({ kind: 'monitor.tree' }, { id: 'n3', at: { x: 800, y: 0 }, nodes: [] }),
+      ] as BmUiNode[],
+      edges: [wire('n1', 'n2'), wire('n2', 'n3')],
+    };
+    const types = ({ definition }: Collapsed) =>
+      [...definition.sheet.nodes]
+        .filter(n => n.type === 'chainInput' || n.type === 'chainOutput')
+        .map(n => n.valueType);
+    expect(types(collapsed(sheet, ['n2']))).toEqual(['text', 'list<text>']);
+    // Bytes split stay bytes
+    const bytes = { ...sheet, nodes: [input('n1', 0, 0, 'a,b,c'), ...sheet.nodes.slice(1)] };
+    expect(types(collapsed(bytes, ['n2']))).toEqual(['bytes', 'list<bytes>']);
+  });
+
   it('refuses a wire that leaves the selection and comes back, naming both nodes', () => {
     const sheet: CollapseSheet = {
       nodes: [

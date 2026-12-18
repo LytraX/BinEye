@@ -24,6 +24,7 @@ import {
   FORMAT_JSON,
   converterReceiver,
   passesThrough,
+  typeGiven,
 } from '@shared/tools/bitsmixer/projection/converters';
 import { type ConverterOp } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
@@ -106,8 +107,8 @@ export function wiredInputType(sheet: FlowSheet, to: PortRef): string {
   const carried = outputTypeOf(sheet, e.from);
   const toNode = sheet.nodes.find(n => n.id === to.node);
   const inp = toNode && portOf(toNode, to.port);
-  const op = inp ? converterOpFor(carried, inp.type, inp.accepts) : null;
-  return op ? convertedType(carried, op) : carried;
+  const conv = inp ? converterOf(sheet, e) : null;
+  return typeGiven(carried, conv);
 }
 
 /**

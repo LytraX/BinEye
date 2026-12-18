@@ -8,7 +8,7 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { hidingLocks, rowsShown } from '@/bitsmixer/stores/param-rows';
 import { converterOf, flowOf, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
-import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
+import { typeGiven } from '@shared/tools/bitsmixer/projection/converters';
 import { portGlyph } from './port-glyph';
 
 export function useNodePortWiring(nodeId: string) {
@@ -22,9 +22,7 @@ export function useNodePortWiring(nodeId: string) {
       .filter(e => e.to.node === nodeId)
       .map(e => {
         // A wire's converter that runs: the port gets what it gives
-        const carried = outputTypeOf(s, e.from);
-        const conv = converterOf(s, e);
-        return `${e.to.port}=${conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried}`;
+        return `${e.to.port}=${typeGiven(outputTypeOf(s, e.from), converterOf(s, e))}`;
       })
       .sort();
     const node = s.nodes.find(n => n.id === nodeId);

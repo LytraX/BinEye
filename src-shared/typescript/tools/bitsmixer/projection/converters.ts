@@ -92,6 +92,17 @@ export function passesThrough(c: Pick<ActiveConverter, 'op' | 'params'>): boolea
   return c.op === ENCODE_TEXT && c.params.encoding === 'utf-8' && c.params.bom !== true;
 }
 
+/**
+ * The type a wire gives its port: the converter's, when one runs on it. A text that passes through
+ * stays a text in the engine, so an output that follows its input's type gives texts too
+ */
+export function typeGiven(
+  carried: string,
+  conv: Pick<ActiveConverter, 'op' | 'params'> | null | undefined
+): string {
+  return conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
+}
+
 /** The engine's id of a wire's converter, by its receiver (a sheet's ids never have a `~`) */
 export function converterId(to: PortRef): string {
   return `${to.node}~conv~${to.port}`;
