@@ -64,7 +64,10 @@ const OUT_OF_TIME = 'cli.output.outOfTime';
 /** The files this server wrote in this session: only those may be replaced without the user */
 const made = new Set<string>();
 
-const DOCUMENT = (): JsonSchema => ({ type: 'string', description: say('mcp.arguments.document') });
+export const DOCUMENT = (): JsonSchema => ({
+  type: 'string',
+  description: say('mcp.arguments.document'),
+});
 
 const ENTRY: JsonSchema = {
   type: 'object',

@@ -94,7 +94,7 @@ export class EditFailure extends Error {
   }
 }
 
-const fail = (key: string, values: Record<string, unknown> = {}): never => {
+export const fail = (key: string, values: Record<string, unknown> = {}): never => {
   throw new EditFailure(key, values);
 };
 
@@ -209,10 +209,10 @@ class Calls {
   }
 }
 
-const text = (value: unknown, name: string): string =>
+export const text = (value: unknown, name: string): string =>
   typeof value === 'string' ? value : fail('mcp.edits.needsText', { name });
 
-const number = (value: unknown, name: string): number =>
+export const number = (value: unknown, name: string): number =>
   typeof value === 'number' && Number.isFinite(value)
     ? value
     : fail('mcp.edits.needsNumber', { name });

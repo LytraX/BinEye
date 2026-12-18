@@ -21,7 +21,7 @@ import { NODE_MODELS } from '@/words/features/calculator/node-types/models';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import * as calculator from '@/words/stores/document/calculator-sheet';
 import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
-import { EditsRefused, strayField } from './bitsmixer-edits';
+import { EditFailure, EditsRefused, fail, number, strayField, text } from './bitsmixer-edits';
 
 const NODE = ['sheet', 'node'];
 
@@ -45,27 +45,6 @@ export const WORDS_EDITS = Object.keys(WORDS_FIELDS);
 
 /** The widths a number sheet may have */
 const WIDTHS: readonly number[] = [8, 16, 32, 64, 128, 256, 512, 1024];
-
-class Refused extends Error {
-  constructor(
-    readonly key: string,
-    readonly values: Record<string, unknown> = {}
-  ) {
-    super(key);
-  }
-}
-
-const fail = (key: string, values: Record<string, unknown> = {}): never => {
-  throw new Refused(key, values);
-};
-
-const text = (value: unknown, name: string): string =>
-  typeof value === 'string' ? value : fail('mcp.edits.needsText', { name });
-
-const number = (value: unknown, name: string): number =>
-  typeof value === 'number' && Number.isFinite(value)
-    ? value
-    : fail('mcp.edits.needsNumber', { name });
 
 /** A whole number as text: decimal, or hex after 0x, binary after 0b; a minus before either */
 function integerOf(value: unknown): bigint {
@@ -150,7 +129,7 @@ function portOf(
     node = calls.nodeCalled(sheet, raw);
   } catch (error) {
     const dot = raw.lastIndexOf('.');
-    if (!(error instanceof Refused) || dot < 0) throw error;
+    if (!(error instanceof EditFailure) || dot < 0) throw error;
     node = calls.nodeCalled(sheet, raw.slice(0, dot));
     port = raw.slice(dot + 1);
   }
@@ -329,7 +308,7 @@ export function applyWordsEdits(data: sheets.DocumentData, list: readonly unknow
         fail('mcp.edits.needsObject', { name: `edits[${at}]` });
       applyOne(calls, edit as Record<string, unknown>, at);
     } catch (error) {
-      if (error instanceof Refused)
+      if (error instanceof EditFailure)
         throw new EditsRefused(at, what, say(error.key as 'mcp.edits.needsNode', error.values));
       throw error;
     }

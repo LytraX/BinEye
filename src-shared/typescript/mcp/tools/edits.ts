@@ -22,6 +22,7 @@ import { fullPath } from '../documents';
 import { finishWrite, startWrite, writeContainer, writeText } from '../document-writes';
 import { fileDigest, openedFile, revisionOf, sameRevision } from '../revision';
 import { ToolRefusal, type McpTool } from '../tool';
+import { DOCUMENT } from './documents';
 import { applyWordsEdits, WORDS_EDITS } from '../words-edits';
 
 /** The most bytes of a Words document: its JSON is read whole */
@@ -31,7 +32,6 @@ let opening = 0;
 
 const OPEN = { type: 'object' } as const;
 
-const DOCUMENT = (): JsonSchema => ({ type: 'string', description: say('mcp.arguments.document') });
 const REVISION = (): JsonSchema => ({ type: 'string', description: say('mcp.arguments.revision') });
 
 /** A document read to be changed: its revision as read, and what it holds */
