@@ -108,7 +108,8 @@ export function useNodeStates(nodeId: string, spec: OpSpec | undefined) {
   );
   const drafts = useParamDraftsOf(nodeId, spec);
   // A Check monitor's checks that didn't pass
-  const failingChecks = useCheckResults(s => s.failing[nodeId]);
+  const isCheck = useSheetStore(s => s.nodes.find(n => n.id === nodeId)?.kind === 'monitor.check');
+  const failingChecks = useCheckResults(s => (isCheck ? s.failing[nodeId] : undefined));
   // An op that stopped at its own most (Strings)
   const truncated = useTruncated(nodeId, spec, result);
   // A DES key that's weak

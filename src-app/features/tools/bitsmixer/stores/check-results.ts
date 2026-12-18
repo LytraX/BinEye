@@ -19,6 +19,11 @@ interface CheckResultsState {
   /** By Check monitor: the rows that didn't pass */
   failing: Record<string, readonly FailingRow[]>;
   setFailing(check: string, rows: readonly FailingRow[]): void;
+  /**
+   * Only the monitors of the sheet now shown: node ids are a sheet's own, so another sheet's
+   * `n9` may be any node
+   */
+  keepOnly(checks: ReadonlySet<string>): void;
 }
 
 const same = (a: readonly FailingRow[] | undefined, b: readonly FailingRow[]) =>
@@ -40,5 +45,10 @@ export const useCheckResults = create<CheckResultsState>((set, get) => ({
     if (rows.length) failing[check] = rows;
     else delete failing[check];
     set({ failing });
+  },
+  keepOnly(checks) {
+    const now = get().failing;
+    if (Object.keys(now).every(id => checks.has(id))) return;
+    set({ failing: Object.fromEntries(Object.entries(now).filter(([id]) => checks.has(id))) });
   },
 }));
