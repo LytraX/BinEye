@@ -88,11 +88,18 @@ leads before a byte of it is read or written:
   instead.
 - A file outside the folders is refused with the same sentence, byte for byte, whether it is there
   or not: the refusal names the folder from the path as it was given, never from where it leads,
-  and a link that leads nowhere is taken as outside, as one whose target is there would be.
+  and a link that leads nowhere is taken as outside, as one whose target is there would be. When
+  that folder lies in an allowed one, the sentence says so instead of asking to allow it: the path
+  leads out of the folder through a link (`outsideAllowed`), or the allowed folder isn't there any
+  more (`outsideGone`). Both are told from the path as given and the user's own list.
 - A file is written beside its name and named at the end (`output_file.cpp`). Its folder is checked
-  through the handle it was opened by, again after the file is made in it and before it is named, and
-  the name is given relative to that handle: a folder swapped for a link during the run takes
-  nothing.
+  through the handle it was opened by, again after the file is made in it and before it is named.
+  The file is made and named relative to that handle, so a folder swapped for a link during the
+  run takes nothing.
+- On Windows, a file replaced while another program has it open is replaced if that program lets
+  it be deleted and the volume can (NTFS, Windows 10 1809 and later); otherwise the refusal says
+  it is in use (`locked`). A read-only file is never replaced: it is the user's mark
+  (`readOnlyFile`).
 - On Windows, a name the system keeps for a device (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`,
   `LPT1` to `LPT9`, with any extension), one that ends in a dot or a space, or one with a colon
   (which names a stream of another file) is refused, for `run --out` too.
@@ -100,6 +107,11 @@ leads before a byte of it is read or written:
   call: a folder the user added or removed counts at once.
 - A kept document holds no file between calls: its own and its linked files are let go of at the
   end of each call, so the user can move or delete their folders, and opened again at the next.
+  One that can't be let go of is closed, and the others still let go of theirs.
+- A kept document is used again only while its file holds what was read. The file's stamp (size
+  and time) spares opening one that changed, but an edit can keep both: at each call the manifest
+  and each entry's name, size and CRC are compared with the first reading (a Words document's whole
+  text), and on any difference the document is opened as new.
 
 `scripts/cli/check-mcp.mjs` runs these cases against a built program, in a work folder of its own
 with its own data folder: `node scripts/cli/check-mcp.mjs --program PATH --work FOLDER`, with
