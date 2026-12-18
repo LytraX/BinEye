@@ -3,7 +3,8 @@
  * writes a document is given the revision the agent read, and writes nothing when the file is no
  * longer that one: someone else changed it since
  */
-import { engineCommand, refusedFile, type HostFile } from '../headless/host';
+import { openedFile } from '../headless/commands/run-inputs';
+import { engineCommand } from '../headless/host';
 import { say } from '../headless/texts';
 import { probePrefix } from '../tools/bitsmixer/projection/hidden-ids';
 import { specOf } from '../tools/bitsmixer/ops';
@@ -40,14 +41,6 @@ export function fileDigest(file: string): string {
   } finally {
     for (const id of added.reverse()) engineCommand({ cmd: 'edit', edit: { removeNode: id } });
   }
-}
-
-/** A file opened to read, or the refusal of it as a tool's error */
-export function openedFile(path: string): { file: string; size: number } {
-  const opened: HostFile = bineyeHost.openFile(path);
-  if ('file' in opened) return opened;
-  const { key, values } = refusedFile(path, opened);
-  throw new ToolRefusal({ key, text: say(key as 'cli.file.missing', values), values });
 }
 
 /** The revision of the file at a full path, as it is now */

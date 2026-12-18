@@ -20,7 +20,8 @@ import { applyBmEdits, BM_EDITS, EditsRefused, sheetErrors } from '../bitsmixer-
 import { saveChain } from '../chain-save';
 import { fullPath } from '../documents';
 import { finishWrite, startWrite, writeContainer, writeText } from '../document-writes';
-import { fileDigest, openedFile, revisionOf, sameRevision } from '../revision';
+import { openedFile } from '../../headless/commands/run-inputs';
+import { fileDigest, revisionOf, sameRevision } from '../revision';
 import { ToolRefusal, type McpTool } from '../tool';
 import { DOCUMENT } from './documents';
 import { applyWordsEdits, WORDS_EDITS } from '../words-edits';
