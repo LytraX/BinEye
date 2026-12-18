@@ -1,7 +1,7 @@
 # The MCP server
 
-`bineye-cli mcp` lets an agent use BinEye: it finds ops, reads their pages and the guides, and
-describes and runs the user's documents. It speaks the Model Context Protocol over stdin and stdout.
+`bineye-cli mcp` lets an agent use BinEye: it finds ops, reads their pages and the guides,
+describes and runs the user's documents, and makes and edits them. It speaks the Model Context Protocol over stdin and stdout.
 The code is in `src-shared/typescript/mcp/` and `src-cli/` ([STRUCTURE.md](STRUCTURE.md#src-cli));
 what users read about it is in the command-line program's guide.
 
@@ -35,8 +35,10 @@ The rules both share:
   text key and the sentence), never a protocol error. Arguments that don't fit the tool's input
   schema are such a result too (`arguments.ts`).
 - Nothing goes over a network, so every tool says `openWorldHint: false`. A tool that may write
-  says `readOnlyHint: false`; none says `destructiveHint`, because none replaces or removes a file
-  the user didn't name with an option that allows it.
+  says `readOnlyHint: false`. The tools that change a document the user has (`edit_document`,
+  `arrange_sheet`, `save_chain`) say `destructiveHint: true`: what they write replaces the file.
+  `create_document` makes only a file that isn't there, and `run_document` replaces only a file this
+  server made, so neither does.
 
 The recorded sessions in `mcp/sessions/` are written from the two specifications, one for each
 generation, and `sessions.test.ts` replays them against the server.
@@ -168,6 +170,53 @@ its session for the next (`-2`), and gives a name Windows keeps for a device (`C
 underscore. A file `into` names that is there already, and that this server didn't make in its
 session, is never replaced: that result gives an error (`mcp.write.exists`) that says to name
 another file or give a folder, and the call's other results come as usual. No argument replaces it.
+
+## Editing a document
+
+Four tools change documents: `create_document` makes an empty one, `edit_document` makes a list of
+edits, `arrange_sheet` lays a sheet out, and `save_chain` puts nodes into a chain of the document.
+They make each change with the rules the canvas uses, from the same code:
+
+- BitsMixer's edits are `tools/bitsmixer/edit/document-edits.ts` (`editDocument`, then one function
+  for each edit, then `editedManifest`). Its rules are the ones the sheet's store calls: a wire's
+  types and loops (`edit/wires.ts`, `canWire`), names (`utils/names.ts`), Repeat and bypass,
+  converters, a Check's rows. A wire between two types gets the converter the canvas would put in,
+  as the setting's default asks (on), and the reply says which. A refusal is an `EditRefusal` with
+  the reason; `mcp/bitsmixer-edits.ts` says it in the words the canvas's drop hint and the name
+  editor use (`edit/wire-words.ts`). A model test (`stores/document-edits-model.test.ts`) makes the
+  same random edits through these functions and through the stores, and compares the documents.
+- Words' edits are `tools/words/edit/` (a number sheet's value and width, the document's sheets)
+  and the calculator's own model (`NODE_MODELS`, `calculator-sheet`), with the wire's rule from
+  `helpers/wire-rules.ts`.
+- `mcp/bitsmixer-edits.ts` and `mcp/words-edits.ts` read the list. Each edit has the fields it
+  takes (`BM_FIELDS`, `WORDS_FIELDS`), and one it doesn't take is refused, not passed over. A node is
+  named by its name, its id, `SHEET/NODE`, or the `as` an earlier edit gave it; a port by
+  `NODE.PORT`, or the node alone.
+- The edits are made all or none: the first that can't be made is refused with its place in the
+  list and why, and nothing is written. A node added without a place goes beside what feeds it or
+  what it feeds (`edit/arrange.ts`, `placeNear`), where nothing else is; nothing else moves.
+- A sheet no edit touched is written as the file had it, byte for byte (`manifestText` in
+  `tools/edits.ts`): the manifest's reader puts keys in its own order, and an edit of one sheet
+  doesn't rewrite the others. The container's other entries are copied (`docCompact`), and those
+  of the sources the document no longer has are left out.
+
+**The revision.** `describe_document` and `run_document` give a document's revision: the SHA-256 of
+its file's bytes, worked out by the engine's own digest (`mcp/revision.ts`). The tools that change a
+document take the revision the agent read. They read the file again and compare its digest before
+they change anything, and again just before the file is replaced; when it differs, nothing is
+written and the reply says to read the document again (`mcp.revision.changed`). The reply gives the
+new revision, so an agent can go on editing without reading again.
+
+**Writing.** A document is written the way `run_document` writes a file (`mcp/document-writes.ts`):
+into a temporary file beside it, named only at the end, in a folder the user allowed for writing.
+A BitsMixer container is first made in a scratch file of the program's (`scratchFile`, deleted when
+let go of) and copied (`writeOutputFile`). What is written is read back with the app's reader
+first: a document BinEye couldn't open is never written (`mcp.edits.unreadable`).
+
+**Layout.** `arrange_sheet` places a sheet's nodes with the layout the documentation's drawings use
+(`docs/drawing-layout.ts`, `layoutGraph`): columns by how far each node is from the inputs, views in
+the last. A node's size is `edit/node-sizes.ts` (`estimatedSize`), as the canvas gives a node it
+hasn't measured yet.
 
 ## The folder check
 
