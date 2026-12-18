@@ -5,7 +5,7 @@ import {
 } from '@features/node-canvas/canvas/drop-place';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { hasTwinSockets } from '@/bitsmixer/stores/ports';
+import { hasTwinSockets } from '@shared/tools/bitsmixer/edit/wires';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { DropCandidate, DropDrag } from './drop-add';
 import { followPlace, roughAt } from './place-new';

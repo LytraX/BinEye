@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { chainsOf, type ChainDoc, type ManifestDoc } from '@shared/format/bitsmixer';
 import { sha256 } from '@shared/format/bitsmixer/sha256';
 import { versionKey } from '@shared/tools/bitsmixer/chain-edit';
-import type { Viewport } from '@/bitsmixer/stores/sheet-store';
-import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
+import type { Viewport } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import type { DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 
 const viewport = z.object({ x: z.number(), y: z.number(), zoom: z.number().positive() });
 export interface SessionViewFile {

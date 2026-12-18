@@ -7,29 +7,23 @@ import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
 import type { BmUiNode, ConverterOp } from '@shared/tools/bitsmixer/projection/sheet';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { isDefaultInputTitle, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { UNKNOWN, type ExpandEnv } from './collapse';
-import { activeConverter, converterDefaults, withReadConverter } from './converters';
-import { converterOf, outputTypeOf, portsOf, typeKnown } from './ports';
-import { newNodeOf } from './sheet-store';
-import type { FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
-import { findFreeNear } from '@features/node-canvas/placement/placement';
-import { estimatedSize, INPUT_DEFAULT_SIZE } from './node-sizes';
+import type { ExpandEnv } from '@shared/tools/bitsmixer/edit/collapse';
+import { knownTypeOf, portTypeOf } from '@shared/tools/bitsmixer/edit/collapse-env';
+import {
+  activeConverter,
+  converterDefaults,
+  withReadConverter,
+} from '@shared/tools/bitsmixer/edit/converters';
+import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
+import { newSheetNode } from './sheet-store';
+import { findFreeNear } from '@shared/domain/placement';
+import { estimatedSize, INPUT_DEFAULT_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 
 /** A node's size for placing: an Input or List input as wide as it's drawn (its own or the default) */
 function sizeOf(node: BmUiNode): { width: number; height: number } {
   const size = estimatedSize(node);
   if (node.kind !== 'input' && node.kind !== 'input.list') return size;
   return { ...size, width: node.width ?? INPUT_DEFAULT_SIZE.width };
-}
-
-/** The type a node's output gives, `UNKNOWN` when this build can't tell */
-export function knownTypeOf(sheet: FlowSheet, from: { node: string; port: string }): string {
-  return typeKnown(sheet, from) ? outputTypeOf(sheet, from) : UNKNOWN;
-}
-
-/** The type an input port of a node takes; undefined for a port this build doesn't know */
-export function portTypeOf(node: BmUiNode, port: string): string | undefined {
-  return portsOf(node).find(p => p.id === port && p.direction === 'in')?.type;
 }
 
 export function expandEnvOf(
@@ -55,7 +49,7 @@ export function expandEnvOf(
     conversion: (op, params) => ({ op, opVersion: specOf(op)?.version ?? 1, params, newer: false }),
     converterDefaults,
     conversionNode: (id, c, at) =>
-      newNodeOf(
+      newSheetNode(
         {
           kind: 'op',
           op: c.op,

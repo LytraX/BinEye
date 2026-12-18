@@ -14,7 +14,7 @@ import { FACTS_TAIL, formatName, recordFactsOf } from '../../tools/bitsmixer/rec
 import type { FormatDetection } from '../../format/detection/types';
 import { bytesToHex } from '../../utils/hex';
 import { wholeCharacters } from '../../utils/utf8';
-import type { Edge } from '@features/node-canvas/graph/edges';
+import type { Edge } from '@shared/domain/edges';
 import { runError, type EngineError } from '../host';
 import {
   jsonFloat,

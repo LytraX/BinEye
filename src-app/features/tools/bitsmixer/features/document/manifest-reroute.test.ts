@@ -1,7 +1,7 @@
 import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
 import type { ManifestDoc } from '@shared/format/bitsmixer';
 import { OpaqueNodeSchema, isKnownNodeDoc } from '@shared/format/bitsmixer/schema';
-import { fromManifest, toManifest } from './manifest-glue';
+import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 
 const B64 = 'encode.base64.decode';
 

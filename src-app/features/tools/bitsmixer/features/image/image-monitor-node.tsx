@@ -26,7 +26,7 @@ import type { TranslationKey } from '@i18n';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { IMAGE_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import { IMAGE_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import {
   IMAGE_ZOOM_MAX,
   MONITOR_IN,

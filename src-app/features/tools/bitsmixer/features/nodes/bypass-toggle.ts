@@ -6,7 +6,7 @@
  */
 import { create } from 'zustand';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { bypassToggle } from '@/bitsmixer/stores/bypass';
+import { bypassToggle } from '@shared/tools/bitsmixer/edit/bypass';
 
 /**
  * The quiet notice after a toggle that skipped nodes: how many, and what they can't do (bypass,

@@ -14,13 +14,13 @@
  */
 import { placeLanding } from '@features/node-canvas/canvas/drop-place';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import type { PortRef } from '@features/node-canvas/graph/edges';
+import type { PortRef } from '@shared/domain/edges';
 import { twinPortId } from '@features/node-canvas/geometry/ports';
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { MONITOR_IN, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
-import { outputTypeOf, portOf } from '@/bitsmixer/stores/ports';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
+import { outputTypeOf, portOf } from '@shared/tools/bitsmixer/edit/wires';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { entryPorts, takeTier } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-add';

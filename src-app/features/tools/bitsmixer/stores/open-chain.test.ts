@@ -1,7 +1,7 @@
 import '@i18n';
 import { chainHistory, chainsForWrite, chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
-import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { parseManifest } from '@shared/format/bitsmixer/parse';
 import { serializeManifest } from '@shared/format/bitsmixer/serialize';
 import { useSheetStore } from './sheet-store';

@@ -12,66 +12,65 @@ import { nameHistoryEdit } from './history-hint';
  * (`use-engine-sync.ts`), which diffs the graph after each change.
  */
 import { create, type StateCreator } from 'zustand';
+import type { LoadedSheet, Viewport } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { nanoid } from 'nanoid';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import {
   connect as connectEdge,
   disconnectReceiver,
-  removeNode as removeNodeEdges,
   samePort,
   PortRef,
-} from '@features/node-canvas/graph/edges';
+} from '@shared/domain/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
-import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { paramShown } from '@shared/tools/bitsmixer/op-spec';
-import { withParam } from './custom-alphabet';
-import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
-import { MAX_ROWS, tidyInputs, type CheckRow } from '@shared/tools/bitsmixer/projection/check';
+import { withParam } from '@shared/tools/bitsmixer/edit/custom-alphabet';
 import {
-  TREE_ROOT,
-  treeOutline,
-  treePorts,
-  treeSockets,
-} from '@shared/tools/bitsmixer/projection/tree-rows';
+  checkRowAdded,
+  checkRowRemoved,
+  checkRowUpdated,
+  connected,
+  disconnected,
+  firstWireTyped,
+  inputFieldsSet,
+  mapNode,
+  nodeNamed,
+  nodeRemoved,
+  nodesBypassed,
+  nodesRepeated,
+  paramSet,
+  reportEdited,
+  tidiedConverters,
+  tidyChecks,
+} from '@shared/tools/bitsmixer/edit/sheet-edits';
+import {
+  newNodeOf,
+  nextNodeId,
+  type BoundaryMaker,
+  type NewNode,
+} from '@shared/tools/bitsmixer/edit/new-node';
+import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
+import { type CheckRow } from '@shared/tools/bitsmixer/projection/check';
+import { treeOutline, treePorts, treeSockets } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { tidyTreeWires } from '@shared/tools/bitsmixer/projection/tree-wires';
 import { editTreeRows, treeRemovedWires, type TreeEdit } from './tree-edits';
 import {
   editedTemplate,
   renamedTemplateSlot,
-  templateWired,
   withTemplateRule,
-} from './template-edits';
+} from '@shared/tools/bitsmixer/edit/template-edits';
 import {
   TEMPLATE_OP,
   templateTextOf,
   type TemplateRule,
 } from '@shared/tools/bitsmixer/projection/template';
-import {
-  keptSlotNames,
-  slotSyntaxOf,
-  type SlotSyntax,
-} from '@shared/tools/bitsmixer/projection/text-slots';
-import { reportMarkdown, reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
-import { isNameable } from '@shared/tools/bitsmixer/projection/node-names';
+import { slotSyntaxOf, type SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
-import {
-  canConnect,
-  converterOf,
-  neededConverter,
-  outputTypeOf,
-  portOf,
-  typeKnown,
-  unknownEnd,
-} from './ports';
-import { constantFits } from '@shared/format/bitsmixer/schema';
-import {
-  convertedType,
-  passesThrough,
-  tidyConverters,
-} from '@shared/tools/bitsmixer/projection/converters';
-import { withConverterParam, withKeptConverter, withReadConverter } from './converters';
+import { canConnect, insertingConverters } from './ports';
+import { converterOf, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
+import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
+import { withConverterParam } from '@shared/tools/bitsmixer/edit/converters';
 import { useSourceStore } from './source-store';
 import {
   BmSheet,
@@ -79,15 +78,12 @@ import {
   BytesForm,
   formOfBase,
   type NumberParamBase,
-  ENTROPY_BLOCK_DEFAULT,
   ENTROPY_BLOCK_MAX,
   ENTROPY_BLOCK_MIN,
   type EntropyMode,
   type DiffMode,
   IMAGE_ZOOM_MAX,
   type ImageZoom,
-  TEXT_AUTO,
-  type CheckMonitorNode,
   type ListInputNode,
   type NumberInputNode,
   type RepeatMode,
@@ -95,52 +91,29 @@ import {
   type TreePin,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import {
-  HEX_MONITOR_DEFAULT_SIZE,
-  ENTROPY_MONITOR_DEFAULT_SIZE,
   ENTROPY_MONITOR_MIN_SIZE,
-  DIFF_MONITOR_DEFAULT_SIZE,
   DIFF_MONITOR_MIN_SIZE,
-  IMAGE_MONITOR_DEFAULT_SIZE,
   IMAGE_MONITOR_MIN_SIZE,
   HEX_MONITOR_MIN_SIZE,
-  TEXT_MONITOR_DEFAULT_SIZE,
   TEXT_MONITOR_MIN_SIZE,
-  TREE_MONITOR_DEFAULT_SIZE,
   TREE_MONITOR_MIN_SIZE,
-  CHECK_MONITOR_DEFAULT_SIZE,
   CHECK_MONITOR_MIN_SIZE,
-  TREE_NODE_DEFAULT_SIZE,
   INPUT_MIN_SIZE,
   LIST_INPUT_MIN_SIZE,
   TEMPLATE_MIN_SIZE,
-} from './node-sizes';
-import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
+} from '@shared/tools/bitsmixer/edit/node-sizes';
 import { normalizeAngle } from '@shared/format/common/junction';
 import {
   DEFAULT_JUNCTION_DIRECTIONS,
   type JunctionDirections,
 } from '@shared/format/common/junction';
-import {
-  dissolveNodeEdges,
-  junctionCornerAt,
-  splitEdgeAt,
-} from '@features/node-canvas/graph/junction';
-import { edgeKeyOf, socketsOf, type EdgeSockets } from '@features/node-canvas/graph/edges';
+import { junctionCornerAt, splitEdgeAt } from '@shared/domain/junction-edges';
+import { edgeKeyOf, socketsOf, type EdgeSockets } from '@shared/domain/edges';
 import type { RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
-import type {
-  ChainDoc,
-  ChainInputNodeDoc,
-  ChainOutputNodeDoc,
-} from '@shared/format/bitsmixer/schema';
+import type { ChainDoc, ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 
 /** A Template slot's rules to change */
 export type TemplateRulePatch = Partial<Omit<TemplateRule, 'name'>>;
-
-export interface Viewport {
-  x: number;
-  y: number;
-  zoom: number;
-}
 
 // A drag replaces the array for observers of layout. The graph's consumers can skip that update.
 const positionGroup = new WeakMap<BmUiNode[], symbol>();
@@ -151,45 +124,6 @@ export function movedPositionsOnly(nodes: BmUiNode[], previous: BmUiNode[]): boo
 }
 
 /** What a new node is: an op by its id, a file, an input (typed bytes), or the hex monitor */
-export type NewNode =
-  // `params`: set over the op's defaults (the picker's Math entries, ADD for Arithmetic)
-  // `opVersion`: a newer one than this build's, kept with the node
-  | { kind: 'op'; op: string; params?: Record<string, BmParam>; opVersion?: number }
-  | { kind: 'file' }
-  // `mode`: how a new Input is edited (Text unless said: a wire picked onto a bytes port gives Hex)
-  | { kind: 'input'; mode?: 'hex' | 'text' }
-  // The Number and List inputs
-  | { kind: 'input.number' }
-  | { kind: 'input.list' }
-  // The Reroute: a dot on the sheet — its sides are all it is
-  | { kind: 'reroute' }
-  | { kind: 'monitor.hex' }
-  | { kind: 'monitor.text' }
-  | { kind: 'monitor.tree' }
-  // The Check monitor
-  | { kind: 'monitor.check' }
-  | { kind: 'tree' }
-  // The Entropy view
-  | { kind: 'monitor.entropy' }
-  // The Diff monitor
-  | { kind: 'monitor.diff' }
-  | { kind: 'monitor.report' }
-  // The Image view
-  | { kind: 'monitor.image' }
-  | { kind: 'monitor.save' }
-  // A chain's port, inside a definition (open-chain.ts gives its port id)
-  | { kind: 'chainInput' }
-  | { kind: 'chainOutput' }
-  // A chain's instance (the picker's chains): the version it names, with the versions it holds,
-  // brought into the document as it's added
-  | { kind: 'chain'; version: ChainDoc; uses: readonly ChainDoc[] };
-
-/** A sheet as a document gives it (features/document/manifest-glue.ts) */
-export interface LoadedSheet extends BmSheet {
-  viewport: Viewport;
-  hideSpeedNotes: boolean;
-}
-
 /**
  * A sheet shown again as it was left (sheets-store.ts): its order of nodes, back to front, and its
  * next node id, which a document's sheet doesn't keep
@@ -379,10 +313,6 @@ const EMPTY = {
   nextId: 1,
 };
 
-function mapNode(nodes: BmUiNode[], id: string, f: (n: BmUiNode) => BmUiNode): BmUiNode[] {
-  return nodes.map(n => (n.id === id ? f(n) : n));
-}
-
 function withTreeWires(createSheet: StateCreator<SheetState>): StateCreator<SheetState> {
   return (baseSet, get, api) => {
     type Update = Partial<SheetState> | ((state: SheetState) => Partial<SheetState>);
@@ -428,7 +358,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     }
     // A chain's version comes into the document first: the instance names a version it holds
     if (node.kind === 'chain' && !chainBringer(node.version, node.uses)) return '';
-    const created = newNodeOf(node, { id, at, nodes: get().nodes, source });
+    const created = newSheetNode(node, { id, at, nodes: get().nodes, source });
     if (!created) return '';
     set(s => ({
       nodes: [...s.nodes, created],
@@ -441,20 +371,11 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   removeNode(id) {
     if (!editable('removeNode', id)) return;
     const gone = get().nodes.find(n => n.id === id);
-    set(s => {
-      // A Reroute is only a bend: deleting it dissolves it, its wires carry on
-      const edges =
-        gone?.kind === 'reroute' ? dissolveNodeEdges(s.edges, id) : removeNodeEdges(s.edges, id);
-      return {
-        nodes: tidyChecks(
-          s.nodes.filter(n => n.id !== id),
-          edges
-        ),
-        edges,
-        zStack: s.zStack.filter(z => z !== id),
-        selected: s.selected.includes(id) ? s.selected.filter(z => z !== id) : s.selected,
-      };
-    });
+    set(s => ({
+      ...nodeRemoved(s, id),
+      zStack: s.zStack.filter(z => z !== id),
+      selected: s.selected.includes(id) ? s.selected.filter(z => z !== id) : s.selected,
+    }));
     if (gone) for (const source of nodeSources(gone)) dropUnread(source);
   },
 
@@ -558,15 +479,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
       return;
     }
     if (!editable('setParam', id, param)) return;
-    set(s => ({
-      nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'op'
-          ? { ...n, params: withParam(specOf(n.op), n.params, param, value) }
-          : n.kind === 'chain' && n.definition.params.some(p => p.id === param)
-            ? { ...n, params: { ...n.params, [param]: value } }
-            : n
-      ),
-    }));
+    set(s => ({ nodes: paramSet(s.nodes, id, param, value) }));
   },
 
   fillParams(id, param, values) {
@@ -596,39 +509,11 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     const sheet = get();
     const node = sheet.nodes.find(n => n.id === id);
     if (node?.kind !== 'monitor.report' || !editable('setParam', id, 'report')) return false;
-    const next = { ...node, ...patch };
-    if (
-      !insert &&
-      next.text === node.text &&
-      next.syntax === node.syntax &&
-      next.mode === node.mode &&
-      next.images === node.images
-    )
-      return false;
-
-    let edges = sheet.edges;
-    if (next.text !== node.text || next.syntax !== node.syntax) {
-      const slots = reportMarkdown(next).names;
-      const kept = keptSlotNames(reportMarkdown(node).names, slots, next.syntax === node.syntax);
-      next.slots = slots.map(name => ({ name }));
-      const ports = new Map([...kept].map(([to, from]) => [reportPortId(from), reportPortId(to)]));
-      const updated = edges.flatMap(edge => {
-        if (edge.to.node !== id) return [edge];
-        const port = ports.get(edge.to.port);
-        if (!port) return [];
-        return port === edge.to.port ? [edge] : [{ ...edge, to: { ...edge.to, port } }];
-      });
-      if (updated.length !== edges.length || updated.some((edge, i) => edge !== edges[i]))
-        edges = updated;
-    }
-    const nodes = mapNode(sheet.nodes, id, () => next);
-    if (insert) {
-      const to = { node: id, port: reportPortId(insert.name) };
-      if (!canConnect({ ...sheet, nodes, edges }, insert.from, to)) return false;
-      edges = connectEdge(edges, insert.from, to);
-    }
-    set({ nodes, edges });
-    if (next.images !== node.images) {
+    const edited = reportEdited(sheet, id, patch, insertingConverters(), insert);
+    if (!edited) return false;
+    set({ nodes: edited.nodes, edges: edited.edges });
+    const next = edited.nodes.find(n => n.id === id);
+    if (next?.kind === 'monitor.report' && next.images !== node.images) {
       for (const image of node.images) {
         if (!next.images.some(kept => kept.source === image.source)) dropUnread(image.source);
       }
@@ -679,11 +564,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
 
   setInputFields(id, fields) {
     if (!editable('setInputFields', id)) return;
-    set(s => ({
-      nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'input.number' || n.kind === 'input.list' ? ({ ...n, ...fields } as BmUiNode) : n
-      ),
-    }));
+    set(s => ({ nodes: inputFieldsSet(s.nodes, id, fields) }));
   },
 
   addPin(tree, pin) {
@@ -830,48 +711,20 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
 
   addCheckRow(check, row, at) {
     if (!editable('addCheckRow', check)) return null;
-    const node = get().nodes.find(n => n.id === check);
-    if (node?.kind !== 'monitor.check' || node.rows.length >= MAX_ROWS) return null;
-    const used = new Set(node.rows.map(r => r.id));
-    let k = node.rows.length + 1;
-    while (used.has(`r${k}`)) k++;
-    const id = `r${k}`;
-    set(s => {
-      const nodes = mapNode(s.nodes, check, n => {
-        if (n.kind !== 'monitor.check') return n;
-        const rows = [...n.rows];
-        rows.splice(at ?? rows.length, 0, { id, ...row });
-        return { ...n, rows };
-      });
-      return { nodes: tidyChecks(nodes, s.edges) };
-    });
-    return id;
+    const added = checkRowAdded(get(), check, row, at);
+    if (!added) return null;
+    set({ nodes: added.nodes });
+    return added.id;
   },
 
   updateCheckRow(check, row, patch) {
     if (!editable('updateCheckRow', check)) return;
-    set(s => ({
-      nodes: tidyChecks(
-        mapNode(s.nodes, check, n =>
-          n.kind === 'monitor.check'
-            ? { ...n, rows: n.rows.map(r => (r.id === row ? { ...r, ...patch } : r)) }
-            : n
-        ),
-        s.edges
-      ),
-    }));
+    set(s => ({ nodes: checkRowUpdated(s, check, row, patch) }));
   },
 
   removeCheckRow(check, row) {
     if (!editable('removeCheckRow', check)) return;
-    set(s => ({
-      nodes: tidyChecks(
-        mapNode(s.nodes, check, n =>
-          n.kind === 'monitor.check' ? { ...n, rows: n.rows.filter(r => r.id !== row) } : n
-        ),
-        s.edges
-      ),
-    }));
+    set(s => ({ nodes: checkRowRemoved(s, check, row) }));
   },
 
   moveCheckRow(check, row, to) {
@@ -947,14 +800,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
 
   setNodeName(id, name) {
     if (!editable('setNodeName', id)) return;
-    set(s => ({
-      nodes: mapNode(s.nodes, id, n => {
-        if (!isNameable(n) || n.name === name) return n;
-        const { name: _was, ...unnamed } = n;
-        void _was;
-        return (name === undefined ? unnamed : { ...n, name }) as BmUiNode;
-      }),
-    }));
+    set(s => ({ nodes: nodeNamed(s.nodes, id, name) }));
   },
 
   setBoundary(id, patch) {
@@ -1067,51 +913,15 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
 
   setBypass(ids, on) {
     if (!editable('setBypass')) return;
-    const change = new Set(ids);
-    const nodes = get().nodes;
-    // A chain instance keeps the flag on its document node
-    const flag = (n: BmUiNode) =>
-      n.kind === 'op' ? (n.bypass ?? false) : n.kind === 'chain' ? n.raw.bypass === true : on;
+    const nodes = nodesBypassed(get().nodes, ids, on);
     // Nothing changes: the nodes stay the same array, so nothing marks the document
-    if (!nodes.some(n => change.has(n.id) && flag(n) !== on)) return;
-    set({
-      nodes: nodes.map(n => {
-        if (!change.has(n.id) || flag(n) === on) return n;
-        if (n.kind === 'chain') {
-          const { bypass: _was, ...raw } = n.raw;
-          void _was;
-          return { ...n, raw: on ? { ...raw, bypass: true } : raw };
-        }
-        if (n.kind !== 'op') return n;
-        if (on) return { ...n, bypass: true };
-        const { bypass: _off, ...rest } = n;
-        void _off;
-        return rest;
-      }),
-    });
+    if (nodes !== get().nodes) set({ nodes });
   },
 
   setRepeat(ids, mode) {
     if (!editable('setRepeat')) return;
-    const change = new Set(ids);
-    const nodes = get().nodes;
-    let changed = false;
-    const next = nodes.map(n => {
-      if ((n.kind !== 'op' && n.kind !== 'chain') || !change.has(n.id)) return n;
-      if (mode === null) {
-        if (!n.repeat) return n;
-        changed = true;
-        const { repeat: _off, ...rest } = n;
-        void _off;
-        return rest;
-      }
-      const merged: RepeatMode = { ...DEFAULT_REPEAT, ...n.repeat, ...mode };
-      if (n.repeat && JSON.stringify(n.repeat) === JSON.stringify(merged)) return n;
-      changed = true;
-      return { ...n, repeat: merged };
-    });
-    // Nothing changes: the nodes stay the same array, so nothing marks the document
-    if (changed) set({ nodes: next });
+    const nodes = nodesRepeated(get().nodes, ids, mode);
+    if (nodes !== get().nodes) set({ nodes });
   },
 
   select(id, add) {
@@ -1184,24 +994,15 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
         )
       );
     }
-    // A Chain input's or output's first wire gives it its type
-    const typed = firstWireTyped(get(), from, to);
-    const state = typed ? { ...get(), nodes: typed } : get();
-    if (!canConnect(state, from, to)) return false;
-    set(s => {
-      const edges = connectEdge(s.edges, from, to, sockets);
-      const nodes = tidyChecks(typed ?? s.nodes, edges);
-      return { edges, nodes: templateWired(s, { ...s, nodes, edges }, from, to) };
-    });
+    const wired = connected(get(), from, to, insertingConverters(), sockets);
+    if (!wired) return false;
+    set({ nodes: wired.nodes, edges: wired.edges });
     return true;
   },
 
   disconnect(to, from) {
     if (!editable('disconnect')) return;
-    set(s => {
-      const edges = disconnectReceiver(s.edges, to, from);
-      return { edges, nodes: tidyChecks(s.nodes, edges) };
-    });
+    set(s => disconnected(s, to, from));
   },
 
   setViewport(viewport) {
@@ -1249,40 +1050,9 @@ export const useSheetStore = create<SheetState>()(withTreeWires(createSheet));
  */
 useSheetStore.subscribe((state, prev) => {
   if (state.nodes === prev.nodes && state.edges === prev.edges) return;
-  const edges = tidyConverters(
-    state.edges,
-    e => neededConverter(state, e),
-    e => (unknownEnd(state, e) ? null : withReadConverter(e, e.converter?.raw ?? {})) ?? e,
-    e => (typeKnown(state, e.from) ? null : withKeptConverter(e))
-  );
+  const edges = tidiedConverters(state);
   if (edges !== state.edges) useSheetStore.setState({ edges });
 });
-
-/**
- * The Check monitors' letters after a change: wired or used by a row, in the order they
- * came; the nodes array is kept when nothing changed
- */
-function tidyChecks(nodes: BmUiNode[], edges: BmSheet['edges']): BmUiNode[] {
-  let changed = false;
-  const next = nodes.map(n => {
-    if (n.kind !== 'monitor.check') return n;
-    const inputs = tidyInputs(n, edges);
-    if (inputs.length === n.inputs.length && inputs.every((l, i) => l === n.inputs[i])) return n;
-    changed = true;
-    return { ...n, inputs } as CheckMonitorNode;
-  });
-  return changed ? next : nodes;
-}
-
-/** The next node id of a sheet: past every `n<k>` it has */
-export function nextNodeId(nodes: readonly BmUiNode[]): number {
-  let next = 1;
-  for (const n of nodes) {
-    const m = /^n(\d+)$/.exec(n.id);
-    if (m) next = Math.max(next, Number(m[1]) + 1);
-  }
-  return next;
-}
 
 /** Whether a node of these reads the source */
 export function readsSource(nodes: readonly BmUiNode[], source: string): boolean {
@@ -1390,17 +1160,18 @@ export type SheetAction =
   | 'updatePin';
 
 /** A new Chain input's or output's fields: its port id, name and order (open-chain.ts) */
-let boundaryMaker: (
-  kind: 'chainInput' | 'chainOutput',
-  nodes: readonly BmUiNode[]
-) => ChainInputNodeDoc | ChainOutputNodeDoc | null = () => null;
+let boundaryMaker: BoundaryMaker = () => null;
 
-export function setBoundaryMaker(fn: typeof boundaryMaker): void {
+export function setBoundaryMaker(fn: BoundaryMaker): void {
   boundaryMaker = fn;
 }
 
-function newBoundary(kind: 'chainInput' | 'chainOutput', nodes: readonly BmUiNode[]) {
-  return boundaryMaker(kind, nodes);
+/** `newNodeOf` with the Chain input and output of the definition shown */
+export function newSheetNode(
+  node: NewNode,
+  made: Omit<Parameters<typeof newNodeOf>[1], 'boundary'>
+): BmUiNode | null {
+  return newNodeOf(node, { ...made, boundary: boundaryMaker });
 }
 
 /** A chain's version and those it holds into the document's chains (open-chain.ts); false: refused */
@@ -1408,227 +1179,4 @@ let chainBringer: (version: ChainDoc, uses: readonly ChainDoc[]) => boolean = ()
 
 export function setChainBringer(fn: typeof chainBringer): void {
   chainBringer = fn;
-}
-
-/** What a chain's port may carry (bitsmixer-chains.md 1.1): no `any` */
-/**
- * The node a picker entry makes, as the sheet holds it (no side effects): what `addNode` adds, and
- * what Quick add asks the ports of (`portsOf`), so both see one node. `source`: an Input's or List
- * input's, made by the caller. Null when it can't be made here (a Chain input or output with no
- * definition shown)
- */
-export function newNodeOf(
-  node: NewNode,
-  {
-    id,
-    at,
-    nodes,
-    source = null,
-  }: {
-    id: string;
-    at: { x: number; y: number };
-    nodes: readonly BmUiNode[];
-    source?: string | null;
-  }
-): BmUiNode | null {
-  let created: BmUiNode;
-  if (node.kind === 'op') {
-    const spec = specOf(node.op);
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'op',
-      op: node.op,
-      params: { ...(spec ? defaultParams(spec) : {}), ...(node.params ?? {}) },
-      ...(node.opVersion !== undefined ? { opVersion: node.opVersion } : {}),
-    };
-  } else if (node.kind === 'file') {
-    created = { id, x: at.x, y: at.y, kind: 'file', source: null };
-  } else if (node.kind === 'input') {
-    created = { id, x: at.x, y: at.y, kind: 'input', source: source ?? '' };
-  } else if (node.kind === 'input.number') {
-    created = { id, x: at.x, y: at.y, kind: 'input.number', text: '0', bits: 8, signed: false };
-  } else if (node.kind === 'input.list') {
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'input.list',
-      source: source ?? '',
-      itemType: 'text',
-      mark: 'dot',
-      group: 'none',
-      as: 'automatic',
-    };
-  } else if (node.kind === 'chainInput' || node.kind === 'chainOutput') {
-    const raw = newBoundary(node.kind, nodes);
-    if (!raw) return null;
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: node.kind,
-      raw: { ...raw, id, x: at.x, y: at.y },
-    } as BmUiNode;
-  } else if (node.kind === 'chain') {
-    const { version } = node;
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'chain',
-      raw: {
-        id,
-        type: 'chain',
-        x: at.x,
-        y: at.y,
-        chain: version.id,
-        hash: version.hash,
-        params: {},
-      },
-      definition: version,
-      params: {},
-    };
-  } else if (node.kind === 'reroute') {
-    created = { id, x: at.x, y: at.y, kind: 'reroute', ...DEFAULT_JUNCTION_DIRECTIONS };
-  } else if (node.kind === 'monitor.text') {
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'monitor.text',
-      ...TEXT_MONITOR_DEFAULT_SIZE,
-      // A new view detects; a document's keeps the encoding it was saved with
-      encoding: TEXT_AUTO,
-    };
-  } else if (node.kind === 'monitor.tree') {
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'monitor.tree',
-      ...TREE_MONITOR_DEFAULT_SIZE,
-      pins: [],
-    };
-  } else if (node.kind === 'tree') {
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'tree',
-      ...TREE_NODE_DEFAULT_SIZE,
-      rows: [{ id: TREE_ROOT, parent: null, kind: 'object' }],
-    };
-  } else if (node.kind === 'monitor.check') {
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'monitor.check',
-      ...CHECK_MONITOR_DEFAULT_SIZE,
-      inputs: [],
-      rows: [],
-    };
-  } else if (node.kind === 'monitor.entropy') {
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'monitor.entropy',
-      ...ENTROPY_MONITOR_DEFAULT_SIZE,
-      blockSize: ENTROPY_BLOCK_DEFAULT,
-      mode: 'entropy',
-    };
-  } else if (node.kind === 'monitor.report') {
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'monitor.report',
-      ...DIFF_MONITOR_DEFAULT_SIZE,
-      text: '',
-      syntax: 'dollar',
-      mode: 'split',
-      slots: [],
-      images: [],
-    };
-  } else if (node.kind === 'monitor.diff') {
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'monitor.diff',
-      ...DIFF_MONITOR_DEFAULT_SIZE,
-      ignoreWhitespace: false,
-      ignoreCase: false,
-      compareLineEndings: false,
-    };
-  } else if (node.kind === 'monitor.save') {
-    created = { id, x: at.x, y: at.y, kind: 'monitor.save' };
-  } else if (node.kind === 'monitor.image') {
-    created = {
-      id,
-      x: at.x,
-      y: at.y,
-      kind: 'monitor.image',
-      ...IMAGE_MONITOR_DEFAULT_SIZE,
-      zoom: 'fit',
-    };
-  } else if (node.kind === 'monitor.hex') {
-    created = { id, x: at.x, y: at.y, kind: 'monitor.hex', ...HEX_MONITOR_DEFAULT_SIZE };
-  } else {
-    // Every kind a picker entry can make is made above: a new one fails to compile here
-    const unmade: never = node;
-    return unmade;
-  }
-  return created;
-}
-
-/** Whether a Chain input's or output's first wire can give it `type` (a port's value type) */
-export function firstWireTypes(type: string): boolean {
-  return PORT_TYPES.has(type);
-}
-
-const PORT_TYPES = new Set([
-  'bytes',
-  'text',
-  'number',
-  'bool',
-  'record',
-  'list<bytes>',
-  'list<text>',
-  'list<number>',
-  'list<bool>',
-]);
-
-/**
- * The nodes with a Chain input's or output's type set from its first wire (the other end's type),
- * its values dropped where they don't fit it; null when this wire sets none
- */
-function firstWireTyped(sheet: BmSheet, from: PortRef, to: PortRef): BmUiNode[] | null {
-  const source = sheet.nodes.find(n => n.id === from.node);
-  const receiver = sheet.nodes.find(n => n.id === to.node);
-  let node: BmUiNode | undefined;
-  let type: string | undefined;
-  if (source?.kind === 'chainInput' && !sheet.edges.some(e => e.from.node === source.id)) {
-    node = source;
-    type = receiver ? portOf(receiver, to.port)?.type : undefined;
-  } else if (
-    receiver?.kind === 'chainOutput' &&
-    !sheet.edges.some(e => e.to.node === receiver.id)
-  ) {
-    node = receiver;
-    type = outputTypeOf(sheet, from);
-  }
-  if (!node || !type || !PORT_TYPES.has(type)) return null;
-  if (node.kind !== 'chainInput' && node.kind !== 'chainOutput') return null;
-  if (node.raw.valueType === type) return null;
-  const raw = { ...node.raw, valueType: type } as Record<string, unknown>;
-  for (const field of ['default', 'test']) {
-    const value = raw[field] as Parameters<typeof constantFits>[1] | null | undefined;
-    if (value && (type === 'record' || !constantFits(type as never, value))) delete raw[field];
-  }
-  const id = node.id;
-  return sheet.nodes.map(n => (n.id === id ? ({ ...n, raw } as BmUiNode) : n));
 }

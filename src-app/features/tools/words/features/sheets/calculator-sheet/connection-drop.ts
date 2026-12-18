@@ -9,7 +9,7 @@ import {
   portKey,
   type PortRef,
   samePort,
-} from '@features/node-canvas/graph/edges';
+} from '@shared/domain/edges';
 import {
   getNodeConnectionDefinitions,
   isConnectionValid,

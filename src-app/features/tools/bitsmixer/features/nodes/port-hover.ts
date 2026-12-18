@@ -12,7 +12,13 @@ import type { TranslationKey } from '@i18n';
 import { opText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { itemOf, listOf, typing } from '@shared/tools/bitsmixer/list-types';
-import { converterOf, flowOf, outputTypeOf, portsOf, typesTaken } from '@/bitsmixer/stores/ports';
+import {
+  converterOf,
+  flowOf,
+  outputTypeOf,
+  portsOf,
+  typesTaken,
+} from '@shared/tools/bitsmixer/edit/wires';
 import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
 import { nodeSpec, templateSlotOf } from '@shared/tools/bitsmixer/projection/template';
 import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';

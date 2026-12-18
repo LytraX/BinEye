@@ -35,7 +35,8 @@ import {
 } from './history';
 import { installHistoryGestureGuards } from '@/bitsmixer/features/document/history-controls';
 import { goTo, openInstance, useOpenChain } from './open-chain';
-import { useSheetStore, type NewNode } from './sheet-store';
+import { useSheetStore } from './sheet-store';
+import { type NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
 import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';

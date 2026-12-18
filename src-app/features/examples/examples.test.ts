@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { parseManifest } from '@shared/format/bitsmixer';
 import { parseDocument, type DocumentV2 } from '@shared/format/words';
 import { specOf } from '@shared/tools/bitsmixer/ops';
-import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { selectSheetValues } from '@/words/features/calculator/hooks/sheet-values';
 import { closeDocument, openExampleDocument, useDocumentStore } from '@/words/stores';
 import { LIBRARY } from '../../../scripts/jest/examples-library';

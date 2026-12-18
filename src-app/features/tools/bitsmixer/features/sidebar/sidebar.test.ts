@@ -5,7 +5,8 @@
  */
 import '@i18n';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { useSheetsStore, type DocSheet } from '@/bitsmixer/stores/sheets-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { type DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';

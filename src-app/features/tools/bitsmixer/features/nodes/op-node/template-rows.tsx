@@ -7,7 +7,7 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { NoSlotsNote, TemplateSlotRow, WireNotice } from '../template-slots';
 import { templatePortId, templateRules } from '@shared/tools/bitsmixer/projection/template';
 import type { SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
-import { templateRemovedWires } from '@/bitsmixer/stores/template-edits';
+import { templateRemovedWires } from '@shared/tools/bitsmixer/edit/template-edits';
 import { InputType } from './input-type';
 
 /** Template's slots: a row each, its port at the left edge; a note while there are none */

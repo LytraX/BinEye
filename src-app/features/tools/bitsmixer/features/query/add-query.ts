@@ -9,11 +9,11 @@
  * expression: the root of the record, its field focused.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import type { PortRef } from '@features/node-canvas/graph/edges';
-import { findFreeNear } from '@features/node-canvas/placement/placement';
+import type { PortRef } from '@shared/domain/edges';
+import { findFreeNear } from '@shared/domain/placement';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { useQueryFieldFocus } from './query-field';
 

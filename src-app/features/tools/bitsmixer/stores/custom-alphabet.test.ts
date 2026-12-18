@@ -1,6 +1,6 @@
 import { NAMED_ALPHABETS } from '@shared/tools/bitsmixer/alphabet';
 import { specOf } from '@shared/tools/bitsmixer/ops';
-import { withParam } from './custom-alphabet';
+import { withParam } from '@shared/tools/bitsmixer/edit/custom-alphabet';
 import { useSheetStore } from './sheet-store';
 
 // Picking Custom starts from the alphabet you had

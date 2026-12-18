@@ -1,5 +1,5 @@
 import type { PortType } from '../geometry/ports';
-import { samePort, type Edge } from '../graph/edges';
+import { samePort, type Edge } from '@shared/domain/edges';
 
 /** The connection being dragged: from an output, an empty input, or a picked-up source */
 export interface ConnectionState {

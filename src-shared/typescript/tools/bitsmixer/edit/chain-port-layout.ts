@@ -1,4 +1,9 @@
-import { HEX_CHAR_WIDTH, hexLayout, hexWidth, SCROLLBAR_WIDTH } from '../hex/hex-render';
+import {
+  HEX_CHAR_WIDTH,
+  hexLayout,
+  hexWidth,
+  SCROLLBAR_WIDTH,
+} from '@shared/tools/bitsmixer/hex-layout';
 
 const WIDTH = 280;
 const BODY_PADDING = 32;

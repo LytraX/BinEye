@@ -34,7 +34,7 @@ import { nodeMenuControl } from '@features/node-canvas/nodes/copy-id-item';
 import { PasteField } from '@ui/controls/paste-field/paste-field';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import { TREE_NODE_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
+import { TREE_NODE_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { outlineRow, useRequestedRow, useRowSelection } from '@/bitsmixer/stores/row-selection';
 import { sayRefused } from '@/bitsmixer/stores/chain-actions';

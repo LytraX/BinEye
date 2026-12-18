@@ -1,7 +1,7 @@
 /** A dragged wire let go on the sheet: what it connects, or where it goes back */
 import type { ConnectionDrop } from '@features/node-canvas/canvas/node-canvas';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { samePort } from '@features/node-canvas/graph/edges';
+import { samePort } from '@shared/domain/edges';
 import { dropRefusal } from '@/bitsmixer/stores/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { insertParseJson, insertTextToNumber, parserFromEngine, parserNow } from './insert-parse';

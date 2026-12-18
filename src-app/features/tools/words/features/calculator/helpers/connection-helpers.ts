@@ -13,10 +13,10 @@ import {
   type PortRef,
   samePort,
   wouldCreateLoop,
-} from '@features/node-canvas/graph/edges';
+} from '@shared/domain/edges';
 import type { PortValues } from '../hooks/use-node-values';
 import { isKind, modelOf } from '../node-types/models';
-import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
+import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { carriesFrom, carriesInto, sourceEdges } from '../node-types/reroute/wires';
 
 /**

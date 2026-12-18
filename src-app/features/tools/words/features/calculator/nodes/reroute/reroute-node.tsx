@@ -4,7 +4,7 @@ import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { themeColor } from '@shared/theme/theme';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import { JunctionDot } from '@features/node-canvas/nodes/junction-node';
-import type { JunctionPort } from '@features/node-canvas/nodes/junction';
+import type { JunctionPort } from '@shared/format/common/junction';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { nodeAddress } from '@/words/stores/node-name';

@@ -8,7 +8,7 @@ import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { BmWindow } from '@shared/tools/bitsmixer/client/types';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { fromManifest, nodeToDoc } from '../document/manifest-glue';
+import { fromManifest, nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { reportHtml, reportMarkdownExport } from '@shared/tools/bitsmixer/report/export';
 import { reportImageData } from '@shared/tools/bitsmixer/report/images';
 import { ReportPreview, removeReportImage } from './report-preview';

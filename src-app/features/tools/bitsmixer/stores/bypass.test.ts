@@ -5,10 +5,16 @@
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { applyEdit, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
-import { fromManifest, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest, nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
 import { offersTurnOn, statusStates } from '@/bitsmixer/features/nodes/status/status-model';
-import { bypassOf, bypassToggle, brokenBypass, canBypass, passingPair } from './bypass';
+import {
+  bypassOf,
+  bypassToggle,
+  brokenBypass,
+  canBypass,
+  passingPair,
+} from '@shared/tools/bitsmixer/edit/bypass';
 import { missingInput } from './ports';
 import { useSheetStore } from './sheet-store';
 import type { BmSheet, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';

@@ -15,7 +15,7 @@ import { useSheetStore } from '../stores/sheet-store';
 import { goTo, openInstance } from '../stores/open-chain';
 import { project } from '../stores/chain-test-utils';
 import { useChainsStore } from '../stores/chains';
-import { portsOf } from '../stores/ports';
+import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 
 const position = { x: 0, y: 0 };
 const scalar = (n: number): BmWindow => ({

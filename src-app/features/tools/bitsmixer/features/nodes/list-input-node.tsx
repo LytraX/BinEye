@@ -38,7 +38,7 @@ import {
   LIST_FIELD_PAD,
   LIST_INPUT_MIN_SIZE,
   LIST_LINE,
-} from '../../stores/node-sizes';
+} from '@shared/tools/bitsmixer/edit/node-sizes';
 import { setTyped, useRoomBelow } from './input-node';
 import { useSourceReason } from './status/use-source-reason';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';

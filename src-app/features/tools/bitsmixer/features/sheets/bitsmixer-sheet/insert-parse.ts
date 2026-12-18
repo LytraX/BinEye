@@ -24,15 +24,15 @@ import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
  * `jsconfig.json`, `settings.json` and a `.json` in a `.vscode` folder are JSONC; else JSON.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { socketsOf, type EdgeSockets, type PortRef } from '@features/node-canvas/graph/edges';
-import { findFreeNear } from '@features/node-canvas/placement/placement';
+import { socketsOf, type EdgeSockets, type PortRef } from '@shared/domain/edges';
+import { findFreeNear } from '@shared/domain/placement';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { MONITOR_IN, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { converterOf } from '@/bitsmixer/stores/ports';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
+import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 
 export const PARSE_JSON = 'parse.json.parse';
 export const PARSE_YAML = 'parse.yaml.parse';

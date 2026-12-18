@@ -22,8 +22,8 @@ import {
   ROW_HEIGHT,
   xAsciiOf,
   xHexOf,
-  type HexLayout,
 } from '@/bitsmixer/features/hex/hex-render';
+import { type HexLayout } from '@shared/tools/bitsmixer/hex-layout';
 import { thumbOf } from '@/bitsmixer/features/hex/hex-windows';
 import { asciiOf } from '@shared/tools/bitsmixer/byte-text';
 import { hexOffset, hexPairs } from '@shared/utils/hex';

@@ -1,12 +1,13 @@
 import { angleNormal, type ConnectionPointDefinition } from '../geometry/ports';
 import { normalizeAngle } from '@shared/format/common/junction';
 
-import { JUNCTION_MIN_SEPARATION, type JunctionDirections } from '@shared/format/common/junction';
-
-export const JUNCTION_IN = 'in';
-export const JUNCTION_OUT = 'out';
-export const JUNCTION_SIZE = 32;
-export type JunctionPort = typeof JUNCTION_IN | typeof JUNCTION_OUT;
+import {
+  JUNCTION_IN,
+  JUNCTION_MIN_SEPARATION,
+  JUNCTION_OUT,
+  type JunctionDirections,
+  type JunctionPort,
+} from '@shared/format/common/junction';
 
 export function junctionPortDefs({
   angleIn,

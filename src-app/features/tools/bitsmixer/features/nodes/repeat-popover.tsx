@@ -23,12 +23,13 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isBypassPair, repeatPair } from '@shared/tools/bitsmixer/op-spec';
 import { opText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { chainPool } from '@/bitsmixer/stores/chains';
 import {
   chainFailsOnInput,
   defaultChainRepeat,
   defaultRepeat,
   untilFailsOffered,
-} from '@/bitsmixer/stores/repeat';
+} from '@shared/tools/bitsmixer/edit/repeat';
 import { chainPair, chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import {
@@ -77,7 +78,7 @@ export function RepeatPopover({
     mode
       ? { ...DEFAULT_REPEAT, ...mode }
       : definition
-        ? defaultChainRepeat(definition)
+        ? defaultChainRepeat(definition, chainPool())
         : defaultRepeat(spec)
   );
   useEffect(() => {
@@ -108,7 +109,9 @@ export function RepeatPopover({
   const textRule = outType === 'bytes' || outType === 'text';
   const stop = (e: React.MouseEvent) => e.stopPropagation();
   const set = (patch: Partial<RepeatMode>) => setDraft(d => ({ ...d, ...patch }));
-  const failsOffered = definition ? chainFailsOnInput(definition) : untilFailsOffered(spec);
+  const failsOffered = definition
+    ? chainFailsOnInput(definition, chainPool())
+    : untilFailsOffered(spec);
   const failsHint = !failsOffered
     ? definition
       ? t('tools.bitsmixer.repeat.chainNeverFails', { chain: chainTitle(definition) })

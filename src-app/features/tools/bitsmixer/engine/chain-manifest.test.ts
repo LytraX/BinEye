@@ -3,7 +3,7 @@ import { createManifest } from '@shared/format/bitsmixer/new-document';
 import type { ChainDoc, SheetDoc } from '@shared/format/bitsmixer/schema';
 import { i18n } from '@i18n';
 import { lostChainValues } from '@/bitsmixer/features/document/lost-values';
-import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { projectGraph } from './graph-glue';
 
 const xy = { x: 0, y: 0 };

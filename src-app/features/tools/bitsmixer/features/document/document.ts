@@ -71,12 +71,8 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { isEngineOffline } from '@/bitsmixer/engine/engine-client';
 import { flushShownSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import {
-  allSheets,
-  onBeforeSwitch,
-  useSheetsStore,
-  type DocSheet,
-} from '@/bitsmixer/stores/sheets-store';
+import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { type DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { captureSource, useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import {
   REPORT_IMAGE_MAX,
@@ -112,7 +108,7 @@ import {
   rewriteHistorySource,
   type HistorySnapshot,
 } from '@/bitsmixer/stores/history';
-import { fromManifest, toManifest } from './manifest-glue';
+import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { chainsForManifest, useChainsStore } from '@/bitsmixer/stores/chains';
 import {
   commitPendingTyping,

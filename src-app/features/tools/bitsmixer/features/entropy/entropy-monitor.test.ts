@@ -1,9 +1,9 @@
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { nodeSchemaOf } from '@shared/format/bitsmixer';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
-import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { projectGraph as project } from '@/bitsmixer/engine/graph-glue';
-import { portsOf } from '@/bitsmixer/stores/ports';
+import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import type { BmSheet, EntropyMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   blockAt,

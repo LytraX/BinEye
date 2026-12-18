@@ -18,7 +18,7 @@ import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { outputTypeOf } from '@/bitsmixer/stores/ports';
+import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import type {
   BmUiNode,

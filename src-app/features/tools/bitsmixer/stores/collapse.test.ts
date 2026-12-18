@@ -1,7 +1,7 @@
 import '@i18n';
 import type { BmEdge, BmUiNode, ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { bytesToHex } from '@shared/utils/hex';
-import { estimatedSize, INPUT_DEFAULT_SIZE } from './node-sizes';
+import { estimatedSize, INPUT_DEFAULT_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
@@ -10,18 +10,19 @@ import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { readsOf } from './chain-test-utils';
 import { numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
 import { INPUT_BITS } from '@shared/tools/bitsmixer/projection/number-input';
-import { definitionSheet } from './chain-sheet';
+import { definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
 import { newDefinition } from './chain-actions';
-import { newNodeOf } from './sheet-store';
+import { newNodeOf } from '@shared/tools/bitsmixer/edit/new-node';
 import { sourceValue, useSourceStore } from './source-store';
-import { expandEnvOf, knownTypeOf, portTypeOf } from './expand-env';
+import { expandEnvOf } from './expand-env';
+import { knownTypeOf, portTypeOf } from '@shared/tools/bitsmixer/edit/collapse-env';
 import {
   collapseAllIds,
   collapseSelection,
   expandInstance,
   type CollapseSheet,
   type Collapsed,
-} from './collapse';
+} from '@shared/tools/bitsmixer/edit/collapse';
 
 // ---- sheets -------------------------------------------------------------------------------------
 

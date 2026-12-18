@@ -26,13 +26,13 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { chainErrorTarget } from '@shared/tools/bitsmixer/chain-path';
 import { openPath } from '@/bitsmixer/stores/open-chain';
 import { setStep } from '@/bitsmixer/stores/chain-step';
-import { liftedPorts } from '@/bitsmixer/stores/ports';
+import { liftedPorts } from '@shared/tools/bitsmixer/edit/wires';
 import { useRowSelection } from '@/bitsmixer/stores/row-selection';
 import {
   REPEAT_MAX_LIMIT,
   REPEAT_SIZE_LIMIT,
 } from '@shared/tools/bitsmixer/projection/repeat-form';
-import { repeating } from '@/bitsmixer/stores/repeat';
+import { repeating } from '@shared/tools/bitsmixer/edit/repeat';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { allowedActions } from '@/bitsmixer/features/library/library-actions';

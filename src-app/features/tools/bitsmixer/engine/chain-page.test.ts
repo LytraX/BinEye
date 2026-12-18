@@ -4,7 +4,8 @@ import { i18n } from '@i18n';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainPortLabel } from '@shared/tools/bitsmixer/chain-texts';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { canConnect, dropRefusal, missingInput, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { canConnect, dropRefusal, missingInput } from '@/bitsmixer/stores/ports';
+import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
   chainErrorTarget,
   chainErrorText,

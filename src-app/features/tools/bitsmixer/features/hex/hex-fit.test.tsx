@@ -11,11 +11,15 @@ import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { HEX_MONITOR_DEFAULT_SIZE, HEX_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import {
+  HEX_MONITOR_DEFAULT_SIZE,
+  HEX_MONITOR_MIN_SIZE,
+} from '@shared/tools/bitsmixer/edit/node-sizes';
 import { type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { editorLayout } from '@/bitsmixer/features/input-editor/hex-editor';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
-import { fitHexLayout, HEX_CHAR_WIDTH, hexLayout, hexWidth } from './hex-render';
+import { fitHexLayout } from './hex-render';
+import { HEX_CHAR_WIDTH, hexLayout, hexWidth } from '@shared/tools/bitsmixer/hex-layout';
 import { SCROLLBAR_WIDTH } from './hex-view';
 import { bytesView, WINDOW_BYTES } from './hex-windows';
 

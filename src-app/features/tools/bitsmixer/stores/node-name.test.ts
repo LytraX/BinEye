@@ -3,9 +3,11 @@ import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { chainFromSheet, collapse, expand } from './chain-actions';
 import { useChainsStore } from './chains';
 import { applyHistory, flushHistory, resetHistory, useHistoryStore } from './history';
-import { canRename, editedName, nameNode, nodeAddress } from './node-name';
+import { nameNode, nodeAddress } from './node-name';
+import { canRename, editedName } from '@shared/tools/bitsmixer/edit/node-name';
 import { goTo, useOpenChain } from './open-chain';
-import { useSheetStore, type NewNode } from './sheet-store';
+import { useSheetStore } from './sheet-store';
+import { type NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
 

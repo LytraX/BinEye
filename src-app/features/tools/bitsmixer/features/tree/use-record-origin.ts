@@ -9,7 +9,7 @@ import { archiveDetectId, recordJsonId } from '@shared/tools/bitsmixer/projectio
 import { ARCHIVE_FOUND } from '@/bitsmixer/features/nodes/archive-note';
 import { useRecordJson } from '@/bitsmixer/features/nodes/record-json';
 import { usePortHead } from '@/bitsmixer/features/nodes/use-wired-source';
-import { outputTypeOf } from '@/bitsmixer/stores/ports';
+import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   ARCHIVE_LIST_OP,

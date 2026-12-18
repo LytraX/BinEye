@@ -25,6 +25,7 @@ import {
   type ChainVersions,
 } from '@shared/tools/bitsmixer/chain-edit';
 import { specOf } from '@shared/tools/bitsmixer/ops';
+import { builtInVersions } from './builtin-versions';
 
 export interface ChainsState extends ChainVersions {
   versions: ChainDoc[];
@@ -150,6 +151,11 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
     set({ ...EMPTY, revision: get().revision + 1 });
   },
 }));
+
+/** The versions a nested chain is found among: the document's, then the built-in ones */
+export function chainPool(): ChainDoc[] {
+  return [...useChainsStore.getState().versions, ...builtInVersions().values()];
+}
 
 export function versionOf(ref: ChainRef): ChainDoc | undefined {
   return useChainsStore.getState().versions.find(v => versionKey(v) === versionKey(ref));

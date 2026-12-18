@@ -21,7 +21,7 @@ import React, {
 import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
-import type { Rect } from '@features/node-canvas/placement/placement';
+import type { Rect } from '@shared/domain/placement';
 import type { TranslationKey } from '@i18n';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
@@ -41,7 +41,7 @@ import {
   type BytesForm,
   type InputNode as InputNodeModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '../../stores/node-sizes';
+import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { freeRoomBelow } from './free-room';
 import { inputHeader } from './input-header';

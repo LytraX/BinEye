@@ -5,7 +5,7 @@
  * A node component selects the key, a string, from its store: one wire's change re-renders only
  * the two nodes it ends at, as every other node's key stays equal.
  */
-import { nodeEdges, type Edge } from './edges';
+import { nodeEdges, type Edge } from '@shared/domain/edges';
 
 type WireSocket = 'side' | 'twin' | 'either';
 

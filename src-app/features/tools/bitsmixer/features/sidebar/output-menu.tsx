@@ -6,11 +6,11 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import type { PortRef } from '@features/node-canvas/graph/edges';
+import type { PortRef } from '@shared/domain/edges';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { firstOutputPort } from '@/bitsmixer/stores/ports';
+import { firstOutputPort } from '@shared/tools/bitsmixer/edit/wires';
 import { outputViews, showOutput, type SidebarView } from './show-in-sidebar';
 import { isElement } from '@ui/owner-window';
 

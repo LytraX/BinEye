@@ -21,9 +21,8 @@ import type {
 import { manifestReader } from '@shared/tools/bitsmixer/projection/read-manifest';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { ENTROPY_BLOCK_DEFAULT } from '@shared/tools/bitsmixer/projection/sheet';
-import type { DocSheet } from '@/bitsmixer/stores/sheets-store';
-import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { converterOf } from '@/bitsmixer/stores/ports';
+import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
 import { passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { manifestRepeat } from '@shared/tools/bitsmixer/projection/repeat-form';
@@ -31,6 +30,24 @@ import { CHECK_VERSION } from '@shared/tools/bitsmixer/projection/check';
 import { TREE_VERSION } from '@shared/tools/bitsmixer/projection/tree-rows';
 
 export const { sheetFromDoc, fromManifest } = manifestReader(specOf);
+
+export interface Viewport {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+/** A sheet as a document gives it */
+export interface LoadedSheet extends BmSheet {
+  viewport: Viewport;
+  hideSpeedNotes: boolean;
+}
+
+/** A sheet as the manifest has it: with its tab's id and name */
+export interface DocSheet extends LoadedSheet {
+  id: string;
+  displayName: string;
+}
 
 /** The op version to write: this build's, or the document's when that is newer or the only one */
 function newerVersion(saved: number | undefined, own: number | undefined): number | undefined {

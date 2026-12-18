@@ -7,7 +7,7 @@ import '@i18n';
 import { hashChain, type ChainDoc, type ManifestDoc } from '@shared/format/bitsmixer';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
-import { converterOf } from '@/bitsmixer/stores/ports';
+import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
 import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';

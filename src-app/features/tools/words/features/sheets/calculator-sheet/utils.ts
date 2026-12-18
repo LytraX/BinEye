@@ -2,7 +2,7 @@ import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { Point } from '@shared/domain/geometry';
 import { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { nodeMinSize } from '@/words/features/calculator/node-types/registry';
-import { findFreePosition } from '@features/node-canvas/placement/placement';
+import { findFreePosition } from '@shared/domain/placement';
 
 /**
  * Find a position for a new node within the visible area, avoiding existing nodes (using their

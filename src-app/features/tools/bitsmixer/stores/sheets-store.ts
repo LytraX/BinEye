@@ -17,13 +17,13 @@ import { nameHistoryEdit } from './history-hint';
 import { create } from 'zustand';
 import {
   flushShownSheet,
-  nextNodeId,
   readsSource,
   setOtherSheetsReader,
   useSheetStore,
-  type LoadedSheet,
   type ShownSheet,
 } from './sheet-store';
+import type { DocSheet, LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import { nextNodeId } from '@shared/tools/bitsmixer/edit/new-node';
 import { sheetFit } from './sheet-fit';
 import { EMPTY_DRAFTS, useParamDrafts, type DraftsSnapshot } from './param-drafts';
 import { setSourceIdNamed, useSourceStore } from './source-store';
@@ -32,11 +32,6 @@ import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 
 /** A sheet of the document: its id, its name, and what it holds */
-export interface DocSheet extends LoadedSheet {
-  id: string;
-  displayName: string;
-}
-
 export interface SheetTab {
   id: string;
   displayName: string;

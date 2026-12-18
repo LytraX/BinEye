@@ -1,7 +1,7 @@
 import { BitIntResolution } from '@shared/domain/blocks';
 import type { FloatFormatName } from '@shared/utils/float/formats';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { Edge, getNodeLoops, nodeEdges, topologicalOrder } from '@features/node-canvas/graph/edges';
+import { Edge, getNodeLoops, nodeEdges, topologicalOrder } from '@shared/domain/edges';
 import { isKind, modelOf } from '../node-types/models';
 import { sourceEdges } from '../node-types/reroute/wires';
 import type { NodeInputs, NumberReferences } from '../node-types/types';

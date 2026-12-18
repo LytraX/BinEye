@@ -14,9 +14,9 @@ import type {
   DiffMonitorNode,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { summaryId } from '@shared/tools/bitsmixer/projection/check';
-import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { projectGraph as project } from '@/bitsmixer/engine/graph-glue';
-import { portsOf } from '@/bitsmixer/stores/ports';
+import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
   alignPairs,
   byteRows,

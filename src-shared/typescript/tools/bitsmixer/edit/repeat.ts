@@ -1,5 +1,5 @@
 /**
- * Repeat on the page (bitsmixer-nodes.md 2.7): which nodes can repeat, a node's mode as
+ * Repeat (bitsmixer-nodes.md 2.7): which nodes can repeat, a node's mode as
  * the manifest and the engine read it, and applying it to several nodes at once. The pair is the
  * engine's rule (`repeatPair`, op-spec.ts, the same as op_spec.h): bypass's pair, on a pure op.
  * Pure.
@@ -14,9 +14,7 @@ import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainPair } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { specOf } from '@shared/tools/bitsmixer/ops';
-import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { chainRefOf, versionKey } from '@shared/tools/bitsmixer/chain-edit';
-import { builtInVersions } from '@/bitsmixer/stores/builtin-versions';
 import type {
   BmUiNode,
   ChainNode,
@@ -43,10 +41,9 @@ export function untilFailsOffered(spec: OpSpec | undefined): boolean {
 /**
  * A chain fails on some inputs: an op inside it, at any depth, does (`failsOnInput`), and isn't
  * bypassed. What *Until it fails* on a chain needs (bitsmixer-chains.md 3.3), the engine's
- * `chainFailsOnInput`
+ * `chainFailsOnInput`. `pool`: the versions a nested chain is found among
  */
-export function chainFailsOnInput(definition: ChainDoc): boolean {
-  const pool = [...useChainsStore.getState().versions, ...builtInVersions().values()];
+export function chainFailsOnInput(definition: ChainDoc, pool: readonly ChainDoc[]): boolean {
   const byKey = new Map(pool.map(v => [versionKey(v), v]));
   const seen = new Set<string>();
   const walk = (version: ChainDoc): boolean => {
@@ -67,8 +64,8 @@ export function chainFailsOnInput(definition: ChainDoc): boolean {
 }
 
 /** *Repeat…*'s first mode on a chain: until it fails when something inside fails, else 2 times */
-export function defaultChainRepeat(definition: ChainDoc): RepeatMode {
-  if (chainFailsOnInput(definition)) return DEFAULT_REPEAT;
+export function defaultChainRepeat(definition: ChainDoc, pool: readonly ChainDoc[]): RepeatMode {
+  if (chainFailsOnInput(definition, pool)) return DEFAULT_REPEAT;
   return { ...DEFAULT_REPEAT, until: 'count', max: 2 };
 }
 

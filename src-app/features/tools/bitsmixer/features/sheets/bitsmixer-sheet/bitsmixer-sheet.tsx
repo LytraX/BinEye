@@ -20,11 +20,11 @@ import {
   NodeCanvasHandlers,
 } from '@features/node-canvas/canvas/node-canvas';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { Edge, edgeKeyOf, edgesByReceiver } from '@features/node-canvas/graph/edges';
+import { Edge, edgeKeyOf, edgesByReceiver } from '@shared/domain/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
-import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
+import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
@@ -55,7 +55,7 @@ import {
 } from '@/bitsmixer/stores/open-chain';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
-import { canRename } from '@/bitsmixer/stores/node-name';
+import { canRename } from '@shared/tools/bitsmixer/edit/node-name';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 import { OpaqueFrame } from '@/bitsmixer/features/nodes/opaque-node';
 import { HexMonitorNode } from '@/bitsmixer/features/nodes/hex-monitor-node';
@@ -68,13 +68,8 @@ import { TreeNode } from '@/bitsmixer/features/tree-builder/tree-node';
 import { EntropyMonitorNode } from '@/bitsmixer/features/entropy/entropy-monitor-node';
 import { ImageMonitorNode } from '@/bitsmixer/features/image/image-monitor-node';
 import { nodeAccent } from '@/bitsmixer/features/nodes/node-look';
-import {
-  converterOf,
-  dropRefusal,
-  portByKey,
-  outputTypeOf,
-  portOf,
-} from '@/bitsmixer/stores/ports';
+import { dropRefusal } from '@/bitsmixer/stores/ports';
+import { converterOf, portByKey, outputTypeOf, portOf } from '@shared/tools/bitsmixer/edit/wires';
 import { hoverType, kindSignature } from '@/bitsmixer/features/nodes/port-hover';
 import { RerouteNodeView } from '@/bitsmixer/features/nodes/reroute-node';
 import { useEntries } from '@/bitsmixer/features/picker/use-entries';
@@ -87,7 +82,7 @@ import { OutputMenu, outputAt, type OutputMenuAt } from '@/bitsmixer/features/si
 import { inField, onControl } from './sheet-keys';
 import { dropOnTree } from '@/bitsmixer/features/tree-builder/tree-wire-drop';
 import { DropHint } from './drop-hint';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { KeptChip, WireChip } from './wire-chip';
 import { EngineNotice } from './engine-notice';
 import { SourceNotice } from './source-notice';

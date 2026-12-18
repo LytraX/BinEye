@@ -5,7 +5,7 @@
 import { maskInt } from '@shared/format/common/int-value';
 import { BitIntResolution } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { Edge, portKey } from '@features/node-canvas/graph/edges';
+import { Edge, portKey } from '@shared/domain/edges';
 import { getInvalidPorts } from '../helpers/connection-helpers';
 import { computeNodeValues } from '../hooks/use-node-values';
 import { colorMonitorColor } from './monitor-color/model';

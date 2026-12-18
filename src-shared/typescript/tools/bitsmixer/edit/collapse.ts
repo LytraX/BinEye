@@ -51,8 +51,8 @@ import type {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { givenName, storedName } from '@shared/tools/bitsmixer/projection/node-names';
 import { cleanName, nameProblem, namesOf, numberedName } from '@shared/utils/names';
-import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@features/node-canvas/placement/placement';
-import { estimatedSize } from './node-sizes';
+import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@shared/domain/placement';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { adaptedInteger } from '@shared/tools/bitsmixer/projection/number-input';
 
 export interface PortRef {

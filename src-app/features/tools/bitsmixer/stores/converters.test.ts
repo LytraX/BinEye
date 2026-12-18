@@ -9,7 +9,8 @@ import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
 import { useBmSettings } from './bm-settings';
-import { converterOf, dropRefusal, outputTypeOf, wiredSource } from './ports';
+import { dropRefusal } from './ports';
+import { converterOf, outputTypeOf, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import {
   converterId,
   converterOpFor,
@@ -19,7 +20,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/converters';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { turnIntoNode } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
-import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 
 const FIX = 'text.encoding.fix-mojibake';

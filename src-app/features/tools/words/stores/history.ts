@@ -13,7 +13,7 @@ import type { SheetV2 } from '@shared/format/words';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { SheetId } from '@shared/tools/words/domain/sheet';
 import { defaultSheetView } from '@shared/format/session';
-import { portKey } from '@features/node-canvas/graph/edges';
+import { portKey } from '@shared/domain/edges';
 import { createHistory } from '@features/history/history';
 import { isVSCode } from '@utils/system';
 import { nodeTitle } from '../features/calculator/node-types/node-titles';

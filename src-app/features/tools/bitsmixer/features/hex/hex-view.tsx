@@ -25,11 +25,11 @@ import {
   HEX_COLORS as COLORS,
   HEX_FONT as FONT,
   hexHitTest,
-  hexLayout,
   ROW_HEIGHT,
   type DrawnRow,
   type HexRowsSpec,
 } from './hex-render';
+import { hexLayout } from '@shared/tools/bitsmixer/hex-layout';
 import type { HexWindows } from './use-hex-windows';
 import styles from './hex-view.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';

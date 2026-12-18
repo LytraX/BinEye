@@ -25,7 +25,7 @@ import { SLOT_SYNTAXES, slotWord } from '@shared/tools/bitsmixer/projection/text
 import { formatSize } from '@shared/utils/format-size';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
-import { DIFF_MONITOR_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
+import { DIFF_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { ChoiceChip } from '../check/choice-chip';
 import { BmNodeFrame, type BmNodeProps } from '../nodes/bm-node-frame';
 import { MonitorCopyButton, useMonitorCopy } from '../nodes/monitor-copy-button';

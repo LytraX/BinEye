@@ -17,11 +17,11 @@ import { commitDefinition } from '@shared/tools/bitsmixer/chain-edit';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainColor, nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { definitionBody, definitionSheet } from '@/bitsmixer/stores/chain-sheet';
+import { definitionBody, definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { edgeKeyOf } from '@features/node-canvas/graph/edges';
+import { edgeKeyOf } from '@shared/domain/edges';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
-import { fromManifest } from './manifest-glue';
+import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import {
   chainWith,
   HEX,

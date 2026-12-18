@@ -12,7 +12,7 @@ import {
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { FORMAT_READ, formatViewParams, openFormatView } from './open-format-view';
 
 interface Rect {

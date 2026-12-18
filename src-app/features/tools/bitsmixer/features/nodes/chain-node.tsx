@@ -33,7 +33,7 @@ import { asTr } from '@shared/tools/bitsmixer/tr';
 import { InputType } from './op-node/input-type';
 import { OP_NODE_MIN_WIDTH } from './op-node/op-node';
 import { PassLine } from './op-node/pass-line';
-import { isBypassed, passingPair } from '@/bitsmixer/stores/bypass';
+import { isBypassed, passingPair } from '@shared/tools/bitsmixer/edit/bypass';
 import { ParamRow } from './param-row';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';

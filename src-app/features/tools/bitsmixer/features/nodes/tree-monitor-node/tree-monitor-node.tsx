@@ -12,7 +12,7 @@ import {
   MONITOR_IN,
   type TreeMonitorNode as TreeMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import { TREE_MONITOR_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
+import { TREE_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from '../bm-node-frame';
 import { monitorHeader } from '../monitor-header';
 import { useCornerResize } from '../use-corner-resize';

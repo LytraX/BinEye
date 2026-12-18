@@ -1,7 +1,7 @@
 import '@i18n';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import { CHAIN_NAME_MAX, type ChainDoc, type ManifestDoc } from '@shared/format/bitsmixer/schema';
-import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
 import { applyHistory, resetHistory } from './history';
 import { useSheetStore } from './sheet-store';
@@ -34,12 +34,12 @@ import { fireEvent, render, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
 import { useChainValues, withChainValues } from '@/bitsmixer/features/nodes/promote-menu';
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
-import { DEFAULT_MARGIN } from '@features/node-canvas/placement/placement';
-import { chainPortSize } from '@/bitsmixer/features/nodes/chain-port-layout';
+import { DEFAULT_MARGIN } from '@shared/domain/placement';
+import { chainPortSize } from '@shared/tools/bitsmixer/edit/chain-port-layout';
 import { outputsShownOf, rowsShown } from './param-rows';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
-import * as ports from './ports';
+import * as ports from '@shared/tools/bitsmixer/edit/wires';
 
 beforeAll(() => registerOpTexts());
 

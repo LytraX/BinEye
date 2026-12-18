@@ -16,7 +16,7 @@ import { chainsForManifest, useChainsStore } from '@/bitsmixer/stores/chains';
 import { resetHistory } from '@/bitsmixer/stores/history';
 import { allSheets, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
-import { fromManifest, toManifest } from './manifest-glue';
+import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 
 export type Fields = Record<string, unknown>;
 export const xy = { x: 0, y: 0 };

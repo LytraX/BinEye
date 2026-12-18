@@ -1,7 +1,7 @@
 import { CalculatorSheetV2, NumberSheetV2 } from '@shared/format/words';
 import { BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { Edge } from '@features/node-canvas/graph/edges';
+import { Edge } from '@shared/domain/edges';
 import { useCalculatorStore } from './calculator-store';
 import { useDocumentStore } from './document-store';
 import { createCalculatorSheet, createNumberSheet } from './document/sheets';

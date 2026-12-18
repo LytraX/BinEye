@@ -7,7 +7,7 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import { create } from 'zustand';
-import type { EdgeSockets } from '@features/node-canvas/graph/edges';
+import type { EdgeSockets } from '@shared/domain/edges';
 import type { JunctionDirections } from '@shared/format/common/junction';
 import { immer } from 'zustand/middleware/immer';
 import { castDraft } from 'immer';

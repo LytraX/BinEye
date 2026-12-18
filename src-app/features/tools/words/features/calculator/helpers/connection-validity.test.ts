@@ -9,12 +9,12 @@ import {
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
 import { computeNodeValues, getNodeValue } from '../hooks/use-node-values';
-import { canReach, disconnectReceiver, getNodeLoops } from '@features/node-canvas/graph/edges';
+import { canReach, disconnectReceiver, getNodeLoops } from '@shared/domain/edges';
 import { isIntegerWordsOutputValid } from '../node-types/selector-integer-words/ports';
 import { getInvalidPorts, isConnectionValid } from './connection-helpers';
 import { ConnectionPoint } from '@features/node-canvas/geometry/ports';
 import { getColor32MapperEditableChannels } from '../node-types/mapper-color32/model';
-import { connect as graphConnect, Edge, PortRef } from '@features/node-canvas/graph/edges';
+import { connect as graphConnect, Edge, PortRef } from '@shared/domain/edges';
 import {
   parseIntegerWordsPortId,
   sameSelection,

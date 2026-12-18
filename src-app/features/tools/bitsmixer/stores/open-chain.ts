@@ -83,7 +83,7 @@ import { nameTaken, numberedName } from '@shared/utils/names';
 import { EMPTY_DRAFTS } from './param-drafts';
 import { moveVersionViews, versionViewKey } from './pin-drafts';
 import { catalogueOf, useChainsStore, versionOf } from './chains';
-import { definitionBody, definitionSheet } from './chain-sheet';
+import { definitionBody, definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
 import { useDocStore } from './doc-store';
 import { newChainCopy } from './chain-copy';
 import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';

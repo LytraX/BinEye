@@ -3,7 +3,7 @@ import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { reportPortId } from '@shared/tools/bitsmixer/projection/report-markdown';
 import { reportCommand } from '../features/report/report-commands';
 import { applyHistory, flushHistory, resetHistory } from './history';
-import { portsOf } from './ports';
+import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import { useSheetStore } from './sheet-store';
 import { TEMPLATE_OP } from '@shared/tools/bitsmixer/projection/template';
 

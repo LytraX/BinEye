@@ -6,7 +6,7 @@
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { dropDirection } from '@features/node-canvas/canvas/drop-place';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
-import { samePort, type Edge, type PortRef } from '@features/node-canvas/graph/edges';
+import { samePort, type Edge, type PortRef } from '@shared/domain/edges';
 import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import type { SidebarSearchEntry } from '@shared/utils/sidebar-search';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';

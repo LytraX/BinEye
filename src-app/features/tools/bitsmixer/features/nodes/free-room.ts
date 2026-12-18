@@ -3,7 +3,7 @@
  * a node below it. A node that grows with its content (the Input's field) grows into that room and
  * scrolls beyond it, so it never covers a node placed under it.
  */
-import type { Rect } from '@features/node-canvas/placement/placement';
+import type { Rect } from '@shared/domain/placement';
 
 /** The least distance kept between a grown node and the node under it */
 export const FREE_ROOM_GAP = 12;

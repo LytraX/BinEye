@@ -9,7 +9,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
-import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { NumberParamField } from './number-param-field';
 

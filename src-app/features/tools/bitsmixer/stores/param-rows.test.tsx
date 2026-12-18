@@ -4,7 +4,7 @@ import { render } from '@testing-library/react';
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import { opText, specOf } from '@shared/tools/bitsmixer/ops';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
-import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { hidingLocks, rowsShown } from './param-rows';
 import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';

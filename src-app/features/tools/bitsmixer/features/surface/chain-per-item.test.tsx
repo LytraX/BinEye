@@ -11,7 +11,7 @@ import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { chainPool, useChainsStore } from '@/bitsmixer/stores/chains';
 import { goTo, openInstance, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { requestRename } from '@/bitsmixer/stores/rename-request';
@@ -24,13 +24,13 @@ import {
   steppedInstance,
   useChainStep,
 } from '@/bitsmixer/stores/chain-step';
-import { canBypass, isBypassed } from '@/bitsmixer/stores/bypass';
+import { canBypass, isBypassed } from '@shared/tools/bitsmixer/edit/bypass';
 import {
   canRepeat,
   chainFailsOnInput,
   defaultChainRepeat,
   repeating,
-} from '@/bitsmixer/stores/repeat';
+} from '@shared/tools/bitsmixer/edit/repeat';
 import { DEFAULT_REPEAT } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { chainErrorText } from '@shared/tools/bitsmixer/chain-path';
 import { bypassReason, errorText, repeatReason, specOf } from '@shared/tools/bitsmixer/ops';
@@ -246,7 +246,7 @@ describe('Bypass and Repeat… on a chain instance', () => {
       },
     };
     load([]);
-    expect(chainFailsOnInput(d)).toBe(false);
+    expect(chainFailsOnInput(d, chainPool())).toBe(false);
   });
 
   it('bypasses on the document node, and repeats as an op does', () => {
@@ -263,10 +263,14 @@ describe('Bypass and Repeat… on a chain instance', () => {
   });
 
   it('offers Until it fails only when something inside fails on its input', () => {
-    expect(chainFailsOnInput(decode)).toBe(true);
-    expect(chainFailsOnInput(encode)).toBe(false);
-    expect(defaultChainRepeat(decode)).toEqual(DEFAULT_REPEAT);
-    expect(defaultChainRepeat(encode)).toEqual({ ...DEFAULT_REPEAT, until: 'count', max: 2 });
+    expect(chainFailsOnInput(decode, chainPool())).toBe(true);
+    expect(chainFailsOnInput(encode, chainPool())).toBe(false);
+    expect(defaultChainRepeat(decode, chainPool())).toEqual(DEFAULT_REPEAT);
+    expect(defaultChainRepeat(encode, chainPool())).toEqual({
+      ...DEFAULT_REPEAT,
+      until: 'count',
+      max: 2,
+    });
     load([instance('n1', encode)]);
     render(<RepeatPopover nodeId="n1" ids={['n1']} anchorEl={anchor} onClose={() => undefined} />);
     const fails = [...document.querySelectorAll('[role=radio]')].find(e =>

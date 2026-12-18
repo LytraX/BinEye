@@ -10,7 +10,7 @@ import {
   templatePortId,
   templateRules,
 } from '@shared/tools/bitsmixer/projection/template';
-import type { PortRef } from '@features/node-canvas/graph/edges';
+import type { PortRef } from '@shared/domain/edges';
 import {
   createHistory,
   type HistoryDirection,
@@ -18,7 +18,7 @@ import {
   type HistoryStep as Step,
 } from '@features/history/history';
 import { isElement } from '@ui/owner-window';
-import { withTemplateRule } from './template-edits';
+import { withTemplateRule } from '@shared/tools/bitsmixer/edit/template-edits';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { catalogueOf, useChainsStore, type ChainsState } from './chains';
 import { setHistoryHint } from './history-hint';
@@ -31,7 +31,8 @@ import {
   type HistoryLevel,
 } from './open-chain';
 import { EMPTY_DRAFTS, useParamDrafts } from './param-drafts';
-import { flushShownSheet, nextNodeId, useSheetStore } from './sheet-store';
+import { flushShownSheet, useSheetStore } from './sheet-store';
+import { nextNodeId } from '@shared/tools/bitsmixer/edit/new-node';
 import {
   heldActive,
   onDocumentLoaded,

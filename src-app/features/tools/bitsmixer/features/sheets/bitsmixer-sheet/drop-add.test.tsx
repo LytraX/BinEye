@@ -10,7 +10,7 @@ import { CATEGORY_ORDER } from '@shared/tools/bitsmixer/op-spec';
 import { allOps, registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { opSignature } from '@/bitsmixer/features/nodes/port-hover';
 import type { Entry } from '@/bitsmixer/features/picker/entry';
-import type { NewNode } from '@/bitsmixer/stores/sheet-store';
+import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { renderHook } from '@testing-library/react';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';

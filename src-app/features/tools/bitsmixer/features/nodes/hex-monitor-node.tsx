@@ -41,10 +41,10 @@ import {
   isNamedChainOutput,
   outputTypeOf,
   portOf,
-} from '@/bitsmixer/stores/ports';
+} from '@shared/tools/bitsmixer/edit/wires';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
-import { HEX_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import { HEX_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import {
   MONITOR_IN,
   type HexMonitorNode as HexMonitorModel,

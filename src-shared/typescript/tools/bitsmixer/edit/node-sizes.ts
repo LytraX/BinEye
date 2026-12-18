@@ -1,8 +1,8 @@
-import { JUNCTION_SIZE } from '@features/node-canvas/nodes/junction';
+import { JUNCTION_SIZE } from '@shared/format/common/junction';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { TEMPLATE_OP } from '@shared/tools/bitsmixer/projection/template';
-import type { NewNode } from './sheet-store';
-import { chainPortSize } from '../features/nodes/chain-port-layout';
+import type { NewNode } from './new-node';
+import { chainPortSize } from './chain-port-layout';
 
 /**
  * The Hex view's sizes, from its rows' layout (`hexLayout`, `hexWidth`) at the

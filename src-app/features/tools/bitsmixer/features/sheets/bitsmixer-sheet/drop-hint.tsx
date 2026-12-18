@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { twinPortId } from '@features/node-canvas/geometry/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { dropRefusal, portByKey, type DropRefusal } from '@/bitsmixer/stores/ports';
+import { dropRefusal } from '@/bitsmixer/stores/ports';
+import { portByKey, type DropRefusal } from '@shared/tools/bitsmixer/edit/wires';
 import { opText, opTitle } from '@shared/tools/bitsmixer/ops';
 import styles from './bitsmixer-sheet.module.scss';
 

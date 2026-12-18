@@ -21,8 +21,8 @@ import type { Point } from '@shared/domain/geometry';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
 import type { JunctionDirections } from '@shared/format/common/junction';
-import type { EdgeSockets, PortRef } from '@features/node-canvas/graph/edges';
-import { junctionCornerAt } from '@features/node-canvas/graph/junction';
+import type { EdgeSockets, PortRef } from '@shared/domain/edges';
+import { junctionCornerAt } from '@shared/domain/junction-edges';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import {
   isReferencedNumberNode,

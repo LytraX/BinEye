@@ -15,13 +15,11 @@ import {
   hexCharWidth,
   hexHitTest,
   HEX_FONT,
-  PAD_X,
   ROW_HEIGHT,
-  SCROLLBAR_WIDTH,
   type DrawnRow,
-  type HexLayout,
   type HexRowsSpec,
 } from '@/bitsmixer/features/hex/hex-render';
+import { PAD_X, SCROLLBAR_WIDTH, type HexLayout } from '@shared/tools/bitsmixer/hex-layout';
 import { clampFirstRow, rowForThumb, thumbOf } from '@/bitsmixer/features/hex/hex-windows';
 import {
   backspace,

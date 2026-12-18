@@ -1,5 +1,9 @@
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
-import { chainPortSize, FIELD_HEIGHT, HEX_FIELD_WIDTH } from './chain-port-layout';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import {
+  chainPortSize,
+  FIELD_HEIGHT,
+  HEX_FIELD_WIDTH,
+} from '@shared/tools/bitsmixer/edit/chain-port-layout';
 
 it('estimates the chain input with its values folded by default', () => {
   const node = { kind: 'chainInput' } as const;

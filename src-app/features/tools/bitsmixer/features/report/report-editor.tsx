@@ -26,7 +26,7 @@ import Select from '@mui/joy/Select';
 import Option from '@mui/joy/Option';
 import { ContextMenu } from '@ui/menu';
 import { showSnack } from '@shared/ui/snack';
-import { wouldCreateLoop, type PortRef } from '@features/node-canvas/graph/edges';
+import { wouldCreateLoop, type PortRef } from '@shared/domain/edges';
 import {
   reportMarkdown,
   reportPortId,
@@ -36,7 +36,7 @@ import { slotMarks, slotWord } from '@shared/tools/bitsmixer/projection/text-slo
 import { reportHeight } from '@shared/tools/bitsmixer/projection/report-view-options';
 import type { ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { flushHistory } from '@/bitsmixer/stores/history';
-import { portsOf, wiredSource } from '@/bitsmixer/stores/ports';
+import { portsOf, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { EditorTextArea } from '../input-editor/text-area';
 import {

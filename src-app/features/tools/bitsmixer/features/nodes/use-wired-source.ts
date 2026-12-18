@@ -15,7 +15,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import type { FormatDetection } from '@shared/format/detection/types';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { wiredSource, type WiredSource } from '@/bitsmixer/stores/ports';
+import { wiredSource, type WiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
 
 /** A wired output's first bytes and its size (null while it's a prefix so far) */

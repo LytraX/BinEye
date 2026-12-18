@@ -7,7 +7,7 @@ import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/p
 import { MONITOR_IN, type SaveMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';
-import { CHECK_MONITOR_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
+import { CHECK_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';

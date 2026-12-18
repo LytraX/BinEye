@@ -24,8 +24,8 @@ import { normalizeAngle, type JunctionDirections } from '@shared/format/common/j
 import { BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { Point } from '@shared/domain/geometry';
-import * as graph from '@features/node-canvas/graph/edges';
-import { dissolveNodeEdges, splitEdgeAt } from '@features/node-canvas/graph/junction';
+import * as graph from '@shared/domain/edges';
+import { dissolveNodeEdges, splitEdgeAt } from '@shared/domain/junction-edges';
 import { getNodeConnectionDefinitions } from '../../features/calculator/helpers/connection-helpers';
 import {
   ComposerWords,

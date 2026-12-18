@@ -26,7 +26,7 @@ import {
 import { errorText, specOf } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { outputTypeOf } from '@/bitsmixer/stores/ports';
+import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import styles from './regex-field.module.scss';
 import { ownerDocumentOf } from '@ui/owner-window';

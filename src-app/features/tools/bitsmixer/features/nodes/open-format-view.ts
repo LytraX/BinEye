@@ -5,12 +5,13 @@
  * placed), in view when there's room. One undo step removes both.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { findFreeNear } from '@features/node-canvas/placement/placement';
+import { findFreeNear } from '@shared/domain/placement';
 import { readFormatId, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
-import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { type NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 
 export const FORMAT_READ = 'parse.format.read';
 /** The room between the nodes, left to right */

@@ -3,14 +3,14 @@
  * with nothing in takes its own wires with it; a graph without one comes back as it was. Making one
  * in a wire, and finding a wire's real start through them.
  */
-import type { Edge, EdgeSockets } from './edges';
+import type { Edge, EdgeSockets } from '@shared/domain/edges';
 import {
   dissolveNodeEdges,
   edgesThroughJunctions,
   junctionCornerAt,
   sourceThroughJunctions,
   splitEdgeAt,
-} from './junction';
+} from '@shared/domain/junction-edges';
 
 const E = (
   from: string,
