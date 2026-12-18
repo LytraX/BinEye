@@ -306,6 +306,33 @@ async function writesIn(folder, volume) {
   const second = await into(writer, made);
   expect(`run_document into, over the file it made (${second})`, readBack(made), RAW);
 
+  // A name of one character: shorter than any other a rename is given
+  const short = join(folder, 'a');
+  rmSync(short, { force: true });
+  const shortNew = runOut(short);
+  expect(
+    `run --out, a file named a${shortNew === 'ok' ? '' : ` (${shortNew})`}`,
+    readBack(short),
+    RAW
+  );
+  writeFileSync(short, 'old');
+  const shortOver = runOut(short, '--overwrite');
+  expect(
+    `run --out --overwrite, over a file named a${shortOver === 'ok' ? '' : ` (${shortOver})`}`,
+    readBack(short),
+    RAW
+  );
+  rmSync(short);
+  const intoShort = await into(writer, short);
+  expect(`run_document into, a file named a (${intoShort})`, readBack(short), RAW);
+  writeFileSync(short, 'old');
+  const intoShortOver = await into(writer, short);
+  expect(
+    `run_document into, over the file named a it made (${intoShortOver})`,
+    readBack(short),
+    RAW
+  );
+
   // A kept document is the same by its contents, not by its stamp: an edit can keep its size and
   // time (exFAT counts time in 2 s)
   const stale = join(folder, 'stale.bitsmixer.bineye');
@@ -347,6 +374,10 @@ async function writesIn(folder, volume) {
       expect(`run --out --overwrite, ${what}`, said, replaced ? 'ok' : 'locked');
       expect(`run_document into, ${what}`, mcp, replaced ? 'ok' : 'cli.write.locked');
     }
+  }
+  // A file its owner marked read-only stays, on every system: elsewhere than Windows a rename
+  // would replace it, the folder's permission deciding
+  {
     const readOnly = join(folder, 'read-only.txt');
     if (existsSync(readOnly)) chmodSync(readOnly, 0o666);
     rmSync(readOnly, { force: true });
