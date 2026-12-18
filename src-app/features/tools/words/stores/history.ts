@@ -27,7 +27,7 @@ import {
   sameToTheReader,
   type ChangeAction,
 } from './document/change';
-import { hasWord } from './document/number-sheet';
+import { hasWord } from '@shared/tools/words/edit/number-sheet';
 import { flushPendingViews } from './pending-views';
 import { useViewStateStore } from './view-state-store';
 

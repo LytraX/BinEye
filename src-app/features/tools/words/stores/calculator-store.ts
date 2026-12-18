@@ -35,7 +35,7 @@ import type { ComposerWords } from '../features/calculator/node-types/composer-i
 import type { NumberNodeEntryState } from '../features/calculator/node-types/number/entry';
 import { selectCalculatorSheet, selectNumberSheet, useDocumentStore } from './document-store';
 import type { NewWire } from './document/calculator-sheet';
-import { mergeLowBits } from './document/number-sheet';
+import { mergeLowBits } from '@shared/tools/words/edit/number-sheet';
 
 interface MoreMenuContext {
   anchorEl: HTMLElement | null;

@@ -5,7 +5,7 @@
  */
 import type { CalculatorSheetV2, NodeV2 } from '@shared/format/words';
 import { useDocumentStore, type DocumentStore } from './document-store';
-import { createCalculatorSheet, createNumberSheet } from './document/sheets';
+import { createCalculatorSheet, createNumberSheet } from '@shared/tools/words/edit/sheets';
 
 type Action = {
   [K in keyof DocumentStore]-?: DocumentStore[K] extends (...args: never[]) => unknown ? K : never;

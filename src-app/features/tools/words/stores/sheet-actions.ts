@@ -9,7 +9,11 @@ import { DocumentV2, Resolution } from '@shared/format/words';
 import { defaultSheetView } from '@shared/format/session';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
 import { useDocumentStore } from './document-store';
-import { createCalculatorSheet, createNumberSheet, nextSheetName } from './document/sheets';
+import {
+  createCalculatorSheet,
+  createNumberSheet,
+  nextSheetName,
+} from '@shared/tools/words/edit/sheets';
 import { DocumentFile, useViewStateStore } from './view-state-store';
 import { useViewChangesStore } from './view-changes-store';
 import { useBitsStore } from './bits-store';

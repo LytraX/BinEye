@@ -11,7 +11,7 @@ import { BitIntResolution, BlockType, DefaultIntConverters } from '@shared/domai
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { DocumentData, selectNumberSheet, useDocumentStore } from './document-store';
 import { selectSheetView, useViewStateStore, ViewState } from './view-state-store';
-import { colorOf, isSigned, wordOf } from './document/number-sheet';
+import { colorOf, isSigned, wordOf } from '@shared/tools/words/edit/number-sheet';
 
 /** One row (group) of the sheet: a word size, or the colours */
 export interface NumberRow {

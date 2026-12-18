@@ -4,7 +4,7 @@ import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/
 import { Edge } from '@shared/domain/edges';
 import { useCalculatorStore } from './calculator-store';
 import { useDocumentStore } from './document-store';
-import { createCalculatorSheet, createNumberSheet } from './document/sheets';
+import { createCalculatorSheet, createNumberSheet } from '@shared/tools/words/edit/sheets';
 
 const link: CalculatorNode = {
   id: 'link',

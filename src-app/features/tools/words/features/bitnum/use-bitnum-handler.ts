@@ -6,7 +6,7 @@ import { nextDown, nextUp } from '@shared/utils/float/neighbours';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { useViewStateStore } from '@/words/stores/view-state-store';
 import { useConverters, useIsFocused } from '@/words/stores/number-sheet-hooks';
-import { WordOperation } from '@/words/stores/document/number-sheet';
+import { WordOperation } from '@shared/tools/words/edit/number-sheet';
 import type { NumberMethods } from './number-input';
 import { BitsLabel } from './bits';
 import { floatBitsLabels, floatLines } from './float-view';

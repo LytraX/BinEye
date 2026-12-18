@@ -14,7 +14,7 @@ import type { PaletteEntry } from '@/words/features/calculator/node-types/palett
 import { wireWords } from '@/words/features/calculator/nodes/port-hover';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { createCalculatorSheet, createNumberSheet } from '@/words/stores/document/sheets';
+import { createCalculatorSheet, createNumberSheet } from '@shared/tools/words/edit/sheets';
 import { applyHistory, resetHistory, useHistoryStore } from '@/words/stores/history';
 import { useViewStateStore } from '@/words/stores/view-state-store';
 import { dropCandidates, everyCandidate, wiresTo } from './drop-add';

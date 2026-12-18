@@ -12,7 +12,7 @@ import {
 import { parseSession, serializeSession } from '@shared/format/session';
 import { useDocumentStore } from '../document-store';
 import * as actions from './calculator-sheet';
-import { createCalculatorSheet } from './sheets';
+import { createCalculatorSheet } from '@shared/tools/words/edit/sheets';
 
 const at = { x: 0, y: 0 };
 const NODES = [

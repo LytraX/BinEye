@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid';
 import type { TranslationKey } from '@i18n';
 import type { OperationFlag, Resolution } from '@shared/format/words';
-import { numberToAZBase } from '@utils/string';
+import { numberToAZBase } from '@shared/utils/letter-numbers';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { FLOAT_FORMATS, type FloatFormatName } from '@shared/utils/float/formats';

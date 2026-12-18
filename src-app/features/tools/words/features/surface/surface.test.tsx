@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { openDocument } from '@/words/stores';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { createCalculatorSheet, createNumberSheet } from '@/words/stores/document/sheets';
+import { createCalculatorSheet, createNumberSheet } from '@shared/tools/words/edit/sheets';
 import { parseFixture } from '@/words/stores/format-test-utils';
 import { Surface } from './surface';
 

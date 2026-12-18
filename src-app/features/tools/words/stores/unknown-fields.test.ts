@@ -17,7 +17,7 @@ import { handleConnectionDrop } from '@/words/features/sheets/calculator-sheet/c
 import { useCalculatorStore } from './calculator-store';
 import { useDocumentStore } from './document-store';
 import { describeChange, sameDocument, sameToTheReader } from './document/change';
-import { numberLinkCount } from './document/sheets';
+import { numberLinkCount } from '@shared/tools/words/edit/sheets';
 import { applyHistory, flushHistory, historySnapshot, markHistorySaved } from './history';
 import './persistence';
 import { closeDocument, newDocument, openDocument } from './sheet-actions';
