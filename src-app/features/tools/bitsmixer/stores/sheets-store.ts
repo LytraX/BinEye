@@ -32,7 +32,6 @@ import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { nextSheetId, nextSheetName } from '@shared/tools/bitsmixer/edit/sheet-names';
 
-/** A sheet of the document: its id, its name, and what it holds */
 export interface SheetTab {
   id: string;
   displayName: string;

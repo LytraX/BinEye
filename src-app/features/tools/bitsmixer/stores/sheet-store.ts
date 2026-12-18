@@ -123,7 +123,6 @@ export function movedPositionsOnly(nodes: BmUiNode[], previous: BmUiNode[]): boo
   return group !== undefined && positionGroup.get(nodes) === group;
 }
 
-/** What a new node is: an op by its id, a file, an input (typed bytes), or the hex monitor */
 /**
  * A sheet shown again as it was left (sheets-store.ts): its order of nodes, back to front, and its
  * next node id, which a document's sheet doesn't keep
@@ -247,14 +246,14 @@ export interface SheetState extends BmSheet {
   setAdvanced(id: string, shown: boolean): void;
   /**
    * Bypasses ops or turns them on: saved in the document, so an edit like a
-   * parameter's. The caller checks which can be (stores/bypass.ts); a node that isn't an op is
+   * parameter's. The caller checks which can be (edit/bypass.ts); a node that isn't an op is
    * left as it is
    */
   setBypass(ids: readonly string[], on: boolean): void;
   /**
    * Sets repeat on ops, or takes it off (null); a patch changes only its fields of
    * each node's mode (the popover's Until, Max, the text rule, the pass given). Saved in the
-   * document, like bypass. The caller checks which can repeat (stores/repeat.ts)
+   * document, like bypass. The caller checks which can repeat (edit/repeat.ts)
    */
   setRepeat(ids: readonly string[], mode: RepeatMode | Partial<RepeatMode> | null): void;
   /** Selects a node; `add`: Shift or Ctrl held, the node joins the selection or leaves it */

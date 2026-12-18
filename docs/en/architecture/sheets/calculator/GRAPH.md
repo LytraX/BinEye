@@ -35,7 +35,7 @@ interface Edge { from: PortRef; to: PortRef; fromTwin?: boolean; toTwin?: boolea
 ## Graph module
 
 The edge list's operations, indexes and `portKey` are the node canvas library's
-(`src-app/features/node-canvas/graph/edges.ts`, [The graph](../../node-canvas/README.md#the-graph)):
+(`src-shared/typescript/domain/edges.ts`, [The graph](../../node-canvas/README.md#the-graph)):
 plain TypeScript; every operation returns a new array, or the same array when nothing changes,
 and never mutates (`connect`, `disconnectReceiver`, `disconnectTransmitter`, `removeNode`,
 `removePorts`, `wouldCreateLoop`, `getNodeLoops`, `topologicalOrder`, and the indexes behind
@@ -49,7 +49,7 @@ The invariants hold because the calculator's pure sheet functions
 `removeNode`, `splitEdge`, `setInputCount`, `toggleSelection`, `removeBitRange`), which the document store's actions wrap, only
 call these functions; none does its own edge bookkeeping. The calculator store's actions
 (`connectNodes`, `disconnectPoint`, ...) forward to them for the shown sheet.
-`graph/edges.test.ts` (the library's) and `stores/document/calculator-sheet.test.ts` cover each
+`src-shared/typescript/domain/edges.test.ts` and `stores/document/calculator-sheet.test.ts` cover each
 operation and invariant.
 
 ### Sockets

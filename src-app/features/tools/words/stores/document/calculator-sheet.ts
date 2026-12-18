@@ -1,6 +1,6 @@
 /**
  * Pure functions on a calculator sheet (document v2 data): nodes, their data, the edges and the
- * viewport. Edge bookkeeping is the graph module's (features/node-canvas/graph/edges.ts); these
+ * viewport. Edge bookkeeping is the graph module's (domain/edges.ts); these
  * functions only call it. Each returns the sheet unchanged when nothing changes.
  * Spec: docs/en/architecture/sheets/calculator/GRAPH.md.
  */

@@ -61,7 +61,6 @@ src-app/features/tools/bitsmixer/
       patch-fold.ts      when an Input value's patch is folded into a new entry
       file-stamp.ts      what tells a picked File from another
       random-seed.ts     a new random seed
-      manifest-glue.ts   the sheet and the sources as the manifest, and back
       links.ts           linked sources: resolving, focus checks, the states' actions
       web-storage.ts     the web's OPFS working copies and its kept file handles (IndexedDB);
                          VS Code's per-editor folders and their sweep
@@ -98,6 +97,9 @@ src-app/ui/controls/
   bytes-field/           the bytes field (new) and its logic
   edge-frame/            the edge (task 114 fix 1): Words' number input's frame, its chip pill and
                          its corner button, shared by the number input and the Input field
+src-shared/typescript/tools/bitsmixer/edit/   the sheet's edit rules and the manifest's glue
+                         (`manifest-glue.ts`), pure, shared with the MCP server's tools: the
+                         `edit/` of this page ([The code's structure](../STRUCTURE.md))
 src-shared/typescript/tools/bitsmixer/encodings/   text encodings at the edges: the Input's Text mode, the
                          text monitor; the same table as the engine's Decode and Encode text
                          (generated, ENGINE.md "Text encodings")
@@ -266,7 +268,7 @@ an engine (`unavailable`), once.
 
 **The sheet store** (`sheet-store.ts`, zustand) holds the graph and the canvas's state, as Words'
 calculator store does: the nodes (`op`, `file`, `monitor.hex`), the edges (the library's
-`graph/edges.ts`), the viewport, the z-order, the dragged connection, the hovered port, Space, and
+`src-shared/typescript/domain/edges.ts`), the viewport, the z-order, the dragged connection, the hovered port, Space, and
 whether the sheet hides its speed notes. It lives as long as the page: leaving BitsMixer for Words
 and coming back keeps the sheet. Every change is written to the document's working copy (task 112,
 DOCUMENT.md); what isn't the manifest's (a drag under way, a hovered port) isn't.
@@ -677,7 +679,7 @@ fixtures save only the ones they set).
 
 ### Collapse, Expand, promoted parameters, the chain's properties
 
-bitsmixer-chains.md 1.2, 1.5, 1.6, 5.2, 5.3. The computation is `stores/collapse.ts` (pure); the page
+bitsmixer-chains.md 1.2, 1.5, 1.6, 5.2, 5.3. The computation is `edit/collapse.ts` (pure); the page
 applies it in `stores/chain-actions.ts`. Every change of a definition goes through
 `commitDefinition`, a new chain's first version too (`from` null: its history empty, its own base).
 
@@ -1461,7 +1463,7 @@ document to one direction.
 
 Jest: `stores/twin-sockets.test.ts` (sockets through a move, a reroute made and dissolved, the
 document field), `stores/wired-ports.test.ts` (each socket its own wires), and the canvas's
-`geometry/twin-curve.test.ts`, `graph/edge-sockets.test.ts`.
+`geometry/twin-curve.test.ts` and `src-shared/typescript/domain/edge-sockets.test.ts`.
 
 ## The monitor sidebar (task 202)
 
@@ -1947,7 +1949,7 @@ built on it; neither opens the edit popper.
 - **The draft is the node's status too:** the field tells the node (`onDraft`) and the
   parameter's row keeps it in `stores/param-drafts.ts` (not in the document) for the status icon.
 
-**Picking Custom starts from the alphabet you had** (`stores/custom-alphabet.ts`, in the sheet's
+**Picking Custom starts from the alphabet you had** (`edit/custom-alphabet.ts`, in the sheet's
 `setParam`): when a choice turns to the value that shows a text parameter with an `alphabet` rule,
 and that parameter was never set (missing, empty or still the spec's default), it takes the letters
 of the alphabet that was chosen, from `NAMED_ALPHABETS` (`alphabet.ts`, the engine's own letters
@@ -3727,7 +3729,7 @@ so an IME, the clipboard and the browser's own undo of the text work), with a la
 its transparent text: the slots coloured, the escapes quieter, and a refused slot marked red with a
 wavy line where it is, the op's own words on a line under the editor. A refused text isn't sent.
 The node's corner resizes it (default 460 × 140 for the editor, minimum 340 × 56,
-`stores/node-sizes.ts`); the document keeps the op node's `width` and `height`.
+`edit/node-sizes.ts`); the document keeps the op node's `width` and `height`.
 
 **The syntax** is a chip on the editor's bottom edge, showing the slot's form (`${…}`, `{…}` …),
 its menu the five with what each is for:
@@ -3926,7 +3928,7 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
 
 `bitsmixer-nodes.md` 1.2's design: a wire whose ends' types differ where the
 conversion needs a choice carries a converter, drawn as a chip on the wire
-(`stores/converters.ts`, `features/sheets/bitsmixer-sheet/wire-chip.tsx`).
+(`edit/converters.ts`, `features/sheets/bitsmixer-sheet/wire-chip.tsx`).
 
 - **`bytes` into a port that takes only `text`** (an op's input or a text parameter's port; a list
   of bytes too, decoded per item): the wire is accepted with a **Decode text** chip, UTF-8 and
@@ -4908,7 +4910,7 @@ Hash ops.
 - **Words' way, with the documents' common reader:** an `int` parameter's value is a BigInt on the page and, in the
   sheet, the document and the engine's bindings, a JSON number up to ±(2^53 − 1) and past it
   `intToHex`'s `"0x…"` of its 64 bits (`src-shared/typescript/format/common/int-value.ts`, as a
-  Words document writes its integers; `number-param.ts`'s `toStored`). A negative one is its two's
+  Words document writes its integers; `tools/bitsmixer/number-param.ts`'s `toStored`). A negative one is its two's
   complement (`"0x8000000000000000"` is −2^63). Read back with `readInt` (a JSON number, decimal,
   0x, 0b, 0o) and, for a parameter that takes negatives, `maskInt` to 64 bits read signed
   (`storedToBigInt`).
@@ -5210,7 +5212,7 @@ error never breaks the sheet: it is the node's, and the rest goes on.
 `bitsmixer-nodes.md` 2.10: a bypassed op doesn't run, and its main input passes to its main output
 unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
 
-- **Which ops** (`stores/bypass.ts`, over `bypassPair` in `op-spec.ts`, the engine's rule): one
+- **Which ops** (`edit/bypass.ts`, over `bypassPair` in `op-spec.ts`, the engine's rule): one
   input and one output of the same type (inferred: XOR, Reverse, every codec, bytes to bytes), or
   the spec's `passThrough` (declared: Concat `a → out`, Query `in → out`). Any other op can't be
   bypassed, and its reason comes from its ports: "bytes in, record out" (Parse JSON), "nothing goes
@@ -5257,7 +5259,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
 `bitsmixer-nodes.md` 2.7: a node's op runs again on its own output, its repeat pair's output (bypass's
 pair, on a pure op) feeding the pair's input, until a pass fails, nothing changes, or N times. A
 node's mode, like bypass, not a node with an inner chain: its parameters and wires stay as they are
-(ENGINE.md, "Repeat"). The page's half (`stores/repeat.ts`, pure and tested):
+(ENGINE.md, "Repeat"). The page's half (`edit/repeat.ts`, pure and tested):
 
 - **Which ops:** the ones with a bypass pair that are pure (`repeatPair` in `op-spec.ts`, the
   engine's rule). Every op with a pair is pure today; the specs' test says so.
