@@ -89,7 +89,9 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   least, greatest and mean and its first blocks, a byte Diff its counts and first ranges, a line
   Diff the start of its patch, a Check its row counts and its failed rows first, a Report the start
   of its page. `preview` (16 to 12,288) sets how much is given whole and how much of the start. A
-  value is never cut in the middle of a character, and never left half in a list.
+  value is never cut in the middle of a character, and never left half in a list. Bytes whose type
+  is text (an SVG, JSON, XML, plain text) and that are valid UTF-8 come as text, whole within those
+  4,096 characters, and never with a note that only their start is given.
 - **The hash is the engine's own.** While the engine still has a sheet's values, the server adds an
   SHA-2 node (`hash.sha2.digest`, native or WebAssembly as the engine is) on the port of each value
   the reply will give in part, reads its 32 bytes and takes the node away. It does this once for
@@ -107,6 +109,13 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   gone, it is left out with the rest. Results that failed with the same sentence, those after one
   node that failed, are one error: the later ones say `same_as` the first. Results that failed on
   different nodes stay apart, since the sentence names the node.
+- **`describe_document` gives the whole document's overview first**: each sheet's id, name and how
+  many nodes, inputs and outputs it has, then the Checks, then the inputs and outputs, then, with
+  `full`, each sheet's nodes and wires as room allows. A sheet whose graph doesn't fit is named in
+  `left` (`graphs`), with how to ask for it alone.
+- **A node or output that isn't there** is refused with the nearest nodes of the sheet it names, by
+  their ids, names and titles (`sheet/id (name)`); where the sheet isn't there either, with the
+  document's sheets.
 - **One sheet too large for a reply comes in parts.** `describe_document` with `full` and one sheet
   gives, in this order, the sheet's inputs, outputs, checks and results not run, then its nodes,
   each node with the wires into it: from `from` (0 at first), as many as fit. `part` says where the
@@ -116,14 +125,19 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   then its wires and ways up as they fit.
 - **A value is given once.** A result that is the same value as one the reply has given earlier in
   it says `same_as` with that one's id instead. Two results are the same when what the reply would
-  give for them is: the same bytes in the same form. A Text view's text is a value of its own
-  beside a Hex view of the same port, and two Text views in different encodings are two values;
-  two Image views of one port are one. A value given in part is compared by its hash, or, where it
+  give for them is the same: a Text view of a port and the port itself, given as the same text,
+  are one value, and two Text views whose encodings give different texts are two; two Image views
+  of one port are one. A value given in part is compared by its hash, or, where it
   has none, by the port it was read from. A pointer only ever names a value given before it: where
   that one was left out, the next copy is given in its place. A value under 64 bytes is given each
   time: the pointer would be no shorter.
 - **`read_value` reads in pieces** of at most 12 KiB, a result of any kind and an input's saved value:
-  its reply says `length` and, while there is more, how to ask for the next piece. An input saved as
+  its reply says `length` and, while there is more, how to ask for the next piece. A list is read as
+  its items (`items`, each as `run_document` gives it), counted by item: `size` is how many there
+  are, `offset` and `length` are in items, and an item over 12 KiB comes as its start, its size and
+  `cut`. A number, a bool and a record come as `run_document` gives them, read as that text: only
+  bytes and text are read by their bytes, since a number's, a record's or a list's are the engine's
+  own way of keeping them. An input saved as
   text gives that text, as `describe_document` shows it, counted in its characters; bytes whose type
   is text come as text unless `as` asks for hex. An Entropy view, a Diff, a Check and a Report are
   read as the JSON (or the Markdown) of their result. A piece of text ends on a whole character, so
@@ -141,15 +155,19 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   content, and keeps a picture inline. A reply carries at most 768 KiB of pictures, counted after
   `same_as`; one past that is left out with a sentence that says so. What a result says of its
   picture (`image`: its type and where it is in the content, or why it isn't) is counted in the
-  budget with the result. An SVG is text, and comes as text.
+  budget with the result. An SVG is text, and comes as text, with `image.left` saying why: the
+  server has no renderer. Pictures of SVGs are to come with the app's live tools.
 
 A value's type comes from what BinEye already detects: the Image view's signatures
 (`image-model.ts`, `detectImageType`), then the engine's format detection, the same as the Detect
 format op's (`analyse.format.detect`), which each read of a value carries; `mcp/media.ts` maps
 both to a media type and an extension. `run_document` with a folder as `into` names each file after
 its result with that extension (`save-name.ts`, as the app's Save does), and says the name. It
-passes over a name the call has used or a file the call reads for the next (`-2`), and gives a
-name Windows keeps for a device (`CON`, `nul`) an underscore.
+passes over a name the call has used, a file the call reads, or a file this server didn't make in
+its session for the next (`-2`), and gives a name Windows keeps for a device (`CON`, `nul`) an
+underscore. A file `into` names that is there already, and that this server didn't make in its
+session, is never replaced: that result gives an error (`mcp.write.exists`) that says to name
+another file or give a folder, and the call's other results come as usual. No argument replaces it.
 
 ## The folder check
 

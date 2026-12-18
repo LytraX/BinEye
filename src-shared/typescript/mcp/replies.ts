@@ -13,7 +13,8 @@ import { errorSentence } from '../headless/output-text';
 import { say } from '../headless/texts';
 import { bytesToBase64 } from '../utils/base64';
 import { hexToBytes } from '../utils/hex';
-import { mediaOf, PICTURE_TYPES, type Media } from './media';
+import { wholeCharacters } from '../utils/utf8';
+import { isTextMedia, mediaOf, PICTURE_TYPES, type Media } from './media';
 import type { ToolContent } from './tool';
 
 /**
@@ -137,9 +138,7 @@ export class ValueFacts {
       if (bytes) facts.bytes = bytes;
     }
     if (fresh) this.bySource.set(source, facts);
-    const key = written
-      ? null
-      : sameKey(value, source, value.text === undefined ? '' : answer.form);
+    const key = written ? null : sameKey(value, source);
     const first = key === null ? undefined : this.given.get(key);
     const one = first === undefined ? value : { ...placeOf(value), same_as: first };
     const taken = sizeInReply(one) + 1;
@@ -177,9 +176,18 @@ export class ValueFacts {
 /** An answer's fields that a reply prints */
 function printed(answer: RunOutput): RunOutput {
   const { shown: _1, note: _2, page: _3, inPage: _4, whole: _5, ...rest } = answer;
-  const { source: _6, form: _7, formats: _8, ...value } = rest;
-  void [_1, _2, _3, _4, _5, _6, _7, _8];
+  const { source: _6, formats: _7, ...value } = rest;
+  void [_1, _2, _3, _4, _5, _6, _7];
   return value;
+}
+
+/** Bytes as UTF-8 text; null where they aren't */
+function utf8Of(bytes: Uint8Array): string | null {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
 }
 
 /** The start of a text, never half a character */
@@ -251,16 +259,21 @@ export function fitValue(
     const head = hexToBytes(entry.hex);
     const media = entry.type === 'bytes' ? mediaOf(head, !entry.cut, answer.formats) : undefined;
     if (media) value.media = media;
-    if (entry.hex.length / 2 > preview.bytesWhole || entry.cut) {
+    // Bytes that are text, or a Text view's, come as their text alone: what an agent reads of them
+    const text =
+      entry.text ??
+      (media && isTextMedia(media)
+        ? utf8Of(entry.cut ? head.subarray(0, wholeCharacters(head)) : head)
+        : null);
+    if (text !== null) {
+      delete value.hex;
+      value.text = text;
+    } else if (entry.hex.length / 2 > preview.bytesWhole || entry.cut) {
       value.hex = entry.hex.slice(0, preview.bytesStart * 2);
       cut();
     }
-    if (media && images && media.type.startsWith('image/')) {
+    if (media && images && media.type.startsWith('image/'))
       picture = { media, ...(facts.bytes ? { bytes: facts.bytes } : {}) };
-      // An SVG is text an agent reads
-      if (media.extension === '.svg' && entry.text === undefined)
-        value.text = new TextDecoder().decode(head);
-    }
   }
   if (typeof value.text === 'string' && (value.text.length > preview.textWhole || entry.cut)) {
     value.text = textStart(value.text, preview.textStart);
@@ -350,21 +363,18 @@ function contentOf(value: Record<string, unknown>): string {
 }
 
 /**
- * What makes two results one value: the same bytes in the same form, as the reply gives them. A
- * value given in part is told by its hash, or, without one, by the port it was read from
+ * What makes two results one value: what the reply gives of them is the same, a Text view's text
+ * as much as a port's. A value given in part is told by its hash, or, without one, by the port it
+ * was read from
  */
-export function sameKey(
-  value: Record<string, unknown>,
-  source: string | undefined,
-  form = ''
-): string | null {
+export function sameKey(value: Record<string, unknown>, source: string | undefined): string | null {
   const { type, size, error, written, stoppedAt } = value;
   // Results that failed with one sentence, those after one node that failed, are one error
   if (error) return sizeInReply(error) > SAME_LEAST ? `error|${replyText(error)}` : null;
   if (written || stoppedAt || typeof size !== 'number' || size <= SAME_LEAST) return null;
   if (type !== 'bytes' && type !== 'text' && type !== 'record' && !String(type).startsWith('list'))
     return null;
-  const content = `${form}|${contentOf(value)}`;
+  const content = contentOf(value);
   if (value.cut && typeof value.sha256 !== 'string')
     return source === undefined ? null : `${source}|${content}`;
   return content;
@@ -510,11 +520,12 @@ export class Pictures {
 
   /** A value with what it says of its picture; the picture comes once the value is given */
   of(value: Record<string, unknown>, picture: Picture | undefined): Dressed {
-    if (!picture || picture.media.extension === '.svg') return { value };
+    if (!picture) return { value };
     const { media, bytes } = picture;
     const left = (text: string) => ({
       value: { ...value, image: { mimeType: media.type, left: text } },
     });
+    if (media.extension === '.svg') return left(say('mcp.images.svg'));
     if (!PICTURE_TYPES.has(media.type)) return left(say('mcp.images.type', { name: media.name }));
     if (!bytes || this.carried + bytes.length > IMAGES_MOST)
       return left(say('mcp.images.large', { most: `${IMAGES_MOST / 1024} KB` }));

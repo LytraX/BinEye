@@ -33,11 +33,10 @@ function asJson(answer: RunOutput): RunOutput {
     inPage: _inPage,
     whole: _whole,
     source: _source,
-    form: _form,
     formats: _formats,
     ...rest
   } = answer;
-  void [_shown, _note, _page, _inPage, _whole, _source, _form, _formats];
+  void [_shown, _note, _page, _inPage, _whole, _source, _formats];
   return rest;
 }
 
@@ -107,9 +106,10 @@ export async function runAnswers(
     await heard?.(output, answer);
     const given = files.get(output);
     const file =
-      given?.folder && named && wasRun(answer) && !answer.error
+      given?.refused ??
+      (given?.folder && named && wasRun(answer) && !answer.error
         ? named(output, answer, given)
-        : given;
+        : given);
     const name = nameOf(output, opened.outputs).use;
     const write =
       file &&

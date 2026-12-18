@@ -290,7 +290,7 @@ describe('no value twice', () => {
         ['In', 'Second', utf8('short')],
       ])
     );
-    expect(structuredContent.outputs?.map(({ hex }) => hex)).toEqual(['73686f7274', '73686f7274']);
+    expect(structuredContent.outputs?.map(({ text }) => text)).toEqual(['short', 'short']);
   });
 });
 
@@ -371,7 +371,7 @@ describe('the type of a byte result', () => {
     expect(log.written['/out/Code.png']).toEqual(PNG);
   });
 
-  it('never replaces a file in that folder that it didn’t make', async () => {
+  it('passes over a file in that folder that it didn’t make, for a free name', async () => {
     const given = sheetOf([['In', 'Mine', PNG]]);
     const { structuredContent, log } = await ask(
       'run_document',
@@ -379,8 +379,8 @@ describe('the type of a byte result', () => {
       { ...given, files: { ...given.files, '/out/Mine.png': 'mine' } }
     );
     const [out] = structuredContent.outputs ?? [];
-    expect(out.error).toMatchObject({ key: 'mcp.write.exists' });
-    expect(log.written).toEqual({});
+    expect(out.written).toEqual({ file: '/out/Mine-2.png', size: PNG.length });
+    expect(Object.keys(log.written)).toEqual(['/out/Mine-2.png']);
   });
 });
 
@@ -536,20 +536,23 @@ describe('the hash of a value given in part', () => {
 });
 
 describe('two views of one port', () => {
-  it('give a Text view’s text and a Hex view’s hex, each its own value', async () => {
-    const text = 'The answer is 42. '.repeat(10);
+  /** A port shown by a Hex view and a Text view */
+  const twoViews = async (bytes: Uint8Array) => {
     const given = sheetOf(
-      [['In', 'Hex', utf8(text)]],
+      [['In', 'Hex', bytes]],
       [{ ...viewNode('Text', 'text', 'Text'), encoding: 'utf-8' }]
     );
     given.manifest.sheets[0].edges.push(wire('In', 'Text'));
     const { structuredContent } = await ask('run_document', { all: true }, given);
-    const byName = Object.fromEntries(
-      (structuredContent.outputs ?? []).map(one => [one.name, one])
-    );
-    expect(byName.Text).toMatchObject({ text });
-    expect(byName.Text).not.toHaveProperty('same_as');
-    expect(byName.Hex).not.toHaveProperty('same_as');
+    return Object.fromEntries((structuredContent.outputs ?? []).map(one => [one.name, one]));
+  };
+
+  it('give the text once where both show text, as text', async () => {
+    const text = 'The answer is 42. '.repeat(10);
+    const byName = await twoViews(utf8(text));
+    expect(byName.Hex).toMatchObject({ text });
+    expect(byName.Hex).not.toHaveProperty('hex');
+    expect(byName.Text).toMatchObject({ same_as: 's/Hex' });
   });
 
   it('give one value where two views show it alike', async () => {
@@ -658,7 +661,7 @@ describe('a result that failed', () => {
     const given = sheetOf([['In', 'Theirs', noise(100_000)]]);
     const { structuredContent } = await ask(
       'run_document',
-      { into: [{ output: 'Theirs', file: '/out' }] },
+      { into: [{ output: 'Theirs', file: '/out/Theirs.bin' }] },
       { ...given, files: { ...given.files, '/out/Theirs.bin': 'theirs' } }
     );
     const [out] = structuredContent.outputs ?? [];
@@ -939,5 +942,171 @@ describe('what says what was left out', () => {
     expect(room.leftOut.length).toBeGreaterThan(0);
     expect(3000 - room.free + sizeInReply(said)).toBeLessThanOrEqual(3000 + 600);
     expect(JSON.stringify(said).length).toBeLessThanOrEqual(3000);
+  });
+});
+
+/** A list of texts (list-value.ts): the items, an index of where each is, then the trailer */
+function textList(texts: string[]): Uint8Array {
+  const items = texts.map(utf8);
+  const payload = items.reduce((sum, item) => sum + item.length, 0);
+  const list = new Uint8Array(payload + items.length * 16 + 64);
+  const view = new DataView(list.buffer);
+  let at = 0;
+  items.forEach((item, i) => {
+    list.set(item, at);
+    view.setBigUint64(payload + i * 16, BigInt(at), true);
+    view.setBigUint64(payload + i * 16 + 8, BigInt(item.length), true);
+    at += item.length;
+  });
+  const end = payload + items.length * 16;
+  list.set(utf8('BML1'), end);
+  view.setUint16(end + 4, 1, true);
+  view.setUint8(end + 6, 2);
+  view.setBigUint64(end + 8, BigInt(items.length), true);
+  view.setBigUint64(end + 16, BigInt(payload), true);
+  view.setBigUint64(end + 40, BigInt(items.at(-1)?.length ?? 0), true);
+  return list;
+}
+
+describe('read_value on what isn’t bytes or text', () => {
+  const strings = (texts: string[]) => {
+    const given = sheetOf([['In', 'Out', utf8('words')]], [opNode('S', 'extract.strings.find')]);
+    given.manifest.sheets[0].edges.push(wire('In', 'S'));
+    return {
+      ...given,
+      values: { ...given.values, 'S:values': textList(texts), 'S:count': float(texts.length) },
+    };
+  };
+
+  it('reads a list as its items, a piece at a time by item', async () => {
+    const texts = ['first', 'second', 'third'];
+    const { structuredContent } = await ask(
+      'read_value',
+      { output: 's/S.values', length: 2 },
+      strings(texts)
+    );
+    expect(structuredContent).toMatchObject({ type: 'list<text>', size: 3, offset: 0 });
+    expect(structuredContent.items).toEqual(['first', 'second']);
+    expect(structuredContent.more).toContain('offset 2');
+    expect(structuredContent).not.toHaveProperty('text');
+    expect(structuredContent).not.toHaveProperty('hex');
+    const next = await ask('read_value', { output: 's/S.values', offset: 2 }, strings(texts));
+    expect(next.structuredContent.items).toEqual(['third']);
+    expect(next.structuredContent).not.toHaveProperty('more');
+  });
+
+  it('gives a large item in part', async () => {
+    const large = 'x'.repeat(40_000);
+    const { structuredContent } = await ask(
+      'read_value',
+      { output: 's/S.values' },
+      strings([large, 'after'])
+    );
+    const [item] = structuredContent.items as { start: string; size: number; cut: boolean }[];
+    expect(item).toMatchObject({ size: 40_000, cut: true });
+    expect(large.startsWith(item.start)).toBe(true);
+  });
+
+  it('reads a number as the number, not the engine’s bytes for it', async () => {
+    const { structuredContent } = await ask(
+      'read_value',
+      { output: 's/S.count' },
+      strings(['a', 'b'])
+    );
+    expect(structuredContent).toMatchObject({ type: 'number', text: '2' });
+    expect(structuredContent).not.toHaveProperty('hex');
+  });
+});
+
+describe('an SVG with images', () => {
+  it('says why it comes as its text, and gives it whole where it fits', async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">${'<path d="M0 0h9"/>'.repeat(130)}</svg>`;
+    const { structuredContent } = await ask(
+      'run_document',
+      { images: true },
+      sheetOf([['In', 'Picture', utf8(svg)]])
+    );
+    const [out] = structuredContent.outputs ?? [];
+    expect(out.text).toBe(svg);
+    expect(out).not.toHaveProperty('more');
+    expect(out).not.toHaveProperty('hex');
+    expect(out.image).toMatchObject({
+      mimeType: 'image/svg+xml',
+      left: expect.stringMatching(/no renderer/) as string,
+    });
+  });
+});
+
+describe('describe_document of the whole document with full', () => {
+  it('gives every sheet’s counts and the Checks first, then the graphs', async () => {
+    const sheets = Array.from({ length: 3 }, (_, s) =>
+      bitsMixerSheet(
+        `s${s}`,
+        `Sheet ${s}`,
+        [{ ...inputNode(`in${s}`, 'src'), name: `in${s}` }, viewNode(`v${s}`, 'hex', `View ${s}`)],
+        [wire(`in${s}`, `v${s}`)]
+      )
+    );
+    const { structuredContent } = await ask(
+      'describe_document',
+      { full: true },
+      {
+        files: { [DOCUMENT]: CONTAINER },
+        manifest: bitsMixerDocument(sheets, [dataSource('src', 'x')]),
+        values: { 'in0:out': utf8('x'), 'in1:out': utf8('x'), 'in2:out': utf8('x') },
+      }
+    );
+    const listed = structuredContent.sheets as Record<string, unknown>[];
+    const keys = Object.keys(structuredContent);
+    expect(keys.indexOf('sheets')).toBeLessThan(keys.indexOf('inputs'));
+    expect(listed.map(({ id }) => id)).toEqual(['s0', 's1', 's2']);
+    for (const sheet of listed) {
+      expect(sheet).toMatchObject({ nodeCount: 2, inputCount: 1, outputCount: 1 });
+      expect(sheet.nodes).toHaveLength(2);
+    }
+  });
+});
+
+describe('a file that is there already', () => {
+  it('isn’t replaced: an error on that output says what to do, and the other results come', async () => {
+    const given = sheetOf([
+      ['In', 'Mine', PNG],
+      ['In2', 'Other', utf8('other')],
+    ]);
+    const { structuredContent, log } = await ask(
+      'run_document',
+      { all: true, into: [{ output: 'Mine', file: '/out/mine.png' }] },
+      { ...given, files: { ...given.files, '/out/mine.png': 'mine' } }
+    );
+    expect(structuredContent.error).toBeUndefined();
+    const byName = Object.fromEntries((structuredContent.outputs ?? []).map(o => [o.name, o]));
+    expect(byName.Mine.error).toMatchObject({
+      key: 'mcp.write.exists',
+      text: expect.stringMatching(/Name another file, or give a folder/) as string,
+    });
+    expect(byName.Other).toMatchObject({ text: 'other' });
+    expect(log.written).toEqual({});
+  });
+});
+
+describe('a node no sheet has', () => {
+  const given = () => sheetOf([['In', 'Out', utf8('x')]]);
+
+  it('names the nearest nodes of its sheet in each tool', async () => {
+    for (const [tool, args] of [
+      ['describe_document', { node: 's/Ou' }],
+      ['run_document', { node: 's/Ou' }],
+      ['run_document', { outputs: ['s/Ou'] }],
+      ['read_value', { output: 's/Ou' }],
+    ] as const) {
+      const { structuredContent } = await ask(tool, args, given());
+      const said = structuredContent.error ?? (structuredContent.outputs?.[0]?.error as object);
+      expect(said).toMatchObject({ text: expect.stringContaining('s/Out (Out)') as string });
+    }
+  });
+
+  it('names the sheets where the sheet is unknown too', async () => {
+    const { structuredContent } = await ask('read_value', { output: 'q/n99' }, given());
+    expect(structuredContent.error?.text).toContain('s (Sheet)');
   });
 });

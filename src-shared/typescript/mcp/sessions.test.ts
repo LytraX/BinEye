@@ -286,7 +286,7 @@ describe('a name the document doesn’t have', () => {
     };
     const { key, text } = result.structuredContent.error;
     expect(key).toBe('cli.names.noOutput');
-    expect(text).toContain('\n"Out"');
+    expect(text).toContain('The nearest nodes: s/m (Out)');
     expect(text).not.toContain('--out');
   });
 });

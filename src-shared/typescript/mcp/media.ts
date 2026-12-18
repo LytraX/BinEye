@@ -161,3 +161,10 @@ export const PICTURE_TYPES: ReadonlySet<string> = new Set([
   'image/gif',
   'image/webp',
 ]);
+
+/** Whether a type detected in bytes is text an agent reads as it is */
+export const isTextMedia = ({ type }: Media) =>
+  type.startsWith('text/') ||
+  type === 'application/json' ||
+  type === 'application/xml' ||
+  type === 'image/svg+xml';

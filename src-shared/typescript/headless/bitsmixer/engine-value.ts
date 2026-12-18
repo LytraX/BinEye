@@ -111,7 +111,7 @@ function numberFields(
   return { hex: bytesToHex(bytes) };
 }
 
-function itemValue(type: ListItemType, bytes: Uint8Array): unknown {
+export function itemValue(type: ListItemType, bytes: Uint8Array): unknown {
   if (type === 'text') return decoder.decode(bytes);
   if (type === 'bool') return bytes[0] === 1;
   if (type === 'bytes') return bytesToHex(bytes);

@@ -19,6 +19,7 @@ import type { DocumentInput, DocumentOutput, OpenDocument } from '../../headless
 import { nameOf, placesCalled } from '../../headless/names';
 import {
   idOf,
+  JsonText,
   type NotRun,
   type RunError,
   type RunOutput,
@@ -33,8 +34,9 @@ import { baseName } from '../../utils/path';
 import { wholeCharacters } from '../../utils/utf8';
 import type { JsonSchema } from '../arguments';
 import { documentAt, fullPath } from '../documents';
-import { mediaOf, type Media } from '../media';
-import { describeNode, nodeCalled, nodeOutputs, sheetsCalled } from '../nodes';
+import { listPiece } from '../lists';
+import { isTextMedia, mediaOf } from '../media';
+import { describeNode, nodeCalled, nodeOutputs, nodesNear, sheetsCalled } from '../nodes';
 import {
   fitValue,
   Pictures,
@@ -165,12 +167,25 @@ function givenValues(
 }
 
 /** An output by its name, or by its id: `SHEET/NODE` or `SHEET/NODE.PORT` */
-const outputOf = (text: string, opened: OpenDocument) => outputCalled(text, 'name', opened);
+/** The output a call names; for none, the nodes near it rather than every output */
+function outputOf(text: string, opened: OpenDocument): DocumentOutput {
+  try {
+    return outputCalled(text, 'name', opened);
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    const key = error.key;
+    if (key !== 'cli.names.noOutput' && key !== 'cli.names.noOutputId') throw error;
+    throw new ToolRefusal({
+      key,
+      text: `${say(key, { given: text })} ${nodesNear(text, opened)}`,
+    });
+  }
+}
 
 /**
  * The file a result goes into, given a folder: named after the result, as its bytes are. A name
- * the call has used, or a file it reads, is passed over for the next; one the system keeps for a
- * device is given an underscore
+ * the call has used, a file it reads, or a file this server didn't make is passed over for the
+ * next; one the system keeps for a device is given an underscore
  */
 function fileIn(
   opened: OpenDocument,
@@ -179,7 +194,7 @@ function fileIn(
   folder: OutputFile,
   taken: Set<string>,
   read: ReadonlySet<string>
-): OutputFile | RunError {
+): OutputFile {
   const head = hexToBytes(answer.hex ?? '');
   const extension =
     answer.type === 'bytes'
@@ -193,13 +208,12 @@ function fileIn(
             : '.txt';
   const named = safeBaseName(nameOf(output, opened.outputs).use);
   const base = reservedName(`${named}${extension}`) ? `${named}_` : named;
+  const free = (key: string, path: string) =>
+    !taken.has(key) && !read.has(key) && (made.has(key) || bineyeHost.fileKind(path) === null);
   let path = '';
-  for (let n = 1; !path || taken.has(fileKey(path)) || read.has(fileKey(path)); n++)
+  for (let n = 1; !path || !free(fileKey(path), path); n++)
     path = join(folder.path, `${base}${n > 1 ? `-${n}` : ''}${extension}`, bineyeHost.platform);
-  const key = fileKey(path);
-  taken.add(key);
-  if (bineyeHost.fileKind(path) !== null && !made.has(key))
-    return { key: 'mcp.write.exists', text: say('mcp.write.exists', { file: path }) };
+  taken.add(fileKey(path));
   return { given: path, path };
 }
 
@@ -235,9 +249,12 @@ function intoFiles(
         key: 'cli.write.badName',
         text: say('cli.write.badName', { name: baseName(file) }),
       });
-    if (bineyeHost.fileKind(path) !== null && !made.has(key))
-      throw new ToolRefusal({ key: 'mcp.write.exists', text: say('mcp.write.exists', { file }) });
-    files.set(output, { given: file, path });
+    // Said on that result alone: the call's other results still come
+    const refused =
+      bineyeHost.fileKind(path) !== null && !made.has(key)
+        ? { key: 'mcp.write.exists', text: say('mcp.write.exists', { file }) }
+        : undefined;
+    files.set(output, { given: file, path, ...(refused ? { refused } : {}) });
   }
   return files;
 }
@@ -456,16 +473,36 @@ export const describeDocumentTool: McpTool = {
       });
     }
     const place = (one: Description['outputs'][number]) => ({ ref: one.use, sheet: one.sheet });
+    const count = (list: unknown[], id: string) =>
+      (list as { sheetId: string }[]).filter(({ sheetId }) => sheetId === id).length;
+    // What the document is first, the sheets and the Checks; then the long lists; then the graphs
+    const overview = opened.graph().sheets.filter(({ id }) => !only || only.has(id));
+    const given = room.fill(
+      'sheets',
+      overview.map(({ id, name, nodes }) => ({
+        id,
+        name,
+        nodeCount: nodes.length,
+        inputCount: count(lists.inputs, id),
+        outputCount: count(lists.outputs, id),
+      })),
+      one => ({ ref: one.id, sheet: one.name })
+    );
     const value = {
       ...base,
+      sheets: given as Record<string, unknown>[],
+      checks: room.fill('checks', lists.checks as Description['checks'], place),
       inputs: room.fill('inputs', lists.inputs as Description['inputs'], place),
       outputs: room.fill('outputs', lists.outputs as Description['outputs'], place),
-      checks: room.fill('checks', lists.checks as Description['checks'], place),
       notRun: room.fill('notRun', lists.notRun as Description['notRun'], place),
-      ...(sheets
-        ? { sheets: room.fill('sheets', sheets, one => ({ ref: one.id, sheet: one.name })) }
-        : {}),
     };
+    for (const one of sheets ? value.sheets : []) {
+      const graph = overview.find(({ id }) => id === one.id);
+      const { id: _id, name: _name, ...drawn } = graph ?? { id: '', name: '' };
+      void [_id, _name];
+      if (graph && room.take(drawn)) Object.assign(one, drawn);
+      else room.leave('graphs', { ref: String(one.id), sheet: String(one.name) });
+    }
     return Promise.resolve({ value: { ...value, ...room.said('mcp.left.describe') } });
   },
 };
@@ -597,8 +634,7 @@ function fitRun(
     'outputs',
     fitted.map(({ value }, i) => ({
       value,
-      // A form tells two values apart only where the reply gives their text
-      key: sameKey(value, ran[i].source, value.text === undefined ? undefined : ran[i].form),
+      key: sameKey(value, ran[i].source),
     })),
     place,
     value => given.of(value, pictures.get(value))
@@ -749,6 +785,34 @@ export const readValueTool: McpTool = {
           : answer.error;
       throw new ToolRefusal({ key: error?.key ?? '', text: error?.text ?? error?.key ?? '' });
     }
+    const type = answer.type ?? '';
+    // A list is read as its items, by their place in it
+    if (type.startsWith('list<') && answer.size !== undefined) {
+      const piece = listPiece(
+        opened,
+        answer.size,
+        offset,
+        items => items.length <= asked && sizeInReply(items) <= WINDOW_MOST * 2
+      );
+      if (piece) {
+        const next = offset + piece.items.length;
+        return {
+          value: {
+            ...place,
+            type,
+            size: piece.count,
+            offset,
+            length: piece.items.length,
+            items: piece.items,
+            ...(next < piece.count ? { more: say('mcp.values.nextItem', { offset: next }) } : {}),
+          },
+        };
+      }
+    }
+    // Only bytes and text are read by their bytes: those of a number, a record or a list are the
+    // engine's own way of keeping them, where a reply gives what they are
+    if (type !== 'bytes' && type !== 'text')
+      return { value: windowOfText(place, type, valueText(answer), offset, asked) };
     const encoding = (args.encoding as HostEncoding | undefined) ?? 'utf-8';
     const media =
       answer.type === 'bytes'
@@ -818,8 +882,11 @@ function valueText(answer: RunOutput): string {
   if (answer.bool !== undefined) return String(answer.bool);
   if (answer.text !== undefined) return answer.text;
   if (answer.report) return answer.report.markdown;
-  const { entropy, diff, check, items, record } = answer;
-  return JSON.stringify(entropy ?? diff ?? check ?? items ?? record ?? '');
+  const { entropy, diff, check, items, record, summary, hex } = answer;
+  if (record instanceof JsonText) return record.text;
+  // A number too wide for JSON, and what else has only its bytes
+  if (!entropy && !diff && !check && !items && !summary && hex !== undefined) return hex;
+  return JSON.stringify(entropy ?? diff ?? check ?? items ?? summary ?? '');
 }
 
 /**
@@ -838,10 +905,3 @@ function wholeEnd(bytes: Uint8Array, encoding: HostEncoding, start: number): num
   // A piece shorter than a character is given as it is, so that a next one begins after it
   return end > 0 ? end : bytes.length;
 }
-
-/** Whether a type detected in bytes is text an agent reads as it is */
-const isTextMedia = ({ type }: Media) =>
-  type.startsWith('text/') ||
-  type === 'application/json' ||
-  type === 'application/xml' ||
-  type === 'image/svg+xml';

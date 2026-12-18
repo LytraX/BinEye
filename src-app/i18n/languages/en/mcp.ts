@@ -75,6 +75,7 @@ export default {
   values: {
     more: 'Only the start is here. read_value with "output": "{{output}}" and an offset reads the rest, at most {{most}} bytes a call.',
     next: 'More follows: read on from offset {{offset}}.',
+    nextItem: 'More items follow: read on from offset {{offset}}, the item to begin at.',
     items: 'Only {{count}} of the {{all}} items are here. A preview gives more of them.',
     page: 'Only the start is here. into writes all of it into a file.',
   },
@@ -93,10 +94,13 @@ export default {
     type: 'A {{name}} picture isn’t sent: clients show PNG, JPEG, GIF and WebP. read_value reads its bytes.',
     large:
       'The picture isn’t sent: a reply carries at most {{most}} of pictures. Ask for this result alone, or write it into a file with into.',
+    svg: 'An SVG comes as its text: this server has no renderer to make a picture of it.',
   },
   node: {
     unknown: 'The document has no node “{{given}}”.',
-    nearest: 'The nearest names: {{nearest}}.',
+    nearest: 'The nearest nodes: {{nearest}}.',
+    inSheet: 'Nodes of the sheet {{sheet}} near it: {{nodes}}.',
+    sheets: 'The document has no sheet “{{given}}”. Its sheets: {{sheets}}.',
     ambiguous: '“{{given}}” can be more than one node: {{nodes}}. Give one as SHEET/NODE.',
     noResults:
       'The node “{{given}}” gives no result of its own: describe_document with this node shows what it is wired to.',
@@ -113,7 +117,7 @@ export default {
     type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file.',
     read: '{{file}} is a file this call reads: a result can’t be written over it.',
     exists:
-      'There is a file at {{file}} already, and this server didn’t make it. Give another name, or ask the user to remove that file.',
+      'There is a file at {{file}} already, and this server didn’t make it, so it isn’t replaced. Name another file, or give a folder: the server picks a free name in it.',
   },
   path: {
     relative:
@@ -148,7 +152,7 @@ export default {
     describe_document: {
       title: 'Describe a document',
       description:
-        'What a document takes and gives: its named inputs and outputs first, then the others by id, its Checks, and what only the app can work out. With full, every sheet, node and wire, with ids and names. sheets gives only those sheets; one sheet too large for a reply comes in parts (from). node gives one node: what it is, its wires in and out, and every way up from it to the inputs, a line each. A reply stays under its budget and says what it left out.',
+        'What a document takes and gives: its sheets, with how many nodes, inputs and outputs each has, and its Checks first; then its inputs and outputs, the named ones first, and what only the app can work out. With full, each sheet’s nodes and wires too, with ids and names, as room allows. sheets gives only those sheets; one sheet too large for a reply comes in parts (from). node gives one node: what it is, its wires in and out, and every way up from it to the inputs, a line each. A reply stays under its budget and says what it left out.',
       sheets: 'Only these sheets, by name or id.',
       full: 'Also every sheet, node, wire and parameter.',
       values: 'Also the values the inputs are saved with. One may be a key.',

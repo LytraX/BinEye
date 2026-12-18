@@ -67,15 +67,49 @@ export function nodeCalled(given: string, opened: OpenDocument): FoundNode {
         nodes: [...found].map(nodeRef).join(', '),
       }),
     });
-  const names = all.flatMap(({ node }) => node.name ?? []);
-  const near = nearestOnes(given, names, 5);
   throw new ToolRefusal({
     key: 'mcp.node.unknown',
-    text: [
-      say('mcp.node.unknown', { given }),
-      ...(near.length ? [say('mcp.node.nearest', { nearest: near.join(', ') })] : []),
-    ].join(' '),
+    text: `${say('mcp.node.unknown', { given })} ${nodesNear(given, opened)}`,
   });
+}
+
+/** The most nodes a refusal names near one it doesn't know */
+const NEAR_MOST = 5;
+
+/**
+ * What says which nodes are near one a call names and the document hasn't: those of its sheet
+ * nearest by id, name or title, or the sheets where the sheet is unknown too
+ */
+export function nodesNear(given: string, opened: OpenDocument): string {
+  const { sheets } = opened.graph();
+  const at = given.indexOf('/');
+  const sheetPart = at < 0 ? null : given.slice(0, at);
+  const sheet =
+    sheetPart === null
+      ? null
+      : sheets.find(({ id, name }) => id === sheetPart || sameName(name, sheetPart));
+  if (sheetPart !== null && !sheet)
+    return say('mcp.node.sheets', {
+      given: sheetPart,
+      sheets: sheets.map(({ id, name }) => `${id} (${name})`).join(', '),
+    });
+  const word = at < 0 ? given : given.slice(at + 1);
+  const found = (sheet ? [sheet] : sheets).flatMap(one =>
+    one.nodes.map(node => ({ sheet: one, node }))
+  );
+  // Each node by every word it can be called: its id, its name, what it is
+  const byWord = new Map<string, FoundNode[]>();
+  for (const one of found)
+    for (const known of [one.node.id, one.node.name, one.node.title])
+      if (known !== undefined) byWord.set(known, [...(byWord.get(known) ?? []), one]);
+  const near = nearestOnes(word, [...byWord.keys()], NEAR_MOST).flatMap(
+    known => byWord.get(known) ?? []
+  );
+  const nodes = [...new Set(near.length ? near : found)].slice(0, NEAR_MOST);
+  const named = nodes.map(one => `${nodeRef(one)} (${one.node.name ?? one.node.title})`);
+  return sheet
+    ? say('mcp.node.inSheet', { sheet: sheet.name, nodes: named.join(', ') })
+    : say('mcp.node.nearest', { nearest: named.join(', ') });
 }
 
 /** A node as a wire's other end names it */

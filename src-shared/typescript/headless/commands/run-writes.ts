@@ -18,6 +18,8 @@ export interface OutputFile {
   path: string;
   /** It's a folder: the file in it is named after the result */
   folder?: true;
+  /** Why the result can't go into it: said on the result, which isn't written */
+  refused?: RunError;
 }
 
 export interface Asked {

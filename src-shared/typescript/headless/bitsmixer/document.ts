@@ -545,7 +545,6 @@ class BitsMixerDocument implements OpenDocument {
       await answer(output, {
         ...at,
         ...(from ? { source: `${sheet.id}/${from.node}:${from.port}` } : {}),
-        ...(view.kind === 'monitor.text' ? { form: `text:${String(view.encoding)}` } : {}),
         ...(answering ? { type: answerType(view.kind) } : {}),
         ...this.withTexts(sheet, view.id, output.id, given as Partial<RunOutput>),
         ...(output.port === undefined && !answering
