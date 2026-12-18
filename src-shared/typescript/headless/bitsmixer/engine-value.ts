@@ -13,6 +13,7 @@ import { readNumber } from '../../tools/bitsmixer/number-value';
 import { FACTS_TAIL, formatName, recordFactsOf } from '../../tools/bitsmixer/record/record-facts';
 import type { FormatDetection } from '../../format/detection/types';
 import { bytesToHex } from '../../utils/hex';
+import { wholeCharacters } from '../../utils/utf8';
 import type { Edge } from '@features/node-canvas/graph/edges';
 import { runError, type EngineError } from '../host';
 import {
@@ -96,15 +97,6 @@ function openValue(port: Port, headSize: number): OpenValue {
 /** Waits for a value to be there whole; throws what stops it */
 export function settleValue(port: Port): void {
   openValue(port, 1);
-}
-
-/** How many of the bytes are whole UTF-8 characters, the last one maybe cut */
-function wholeCharacters(bytes: Uint8Array): number {
-  let start = bytes.length - 1;
-  while (start > 0 && bytes.length - start < 4 && (bytes[start] & 0xc0) === 0x80) start--;
-  const lead = bytes[start] ?? 0;
-  const length = lead >= 0xf0 ? 4 : lead >= 0xe0 ? 3 : lead >= 0xc0 ? 2 : 1;
-  return start + length > bytes.length ? start : bytes.length;
 }
 
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
