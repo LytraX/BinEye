@@ -87,7 +87,7 @@ export default {
       '{{count}} entry was left out, to keep the reply under {{budget}} characters. Ask for fewer by sheets, or for one node.',
     describe_other:
       '{{count}} entries were left out, to keep the reply under {{budget}} characters. Ask for fewer by sheets, or for one node.',
-    part: 'The sheet {{sheet}} goes on past these nodes. Ask again with the same sheets, full and "from": {{from}} for the next ones, each with the wires into it.',
+    part: 'The sheet {{sheet}} goes on past this part. Ask again with the same sheets, full and "from": {{from}} for the next part: the sheet’s inputs, outputs and checks come first, then its nodes, each with the wires into it.',
   },
   images: {
     type: 'A {{name}} picture isn’t sent: clients show PNG, JPEG, GIF and WebP. read_value reads its bytes.',
@@ -152,7 +152,7 @@ export default {
       sheets: 'Only these sheets, by name or id.',
       full: 'Also every sheet, node, wire and parameter.',
       values: 'Also the values the inputs are saved with. One may be a key.',
-      from: 'With full and one sheet: the node to begin at, by its place in the sheet’s nodes, as the reply before said.',
+      from: 'With full and one sheet: where the part begins, in the sheet’s inputs, outputs, checks, results not run and nodes, in that order, as the reply before said.',
     },
     run_document: {
       title: 'Run a document',

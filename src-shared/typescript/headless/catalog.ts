@@ -149,36 +149,43 @@ export interface RankedItem extends CatalogItem {
   matched?: string[];
 }
 
-/** Words shorter than this are left out of a search that has longer ones */
+/** Words shorter than this find an entry only as a whole word of its names */
 const SHORT_WORD = 3;
 
-/** Whether a word is the start of a word in a text: "sha" in "sha-256", not in "hash" */
-function startsWord(text: string, word: string): boolean {
-  for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1))
-    if (at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1])) return true;
+/**
+ * Whether a word starts a word in a text: "sha" in "sha-256", not in "hash". `whole`: it is the
+ * whole word, "xz" in "xz decompress", not in "xzip"
+ */
+function startsWord(text: string, word: string, whole = false): boolean {
+  for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
+    const after = text[at + word.length];
+    if (at > 0 && /[\p{L}\p{N}]/u.test(text[at - 1])) continue;
+    if (!whole || after === undefined || !/[\p{L}\p{N}]/u.test(after)) return true;
+  }
   return false;
 }
 
 /**
- * What any of the words finds, best first: by how many of them start a word of it, then by how many of those
- * are in its names rather than its text, then by how rare those words are, then as the app's
- * list ranks a name. `every` says whether
- * the first has them all. The MCP server's ranking: the app's list keeps its own search
+ * What any of the words finds, best first: by how many of them start a word of it, then by how many
+ * of those are in its names rather than its text, then by how rare those words are, then as the
+ * app's list ranks a name. `every` says whether the first has them all. The MCP server's ranking:
+ * the app's list keeps its own search
  */
 export function catalogRanked(words: string): { found: RankedItem[]; every: boolean } {
   const { entries, own } = searchable();
-  const typed = searchWords(words);
-  // "a", "of": short words match almost anything, unless they are all there is
-  const long = typed.filter(w => [...w].length >= SHORT_WORD);
-  const ws = long.length ? long : typed;
+  const ws = searchWords(words);
   if (!ws.length) return { found: catalogAll(), every: true };
+  // "a", "of" start words in almost any text: one counts as a whole word of a name ("xz", "7z"),
+  // unless the short words are all there is
+  const short = (w: string) =>
+    [...w].length < SHORT_WORD && ws.some(o => [...o].length >= SHORT_WORD);
   const matches = entries.map(entry => {
     const names = [entry.title, entry.searchId ?? entry.key, ...entry.aliases]
       .join('\n')
       .toLowerCase();
     const text = entry.description.toLowerCase();
-    const inNames = ws.filter(w => startsWord(names, w));
-    const inText = ws.filter(w => !inNames.includes(w) && startsWord(text, w));
+    const inNames = ws.filter(w => startsWord(names, w, short(w)));
+    const inText = ws.filter(w => !inNames.includes(w) && !short(w) && startsWord(text, w));
     return { inNames, inText };
   });
   // A word few entries have says more of what is wanted: "crc" more than "digest"

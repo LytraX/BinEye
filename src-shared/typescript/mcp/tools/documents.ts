@@ -37,7 +37,7 @@ import { mediaOf, type Media } from '../media';
 import { describeNode, nodeCalled, nodeOutputs, sheetsCalled } from '../nodes';
 import {
   fitValue,
-  picturesOf,
+  Pictures,
   previewOf,
   PREVIEW_MOST,
   REPLY_BUDGET,
@@ -293,31 +293,47 @@ function fitSaved(
 
 type GraphSheet = ReturnType<OpenDocument['graph']>['sheets'][number];
 
+/** A sheet's lists, as describe_document gives them */
+type Lists = Record<'inputs' | 'outputs' | 'checks' | 'notRun', unknown[]>;
+
 /**
- * A sheet's nodes from `from`, as many as fit, each with the wires into it: the parts of a sheet
- * together have each node and each wire once. `next` is where the next part begins
+ * A part of one sheet: its inputs, outputs, checks and results not run, then its nodes, each node
+ * with the wires into it, from `from` in that order and as many as fit. The parts of a sheet
+ * together have each of them once. `next` is where the next part begins
  */
 function partOf(
   sheet: GraphSheet,
+  lists: Lists,
   from: number,
   room: Room
-): { given: Record<string, unknown>; next: number | null } {
+): { lists: Lists; given: Record<string, unknown>; next: number | null } {
   const { nodes: all, wires: allWires, ...own } = sheet;
+  const names = Object.keys(lists) as (keyof Lists)[];
+  const entries = [
+    ...names.flatMap(list => lists[list].map(item => ({ list, item }))),
+    ...all.map(node => ({ list: 'nodes' as const, item: node })),
+  ];
+  const part = { from, of: entries.length };
+  const kept: Lists = { inputs: [], outputs: [], checks: [], notRun: [] };
   const nodes: GraphSheet['nodes'] = [];
   const wires: GraphSheet['wires'] = [];
-  room.take({ ...own, nodes: [], wires: [], part: { from, nodes: all.length } });
+  room.take({ ...kept, sheets: [{ ...own, nodes, wires, part }] });
   let at = from;
-  for (; at < all.length; at++) {
-    const node = all[at];
-    const into = allWires.filter(({ to }) => to.node === node.id);
-    // A part has a node at least, whatever its size: the next part goes on after it
-    if (!room.take({ node, into }) && nodes.length) break;
-    nodes.push(node);
-    wires.push(...into);
+  for (; at < entries.length; at++) {
+    const { list, item } = entries[at];
+    const node = list === 'nodes' ? item : null;
+    const into = node ? allWires.filter(({ to }) => to.node === node.id) : [];
+    // A part has an entry at least, whatever its size: the next part goes on after it
+    if (!room.take(node ? { node, into } : item) && at > from) break;
+    if (node) {
+      nodes.push(node);
+      wires.push(...into);
+    } else kept[list as keyof Lists].push(item);
   }
   return {
-    given: { ...own, nodes, wires, part: { from, nodes: all.length } },
-    next: at < all.length ? at : null,
+    lists: kept,
+    given: { ...own, nodes, wires, part },
+    next: at < entries.length ? at : null,
   };
 }
 
@@ -415,40 +431,42 @@ export const describeDocumentTool: McpTool = {
     const sheets =
       args.full === true ? opened.graph().sheets.filter(({ id }) => !only || only.has(id)) : null;
     const room = new Room(base);
-    // One sheet asked for alone comes in parts, where it doesn't fit whole: the part first, and
-    // the lists only with the first part
+    const lists: Lists = {
+      inputs: inputs.filter(on).map(input => fitSaved(input, preview)),
+      outputs: outputs.filter(on),
+      checks: checks.filter(on),
+      notRun: notRun.filter(on),
+    };
+    // One sheet asked for alone comes in parts, where it doesn't fit whole
     const part = sheets?.length === 1 && only?.size === 1 ? sheets[0] : null;
-    const from = typeof args.from === 'number' ? args.from : 0;
-    const parted = part ? partOf(part, from, room) : null;
-    const listed = <T>(items: T[]) => (parted && from > 0 ? [] : items);
+    if (part) {
+      const from = typeof args.from === 'number' ? args.from : 0;
+      const parted = partOf(part, lists, from, room);
+      const { next } = parted;
+      return Promise.resolve({
+        value: {
+          ...base,
+          ...parted.lists,
+          sheets: [parted.given],
+          ...room.said(
+            next === null ? 'mcp.left.describe' : 'mcp.left.part',
+            next === null ? {} : { from: next, sheet: part.name }
+          ),
+        },
+      });
+    }
     const place = (one: Description['outputs'][number]) => ({ ref: one.use, sheet: one.sheet });
     const value = {
       ...base,
-      inputs: room.fill(
-        'inputs',
-        listed(inputs.filter(on).map(input => fitSaved(input, preview))),
-        place
-      ),
-      outputs: room.fill('outputs', listed(outputs.filter(on)), place),
-      checks: room.fill('checks', listed(checks.filter(on)), place),
-      notRun: room.fill('notRun', listed(notRun.filter(on)), place),
-      ...(sheets && !part
+      inputs: room.fill('inputs', lists.inputs as Description['inputs'], place),
+      outputs: room.fill('outputs', lists.outputs as Description['outputs'], place),
+      checks: room.fill('checks', lists.checks as Description['checks'], place),
+      notRun: room.fill('notRun', lists.notRun as Description['notRun'], place),
+      ...(sheets
         ? { sheets: room.fill('sheets', sheets, one => ({ ref: one.id, sheet: one.name })) }
         : {}),
     };
-    if (!part || !parted)
-      return Promise.resolve({ value: { ...value, ...room.said('mcp.left.describe') } });
-    const { given, next } = parted;
-    return Promise.resolve({
-      value: {
-        ...value,
-        sheets: [given],
-        ...room.said(
-          next === null ? 'mcp.left.describe' : 'mcp.left.part',
-          next === null ? {} : { from: next, sheet: part.name }
-        ),
-      },
-    });
+    return Promise.resolve({ value: { ...value, ...room.said('mcp.left.describe') } });
   },
 };
 
@@ -574,6 +592,7 @@ function fitRun(
     ref: idOf(one as unknown as NotRun),
     sheet: String(one.sheet),
   });
+  const given = new Pictures();
   const kept = room.fillOnce(
     'outputs',
     fitted.map(({ value }, i) => ({
@@ -581,13 +600,10 @@ function fitRun(
       // A form tells two values apart only where the reply gives their text
       key: sameKey(value, ran[i].source, value.text === undefined ? undefined : ran[i].form),
     })),
-    place
+    place,
+    value => given.of(value, pictures.get(value))
   );
-  // Only those of the results given, which then say where theirs is
-  const content = picturesOf(
-    kept,
-    kept.map(one => pictures.get(one))
-  );
+  const content = given.content;
   const checked = checks?.map(check =>
     'kind' in check ? check : fitValue(check, check, {}, preview, false).value
   );
@@ -734,10 +750,6 @@ export const readValueTool: McpTool = {
       throw new ToolRefusal({ key: error?.key ?? '', text: error?.text ?? error?.key ?? '' });
     }
     const encoding = (args.encoding as HostEncoding | undefined) ?? 'utf-8';
-    const first = opened.readWindow(offset, Math.min(asked, WINDOW_MOST));
-    if (first === null)
-      return { value: windowOfText(place, answer.type ?? '', valueText(answer), offset, asked) };
-    if ('key' in first) throw new ToolRefusal({ key: first.key, text: first.text ?? first.key });
     const media =
       answer.type === 'bytes'
         ? { media: mediaOf(hexToBytes(answer.hex ?? ''), !answer.cut, answer.formats) }
@@ -745,26 +757,32 @@ export const readValueTool: McpTool = {
     const isText =
       answer.type === 'text' || (media.media !== undefined && isTextMedia(media.media));
     const as = args.as === 'hex' || args.as === 'text' ? args.as : isText ? 'text' : 'hex';
+    // UTF-16 is read in units of two bytes from the value's start
+    const start = as === 'text' && encoding !== 'utf-8' ? offset - (offset % 2) : offset;
+    const first = opened.readWindow(start, Math.min(asked, WINDOW_MOST));
+    if (first === null)
+      return { value: windowOfText(place, answer.type ?? '', valueText(answer), offset, asked) };
+    if ('key' in first) throw new ToolRefusal({ key: first.key, text: first.text ?? first.key });
     // Text can take more than its bytes in JSON: a window that doesn't fit is read shorter
     for (let length = first.bytes.length; ; length = Math.floor(length / 2)) {
       const whole = first.bytes.subarray(0, length);
       // A window that ends inside a character stops before it: the next one begins with it
       const bytes =
-        as === 'text' && encoding === 'utf-8' && offset + length < first.size
-          ? whole.subarray(0, wholeCharacters(whole))
+        as === 'text' && start + length < first.size
+          ? whole.subarray(0, wholeEnd(whole, encoding, start))
           : whole;
+      // A mark at a piece's start is a character of the text, not a byte order mark
+      const decoder = new TextDecoder(encoding, { ignoreBOM: start > 0 });
       const value = {
         ...place,
         type: answer.type ?? '',
         ...media,
         size: first.size,
-        offset,
+        offset: start,
         length: bytes.length,
-        ...(as === 'hex'
-          ? { hex: bytesToHex(bytes) }
-          : { text: new TextDecoder(encoding).decode(bytes), encoding }),
-        ...(offset + bytes.length < first.size
-          ? { more: say('mcp.values.next', { offset: offset + bytes.length }) }
+        ...(as === 'hex' ? { hex: bytesToHex(bytes) } : { text: decoder.decode(bytes), encoding }),
+        ...(start + bytes.length < first.size
+          ? { more: say('mcp.values.next', { offset: start + bytes.length }) }
           : {}),
       };
       if (sizeInReply(value) <= REPLY_BUDGET || length <= 1) return { value };
@@ -802,6 +820,23 @@ function valueText(answer: RunOutput): string {
   if (answer.report) return answer.report.markdown;
   const { entropy, diff, check, items, record } = answer;
   return JSON.stringify(entropy ?? diff ?? check ?? items ?? record ?? '');
+}
+
+/**
+ * Where a piece of text that starts `start` bytes into its value ends on a whole character: the
+ * next piece begins with the rest. A UTF-16 piece ends on a unit, and before a high surrogate,
+ * whose pair is in the next unit
+ */
+function wholeEnd(bytes: Uint8Array, encoding: HostEncoding, start: number): number {
+  if (encoding === 'utf-8') return wholeCharacters(bytes);
+  let end = bytes.length - ((start + bytes.length) % 2);
+  if (end >= 2) {
+    const [a, b] = [bytes[end - 2], bytes[end - 1]];
+    const unit = encoding === 'utf-16le' ? a | (b << 8) : (a << 8) | b;
+    if (unit >= 0xd800 && unit <= 0xdbff) end -= 2;
+  }
+  // A piece shorter than a character is given as it is, so that a next one begins after it
+  return end > 0 ? end : bytes.length;
 }
 
 /** Whether a type detected in bytes is text an agent reads as it is */

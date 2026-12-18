@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { catalogFound } from '../headless/catalog';
 import { main } from '../headless/main';
+import { JsonText } from '../headless/output';
 import {
   bitsMixerDocument,
   bitsMixerSheet,
@@ -725,7 +726,7 @@ describe('the name of a file in a folder', () => {
 });
 
 describe('describe_document within the budget', () => {
-  it('gives one large sheet in parts, each node and wire once', async () => {
+  it('gives one large sheet in parts, each input, output, node and wire once', async () => {
     const places = Array.from(
       { length: 400 },
       (_, i) => [`In${i}`, `Out${i}`, noise(4, i)] as const
@@ -733,8 +734,9 @@ describe('describe_document within the budget', () => {
     const given = sheetOf(places);
     const nodes: string[] = [];
     const wires: string[] = [];
+    const listed: Record<'inputs' | 'outputs', string[]> = { inputs: [], outputs: [] };
     let from: number | undefined = 0;
-    for (let calls = 0; from !== undefined && calls < 20; calls++) {
+    for (let calls = 0; from !== undefined && calls < 60; calls++) {
       const { structuredContent } = await ask(
         'describe_document',
         { sheets: ['Sheet'], full: true, from },
@@ -747,7 +749,13 @@ describe('describe_document within the budget', () => {
       }[];
       nodes.push(...sheet.nodes.map(({ id }) => id));
       wires.push(...sheet.wires.map(({ to }) => to.node));
+      for (const list of ['inputs', 'outputs'] as const)
+        listed[list].push(...(structuredContent[list] as { id: string }[]).map(({ id }) => id));
       from = (structuredContent.left as { from?: number } | undefined)?.from;
+    }
+    for (const list of ['inputs', 'outputs'] as const) {
+      expect(listed[list]).toHaveLength(400);
+      expect(new Set(listed[list]).size).toBe(400);
     }
     expect(nodes).toHaveLength(800);
     expect(new Set(nodes).size).toBe(800);
@@ -789,16 +797,132 @@ describe('read_value on an input saved as text', () => {
   });
 });
 
+describe('results that failed, in the budget', () => {
+  /** Inputs, `inputs` of them, that each link a file that isn't there, shown by `count` views */
+  const failing = (count: number, inputs: number) => {
+    const places = Array.from(
+      { length: count },
+      (_, i) => [`In${i % inputs}`, `Out${i}`, noise(3000, i % inputs)] as const
+    );
+    const given = sheetOf(places);
+    const sources = given.manifest.sources as { name: string; path: object }[];
+    sources.forEach((source, i) => {
+      const absolute = `/elsewhere/a folder that isn’t there, number ${i}/In${i}.bin`;
+      source.name = `In${i}.bin`;
+      source.path = { relative: absolute.slice(1), absolute, platform: 'posix' };
+    });
+    return given;
+  };
+
+  it('are counted, and left out like values, with their ids', async () => {
+    const { structuredContent } = await ask('run_document', { all: true }, failing(150, 150));
+    const outputs = structuredContent.outputs ?? [];
+    expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
+    expect(outputs[0].error).toMatchObject({ key: expect.any(String) as string });
+    expect((outputs[0].error as { text: string }).text.length).toBeLessThanOrEqual(301);
+    expect(structuredContent.left).toMatchObject({
+      outputs: 150 - outputs.length,
+      ids: expect.arrayContaining([`s/Out${outputs.length}`]) as string[],
+    });
+  });
+
+  it('are given once where one node fails them all, then point at it', async () => {
+    const { structuredContent } = await ask('run_document', { all: true }, failing(150, 1));
+    const [first, second] = structuredContent.outputs ?? [];
+    expect(first.error).toMatchObject({ key: expect.any(String) as string });
+    expect(second).toMatchObject({ id: 'Out1', same_as: 's/Out0' });
+    expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
+    expect(structuredContent).not.toHaveProperty('left');
+  });
+});
+
+describe('pictures in the budget', () => {
+  it('count what a value says of its picture with the value', async () => {
+    const given = sheetOf(
+      Array.from(
+        { length: 150 },
+        (_, i) => [`In${i}`, `Pic${i}`, new Uint8Array([...PNG, ...noise(30, i)])] as const
+      )
+    );
+    const { structuredContent, content } = await ask(
+      'run_document',
+      { all: true, images: true },
+      given
+    );
+    const outputs = structuredContent.outputs ?? [];
+    expect(outputs[0]).toHaveProperty('image');
+    expect(content.filter(({ type }) => type === 'image')).toHaveLength(outputs.length);
+    expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
+  });
+});
+
+describe('the hash of a value given in part, after many small ones', () => {
+  it('comes with it, and tells it from a copy on another port', async () => {
+    const small = Array.from(
+      { length: 64 },
+      (_, i) => [`S${i}`, `Small${i}`, noise(100, i)] as const
+    );
+    const large = noise(100_000, 7);
+    const given = sheetOf([...small, ['Big1', 'Large1', large], ['Big2', 'Large2', large]]);
+    const { structuredContent } = await ask('run_document', { all: true }, given);
+    const byName = Object.fromEntries(
+      (structuredContent.outputs ?? []).map(one => [one.name, one])
+    );
+    expect(byName.Large1).toMatchObject({ cut: true, sha256: expect.any(String) as string });
+    expect(byName.Large2).toMatchObject({ same_as: 's/Large1' });
+    expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
+  });
+});
+
+describe('read_value in UTF-16', () => {
+  const text = `a${'😀'.repeat(9000)}`;
+  it.each([
+    ['utf-16le', Buffer.from(text, 'utf16le')],
+    ['utf-16be', Buffer.from(text, 'utf16le').swap16()],
+  ])('joins its pieces back to the text in %s, from an odd offset too', async (encoding, bytes) => {
+    const given = sheetOf([['In', 'Out', new Uint8Array(bytes)]]);
+    const read = async (offset: number, length = 5001) =>
+      (await ask('read_value', { output: 'Out', as: 'text', encoding, offset, length }, given))
+        .structuredContent as { text: string; offset: number; length: number; more?: string };
+    let joined = '';
+    for (let offset: number | null = 0; offset !== null; ) {
+      const piece = await read(offset);
+      expect(piece.offset % 2).toBe(0);
+      joined += piece.text;
+      offset = piece.more === undefined ? null : piece.offset + piece.length;
+    }
+    expect(joined).toBe(text);
+    const odd = await read(3, 7);
+    expect(odd.offset).toBe(2);
+    expect(odd.text).toBe('😀');
+  });
+});
+
 describe('find_ops by whole words', () => {
   it('ranks SHA-2 first for “sha-256 hash of a file”', async () => {
     const { structuredContent } = await ask('find_ops', { words: 'sha-256 hash of a file' }, {});
     expect((structuredContent.found as { id: string }[])[0].id).toBe('hash.sha2.digest');
   });
 
+  it.each([
+    ['xz decompress', 'compress.xz.decompress'],
+    ['7z list', 'compress.archive.list'],
+  ])('keeps a two-letter word that is a whole word of a name: “%s”', async (words, first) => {
+    const { structuredContent } = await ask('find_ops', { words }, {});
+    expect((structuredContent.found as { id: string }[])[0].id).toBe(first);
+  });
+
   it('lists everything for no words', async () => {
     const { structuredContent } = await ask('find_ops', { words: '' }, {});
     expect((structuredContent.found as object[]).length).toBe(20);
     expect(structuredContent.more).toBeGreaterThan(50);
+  });
+});
+
+describe('a record', () => {
+  it('is counted as the reply prints it', () => {
+    const value = { id: 'n1', type: 'record', record: new JsonText('{"key":"value","n":12}') };
+    expect(sizeInReply(value)).toBe(JSON.stringify(value).length);
   });
 });
 

@@ -93,19 +93,27 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
 - **The hash is the engine's own.** While the engine still has a sheet's values, the server adds an
   SHA-2 node (`hash.sha2.digest`, native or WebAssembly as the engine is) on the port of each value
   the reply will give in part, reads its 32 bytes and takes the node away. It does this once for
-  each port, never for a value written into a file, and no more once the values heard would fill a
-  reply: those are left out, so their hash would go unused. The script's own SHA-256 runs at under
+  each port, and never for a value written into a file. It counts the reply as it goes, as the
+  reply itself is counted or less, and hashes no value past what the reply holds: those are left
+  out, so their hash would go unused. Counting less, it may hash a value that is then left out, but
+  a value given in part always has its hash. The script's own SHA-256 runs at under
   1 MB/s, far too slow for a value of tens of megabytes within a call's minute.
 - **A value that doesn't fit is left out, and the next is tried** (`Room`): a large result never
   takes the smaller ones after it with it. The reply says what it left out in `left`: how many of
   each list, as many of their ids and sheets as the room left holds (the note is counted in the
   budget), and a sentence saying how to ask for them (`sheets`, `node`, or `read_value`). A result
-  that failed gives its error and no value, and is always given.
+  that failed gives its place and its error (its key, its sentence up to 300 characters, and its
+  values where they are as short) and no value, and is counted like any other: where the room is
+  gone, it is left out with the rest. Results that failed with the same sentence, those after one
+  node that failed, are one error: the later ones say `same_as` the first. Results that failed on
+  different nodes stay apart, since the sentence names the node.
 - **One sheet too large for a reply comes in parts.** `describe_document` with `full` and one sheet
-  gives its nodes from `from` (0 at first), each with the wires into it, as many as fit; `left.from`
-  says where the next part begins. The parts together have each node and wire once. The first part
-  also has the sheet's inputs and outputs, as many as the room left holds. `node` goes through the
-  same budget: a long parameter by its start, then its wires and ways up as they fit.
+  gives, in this order, the sheet's inputs, outputs, checks and results not run, then its nodes,
+  each node with the wires into it: from `from` (0 at first), as many as fit. `part` says where the
+  part begins and how many entries the sheet has; `left.from` says where the next part begins. The
+  parts together have each entry and wire once, so the lists come first and the nodes after them,
+  however long the lists are. `node` goes through the same budget: a long parameter by its start,
+  then its wires and ways up as they fit.
 - **A value is given once.** A result that is the same value as one the reply has given earlier in
   it says `same_as` with that one's id instead. Two results are the same when what the reply would
   give for them is: the same bytes in the same form. A Text view's text is a value of its own
@@ -118,7 +126,10 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   its reply says `length` and, while there is more, how to ask for the next piece. An input saved as
   text gives that text, as `describe_document` shows it, counted in its characters; bytes whose type
   is text come as text unless `as` asks for hex. An Entropy view, a Diff, a Check and a Report are
-  read as the JSON (or the Markdown) of their result.
+  read as the JSON (or the Markdown) of their result. A piece of text ends on a whole character, so
+  the pieces join back to the text: in UTF-8 before a character's first byte, in UTF-16 (either byte
+  order) on a two-byte unit counted from the value's start and before a high surrogate. An odd
+  `offset` in UTF-16 starts a unit earlier, and the reply's `offset` says so.
 - **A picture** goes as the protocol's image content (`type: "image"`, `data` in base64,
   `mimeType`) when `run_document` is called with `images: true`: an Image view's result, or a byte
   result that is PNG, JPEG, GIF or WebP. Both generations define it the same way ("Tools › Data
@@ -128,8 +139,9 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   of 28 by 28 pixels is a token, so even a large picture costs at most a few thousand tokens), not by
   its base64. A client that saves a long reply to a file does so only for one with no image
   content, and keeps a picture inline. A reply carries at most 768 KiB of pictures, counted after
-  `same_as`; one past that is left out with a sentence that says so. An SVG is text, and comes as
-  text.
+  `same_as`; one past that is left out with a sentence that says so. What a result says of its
+  picture (`image`: its type and where it is in the content, or why it isn't) is counted in the
+  budget with the result. An SVG is text, and comes as text.
 
 A value's type comes from what BinEye already detects: the Image view's signatures
 (`image-model.ts`, `detectImageType`), then the engine's format detection, the same as the Detect
