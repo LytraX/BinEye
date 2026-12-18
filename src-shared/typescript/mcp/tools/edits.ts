@@ -28,7 +28,7 @@ import type { JsonSchema } from '../arguments';
 import { applyBmEdits, BM_EDITS, EditsRefused, runErrors, sheetErrors } from '../bitsmixer-edits';
 import { saveChain } from '../chain-save';
 import { documentAt, fullPath } from '../documents';
-import { Room } from '../replies';
+import { Room, sizeInReply } from '../replies';
 import { finishWrite, startWrite, writeContainer, writeText } from '../document-writes';
 import { openedFile } from '../../headless/commands/run-inputs';
 import { fileDigest, revisionOf, sameRevision } from '../revision';
@@ -212,7 +212,15 @@ function refusedEdit(error: EditsRefused): ToolRefusal {
 const idsIn = (room: Room, list: string, ids: Record<string, string> | undefined) =>
   ids && Object.keys(ids).length
     ? {
-        [list]: Object.fromEntries(room.fill(list, Object.entries(ids), ([, id]) => ({ ref: id }))),
+        [list]: Object.fromEntries(
+          room.fill(
+            list,
+            Object.entries(ids),
+            ([, id]) => ({ ref: id }),
+            // `"as":"id",`
+            ([as, id]) => sizeInReply(as) + sizeInReply(id) + 2
+          )
+        ),
       }
     : {};
 

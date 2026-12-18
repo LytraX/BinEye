@@ -401,6 +401,11 @@ describe('edit_document', () => {
       ['hex that isn’t whole bytes', param('list.split.split', 'separator', { hex: '2' }), 'hex'],
       ['a number past a parameter’s range', param('hash.shake.digest', 'length', -1), 'from'],
       [
+        'a number past 64 bits for a parameter that takes negatives',
+        param('generate.fill.counter', 'step', '18446744073709551626'),
+        'from -9223372036854775808',
+      ],
+      [
         'an option among add_node’s params',
         [{ ...op(hash), params: { variant: 'md99' } }],
         'sha256',
@@ -496,7 +501,10 @@ describe('edit_document', () => {
       twoSheets(),
       added(600, () => ({ type: 'monitor.hex' }))
     );
-    expect(JSON.stringify(views.structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET + 1000);
+    const size = JSON.stringify(views.structuredContent).length;
+    expect(size).toBeLessThanOrEqual(REPLY_BUDGET);
+    // What an entry takes is counted as it is written: the room it has is used, to the last error
+    expect(size).toBeGreaterThan(REPLY_BUDGET - 300);
     const { nodes, errors, left } = views.structuredContent as unknown as {
       nodes: Record<string, string>;
       errors: object[];
