@@ -374,7 +374,9 @@ function byTool(doc: edits.EditedDocument, edit: Edit): boolean | string {
 /** The canvas has no Arrange of its own: each node moved where the tool puts it */
 function arranged(doc: edits.EditedDocument, edit: Extract<Edit, { do: 'arrange' }>): void {
   const sheet = edits.sheetOf(doc, edit.sheet);
-  const places = edit.ids ? arrangedAmong(sheet, edit.ids) : arrangedPlaces(sheet);
+  const places = edit.ids
+    ? arrangedAmong(sheet, edit.ids, edits.sourcesOf(doc))
+    : arrangedPlaces(sheet, edits.sourcesOf(doc));
   useSheetsStore.getState().select(edit.sheet);
   for (const [id, { x, y }] of places) {
     edits.moveNode(doc, edit.sheet, id, x, y);

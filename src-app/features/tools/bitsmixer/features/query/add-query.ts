@@ -14,6 +14,7 @@ import { findFreeNear } from '@shared/domain/placement';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { useQueryFieldFocus } from './query-field';
 
@@ -57,7 +58,7 @@ export function addQuery(
   if (!id) {
     const rectOf = (nid: string) => {
       const n = useSheetStore.getState().nodes.find(x => x.id === nid);
-      return engine?.getNodeRect(nid) ?? (n ? { x: n.x, y: n.y, ...estimatedSize(n) } : null);
+      return engine?.getNodeRect(nid) ?? (n ? sheetNodeRect(n) : null);
     };
     const size = estimatedSize({ kind: 'op', op: QUERY_OP });
     const treeNode = store.nodes.find(n => n.id === tree);

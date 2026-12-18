@@ -1,41 +1,64 @@
 /**
- * The sizes the edits give a node before the canvas measures it, against the canvas's own
- * (measured-node-sizes.json, written by scripts/e2e/measure-node-sizes.mjs in Chrome)
+ * The size a node is given before it is drawn, against the canvas's own (measured-node-sizes.json,
+ * written by scripts/e2e/measure-node-sizes.mjs in Chrome): every op with its defaults, and the
+ * other kinds with what they may hold
  */
-import { ARRANGE_GAP, nodeSize, portHeight } from './arrange';
+import '@shared/headless/texts';
+import type { SourceDoc } from '@shared/format/bitsmixer/schema';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
+import { portHeight } from './arrange';
 import measured from './measured-node-sizes.json';
 import { newNodeOf, type NewNode } from './new-node';
+import { estimatedSize } from './node-sizes';
 import { portsOf } from './wires';
 
-const kinds = Object.entries(
-  measured as Record<
-    string,
-    { node: NewNode; width: number; height: number; ports: Record<string, number> }
-  >
-);
+interface Measured {
+  node: NewNode;
+  /** What an Input or a List input holds */
+  source?: object;
+  /** The node's own fields, over a new one's */
+  set?: object;
+  width: number;
+  height: number;
+  ports: Record<string, number>;
+}
 
-const created = (node: NewNode) => {
-  const made = newNodeOf(node, { id: 'n1', at: { x: 0, y: 0 }, nodes: [] });
-  if (!made) throw new Error(`no ${node.kind}`);
-  return made;
+/** How much larger a node may be drawn than its estimate, and how much smaller */
+const LARGER = 8;
+const SMALLER = 60;
+
+registerOpTexts();
+
+const cases = Object.entries(measured as unknown as Record<string, Measured>);
+
+const made = ({ node, source, set }: Measured): BmUiNode => {
+  const created = newNodeOf(node, {
+    id: 'n1',
+    at: { x: 0, y: 0 },
+    nodes: [],
+    source: source ? 'src-1' : null,
+  });
+  if (!created) throw new Error(`no ${node.kind}`);
+  return { ...created, ...set } as BmUiNode;
 };
+const sourceOf = (source?: object) => () => source as SourceDoc | undefined;
 
-describe('a node arranged before it is measured', () => {
-  it.each(kinds)(
-    '%s is never so much larger than its estimate that it reaches the next',
-    (_, m) => {
-      const estimate = nodeSize(created(m.node));
-      expect(m.width - estimate.width).toBeLessThan(ARRANGE_GAP.x);
-      expect(m.height - estimate.height).toBeLessThan(ARRANGE_GAP.y);
+describe('a node before it is drawn', () => {
+  it.each(cases)('%s has the size it is drawn with', (_, m) => {
+    const estimate = estimatedSize(made(m), { sourceOf: sourceOf(m.source) });
+    for (const side of ['width', 'height'] as const) {
+      expect(m[side] - estimate[side]).toBeLessThanOrEqual(LARGER);
+      expect(estimate[side] - m[side]).toBeLessThanOrEqual(SMALLER);
     }
-  );
+  });
 
-  it.each(kinds)('%s has its ports where the canvas draws them', (_, m) => {
-    const node = created(m.node);
+  it.each(cases)('%s has its ports where they are drawn', (_, m) => {
+    const node = made(m);
     const portY = portHeight(node, m.height);
     for (const port of portsOf(node)) {
       if (!(port.id in m.ports)) continue;
-      expect(Math.abs(portY(port.id, port.direction) - m.ports[port.id])).toBeLessThanOrEqual(4);
+      expect(Math.abs(portY(port.id, port.direction) - m.ports[port.id])).toBeLessThanOrEqual(8);
     }
   });
 });

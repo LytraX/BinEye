@@ -477,13 +477,14 @@ export async function applyBmEdits(
   }
   // The nodes added without a place: beside what they're wired to, in the order they were added
   const waiting = new Set(calls.unplaced.map(({ sheet, id }) => `${sheet}/${id}`));
+  const sourceOf = edits.sourcesOf(doc);
   for (const { sheet, id } of calls.unplaced) {
     waiting.delete(`${sheet}/${id}`);
     const on = doc.sheets.find(s => s.id === sheet);
     const node = on?.nodes.find(n => n.id === id);
     if (!on || !node) continue;
     const others = on.nodes.filter(n => n.id !== id && !waiting.has(`${sheet}/${n.id}`));
-    const at = placeNear(node, others, on.edges);
+    const at = placeNear(node, others, on.edges, sourceOf);
     edits.moveNode(doc, sheet, id, at.x, at.y);
   }
   return calls.applied;

@@ -1,8 +1,27 @@
 import { JUNCTION_SIZE } from '@shared/format/common/junction';
+import type { InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
+import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
+import {
+  FIELD_BAR_HEIGHT,
+  FIELD_LEAST,
+  hexFieldLayout,
+  textHeightIn,
+} from '@shared/tools/bitsmixer/input-field-layout';
+import { lookOf } from '@shared/tools/bitsmixer/input-look';
+import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { TEMPLATE_OP } from '@shared/tools/bitsmixer/projection/template';
+import { TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
 import type { NewNode } from './new-node';
 import { chainPortSize } from './chain-port-layout';
+import {
+  chainRows,
+  NODE_HEADER,
+  OP_NODE_MIN_WIDTH,
+  opRowsOf,
+  ROW,
+  STRIP,
+  type NodeRows,
+} from './node-rows';
 
 /**
  * The Hex view's sizes, from its rows' layout (`hexLayout`, `hexWidth`) at the
@@ -46,6 +65,8 @@ export const LIST_INPUT_MIN_SIZE = {
   width: INPUT_MIN_SIZE.width,
   height: 3 * LIST_LINE + LIST_FIELD_PAD,
 };
+/** The List input's rows over its field: the padding, the items' type and the field's own line */
+const LIST_TYPE_ROW = 45;
 /**
  * The Template node: its width, and its editor's height (the slot rows above it come on top). The
  * least holds a slot's row with its three chips, and two lines of the template
@@ -53,90 +74,151 @@ export const LIST_INPUT_MIN_SIZE = {
 export const TEMPLATE_DEFAULT_SIZE = { width: 460, height: 140 };
 export const TEMPLATE_MIN_SIZE = { width: 340, height: 56 };
 /**
- * The Template node's rows besides its editor, before they're measured: the header, a slot's row,
- * the syntax's strip under the editor and the result's line
+ * The Template node's parts besides its editor and its slots' rows: the header, the syntax's strip
+ * under the editor and the result's line
  */
-export const TEMPLATE_ROWS_HEIGHT = 110;
+const TEMPLATE_PARTS_HEIGHT = 95;
 
-/** A node's size before it is measured */
+/** A field's text as its lines, whichever line breaks it uses */
+export function splitLines(text: string): string[] {
+  return text.split(/\r\n|\r|\n/);
+}
+
+/** The lines a List field shows when it grows with them: at least 3, at most `maxRows` */
+export function listFieldRows(lines: number, maxRows = 12): number {
+  return Math.min(maxRows, Math.max(3, lines));
+}
+
+/** The height of a List input's field that has none of its own, with this text in it */
+export function listFieldHeight(text: string): number {
+  return listFieldRows(splitLines(text).length) * LIST_LINE + LIST_FIELD_PAD;
+}
+
+/** What a node's own fields don't say of its size */
+export interface SizeFacts {
+  /** A source of the sheet by its id: an Input's field is as high as its value takes */
+  sourceOf?: (id: string) => SourceDoc | undefined;
+  /** A Chain input with its values unfolded */
+  valuesOpen?: boolean;
+}
+
+/** The line under an Input's field that says its bytes aren't text in its encoding */
+const FIELD_NOTE = 20;
+
+/** An Input's field, as high as its value takes it up to `most` */
+function inputFieldHeight(ref: SourceDoc | undefined, width: number, most: number): number {
+  if (!ref) return FIELD_LEAST;
+  const { mode, encoding } = lookOf(ref);
+  const field = width - 2;
+  if (ref.kind !== 'data') return most;
+  if (ref.mode === 'embedded')
+    // Its text is in its entry, which isn't read for this: it's given all the room it may take
+    return mode === 'hex' ? hexFieldLayout(Number(ref.size) || 0, field, most).height : most;
+  const inline = ref as InlineDataDoc;
+  const isText = inline.form === 'text';
+  if (mode === 'text' && isText) return textHeightIn(inline.value, field, most);
+  const bytes = inlineBytes(inline);
+  if (!bytes) return most;
+  if (mode === 'hex') return hexFieldLayout(bytes.length, field, most).height;
+  const read = encodingOf(encoding);
+  return read?.ready ? textHeightIn(read.decode(bytes).text, field, most) + FIELD_NOTE : most;
+}
+
+/** A List input's lines, or none where they aren't in the manifest itself */
+function listText(ref: SourceDoc | undefined): string | null {
+  if (!ref) return '';
+  const bytes =
+    ref.kind === 'data' && ref.mode === 'inline' ? inlineBytes(ref as InlineDataDoc) : null;
+  return bytes && new TextDecoder().decode(bytes);
+}
+
+/** The rows an op's or a chain's node is drawn with; null for another kind, and for the Template */
+export function rowsOf(node: BmUiNode | NewNode): NodeRows | null {
+  if (node.kind === 'chain')
+    return 'definition' in node
+      ? chainRows(node.definition, node.params, node.forms)
+      : chainRows(node.version, {});
+  if (node.kind !== 'op' || node.op === TEMPLATE_OP) return null;
+  return 'id' in node
+    ? opRowsOf(node.op, node.params, node.forms, node.advanced)
+    : opRowsOf(node.op, node.params ?? {});
+}
+
+/** The views' first sizes, under their header; each keeps its own once it's made */
+const VIEW_SIZES = {
+  'monitor.text': TEXT_MONITOR_DEFAULT_SIZE,
+  'monitor.entropy': ENTROPY_MONITOR_DEFAULT_SIZE,
+  'monitor.image': IMAGE_MONITOR_DEFAULT_SIZE,
+  'monitor.hex': HEX_MONITOR_DEFAULT_SIZE,
+  'monitor.tree': TREE_MONITOR_DEFAULT_SIZE,
+  'monitor.report': DIFF_MONITOR_DEFAULT_SIZE,
+  'monitor.diff': DIFF_MONITOR_DEFAULT_SIZE,
+  'monitor.check': CHECK_MONITOR_DEFAULT_SIZE,
+  tree: TREE_NODE_DEFAULT_SIZE,
+} as const;
+
+/** A node's size before it's drawn, as the canvas will draw it: never much less, and little more */
 export function estimatedSize(
   node: BmUiNode | NewNode,
-  valuesOpen = false
+  { sourceOf, valuesOpen = false }: SizeFacts = {}
 ): { width: number; height: number } {
+  // A width or a height of the node's own
+  const own = (side: 'width' | 'height', usual: number): number =>
+    (side in node && (node as Partial<Record<'width' | 'height', number>>)[side]) || usual;
+  const source = 'source' in node && node.source ? sourceOf?.(node.source) : undefined;
   switch (node.kind) {
-    case 'op':
-      return node.op === TEMPLATE_OP
-        ? {
-            width: ('width' in node && node.width) || TEMPLATE_DEFAULT_SIZE.width,
-            height:
-              (('height' in node && node.height) || TEMPLATE_DEFAULT_SIZE.height) +
-              TEMPLATE_ROWS_HEIGHT,
-          }
-        : { width: 300, height: 170 };
-    case 'chain':
-      return { width: 300, height: 170 };
+    case 'op': {
+      if (node.op === TEMPLATE_OP) {
+        const slots = templateRules(node.params ?? {}).length;
+        return {
+          width: own('width', TEMPLATE_DEFAULT_SIZE.width),
+          height:
+            own('height', TEMPLATE_DEFAULT_SIZE.height) +
+            TEMPLATE_PARTS_HEIGHT +
+            Math.max(1, slots) * ROW,
+        };
+      }
+      const { width, height } = rowsOf(node) ?? { width: OP_NODE_MIN_WIDTH, height: 170 };
+      return { width, height };
+    }
+    case 'chain': {
+      const { width, height } = rowsOf(node) as NodeRows;
+      return { width, height };
+    }
     case 'chainOutput':
       return chainPortSize('', false);
     case 'chainInput':
       return chainPortSize('raw' in node ? node.raw.valueType : 'bytes', valuesOpen);
     case 'file':
-      return { width: 300, height: 130 };
-    case 'input':
-      return { width: 300, height: 150 };
+      return { width: 300, height: 134 };
+    case 'input': {
+      const width = own('width', INPUT_DEFAULT_SIZE.width);
+      const field = inputFieldHeight(source, width, own('height', INPUT_DEFAULT_SIZE.height));
+      return { width, height: NODE_HEADER + FIELD_BAR_HEIGHT + field + STRIP };
+    }
     case 'input.number':
-      return { width: 300, height: 110 };
-    case 'input.list':
-      return { width: 300, height: 220 };
+      return { width: 300, height: 162 };
+    case 'input.list': {
+      const text = listText(source);
+      const lines =
+        text === null
+          ? listFieldRows(Infinity) * LIST_LINE + LIST_FIELD_PAD
+          : listFieldHeight(text);
+      const rows = LIST_TYPE_ROW + ('itemType' in node && node.itemType === 'number' ? 92 : 0);
+      return {
+        width: own('width', INPUT_DEFAULT_SIZE.width),
+        height: NODE_HEADER + rows + own('height', lines) + STRIP,
+      };
+    }
     case 'opaque':
       return { width: 220, height: 80 };
     case 'reroute':
       return { width: JUNCTION_SIZE, height: JUNCTION_SIZE };
-    case 'monitor.text':
-      return 'width' in node
-        ? { width: node.width, height: node.height + 24 }
-        : { width: TEXT_MONITOR_DEFAULT_SIZE.width, height: TEXT_MONITOR_DEFAULT_SIZE.height + 24 };
-    case 'monitor.entropy':
-      return 'width' in node
-        ? { width: node.width, height: node.height + 24 }
-        : {
-            width: ENTROPY_MONITOR_DEFAULT_SIZE.width,
-            height: ENTROPY_MONITOR_DEFAULT_SIZE.height + 24,
-          };
     case 'monitor.save':
-      return { width: 300, height: 100 };
-    case 'monitor.image':
-      return 'width' in node
-        ? { width: node.width, height: node.height + 24 }
-        : {
-            width: IMAGE_MONITOR_DEFAULT_SIZE.width,
-            height: IMAGE_MONITOR_DEFAULT_SIZE.height + 24,
-          };
-    case 'monitor.hex':
-      return 'width' in node
-        ? { width: node.width, height: node.height + 24 }
-        : { width: HEX_MONITOR_DEFAULT_SIZE.width, height: HEX_MONITOR_DEFAULT_SIZE.height + 24 };
-    case 'monitor.tree':
-      return 'width' in node
-        ? { width: node.width, height: node.height + 24 }
-        : { width: TREE_MONITOR_DEFAULT_SIZE.width, height: TREE_MONITOR_DEFAULT_SIZE.height + 24 };
-    case 'monitor.report':
-    case 'monitor.diff':
-      return 'width' in node
-        ? { width: node.width, height: node.height + 24 }
-        : {
-            width: DIFF_MONITOR_DEFAULT_SIZE.width,
-            height: DIFF_MONITOR_DEFAULT_SIZE.height + 24,
-          };
-    case 'monitor.check':
-      return 'width' in node
-        ? { width: node.width, height: node.height + 24 }
-        : {
-            width: CHECK_MONITOR_DEFAULT_SIZE.width,
-            height: CHECK_MONITOR_DEFAULT_SIZE.height + 24,
-          };
-    case 'tree':
-      return 'width' in node
-        ? { width: node.width, height: node.height + 24 }
-        : { ...TREE_NODE_DEFAULT_SIZE, height: TREE_NODE_DEFAULT_SIZE.height + 24 };
+      return { width: 400, height: 64 };
+    default: {
+      const view = VIEW_SIZES[node.kind];
+      return { width: own('width', view.width), height: own('height', view.height) + NODE_HEADER };
+    }
   }
 }

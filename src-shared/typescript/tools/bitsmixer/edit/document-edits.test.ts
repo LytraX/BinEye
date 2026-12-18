@@ -11,11 +11,14 @@ import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { DECODE_TEXT } from '@shared/tools/bitsmixer/projection/converters';
 import { TREE_ROOT, type TreeRow } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { arrangedAmong, arrangedPlaces } from './arrange';
 import * as edits from './document-edits';
 import { canWire, wireRefusal } from './wires';
+
+registerOpTexts();
 
 const at = { x: 0, y: 0 };
 const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
@@ -352,7 +355,7 @@ describe('arranging a sheet', () => {
 
   it('puts each node right of what feeds it, 80 px apart, and a part of its own under the rest', () => {
     const { doc, ids, alone } = flow();
-    const places = arrangedPlaces(edits.sheetOf(doc, SHEET));
+    const places = arrangedPlaces(edits.sheetOf(doc, SHEET), edits.sourcesOf(doc));
     const [first, hex, shown] = ids.map(id => places.get(id) as { x: number; y: number });
     // An Input is drawn 600 px wide, an op 300
     expect([first.x, hex.x, shown.x]).toEqual([0, 680, 1060]);
@@ -364,7 +367,7 @@ describe('arranging a sheet', () => {
   it('moves only the nodes named, off the others', () => {
     const { doc, ids, alone } = flow();
     // The Number input stays where the Input is: those arranged go beside it
-    const places = arrangedAmong(edits.sheetOf(doc, SHEET), ids);
+    const places = arrangedAmong(edits.sheetOf(doc, SHEET), ids, edits.sourcesOf(doc));
     expect([...places.keys()].sort()).toEqual([...ids].sort());
     expect(places.has(alone)).toBe(false);
     const [first] = ids.map(id => places.get(id) as { x: number; y: number });

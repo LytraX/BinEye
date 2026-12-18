@@ -32,7 +32,6 @@ import { heldSource, sourceForChain, useSourceStore, type SourceRuntime } from '
 import {
   collapseEnv,
   newDefinition as sharedDefinition,
-  sizeInChain,
 } from '@shared/tools/bitsmixer/edit/collapse-env';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { useChainsStore, versionOf } from './chains';
@@ -142,14 +141,14 @@ function prepareCollapse(
       promoted: inDefinition ? promotedTargets() : undefined,
       typeWords: type => typeWords(asTr(i18n.t.bind(i18n)), type),
       nodeTitle,
-      sizeOf: node => {
+      measured: node => {
         const element =
           useMeasuredBounds && typeof document !== 'undefined'
             ? document.getElementById(`calc-node-${node.id}`)
             : null;
-        if (element?.offsetWidth && element.offsetHeight)
-          return { width: element.offsetWidth, height: element.offsetHeight };
-        return sizeInChain(node);
+        return element?.offsetWidth && element.offsetHeight
+          ? { width: element.offsetWidth, height: element.offsetHeight }
+          : null;
       },
     })
   );

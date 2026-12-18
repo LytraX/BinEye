@@ -25,10 +25,10 @@ import {
   HEX_COLORS as COLORS,
   HEX_FONT as FONT,
   hexHitTest,
-  ROW_HEIGHT,
   type DrawnRow,
   type HexRowsSpec,
 } from './hex-render';
+import { ROW_HEIGHT } from '@shared/tools/bitsmixer/hex-layout';
 import { hexLayout } from '@shared/tools/bitsmixer/hex-layout';
 import type { HexWindows } from './use-hex-windows';
 import styles from './hex-view.module.scss';

@@ -16,13 +16,8 @@ import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { themeColor } from '@shared/theme/theme';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
-import {
-  HEX_COLORS,
-  HEX_FONT,
-  ROW_HEIGHT,
-  xAsciiOf,
-  xHexOf,
-} from '@/bitsmixer/features/hex/hex-render';
+import { HEX_COLORS, HEX_FONT, xAsciiOf, xHexOf } from '@/bitsmixer/features/hex/hex-render';
+import { ROW_HEIGHT } from '@shared/tools/bitsmixer/hex-layout';
 import { type HexLayout } from '@shared/tools/bitsmixer/hex-layout';
 import { thumbOf } from '@/bitsmixer/features/hex/hex-windows';
 import { asciiOf } from '@shared/tools/bitsmixer/byte-text';

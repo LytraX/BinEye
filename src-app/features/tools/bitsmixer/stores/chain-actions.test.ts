@@ -36,7 +36,7 @@ import { useChainValues, withChainValues } from '@/bitsmixer/features/nodes/prom
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { DEFAULT_MARGIN } from '@shared/domain/placement';
 import { chainPortSize } from '@shared/tools/bitsmixer/edit/chain-port-layout';
-import { outputsShownOf, rowsShown } from './param-rows';
+import { outputsShownOf, rowsShown } from '@shared/tools/bitsmixer/param-rows';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import * as ports from '@shared/tools/bitsmixer/edit/wires';

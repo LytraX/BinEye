@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { EdgeField, type EdgeFieldHandle } from '@ui/controls/edge-field/edge-field';
 import { historyTyping } from '@/bitsmixer/stores/history';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
-import { legend, presets } from './date-pattern-legend';
+import { legend, presets } from '@shared/tools/bitsmixer/date-pattern-legend';
 import styles from './date-pattern-field.module.scss';
 
 export function DatePatternField({

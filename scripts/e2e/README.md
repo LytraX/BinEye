@@ -10,7 +10,7 @@ calculator export's checks are described in
 | `cdp.mjs` | Shared helpers: launch or attach to Chrome, the CDP page client, the helpers installed in the app page (`window.__e2e`), the fixture list, the tile comparison |
 | `export-scenes.mjs` | Captures the export scene of each fixture sheet and writes the scene fixtures of the golden SVG tests |
 | `export-vs-screen.mjs` | Compares the exported PNG with the screen, node by node, and runs the other export checks |
-| `measure-node-sizes.mjs` | Measures each kind of BitsMixer node as the canvas draws it new, and writes `edit/measured-node-sizes.json`, which the layout of the MCP server's edits takes and `measured-node-sizes.test.ts` checks against |
+| `measure-node-sizes.mjs` | Measures every op and each other kind of BitsMixer node as the canvas draws it new, and writes `edit/measured-node-sizes.json`, which `measured-node-sizes.test.ts` holds the sizes of nodes not drawn yet to |
 | `vscode-smoke.mjs` | Installs a `.vsix` in VS Code Insiders with a temp profile and checks the extension end to end ([below](#vscode-smokemjs-the-extension-in-vs-code-insiders)) |
 
 ## Prerequisites

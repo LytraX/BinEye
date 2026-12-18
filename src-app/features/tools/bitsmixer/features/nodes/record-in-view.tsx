@@ -21,6 +21,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { MONITOR_IN, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
 import { formatSize } from '@shared/utils/format-size';
 import { FORMAT } from '@shared/tools/bitsmixer/record/record';
 import { formatName, type RecordFacts } from '@shared/tools/bitsmixer/record/record-facts';
@@ -94,8 +95,7 @@ export function addFromRecord(
   if (!from || !view) return null;
   const node: NewNode =
     kind === 'tree' ? { kind: 'monitor.tree' } : { kind: 'op', op: FORMAT_JSON_OP };
-  const rectOf = (n: BmUiNode) =>
-    engine?.getNodeRect(n.id) ?? { x: n.x, y: n.y, ...estimatedSize(n) };
+  const rectOf = (n: BmUiNode) => engine?.getNodeRect(n.id) ?? sheetNodeRect(n);
   const size = estimatedSize(node);
   const at0 = rectOf(view);
   const rect = engine?.getContainerRect();

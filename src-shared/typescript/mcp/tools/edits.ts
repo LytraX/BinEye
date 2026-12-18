@@ -480,8 +480,8 @@ export const arrangeSheetTool: McpTool = {
       const on = edits.sheetOf(doc, sheet);
       let moved = 0;
       const places = args.nodes
-        ? arrangedAmong(on, nodesCalled(on.nodes, args.nodes as string[]))
-        : arrangedPlaces(on);
+        ? arrangedAmong(on, nodesCalled(on.nodes, args.nodes as string[]), edits.sourcesOf(doc))
+        : arrangedPlaces(on, edits.sourcesOf(doc));
       for (const [id, at] of places) {
         const node = on.nodes.find(n => n.id === id);
         if (!node || (node.x === at.x && node.y === at.y)) continue;

@@ -41,6 +41,7 @@ import {
   type BytesForm,
   type InputNode as InputNodeModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
+import { FIELD_LEAST } from '@shared/tools/bitsmixer/input-field-layout';
 import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { freeRoomBelow } from './free-room';
@@ -80,9 +81,6 @@ async function pickDesktopFile(): Promise<PickedFile | null> {
   if (!r.success || !r.path) return null;
   return { source: r.path, name: baseName(r.path) };
 }
-
-/** The least the field is given however close a node below is: one row, as an empty field shows */
-const FIELD_LEAST = 17 + 6;
 
 /**
  * The greatest height the field may take without the node coming near a node below it: the

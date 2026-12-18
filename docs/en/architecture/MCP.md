@@ -250,11 +250,13 @@ first: a document BinEye couldn't open is never written (`mcp.edits.unreadable`)
 
 **Layout.** `arrange_sheet` places a sheet's nodes with the layout the documentation's drawings use
 (`docs/drawing-layout.ts`, `layoutGraph`): columns by how far each node is from the inputs, views in
-the last. A node's size is `edit/node-sizes.ts` (`estimatedSize`), as the canvas gives a node it
-hasn't measured yet, or the size the canvas draws its kind at first when that is larger
-(`edit/measured-node-sizes.json`, measured in Chrome by `scripts/e2e/measure-node-sizes.mjs`;
-`measured-node-sizes.test.ts` holds the sizes and the ports' places to it). Run the script again
-when a node's drawing changes. With `nodes`, only those are laid out, by the wires between them, on
+the last. A node's size is `edit/node-sizes.ts` (`estimatedSize`), the one the app places a node by
+before it is drawn: an Input's field as high as its value takes, with the editor's own metrics
+(`input-field-layout.ts`), an op and a chain from their rows (`edit/node-rows.ts`), which the spec
+or the definition gives, so a new op needs nothing added. `scripts/e2e/measure-node-sizes.mjs`
+measures every op and what the other kinds may hold in Chrome (`edit/measured-node-sizes.json`), and
+`measured-node-sizes.test.ts` holds the sizes to it: no node drawn more than 8 px larger than its
+estimate, nor more than 60 px smaller. Run the script again when a node's drawing changes. With `nodes`, only those are laid out, by the wires between them, on
 the free place nearest to where they were; the others stay.
 
 ## The folder check

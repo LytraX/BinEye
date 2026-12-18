@@ -128,6 +128,12 @@ export function sheetOf(doc: EditedDocument, id: string): DocSheet {
   return sheet;
 }
 
+/** Finds a source of the document by its id, as the document is now */
+export function sourcesOf(doc: EditedDocument): (id: string) => SourceDoc | undefined {
+  const byId = new Map(doc.sources.map(s => [s.id, s]));
+  return id => byId.get(id);
+}
+
 export function nodeOf(doc: EditedDocument, sheet: string, id: string): BmUiNode {
   const node = sheetOf(doc, sheet).nodes.find(n => n.id === id);
   if (!node) throw new EditRefusal('noNode', { node: id });

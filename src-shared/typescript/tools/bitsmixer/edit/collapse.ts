@@ -188,10 +188,9 @@ function placePort(
   anchor: { x: number; y: number }
 ): ChainBoundaryNode {
   // Leave room to unfold the values on inferred inputs that carry a constant.
-  const size = estimatedSize(
-    port,
-    port.kind === 'chainInput' && !!(port.raw.default || port.raw.test)
-  );
+  const size = estimatedSize(port, {
+    valuesOpen: port.kind === 'chainInput' && !!(port.raw.default || port.raw.test),
+  });
   const gap = DEFAULT_MARGIN;
   const input = port.kind === 'chainInput';
   const preferred = neighbors.length
@@ -512,7 +511,10 @@ export function collapseSelection(
   const minY = Math.min(...chosen.map(n => n.y));
   const anchor = { x: minX, y: minY };
   const rects = new Map(
-    innerNodes.map(n => [n.id, { x: n.x, y: n.y, ...(env.sizeOf ?? estimatedSize)(n) }])
+    innerNodes.map(n => [
+      n.id,
+      { x: n.x, y: n.y, ...(env.sizeOf ?? (one => estimatedSize(one)))(n) },
+    ])
   );
   const occupied = [...rects.values()];
   const placed = portNodes.map(port => {

@@ -38,10 +38,11 @@ import {
   templateTextOf,
 } from '@shared/tools/bitsmixer/projection/template';
 import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
+import { OP_NODE_MIN_WIDTH } from '@shared/tools/bitsmixer/edit/node-rows';
 import { TEMPLATE_DEFAULT_SIZE, TEMPLATE_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { useCornerResize } from '../use-corner-resize';
 import { useChainValues, useShownDefinition, withChainValues } from '../promote-menu';
-import { outputsShownOf } from '@/bitsmixer/stores/param-rows';
+import { outputsShownOf } from '@shared/tools/bitsmixer/param-rows';
 import { promotionOf } from '@/bitsmixer/stores/chain-actions';
 import styles from '../bm-node.module.scss';
 import { InputType } from './input-type';
@@ -50,9 +51,6 @@ import { MatchesStrip, QueryExpression, QueryStrips } from './query-strips';
 import { TemplateSlots, TemplateWiresNotice } from './template-rows';
 
 const ARCHIVE_NOTE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
-
-/** The op node's narrowest width */
-export const OP_NODE_MIN_WIDTH = 300;
 
 function OpBody({
   node,

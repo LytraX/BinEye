@@ -17,14 +17,7 @@ import {
 import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
 import { newSheetNode } from './sheet-store';
 import { findFreeNear } from '@shared/domain/placement';
-import { estimatedSize, INPUT_DEFAULT_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
-
-/** A node's size for placing: an Input or List input as wide as it's drawn (its own or the default) */
-function sizeOf(node: BmUiNode): { width: number; height: number } {
-  const size = estimatedSize(node);
-  if (node.kind !== 'input' && node.kind !== 'input.list') return size;
-  return { ...size, width: node.width ?? INPUT_DEFAULT_SIZE.width };
-}
+import { sheetNodeRect, sheetNodeSize } from './node-size';
 
 export function expandEnvOf(
   newId: ExpandEnv['newId'],
@@ -60,10 +53,10 @@ export function expandEnvOf(
       ) as BmUiNode,
     placer: among => {
       // The rectangles once; each placed node joins them
-      const rects = among.map(n => ({ x: n.x, y: n.y, ...sizeOf(n) }));
+      const rects = among.map(sheetNodeRect);
       return {
         place: node => {
-          const size = sizeOf(node);
+          const size = sheetNodeSize(node);
           const at = findFreeNear(size, rects, { x: node.x, y: node.y });
           rects.push({ ...at, ...size });
           return at;

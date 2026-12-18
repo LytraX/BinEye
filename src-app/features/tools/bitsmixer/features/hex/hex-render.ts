@@ -11,15 +11,14 @@ import { themeColor } from '@shared/theme/theme';
 import { asciiOf } from '@shared/tools/bitsmixer/byte-text';
 import { hexOffset } from '@shared/utils/hex';
 import {
+  fitRowBytes,
   HEX_CHAR_WIDTH,
   PAD_X,
-  hexLayout,
-  hexWidth,
+  ROW_HEIGHT,
   type HexLayout,
 } from '@shared/tools/bitsmixer/hex-layout';
 
-/** A row's height and the column header's, in CSS px */
-export const ROW_HEIGHT = 17;
+/** The column header's height, in CSS px */
 export const HEADER_HEIGHT = 20;
 export const HEX_FONT = '12px ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace';
 
@@ -66,22 +65,14 @@ export function hexCharWidth(): number {
   return measuredCw;
 }
 
-/**
- * The rows' width rule, the Input's editor's and the Hex view's: 16 bytes a row
- * when the 16-byte layout (offset, bytes, text) fits `width` (the canvas's, CSS px), else 8. With
- * `narrowest` 4 (a view whose width the page sets, not the user: the sidebar's), 4 when 8 doesn't
- * fit either
- */
+/** The layout that fits `width` (`fitRowBytes`), in the font's own character width */
 export function fitHexLayout(
   width: number,
   digits: number,
   cw = hexCharWidth(),
   narrowest: 4 | 8 = 8
 ): HexLayout {
-  const wide = hexLayout(digits, 16);
-  if (hexWidth(wide, cw) <= width) return wide;
-  const eight = hexLayout(digits, 8);
-  return narrowest === 8 || hexWidth(eight, cw) <= width ? eight : hexLayout(digits, 4);
+  return fitRowBytes(width, digits, cw, narrowest);
 }
 
 export interface HexCaret {

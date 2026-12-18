@@ -28,15 +28,12 @@ import {
   type DecodedSegment,
   type EncodingId,
 } from '@shared/tools/bitsmixer/encodings/encodings';
-import { ROW_HEIGHT } from '@/bitsmixer/features/hex/hex-render';
+import { FIELD_LEAST, textFieldHeight } from '@shared/tools/bitsmixer/input-field-layout';
 import { joinLineEnds, splitLineEnds, type LineEnd } from '@shared/tools/bitsmixer/line-ends';
 import { EditorTextArea } from './text-area';
 import { useLineEndsEdit } from './use-line-ends-edit';
 import type { InputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
-
-// The padding above the text and below it (input-editor.module.scss `.textArea`)
-const PAD_Y = 3 + 3;
 
 export interface TextEditorProps {
   value: InputBytes;
@@ -177,12 +174,12 @@ function TextEditorComponent({
   }, [decoded.badBytes, draft, enc.name, onProblem, t]);
 
   // The text area's height follows its text, up to the field's greatest height (then it scrolls)
-  const [height, setHeight] = useState(ROW_HEIGHT + PAD_Y);
+  const [height, setHeight] = useState(FIELD_LEAST);
   useLayoutEffect(() => {
     const a = areaRef.current;
     if (!a) return;
     a.style.height = '0px';
-    const h = Math.min(maxHeight, Math.max(ROW_HEIGHT + PAD_Y, a.scrollHeight));
+    const h = textFieldHeight(a.scrollHeight, maxHeight);
     a.style.height = `${h}px`;
     setHeight(h);
   }, [text, width, maxHeight, marked]);

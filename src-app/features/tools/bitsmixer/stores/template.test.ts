@@ -6,7 +6,7 @@ import { applyHistory, finishTemplateBytes, flushHistory, resetHistory } from '.
 import { currentSheet, useSheetStore } from './sheet-store';
 import { templateRemovedWires } from '@shared/tools/bitsmixer/edit/template-edits';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
-import { rowsShown } from './param-rows';
+import { rowsShown } from '@shared/tools/bitsmixer/param-rows';
 import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { projectDefinition } from '@shared/tools/bitsmixer/projection';

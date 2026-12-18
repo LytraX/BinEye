@@ -1,12 +1,12 @@
 /**
  * Measures each kind of BitsMixer node as the canvas draws it new, at zoom 100 %: its size and
  * the height of each port. Writes them to `edit/measured-node-sizes.json`, which
- * `measured-node-sizes.test.ts` compares with the sizes the edits give a node before it is
- * measured (`estimatedSize`, `nodeSize`). Run it again after a change to how a node is drawn:
+ * `measured-node-sizes.test.ts` compares with the size a node is given before it is drawn
+ * (`estimatedSize`). Run it again after a change to how a node is drawn:
  *
  *   BINEYE_DEV_PORT=5610 node scripts/e2e/measure-node-sizes.mjs [--port N] [--headless]
  */
-import { writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DEFAULT_URL,
@@ -19,57 +19,226 @@ import {
 } from './cdp.mjs';
 
 const OUT = join(ROOT, 'src-shared/typescript/tools/bitsmixer/edit/measured-node-sizes.json');
+const OPS = join(ROOT, 'src-shared/ops');
+
+/** Every op's spec, but those no node shows (they run for a view or a node of its own) */
+const specs = readdirSync(OPS, { recursive: true })
+  .filter(file => file.endsWith('op.json'))
+  .map(file => JSON.parse(readFileSync(join(OPS, file), 'utf8')))
+  .filter(spec => !spec.internal)
+  .sort((a, b) => (a.id < b.id ? -1 : 1));
+
+const text = value => ({ kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value });
+const hex = value => ({ ...text(value), form: 'hex' });
+const SENTENCE = 'The quick brown fox jumps over the lazy dog, and comes back for the hen. ';
+const BASE64 = 'eJzLSM3JyVcozy/KSVEEABxJBD4'.repeat(40);
+
+const port = (id, kind, name, valueType, order = 0) => ({
+  id,
+  x: 0,
+  y: 0,
+  kind,
+  raw: {
+    id,
+    type: kind,
+    x: 0,
+    y: 0,
+    name,
+    port: `${kind === 'chainInput' ? 'i' : 'o'}${order + 1}`,
+    order,
+    valueType,
+  },
+});
+const op = (id, name) => {
+  const { params } = specs.find(spec => spec.id === name);
+  return {
+    id,
+    x: 300,
+    y: 0,
+    kind: 'op',
+    op: name,
+    params: Object.fromEntries(params.map(p => [p.id, p.default])),
+  };
+};
+const CHAINS = {
+  'chain, one port': { nodes: [port('a', 'chainInput', 'Text', 'text')] },
+  'chain, several ports': {
+    nodes: [
+      port('a', 'chainInput', 'Key', 'bytes'),
+      port('b', 'chainInput', 'Message', 'text', 1),
+      op('x', 'bits.logic.xor'),
+      op('y', 'text.case.change'),
+      port('c', 'chainOutput', 'Sealed', 'bytes'),
+      port('d', 'chainOutput', 'Shown', 'text', 1),
+    ],
+    params: [
+      { id: 'p1', targets: [{ node: 'x', param: 'key' }], name: 'The key they share' },
+      { id: 'p2', targets: [{ node: 'y', param: 'to' }], name: 'Case' },
+    ],
+  },
+  'chain, no ports': { nodes: [op('x', 'bits.logic.xor')] },
+  'chain, long name': {
+    name: 'Reads the header of a captured packet and gives its fields',
+    nodes: [port('a', 'chainInput', 'Text', 'text'), port('c', 'chainOutput', 'Out', 'text')],
+  },
+};
 
 /**
- * The kinds measured: an op of one input, one of two, the Template, and every other kind a sheet
- * shows (a chain's own Input and Output show only on the chain's sheet)
+ * The nodes measured, besides every op with its defaults: a chain's own Input and Output show only
+ * on the chain's sheet. `source` is what an Input holds, `set` the node's own fields over a new one's
  */
-const KINDS = [
-  ['op', { kind: 'op', op: 'encode.hex.encode' }],
-  ['op, two inputs', { kind: 'op', op: 'bits.logic.xor' }],
-  ['template', { kind: 'op', op: 'text.template.fill' }],
-  ['file', { kind: 'file' }],
-  ['input', { kind: 'input' }],
-  ['input.number', { kind: 'input.number' }],
-  ['input.list', { kind: 'input.list' }],
-  ['reroute', { kind: 'reroute' }],
-  ['monitor.hex', { kind: 'monitor.hex' }],
-  ['monitor.text', { kind: 'monitor.text' }],
-  ['monitor.tree', { kind: 'monitor.tree' }],
-  ['monitor.check', { kind: 'monitor.check' }],
-  ['tree', { kind: 'tree' }],
-  ['monitor.entropy', { kind: 'monitor.entropy' }],
-  ['monitor.diff', { kind: 'monitor.diff' }],
-  ['monitor.report', { kind: 'monitor.report' }],
-  ['monitor.image', { kind: 'monitor.image' }],
-  ['monitor.save', { kind: 'monitor.save' }],
-];
+const CASES = {
+  file: { node: { kind: 'file' } },
+  input: { node: { kind: 'input' } },
+  'input, short text': { node: { kind: 'input' }, source: text('Hello, world') },
+  'input, long text': { node: { kind: 'input' }, source: text(SENTENCE.repeat(30)) },
+  'input, lines of text': { node: { kind: 'input' }, source: text('one\ntwo\nthree\nfour\n') },
+  'input, text that wraps': { node: { kind: 'input' }, source: text(SENTENCE.repeat(4)) },
+  'input, one long word': { node: { kind: 'input' }, source: text(BASE64) },
+  'input, short hex': { node: { kind: 'input' }, source: hex('48656c6c6f') },
+  'input, hex': {
+    node: { kind: 'input' },
+    source: hex('00112233445566778899aabbccddeeff'.repeat(5)),
+  },
+  'input, long hex': { node: { kind: 'input' }, source: hex('0123456789abcdef'.repeat(200)) },
+  'input, bytes that are no text': {
+    node: { kind: 'input' },
+    source: { ...hex('ff00fe8081'), view: 'text' },
+  },
+  'input, text as hex': {
+    node: { kind: 'input' },
+    source: { ...text(SENTENCE), view: 'hex' },
+  },
+  'input, its own size': {
+    node: { kind: 'input' },
+    source: text(SENTENCE.repeat(30)),
+    set: { width: 420, height: 330 },
+  },
+  'input, its own size, hex': {
+    node: { kind: 'input' },
+    source: hex('0123456789abcdef'.repeat(100)),
+    set: { width: 420, height: 330 },
+  },
+  'input, its own size, short': {
+    node: { kind: 'input' },
+    source: text('Hello'),
+    set: { width: 420, height: 330 },
+  },
+  'input.number': { node: { kind: 'input.number' } },
+  'input.list': { node: { kind: 'input.list' } },
+  'input.list, lines': {
+    node: { kind: 'input.list' },
+    source: text('one\ntwo\nthree\nfour\nfive'),
+  },
+  'input.list, many lines': { node: { kind: 'input.list' }, source: text('line\n'.repeat(40)) },
+  'input.list, its own size': {
+    node: { kind: 'input.list' },
+    source: text('one\ntwo'),
+    set: { width: 420, height: 300 },
+  },
+  'input.list, numbers': {
+    node: { kind: 'input.list' },
+    source: text('1\n2'),
+    set: { itemType: 'number' },
+  },
+  reroute: { node: { kind: 'reroute' } },
+  'monitor.hex': { node: { kind: 'monitor.hex' } },
+  'monitor.text': { node: { kind: 'monitor.text' } },
+  'monitor.tree': { node: { kind: 'monitor.tree' } },
+  'monitor.check': { node: { kind: 'monitor.check' } },
+  tree: { node: { kind: 'tree' } },
+  'monitor.entropy': { node: { kind: 'monitor.entropy' } },
+  'monitor.diff': { node: { kind: 'monitor.diff' } },
+  'monitor.report': { node: { kind: 'monitor.report' } },
+  'monitor.image': { node: { kind: 'monitor.image' } },
+  'monitor.save': { node: { kind: 'monitor.save' } },
+  'op, a long key': {
+    node: {
+      kind: 'op',
+      op: 'bits.logic.xor',
+      params: { key: { hex: '0123456789abcdef'.repeat(5) } },
+    },
+  },
+  'op, a long text': {
+    node: { kind: 'op', op: 'list.join.join', params: { separator: SENTENCE } },
+  },
+  'op, a long date pattern': {
+    node: {
+      kind: 'op',
+      op: 'date.text.format',
+      params: { pattern: "EEEE d MMMM yyyy 'at' HH:mm:ss.SSS XXX" },
+    },
+  },
+  ...Object.fromEntries(Object.entries(CHAINS).map(([name, chain]) => [name, { chain }])),
+  ...Object.fromEntries(specs.map(({ id }) => [id, { node: { kind: 'op', op: id } }])),
+  ...Object.fromEntries(
+    specs
+      .filter(spec => spec.params.some(p => p.advanced))
+      .map(({ id }) => [
+        `${id}, all options`,
+        { node: { kind: 'op', op: id }, set: { advanced: true } },
+      ])
+  ),
+};
 
 /** Evaluated in the page: adds each node alone, measures it once drawn, and takes it away */
-async function measureIn(kinds) {
-  const path = '/features/tools/bitsmixer/stores/sheet-store.ts';
-  const entry = performance
-    .getEntriesByType('resource')
-    .map(e => e.name)
-    .filter(n => new URL(n).pathname === path)
-    .pop();
-  const { useSheetStore } = await import(entry ?? path);
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function measureIn(cases) {
+  const bitsmixer = '/features/tools/bitsmixer/stores';
+  const store = name => {
+    const path = `${bitsmixer}/${name}.ts`;
+    const entry = performance
+      .getEntriesByType('resource')
+      .map(e => e.name)
+      .filter(n => new URL(n).pathname.endsWith(path))
+      .pop();
+    return import(entry ?? path);
+  };
+  const { useSheetStore } = await store('sheet-store');
+  const { useSourceStore } = await store('source-store');
+  const { newDefinition } = await store('chain-actions');
+  const frame = () => new Promise(r => requestAnimationFrame(r));
   const out = {};
-  for (const [name, node] of kinds) {
-    const store = useSheetStore.getState();
-    const id = store.addNode(node, { x: 40, y: 40 });
+  for (const [name, { node: plain, chain, source, set }] of Object.entries(cases)) {
+    let node = plain;
+    if (chain) {
+      const version = newDefinition({ nodes: chain.nodes, edges: [] }, chain.name ?? 'Seal', {});
+      node = {
+        kind: 'chain',
+        version: chain.params ? { ...version, params: chain.params } : version,
+        uses: [],
+      };
+    }
+    const id = useSheetStore.getState().addNode(node, { x: 40, y: 40 });
+    const own = { ...set };
+    if (source) {
+      own.source = useSourceStore.getState().newId();
+      const bytes =
+        source.form === 'hex'
+          ? source.value
+          : [...new TextEncoder().encode(source.value)]
+              .map(b => b.toString(16).padStart(2, '0'))
+              .join('');
+      useSourceStore.getState().put(own.source, {
+        ref: { id: own.source, ...source },
+        state: 'ready',
+        value: { hex: bytes },
+        size: bytes.length / 2,
+      });
+    }
+    useSheetStore.setState(s => ({
+      nodes: s.nodes.map(n => (n.id === id ? { ...n, ...own } : n)),
+    }));
+    // Drawn, and the same size for a number of frames: its own measuring (a field's rows) is done
     let el = null;
-    for (let i = 0; i < 50 && !el; i++) {
-      await sleep(100);
+    let last = '';
+    for (let i = 0, same = 0; i < 300 && same < 15; i++) {
+      await frame();
       el = document.querySelector(`[data-node-canvas-node="${id}"]`);
+      const now = el ? `${el.offsetWidth} ${el.offsetHeight}` : '';
+      same = now && now === last ? same + 1 : 0;
+      last = now;
     }
-    if (!el) {
-      out[name] = { error: 'not drawn' };
-      continue;
-    }
-    // Long enough for the node's own measuring (fonts, a field's rows) to settle
-    await sleep(800);
+    if (!el) throw new Error(`${name}: not drawn`);
     const zoom = el.getBoundingClientRect().width / el.offsetWidth;
     const top = el.getBoundingClientRect().top;
     const dots = [...document.querySelectorAll(`[data-node-id="${id}"]:not([data-socket])`)];
@@ -78,9 +247,16 @@ async function measureIn(kinds) {
       const r = dot.getBoundingClientRect();
       ports[dot.dataset.pointId] = Math.round((r.top + r.height / 2 - top) / zoom);
     }
-    out[name] = { node, width: el.offsetWidth, height: el.offsetHeight, ports };
+    out[name] = {
+      node,
+      ...(source ? { source } : {}),
+      ...(set ? { set } : {}),
+      width: el.offsetWidth,
+      height: el.offsetHeight,
+      ports,
+    };
     useSheetStore.getState().removeNode(id);
-    await sleep(100);
+    await frame();
   }
   return out;
 }
@@ -99,19 +275,28 @@ try {
     deviceScaleFactor: 1,
     mobile: false,
   });
+  // The app's own modules are found by the addresses it loaded them from: more than the 250 kept
+  await page.send('Page.enable');
+  await page.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: 'performance.setResourceTimingBufferSize(20000)',
+  });
   await page.send('Page.navigate', { url: `${options.url ?? DEFAULT_URL}/tools/bitsmixer` });
   let ready = false;
-  for (let i = 0; i < 100 && !ready; i++) {
+  for (let i = 0; i < 300 && !ready; i++) {
     await sleep(200);
     ready = await page
       .evaluate(`document.querySelector('[data-node-canvas-container]') !== null`)
       .catch(() => false);
   }
   if (!ready) throw new Error('The BitsMixer sheet did not show');
-  await sleep(1000);
-  const sizes = await page.evaluate(`(${measureIn.toString()})(${JSON.stringify(KINDS)})`);
-  writeFileSync(OUT, `${JSON.stringify(sizes, null, 2)}\n`);
-  for (const [name, size] of Object.entries(sizes)) console.log(name, JSON.stringify(size));
+  await page.evaluate('document.fonts.ready.then(() => true)');
+  const sizes = await page.evaluate(`(${measureIn.toString()})(${JSON.stringify(CASES)})`);
+  // A line each, so that a change to one node's drawing is a line of the diff
+  const lines = Object.entries(sizes).map(
+    ([name, size]) => `  ${JSON.stringify(name)}: ${JSON.stringify(size)}`
+  );
+  writeFileSync(OUT, `{\n${lines.join(',\n')}\n}\n`);
+  console.log(`${lines.length} nodes measured`);
 } finally {
   page.close();
   await browser.close();

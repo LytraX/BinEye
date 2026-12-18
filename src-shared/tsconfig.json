@@ -20,6 +20,8 @@
       "@config": ["../config"],
       "@config/*": ["../config/*"],
 
+      "@shared/docs": ["./docs"],
+      "@shared/docs/*": ["./docs/*"],
       "@shared/domain": ["./domain"],
       "@shared/domain/*": ["./domain/*"],
       "@shared/ui": ["./ui"],

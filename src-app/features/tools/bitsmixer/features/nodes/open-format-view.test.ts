@@ -12,7 +12,7 @@ import {
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
 import { FORMAT_READ, formatViewParams, openFormatView } from './open-format-view';
 
 interface Rect {
@@ -53,7 +53,7 @@ function engineWith(rects: Map<string, Rect>, container = { width: 1600, height:
 function rectOf(rects: Map<string, Rect>, id: string): Rect {
   const n = sheet().nodes.find(x => x.id === id);
   if (!n) throw new Error('no node ' + id);
-  return rects.get(id) ?? { x: n.x, y: n.y, ...estimatedSize(n) };
+  return rects.get(id) ?? sheetNodeRect(n);
 }
 
 it("gives Read format's value for the nearest format that has a description", () => {

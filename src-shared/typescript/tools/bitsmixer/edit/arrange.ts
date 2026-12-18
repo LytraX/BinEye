@@ -8,8 +8,8 @@ import type { PortRef } from '@shared/domain/edges';
 import { findFreeNear, type Rect } from '@shared/domain/placement';
 import { layoutGraph, type NodeSize } from '@shared/docs/drawing-layout';
 import type { BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import measured from './measured-node-sizes.json';
-import { estimatedSize } from './node-sizes';
+import { NODE_HEADER } from './node-rows';
+import { estimatedSize, rowsOf, type SizeFacts } from './node-sizes';
 import { portsOf } from './wires';
 
 /** The room between columns, and between nodes one over the other */
@@ -18,7 +18,8 @@ export const ARRANGE_GAP = { x: 80, y: 40 };
 const PART_GAP = 80;
 /**
  * Where a node's ports are, as measured-node-sizes.json has them: the inputs under the title, a
- * row each; the outputs at the foot. The Diff's ports and the Report's output are under its header
+ * row each; the outputs at the foot. The Diff's ports and the Report's output are under its
+ * header; an op's and a chain's are in its rows (node-rows.ts)
  */
 const IN_TOP = 45;
 /** A view's inputs, under its header */
@@ -51,6 +52,9 @@ export function portHeight(node: BmUiNode, height: number): NodeSize['portY'] {
     return row < 0 ? 0 : row;
   };
   if (node.kind === 'reroute') return () => height / 2;
+  const rows = rowsOf(node);
+  // A parameter folded away under More options: the middle of the body, where the canvas has it
+  if (rows) return port => rows.ports.get(port) ?? (NODE_HEADER + height) / 2;
   const header = HEADER_PORTS[node.kind];
   const outs = ports.filter(p => p.direction === 'out').length;
   return (port, side) => {
@@ -64,27 +68,18 @@ export function portHeight(node: BmUiNode, height: number): NodeSize['portY'] {
   };
 }
 
-/**
- * The size the canvas draws a node of each kind at first, but an op's, which its title and
- * parameters decide. `estimatedSize` gives some kinds less (an Input 300 px wide, drawn 600), and
- * a sheet arranged by it would have nodes over each other
- */
-const DRAWN = new Map(
-  Object.values(
-    measured as Record<string, { node: { kind: string }; width: number; height: number }>
-  )
-    .filter(m => m.node.kind !== 'op')
-    .map(m => [m.node.kind, m])
-);
-
-/** A node's size and where its ports are, before it is measured */
-export function nodeSize(node: BmUiNode): NodeSize {
-  const estimate = estimatedSize(node);
-  const drawn = 'width' in node && node.width ? undefined : DRAWN.get(node.kind);
-  const width = Math.max(estimate.width, drawn?.width ?? 0);
-  const height = Math.max(estimate.height, drawn?.height ?? 0);
-  return { width, height, portY: portHeight(node, height) };
+/** A node's size and where its ports are, before it is drawn */
+function sizeWithPorts(node: BmUiNode, sourceOf: SizeFacts['sourceOf']): NodeSize {
+  const size = estimatedSize(node, { sourceOf });
+  return { ...size, portY: portHeight(node, size.height) };
 }
+
+/** Where a node is, by its size before it is drawn */
+export const rectOf = (node: BmUiNode, sourceOf: SizeFacts['sourceOf']): Rect => ({
+  x: node.x,
+  y: node.y,
+  ...estimatedSize(node, { sourceOf }),
+});
 
 /** The sheet's parts that no wire joins, each its nodes' ids, in the order of their first node */
 function partsOf(sheet: Pick<BmSheet, 'nodes' | 'edges'>): string[][] {
@@ -109,10 +104,11 @@ function partsOf(sheet: Pick<BmSheet, 'nodes' | 'edges'>): string[][] {
 
 /** Each node's new place: the parts one under the other, from where the sheet's nodes start */
 export function arrangedPlaces(
-  sheet: Pick<BmSheet, 'nodes' | 'edges'>
+  sheet: Pick<BmSheet, 'nodes' | 'edges'>,
+  sourceOf: SizeFacts['sourceOf']
 ): Map<string, { x: number; y: number }> {
   const byId = new Map(sheet.nodes.map(n => [n.id, n]));
-  const size = (id: string) => nodeSize(byId.get(id) as BmUiNode);
+  const size = (id: string) => sizeWithPorts(byId.get(id) as BmUiNode, sourceOf);
   const left = sheet.nodes.length ? Math.min(...sheet.nodes.map(n => n.x)) : 0;
   let top = sheet.nodes.length ? Math.min(...sheet.nodes.map(n => n.y)) : 0;
   const places = new Map<string, { x: number; y: number }>();
@@ -130,30 +126,25 @@ export function arrangedPlaces(
   return places;
 }
 
-const rectOf = (n: BmUiNode): Rect => ({ x: n.x, y: n.y, ...estimatedSize(n) });
-
 /**
  * The new places of some of a sheet's nodes, laid out by the wires between them, from where they
  * start or the free spot nearest to it: the others stay, and nothing is put over them
  */
 export function arrangedAmong(
   sheet: Pick<BmSheet, 'nodes' | 'edges'>,
-  ids: readonly string[]
+  ids: readonly string[],
+  sourceOf: SizeFacts['sourceOf']
 ): Map<string, { x: number; y: number }> {
   const chosen = new Set(ids);
   const nodes = sheet.nodes.filter(n => chosen.has(n.id));
-  const places = arrangedPlaces({ nodes, edges: sheet.edges });
-  const drawn = (n: BmUiNode, at: { x: number; y: number }): Rect => {
-    const { width, height } = nodeSize(n);
-    return { x: at.x, y: at.y, width, height };
-  };
-  const laid = nodes.map(n => drawn(n, places.get(n.id) ?? n));
+  const places = arrangedPlaces({ nodes, edges: sheet.edges }, sourceOf);
+  const laid = nodes.map(n => rectOf({ ...n, ...places.get(n.id) }, sourceOf));
   if (!laid.length) return places;
   const x = Math.min(...laid.map(r => r.x));
   const y = Math.min(...laid.map(r => r.y));
   const width = Math.max(...laid.map(r => r.x + r.width)) - x;
   const height = Math.max(...laid.map(r => r.y + r.height)) - y;
-  const others = sheet.nodes.filter(n => !chosen.has(n.id)).map(n => drawn(n, n));
+  const others = sheet.nodes.filter(n => !chosen.has(n.id)).map(n => rectOf(n, sourceOf));
   const free = findFreeNear({ width, height }, others, { x, y });
   return new Map(
     [...places].map(([id, at]) => [id, { x: at.x + free.x - x, y: at.y + free.y - y }])
@@ -168,17 +159,18 @@ export function arrangedAmong(
 export function placeNear(
   node: BmUiNode,
   others: readonly BmUiNode[],
-  edges: BmSheet['edges']
+  edges: BmSheet['edges'],
+  sourceOf: SizeFacts['sourceOf']
 ): { x: number; y: number } {
-  const size = estimatedSize(node);
-  const rects = others.filter(n => n.id !== node.id).map(rectOf);
+  const size = estimatedSize(node, { sourceOf });
+  const rects = others.filter(n => n.id !== node.id).map(n => rectOf(n, sourceOf));
   const byId = new Map(others.map(n => [n.id, n]));
   const feeder = edges.find(e => e.to.node === node.id && byId.has(e.from.node));
   const fed = edges.find(e => e.from.node === node.id && byId.has(e.to.node));
   let preferred: { x: number; y: number };
   if (feeder) {
     const from = byId.get(feeder.from.node) as BmUiNode;
-    preferred = { x: from.x + estimatedSize(from).width + ARRANGE_GAP.x, y: from.y };
+    preferred = { x: from.x + estimatedSize(from, { sourceOf }).width + ARRANGE_GAP.x, y: from.y };
   } else if (fed) {
     const to = byId.get(fed.to.node) as BmUiNode;
     preferred = { x: to.x - size.width - ARRANGE_GAP.x, y: to.y };

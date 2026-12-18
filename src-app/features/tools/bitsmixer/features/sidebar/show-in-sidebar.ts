@@ -20,7 +20,7 @@ import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { MONITOR_IN, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import { outputTypeOf, portOf } from '@shared/tools/bitsmixer/edit/wires';
-import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { sheetNodeSize } from '@/bitsmixer/stores/node-size';
 import { refuse, shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { entryPorts, takeTier } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-add';
@@ -97,7 +97,7 @@ function landingPoint(
     return { x, y: rect.y + rect.height + GAP };
   }
   if (port) return { x: port.x + GAP, y: port.y };
-  const size = estimatedSize(source);
+  const size = sheetNodeSize(source);
   return { x: source.x + size.width + GAP, y: source.y + 24 };
 }
 

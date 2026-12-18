@@ -6,6 +6,7 @@ import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-
 import { findFreePosition } from '@shared/domain/placement';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
 import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 
 /** A free spot in the visible area for a new node, in world coordinates */
@@ -24,8 +25,6 @@ export function freeSpot(
     right: (width - x) / zoom,
     bottom: (height - y) / zoom,
   };
-  const existing = nodes.map(
-    n => engine.getNodeRect(n.id) ?? { x: n.x, y: n.y, ...estimatedSize(n) }
-  );
+  const existing = nodes.map(n => engine.getNodeRect(n.id) ?? sheetNodeRect(n));
   return findFreePosition(estimatedSize(node), existing, visible);
 }

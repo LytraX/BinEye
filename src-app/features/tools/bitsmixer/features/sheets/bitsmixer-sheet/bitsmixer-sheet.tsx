@@ -83,6 +83,7 @@ import { inField, onControl } from './sheet-keys';
 import { dropOnTree } from '@/bitsmixer/features/tree-builder/tree-wire-drop';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { sheetNodeSize } from '@/bitsmixer/stores/node-size';
 import { KeptChip, WireChip } from './wire-chip';
 import { EngineNotice } from './engine-notice';
 import { SourceNotice } from './source-notice';
@@ -136,7 +137,7 @@ const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
       }
     });
   },
-  nodeSize: estimatedSize,
+  nodeSize: sheetNodeSize,
   nodeColor: nodeAccent,
 };
 

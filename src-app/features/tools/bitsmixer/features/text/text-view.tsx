@@ -11,7 +11,8 @@ import React, { memo, useCallback, useEffect, useLayoutEffect, useRef } from 're
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
-import { HEX_COLORS, HEX_FONT, ROW_HEIGHT } from '@/bitsmixer/features/hex/hex-render';
+import { HEX_COLORS, HEX_FONT } from '@/bitsmixer/features/hex/hex-render';
+import { ROW_HEIGHT } from '@shared/tools/bitsmixer/hex-layout';
 import { thumbOf } from '@/bitsmixer/features/hex/hex-windows';
 import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
 import { fillBlockElement } from './block-elements';

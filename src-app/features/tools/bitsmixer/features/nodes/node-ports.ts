@@ -6,7 +6,7 @@ import type {
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { hidingLocks, rowsShown } from '@/bitsmixer/stores/param-rows';
+import { hidingLocks, rowsShown } from '@shared/tools/bitsmixer/param-rows';
 import { converterOf, flowOf, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { typeGiven } from '@shared/tools/bitsmixer/projection/converters';
 import { portGlyph } from './port-glyph';

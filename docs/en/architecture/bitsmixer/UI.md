@@ -1849,7 +1849,7 @@ op-specific. Top to bottom:
   - **A record dropped on a parameter that has words for it** (its texts' `fromRecord`) is refused
     with them added: Extract file's _Entry_, "This takes text; this wire carries a record. Pin the
     entry's name instead: in the Tree view, a pin on the entry's name row, not on the whole entry".
-- **A port follows its row** (task 133 fix 1; `stores/param-rows.ts`):
+- **A port follows its row** (task 133 fix 1; `param-rows.ts`, shared):
   - **Level with its label:** a parameter's port is anchored to the row's label
     (`data-bm-param-label`, the ref `ParamRow` forwards; Query's _Expression_ label through
     `QueryField`'s `labelRef`), not to the whole row, so it sits on the label's line whatever the

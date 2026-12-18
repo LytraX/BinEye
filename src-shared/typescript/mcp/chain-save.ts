@@ -6,7 +6,7 @@
 import { chainRefusal, commitDefinition, newChainId } from '../tools/bitsmixer/chain-edit';
 import type { ManifestDoc } from '../format/bitsmixer/schema';
 import { collapseSelection, type CollapseRefusal } from '../tools/bitsmixer/edit/collapse';
-import { collapseEnv, sizeInChain } from '../tools/bitsmixer/edit/collapse-env';
+import { collapseEnv } from '../tools/bitsmixer/edit/collapse-env';
 import * as edits from '../tools/bitsmixer/edit/document-edits';
 import { nextNodeId } from '../tools/bitsmixer/edit/new-node';
 import { isEffectOp } from '../tools/bitsmixer/ops';
@@ -38,7 +38,7 @@ export function saveChain(
   name: string
 ): SavedChain {
   const on = edits.sheetOf(doc, sheet);
-  const byId = new Map(doc.sources.map(s => [s.id, s]));
+  const sourceOf = edits.sourcesOf(doc);
   const instanceId = `n${Math.max(doc.nextIds.get(sheet) ?? 1, nextNodeId(on.nodes))}`;
   const nodeTitle = (node: BmUiNode) => givenName(node) ?? unnamedNodeTitle(node, undefined);
   const result = collapseSelection(
@@ -48,12 +48,11 @@ export function saveChain(
       instanceId,
       name,
       sourceOf: id => {
-        const ref = byId.get(id);
+        const ref = sourceOf(id);
         return ref && { ref };
       },
       typeWords: type => typeWords(tr, type),
       nodeTitle,
-      sizeOf: sizeInChain,
     })
   );
   if ('refusal' in result) return { refused: words(result.refusal) };

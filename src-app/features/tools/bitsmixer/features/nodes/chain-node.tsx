@@ -31,7 +31,7 @@ import { useLineage } from '@/bitsmixer/stores/library-store';
 import { originText } from '@/bitsmixer/features/library/chain-row';
 import { asTr } from '@shared/tools/bitsmixer/tr';
 import { InputType } from './op-node/input-type';
-import { OP_NODE_MIN_WIDTH } from './op-node/op-node';
+import { OP_NODE_MIN_WIDTH } from '@shared/tools/bitsmixer/edit/node-rows';
 import { PassLine } from './op-node/pass-line';
 import { isBypassed, passingPair } from '@shared/tools/bitsmixer/edit/bypass';
 import { ParamRow } from './param-row';

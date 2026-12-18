@@ -42,6 +42,7 @@ import {
   type LineEnd,
 } from '@shared/tools/bitsmixer/line-ends';
 import { hexCopyText } from '@shared/tools/bitsmixer/hex-paste';
+import { FIELD_BAR_HEIGHT } from '@shared/tools/bitsmixer/input-field-layout';
 import { EncodingChip } from './encoding-chip';
 import { TextEditor } from './text-editor';
 import { MEMORY_EDIT_MAX, useInputBytes } from './use-input-bytes';
@@ -61,8 +62,6 @@ export interface InputFieldProps {
   onClear?: () => void;
 }
 
-/** The bar's height: the monitors' */
-export const BAR_HEIGHT = 30;
 const SIZE_DATA = { 'data-bm-input-size': true };
 const MODE_DATA = {
   hex: { 'data-bm-input-mode': 'hex' },
@@ -307,7 +306,7 @@ function InputFieldComponent({
       <div
         ref={barRef}
         className={cc([nodeStyles.monitorBar, compact && styles.barCompact])}
-        style={{ height: BAR_HEIGHT }}
+        style={{ height: FIELD_BAR_HEIGHT }}
         onMouseDown={stop}
         data-bm-input-bar={compact ? 'compact' : 'full'}
       >

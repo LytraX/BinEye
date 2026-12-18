@@ -121,14 +121,6 @@ export function outputLabelOf(
   return nodeTitle(node);
 }
 
-/** A node's size for placing a chain's ports round it, before it is measured: an Input's with its footer */
-export function sizeInChain(node: BmUiNode): { width: number; height: number } {
-  const size = estimatedSize(node);
-  return node.kind === 'input' || node.kind === 'input.list'
-    ? { width: node.width ?? size.width, height: (node.height ?? size.height) + 60 }
-    : size;
-}
-
 export interface CollapseFacts {
   /** The instance's id on the sheet */
   instanceId: string;
@@ -140,7 +132,8 @@ export interface CollapseFacts {
   promoted?: CollapseEnv['promoted'];
   typeWords: CollapseEnv['typeWords'];
   nodeTitle: CollapseEnv['nodeTitle'];
-  sizeOf: NonNullable<CollapseEnv['sizeOf']>;
+  /** A node's size as it's drawn, where it is; else it's estimated */
+  measured?: (node: BmUiNode) => ReturnType<typeof estimatedSize> | null;
 }
 
 /** Collapse's environment for a sheet */
@@ -152,7 +145,7 @@ export function collapseEnv({
   promoted,
   typeWords,
   nodeTitle,
-  sizeOf,
+  measured,
 }: CollapseFacts): CollapseEnv {
   return {
     outputTypeOf: knownTypeOf,
@@ -172,7 +165,7 @@ export function collapseEnv({
         },
         localIds
       ),
-    sizeOf,
+    sizeOf: node => measured?.(node) ?? estimatedSize(node, { sourceOf: id => sourceOf(id)?.ref }),
     infer: {
       inputValue(node): ChainInputNodeDoc['default'] | null {
         if (node.kind === 'input.number') {
