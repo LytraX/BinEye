@@ -1,5 +1,6 @@
 import { detectImageType, headerDimensions, overLimit, type ImageType } from '../image-model';
 import { REPORT_IMAGE_MAX } from '@shared/tools/bitsmixer/projection/node-sources';
+import { bytesToBase64 } from '../../../utils/base64';
 
 export { REPORT_IMAGE_MAX };
 const mime: Record<ImageType, string> = {
@@ -15,13 +16,7 @@ const dataPattern =
   /^data:(image\/(?:png|jpeg|gif|webp|bmp|x-icon|vnd\.microsoft\.icon|svg\+xml))(;base64)?,(.*)$/is;
 
 function dataFor(bytes: Uint8Array, type: ImageType): string {
-  const native = (bytes as Uint8Array & { toBase64?: () => string }).toBase64;
-  if (native) return `data:${mime[type]};base64,${native.call(bytes)}`;
-  let binary = '';
-  for (let at = 0; at < bytes.length; at += 8192) {
-    binary += String.fromCharCode(...bytes.subarray(at, at + 8192));
-  }
-  return `data:${mime[type]};base64,${btoa(binary)}`;
+  return `data:${mime[type]};base64,${bytesToBase64(bytes)}`;
 }
 
 export function reportImageData(bytes: Uint8Array): { data: string; type: ImageType } | null {

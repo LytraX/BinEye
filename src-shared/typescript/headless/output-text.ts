@@ -52,7 +52,7 @@ export function namedValue(name: string, value: string): string {
 }
 
 /** An error's sentence, after the node that has it where that isn't the result itself */
-function errorSentence(error: RunError, output: RunOutput): string {
+export function errorSentence(error: RunError, output: RunOutput): string {
   const { text = error.key, node, nodeTitle, cause } = error;
   const own = node === undefined || node === output.id || nodeTitle === undefined;
   const said =

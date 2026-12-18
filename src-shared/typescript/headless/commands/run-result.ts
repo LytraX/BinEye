@@ -5,7 +5,7 @@
  */
 import type { DocumentOutput, OpenDocument } from '../document';
 import { nameOf } from '../names';
-import type { NamedNode, NotRun, RunOutput, RunResult } from '../output';
+import type { NamedNode, NotRun, RunError, RunOutput, RunResult } from '../output';
 import { giveInputs, type Assignment, type InputValue } from './run-inputs';
 import { asWritten, writeResult, type OutputFile } from './run-writes';
 
@@ -32,9 +32,11 @@ function asJson(answer: RunOutput): RunOutput {
     page: _page,
     inPage: _inPage,
     whole: _whole,
+    source: _source,
+    formats: _formats,
     ...rest
   } = answer;
-  void [_shown, _note, _page, _inPage, _whole];
+  void [_shown, _note, _page, _inPage, _whole, _source, _formats];
   return rest;
 }
 
@@ -76,7 +78,15 @@ export function resultOf(
 export interface FilesFor {
   files: ReadonlyMap<DocumentOutput, OutputFile>;
   replace: (file: OutputFile) => boolean;
+  /**
+   * The file in a folder that a result goes into, named once its value is known; an error for one
+   * that can't be
+   */
+  named?: (output: DocumentOutput, answer: RunOutput, folder: OutputFile) => OutputFile | RunError;
 }
+
+/** Hears of an answer while the engine still has its value: `readWindow` reads it */
+export type Heard = (output: DocumentOutput, answer: Answer) => void | Promise<void>;
 
 export const NO_FILES: FilesFor = { files: new Map(), replace: () => false };
 
@@ -87,14 +97,26 @@ export const NO_FILES: FilesFor = { files: new Map(), replace: () => false };
 export async function runAnswers(
   opened: OpenDocument,
   outputs: readonly DocumentOutput[],
-  { files, replace }: FilesFor = NO_FILES,
-  done = new Map<DocumentOutput, Answer>()
+  { files, replace, named }: FilesFor = NO_FILES,
+  done = new Map<DocumentOutput, Answer>(),
+  heard?: Heard
 ): Promise<Map<DocumentOutput, Answer>> {
   await opened.run([...new Set(outputs)], async (output, answer) => {
-    const file = files.get(output);
+    // Before the file is written: writing reads the value through windows of its own
+    await heard?.(output, answer);
+    const given = files.get(output);
+    const file =
+      given?.refused ??
+      (given?.folder && named && wasRun(answer) && !answer.error
+        ? named(output, answer, given)
+        : given);
     const name = nameOf(output, opened.outputs).use;
     const write =
-      file && wasRun(answer) && (await writeResult(opened, name, answer, file, replace(file)));
+      file &&
+      wasRun(answer) &&
+      ('key' in file
+        ? { error: file }
+        : await writeResult(opened, name, answer, file, replace(file)));
     done.set(
       output,
       !write || !wasRun(answer)
@@ -120,6 +142,7 @@ export interface RunAsked {
   files?: FilesFor;
   /** Hears of each answer as it comes, for a caller that is stopped to say what was done */
   done?: Map<DocumentOutput, Answer>;
+  heard?: Heard;
 }
 
 export interface RunDone {
@@ -141,10 +164,11 @@ export async function runResult({
   checks,
   files,
   done,
+  heard,
 }: RunAsked): Promise<RunDone> {
   await giveInputs(values, opened);
   const start = Date.now();
-  const answered = await runAnswers(opened, [...asked, ...(checks ?? [])], files, done);
+  const answered = await runAnswers(opened, [...asked, ...(checks ?? [])], files, done, heard);
   const answers = asked.map(output => answered.get(output) as Answer);
   const checked = checks?.map(output => answered.get(output) as Answer);
   return {

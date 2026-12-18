@@ -1,4 +1,5 @@
 /** The tests' stand-in for the program's C++ functions: files and node values are given as bytes */
+import { createHash } from 'node:crypto';
 import { TextDecoder, TextEncoder } from 'node:util';
 import type { LinkPlatform, OpenFailure } from '../tools/bitsmixer/links/rules';
 import type { HeadlessHost, OutputFailure } from './host';
@@ -33,6 +34,8 @@ export interface StandIn {
   entries?: readonly string[];
   /** A node's output, by `node:port` */
   values?: Record<string, StandInValue>;
+  /** What the engine's format detection finds in a node's output, by `node:port` */
+  formats?: Record<string, object>;
   /** The nodes that stopped at a limit */
   limits?: Record<string, { limit: string; value: string }>;
   /** A value's size is known only once a window asks past its start */
@@ -92,6 +95,8 @@ export interface StandInLog {
   realPaths: number;
   /** What a listener said of each line that came during a window */
   heard: string[];
+  /** The outputs the engine's digest was asked of, by `node:port` */
+  digests: string[];
   /** Puts other bytes in a file, as another program would */
   change(path: string, content: string): void;
 }
@@ -103,13 +108,20 @@ export function installHost(given: StandIn): StandInLog {
     ...{ written: {}, dropped: [], mostOpen: 0, open: new Set<string>(), realPaths: 0 },
     held: new Map<string, number>(),
     heard: [],
+    digests: [],
     change: (path, content) => files.set(path, encoder.encode(content)),
   };
   const messages = [...(given.messages ?? [])];
+  /** A digest node's output: the output it hashes */
+  const digestOf = new Map<string, string>();
   let listener: ((message: string) => string) | undefined;
   let guard: { read: string[]; write: string[] } | undefined;
+  // A Windows path may have either separator
   const inside = (path: string, folders: readonly string[]) =>
-    folders.some(folder => path === folder || path.startsWith(`${folder}/`));
+    folders.some(folder => {
+      const [one, other] = [path, folder].map(at => at.replace(/\\/g, '/'));
+      return one === other || one.startsWith(`${other}/`);
+    });
   const guarded = (path: string, writing: boolean) => {
     if (!guard) return null;
     const real = given.leadsTo?.[path] ?? path;
@@ -281,6 +293,16 @@ export function installHost(given: StandIn): StandInLog {
         ]);
         return JSON.stringify({ ok: true, nodes: Object.fromEntries(nodes) as object });
       }
+      const added = (
+        command.edit as
+          | { addNode?: { id: string; op?: string; wires?: { from: string }[] } }
+          | undefined
+      )?.addNode;
+      if (added?.op === 'hash.sha2.digest') {
+        const from = added.wires?.[0]?.from ?? '';
+        const at = from.lastIndexOf('.');
+        digestOf.set(`${added.id}:out`, `${from.slice(0, at)}:${from.slice(at + 1)}`);
+      }
       if (given.failsCommand?.(command))
         return JSON.stringify({ ok: false, error: { code: 'internal', message: 'failed' } });
       if (command.cmd !== 'docOpen') {
@@ -318,6 +340,17 @@ export function installHost(given: StandIn): StandInLog {
           reply: JSON.stringify({ ok: true, outcome: 'outOfTime' }),
           bytes: new ArrayBuffer(0),
         };
+      const digested = digestOf.get(id);
+      if (digested !== undefined) {
+        log.digests.push(digested);
+        const whole = given.values?.[digested];
+        if (!(whole instanceof Uint8Array)) throw new Error(`the test gives ${digested} no bytes`);
+        const sum = createHash('sha256').update(whole).digest();
+        return {
+          reply: JSON.stringify({ ok: true, outcome: 'value', state: 'ready', size: 32 }),
+          bytes: bufferOf(sum.subarray(offset, offset + length)),
+        };
+      }
       const value = given.values?.[id];
       if (!value) throw new Error(`the test gives ${id} no value`);
       if (typeof value === 'object' && 'refused' in value)
@@ -332,7 +365,13 @@ export function installHost(given: StandIn): StandInLog {
       }
       const size = given.sizeLater && offset < value.length ? -1 : value.length;
       return {
-        reply: JSON.stringify({ ok: true, outcome: 'value', state: 'ready', size }),
+        reply: JSON.stringify({
+          ok: true,
+          outcome: 'value',
+          state: 'ready',
+          size,
+          ...(given.formats?.[id] ? { formats: given.formats[id] } : {}),
+        }),
         bytes: bufferOf(value.subarray(offset, offset + length)),
       };
     },

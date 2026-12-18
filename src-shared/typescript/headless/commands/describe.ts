@@ -3,7 +3,7 @@ import type { DocumentInput, DocumentOutput, OpenDocument, SavedValue } from '..
 import { baseName } from '../../utils/path';
 import { formatSize } from '../../utils/format-size';
 import { nameOf, type PlaceName } from '../names';
-import { printJson, type NamedNode } from '../output';
+import { idOf, printJson, type NamedNode } from '../output';
 import { print } from '../print';
 import { say } from '../texts';
 import type { Command, Given } from './command';
@@ -123,11 +123,6 @@ function sections(
     }));
     return [[`${titles[by]}:`, ...table(heads, rows)]];
   });
-}
-
-function idOf({ sheetId, id, port }: NamedNode): string {
-  if (sheetId === id) return id;
-  return `${sheetId}/${id}${port === undefined ? '' : `.${port}`}`;
 }
 
 function describedText(found: Description, values: boolean): string {

@@ -128,6 +128,11 @@ src-shared/typescript/mcp/
   tools/              a file for each group of tools, and index.ts, the list of them
   documents.ts        the documents a server keeps open between calls
   arguments.ts        a tool's arguments checked against its input schema
+  replies.ts          a reply within its budget: long values summed up, each value once, what was
+                      left out said (MCP.md, "A reply's size"); media.ts, a value's type
+  nodes.ts            one node by its name or id: its wires and the chains upstream of it, and
+                      the nearest to a name no node has
+  lists.ts            a list's items read a piece at a time, for read_value
 scripts/cli/          the script's bundle, the check of the ops' examples, check-mcp.mjs: the
                       folder check's cases against a built program, and check-writes.mjs: a
                       result of each kind written into a file

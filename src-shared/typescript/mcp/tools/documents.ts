@@ -1,5 +1,5 @@
 /** The tools that read a document: `describe_document`, `run_document`, `read_value` */
-import { describeDocument } from '../../headless/commands/describe';
+import { describeDocument, type Description } from '../../headless/commands/describe';
 import { outputCalled, sheetOutputs } from '../../headless/commands/run';
 import {
   inputsIn,
@@ -15,21 +15,47 @@ import {
   type OutputFile,
 } from '../../headless/commands/run-writes';
 import { UsageError } from '../../headless/commands/usage-error';
-import type { DocumentOutput, OpenDocument } from '../../headless/document';
-import { nameOf } from '../../headless/names';
-import type { RunError, RunOutput, RunResult } from '../../headless/output';
+import type { DocumentInput, DocumentOutput, OpenDocument } from '../../headless/document';
+import { nameOf, placesCalled } from '../../headless/names';
+import {
+  idOf,
+  JsonText,
+  type NotRun,
+  type RunError,
+  type RunOutput,
+  type RunResult,
+} from '../../headless/output';
 import type { HostEncoding } from '../../headless/host';
 import { say } from '../../headless/texts';
-import { bytesToHex } from '../../utils/hex';
+import { join } from '../../tools/bitsmixer/links/rules';
+import { extensionOf, safeBaseName } from '../../tools/bitsmixer/save-name';
+import { bytesToHex, hexToBytes } from '../../utils/hex';
 import { baseName } from '../../utils/path';
+import { wholeCharacters } from '../../utils/utf8';
 import type { JsonSchema } from '../arguments';
 import { documentAt, fullPath } from '../documents';
+import { listPiece } from '../lists';
+import { isTextMedia, mediaOf } from '../media';
+import { describeNode, nodeCalled, nodeOutputs, nodesNear, sheetsCalled } from '../nodes';
+import {
+  fitValue,
+  Pictures,
+  previewOf,
+  PREVIEW_MOST,
+  REPLY_BUDGET,
+  Room,
+  sameKey,
+  sizeInReply,
+  ValueFacts,
+  WINDOW_MOST,
+  type Preview,
+} from '../replies';
 import { ToolRefusal, type McpTool, type ToolCall } from '../tool';
 
 /** The longest a `run_document` call may be given */
 const LONGEST = 3600;
-/** The most bytes one `read_value` call gives */
-const WINDOW_MOST = 64 * 1024;
+/** The most bytes a `read_value` call may ask for; it gives what fits in a reply */
+const WINDOW_ASKED_MOST = 64 * 1024;
 const WINDOW_DEFAULT = 4096;
 
 const OUT_OF_TIME = 'cli.output.outOfTime';
@@ -72,6 +98,15 @@ const strings = (description: string): JsonSchema => ({
   items: { type: 'string' },
   description,
 });
+
+const PREVIEW = (): JsonSchema => ({
+  type: 'integer',
+  minimum: 16,
+  maximum: PREVIEW_MOST,
+  description: say('mcp.arguments.preview', { most: PREVIEW_MOST }),
+});
+
+const NODE = (): JsonSchema => ({ type: 'string', description: say('mcp.arguments.node') });
 
 const OPEN = { type: 'object' } as const;
 
@@ -132,7 +167,55 @@ function givenValues(
 }
 
 /** An output by its name, or by its id: `SHEET/NODE` or `SHEET/NODE.PORT` */
-const outputOf = (text: string, opened: OpenDocument) => outputCalled(text, 'name', opened);
+/** The output a call names; for none, the nodes near it rather than every output */
+function outputOf(text: string, opened: OpenDocument): DocumentOutput {
+  try {
+    return outputCalled(text, 'name', opened);
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    const key = error.key;
+    if (key !== 'cli.names.noOutput' && key !== 'cli.names.noOutputId') throw error;
+    throw new ToolRefusal({
+      key,
+      text: `${say(key, { given: text })} ${nodesNear(text, opened)}`,
+    });
+  }
+}
+
+/**
+ * The file a result goes into, given a folder: named after the result, as its bytes are. A name
+ * the call has used, a file it reads, or a file this server didn't make is passed over for the
+ * next; one the system keeps for a device is given an underscore
+ */
+function fileIn(
+  opened: OpenDocument,
+  output: DocumentOutput,
+  answer: RunOutput,
+  folder: OutputFile,
+  taken: Set<string>,
+  read: ReadonlySet<string>
+): OutputFile {
+  const head = hexToBytes(answer.hex ?? '');
+  const extension =
+    answer.type === 'bytes'
+      ? mediaOf(head, !answer.cut, answer.formats).extension
+      : answer.type === 'record'
+        ? '.json'
+        : answer.type === 'report'
+          ? '.md'
+          : answer.type === 'text'
+            ? extensionOf(new TextEncoder().encode(answer.text ?? ''), !answer.cut)
+            : '.txt';
+  const named = safeBaseName(nameOf(output, opened.outputs).use);
+  const base = reservedName(`${named}${extension}`) ? `${named}_` : named;
+  const free = (key: string, path: string) =>
+    !taken.has(key) && !read.has(key) && (made.has(key) || bineyeHost.fileKind(path) === null);
+  let path = '';
+  for (let n = 1; !path || !free(fileKey(path), path); n++)
+    path = join(folder.path, `${base}${n > 1 ? `-${n}` : ''}${extension}`, bineyeHost.platform);
+  taken.add(fileKey(path));
+  return { given: path, path };
+}
 
 /** The results asked into files, each told whether it may be written before anything runs */
 function intoFiles(
@@ -148,13 +231,17 @@ function intoFiles(
     const key = fileKey(path);
     if (files.has(output))
       throw new UsageError(say('cli.write.twice', { name }), [], 'cli.write.twice');
-    if ([...files.values()].some(one => fileKey(one.path) === key))
-      throw new UsageError(say('cli.write.sameFile', { file }), [], 'cli.write.sameFile');
     if (hasNoBytes(output.type))
       throw new ToolRefusal({
         key: 'mcp.write.type',
         text: say('mcp.write.type', { name, type: output.type ?? '' }),
       });
+    if (bineyeHost.fileKind(path) === 'folder') {
+      files.set(output, { given: file, path, folder: true });
+      continue;
+    }
+    if ([...files.values()].some(one => !one.folder && fileKey(one.path) === key))
+      throw new UsageError(say('cli.write.sameFile', { file }), [], 'cli.write.sameFile');
     if (read.has(key))
       throw new ToolRefusal({ key: 'mcp.write.read', text: say('mcp.write.read', { file }) });
     if (reservedName(file))
@@ -162,15 +249,12 @@ function intoFiles(
         key: 'cli.write.badName',
         text: say('cli.write.badName', { name: baseName(file) }),
       });
-    const kind = bineyeHost.fileKind(path);
-    if (kind === 'folder')
-      throw new ToolRefusal({
-        key: 'cli.write.isFolder',
-        text: say('cli.write.isFolder', { file }),
-      });
-    if (kind !== null && !made.has(key))
-      throw new ToolRefusal({ key: 'mcp.write.exists', text: say('mcp.write.exists', { file }) });
-    files.set(output, { given: file, path });
+    // Said on that result alone: the call's other results still come
+    const refused =
+      bineyeHost.fileKind(path) !== null && !made.has(key)
+        ? { key: 'mcp.write.exists', text: say('mcp.write.exists', { file }) }
+        : undefined;
+    files.set(output, { given: file, path, ...(refused ? { refused } : {}) });
   }
   return files;
 }
@@ -182,6 +266,7 @@ function askedOutputs(args: Record<string, unknown>, opened: OpenDocument): Docu
   const asked = [
     ...((args.outputs ?? []) as string[]).map(text => outputOf(text, opened)),
     ...((args.sheets ?? []) as string[]).flatMap(sheet => sheetOutputs(sheet, opened)),
+    ...(typeof args.node === 'string' ? nodeResults(args.node, opened) : []),
     ...((args.into ?? []) as { output: string }[]).map(({ output }) => outputOf(output, opened)),
   ];
   if (asked.length) return [...new Set(asked)];
@@ -189,6 +274,111 @@ function askedOutputs(args: Record<string, unknown>, opened: OpenDocument): Docu
   const named = outputs.filter(({ name }) => name !== undefined);
   if (named.length) return named;
   throw new ToolRefusal({ key: 'mcp.run.nothing', text: say('mcp.run.nothing') });
+}
+
+function nodeResults(given: string, opened: OpenDocument): DocumentOutput[] {
+  const found = nodeCalled(given, opened);
+  const results = nodeOutputs(found, opened);
+  if (!results.length)
+    throw new ToolRefusal({
+      key: 'mcp.node.noResults',
+      text: say('mcp.node.noResults', { given }),
+    });
+  return results;
+}
+
+/** A saved value as a reply gives it: a long one's start, and how to read the rest */
+function fitSaved(
+  input: Description['inputs'][number],
+  preview: Preview
+): Description['inputs'][number] {
+  const { value } = input;
+  if (!value?.text || value.text.length <= preview.textWhole) return input;
+  return {
+    ...input,
+    value: {
+      ...value,
+      text: value.text.slice(0, preview.textStart),
+      cut: true,
+      more: say('mcp.values.more', {
+        output: input.use,
+        most: WINDOW_MOST.toLocaleString('en'),
+      }),
+    } as typeof value,
+  };
+}
+
+type GraphSheet = ReturnType<OpenDocument['graph']>['sheets'][number];
+
+/** A sheet's lists, as describe_document gives them */
+type Lists = Record<'inputs' | 'outputs' | 'checks' | 'notRun', unknown[]>;
+
+/**
+ * A part of one sheet: its inputs, outputs, checks and results not run, then its nodes, each node
+ * with the wires into it, from `from` in that order and as many as fit. The parts of a sheet
+ * together have each of them once. `next` is where the next part begins
+ */
+function partOf(
+  sheet: GraphSheet,
+  lists: Lists,
+  from: number,
+  room: Room
+): { lists: Lists; given: Record<string, unknown>; next: number | null } {
+  const { nodes: all, wires: allWires, ...own } = sheet;
+  const names = Object.keys(lists) as (keyof Lists)[];
+  const entries = [
+    ...names.flatMap(list => lists[list].map(item => ({ list, item }))),
+    ...all.map(node => ({ list: 'nodes' as const, item: node })),
+  ];
+  const part = { from, of: entries.length };
+  const kept: Lists = { inputs: [], outputs: [], checks: [], notRun: [] };
+  const nodes: GraphSheet['nodes'] = [];
+  const wires: GraphSheet['wires'] = [];
+  room.take({ ...kept, sheets: [{ ...own, nodes, wires, part }] });
+  let at = from;
+  for (; at < entries.length; at++) {
+    const { list, item } = entries[at];
+    const node = list === 'nodes' ? item : null;
+    const into = node ? allWires.filter(({ to }) => to.node === node.id) : [];
+    // A part has an entry at least, whatever its size: the next part goes on after it
+    if (!room.take(node ? { node, into } : item) && at > from) break;
+    if (node) {
+      nodes.push(node);
+      wires.push(...into);
+    } else kept[list as keyof Lists].push(item);
+  }
+  return {
+    lists: kept,
+    given: { ...own, nodes, wires, part },
+    next: at < entries.length ? at : null,
+  };
+}
+
+/** One node's description within the budget: long parameters by their start, then its lists */
+function fitNode(described: Record<string, unknown>, preview: Preview): Record<string, unknown> {
+  if (sizeInReply(described) <= REPLY_BUDGET) return described;
+  const { wiresIn, wiresOut, upstream, ...base } = described as Record<string, unknown> & {
+    wiresIn: { port: string }[];
+    wiresOut: { port: string }[];
+    upstream: string[];
+  };
+  const node = { ...(base.node as Record<string, unknown>) };
+  const params = { ...((node.params ?? {}) as Record<string, unknown>) };
+  const cut = Object.keys(params).filter(
+    key => typeof params[key] === 'string' && params[key].length > preview.textWhole
+  );
+  for (const key of cut) params[key] = (params[key] as string).slice(0, preview.textStart);
+  if (cut.length) Object.assign(node, { params, cut });
+  const room = new Room({ ...base, node });
+  const place = (port: string) => ({ ref: port });
+  return {
+    ...base,
+    node,
+    wiresIn: room.fill('wiresIn', wiresIn, ({ port }) => place(port)),
+    wiresOut: room.fill('wiresOut', wiresOut, ({ port }) => place(port)),
+    upstream: room.fill('upstream', upstream, line => place(line.slice(0, 80))),
+    ...room.said('mcp.left.describe'),
+  };
 }
 
 export const describeDocumentTool: McpTool = {
@@ -201,8 +391,16 @@ export const describeDocumentTool: McpTool = {
     type: 'object',
     properties: {
       document: DOCUMENT(),
+      sheets: strings(say('mcp.tools.describe_document.sheets')),
+      node: NODE(),
       full: { type: 'boolean', description: say('mcp.tools.describe_document.full') },
       values: { type: 'boolean', description: say('mcp.tools.describe_document.values') },
+      preview: PREVIEW(),
+      from: {
+        type: 'integer',
+        minimum: 0,
+        description: say('mcp.tools.describe_document.from'),
+      },
     },
     required: ['document'],
     additionalProperties: false,
@@ -217,19 +415,95 @@ export const describeDocumentTool: McpTool = {
       checks: { type: 'array', items: OPEN },
       notRun: { type: 'array', items: OPEN },
       sheets: { type: 'array', items: OPEN },
+      node: OPEN,
+      input: { type: 'string' },
+      results: { type: 'array', items: OPEN },
+      wiresIn: { type: 'array', items: OPEN },
+      wiresOut: { type: 'array', items: OPEN },
+      upstream: { type: 'array', items: { type: 'string' } },
+      upstreamMore: { type: 'string' },
+      left: OPEN,
       error: OPEN,
     },
   }),
   call(args) {
     const path = String(args.document);
     const opened = documentAt(path);
-    const description = describeDocument(opened, baseName(path), args.values === true);
-    return Promise.resolve({
-      value: {
-        ...description,
-        ...(args.full === true ? { sheets: opened.graph().sheets } : {}),
-      },
-    });
+    const document = baseName(path);
+    const preview = previewOf(args.preview);
+    if (typeof args.node === 'string')
+      return Promise.resolve({
+        value: fitNode(
+          { version: 1, document, ...describeNode(nodeCalled(args.node, opened), opened) },
+          preview
+        ),
+      });
+    const only = args.sheets === undefined ? null : sheetsCalled(args.sheets as string[], opened);
+    const on = ({ sheetId }: { sheetId: string }) => !only || only.has(sheetId);
+    const { inputs, outputs, checks, notRun, ...base } = describeDocument(
+      opened,
+      document,
+      args.values === true
+    );
+    const sheets =
+      args.full === true ? opened.graph().sheets.filter(({ id }) => !only || only.has(id)) : null;
+    const room = new Room(base);
+    const lists: Lists = {
+      inputs: inputs.filter(on).map(input => fitSaved(input, preview)),
+      outputs: outputs.filter(on),
+      checks: checks.filter(on),
+      notRun: notRun.filter(on),
+    };
+    // One sheet asked for alone comes in parts, where it doesn't fit whole
+    const part = sheets?.length === 1 && only?.size === 1 ? sheets[0] : null;
+    if (part) {
+      const from = typeof args.from === 'number' ? args.from : 0;
+      const parted = partOf(part, lists, from, room);
+      const { next } = parted;
+      return Promise.resolve({
+        value: {
+          ...base,
+          ...parted.lists,
+          sheets: [parted.given],
+          ...room.said(
+            next === null ? 'mcp.left.describe' : 'mcp.left.part',
+            next === null ? {} : { from: next, sheet: part.name }
+          ),
+        },
+      });
+    }
+    const place = (one: Description['outputs'][number]) => ({ ref: one.use, sheet: one.sheet });
+    const count = (list: unknown[], id: string) =>
+      (list as { sheetId: string }[]).filter(({ sheetId }) => sheetId === id).length;
+    // What the document is first, the sheets and the Checks; then the long lists; then the graphs
+    const overview = opened.graph().sheets.filter(({ id }) => !only || only.has(id));
+    const given = room.fill(
+      'sheets',
+      overview.map(({ id, name, nodes }) => ({
+        id,
+        name,
+        nodeCount: nodes.length,
+        inputCount: count(lists.inputs, id),
+        outputCount: count(lists.outputs, id),
+      })),
+      one => ({ ref: one.id, sheet: one.name })
+    );
+    const value = {
+      ...base,
+      sheets: given as Record<string, unknown>[],
+      checks: room.fill('checks', lists.checks as Description['checks'], place),
+      inputs: room.fill('inputs', lists.inputs as Description['inputs'], place),
+      outputs: room.fill('outputs', lists.outputs as Description['outputs'], place),
+      notRun: room.fill('notRun', lists.notRun as Description['notRun'], place),
+    };
+    for (const one of sheets ? value.sheets : []) {
+      const graph = overview.find(({ id }) => id === one.id);
+      const { id: _id, name: _name, ...drawn } = graph ?? { id: '', name: '' };
+      void [_id, _name];
+      if (graph && room.take(drawn)) Object.assign(one, drawn);
+      else room.leave('graphs', { ref: String(one.id), sheet: String(one.name) });
+    }
+    return Promise.resolve({ value: { ...value, ...room.said('mcp.left.describe') } });
   },
 };
 
@@ -246,6 +520,7 @@ export const runDocumentTool: McpTool = {
       inputs: INPUTS(),
       outputs: strings(say('mcp.tools.run_document.outputs')),
       sheets: strings(say('mcp.tools.run_document.sheets')),
+      node: NODE(),
       all: { type: 'boolean', description: say('mcp.tools.run_document.all') },
       checks: { type: 'boolean', description: say('mcp.tools.run_document.checks') },
       into: {
@@ -258,6 +533,8 @@ export const runDocumentTool: McpTool = {
           additionalProperties: false,
         },
       },
+      preview: PREVIEW(),
+      images: { type: 'boolean', description: say('mcp.tools.run_document.images') },
       html: { type: 'boolean', description: say('mcp.tools.run_document.html') },
       seconds: {
         type: 'number',
@@ -280,6 +557,7 @@ export const runDocumentTool: McpTool = {
       checks: { type: 'array', items: OPEN },
       notRun: { type: 'array', items: OPEN },
       ms: { type: 'number' },
+      left: OPEN,
       error: OPEN,
     },
   }),
@@ -296,6 +574,19 @@ export const runDocumentTool: McpTool = {
     const files = intoFiles(args, opened, read);
     const checks =
       args.checks === true ? opened.outputs.filter(({ isCheck }) => isCheck) : undefined;
+    const preview = previewOf(args.preview);
+    const images = args.images === true;
+    // What a reply has before its values: the inputs that kept their saved values, by their names
+    const before = sizeInReply(
+      opened.inputs.flatMap(({ sheet, sheetId, name, id }) =>
+        name === undefined ? [] : [{ sheet, sheetId, name, id }]
+      )
+    );
+    const facts = new ValueFacts(opened, preview, images, output => files.has(output), before);
+    // A file named in the call is never a name a folder's result takes
+    const taken = new Set(
+      [...files.values()].flatMap(file => (file.folder ? [] : [fileKey(file.path)]))
+    );
     const done = await runResult({
       document: baseName(path),
       opened,
@@ -303,15 +594,65 @@ export const runDocumentTool: McpTool = {
       set,
       asked,
       checks,
-      files: { files, replace: file => made.has(fileKey(file.path)) },
+      files: {
+        files,
+        replace: file => made.has(fileKey(file.path)),
+        named: (output, answer, folder) => fileIn(opened, output, answer, folder, taken, read),
+      },
+      heard: facts.heard,
     });
-    for (const answer of done.answers)
+    for (const answer of [...done.answers, ...(done.checked ?? [])])
       if (wasRun(answer) && answer.written) made.add(fileKey(answer.written.file));
     let result = forServer(done.result, typeof args.seconds === 'number' ? args.seconds : 60);
     if (args.html === true) result = withPages(result, done.answers);
-    return { value: result as unknown as Record<string, unknown> };
+    return fitRun(result, done.answers, facts, preview, images);
   },
 };
+
+/** A run's result within a reply's budget, and the pictures that come with it */
+function fitRun(
+  result: RunResult,
+  answers: readonly Answer[],
+  facts: ValueFacts,
+  preview: Preview,
+  images: boolean
+) {
+  const ran = answers.filter(wasRun);
+  const fitted = result.outputs.map((entry, i) =>
+    fitValue(entry, ran[i], facts.of(ran[i]), preview, images)
+  );
+  const pictures = new Map(fitted.map(({ value, picture }) => [value, picture]));
+  const { outputs: _outputs, checks, notRun, ...base } = result;
+  void _outputs;
+  const room = new Room(base);
+  const place = (one: Record<string, unknown>) => ({
+    ref: idOf(one as unknown as NotRun),
+    sheet: String(one.sheet),
+  });
+  const given = new Pictures();
+  const kept = room.fillOnce(
+    'outputs',
+    fitted.map(({ value }, i) => ({
+      value,
+      key: sameKey(value, ran[i].source),
+    })),
+    place,
+    value => given.of(value, pictures.get(value))
+  );
+  const content = given.content;
+  const checked = checks?.map(check =>
+    'kind' in check ? check : fitValue(check, check, {}, preview, false).value
+  );
+  const value = {
+    ...base,
+    outputs: kept,
+    ...(checked
+      ? { checks: room.fill('checks', checked as unknown as Record<string, unknown>[], place) }
+      : {}),
+    notRun: room.fill('notRun', notRun as unknown as Record<string, unknown>[], place),
+  };
+  return { value: { ...value, ...room.said('mcp.left.run') }, content };
+}
 
 /** A Report's page as HTML beside its Markdown, where the call asks for it */
 function withPages(result: RunResult, answers: readonly Answer[]): RunResult {
@@ -333,6 +674,27 @@ function withPages(result: RunResult, answers: readonly Answer[]): RunResult {
 
 const ENCODINGS: readonly HostEncoding[] = ['utf-8', 'utf-16le', 'utf-16be'];
 
+/** An input by its name or its id, where no output has the name */
+function inputOf(text: string, opened: OpenDocument): DocumentInput | null {
+  const named = placesCalled(text, opened.inputs, 'name');
+  const found = named.length ? named : placesCalled(text, opened.inputs, 'id');
+  return found.length === 1 ? found[0] : null;
+}
+
+/** What `read_value` reads: an output, or an input's own value */
+function valueCalled(
+  text: string,
+  opened: OpenDocument
+): { output: DocumentOutput | null; input?: DocumentInput } {
+  try {
+    return { output: outputOf(text, opened) };
+  } catch (error) {
+    const input = inputOf(text, opened);
+    if (!input) throw error;
+    return { output: opened.inputValue(input), input };
+  }
+}
+
 export const readValueTool: McpTool = {
   name: 'read_value',
   title: 'mcp.tools.read_value.title',
@@ -349,9 +711,9 @@ export const readValueTool: McpTool = {
       length: {
         type: 'integer',
         minimum: 1,
-        maximum: WINDOW_MOST,
+        maximum: WINDOW_ASKED_MOST,
         default: WINDOW_DEFAULT,
-        description: say('mcp.tools.read_value.length'),
+        description: say('mcp.tools.read_value.length', { most: WINDOW_MOST }),
       },
       as: { type: 'string', enum: ['hex', 'text'], description: say('mcp.tools.read_value.as') },
       encoding: {
@@ -369,37 +731,52 @@ export const readValueTool: McpTool = {
       version: { type: 'integer' },
       sheet: { type: 'string' },
       id: { type: 'string' },
+      name: { type: 'string' },
       port: { type: 'string' },
+      input: { type: 'boolean' },
       type: { type: 'string' },
+      media: OPEN,
       size: { type: 'integer' },
       offset: { type: 'integer' },
       length: { type: 'integer' },
       hex: { type: 'string' },
       text: { type: 'string' },
       encoding: { type: 'string' },
+      form: { type: 'string' },
+      more: { type: 'string' },
       error: OPEN,
     },
   }),
   async call(args, call) {
     const opened = documentAt(String(args.document));
-    const output = outputOf(String(args.output), opened);
+    const { output, input } = valueCalled(String(args.output), opened);
     const { values } = givenValues(args, opened, call);
     const offset = typeof args.offset === 'number' ? args.offset : 0;
-    const length = typeof args.length === 'number' ? args.length : WINDOW_DEFAULT;
-    const done = await runResult({
-      document: '',
-      opened,
-      values,
-      set: [],
-      asked: [output],
-    });
-    const [answer] = done.answers;
+    const asked = typeof args.length === 'number' ? args.length : WINDOW_DEFAULT;
     const place = {
       version: 1,
-      sheet: output.sheet,
-      id: output.id,
-      ...(output.port === undefined ? {} : { port: output.port }),
+      sheet: (output ?? input)?.sheet ?? '',
+      id: (output ?? input)?.id ?? '',
+      ...(input?.name === undefined ? {} : { name: input.name }),
+      ...(output?.port === undefined || input ? {} : { port: output.port }),
+      ...(input ? { input: true } : {}),
     };
+    // An input saved as text is read as describe_document gives it, in its characters
+    const saved = input?.saved();
+    if (!output || saved?.text !== undefined) {
+      const form = saved?.form === undefined ? {} : { form: saved.form };
+      return {
+        value: windowOfText(
+          { ...place, ...form },
+          input?.type ?? '',
+          saved?.text ?? '',
+          offset,
+          asked
+        ),
+      };
+    }
+    const done = await runResult({ document: '', opened, values, set: [], asked: [output] });
+    const [answer] = done.answers;
     if (!wasRun(answer)) throw new ToolRefusal({ key: 'mcp.value.notRun', text: answer.text });
     if (answer.error) {
       const error =
@@ -408,46 +785,123 @@ export const readValueTool: McpTool = {
           : answer.error;
       throw new ToolRefusal({ key: error?.key ?? '', text: error?.text ?? error?.key ?? '' });
     }
-    const window = opened.readWindow(offset, length);
-    const as = args.as === 'text' ? 'text' : 'hex';
-    const encoding = (args.encoding as HostEncoding | undefined) ?? 'utf-8';
-    if (window === null) {
-      // A value with no bytes of its own: its text, as the result gives it
-      const text = valueText(answer);
-      const part = text.slice(offset, offset + length);
-      return {
-        value: {
-          ...place,
-          type: answer.type ?? '',
-          size: text.length,
-          offset,
-          length: part.length,
-          text: part,
-        },
-      };
+    const type = answer.type ?? '';
+    // A list is read as its items, by their place in it
+    if (type.startsWith('list<') && answer.size !== undefined) {
+      const piece = listPiece(
+        opened,
+        answer.size,
+        offset,
+        items => items.length <= asked && sizeInReply(items) <= WINDOW_MOST * 2
+      );
+      if (piece) {
+        const next = offset + piece.items.length;
+        return {
+          value: {
+            ...place,
+            type,
+            size: piece.count,
+            offset,
+            length: piece.items.length,
+            items: piece.items,
+            ...(next < piece.count ? { more: say('mcp.values.nextItem', { offset: next }) } : {}),
+          },
+        };
+      }
     }
-    if ('key' in window)
-      throw new ToolRefusal({ key: window.key, text: window.text ?? window.key });
-    const { bytes, size } = window;
-    return {
-      value: {
+    // Only bytes and text are read by their bytes: those of a number, a record or a list are the
+    // engine's own way of keeping them, where a reply gives what they are
+    if (type !== 'bytes' && type !== 'text')
+      return { value: windowOfText(place, type, valueText(answer), offset, asked) };
+    const encoding = (args.encoding as HostEncoding | undefined) ?? 'utf-8';
+    const media =
+      answer.type === 'bytes'
+        ? { media: mediaOf(hexToBytes(answer.hex ?? ''), !answer.cut, answer.formats) }
+        : {};
+    const isText =
+      answer.type === 'text' || (media.media !== undefined && isTextMedia(media.media));
+    const as = args.as === 'hex' || args.as === 'text' ? args.as : isText ? 'text' : 'hex';
+    // UTF-16 is read in units of two bytes from the value's start
+    const start = as === 'text' && encoding !== 'utf-8' ? offset - (offset % 2) : offset;
+    const first = opened.readWindow(start, Math.min(asked, WINDOW_MOST));
+    if (first === null)
+      return { value: windowOfText(place, answer.type ?? '', valueText(answer), offset, asked) };
+    if ('key' in first) throw new ToolRefusal({ key: first.key, text: first.text ?? first.key });
+    // Text can take more than its bytes in JSON: a window that doesn't fit is read shorter
+    for (let length = first.bytes.length; ; length = Math.floor(length / 2)) {
+      const whole = first.bytes.subarray(0, length);
+      // A window that ends inside a character stops before it: the next one begins with it
+      const bytes =
+        as === 'text' && start + length < first.size
+          ? whole.subarray(0, wholeEnd(whole, encoding, start))
+          : whole;
+      // A mark at a piece's start is a character of the text, not a byte order mark
+      const decoder = new TextDecoder(encoding, { ignoreBOM: start > 0 });
+      const value = {
         ...place,
         type: answer.type ?? '',
-        size,
-        offset,
+        ...media,
+        size: first.size,
+        offset: start,
         length: bytes.length,
-        ...(as === 'hex'
-          ? { hex: bytesToHex(bytes) }
-          : { text: new TextDecoder(encoding).decode(bytes), encoding }),
-      },
-    };
+        ...(as === 'hex' ? { hex: bytesToHex(bytes) } : { text: decoder.decode(bytes), encoding }),
+        ...(start + bytes.length < first.size
+          ? { more: say('mcp.values.next', { offset: start + bytes.length }) }
+          : {}),
+      };
+      if (sizeInReply(value) <= REPLY_BUDGET || length <= 1) return { value };
+    }
   },
 };
 
-/** What a value with no bytes of its own is, as text */
+/** A part of a value that is text only, within a reply's budget */
+function windowOfText(
+  place: Record<string, unknown>,
+  type: string,
+  text: string,
+  offset: number,
+  length: number
+): Record<string, unknown> {
+  const part = text.slice(offset, offset + Math.min(length, WINDOW_MOST));
+  return {
+    ...place,
+    type,
+    size: text.length,
+    offset,
+    length: part.length,
+    text: part,
+    ...(offset + part.length < text.length
+      ? { more: say('mcp.values.next', { offset: offset + part.length }) }
+      : {}),
+  };
+}
+
+/** What a value with no bytes of its own is, as text: an answer's own fields as JSON */
 function valueText(answer: RunOutput): string {
   if (answer.number !== undefined) return String(answer.number);
   if (answer.bool !== undefined) return String(answer.bool);
   if (answer.text !== undefined) return answer.text;
-  return JSON.stringify(answer.items ?? answer.record ?? '');
+  if (answer.report) return answer.report.markdown;
+  const { entropy, diff, check, items, record, summary, hex } = answer;
+  if (record instanceof JsonText) return record.text;
+  // A number too wide for JSON, and what else has only its bytes
+  if (!entropy && !diff && !check && !items && !summary && hex !== undefined) return hex;
+  return JSON.stringify(entropy ?? diff ?? check ?? items ?? summary ?? '');
+}
+
+/**
+ * Where a piece of text that starts `start` bytes into its value ends on a whole character: the
+ * next piece begins with the rest. A UTF-16 piece ends on a unit, and before a high surrogate,
+ * whose pair is in the next unit
+ */
+function wholeEnd(bytes: Uint8Array, encoding: HostEncoding, start: number): number {
+  if (encoding === 'utf-8') return wholeCharacters(bytes);
+  let end = bytes.length - ((start + bytes.length) % 2);
+  if (end >= 2) {
+    const [a, b] = [bytes[end - 2], bytes[end - 1]];
+    const unit = encoding === 'utf-16le' ? a | (b << 8) : (a << 8) | b;
+    if (unit >= 0xd800 && unit <= 0xdbff) end -= 2;
+  }
+  // A piece shorter than a character is given as it is, so that a next one begins after it
+  return end > 0 ? end : bytes.length;
 }

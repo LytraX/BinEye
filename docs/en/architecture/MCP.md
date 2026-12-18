@@ -64,9 +64,110 @@ the script itself computes stops the script; `stoppedServer` answers the call an
    opened through `mcp/documents.ts`, which keeps a few between calls.
 4. A refusal is a `ToolRefusal` with a key and a sentence the agent can pass on as it is; a mistake
    the command line would print as usage is a `UsageError`. Name inputs, outputs and sheets as the
-   tools take them (`names.ts`, `nameAsArguments`), not as the command line does.
+   tools take them, not as the command line does: the server calls `speakToAgents` (`texts.ts`), and
+   from then on a `cli.*` text that has an `mcp.cli.*` twin says it in the tools' words.
+   `mcp/words.test.ts` lists every text a reply can carry and fails on a command-line option in one
+   (`--in`, `--out`, `--given`, `--format`).
 5. Add it to `MCP_TOOLS` (`tools/index.ts`), in the order the list gives it, and to the recorded
    sessions.
+
+## A reply's size
+
+A client takes a tool's reply into the agent's context, and may cap it: one widely used client at
+about 25,000 tokens, past which it saves the reply to a file the agent must read again. So every
+reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run_document` take
+`sheets` and `node` to ask for less:
+
+- **The budget is in characters**, not tokens: the server has no tokenizer, and a client's is its
+  own. `REPLY_BUDGET` is 30,000 characters of `structuredContent`; the text block repeats it as
+  JSON, so a reply is about 60,000 characters, which even hex, the densest a value comes in, keeps
+  near 20,000 tokens.
+- **A long value comes as a summary.** Bytes over 2 KiB give their size, their type (`media`), the
+  first 64 bytes in hex, their SHA-256, and `more`, a sentence that says how to read the rest with
+  `read_value`. A text over 4,096 characters gives its first 1,024 and its length. Every other kind
+  of result has a summary too: a record or a list its start, an Entropy view its block count, size,
+  least, greatest and mean and its first blocks, a byte Diff its counts and first ranges, a line
+  Diff the start of its patch, a Check its row counts and its failed rows first, a Report the start
+  of its page. `preview` (16 to 12,288) sets how much is given whole and how much of the start. A
+  value is never cut in the middle of a character, and never left half in a list. Bytes whose type
+  is text (an SVG, JSON, XML, plain text) and that are valid UTF-8 come as text, whole within those
+  4,096 characters, and never with a note that only their start is given.
+- **The hash is the engine's own.** While the engine still has a sheet's values, the server adds an
+  SHA-2 node (`hash.sha2.digest`, native or WebAssembly as the engine is) on the port of each value
+  the reply will give in part, reads its 32 bytes and takes the node away. It does this once for
+  each port, and never for a value written into a file. It counts the reply as it goes, as the
+  reply itself is counted or less, and hashes no value past what the reply holds: those are left
+  out, so their hash would go unused. Counting less, it may hash a value that is then left out, but
+  a value given in part always has its hash. The script's own SHA-256 runs at under
+  1 MB/s, far too slow for a value of tens of megabytes within a call's minute.
+- **A value that doesn't fit is left out, and the next is tried** (`Room`): a large result never
+  takes the smaller ones after it with it. The reply says what it left out in `left`: how many of
+  each list, as many of their ids and sheets as the room left holds (the note is counted in the
+  budget), and a sentence saying how to ask for them (`sheets`, `node`, or `read_value`). A result
+  that failed gives its place and its error (its key, its sentence up to 300 characters, and its
+  values where they are as short) and no value, and is counted like any other: where the room is
+  gone, it is left out with the rest. Results that failed with the same sentence, those after one
+  node that failed, are one error: the later ones say `same_as` the first. Results that failed on
+  different nodes stay apart, since the sentence names the node.
+- **`describe_document` gives the whole document's overview first**: each sheet's id, name and how
+  many nodes, inputs and outputs it has, then the Checks, then the inputs and outputs, then, with
+  `full`, each sheet's nodes and wires as room allows. A sheet whose graph doesn't fit is named in
+  `left` (`graphs`), with how to ask for it alone.
+- **A node or output that isn't there** is refused with the nearest nodes of the sheet it names, by
+  their ids, names and titles (`sheet/id (name)`); where the sheet isn't there either, with the
+  document's sheets.
+- **One sheet too large for a reply comes in parts.** `describe_document` with `full` and one sheet
+  gives, in this order, the sheet's inputs, outputs, checks and results not run, then its nodes,
+  each node with the wires into it: from `from` (0 at first), as many as fit. `part` says where the
+  part begins and how many entries the sheet has; `left.from` says where the next part begins. The
+  parts together have each entry and wire once, so the lists come first and the nodes after them,
+  however long the lists are. `node` goes through the same budget: a long parameter by its start,
+  then its wires and ways up as they fit.
+- **A value is given once.** A result that is the same value as one the reply has given earlier in
+  it says `same_as` with that one's id instead. Two results are the same when what the reply would
+  give for them is the same: a Text view of a port and the port itself, given as the same text,
+  are one value, and two Text views whose encodings give different texts are two; two Image views
+  of one port are one. A value given in part is compared by its hash, or, where it
+  has none, by the port it was read from. A pointer only ever names a value given before it: where
+  that one was left out, the next copy is given in its place. A value under 64 bytes is given each
+  time: the pointer would be no shorter.
+- **`read_value` reads in pieces** of at most 12 KiB, a result of any kind and an input's saved value:
+  its reply says `length` and, while there is more, how to ask for the next piece. A list is read as
+  its items (`items`, each as `run_document` gives it), counted by item: `size` is how many there
+  are, `offset` and `length` are in items, and an item over 12 KiB comes as its start, its size and
+  `cut`. A number, a bool and a record come as `run_document` gives them, read as that text: only
+  bytes and text are read by their bytes, since a number's, a record's or a list's are the engine's
+  own way of keeping them. An input saved as
+  text gives that text, as `describe_document` shows it, counted in its characters; bytes whose type
+  is text come as text unless `as` asks for hex. An Entropy view, a Diff, a Check and a Report are
+  read as the JSON (or the Markdown) of their result. A piece of text ends on a whole character, so
+  the pieces join back to the text: in UTF-8 before a character's first byte, in UTF-16 (either byte
+  order) on a two-byte unit counted from the value's start and before a high surrogate. An odd
+  `offset` in UTF-16 starts a unit earlier, and the reply's `offset` says so.
+- **A picture** goes as the protocol's image content (`type: "image"`, `data` in base64,
+  `mimeType`) when `run_document` is called with `images: true`: an Image view's result, or a byte
+  result that is PNG, JPEG, GIF or WebP. Both generations define it the same way ("Tools › Data
+  Types › Tool Result › Image Content" in 2025-11-25 and in 2026-07-28), with no limit of size or
+  type. A picture is counted beside the budget, not in it: a client hands image content to the model
+  as a picture, scaled down to the model's own limit, and the model counts it by its pixels (a block
+  of 28 by 28 pixels is a token, so even a large picture costs at most a few thousand tokens), not by
+  its base64. A client that saves a long reply to a file does so only for one with no image
+  content, and keeps a picture inline. A reply carries at most 768 KiB of pictures, counted after
+  `same_as`; one past that is left out with a sentence that says so. What a result says of its
+  picture (`image`: its type and where it is in the content, or why it isn't) is counted in the
+  budget with the result. An SVG is text, and comes as text, with `image.left` saying why: the
+  server has no renderer. Pictures of SVGs are to come with the app's live tools.
+
+A value's type comes from what BinEye already detects: the Image view's signatures
+(`image-model.ts`, `detectImageType`), then the engine's format detection, the same as the Detect
+format op's (`analyse.format.detect`), which each read of a value carries; `mcp/media.ts` maps
+both to a media type and an extension. `run_document` with a folder as `into` names each file after
+its result with that extension (`save-name.ts`, as the app's Save does), and says the name. It
+passes over a name the call has used, a file the call reads, or a file this server didn't make in
+its session for the next (`-2`), and gives a name Windows keeps for a device (`CON`, `nul`) an
+underscore. A file `into` names that is there already, and that this server didn't make in its
+session, is never replaced: that result gives an error (`mcp.write.exists`) that says to name
+another file or give a folder, and the call's other results come as usual. No argument replaces it.
 
 ## The folder check
 

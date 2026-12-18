@@ -35,14 +35,13 @@ import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
+import { extensionOf, suggestedName } from '@shared/tools/bitsmixer/save-name';
 import {
   copyInChunks,
-  extensionOf,
   SAVE_CHUNK,
   saveBlocked,
   SaveCancelled,
   SaveValueChanged,
-  suggestedName,
   type SaveBlocked,
 } from './save-value';
 import { saveNoticeOf, type SaveOffer, type SaveRun } from './save-notice-store';

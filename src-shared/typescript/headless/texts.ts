@@ -13,9 +13,27 @@ type PluralKey = TranslationKey extends infer Key
     : never
   : never;
 
+/**
+ * Whom the program speaks to: a person at a command line, or an agent through the MCP server. One
+ * program is one or the other, so the server switches it at start
+ */
+let toAgents = false;
+
+export function speakToAgents(): void {
+  toAgents = true;
+}
+
+export const speaksToAgents = (): boolean => toAgents;
+
+/** The command line's sentences that name its options have their own for an agent, under `mcp.cli` */
+const FOR_AGENTS = /^cli\./;
+
 /** A sentence of the app's or the program's own */
 export function say(key: TranslationKey | PluralKey, values?: Record<string, unknown>): string {
-  return i18n.t(key as TranslationKey, { program: i18n.t('cli.program'), ...values });
+  const options = { program: i18n.t('cli.program'), ...values };
+  const own = toAgents && FOR_AGENTS.test(key) ? `mcp.${key}` : null;
+  const used = own !== null && i18n.exists(own, options) ? own : key;
+  return i18n.t(used as TranslationKey, options);
 }
 
 /** Whether the texts have a sentence for a key that comes from elsewhere */

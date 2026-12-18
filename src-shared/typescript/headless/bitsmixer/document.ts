@@ -21,6 +21,8 @@ import {
   type DocumentOutput,
   type OpenDocument,
 } from '../document';
+import { probePrefix } from '../../tools/bitsmixer/projection/hidden-ids';
+import { bytesToHex } from '../../utils/hex';
 import { EngineRefusal, engineCommand, refusedFile, runError, type EngineError } from '../host';
 import {
   DocumentError,
@@ -234,6 +236,19 @@ class BitsMixerDocument implements OpenDocument {
     };
   }
 
+  inputValue(input: DocumentInput): DocumentOutput | null {
+    const sheet = this.own.find(({ id }) => id === input.sheetId);
+    const node = sheet && nodeIn(sheet.nodes, input.id);
+    const port = node && portsOf(node).find(({ direction }) => direction === 'out');
+    if (!sheet || !node || !port) return null;
+    return {
+      ...this.placeOf(sheet, node, port.id),
+      title: input.title,
+      type: outputTypeOf(sheet, { node: node.id, port: port.id }),
+      notRun: () => this.notRun(sheet, node, port.id),
+    };
+  }
+
   readWindow(
     offset: number,
     length: number
@@ -256,6 +271,34 @@ class BitsMixerDocument implements OpenDocument {
       return withText(this.last?.sheet ?? { nodes: [], edges: [] }, error, this.refOf);
     }
     return { bytes: first.bytes, size: sized.reply.size ?? first.bytes.length };
+  }
+
+  digest(): string | null {
+    const from = this.last?.run.bytesOf(this.last.view);
+    if (!from) return null;
+    const id = probePrefix(`digest-${++digests}`) + 'sha256';
+    engineCommand({
+      cmd: 'edit',
+      edit: {
+        addNode: {
+          id,
+          type: 'op',
+          op: DIGEST_OP,
+          opVersion: specOf(DIGEST_OP)?.version,
+          params: { variant: 'sha256' },
+          wires: [{ from: `${from.node}.${from.port}`, to: `${id}.in` }],
+        },
+      },
+    });
+    try {
+      const { reply, bytes } = bineyeHost.window(id, 'out', 0, 64);
+      const read = JSON.parse(reply) as WindowReply;
+      return read.ok && read.outcome === 'value' && bytes.byteLength === 32
+        ? bytesToHex(new Uint8Array(bytes))
+        : null;
+    } finally {
+      engineCommand({ cmd: 'edit', edit: { removeNode: id } });
+    }
   }
 
   close(): void {
@@ -498,8 +541,10 @@ class BitsMixerDocument implements OpenDocument {
       }
       // Before it's answered: the answer may be written into a file at once, by `writeRaw`
       if (run && !answering) this.last = { sheet, run, view };
+      const from = run && !answering ? run.bytesOf(view) : null;
       await answer(output, {
         ...at,
+        ...(from ? { source: `${sheet.id}/${from.node}:${from.port}` } : {}),
         ...(answering ? { type: answerType(view.kind) } : {}),
         ...this.withTexts(sheet, view.id, output.id, given as Partial<RunOutput>),
         ...(output.port === undefined && !answering
@@ -576,6 +621,10 @@ interface WindowReply {
 
 /** Past any value's end */
 const PAST_END = Number.MAX_SAFE_INTEGER - 1;
+
+/** The op a value's SHA-256 comes from: the engine's own, native or wasm */
+const DIGEST_OP = 'hash.sha2.digest';
+let digests = 0;
 
 function namedNode({ sheet, sheetId, name, id, port }: NamedNode): NamedNode {
   return {

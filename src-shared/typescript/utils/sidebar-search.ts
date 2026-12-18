@@ -23,7 +23,7 @@ export interface SidebarSearchEntry {
   searchId?: string;
 }
 
-function words(query: string): string[] {
+export function searchWords(query: string): string[] {
   return query
     .toLowerCase()
     .split(/\s+/)
@@ -40,7 +40,7 @@ function hasAll(text: string, ws: readonly string[]): boolean {
  * (1: "json" finds Parse JSON before an entry that only has it as an alias), an alias does (2),
  * the words are somewhere in its names (3)
  */
-function rank(e: SidebarSearchEntry, q: string): number {
+export function nameRank(e: SidebarSearchEntry, q: string): number {
   const title = e.title.toLowerCase();
   if (e.searchId?.toLowerCase() === q) return -1;
   if (!/[\p{L}\p{N}]/u.test(q) && e.aliases.includes(q)) return -1;
@@ -58,14 +58,14 @@ export function searchSidebarEntries<E extends SidebarSearchEntry>(
   entries: readonly E[],
   query: string
 ): E[] {
-  const ws = words(query);
+  const ws = searchWords(query);
   if (ws.length === 0) return entries.filter(e => !e.searchOnly);
   const q = ws.join(' ');
   const strong: { e: E; rank: number; i: number }[] = [];
   const weak: E[] = [];
   entries.forEach((e, i) => {
     const names = [e.title, e.searchId ?? e.key, ...e.aliases].join('\n').toLowerCase();
-    if (hasAll(names, ws)) strong.push({ e, rank: rank(e, q), i });
+    if (hasAll(names, ws)) strong.push({ e, rank: nameRank(e, q), i });
     else if (hasAll(e.description.toLowerCase(), ws)) weak.push(e);
   });
   return strong
@@ -93,7 +93,7 @@ export function sidebarGroups<E extends SidebarSearchEntry & { group: G }, G ext
   order: readonly G[],
   folded: readonly string[]
 ): SidebarGroup<E, G>[] {
-  const searching = words(query).length > 0;
+  const searching = searchWords(query).length > 0;
   const found = searchSidebarEntries(entries, query);
   const groups: G[] = searching ? [...new Set(found.map(e => e.group))] : [...order];
   const closed = new Set(folded);
