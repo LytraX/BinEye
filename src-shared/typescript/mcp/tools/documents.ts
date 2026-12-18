@@ -532,11 +532,11 @@ export const describeDocumentTool: McpTool = {
     const path = String(args.document);
     // Before it is read: a change meanwhile makes an edit over this revision refused, never lost
     const revision = revisionOf(bineyeHost.absolutePath(fullPath(path)));
-    return describeCall(args, path).then(answer => withRevision(answer, revision));
+    return Promise.resolve(describeCall(args, path, revision));
   },
 };
 
-function describeCall(args: Record<string, unknown>, path: string): Promise<ToolAnswer> {
+function describeCall(args: Record<string, unknown>, path: string, revision: string): ToolAnswer {
   {
     const opened = documentAt(path);
     const document = baseName(path);
@@ -544,17 +544,21 @@ function describeCall(args: Record<string, unknown>, path: string): Promise<Tool
     const from = typeof args.from === 'number' ? args.from : 0;
     if (typeof args.node === 'string') {
       const found = nodeCalled(args.node, opened);
-      const value = fitNode({ version: 1, document, ...describeNode(found, opened) }, preview);
+      const value = fitNode(
+        { version: 1, document, revision, ...describeNode(found, opened) },
+        preview
+      );
       const chain = chainOf(found, opened);
-      return Promise.resolve({ value: chain ? withChain(value, chain, from) : value });
+      return { value: chain ? withChain(value, chain, from) : value };
     }
     const only = args.sheets === undefined ? null : sheetsCalled(args.sheets as string[], opened);
     const on = ({ sheetId }: { sheetId: string }) => !only || only.has(sheetId);
-    const { inputs, outputs, checks, notRun, ...base } = describeDocument(
+    const { inputs, outputs, checks, notRun, ...described } = describeDocument(
       opened,
       document,
       args.values === true
     );
+    const base = { ...described, revision };
     const sheets =
       args.full === true ? opened.graph().sheets.filter(({ id }) => !only || only.has(id)) : null;
     const room = new Room(base);
@@ -569,7 +573,7 @@ function describeCall(args: Record<string, unknown>, path: string): Promise<Tool
     if (part) {
       const parted = partOf(part, lists, chainsUsed(part.nodes, opened.graph().chains), from, room);
       const { next } = parted;
-      return Promise.resolve({
+      return {
         value: {
           ...base,
           ...parted.lists,
@@ -580,7 +584,7 @@ function describeCall(args: Record<string, unknown>, path: string): Promise<Tool
             next === null ? {} : { from: next, sheet: part.name }
           ),
         },
-      });
+      };
     }
     const place = (one: Description['outputs'][number]) => ({ ref: one.use, sheet: one.sheet });
     const count = (list: unknown[], id: string) =>
@@ -622,7 +626,7 @@ function describeCall(args: Record<string, unknown>, path: string): Promise<Tool
             held
           )
         : held;
-    return Promise.resolve({
+    return {
       value: {
         ...value,
         ...(chains.length
@@ -630,13 +634,8 @@ function describeCall(args: Record<string, unknown>, path: string): Promise<Tool
           : {}),
         ...room.said('mcp.left.describe'),
       },
-    });
+    };
   }
-}
-
-/** The answer with the document's revision, which the tools that change it take */
-function withRevision(answer: ToolAnswer, revision: string): ToolAnswer {
-  return 'value' in answer ? { ...answer, value: { ...answer.value, revision } } : answer;
 }
 
 export const runDocumentTool: McpTool = {
@@ -739,13 +738,15 @@ export const runDocumentTool: McpTool = {
       if (wasRun(answer) && answer.written) made.add(fileKey(answer.written.file));
     let result = forServer(done.result, typeof args.seconds === 'number' ? args.seconds : 60);
     if (args.html === true) result = withPages(result, done.answers);
-    return withRevision(fitRun(result, done.answers, facts, preview, images), revision);
+    return fitRun(result, revision, done.answers, facts, preview, images);
   },
 };
 
 /** A run's result within a reply's budget, and the pictures that come with it */
 function fitRun(
   result: RunResult,
+  /** The document's, which the tools that change it take */
+  revision: string,
   answers: readonly Answer[],
   facts: ValueFacts,
   preview: Preview,
@@ -756,8 +757,9 @@ function fitRun(
     fitValue(entry, ran[i], facts.of(ran[i]), preview, images)
   );
   const pictures = new Map(fitted.map(({ value, picture }) => [value, picture]));
-  const { outputs: _outputs, checks, notRun, ...base } = result;
+  const { outputs: _outputs, checks, notRun, ...whole } = result;
   void _outputs;
+  const base = { ...whole, revision };
   const room = new Room(base);
   const place = (one: Record<string, unknown>) => ({
     ref: idOf(one as unknown as NotRun),
