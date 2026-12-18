@@ -78,7 +78,6 @@ function tree(doc: edits.EditedDocument, rows: TreeRow[], from: string, cells: s
   return id;
 }
 
-/** Why an edit is refused: the reason, or a wire's */
 function refused(edit: () => unknown): string {
   try {
     edit();

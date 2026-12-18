@@ -68,7 +68,6 @@ function integerOf(value: unknown): bigint {
   return negative ? -int : int;
 }
 
-/** An operation node's operation */
 function operationCalled(given: unknown): string {
   const operation = text(given, 'operation');
   const known: readonly string[] = NODE_SUBTYPES.operation.known;

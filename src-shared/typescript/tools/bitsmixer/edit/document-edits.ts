@@ -271,7 +271,6 @@ function unknownFields(ref: SourceDoc | undefined): Record<string, unknown> {
   return Object.fromEntries(Object.entries(ref).filter(([field]) => !known.has(field)));
 }
 
-/** The source an Input reads, as the document has it */
 export function inputSource(doc: EditedDocument, sheet: string, id: string): SourceDoc | undefined {
   const node = nodeOf(doc, sheet, id);
   if (node.kind !== 'input') throw new EditRefusal('notInput', { node: id });
