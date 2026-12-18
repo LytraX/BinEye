@@ -8,7 +8,7 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { alphabetProblem } from '@shared/tools/bitsmixer/alphabet';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
-import { inRange, rangeOf, storedToBigInt, toStored } from '@shared/tools/bitsmixer/number-param';
+import { givenToBigInt, inRange, rangeOf, toStored } from '@shared/tools/bitsmixer/number-param';
 import { parseHexInput } from '@shared/utils/hex';
 
 /** Why a value isn't one the parameter's control gives */
@@ -29,7 +29,7 @@ export function paramValue(param: OpParam, given: unknown): { value: BmParam } |
     case 'int':
     case 'number': {
       const range = rangeOf(param);
-      const value = storedToBigInt(given, range);
+      const value = givenToBigInt(given, range);
       return value !== null && inRange(value, range)
         ? { value: toStored(value, range) }
         : { problem: 'range', min: String(range.min), max: String(range.max) };

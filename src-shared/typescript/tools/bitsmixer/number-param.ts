@@ -74,6 +74,18 @@ export function storedToBigInt(value: unknown, range?: NumberRange): bigint | nu
 }
 
 /**
+ * A value handed over to be stored, as the number it says, whatever its size: the range then
+ * refuses what it can't hold, where `storedToBigInt` would cut it to 64 bits. Only a `"0x…"` of at
+ * most 64 bits reads as a stored value does, so one read from a sheet can be given back
+ */
+export function givenToBigInt(value: unknown, range: NumberRange): bigint | null {
+  const n = readInt(value);
+  const stored =
+    n !== null && typeof value === 'string' && /^0x/i.test(value) && n === maskInt(n, 64);
+  return stored ? storedToBigInt(value, range) : n;
+}
+
+/**
  * What to store for a value in range (Words' way): a JSON number up to ±(2^53 − 1),
  * exact; past it `intToHex`'s `"0x…"` of its 64 bits (a negative as its two's complement, read
  * back signed by `storedToBigInt`). A value outside the range throws rather than being stored
