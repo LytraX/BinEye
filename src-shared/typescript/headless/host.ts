@@ -45,6 +45,8 @@ export interface Refused {
   drive?: string;
   allowed?: string;
   gone?: true;
+  /** A file or folder open whose place its volume can't tell */
+  unknown?: true;
 }
 
 /** Everything on stdin as a file, or why it can't be one: `noSpace` in the temporary folder */
@@ -192,9 +194,11 @@ export function refusedFile(
  * The end of a refusal's key: `outside` of a folder the user allowed already says why it is
  * refused all the same, rather than asking to allow it
  */
-export function refusalKind(error: string, { drive, allowed, gone }: Refused): string {
+export function refusalKind(error: string, { drive, allowed, gone, unknown }: Refused): string {
   if (error === 'localShare' && !drive) return 'Elsewhere';
-  if (error !== 'outside' || allowed === undefined) return '';
+  if (error !== 'outside') return '';
+  if (unknown) return 'Unknown';
+  if (allowed === undefined) return '';
   return gone ? 'Gone' : 'Allowed';
 }
 
@@ -219,6 +223,14 @@ export class EngineRefusal extends Error {
     this.error = error;
   }
 }
+
+/**
+ * What the engine or the program's own functions throw when they fail: an engine's refusal, or the
+ * `InternalError` a host function throws (src-cli/script_host.cpp). Anything else is a mistake of
+ * the script's
+ */
+export const isHostFailure = (error: unknown): boolean =>
+  error instanceof EngineRefusal || (error instanceof Error && error.name === 'InternalError');
 
 /** An engine's error as a run prints it: on a node the document has */
 export function runError({ key, code, message, values, node }: EngineError, at?: string): RunError {

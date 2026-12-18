@@ -198,10 +198,15 @@ class BitsMixerDocument implements OpenDocument {
 
   release(): void {
     for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
-    if (this.file === null) return;
-    engineCommand({ cmd: 'docClose', doc: this.doc, keep: true });
-    bineyeHost.releaseFile(this.file);
+    const { file } = this;
+    if (file === null) return;
     this.file = null;
+    // Let go of whatever the engine answers
+    try {
+      engineCommand({ cmd: 'docClose', doc: this.doc, keep: true });
+    } finally {
+      bineyeHost.releaseFile(file);
+    }
   }
 
   graph(): DocumentGraph {
@@ -254,9 +259,13 @@ class BitsMixerDocument implements OpenDocument {
   }
 
   close(): void {
-    engineCommand({ cmd: 'docClose', doc: this.doc });
-    for (const file of [this.file ?? [], ...this.opened.splice(0)].flat())
-      bineyeHost.releaseFile(file);
+    const files = [this.file ?? [], ...this.opened.splice(0)].flat();
+    this.file = null;
+    try {
+      engineCommand({ cmd: 'docClose', doc: this.doc });
+    } finally {
+      for (const file of files) bineyeHost.releaseFile(file);
+    }
   }
 
   private readonly reportSources = {

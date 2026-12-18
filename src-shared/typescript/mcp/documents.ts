@@ -6,6 +6,7 @@
 import { fileKey } from '../headless/commands/run-writes';
 import { openDocument, type OpenDocument } from '../headless/document';
 import { withDocumentText } from '../headless/document-error';
+import { isHostFailure } from '../headless/host';
 import { DocumentError } from '../headless/output';
 import { say } from '../headless/texts';
 import { ToolRefusal } from './tool';
@@ -93,25 +94,26 @@ export function releaseDocuments(): void {
   for (const one of [...kept]) {
     try {
       one.opened.release();
-    } catch {
+    } catch (error) {
+      if (!isHostFailure(error)) throw error;
       kept.splice(kept.indexOf(one), 1);
       closeQuietly(one.opened);
     }
   }
 }
 
-/** What a failed release left: closing it may fail the same way, and nothing more can be done */
+/** Closes it; a failure of the engine's or the host's leaves nothing more to be done */
 function closeQuietly(opened: OpenDocument): void {
   try {
     opened.close();
-  } catch {
-    // Nothing else holds it
+  } catch (error) {
+    if (!isHostFailure(error)) throw error;
   }
 }
 
 /** Lets go of every one: a call stopped while it computed may have left one half given */
 export function forgetDocuments(): void {
-  for (const { opened } of kept.splice(0)) opened.close();
+  for (const { opened } of kept.splice(0)) closeQuietly(opened);
 }
 
 /** How many are open, for a test */

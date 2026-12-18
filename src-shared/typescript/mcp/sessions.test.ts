@@ -236,26 +236,23 @@ describe('the documents a server keeps', () => {
     expect(hexes).toEqual([['05'], ['06']]);
   });
 
-  it('lets go of the others’ files, and goes on serving, when one can’t be let go of', async () => {
+  it('lets go of every file, and goes on serving, when the engine can’t close any', async () => {
     const paths = ['/work/a.bineye', '/work/b.bineye'];
     const given = standIn();
     const files = { ...given.files, ...Object.fromEntries(paths.map(path => [path, CONTAINER])) };
     const held: number[] = [];
-    let failed = false;
     const log = installHost({
       ...given,
       files,
       messages: [call(1, paths[0]), call(2, paths[1]), call(3, paths[0])],
       onMessage: () => held.push(log.held.size),
-      failsCommand: ({ cmd, keep }) => {
-        if (cmd !== 'docClose' || keep !== true || failed) return false;
-        failed = true;
-        return true;
-      },
+      failsCommand: ({ cmd }) => cmd === 'docClose',
     });
     expect(await main(['mcp', '--allow-read', '/work'])).toBe(0);
     expect(held).toEqual([0, 0, 0]);
-    // The one that failed is opened anew
+    // And when the server ends
+    expect(log.held.size).toBe(0);
+    // The one that couldn't be let go of is opened anew
     const opens = log.commands.filter(({ cmd }) => cmd === 'docOpen').map(({ doc }) => doc);
     expect(new Set(opens).size).toBe(3);
   });
