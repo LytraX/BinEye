@@ -104,6 +104,8 @@ export default {
     notTemplate: '“{{node}}” isn’t a Template.',
     unknownEdit: 'There is no edit “{{given}}”. The edits: {{edits}}.',
     strayField: '{{edit}} has no field “{{field}}”. Its fields: {{fields}}.',
+    noParams:
+      'A {{type}} node has no parameters: only an op has. A File node’s file is given when the document runs (run_document’s inputs).',
     badRule:
       'The rule isn’t one a Check has: {{issue}}. A rule is {what: {input, prop}, test, against?}, as a document’s Check rows are.',
     unreadable:
@@ -269,7 +271,7 @@ export default {
       description:
         'Changes a document with BinEye’s own rules, all the edits or none: the first that can’t be made says which and why, and nothing is written. A wire that BinEye can’t make is refused with its words; one that needs a converter gets it, and the reply says so. Nodes added without at go beside what they are wired to; nothing else moves. Gives the new revision, the ids of what was added, and what the edited sheets lack now (an input with nothing wired), not values: run_document gives those.',
       edits:
-        'The edits, in order, each an object with do. BitsMixer: add_node {type (an op id, input, input.hex, input.number, monitor.hex, monitor.text, monitor.check, monitor.report…, or a chain of the document), sheet?, as?, name?, params?, at? {x, y}}, remove_node {node}, move_node {node, x, y}, name_node {node, name}, set_param {node, param, value}, set_value {node, text | hex | number}, connect {from, to}, disconnect {to, from?}, repeat {node, on}, bypass {node, on}, report_text {node, text}, template_text {node, text}, add_check_rule {node, rule}, remove_check_rule {node, rule}, add_sheet {name?, as?}, rename_sheet {sheet, name}, remove_sheet {sheet}. Words: add_sheet {type: number | calculator, name?, as?}, rename_sheet, remove_sheet, set_number {sheet, value}, set_width {sheet, bits}, add_node {sheet, type, operation?, link?, as?, at?}, remove_node, move_node, name_node, set_value {sheet, node, value}, connect {sheet, from, to}, disconnect {sheet, to}. A node is its name, its id, SHEET/NODE, or the as of an earlier edit; a port is NODE.PORT, or NODE alone for its first output or its first free input.',
+        'The edits, in order, each an object with do. BitsMixer: add_node {type (an op id, input, input.hex, input.number, monitor.hex, monitor.text, monitor.check, monitor.report…, or a chain of the document), sheet?, as?, name? (an input’s or a view’s), params? (an op’s), at? {x, y}}, remove_node {node}, move_node {node, x, y}, name_node {node, name}, set_param {node, param, value}, set_value {node, text | hex | number}, connect {from, to}, disconnect {to, from?}, repeat {node, on}, bypass {node, on}, report_text {node, text}, template_text {node, text}, add_check_rule {node, rule}, remove_check_rule {node, rule}, add_sheet {name?, as?}, rename_sheet {sheet, name}, remove_sheet {sheet}. Words: add_sheet {type: number | calculator, name?, as?}, rename_sheet, remove_sheet, set_number {sheet, value}, set_width {sheet, bits}, add_node {sheet, type, operation?, link?, as?, at?}, remove_node, move_node, name_node, set_value {sheet, node, value}, connect {sheet, from, to}, disconnect {sheet, to}. A node is its name, its id, SHEET/NODE, or the as of an earlier edit; a port is NODE.PORT, or NODE alone for its first output or its first free input. A File node keeps no file the tools can set: run_document gives it one.',
     },
     arrange_sheet: {
       title: 'Arrange a sheet',

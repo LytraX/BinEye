@@ -243,6 +243,7 @@ function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void 
     if (chain) node = { kind: 'chain', version: chain, uses: doc.pool };
   }
   if (!node) return fail('mcp.edits.noType', { type });
+  if (node.kind !== 'op' && edit.params !== undefined) fail('mcp.edits.noParams', { type });
   const place =
     edit.at && typeof edit.at === 'object'
       ? {
