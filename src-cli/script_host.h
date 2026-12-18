@@ -83,7 +83,8 @@ public:
     std::string writeOutputFile(const std::string& id, const std::string& file);
     std::string openStdin();
     // From now on, how long the engine may be waited for and the script compute; none when null
-    void setDeadline(std::optional<double> seconds);
+    // With `waitsOnly` the script itself is never stopped
+    void setDeadline(std::optional<double> seconds, bool waitsOnly = false);
 
     // stdin as messages, a line each, read on a thread of its own: a server's next one, waiting
     // for it, or nothing once stdin has ended. What was written to stdout is out first

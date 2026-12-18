@@ -378,7 +378,7 @@ JSValue hostSetDeadline(JSContext* context, ScriptHost& host, JSValueConst* a) {
     }
     double seconds = 0;
     if (JS_ToFloat64(context, &seconds, a[0]) < 0) return JS_EXCEPTION;
-    host.setDeadline(seconds);
+    host.setDeadline(seconds, JS_ToBool(context, a[1]) > 0);
     return JS_UNDEFINED;
 }
 
@@ -556,7 +556,7 @@ ScriptHost::ScriptHost() {
     add("fileKind", hostFunction<hostFileKind>, 1);
     add("listFolder", hostFunction<hostListFolder>, 1);
     add("resource", hostFunction<hostResource>, 1);
-    add("setDeadline", hostFunction<hostSetDeadline>, 1);
+    add("setDeadline", hostFunction<hostSetDeadline>, 2);
     add("nextMessage", hostFunction<hostNextMessage>, 0);
     add("listen", hostFunction<hostListen>, 1);
     add("fileStamp", hostFunction<hostFileStamp>, 1);
@@ -933,7 +933,7 @@ void ScriptHost::guardFolders(std::vector<fs::path> read, std::vector<fs::path> 
     guard_.allow(std::move(read), std::move(write));
 }
 
-void ScriptHost::setDeadline(std::optional<double> seconds) {
+void ScriptHost::setDeadline(std::optional<double> seconds, bool waitsOnly) {
     // Longer than the clock can count is no deadline
     constexpr double kLongest = 1e9;
     if (!seconds) {
@@ -942,7 +942,7 @@ void ScriptHost::setDeadline(std::optional<double> seconds) {
         return;
     }
     if (*seconds >= kLongest) return;
-    scriptKnows_ = false;
+    scriptKnows_ = waitsOnly;
     deadline_ =
         std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::nanoseconds>(
                                                std::chrono::duration<double>(*seconds));
