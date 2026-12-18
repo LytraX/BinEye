@@ -1,3 +1,5 @@
+import i18n from 'i18next';
+import type { TranslationKey } from '@i18n';
 import { JUNCTION_SIZE } from '@shared/format/common/junction';
 import type { InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
@@ -8,9 +10,12 @@ import {
   textHeightIn,
 } from '@shared/tools/bitsmixer/input-field-layout';
 import { lookOf } from '@shared/tools/bitsmixer/input-look';
+import { unreadSourceLine } from '@shared/tools/bitsmixer/links/unread-source';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
+import { formatSize } from '@shared/utils/format-size';
+import { textWidth, wrappedLines } from '@shared/utils/text-width';
 import type { NewNode } from './new-node';
 import { chainPortSize } from './chain-port-layout';
 import {
@@ -132,6 +137,59 @@ function listText(ref: SourceDoc | undefined): string | null {
   return bytes && new TextDecoder().decode(bytes);
 }
 
+/** A File node without a file */
+const FILE_SIZE = { width: 300, height: 134 };
+/** The widest its line of name, size and mode gets: the name is cut there */
+const FILE_LINE = 320;
+const FILE_SIDES = 34;
+/** The words that say why a file isn't read: their lines' height and width, and their padding */
+const REASON = { line: 18, width: 268, padding: 6 };
+
+/**
+ * A File node as wide as its line. Whether a linked file will be read isn't known before it is: the
+ * node is given the room of the words that say it wasn't, the longest of those for a file that is
+ * gone and one that the browser can't open again
+ */
+function fileSize(ref: SourceDoc | undefined): { width: number; height: number } {
+  if (ref?.kind !== 'file') return FILE_SIZE;
+  const { mode, name, size, fingerprint } = ref as {
+    mode?: string;
+    name?: string;
+    size?: number;
+    fingerprint?: { size?: number };
+  };
+  const linked = mode === 'linked';
+  const said = [
+    name ?? '',
+    formatSize(size ?? fingerprint?.size ?? 0),
+    i18n.t(`tools.bitsmixer.nodes.file.${linked ? 'linked' : 'embedded'}`),
+  ].join(' · ');
+  const width = Math.min(FILE_LINE, Math.ceil(textWidth(said, 14))) + FILE_SIDES;
+  const reasons = !linked
+    ? []
+    : [
+        unreadSourceLine({ ref, state: 'missing' }),
+        unreadSourceLine({ ref, state: 'unsupported-here', why: 'pickAgain' }),
+      ].map(({ key, values }) => {
+        const text = i18n.t(`tools.bitsmixer.sources.${key}` as TranslationKey, values);
+        return wrappedLines(`${text}`, 12, REASON.width) * REASON.line + REASON.padding;
+      });
+  return {
+    width: Math.max(FILE_SIZE.width, width),
+    height: FILE_SIZE.height + Math.max(0, ...reasons),
+  };
+}
+
+/**
+ * What is under a Tree view's rows: its pins, or the line that says a row can be pinned, which is
+ * there once a value reaches it
+ */
+const PINS = { heading: 32, row: 28, hint: 33 };
+
+function pinsHeight(pins: number): number {
+  return pins ? PINS.heading + pins * PINS.row : PINS.hint;
+}
+
 /** The rows an op's or a chain's node is drawn with; null for another kind, and for the Template */
 export function rowsOf(node: BmUiNode | NewNode): NodeRows | null {
   if (node.kind === 'chain')
@@ -150,7 +208,6 @@ const VIEW_SIZES = {
   'monitor.entropy': ENTROPY_MONITOR_DEFAULT_SIZE,
   'monitor.image': IMAGE_MONITOR_DEFAULT_SIZE,
   'monitor.hex': HEX_MONITOR_DEFAULT_SIZE,
-  'monitor.tree': TREE_MONITOR_DEFAULT_SIZE,
   'monitor.report': DIFF_MONITOR_DEFAULT_SIZE,
   'monitor.diff': DIFF_MONITOR_DEFAULT_SIZE,
   'monitor.check': CHECK_MONITOR_DEFAULT_SIZE,
@@ -190,7 +247,7 @@ export function estimatedSize(
     case 'chainInput':
       return chainPortSize('raw' in node ? node.raw.valueType : 'bytes', valuesOpen);
     case 'file':
-      return { width: 300, height: 134 };
+      return fileSize(source);
     case 'input': {
       const width = own('width', INPUT_DEFAULT_SIZE.width);
       const field = inputFieldHeight(source, width, own('height', INPUT_DEFAULT_SIZE.height));
@@ -215,7 +272,16 @@ export function estimatedSize(
     case 'reroute':
       return { width: JUNCTION_SIZE, height: JUNCTION_SIZE };
     case 'monitor.save':
-      return { width: 400, height: 64 };
+      // Its bar, and the line that says what it wrote or why it can't
+      return { width: 400, height: 86 };
+    case 'monitor.tree':
+      return {
+        width: own('width', TREE_MONITOR_DEFAULT_SIZE.width),
+        height:
+          own('height', TREE_MONITOR_DEFAULT_SIZE.height) +
+          NODE_HEADER +
+          pinsHeight('pins' in node ? node.pins.length : 0),
+      };
     default: {
       const view = VIEW_SIZES[node.kind];
       return { width: own('width', view.width), height: own('height', view.height) + NODE_HEADER };

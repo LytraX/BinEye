@@ -27,6 +27,8 @@ const VIEW_IN_TOP = 40;
 const IN_ROW = 31;
 const OUT_FOOT = 22;
 const OUT_ROW = 24;
+/** A Tree view's pins, a port each */
+const PIN_ROW = 28;
 const HEADER_PORTS: Partial<Record<BmUiNode['kind'], { top: number; row: number }>> = {
   'monitor.diff': { top: 69, row: 22 },
   'monitor.report': { top: 41, row: 24 },
@@ -64,7 +66,8 @@ export function portHeight(node: BmUiNode, height: number): NodeSize['portY'] {
       return (
         (VIEWS.has(node.kind) && node.kind !== 'monitor.save' ? VIEW_IN_TOP : IN_TOP) + row * IN_ROW
       );
-    return height - OUT_FOOT - (outs - 1 - row) * OUT_ROW;
+    const below = outs - 1 - row;
+    return height - OUT_FOOT - below * (node.kind === 'monitor.tree' ? PIN_ROW : OUT_ROW);
   };
 }
 

@@ -15,7 +15,7 @@ import { portsOf } from './wires';
 
 interface Measured {
   node: NewNode;
-  /** What an Input or a List input holds */
+  /** What an Input, a List input or a File holds */
   source?: object;
   /** The node's own fields, over a new one's */
   set?: object;
@@ -40,7 +40,7 @@ const made = ({ node, source, set }: Measured): BmUiNode => {
     source: source ? 'src-1' : null,
   });
   if (!created) throw new Error(`no ${node.kind}`);
-  return { ...created, ...set } as BmUiNode;
+  return { ...created, ...(source ? { source: 'src-1' } : {}), ...set } as BmUiNode;
 };
 const sourceOf = (source?: object) => () => source as SourceDoc | undefined;
 

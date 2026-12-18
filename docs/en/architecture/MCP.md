@@ -269,8 +269,12 @@ before it is drawn: an Input's field as high as its value takes, with the editor
 or the definition gives, so a new op needs nothing added. `scripts/e2e/measure-node-sizes.mjs`
 measures every op and what the other kinds may hold in Chrome (`edit/measured-node-sizes.json`), and
 `measured-node-sizes.test.ts` holds the sizes to it: no node drawn more than 8 px larger than its
-estimate, nor more than 60 px smaller. Run the script again when a node's drawing changes. With `nodes`, only those are laid out, by the wires between them, on
-the free place nearest to where they were; the others stay.
+estimate, nor more than 60 px smaller. Two kinds draw what no document says. A Tree view has the line
+that says a row can be pinned only while it has a value, and is given its room always. A linked File
+says on the node why it isn't read, which isn't known before it is tried: it is given the room of those
+words, so one that is read is drawn shorter, by more than 60 px where its name or path is long. Run
+the script again when a node's drawing changes. With `nodes`, only those are laid out, by the wires
+between them, on the free place nearest to where they were; the others stay.
 
 ## The folder check
 

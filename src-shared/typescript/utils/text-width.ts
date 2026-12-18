@@ -22,3 +22,19 @@ export function textWidth(text: string, size: number): number {
   }
   return (width * size) / 100;
 }
+
+/** The lines a text takes in a width: a word goes to the next line whole, unless it fills more */
+export function wrappedLines(text: string, size: number, width: number): number {
+  let lines = 1;
+  let at = 0;
+  for (const word of text.split(' ')) {
+    const wide = textWidth(word, size);
+    if (at > 0 && at + wide > width) {
+      lines++;
+      at = 0;
+    }
+    lines += Math.max(0, Math.ceil((at + wide) / width) - 1);
+    at = ((at + wide) % width) + textWidth(' ', size);
+  }
+  return lines;
+}

@@ -33,6 +33,15 @@ const hex = value => ({ ...text(value), form: 'hex' });
 const SENTENCE = 'The quick brown fox jumps over the lazy dog, and comes back for the hen. ';
 const BASE64 = 'eJzLSM3JyVcozy/KSVEEABxJBD4'.repeat(40);
 
+const file = (name, size, path) => ({
+  kind: 'file',
+  kindVersion: 1,
+  name,
+  ...(path ? { mode: 'linked', path, fingerprint: { size } } : { mode: 'embedded', size }),
+});
+const LONG_NAME = 'The quarterly export of every reading, checked and signed (final).csv';
+const pin = (n, name) => ({ id: `p${n}`, name, path: `$[${n}]`, type: 'bytes' });
+
 const port = (id, kind, name, valueType, order = 0) => ({
   id,
   x: 0,
@@ -85,10 +94,34 @@ const CHAINS = {
 
 /**
  * The nodes measured, besides every op with its defaults: a chain's own Input and Output show only
- * on the chain's sheet. `source` is what an Input holds, `set` the node's own fields over a new one's
+ * on the chain's sheet. `source` is what the node holds, in `state` (read, unless it says another),
+ * `set` the node's own fields over a new one's; `wired`: a list reaches it
  */
 const CASES = {
   file: { node: { kind: 'file' } },
+  'file, in the sheet': { node: { kind: 'file' }, source: file('data.bin', 1234) },
+  'file, a long name': { node: { kind: 'file' }, source: file(LONG_NAME, 123456789) },
+  'file, linked': {
+    node: { kind: 'file' },
+    source: file('capture.pcap', 52428800, { relative: 'in/capture.pcap' }),
+  },
+  'file, its link not found': {
+    node: { kind: 'file' },
+    source: file('capture.pcap', 52428800, { relative: 'in/capture.pcap' }),
+    state: 'missing',
+  },
+  'file, a link the browser lost': {
+    node: { kind: 'file' },
+    source: file('capture.pcap', 52428800, { relative: null }),
+    state: 'unsupported-here',
+    detail: 'pickAgain',
+  },
+  'file, a long name the browser lost': {
+    node: { kind: 'file' },
+    source: file(LONG_NAME, 52428800, { relative: null }),
+    state: 'unsupported-here',
+    detail: 'pickAgain',
+  },
   input: { node: { kind: 'input' } },
   'input, short text': { node: { kind: 'input' }, source: text('Hello, world') },
   'input, long text': { node: { kind: 'input' }, source: text(SENTENCE.repeat(30)) },
@@ -145,6 +178,20 @@ const CASES = {
   'monitor.hex': { node: { kind: 'monitor.hex' } },
   'monitor.text': { node: { kind: 'monitor.text' } },
   'monitor.tree': { node: { kind: 'monitor.tree' } },
+  'monitor.tree, a value': { node: { kind: 'monitor.tree' }, wired: true },
+  'monitor.tree, a pin': {
+    node: { kind: 'monitor.tree' },
+    set: { pins: [pin(1, 'item 1')] },
+    wired: true,
+  },
+  'monitor.tree, pins': {
+    node: { kind: 'monitor.tree' },
+    set: { pins: [pin(1, 'item 1'), pin(2, 'item 2'), pin(3, 'a name'), pin(4, 'item 4')] },
+  },
+  'monitor.tree, its own size': {
+    node: { kind: 'monitor.tree' },
+    set: { pins: [pin(1, 'item 1'), pin(2, 'item 2')], width: 640, height: 250 },
+  },
   'monitor.check': { node: { kind: 'monitor.check' } },
   tree: { node: { kind: 'tree' } },
   'monitor.entropy': { node: { kind: 'monitor.entropy' } },
@@ -198,10 +245,38 @@ async function measureIn(cases) {
   const { newDefinition } = await store('chain-actions');
   const frame = () => new Promise(r => requestAnimationFrame(r));
   const out = {};
-  for (const [name, { node: plain, chain, source, set }] of Object.entries(cases)) {
+  const hold = (ref, state = 'ready', detail) => {
+    const id = useSourceStore.getState().newId();
+    const bytes =
+      ref.kind === 'file'
+        ? '00'
+        : ref.form === 'hex'
+          ? ref.value
+          : [...new TextEncoder().encode(ref.value)]
+              .map(b => b.toString(16).padStart(2, '0'))
+              .join('');
+    useSourceStore.getState().put(id, {
+      ref: { id, ...ref },
+      state,
+      ...(detail ? { detail } : {}),
+      value: state === 'ready' ? { hex: bytes } : null,
+      size: ref.size ?? ref.fingerprint?.size ?? bytes.length / 2,
+    });
+    return id;
+  };
+  const setNode = (id, own) =>
+    useSheetStore.setState(s => ({
+      nodes: s.nodes.map(n => (n.id === id ? { ...n, ...own } : n)),
+    }));
+  for (const [name, one] of Object.entries(cases)) {
+    const { node: plain, chain, source, set, wired, state, detail } = one;
     let node = plain;
     if (chain) {
-      const version = newDefinition({ nodes: chain.nodes, edges: [] }, chain.name ?? 'Seal', {});
+      const version = {
+        ...newDefinition({ nodes: chain.nodes, edges: [] }, chain.name ?? 'Seal', {}),
+        // Not a new one each time, so that a chain's line changes with its drawing alone
+        id: `ch-${'0'.repeat(32)}`,
+      };
       node = {
         kind: 'chain',
         version: chain.params ? { ...version, params: chain.params } : version,
@@ -209,31 +284,22 @@ async function measureIn(cases) {
       };
     }
     const id = useSheetStore.getState().addNode(node, { x: 40, y: 40 });
-    const own = { ...set };
-    if (source) {
-      own.source = useSourceStore.getState().newId();
-      const bytes =
-        source.form === 'hex'
-          ? source.value
-          : [...new TextEncoder().encode(source.value)]
-              .map(b => b.toString(16).padStart(2, '0'))
-              .join('');
-      useSourceStore.getState().put(own.source, {
-        ref: { id: own.source, ...source },
-        state: 'ready',
-        value: { hex: bytes },
-        size: bytes.length / 2,
-      });
+    setNode(id, { ...set, ...(source ? { source: hold(source, state, detail) } : {}) });
+    let from = null;
+    if (wired) {
+      from = useSheetStore.getState().addNode({ kind: 'input.list' }, { x: 40, y: 700 });
+      const lines = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'a\nb' };
+      setNode(from, { source: hold(lines) });
+      useSheetStore.getState().connect({ node: from, port: 'out' }, { node: id, port: 'in' });
     }
-    useSheetStore.setState(s => ({
-      nodes: s.nodes.map(n => (n.id === id ? { ...n, ...own } : n)),
-    }));
     // Drawn, and the same size for a number of frames: its own measuring (a field's rows) is done
     let el = null;
     let last = '';
     for (let i = 0, same = 0; i < 300 && same < 15; i++) {
       await frame();
       el = document.querySelector(`[data-node-canvas-node="${id}"]`);
+      // Its value is there once its items are counted
+      if (wired && !el?.querySelector('[data-bm-tree-count]')) continue;
       const now = el ? `${el.offsetWidth} ${el.offsetHeight}` : '';
       same = now && now === last ? same + 1 : 0;
       last = now;
@@ -256,6 +322,7 @@ async function measureIn(cases) {
       ports,
     };
     useSheetStore.getState().removeNode(id);
+    if (from) useSheetStore.getState().removeNode(from);
     await frame();
   }
   return out;
