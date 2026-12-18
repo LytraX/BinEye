@@ -40,6 +40,8 @@ type Read =
       kind: 'bitsmixer';
       revision: string;
       manifest: ManifestDoc;
+      /** Each sheet's object as the file has it, before the reader put its keys in order */
+      sheetsRead: Map<string, unknown>;
       /** The document open in the engine, whose entries a write copies */
       doc: string;
       entries: string[];
@@ -77,11 +79,13 @@ function readForEdit(path: string, revision: string): Read {
         throw changed(path);
       }
       const entries = ((reply.entries ?? []) as { name: string }[]).map(e => e.name);
+      const raw = JSON.parse(String(reply.manifest)) as { sheets: { id: string }[] };
       kept = true;
       return {
         kind: 'bitsmixer',
         revision: now,
         manifest: read.manifest,
+        sheetsRead: new Map(raw.sheets.map(sheet => [sheet.id, sheet])),
         doc,
         entries,
         file,
@@ -119,15 +123,31 @@ function dropped(read: Extract<Read, { kind: 'bitsmixer' }>, sources: readonly S
 }
 
 /**
+ * The manifest's text with each sheet the edits didn't touch as the file has it: the reader puts a
+ * node's keys in its own order, and a sheet no edit touched is then written byte for byte as read
+ */
+function manifestText(read: Extract<Read, { kind: 'bitsmixer' }>, manifest: ManifestDoc): string {
+  const text = serializeManifest(manifest);
+  const untouched = new Set(manifest.sheets.filter(s => read.manifest.sheets.includes(s)).map(s => s.id));
+  if (!untouched.size) return text;
+  const written = JSON.parse(text) as { sheets: { id: string }[] };
+  written.sheets = written.sheets.map(sheet =>
+    untouched.has(sheet.id) ? ((read.sheetsRead.get(sheet.id) as { id: string }) ?? sheet) : sheet
+  );
+  return JSON.stringify(written, null, 2);
+}
+
+/**
  * Writes the document changed over the one read: the file is checked again just before it is
  * replaced, and nothing is written when it changed meanwhile. Gives its new revision
  */
 function writeOver(path: string, read: Read, next: ManifestDoc | DocumentV2): string {
-  // What is written must open again: a document BinEye can't read is never written
-  const again =
+  const text =
     read.kind === 'bitsmixer'
-      ? parseManifest(serializeManifest(next as ManifestDoc))
-      : parseDocument(serializeDocument(next as DocumentV2));
+      ? manifestText(read, next as ManifestDoc)
+      : serializeDocument(next as DocumentV2);
+  // What is written must open again: a document BinEye can't read is never written
+  const again = read.kind === 'bitsmixer' ? parseManifest(text) : parseDocument(text);
   if (!again.success)
     throw new ToolRefusal({
       key: 'mcp.edits.unreadable',
@@ -137,12 +157,11 @@ function writeOver(path: string, read: Read, next: ManifestDoc | DocumentV2): st
   let named = false;
   try {
     if (read.kind === 'bitsmixer') {
-      const manifest = next as ManifestDoc;
-      writeContainer(output, path, manifest, {
+      writeContainer(output, path, text, {
         doc: read.doc,
-        drop: dropped(read, manifest.sources),
+        drop: dropped(read, (next as ManifestDoc).sources),
       });
-    } else writeText(output, path, serializeDocument(next as DocumentV2));
+    } else writeText(output, path, text);
     close(read);
     sameRevision(path, read.revision);
     finishWrite(output, path);
@@ -213,7 +232,7 @@ export const createDocumentTool: McpTool = {
         const manifest = createManifest();
         if (name) manifest.sheets[0].displayName = name;
         sheet = manifest.sheets[0].displayName;
-        writeContainer(output, path, manifest);
+        writeContainer(output, path, serializeManifest(manifest));
       } else {
         const document = createEmptyDocument();
         if (name) document.sheets[0].displayName = name;

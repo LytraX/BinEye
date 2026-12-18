@@ -150,6 +150,34 @@ describe('edit_document', () => {
 
   it('leaves the sheets it didn’t edit as they were, byte for byte', async () => {
     const before = twoSheets();
+    // The file's keys in an order of their own, not the reader's
+    const reversed = (value: object) => Object.fromEntries(Object.entries(value).reverse());
+    const raw = JSON.parse(serializeManifest(before)) as { sheets: Record<string, unknown>[] };
+    raw.sheets[0] = reversed({
+      ...raw.sheets[0],
+      nodes: (raw.sheets[0].nodes as object[]).map(reversed),
+    });
+    const text = JSON.stringify(raw, null, 2);
+    const bytes = new Uint8Array([...CONTAINER, ...encoder.encode(text)]);
+    const { log } = await ask(
+      'edit_document',
+      {
+        document: DOC,
+        revision: sha256(bytes),
+        edits: [{ do: 'add_node', sheet: 'Metadata', type: 'monitor.hex' }],
+      },
+      { files: { [DOC]: bytes } }
+    );
+    const written = new TextDecoder().decode(log.written[DOC].subarray(CONTAINER.length));
+    const sheetsOf = (manifest: string) => (JSON.parse(manifest) as typeof raw).sheets;
+    expect(JSON.stringify(sheetsOf(written)[0], null, 2)).toBe(
+      JSON.stringify(sheetsOf(text)[0], null, 2)
+    );
+    expect(sheetsOf(written)[1]).not.toEqual(sheetsOf(text)[1]);
+  });
+
+  it('keeps an Input’s new value in the document’s sources', async () => {
+    const before = twoSheets();
     const { manifest } = await edit(before, [
       { do: 'set_value', sheet: 'Metadata', node: 'Meta', text: 'hello' },
       { do: 'add_node', sheet: 'Metadata', type: 'monitor.hex', as: 'v' },

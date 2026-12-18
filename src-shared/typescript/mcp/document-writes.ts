@@ -5,8 +5,6 @@
  */
 import { fileError } from '../headless/commands/run-writes';
 import { engineCommand, type OutputFailure, type Refused } from '../headless/host';
-import { serializeManifest } from '../format/bitsmixer';
-import type { ManifestDoc } from '../format/bitsmixer/schema';
 import { say } from '../headless/texts';
 import { ToolRefusal } from './tool';
 
@@ -57,13 +55,12 @@ export function writeText(output: string, path: string, text: string): void {
 export function writeContainer(
   output: string,
   path: string,
-  manifest: ManifestDoc,
+  manifest: string,
   from?: { doc: string; drop: readonly string[] }
 ): void {
   const scratch = bineyeHost.scratchFile();
   if ('error' in scratch) throw refusal('noSpace', path);
   const doc = `write-${++writes}`;
-  const text = serializeManifest(manifest);
   try {
     if (from)
       engineCommand({
@@ -71,12 +68,12 @@ export function writeContainer(
         doc: from.doc,
         into: doc,
         file: scratch.file,
-        manifest: text,
+        manifest,
         ...(from.drop.length ? { drop: from.drop } : {}),
       });
     else {
       engineCommand({ cmd: 'docCreate', doc, file: scratch.file });
-      engineCommand({ cmd: 'docSave', doc, manifest: text });
+      engineCommand({ cmd: 'docSave', doc, manifest });
     }
     engineCommand({ cmd: 'docClose', doc });
     const failed = bineyeHost.writeOutputFile(output, scratch.file);
