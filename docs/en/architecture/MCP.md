@@ -83,35 +83,61 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   JSON, so a reply is about 60,000 characters, which even hex, the densest a value comes in, keeps
   near 20,000 tokens.
 - **A long value comes as a summary.** Bytes over 2 KiB give their size, their type (`media`), the
-  first 64 bytes in hex, their SHA-256 (up to 64 MiB), and `more`, a sentence that says how to read
-  the rest with `read_value`. A text over 4,096 characters gives its first 1,024 and its length; a
-  record, a list, a Report or a Diff gives its start the same way. `preview` (16 to 12,288) sets
-  how much is given whole and how much of the start. A value is never cut in the middle of a
-  character, and never left half in a list.
-- **Past the budget, a reply stops adding values** (`Room`) and says what it left out in `left`:
-  how many of each list, their ids and sheets, and a sentence saying how to ask for them (`sheets`,
-  `node`, or `read_value`). The values it gives are whole or summarized as above, never cut short.
-- **A value is given once.** A result that is the same value as one the reply already has says
-  `same_as` with that one's id instead. Two results are the same when the engine computed them at
-  the same port (one Output wired to another's node, a Save and a view of the same wire): that is
-  sure and costs nothing. Where the engine can't say, they are the same when their bytes are: the
-  whole value for a short one, and type, size and SHA-256 for a summarized one. The one given is
-  the first that has a name, else the first. A value under 64 bytes is given each time: the pointer
-  would be no shorter.
-- **`read_value` reads in pieces** of at most 12 KiB, an input's saved value as well as a
-  result: its reply says `length` and, while there is more, how to ask for the next piece.
+  first 64 bytes in hex, their SHA-256, and `more`, a sentence that says how to read the rest with
+  `read_value`. A text over 4,096 characters gives its first 1,024 and its length. Every other kind
+  of result has a summary too: a record or a list its start, an Entropy view its block count, size,
+  least, greatest and mean and its first blocks, a byte Diff its counts and first ranges, a line
+  Diff the start of its patch, a Check its row counts and its failed rows first, a Report the start
+  of its page. `preview` (16 to 12,288) sets how much is given whole and how much of the start. A
+  value is never cut in the middle of a character, and never left half in a list.
+- **The hash is the engine's own.** While the engine still has a sheet's values, the server adds an
+  SHA-2 node (`hash.sha2.digest`, native or WebAssembly as the engine is) on the port of each value
+  the reply will give in part, reads its 32 bytes and takes the node away. It does this once for
+  each port, never for a value written into a file, and no more once the values heard would fill a
+  reply: those are left out, so their hash would go unused. The script's own SHA-256 runs at under
+  1 MB/s, far too slow for a value of tens of megabytes within a call's minute.
+- **A value that doesn't fit is left out, and the next is tried** (`Room`): a large result never
+  takes the smaller ones after it with it. The reply says what it left out in `left`: how many of
+  each list, as many of their ids and sheets as the room left holds (the note is counted in the
+  budget), and a sentence saying how to ask for them (`sheets`, `node`, or `read_value`). A result
+  that failed gives its error and no value, and is always given.
+- **One sheet too large for a reply comes in parts.** `describe_document` with `full` and one sheet
+  gives its nodes from `from` (0 at first), each with the wires into it, as many as fit; `left.from`
+  says where the next part begins. The parts together have each node and wire once. The first part
+  also has the sheet's inputs and outputs, as many as the room left holds. `node` goes through the
+  same budget: a long parameter by its start, then its wires and ways up as they fit.
+- **A value is given once.** A result that is the same value as one the reply has given earlier in
+  it says `same_as` with that one's id instead. Two results are the same when what the reply would
+  give for them is: the same bytes in the same form. A Text view's text is a value of its own
+  beside a Hex view of the same port, and two Text views in different encodings are two values;
+  two Image views of one port are one. A value given in part is compared by its hash, or, where it
+  has none, by the port it was read from. A pointer only ever names a value given before it: where
+  that one was left out, the next copy is given in its place. A value under 64 bytes is given each
+  time: the pointer would be no shorter.
+- **`read_value` reads in pieces** of at most 12 KiB, a result of any kind and an input's saved value:
+  its reply says `length` and, while there is more, how to ask for the next piece. An input saved as
+  text gives that text, as `describe_document` shows it, counted in its characters; bytes whose type
+  is text come as text unless `as` asks for hex. An Entropy view, a Diff, a Check and a Report are
+  read as the JSON (or the Markdown) of their result.
 - **A picture** goes as the protocol's image content (`type: "image"`, `data` in base64,
   `mimeType`) when `run_document` is called with `images: true`: an Image view's result, or a byte
   result that is PNG, JPEG, GIF or WebP. Both generations define it the same way ("Tools › Data
   Types › Tool Result › Image Content" in 2025-11-25 and in 2026-07-28), with no limit of size or
-  type; a client counts a picture by its size, so a reply carries at most 768 KiB of them, and one
-  past that is left out with a sentence that says so. An SVG is text, and comes as text.
+  type. A picture is counted beside the budget, not in it: a client hands image content to the model
+  as a picture, scaled down to the model's own limit, and the model counts it by its pixels (a block
+  of 28 by 28 pixels is a token, so even a large picture costs at most a few thousand tokens), not by
+  its base64. A client that saves a long reply to a file does so only for one with no image
+  content, and keeps a picture inline. A reply carries at most 768 KiB of pictures, counted after
+  `same_as`; one past that is left out with a sentence that says so. An SVG is text, and comes as
+  text.
 
 A value's type comes from what BinEye already detects: the Image view's signatures
 (`image-model.ts`, `detectImageType`), then the engine's format detection, the same as the Detect
 format op's (`analyse.format.detect`), which each read of a value carries; `mcp/media.ts` maps
 both to a media type and an extension. `run_document` with a folder as `into` names each file after
-its result with that extension (`save-name.ts`, as the app's Save does), and says the name.
+its result with that extension (`save-name.ts`, as the app's Save does), and says the name. It
+passes over a name the call has used or a file the call reads for the next (`-2`), and gives a
+name Windows keeps for a device (`CON`, `nul`) an underscore.
 
 ## The folder check
 

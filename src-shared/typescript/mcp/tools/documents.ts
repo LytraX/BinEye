@@ -30,18 +30,19 @@ import { join } from '../../tools/bitsmixer/links/rules';
 import { extensionOf, safeBaseName } from '../../tools/bitsmixer/save-name';
 import { bytesToHex, hexToBytes } from '../../utils/hex';
 import { baseName } from '../../utils/path';
+import { wholeCharacters } from '../../utils/utf8';
 import type { JsonSchema } from '../arguments';
 import { documentAt, fullPath } from '../documents';
-import { mediaOf } from '../media';
+import { mediaOf, type Media } from '../media';
 import { describeNode, nodeCalled, nodeOutputs, sheetsCalled } from '../nodes';
 import {
   fitValue,
-  giveOnce,
   picturesOf,
   previewOf,
   PREVIEW_MOST,
   REPLY_BUDGET,
   Room,
+  sameKey,
   sizeInReply,
   ValueFacts,
   WINDOW_MOST,
@@ -166,13 +167,18 @@ function givenValues(
 /** An output by its name, or by its id: `SHEET/NODE` or `SHEET/NODE.PORT` */
 const outputOf = (text: string, opened: OpenDocument) => outputCalled(text, 'name', opened);
 
-/** The file a result goes into, given a folder: named after the result, as its bytes are */
+/**
+ * The file a result goes into, given a folder: named after the result, as its bytes are. A name
+ * the call has used, or a file it reads, is passed over for the next; one the system keeps for a
+ * device is given an underscore
+ */
 function fileIn(
   opened: OpenDocument,
   output: DocumentOutput,
   answer: RunOutput,
   folder: OutputFile,
-  taken: Set<string>
+  taken: Set<string>,
+  read: ReadonlySet<string>
 ): OutputFile | RunError {
   const head = hexToBytes(answer.hex ?? '');
   const extension =
@@ -185,9 +191,10 @@ function fileIn(
           : answer.type === 'text'
             ? extensionOf(new TextEncoder().encode(answer.text ?? ''), !answer.cut)
             : '.txt';
-  const base = safeBaseName(nameOf(output, opened.outputs).use);
+  const named = safeBaseName(nameOf(output, opened.outputs).use);
+  const base = reservedName(`${named}${extension}`) ? `${named}_` : named;
   let path = '';
-  for (let n = 1; !path || taken.has(fileKey(path)); n++)
+  for (let n = 1; !path || taken.has(fileKey(path)) || read.has(fileKey(path)); n++)
     path = join(folder.path, `${base}${n > 1 ? `-${n}` : ''}${extension}`, bineyeHost.platform);
   const key = fileKey(path);
   taken.add(key);
@@ -284,6 +291,63 @@ function fitSaved(
   };
 }
 
+type GraphSheet = ReturnType<OpenDocument['graph']>['sheets'][number];
+
+/**
+ * A sheet's nodes from `from`, as many as fit, each with the wires into it: the parts of a sheet
+ * together have each node and each wire once. `next` is where the next part begins
+ */
+function partOf(
+  sheet: GraphSheet,
+  from: number,
+  room: Room
+): { given: Record<string, unknown>; next: number | null } {
+  const { nodes: all, wires: allWires, ...own } = sheet;
+  const nodes: GraphSheet['nodes'] = [];
+  const wires: GraphSheet['wires'] = [];
+  room.take({ ...own, nodes: [], wires: [], part: { from, nodes: all.length } });
+  let at = from;
+  for (; at < all.length; at++) {
+    const node = all[at];
+    const into = allWires.filter(({ to }) => to.node === node.id);
+    // A part has a node at least, whatever its size: the next part goes on after it
+    if (!room.take({ node, into }) && nodes.length) break;
+    nodes.push(node);
+    wires.push(...into);
+  }
+  return {
+    given: { ...own, nodes, wires, part: { from, nodes: all.length } },
+    next: at < all.length ? at : null,
+  };
+}
+
+/** One node's description within the budget: long parameters by their start, then its lists */
+function fitNode(described: Record<string, unknown>, preview: Preview): Record<string, unknown> {
+  if (sizeInReply(described) <= REPLY_BUDGET) return described;
+  const { wiresIn, wiresOut, upstream, ...base } = described as Record<string, unknown> & {
+    wiresIn: { port: string }[];
+    wiresOut: { port: string }[];
+    upstream: string[];
+  };
+  const node = { ...(base.node as Record<string, unknown>) };
+  const params = { ...((node.params ?? {}) as Record<string, unknown>) };
+  const cut = Object.keys(params).filter(
+    key => typeof params[key] === 'string' && params[key].length > preview.textWhole
+  );
+  for (const key of cut) params[key] = (params[key] as string).slice(0, preview.textStart);
+  if (cut.length) Object.assign(node, { params, cut });
+  const room = new Room({ ...base, node });
+  const place = (port: string) => ({ ref: port });
+  return {
+    ...base,
+    node,
+    wiresIn: room.fill('wiresIn', wiresIn, ({ port }) => place(port)),
+    wiresOut: room.fill('wiresOut', wiresOut, ({ port }) => place(port)),
+    upstream: room.fill('upstream', upstream, line => place(line.slice(0, 80))),
+    ...room.said('mcp.left.describe'),
+  };
+}
+
 export const describeDocumentTool: McpTool = {
   name: 'describe_document',
   title: 'mcp.tools.describe_document.title',
@@ -299,6 +363,11 @@ export const describeDocumentTool: McpTool = {
       full: { type: 'boolean', description: say('mcp.tools.describe_document.full') },
       values: { type: 'boolean', description: say('mcp.tools.describe_document.values') },
       preview: PREVIEW(),
+      from: {
+        type: 'integer',
+        minimum: 0,
+        description: say('mcp.tools.describe_document.from'),
+      },
     },
     required: ['document'],
     additionalProperties: false,
@@ -328,11 +397,14 @@ export const describeDocumentTool: McpTool = {
     const path = String(args.document);
     const opened = documentAt(path);
     const document = baseName(path);
+    const preview = previewOf(args.preview);
     if (typeof args.node === 'string')
       return Promise.resolve({
-        value: { version: 1, document, ...describeNode(nodeCalled(args.node, opened), opened) },
+        value: fitNode(
+          { version: 1, document, ...describeNode(nodeCalled(args.node, opened), opened) },
+          preview
+        ),
       });
-    const preview = previewOf(args.preview);
     const only = args.sheets === undefined ? null : sheetsCalled(args.sheets as string[], opened);
     const on = ({ sheetId }: { sheetId: string }) => !only || only.has(sheetId);
     const { inputs, outputs, checks, notRun, ...base } = describeDocument(
@@ -343,22 +415,40 @@ export const describeDocumentTool: McpTool = {
     const sheets =
       args.full === true ? opened.graph().sheets.filter(({ id }) => !only || only.has(id)) : null;
     const room = new Room(base);
+    // One sheet asked for alone comes in parts, where it doesn't fit whole: the part first, and
+    // the lists only with the first part
+    const part = sheets?.length === 1 && only?.size === 1 ? sheets[0] : null;
+    const from = typeof args.from === 'number' ? args.from : 0;
+    const parted = part ? partOf(part, from, room) : null;
+    const listed = <T>(items: T[]) => (parted && from > 0 ? [] : items);
     const place = (one: Description['outputs'][number]) => ({ ref: one.use, sheet: one.sheet });
     const value = {
       ...base,
       inputs: room.fill(
         'inputs',
-        inputs.filter(on).map(input => fitSaved(input, preview)),
+        listed(inputs.filter(on).map(input => fitSaved(input, preview))),
         place
       ),
-      outputs: room.fill('outputs', outputs.filter(on), place),
-      checks: room.fill('checks', checks.filter(on), place),
-      notRun: room.fill('notRun', notRun.filter(on), place),
-      ...(sheets
+      outputs: room.fill('outputs', listed(outputs.filter(on)), place),
+      checks: room.fill('checks', listed(checks.filter(on)), place),
+      notRun: room.fill('notRun', listed(notRun.filter(on)), place),
+      ...(sheets && !part
         ? { sheets: room.fill('sheets', sheets, one => ({ ref: one.id, sheet: one.name })) }
         : {}),
     };
-    return Promise.resolve({ value: { ...value, ...room.said('mcp.left.describe') } });
+    if (!part || !parted)
+      return Promise.resolve({ value: { ...value, ...room.said('mcp.left.describe') } });
+    const { given, next } = parted;
+    return Promise.resolve({
+      value: {
+        ...value,
+        sheets: [given],
+        ...room.said(
+          next === null ? 'mcp.left.describe' : 'mcp.left.part',
+          next === null ? {} : { from: next, sheet: part.name }
+        ),
+      },
+    });
   },
 };
 
@@ -431,8 +521,17 @@ export const runDocumentTool: McpTool = {
       args.checks === true ? opened.outputs.filter(({ isCheck }) => isCheck) : undefined;
     const preview = previewOf(args.preview);
     const images = args.images === true;
-    const facts = new ValueFacts(opened, preview, images);
-    const taken = new Set<string>();
+    // What a reply has before its values: the inputs that kept their saved values, by their names
+    const before = sizeInReply(
+      opened.inputs.flatMap(({ sheet, sheetId, name, id }) =>
+        name === undefined ? [] : [{ sheet, sheetId, name, id }]
+      )
+    );
+    const facts = new ValueFacts(opened, preview, images, output => files.has(output), before);
+    // A file named in the call is never a name a folder's result takes
+    const taken = new Set(
+      [...files.values()].flatMap(file => (file.folder ? [] : [fileKey(file.path)]))
+    );
     const done = await runResult({
       document: baseName(path),
       opened,
@@ -443,7 +542,7 @@ export const runDocumentTool: McpTool = {
       files: {
         files,
         replace: file => made.has(fileKey(file.path)),
-        named: (output, answer, folder) => fileIn(opened, output, answer, folder, taken),
+        named: (output, answer, folder) => fileIn(opened, output, answer, folder, taken, read),
       },
       heard: facts.heard,
     });
@@ -467,7 +566,7 @@ function fitRun(
   const fitted = result.outputs.map((entry, i) =>
     fitValue(entry, ran[i], facts.of(ran[i]), preview, images)
   );
-  const outputs = giveOnce(fitted.map(({ value }, i) => ({ value, source: ran[i].source })));
+  const pictures = new Map(fitted.map(({ value, picture }) => [value, picture]));
   const { outputs: _outputs, checks, notRun, ...base } = result;
   void _outputs;
   const room = new Room(base);
@@ -475,17 +574,28 @@ function fitRun(
     ref: idOf(one as unknown as NotRun),
     sheet: String(one.sheet),
   });
-  const kept = room.fill('outputs', outputs, place);
+  const kept = room.fillOnce(
+    'outputs',
+    fitted.map(({ value }, i) => ({
+      value,
+      // A form tells two values apart only where the reply gives their text
+      key: sameKey(value, ran[i].source, value.text === undefined ? undefined : ran[i].form),
+    })),
+    place
+  );
   // Only those of the results given, which then say where theirs is
   const content = picturesOf(
     kept,
-    kept.map(one => fitted[outputs.indexOf(one)].picture)
+    kept.map(one => pictures.get(one))
+  );
+  const checked = checks?.map(check =>
+    'kind' in check ? check : fitValue(check, check, {}, preview, false).value
   );
   const value = {
     ...base,
     outputs: kept,
-    ...(checks
-      ? { checks: room.fill('checks', checks as unknown as Record<string, unknown>[], place) }
+    ...(checked
+      ? { checks: room.fill('checks', checked as unknown as Record<string, unknown>[], place) }
       : {}),
     notRun: room.fill('notRun', notRun as unknown as Record<string, unknown>[], place),
   };
@@ -580,6 +690,7 @@ export const readValueTool: McpTool = {
       hex: { type: 'string' },
       text: { type: 'string' },
       encoding: { type: 'string' },
+      form: { type: 'string' },
       more: { type: 'string' },
       error: OPEN,
     },
@@ -598,10 +709,19 @@ export const readValueTool: McpTool = {
       ...(output?.port === undefined || input ? {} : { port: output.port }),
       ...(input ? { input: true } : {}),
     };
-    if (!output) {
-      // An input whose saved text is all of its value
-      const text = input?.saved()?.text ?? '';
-      return { value: windowOfText(place, input?.type ?? '', text, offset, asked) };
+    // An input saved as text is read as describe_document gives it, in its characters
+    const saved = input?.saved();
+    if (!output || saved?.text !== undefined) {
+      const form = saved?.form === undefined ? {} : { form: saved.form };
+      return {
+        value: windowOfText(
+          { ...place, ...form },
+          input?.type ?? '',
+          saved?.text ?? '',
+          offset,
+          asked
+        ),
+      };
     }
     const done = await runResult({ document: '', opened, values, set: [], asked: [output] });
     const [answer] = done.answers;
@@ -613,7 +733,6 @@ export const readValueTool: McpTool = {
           : answer.error;
       throw new ToolRefusal({ key: error?.key ?? '', text: error?.text ?? error?.key ?? '' });
     }
-    const as = args.as === 'text' ? 'text' : 'hex';
     const encoding = (args.encoding as HostEncoding | undefined) ?? 'utf-8';
     const first = opened.readWindow(offset, Math.min(asked, WINDOW_MOST));
     if (first === null)
@@ -623,9 +742,17 @@ export const readValueTool: McpTool = {
       answer.type === 'bytes'
         ? { media: mediaOf(hexToBytes(answer.hex ?? ''), !answer.cut, answer.formats) }
         : {};
+    const isText =
+      answer.type === 'text' || (media.media !== undefined && isTextMedia(media.media));
+    const as = args.as === 'hex' || args.as === 'text' ? args.as : isText ? 'text' : 'hex';
     // Text can take more than its bytes in JSON: a window that doesn't fit is read shorter
     for (let length = first.bytes.length; ; length = Math.floor(length / 2)) {
-      const bytes = first.bytes.subarray(0, length);
+      const whole = first.bytes.subarray(0, length);
+      // A window that ends inside a character stops before it: the next one begins with it
+      const bytes =
+        as === 'text' && encoding === 'utf-8' && offset + length < first.size
+          ? whole.subarray(0, wholeCharacters(whole))
+          : whole;
       const value = {
         ...place,
         type: answer.type ?? '',
@@ -667,10 +794,19 @@ function windowOfText(
   };
 }
 
-/** What a value with no bytes of its own is, as text */
+/** What a value with no bytes of its own is, as text: an answer's own fields as JSON */
 function valueText(answer: RunOutput): string {
   if (answer.number !== undefined) return String(answer.number);
   if (answer.bool !== undefined) return String(answer.bool);
   if (answer.text !== undefined) return answer.text;
-  return JSON.stringify(answer.items ?? answer.record ?? '');
+  if (answer.report) return answer.report.markdown;
+  const { entropy, diff, check, items, record } = answer;
+  return JSON.stringify(entropy ?? diff ?? check ?? items ?? record ?? '');
 }
+
+/** Whether a type detected in bytes is text an agent reads as it is */
+const isTextMedia = ({ type }: Media) =>
+  type.startsWith('text/') ||
+  type === 'application/json' ||
+  type === 'application/xml' ||
+  type === 'image/svg+xml';

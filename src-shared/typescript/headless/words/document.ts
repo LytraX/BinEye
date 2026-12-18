@@ -110,6 +110,10 @@ class WordsDocument implements OpenDocument {
     return null;
   }
 
+  digest(): null {
+    return null;
+  }
+
   inputValue(): null {
     return null;
   }

@@ -87,6 +87,7 @@ export default {
       '{{count}} entry was left out, to keep the reply under {{budget}} characters. Ask for fewer by sheets, or for one node.',
     describe_other:
       '{{count}} entries were left out, to keep the reply under {{budget}} characters. Ask for fewer by sheets, or for one node.',
+    part: 'The sheet {{sheet}} goes on past these nodes. Ask again with the same sheets, full and "from": {{from}} for the next ones, each with the wires into it.',
   },
   images: {
     type: 'A {{name}} picture isn’t sent: clients show PNG, JPEG, GIF and WebP. read_value reads its bytes.',
@@ -147,10 +148,11 @@ export default {
     describe_document: {
       title: 'Describe a document',
       description:
-        'What a document takes and gives: its named inputs and outputs first, then the others by id, its Checks, and what only the app can work out. With full, every sheet, node and wire, with ids and names. sheets gives only those sheets; node gives one node: what it is, its wires in and out, and every way up from it to the inputs, a line each. A reply stays under its budget and says what it left out.',
+        'What a document takes and gives: its named inputs and outputs first, then the others by id, its Checks, and what only the app can work out. With full, every sheet, node and wire, with ids and names. sheets gives only those sheets; one sheet too large for a reply comes in parts (from). node gives one node: what it is, its wires in and out, and every way up from it to the inputs, a line each. A reply stays under its budget and says what it left out.',
       sheets: 'Only these sheets, by name or id.',
       full: 'Also every sheet, node, wire and parameter.',
       values: 'Also the values the inputs are saved with. One may be a key.',
+      from: 'With full and one sheet: the node to begin at, by its place in the sheet’s nodes, as the reply before said.',
     },
     run_document: {
       title: 'Run a document',

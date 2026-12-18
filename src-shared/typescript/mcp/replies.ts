@@ -2,12 +2,12 @@
  * Replies an agent's client takes whole. A client may cap what a tool gives (one at about 25,000
  * tokens) and save anything larger to a file, so every reply stays within a budget (MCP.md, "A
  * reply's size"): a long value comes as a summary and the way to read the rest, a value the reply
- * has already is named once (`same_as`), and past the budget a reply stops adding values and says
- * what it left out
+ * has given already is named (`same_as`), and a value that doesn't fit is left out, with what says
+ * so
  */
-import { Sha256 } from '../format/bitsmixer/sha256';
 import { wasRun, type Answer } from '../headless/commands/run-result';
 import type { DocumentOutput, OpenDocument } from '../headless/document';
+import { EngineRefusal } from '../headless/host';
 import { idOf, JsonText, type NamedNode, type RunOutput } from '../headless/output';
 import { say } from '../headless/texts';
 import { bytesToBase64 } from '../utils/base64';
@@ -21,8 +21,11 @@ import type { ToolContent } from './tool';
  * near 20,000 tokens
  */
 export const REPLY_BUDGET = 30_000;
-/** Kept for what says what was left out */
-const LEFT_ROOM = 2_000;
+/** Kept for what says what was left out, before its ids and sheets, which take what room is left */
+const LEFT_LEAST = 600;
+/** The most ids and sheets that note names */
+const LEFT_IDS = 20;
+const LEFT_SHEETS = 50;
 
 /** A value given whole up to these, in bytes or in characters; past them, its start */
 const BYTES_WHOLE = 2048;
@@ -34,14 +37,17 @@ export const PREVIEW_MOST = 12 * 1024;
 /** The most bytes `read_value` gives in one call: as hex, they are under the budget */
 export const WINDOW_MOST = 12 * 1024;
 
-/** The bytes of images one reply carries: a client counts a picture by its size, not as text */
+/**
+ * The bytes of pictures one reply carries, beside its budget: a client shows a picture as one,
+ * scaled to what the model takes, and counts it by its pixels, not by its base64 (MCP.md)
+ */
 export const IMAGES_MOST = 768 * 1024;
-/** A value is hashed up to this size; a larger one has no `sha256` */
-const HASHED_MOST = 64 * 1024 * 1024;
-/** What one read of a value for its hash takes */
+/** What one read of a picture takes */
 const PIECE = 1024 * 1024;
 /** A smaller value is given each time it comes: a pointer would be no shorter */
 const SAME_LEAST = 64;
+/** What a hash adds to a value in a reply: `"sha256":"…",` */
+const HASH_ROOM = 80;
 
 /** How much of each value a reply shows */
 export interface Preview {
@@ -70,56 +76,82 @@ interface Facts {
   bytes?: Uint8Array;
 }
 
+/** A picture a result may come with */
+interface Picture {
+  media: Media;
+  bytes?: Uint8Array;
+}
+
 /**
- * Reads what a reply needs of each value while the engine still has it: the hash of one too long
- * to give whole, and a picture's bytes. A value is read once, whatever shows it
+ * Learns what a reply needs of each value while the engine still has it, once for each port: the
+ * hash of one the reply will give in part, by the engine's own SHA-256, and a picture's bytes. A
+ * value written into a file is neither. Once the values heard would fill a reply, no more are
+ * hashed: those after them are left out
  */
 export class ValueFacts {
   private readonly bySource = new Map<string, Facts>();
-  private imageBytes = 0;
+  private used = 0;
 
   constructor(
     private readonly opened: OpenDocument,
     private readonly preview: Preview,
-    private readonly images: boolean
-  ) {}
+    private readonly images: boolean,
+    private readonly writes: (output: DocumentOutput) => boolean = () => false,
+    before = 0
+  ) {
+    this.used = before + LEFT_LEAST;
+  }
 
   /** For `runResult`'s `heard` */
-  readonly heard = (_output: DocumentOutput, answer: Answer): void => {
-    if (!wasRun(answer)) return;
-    const { source, error, type, size = 0, hex, cut } = answer;
-    if (source === undefined || error || this.bySource.has(source)) return;
-    const long =
-      (type === 'bytes' && (size > this.preview.bytesWhole || cut === true)) ||
-      (type === 'text' && size > this.preview.textWhole);
-    const picture =
-      this.images &&
-      type === 'bytes' &&
-      hex !== undefined &&
-      PICTURE_TYPES.has(mediaOf(hexToBytes(hex), !cut, answer.formats).type) &&
-      this.imageBytes + size <= IMAGES_MOST;
-    if (!(long && size <= HASHED_MOST) && !picture) return;
-    const facts = this.read(size, picture);
-    if (facts?.bytes) this.imageBytes += facts.bytes.length;
-    this.bySource.set(source, facts ?? {});
+  readonly heard = (output: DocumentOutput, answer: Answer): void => {
+    if (!wasRun(answer) || answer.error || this.writes(output)) return;
+    const { source, type, size = 0 } = answer;
+    if (source === undefined || this.bySource.has(source)) return;
+    const { value, picture } = fitValue(printed(answer), answer, {}, this.preview, this.images);
+    this.used += sizeInReply(value) + HASH_ROOM;
+    const facts: Facts = {};
+    if (value.cut === true && (type === 'bytes' || type === 'text') && this.used <= REPLY_BUDGET) {
+      const sha256 = this.digest();
+      if (sha256) facts.sha256 = sha256;
+    }
+    if (picture && PICTURE_TYPES.has(picture.media.type) && size <= IMAGES_MOST) {
+      const bytes = this.read(size);
+      if (bytes) facts.bytes = bytes;
+    }
+    this.bySource.set(source, facts);
   };
 
   of(answer: RunOutput): Facts {
     return (answer.source !== undefined && this.bySource.get(answer.source)) || {};
   }
 
-  private read(size: number, keep: boolean): Facts | null {
-    const hasher = new Sha256();
-    const kept = keep ? new Uint8Array(size) : null;
+  private digest(): string | null {
+    try {
+      return this.opened.digest();
+    } catch (error) {
+      if (error instanceof EngineRefusal) return null;
+      throw error;
+    }
+  }
+
+  private read(size: number): Uint8Array | null {
+    const kept = new Uint8Array(size);
     for (let at = 0; at < size; ) {
       const window = this.opened.readWindow(at, Math.min(PIECE, size - at));
       if (window === null || 'key' in window || !window.bytes.length) return null;
-      hasher.update(window.bytes);
-      kept?.set(window.bytes.subarray(0, size - at), at);
+      kept.set(window.bytes.subarray(0, size - at), at);
       at += window.bytes.length;
     }
-    return { sha256: hasher.digest(), ...(kept ? { bytes: kept } : {}) };
+    return kept;
   }
+}
+
+/** An answer's fields that a reply prints */
+function printed(answer: RunOutput): RunOutput {
+  const { shown: _1, note: _2, page: _3, inPage: _4, whole: _5, ...rest } = answer;
+  const { source: _6, form: _7, formats: _8, ...value } = rest;
+  void [_1, _2, _3, _4, _5, _6, _7, _8];
+  return value;
 }
 
 /** The start of a text, never half a character */
@@ -129,21 +161,52 @@ function textStart(text: string, length: number): string {
   return text.slice(0, code >= 0xd800 && code <= 0xdbff ? end - 1 : end);
 }
 
+/** The first items of a list whose JSON takes at most `room` characters */
+function firstOf<T>(items: readonly T[], room: number): T[] {
+  const kept: T[] = [];
+  for (const item of items) {
+    room -= JSON.stringify(item).length + 1;
+    if (room < 0) break;
+    kept.push(item);
+  }
+  return kept;
+}
+
 const more = (ref: string) =>
   say('mcp.values.more', { output: ref, most: WINDOW_MOST.toLocaleString('en') });
 
-/** One value as a reply gives it: whole, or its start with what says how to read the rest */
+/** What says where a result is and what it is */
+const PLACE_KEYS = ['sheet', 'sheetId', 'name', 'id', 'port', 'type', 'size', 'media'] as const;
+
+const placeOf = (value: Record<string, unknown>) =>
+  Object.fromEntries(PLACE_KEYS.flatMap(key => (key in value ? [[key, value[key]]] : [])));
+
+/**
+ * One result as a reply gives it: whole, or a summary that says how to read the rest. Every kind
+ * has one: bytes, text, a record, a list, an Entropy view's blocks, a Diff's patch or ranges, a
+ * Check's rows and a Report's page. An error comes with no value
+ */
 export function fitValue(
   entry: RunOutput,
   answer: RunOutput,
   facts: Facts,
   preview: Preview,
   images: boolean
-): { value: Record<string, unknown>; picture?: { media: Media; bytes?: Uint8Array } } {
+): { value: Record<string, unknown>; picture?: Picture } {
+  if (entry.error) {
+    const { sheet, sheetId, name, id, port, type } = entry;
+    const place = { sheet, sheetId, name, id, port, type };
+    return {
+      value: {
+        ...Object.fromEntries(Object.entries(place).filter(([, one]) => one !== undefined)),
+        error: entry.error,
+      },
+    };
+  }
   const value: Record<string, unknown> = { ...entry };
-  if (entry.error || entry.written) return { value };
+  if (entry.written) return { value };
   const ref = idOf(entry);
-  let picture: { media: Media; bytes?: Uint8Array } | undefined;
+  let picture: Picture | undefined;
   const cut = () => {
     value.cut = true;
     if (facts.sha256) value.sha256 = facts.sha256;
@@ -174,11 +237,51 @@ export function fitValue(
     cut();
   }
   if (entry.items && JSON.stringify(entry.items).length > preview.textWhole) {
-    let room = preview.textWhole;
-    const items = entry.items.filter(item => (room -= JSON.stringify(item).length + 1) >= 0);
+    const items = firstOf(entry.items, preview.textWhole);
     value.items = items;
     value.cut = true;
     value.more = say('mcp.values.items', { count: items.length, all: entry.items.length });
+  }
+  const { entropy, diff, check } = entry;
+  if (entropy?.mode === 'entropy' && JSON.stringify(entropy.blocks).length > preview.textWhole) {
+    const { blocks } = entropy;
+    value.entropy = {
+      ...entropy,
+      blockCount: blocks.length,
+      min: blocks.reduce((least, one) => Math.min(least, one), Infinity),
+      max: blocks.reduce((most, one) => Math.max(most, one), -Infinity),
+      mean: blocks.reduce((sum, one) => sum + one, 0) / blocks.length,
+      blocks: firstOf(blocks, preview.textStart),
+      cut: true,
+    };
+    value.more = more(ref);
+  }
+  if (diff?.mode === 'bytes' && JSON.stringify(diff.ranges).length > preview.textWhole) {
+    value.diff = {
+      ...diff,
+      rangeCount: diff.ranges.length,
+      ranges: firstOf(diff.ranges, preview.textStart),
+      cut: true,
+    };
+    value.more = more(ref);
+  }
+  if (diff?.mode === 'lines' && diff.patch.length > preview.textWhole) {
+    value.diff = { ...diff, patch: textStart(diff.patch, preview.textStart), cut: true };
+    value.more = more(ref);
+  }
+  if (check && JSON.stringify(check.rows).length > preview.textWhole) {
+    value.check = {
+      ...check,
+      rowCount: check.rows.length,
+      failed: check.rows.filter(({ passed }) => !passed).length,
+      // The rows that failed are what a Check is read for
+      rows: firstOf(
+        [...check.rows].sort((a, b) => Number(a.passed) - Number(b.passed)),
+        preview.textStart
+      ),
+      cut: true,
+    };
+    value.more = more(ref);
   }
   if (entry.report) {
     const report: Record<string, unknown> = { ...entry.report };
@@ -192,121 +295,174 @@ export function fitValue(
     }
     value.report = report;
   }
-  if (entry.diff?.mode === 'lines' && entry.diff.patch.length > preview.textWhole) {
-    value.diff = {
-      ...entry.diff,
-      patch: textStart(entry.diff.patch, preview.textStart),
-      cut: true,
-    };
-    value.more = say('mcp.values.page');
-  }
   return { value, ...(picture ? { picture } : {}) };
 }
 
-/** What a reply can say only once: a value of some size, given whole or by its hash */
-function sameKey(value: Record<string, unknown>): string | null {
+/** A value's JSON as the reply gives it */
+const replyText = (value: unknown): string =>
+  JSON.stringify(value, (_key, one: unknown) => (one instanceof JsonText ? one.text : one));
+
+/** The characters a value takes in a reply's JSON */
+export const sizeInReply = (value: unknown): number => replyText(value).length;
+
+/**
+ * What makes two results one value: the same bytes in the same form, as the reply gives them. A
+ * value given in part is told by its hash, or, without one, by the port it was read from
+ */
+export function sameKey(
+  value: Record<string, unknown>,
+  source: string | undefined,
+  form = ''
+): string | null {
   const { type, size, error, written, stoppedAt } = value;
   if (error || written || stoppedAt || typeof size !== 'number' || size <= SAME_LEAST) return null;
   if (type !== 'bytes' && type !== 'text' && type !== 'record' && !String(type).startsWith('list'))
     return null;
-  if (value.cut)
-    return typeof value.sha256 === 'string' ? `${String(type)}:${size}:${value.sha256}` : null;
-  const shown = value.hex ?? value.text ?? value.items ?? value.record;
-  return `${String(type)}:${size}:${shown instanceof JsonText ? shown.text : JSON.stringify(shown)}`;
+  const shown = Object.fromEntries(
+    Object.entries(value).filter(
+      ([key]) => !(PLACE_KEYS as readonly string[]).includes(key) && key !== 'more'
+    )
+  );
+  const content = `${form}|${String(type)}:${size}:${replyText(shown)}`;
+  if (value.cut && typeof value.sha256 !== 'string')
+    return source === undefined ? null : `${source}|${content}`;
+  return content;
 }
 
-const PLACE_KEYS = ['sheet', 'sheetId', 'name', 'id', 'port', 'type', 'size', 'media'] as const;
+/** What a list takes in a reply besides its items: `"list":[],` */
+const listRoom = (list: string) => list.length + 6;
+
+/** What was left out of a list, to say so */
+interface LeftOut {
+  list: string;
+  ref: string;
+  sheet?: string;
+}
 
 /**
- * Each value once: a result that is the same value as another, by the engine's port where it has
- * one, else by its bytes, says `same_as` with that one's id. The one given is the first that has a
- * name, else the first
+ * Room left in a reply, and what didn't fit. An item that doesn't fit is left out and the next is
+ * tried; an error is always given
  */
-export function giveOnce(
-  values: readonly { value: Record<string, unknown>; source?: string }[]
-): Record<string, unknown>[] {
-  const groups: number[][] = [];
-  const bySource = new Map<string, number[]>();
-  const byKey = new Map<string, number[]>();
-  values.forEach(({ value, source }, i) => {
-    const key = sameKey(value);
-    if (key === null) return;
-    let group = (source !== undefined && bySource.get(source)) || byKey.get(key);
-    if (!group) groups.push((group = []));
-    group.push(i);
-    if (source !== undefined) bySource.set(source, group);
-    byKey.set(key, group);
-  });
-  const shown = values.map(({ value }) => value);
-  for (const group of groups) {
-    if (group.length < 2) continue;
-    const first = group.find(i => typeof values[i].value.name === 'string') ?? group[0];
-    const ref = idOf(values[first].value as unknown as NamedNode);
-    for (const i of group) {
-      if (i === first) continue;
-      const value = values[i].value;
-      shown[i] = {
-        ...Object.fromEntries(PLACE_KEYS.flatMap(key => (key in value ? [[key, value[key]]] : []))),
-        same_as: ref,
-      };
-    }
-  }
-  return shown;
-}
-
-/** The characters a value takes in a reply's JSON */
-export const sizeInReply = (value: unknown): number =>
-  JSON.stringify(value, (_key, one: unknown) => (one instanceof JsonText ? one.text : one)).length;
-
-/** Room left in a reply, and what didn't fit */
 export class Room {
-  private left: number;
-  readonly leftOut: { list: string; ref: string; sheet?: string }[] = [];
+  private used: number;
+  readonly leftOut: LeftOut[] = [];
 
-  constructor(base: unknown, budget = REPLY_BUDGET) {
-    this.left = budget - LEFT_ROOM - sizeInReply(base);
+  constructor(
+    base: unknown,
+    private readonly budget = REPLY_BUDGET
+  ) {
+    this.used = sizeInReply(base) + LEFT_LEAST;
   }
 
-  /** The items of a list that fit, in order: once one doesn't, the rest are left out too */
-  fill<T>(list: string, items: readonly T[], place: (item: T) => { ref: string; sheet?: string }) {
+  /** What is still free */
+  get free(): number {
+    return this.budget - this.used;
+  }
+
+  /** Counts an item in, where it fits or is an error */
+  take(item: unknown, size = sizeInReply(item) + 1): boolean {
+    const error = typeof item === 'object' && item !== null && 'error' in item;
+    if (this.used + size > this.budget && !error) return false;
+    this.used += size;
+    return true;
+  }
+
+  /** The items of a list that fit, in order */
+  fill<T>(list: string, items: readonly T[], place: (item: T) => Omit<LeftOut, 'list'>): T[] {
+    this.used += listRoom(list);
     const kept: T[] = [];
     for (const item of items) {
-      const size = sizeInReply(item) + 1;
-      if (this.leftOut.length || size > this.left) this.leftOut.push({ list, ...place(item) });
-      else {
-        kept.push(item);
-        this.left -= size;
-      }
+      if (this.take(item)) kept.push(item);
+      else this.leave(list, place(item));
     }
     return kept;
   }
 
-  /** What the reply says of what it left out, or nothing */
-  said(key: 'mcp.left.run' | 'mcp.left.describe'): Record<string, unknown> {
-    if (!this.leftOut.length) return {};
+  /**
+   * As `fill`, each value once: one the reply has given already, earlier in it, says `same_as`
+   * with that one's id. Where that one was left out, the next is given in its place
+   */
+  fillOnce(
+    list: string,
+    items: readonly { value: Record<string, unknown>; key: string | null }[],
+    place: (item: Record<string, unknown>) => Omit<LeftOut, 'list'>
+  ): Record<string, unknown>[] {
+    this.used += listRoom(list);
+    const given = new Map<string, string>();
+    const kept: Record<string, unknown>[] = [];
+    for (const { value, key } of items) {
+      const first = key === null ? undefined : given.get(key);
+      const one = first === undefined ? value : { ...placeOf(value), same_as: first };
+      if (!this.take(one)) {
+        this.leave(list, place(value));
+        continue;
+      }
+      kept.push(one);
+      if (key !== null && first === undefined) given.set(key, idOf(value as unknown as NamedNode));
+    }
+    return kept;
+  }
+
+  /** Leaves an item out */
+  leave(list: string, left: Omit<LeftOut, 'list'>): void {
+    this.leftOut.push({ list, ...left });
+  }
+
+  /**
+   * What the reply says of what it left out, or nothing: its ids and sheets, as many as the room
+   * left holds
+   */
+  said(
+    key: 'mcp.left.run' | 'mcp.left.describe' | 'mcp.left.part',
+    extra: Record<string, unknown> = {}
+  ): Record<string, unknown> {
+    if (!this.leftOut.length && !Object.keys(extra).length) return {};
     const counts: Record<string, number> = {};
     for (const { list } of this.leftOut) counts[list] = (counts[list] ?? 0) + 1;
-    const sheets = [...new Set(this.leftOut.flatMap(({ sheet }) => sheet ?? []))];
-    return {
-      left: {
-        ...counts,
-        ids: this.leftOut.slice(0, 20).map(({ ref }) => ref),
-        ...(sheets.length ? { sheets: sheets.slice(0, 50) } : {}),
-        text: say(key, {
-          count: this.leftOut.length,
-          budget: REPLY_BUDGET.toLocaleString('en'),
-        }),
-      },
+    const left: Record<string, unknown> = {
+      ...counts,
+      ...extra,
+      text: say(key, {
+        count: this.leftOut.length,
+        budget: REPLY_BUDGET.toLocaleString('en'),
+        ...extra,
+      }),
     };
+    let size = this.used - LEFT_LEAST + sizeInReply({ left }) + 1;
+    const listed = (key: string, all: readonly string[]) => {
+      const kept: string[] = [];
+      // The list's own key, brackets and comma
+      size += key.length + 5;
+      for (const one of all) {
+        const more = sizeInReply(one) + 1;
+        if (size + more > this.budget) break;
+        kept.push(one);
+        size += more;
+      }
+      if (kept.length) left[key] = kept;
+    };
+    listed(
+      'ids',
+      this.leftOut.slice(0, LEFT_IDS).map(({ ref }) => ref)
+    );
+    listed(
+      'sheets',
+      [...new Set(this.leftOut.flatMap(({ sheet }) => sheet ?? []))].slice(0, LEFT_SHEETS)
+    );
+    return { left };
   }
 }
 
-/** The pictures of a reply, in the order of its results, within the bytes a reply carries */
+/**
+ * The pictures of the results a reply gives, in their order, within the bytes a reply carries.
+ * A result that is `same_as` another has none of its own
+ */
 export function picturesOf(
   values: Record<string, unknown>[],
-  pictures: ({ media: Media; bytes?: Uint8Array } | undefined)[]
+  pictures: (Picture | undefined)[]
 ): ToolContent[] {
   const content: ToolContent[] = [];
+  let carried = 0;
   values.forEach((value, i) => {
     const picture = pictures[i];
     if (!picture || 'same_as' in value) return;
@@ -316,13 +472,14 @@ export function picturesOf(
       value.image = { mimeType: media.type, left: say('mcp.images.type', { name: media.name }) };
       return;
     }
-    if (!bytes) {
+    if (!bytes || carried + bytes.length > IMAGES_MOST) {
       value.image = {
         mimeType: media.type,
         left: say('mcp.images.large', { most: `${IMAGES_MOST / 1024} KB` }),
       };
       return;
     }
+    carried += bytes.length;
     content.push({ type: 'image', data: bytesToBase64(bytes), mimeType: media.type });
     // The text block is the first content
     value.image = { mimeType: media.type, content: content.length };

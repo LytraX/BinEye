@@ -10,12 +10,13 @@ import {
   CONTAINER,
   dataSource,
   inputNode,
+  opNode,
   utf8,
   viewNode,
   wire,
 } from '../headless/test-documents';
 import { installHost, type StandIn } from '../headless/test-host';
-import { REPLY_BUDGET } from './replies';
+import { REPLY_BUDGET, Room, sizeInReply } from './replies';
 
 const META = {
   'io.modelcontextprotocol/protocolVersion': '2026-07-28',
@@ -33,11 +34,26 @@ const PNG = new Uint8Array([
   ...[0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0],
 ]);
 
+/** What an Input is saved with: short text as typed, other bytes as a file it links to */
+function savedAs(input: string, bytes: Uint8Array) {
+  const text = Buffer.from(bytes).toString('latin1');
+  if (bytes.length <= 1000 && /^[\x20-\x7e]*$/.test(text)) return dataSource(`src-${input}`, text);
+  return {
+    ...{ id: `src-${input}`, kind: 'file', kindVersion: 1, mode: 'linked', name: `${input}.bin` },
+    fingerprint: { size: bytes.length },
+    path: { relative: `${input}.bin`, absolute: `/work/${input}.bin`, platform: 'posix' },
+  };
+}
+
 /** A sheet of named Inputs, each shown by a Hex view: `[input, view, bytes]` */
 function sheetOf(places: readonly (readonly [string, string, Uint8Array])[], more: object[] = []) {
   const inputs = places.map(([input]) => input);
+  const bytesOf = new Map(places.map(([input, , bytes]) => [input, bytes]));
   return {
-    files: { [DOCUMENT]: CONTAINER },
+    files: {
+      [DOCUMENT]: CONTAINER,
+      ...Object.fromEntries([...bytesOf].map(([input, bytes]) => [`/work/${input}.bin`, bytes])),
+    },
     folders: ['/work', '/out'],
     manifest: bitsMixerDocument(
       [
@@ -55,14 +71,19 @@ function sheetOf(places: readonly (readonly [string, string, Uint8Array])[], mor
           places.map(([input, view]) => wire(input, view))
         ),
       ],
-      [...new Set(inputs)].map(input => dataSource(`src-${input}`, 'x'))
+      [...bytesOf].map(([input, bytes]) => savedAs(input, bytes))
     ),
     values: Object.fromEntries(places.map(([input, , bytes]) => [`${input}:out`, bytes])),
   } satisfies StandIn;
 }
 
 /** One tool call on a server that reads /work and writes /out: its result */
-async function ask(name: string, args: object, given: StandIn) {
+async function ask(
+  name: string,
+  args: object,
+  given: StandIn,
+  at = { document: DOCUMENT, read: '/work', write: '/out' }
+) {
   const request = {
     jsonrpc: '2.0',
     id: 1,
@@ -70,11 +91,11 @@ async function ask(name: string, args: object, given: StandIn) {
     params: {
       _meta: META,
       name,
-      arguments: name === 'find_ops' ? args : { document: DOCUMENT, ...args },
+      arguments: name === 'find_ops' ? args : { document: at.document, ...args },
     },
   };
   const log = installHost({ ...given, messages: [JSON.stringify(request)] });
-  await main(['mcp', '--allow-read', '/work', '--allow-write', '/out']);
+  await main(['mcp', '--allow-read', at.read, '--allow-write', at.write]);
   const { result } = JSON.parse(log.stdout) as {
     result: {
       content: { type: string; text?: string; data?: string; mimeType?: string }[];
@@ -151,6 +172,10 @@ describe('every reply within its budget', () => {
     const { structuredContent } = await ask('describe_document', {}, sheetOf(places));
     expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
     expect(structuredContent.left).toMatchObject({ sheets: ['Sheet'] });
+    for (const values of [true, false]) {
+      const full = await ask('describe_document', { full: true, values }, sheetOf(places));
+      expect(JSON.stringify(full.structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
+    }
   });
 });
 
@@ -272,7 +297,7 @@ describe('read_value on an input', () => {
   it('reads the value an input is saved with, as a result is read', async () => {
     const { structuredContent } = await ask(
       'read_value',
-      { output: 'In', as: 'text' },
+      { output: 'In' },
       sheetOf([['In', 'Out', utf8('https://lytrax.io')]])
     );
     expect(structuredContent).toMatchObject({
@@ -282,7 +307,6 @@ describe('read_value on an input', () => {
       size: 17,
       offset: 0,
       text: 'https://lytrax.io',
-      media: { type: 'text/plain' },
     });
   });
 
@@ -421,5 +445,375 @@ describe('pictures', () => {
       mimeType: 'image/png',
       left: expect.stringMatching(/isn’t sent/) as string,
     });
+  });
+});
+
+/** A list of numbers of one size (list-value.ts): one after another, then its trailer */
+function numberList(items: Uint8Array[]): Uint8Array {
+  const stride = items[0]?.length ?? 0;
+  const payload = items.length * stride;
+  const list = new Uint8Array(payload + 64);
+  items.forEach((item, i) => list.set(item, i * stride));
+  const trailer = new DataView(list.buffer, payload);
+  list.set(utf8('BML1'), payload);
+  trailer.setUint16(4, 1, true);
+  trailer.setUint8(6, 3);
+  trailer.setBigUint64(8, BigInt(items.length), true);
+  trailer.setBigUint64(16, BigInt(payload), true);
+  trailer.setBigUint64(24, BigInt(stride), true);
+  trailer.setBigUint64(40, BigInt(stride), true);
+  return list;
+}
+const float = (value: number) => {
+  const bytes = new Uint8Array(12);
+  bytes.set([1, 1, 64, 0]);
+  new DataView(bytes.buffer).setFloat64(4, value, true);
+  return bytes;
+};
+
+/** An Entropy view of 65,536 blocks, and a small Hex view after it */
+function entropySheet() {
+  const given = sheetOf(
+    [['In', 'After', noise(100)]],
+    [{ ...viewNode('Map', 'entropy', 'Map'), blockSize: 16, mode: 'entropy' }]
+  );
+  const manifest = given.manifest as { sheets: { nodes: object[]; edges: object[] }[] };
+  const [sheet] = manifest.sheets;
+  // The Entropy view first: what doesn't fit is before what does
+  sheet.nodes = [...sheet.nodes.slice(-1), ...sheet.nodes.slice(0, -1)];
+  sheet.edges.push(wire('In', 'Map'));
+  const blocks = Array.from({ length: 65_536 }, (_, i) => float((i % 9) / 2));
+  return {
+    ...given,
+    values: {
+      ...given.values,
+      'Map~entropy:blocks': numberList(blocks),
+      'Map~entropy:entropy': float(3.5),
+    },
+  };
+}
+
+describe('the hash of a value given in part', () => {
+  it('is the engine’s, asked once for each port, and the same as an independent one', async () => {
+    const bytes = noise(5000);
+    const { structuredContent, log } = await ask(
+      'run_document',
+      {},
+      sheetOf([
+        ['In', 'First', bytes],
+        ['In', 'Second', bytes],
+      ])
+    );
+    expect(log.digests).toEqual(['In:out']);
+    expect(structuredContent.outputs?.[0]).toMatchObject({ sha256: sha256(bytes) });
+  });
+
+  it('isn’t asked of a value written into a file', async () => {
+    const { log } = await ask(
+      'run_document',
+      { into: [{ output: 'Out', file: '/out' }] },
+      sheetOf([['In', 'Out', noise(100_000)]])
+    );
+    expect(log.digests).toEqual([]);
+    // Nor read whole to hash it here
+    expect(log.windows.filter(({ length }) => length === 100_000)).toEqual([]);
+    expect(log.written['/out/Out.bin']).toHaveLength(100_000);
+  });
+
+  it('isn’t asked of values past what a reply holds', async () => {
+    const places = Array.from(
+      { length: 200 },
+      (_, i) => [`In${i}`, `Out${i}`, noise(3000, i)] as const
+    );
+    const { structuredContent, log } = await ask('run_document', {}, sheetOf(places));
+    const given = (structuredContent.outputs ?? []).length;
+    expect(given).toBeLessThan(200);
+    expect(log.digests.length).toBeLessThanOrEqual(given + 1);
+    // Nor read whole to hash them here
+    expect(log.windows.filter(({ length }) => length === 3000)).toEqual([]);
+  });
+});
+
+describe('two views of one port', () => {
+  it('give a Text view’s text and a Hex view’s hex, each its own value', async () => {
+    const text = 'The answer is 42. '.repeat(10);
+    const given = sheetOf(
+      [['In', 'Hex', utf8(text)]],
+      [{ ...viewNode('Text', 'text', 'Text'), encoding: 'utf-8' }]
+    );
+    given.manifest.sheets[0].edges.push(wire('In', 'Text'));
+    const { structuredContent } = await ask('run_document', { all: true }, given);
+    const byName = Object.fromEntries(
+      (structuredContent.outputs ?? []).map(one => [one.name, one])
+    );
+    expect(byName.Text).toMatchObject({ text });
+    expect(byName.Text).not.toHaveProperty('same_as');
+    expect(byName.Hex).not.toHaveProperty('same_as');
+  });
+
+  it('give one value where two views show it alike', async () => {
+    const { structuredContent } = await ask(
+      'run_document',
+      { all: true },
+      sheetOf([
+        ['In', 'First', noise(3000)],
+        ['In', 'Second', noise(3000)],
+      ])
+    );
+    const [, second] = structuredContent.outputs ?? [];
+    expect(second.same_as).toBe('s/First');
+  });
+});
+
+describe('pictures once', () => {
+  it('give one picture where a port and a view of it show it', async () => {
+    const picture = new Uint8Array([...PNG, ...noise(500)]);
+    const given = sheetOf(
+      [['In', 'Hex', noise(10)]],
+      [opNode('Op', 'hash.sha1.digest'), { ...viewNode('Pic', 'image', 'Pic'), kindVersion: 1 }]
+    );
+    given.manifest.sheets[0].edges.push(wire('In', 'Op'), wire('Op', 'Pic'));
+    const { structuredContent, content } = await ask(
+      'run_document',
+      { outputs: ['s/Op.out', 'Pic'], images: true },
+      { ...given, values: { ...given.values, 'Op:out': picture } }
+    );
+    const [, second] = structuredContent.outputs ?? [];
+    expect(second.same_as).toBe('s/Op.out');
+    expect(content.filter(({ type }) => type === 'image')).toHaveLength(1);
+  });
+});
+
+describe('same_as', () => {
+  it('names only a value given earlier in the reply; the next copy is given where the first was left out', async () => {
+    const bytes = noise(1800, 99);
+    const filler = Array.from(
+      { length: 12 },
+      (_, i) => [`F${i}`, `Filler${i}`, noise(1800, i)] as const
+    );
+    // An unnamed view of the value first, then a reply's worth, then a named view of it
+    const given = sheetOf([...filler, ['In', 'Named', bytes]], [viewNode('Copy', 'hex')]);
+    given.manifest.sheets[0].edges.push(wire('In', 'Copy'));
+    const { structuredContent } = await ask(
+      'run_document',
+      { outputs: ['s/Copy', ...filler.map(([, view]) => view), 'Named'], preview: 2048 },
+      given
+    );
+    const outputs = structuredContent.outputs ?? [];
+    const ids = outputs.map(({ sheetId, id }) => `${String(sheetId)}/${String(id)}`);
+    outputs.forEach((one, i) => {
+      if (typeof one.same_as === 'string') {
+        const at = ids.indexOf(one.same_as);
+        expect(at).toBeGreaterThanOrEqual(0);
+        expect(at).toBeLessThan(i);
+        expect(outputs[at]).not.toHaveProperty('same_as');
+      }
+    });
+  });
+});
+
+describe('a result too large to give whole', () => {
+  it('gives an Entropy view’s summary, and the results after it', async () => {
+    const { structuredContent } = await ask('run_document', { all: true }, entropySheet());
+    const outputs = structuredContent.outputs ?? [];
+    expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
+    const map = outputs.find(({ name }) => name === 'Map');
+    expect(map?.entropy).toMatchObject({
+      mode: 'entropy',
+      blockCount: 65_536,
+      min: 0,
+      max: 4,
+      cut: true,
+    });
+    expect(outputs.find(({ name }) => name === 'After')).toBeDefined();
+  });
+
+  it('is left out alone: a smaller one after it is still given', () => {
+    const room = new Room({}, 5000);
+    const kept = room.fill(
+      'outputs',
+      [{ id: 'big', text: 'x'.repeat(6000) }, { id: 'small' }],
+      ({ id }) => ({ ref: id })
+    );
+    expect(kept.map(({ id }) => id)).toEqual(['small']);
+    expect(room.leftOut.map(({ ref }) => ref)).toEqual(['big']);
+  });
+
+  it('is read by read_value in pieces', async () => {
+    const { structuredContent } = await ask(
+      'read_value',
+      { output: 'Map', length: 100 },
+      entropySheet()
+    );
+    expect(structuredContent.text).toMatch(/^\{"mode":"entropy"/);
+    expect(structuredContent.length).toBe(100);
+    expect(structuredContent.size).toBeGreaterThan(100_000);
+    expect(structuredContent.more).toContain('offset 100');
+  });
+});
+
+describe('a result that failed', () => {
+  it('says its error, with no value, however large the value was', async () => {
+    const given = sheetOf([['In', 'Theirs', noise(100_000)]]);
+    const { structuredContent } = await ask(
+      'run_document',
+      { into: [{ output: 'Theirs', file: '/out' }] },
+      { ...given, files: { ...given.files, '/out/Theirs.bin': 'theirs' } }
+    );
+    const [out] = structuredContent.outputs ?? [];
+    expect(out.error).toMatchObject({ key: 'mcp.write.exists' });
+    expect(out).not.toHaveProperty('hex');
+    expect(structuredContent).not.toHaveProperty('left');
+  });
+});
+
+describe('the name of a file in a folder', () => {
+  it('passes over a file the call reads', async () => {
+    const given = sheetOf([['In', 'Copy', noise(3000)]]);
+    const { structuredContent } = await ask(
+      'run_document',
+      {
+        inputs: [{ name: 'In', file: '/out/Copy.bin' }],
+        into: [{ output: 'Copy', file: '/out' }],
+      },
+      { ...given, files: { ...given.files, '/out/Copy.bin': noise(3000) } }
+    );
+    expect(structuredContent.outputs?.[0].written).toMatchObject({ file: '/out/Copy-2.bin' });
+  });
+
+  it('gives a name Windows keeps for a device an underscore', async () => {
+    const given = sheetOf([['In', 'CON', utf8('plain text '.repeat(10))]]);
+    const { structuredContent } = await ask(
+      'run_document',
+      { into: [{ output: 'CON', file: 'C:\\out' }] },
+      {
+        ...given,
+        platform: 'windows',
+        files: { 'C:\\work\\doc.bineye': CONTAINER },
+        folders: ['C:\\work', 'C:\\out'],
+      },
+      { document: 'C:\\work\\doc.bineye', read: 'C:\\work', write: 'C:\\out' }
+    );
+    const [out] = structuredContent.outputs ?? [];
+    // The stand-in makes no file under a Windows path: the name is what is asked of it
+    const error = out.error as { key: string; values?: { file?: string } } | undefined;
+    const file = (out.written as { file: string } | undefined)?.file ?? error?.values?.file;
+    expect(error?.key).not.toBe('cli.write.badName');
+    expect(file).toMatch(/CON_\.txt$/);
+  });
+
+  it('never takes the name of a file the call names itself', async () => {
+    const { structuredContent } = await ask(
+      'run_document',
+      {
+        into: [
+          { output: 'A', file: '/out' },
+          { output: 'B', file: '/out/A.bin' },
+        ],
+      },
+      sheetOf([
+        ['In', 'A', noise(100, 1)],
+        ['In2', 'B', noise(100, 2)],
+      ])
+    );
+    const written = (structuredContent.outputs ?? []).map(one => one.written ?? one.error);
+    expect(written).toEqual([
+      { file: '/out/A-2.bin', size: 100 },
+      { file: '/out/A.bin', size: 100 },
+    ]);
+  });
+});
+
+describe('describe_document within the budget', () => {
+  it('gives one large sheet in parts, each node and wire once', async () => {
+    const places = Array.from(
+      { length: 400 },
+      (_, i) => [`In${i}`, `Out${i}`, noise(4, i)] as const
+    );
+    const given = sheetOf(places);
+    const nodes: string[] = [];
+    const wires: string[] = [];
+    let from: number | undefined = 0;
+    for (let calls = 0; from !== undefined && calls < 20; calls++) {
+      const { structuredContent } = await ask(
+        'describe_document',
+        { sheets: ['Sheet'], full: true, from },
+        given
+      );
+      expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
+      const [sheet] = structuredContent.sheets as {
+        nodes: { id: string }[];
+        wires: { to: { node: string } }[];
+      }[];
+      nodes.push(...sheet.nodes.map(({ id }) => id));
+      wires.push(...sheet.wires.map(({ to }) => to.node));
+      from = (structuredContent.left as { from?: number } | undefined)?.from;
+    }
+    expect(nodes).toHaveLength(800);
+    expect(new Set(nodes).size).toBe(800);
+    expect(wires).toHaveLength(400);
+  });
+
+  it('keeps one node within the budget', async () => {
+    const given = sheetOf(
+      [['In', 'Out', noise(4)]],
+      [{ ...viewNode('Note', 'text', 'Note'), encoding: 'utf-8' }]
+    );
+    const places = Array.from({ length: 2000 }, (_, i) => `n${i}`);
+    const manifest = given.manifest as { sheets: { nodes: object[]; edges: object[] }[] };
+    manifest.sheets[0].nodes.push(...places.map(id => viewNode(id, 'hex', `view number ${id}`)));
+    manifest.sheets[0].edges.push(...places.map(id => wire('In', id)));
+    const { structuredContent } = await ask('describe_document', { node: 'In' }, given);
+    expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
+    expect(structuredContent.left).toMatchObject({ wiresOut: expect.any(Number) as number });
+  });
+});
+
+describe('read_value on an input saved as text', () => {
+  it('gives what describe_document shows, in its characters', async () => {
+    const given = sheetOf([['In', 'Out', utf8('https://lytrax.io')]]);
+    const described = await ask('describe_document', { values: true }, given);
+    const read = await ask('read_value', { output: 'In' }, given);
+    const [input] = described.structuredContent.inputs as { value: { text: string } }[];
+    expect(read.structuredContent.text).toBe(input.value.text);
+    expect(read.structuredContent.size).toBe(input.value.text.length);
+  });
+
+  it('gives a result that is text as text, unless asked for hex', async () => {
+    const text = 'plain words, nothing else';
+    const given = sheetOf([['In', 'Out', utf8(text)]]);
+    const asText = await ask('read_value', { output: 'Out' }, given);
+    expect(asText.structuredContent.text).toBe(text);
+    const asHex = await ask('read_value', { output: 'Out', as: 'hex' }, given);
+    expect(asHex.structuredContent.hex).toBe(Buffer.from(text).toString('hex'));
+  });
+});
+
+describe('find_ops by whole words', () => {
+  it('ranks SHA-2 first for “sha-256 hash of a file”', async () => {
+    const { structuredContent } = await ask('find_ops', { words: 'sha-256 hash of a file' }, {});
+    expect((structuredContent.found as { id: string }[])[0].id).toBe('hash.sha2.digest');
+  });
+
+  it('lists everything for no words', async () => {
+    const { structuredContent } = await ask('find_ops', { words: '' }, {});
+    expect((structuredContent.found as object[]).length).toBe(20);
+    expect(structuredContent.more).toBeGreaterThan(50);
+  });
+});
+
+describe('what says what was left out', () => {
+  it('is counted in the budget, ids and sheet names and all', () => {
+    const room = new Room({}, 3000);
+    const long = 'a sheet with a very long name '.repeat(3);
+    room.fill(
+      'outputs',
+      Array.from({ length: 60 }, (_, i) => ({ id: `n${i}`, text: 'x'.repeat(200) })),
+      ({ id }) => ({ ref: `${long}/${id}`, sheet: `${long} ${id}` })
+    );
+    const said = room.said('mcp.left.run');
+    expect(room.leftOut.length).toBeGreaterThan(0);
+    expect(3000 - room.free + sizeInReply(said)).toBeLessThanOrEqual(3000 + 600);
+    expect(JSON.stringify(said).length).toBeLessThanOrEqual(3000);
   });
 });

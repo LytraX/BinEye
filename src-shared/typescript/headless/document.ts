@@ -86,6 +86,11 @@ export interface OpenDocument {
    * is all of it (a Words number)
    */
   inputValue(input: DocumentInput): DocumentOutput | null;
+  /**
+   * The SHA-256 of the output that ran last, as hex, by the engine's own digest; null where it has
+   * no bytes of its own or can't be read
+   */
+  digest(): string | null;
   /** Takes back every value given: each input has the document's own again */
   reset(): void;
   /** Every sheet, node and wire, as the document has them */

@@ -149,27 +149,56 @@ export interface RankedItem extends CatalogItem {
   matched?: string[];
 }
 
+/** Words shorter than this are left out of a search that has longer ones */
+const SHORT_WORD = 3;
+
+/** Whether a word is the start of a word in a text: "sha" in "sha-256", not in "hash" */
+function startsWord(text: string, word: string): boolean {
+  for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1))
+    if (at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1])) return true;
+  return false;
+}
+
 /**
- * What any of the words finds, best first: by how many of them it has, then by how many of those
- * are in its names rather than its text, then as the app's list ranks a name. `every` says whether
+ * What any of the words finds, best first: by how many of them start a word of it, then by how many of those
+ * are in its names rather than its text, then by how rare those words are, then as the app's
+ * list ranks a name. `every` says whether
  * the first has them all. The MCP server's ranking: the app's list keeps its own search
  */
 export function catalogRanked(words: string): { found: RankedItem[]; every: boolean } {
   const { entries, own } = searchable();
-  const ws = searchWords(words);
-  const scored = entries.flatMap((entry, i) => {
+  const typed = searchWords(words);
+  // "a", "of": short words match almost anything, unless they are all there is
+  const long = typed.filter(w => [...w].length >= SHORT_WORD);
+  const ws = long.length ? long : typed;
+  if (!ws.length) return { found: catalogAll(), every: true };
+  const matches = entries.map(entry => {
     const names = [entry.title, entry.searchId ?? entry.key, ...entry.aliases]
       .join('\n')
       .toLowerCase();
     const text = entry.description.toLowerCase();
-    const inNames = ws.filter(w => names.includes(w));
-    const inText = ws.filter(w => !names.includes(w) && text.includes(w));
+    const inNames = ws.filter(w => startsWord(names, w));
+    const inText = ws.filter(w => !inNames.includes(w) && startsWord(text, w));
+    return { inNames, inText };
+  });
+  // A word few entries have says more of what is wanted: "crc" more than "digest"
+  const weight = new Map(
+    ws.map(w => [w, 1 / Math.max(1, matches.filter(({ inNames }) => inNames.includes(w)).length)])
+  );
+  const scored = entries.flatMap((entry, i) => {
+    const { inNames, inText } = matches[i];
     const count = inNames.length + inText.length;
     if (!count) return [];
     const rank = Math.min(4, ...inNames.map(w => nameRank(entry, w)));
-    return [{ entry, i, count, inNames: inNames.length, rank, matched: [...inNames, ...inText] }];
+    const rare = inNames.reduce((sum, w) => sum + (weight.get(w) ?? 0), 0);
+    return [
+      { entry, i, count, inNames: inNames.length, rare, rank, matched: [...inNames, ...inText] },
+    ];
   });
-  scored.sort((a, b) => b.count - a.count || b.inNames - a.inNames || a.rank - b.rank || a.i - b.i);
+  scored.sort(
+    (a, b) =>
+      b.count - a.count || b.inNames - a.inNames || b.rare - a.rare || a.rank - b.rank || a.i - b.i
+  );
   const seen = new Set<string>();
   const found: RankedItem[] = [];
   for (const { entry, count, matched } of scored) {

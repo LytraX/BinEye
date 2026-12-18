@@ -33,10 +33,11 @@ function asJson(answer: RunOutput): RunOutput {
     inPage: _inPage,
     whole: _whole,
     source: _source,
+    form: _form,
     formats: _formats,
     ...rest
   } = answer;
-  void [_shown, _note, _page, _inPage, _whole, _source, _formats];
+  void [_shown, _note, _page, _inPage, _whole, _source, _form, _formats];
   return rest;
 }
 

@@ -177,6 +177,11 @@ export interface RunOutput extends NamedNode, Partial<OutputValue> {
    * value. Never printed in JSON
    */
   source?: string;
+  /**
+   * How a view shows its value where that isn't the value alone: a Text view's encoding. Two
+   * results of one port are one value only in one form. Never printed in JSON
+   */
+  form?: string;
   /** What the engine's format detection found in bytes. Never printed in JSON */
   formats?: FormatDetection;
 }
