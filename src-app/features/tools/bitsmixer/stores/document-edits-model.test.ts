@@ -2,6 +2,12 @@
  * The edits an agent makes (document-edits.ts) against the app's own: many seeded sequences of
  * random edits, each made through the shared functions as the MCP tools call them and through the
  * sheet stores' actions as the canvas calls them, give the same manifest, and are refused alike.
+ *
+ * Both go through the same rules (edit/wires.ts, edit/bypass.ts, …), so a rule that is wrong is
+ * wrong on both sides and passes here. What this proves is what each side does around them: the ids
+ * it gives nodes, sources and rows, the nodes' order, the sources it drops, the node kept or changed
+ * besides the field edited, and the manifest it writes. The rules have tests of their own, with the
+ * answers written by hand: document-edits.test.ts, and the stores' tests it names.
  */
 import { serializeManifest } from '@shared/format/bitsmixer';
 import type { ManifestDoc } from '@shared/format/bitsmixer/schema';
@@ -9,23 +15,43 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import * as edits from '@shared/tools/bitsmixer/edit/document-edits';
-import { inlineRef } from '@shared/tools/bitsmixer/edit/input-value';
+import { inlineRef, loadedFrom } from '@shared/tools/bitsmixer/edit/input-value';
+import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { canBypass } from '@shared/tools/bitsmixer/edit/bypass';
-import { canRepeat, defaultRepeat } from '@shared/tools/bitsmixer/edit/repeat';
+import { canRepeat, defaultChainRepeat, defaultRepeat } from '@shared/tools/bitsmixer/edit/repeat';
+import { arrangedAmong, arrangedPlaces } from '@shared/tools/bitsmixer/edit/arrange';
+import { paramValue } from '@shared/tools/bitsmixer/edit/param-value';
+import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
+import type { RepeatMode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
+import { saveChain } from '@shared/mcp/chain-save';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
+import { bytesToHex } from '@shared/utils/hex';
 import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
-import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
 import {
+  chainWith,
+  instanceOf,
   openInStores,
   parsed,
   savedFromStores,
   sheetWith,
 } from '@/bitsmixer/features/document/newer-parts-test-utils';
+import { useBmSettings } from './bm-settings';
+import { collapse } from './chain-actions';
+import { useChainsStore } from './chains';
 import { nameNode } from './node-name';
+import { goTo, isOpen } from './open-chain';
 import { Rng } from './rng-test-utils';
 import { useSheetStore } from './sheet-store';
 import { useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
+
+let mockChains = 0;
+jest.mock('@shared/tools/bitsmixer/chain-edit', () => ({
+  ...jest.requireActual<object>('@shared/tools/bitsmixer/chain-edit'),
+  // Random in the app: the same here for both sides of one step
+  newChainId: () => `ch-${mockChains.toString(16).padStart(32, 'a')}`,
+}));
 
 const OPS = [
   'encode.base64.encode',
@@ -48,6 +74,31 @@ const KINDS: NewNode[] = [
   { kind: 'monitor.check' },
   { kind: 'monitor.report' },
   { kind: 'reroute' },
+  { kind: 'file' },
+  { kind: 'input.list' },
+  { kind: 'tree' },
+  { kind: 'monitor.tree' },
+  { kind: 'monitor.diff' },
+  { kind: 'monitor.entropy' },
+  { kind: 'monitor.image' },
+];
+
+const ROWS: Omit<CheckRow, 'id'>[] = [
+  { what: { input: 'a', prop: 'size' }, test: 'empty' },
+  {
+    what: { input: 'b', prop: 'value' },
+    test: 'contains',
+    against: { kind: 'typed', text: 'x' },
+  },
+];
+
+const MODES: Partial<RepeatMode>[] = [
+  {},
+  { max: 5 },
+  { until: 'count', max: 3 },
+  { until: 'same' },
+  { pass: 1 },
+  { maxSize: 4096 },
 ];
 
 const NAMES = ['Key', 'Data', 'key', 'Hex', 'Output', '', 'Bytes'];
@@ -59,7 +110,7 @@ type Edit =
   | { do: 'move'; sheet: string; id: string; x: number; y: number }
   | { do: 'name'; sheet: string; id: string; text: string }
   | { do: 'param'; sheet: string; id: string; param: string; value: BmParam }
-  | { do: 'value'; sheet: string; id: string; text: string }
+  | { do: 'value'; sheet: string; id: string; text: string; mode: 'text' | 'hex' }
   | { do: 'number'; sheet: string; id: string; text: string }
   | {
       do: 'connect';
@@ -68,7 +119,14 @@ type Edit =
       to: { node: string; port: string };
     }
   | { do: 'disconnect'; sheet: string; to: { node: string; port: string } }
-  | { do: 'repeat'; sheet: string; id: string; on: boolean }
+  | { do: 'repeat'; sheet: string; id: string; on: boolean; mode: Partial<RepeatMode> }
+  | { do: 'instance'; sheet: string; at: { x: number; y: number } }
+  | { do: 'addRow'; sheet: string; id: string; row: Omit<CheckRow, 'id'> }
+  | { do: 'changeRow'; sheet: string; id: string; row: string; patch: Partial<CheckRow> }
+  | { do: 'removeRow'; sheet: string; id: string; row: string }
+  | { do: 'reportSyntax'; sheet: string; id: string; syntax: SlotSyntax }
+  | { do: 'saveChain'; sheet: string; ids: string[] }
+  | { do: 'arrange'; sheet: string; ids: string[] | null }
   | { do: 'bypass'; sheet: string; id: string; on: boolean }
   | { do: 'report'; sheet: string; id: string; text: string }
   | { do: 'addSheet' }
@@ -96,6 +154,13 @@ function randomEdit(rng: Rng, doc: edits.EditedDocument): Edit {
     ['addSheet', 1],
     ['renameSheet', 1],
     ['removeSheet', 1],
+    ['instance', 1],
+    ['addRow', 3],
+    ['changeRow', 2],
+    ['removeRow', 2],
+    ['reportSyntax', 1],
+    ['saveChain', 1],
+    ['arrange', 1],
   ]);
   const at = { x: rng.int(2000), y: rng.int(1200) };
   const node = any();
@@ -118,7 +183,8 @@ function randomEdit(rng: Rng, doc: edits.EditedDocument): Edit {
       if (n.kind !== 'op') return add;
       const spec = specOf(n.op);
       const param = spec?.params.length ? rng.pick(spec.params) : undefined;
-      if (!param) return add;
+      // What the node writes from its own controls has no field to set it in
+      if (!param || param.internal) return add;
       const value: BmParam =
         n.op === 'text.template.fill' && param.id === 'template'
           ? rng.pick(TEXTS)
@@ -127,12 +193,16 @@ function randomEdit(rng: Rng, doc: edits.EditedDocument): Edit {
             : param.type === 'enum' && param.values?.length
               ? rng.pick(param.values)
               : ((param.default as BmParam | undefined) ?? '');
+      if ('problem' in paramValue(param, value)) return add;
       return { do: 'param', sheet: sheet.id, id: n.id, param: param.id, value };
     }
     case 'value': {
       const inputs = nodes.filter(n => n.kind === 'input');
       return inputs.length
-        ? { do: 'value', sheet: sheet.id, id: rng.pick(inputs).id, text: rng.pick(TEXTS) }
+        ? {
+            ...{ do: 'value', sheet: sheet.id, id: rng.pick(inputs).id },
+            ...{ text: rng.pick(TEXTS), mode: rng.pick(['text', 'hex'] as const) },
+          }
         : add;
     }
     case 'number': {
@@ -144,7 +214,8 @@ function randomEdit(rng: Rng, doc: edits.EditedDocument): Edit {
     case 'connect': {
       const a = any();
       const b = any();
-      if (!a || !b) return add;
+      // A Tree record's cells aren't an agent's to wire
+      if (!a || !b || b.kind === 'tree') return add;
       const outs = portsOf(a).filter(p => p.direction === 'out');
       const ins = portsOf(b).filter(p => p.direction === 'in');
       if (!outs.length || !ins.length) return add;
@@ -160,8 +231,44 @@ function randomEdit(rng: Rng, doc: edits.EditedDocument): Edit {
         ? { do: 'disconnect', sheet: sheet.id, to: rng.pick(sheet.edges).to }
         : add;
     case 'repeat':
-    case 'bypass':
-      return node ? { do: kind, sheet: sheet.id, id: node.id, on: rng.int(3) > 0 } : add;
+    case 'bypass': {
+      // A chain instance is rare among the nodes: half of the time, one if there is
+      const chains = nodes.filter(n => n.kind === 'chain');
+      const chosen = chains.length && rng.int(2) ? rng.pick(chains) : node;
+      if (!chosen) return add;
+      const on = rng.int(3) > 0;
+      return kind === 'bypass'
+        ? { do: kind, sheet: sheet.id, id: chosen.id, on }
+        : { do: kind, sheet: sheet.id, id: chosen.id, on, mode: rng.pick(MODES) };
+    }
+    case 'instance':
+      return { do: 'instance', sheet: sheet.id, at };
+    case 'addRow':
+    case 'changeRow':
+    case 'removeRow': {
+      const checks = nodes.filter(n => n.kind === 'monitor.check');
+      if (!checks.length) return add;
+      const check = rng.pick(checks);
+      const on = { sheet: sheet.id, id: check.id };
+      if (kind === 'addRow' || !check.rows.length)
+        return { do: 'addRow', ...on, row: rng.pick(ROWS) };
+      const row = rng.pick(check.rows).id;
+      return kind === 'removeRow'
+        ? { do: kind, ...on, row }
+        : { do: kind, ...on, row, patch: rng.pick([ROWS[0], { disabled: true }]) };
+    }
+    case 'reportSyntax': {
+      const reports = nodes.filter(n => n.kind === 'monitor.report');
+      const syntax = rng.pick(['brace', 'dollar', 'percent'] as const);
+      return reports.length ? { do: kind, sheet: sheet.id, id: rng.pick(reports).id, syntax } : add;
+    }
+    case 'saveChain':
+    case 'arrange': {
+      if (!nodes.length) return add;
+      const ids = nodes.filter(() => rng.int(3) === 0).map(n => n.id);
+      if (kind === 'arrange') return { do: kind, sheet: sheet.id, ids: ids.length ? ids : null };
+      return ids.length ? { do: kind, sheet: sheet.id, ids } : add;
+    }
     case 'report': {
       const reports = nodes.filter(n => n.kind === 'monitor.report');
       return reports.length
@@ -201,13 +308,16 @@ function byTool(doc: edits.EditedDocument, edit: Edit): boolean | string {
         edits.setParam(doc, edit.sheet, edit.id, edit.param, edit.value);
         break;
       case 'value':
-        edits.setInputValue(doc, edit.sheet, edit.id, {
-          bytes: new TextEncoder().encode(edit.text),
-          mode: 'text',
-        });
+        edits.setInputValue(
+          doc,
+          edit.sheet,
+          edit.id,
+          new TextEncoder().encode(edit.text),
+          edit.mode
+        );
         break;
       case 'number':
-        edits.setInputValue(doc, edit.sheet, edit.id, { number: edit.text });
+        edits.setNumberInput(doc, edit.sheet, edit.id, { text: edit.text });
         break;
       case 'connect':
         edits.connect(doc, edit.sheet, edit.from, edit.to);
@@ -216,8 +326,29 @@ function byTool(doc: edits.EditedDocument, edit: Edit): boolean | string {
         edits.disconnect(doc, edit.sheet, edit.to);
         break;
       case 'repeat':
-        edits.setRepeat(doc, edit.sheet, edit.id, edit.on);
+        edits.setRepeat(doc, edit.sheet, edit.id, edit.on, edit.mode);
         break;
+      case 'instance':
+        return edits.addNode(
+          doc,
+          edit.sheet,
+          { kind: 'chain', version: doc.pool[0], uses: doc.pool },
+          edit.at
+        );
+      case 'addRow':
+        return edits.addCheckRow(doc, edit.sheet, edit.id, edit.row);
+      case 'changeRow':
+        edits.updateCheckRow(doc, edit.sheet, edit.id, edit.row, edit.patch);
+        break;
+      case 'removeRow':
+        edits.removeCheckRow(doc, edit.sheet, edit.id, edit.row);
+        break;
+      case 'reportSyntax':
+        edits.editReport(doc, edit.sheet, edit.id, { syntax: edit.syntax });
+        break;
+      case 'saveChain':
+      case 'arrange':
+        throw new Error('made by the sequence itself');
       case 'bypass':
         edits.setBypass(doc, edit.sheet, edit.id, edit.on);
         break;
@@ -238,6 +369,41 @@ function byTool(doc: edits.EditedDocument, edit: Edit): boolean | string {
     if (error instanceof edits.EditRefusal) return false;
     throw error;
   }
+}
+
+/** The canvas has no Arrange of its own: each node moved where the tool puts it */
+function arranged(doc: edits.EditedDocument, edit: Extract<Edit, { do: 'arrange' }>): void {
+  const sheet = edits.sheetOf(doc, edit.sheet);
+  const places = edit.ids ? arrangedAmong(sheet, edit.ids) : arrangedPlaces(sheet);
+  useSheetsStore.getState().select(edit.sheet);
+  for (const [id, { x, y }] of places) {
+    edits.moveNode(doc, edit.sheet, id, x, y);
+    useSheetStore.getState().moveNode(id, x, y);
+  }
+}
+
+/** `save_chain` against Collapse; the document going on from what the tool wrote, or null: refused */
+function chainSaved(
+  doc: edits.EditedDocument,
+  edit: Extract<Edit, { do: 'saveChain' }>
+): edits.EditedDocument | null {
+  mockChains++;
+  const names = new Set(useChainsStore.getState().versions.map(v => v.card.name));
+  let n = 1;
+  while (names.has(`Chain ${n}`)) n++;
+  useSheetsStore.getState().select(edit.sheet);
+  const saved = saveChain(doc, edit.sheet, edit.ids, `Chain ${n}`);
+  const app = collapse(edit.ids);
+  if (app !== !('refused' in saved)) throw new Error(`Collapse: ${app}, ${JSON.stringify(saved)}`);
+  if (isOpen()) goTo(0);
+  if ('refused' in saved) return null;
+  return {
+    ...doc,
+    base: saved.manifest,
+    pool: edits.editDocument(saved.manifest, true).pool,
+    // The definition the app opened and left took ids for its own sources
+    nextSource: useSourceStore.getState().nextId,
+  };
 }
 
 /** The edit through the stores, as the canvas makes it; false where the canvas refuses it */
@@ -266,14 +432,19 @@ function byApp(edit: Edit): boolean | string {
     }
     case 'param': {
       if (node?.kind !== 'op') return false;
-      store.setParam(edit.id, edit.param, edit.value);
+      if (node.op === 'text.template.fill' && edit.param === 'syntax')
+        store.setTemplateSyntax(edit.id, edit.value as SlotSyntax);
+      else store.setParam(edit.id, edit.param, edit.value);
       return true;
     }
     case 'value': {
       if (node?.kind !== 'input') return false;
       const bytes = new TextEncoder().encode(edit.text);
-      const ref = inlineRef(node.source, bytes, { mode: 'text', encoding: DEFAULT_ENCODING });
-      useSourceStore.getState().patch(node.source, { ref });
+      const was = useSourceStore.getState().sources[node.source]?.ref;
+      const look = { ...lookOf(was), mode: edit.mode };
+      const ref = inlineRef(node.source, bytes, look, loadedFrom(was));
+      const value = { hex: bytesToHex(bytes) };
+      useSourceStore.getState().patch(node.source, { ref, value, size: bytes.length });
       return true;
     }
     case 'number':
@@ -292,9 +463,33 @@ function byApp(edit: Edit): boolean | string {
         store.setRepeat([edit.id], null);
         return true;
       }
-      if (!canRepeat(node) || node.kind !== 'op') return false;
-      store.setRepeat([edit.id], node.repeat ?? defaultRepeat(specOf(node.op)));
+      if (!canRepeat(node)) return false;
+      store.setRepeat([edit.id], {
+        ...(node.repeat ??
+          (node.kind === 'chain'
+            ? defaultChainRepeat(node.definition, useChainsStore.getState().versions)
+            : defaultRepeat(specOf(node.op)))),
+        ...edit.mode,
+      });
       return true;
+    case 'instance': {
+      const { versions } = useChainsStore.getState();
+      return store.addNode({ kind: 'chain', version: versions[0], uses: versions }, edit.at);
+    }
+    case 'addRow':
+      return store.addCheckRow(edit.id, edit.row) ?? false;
+    case 'changeRow':
+      store.updateCheckRow(edit.id, edit.row, edit.patch);
+      return true;
+    case 'removeRow':
+      store.removeCheckRow(edit.id, edit.row);
+      return true;
+    case 'reportSyntax':
+      store.editReport(edit.id, { syntax: edit.syntax });
+      return true;
+    case 'saveChain':
+    case 'arrange':
+      throw new Error('made by the sequence itself');
     case 'bypass':
       if (!canBypass(node)) return false;
       store.setBypass([edit.id], edit.on);
@@ -322,10 +517,34 @@ function byApp(edit: Edit): boolean | string {
 const asJson = (manifest: ManifestDoc) =>
   JSON.parse(serializeManifest(manifest)) as Record<string, unknown>;
 
-/** The document the sequences start from: a sheet with an Input wired through Hex into a view */
+/**
+ * The document the sequences start from: a sheet with an Input wired through Hex into a view, the
+ * wire into the view on its twin sockets, a UTF-16 Input loaded from a file, and an instance of a
+ * chain
+ */
 function start(): ManifestDoc {
-  const first = sheetWith([]);
-  return parsed(asJson(edits.editedManifest(edits.editDocument(first, true))));
+  const chain = chainWith([], { pair: { from: 'i1', to: 'o1' } });
+  const first = asJson(
+    sheetWith(
+      [{ id: 'wide', type: 'input', x: 0, y: 400, source: 'src-2' }, instanceOf(chain)],
+      [],
+      [chain]
+    )
+  ) as unknown as { sheets: object[]; sources: object[] };
+  first.sheets[0] = {
+    ...first.sheets[0],
+    twinSockets: [
+      {
+        ...{ from: { node: 'hex', port: 'out' }, to: { node: 'view', port: 'in' } },
+        ...{ fromTwin: true, toTwin: true },
+      },
+    ],
+  };
+  first.sources[1] = {
+    ...{ id: 'src-2', kind: 'data', kindVersion: 2, mode: 'inline', form: 'text', value: 'x' },
+    ...{ encoding: 'utf-16le', name: 'a.txt', origin: { name: 'a.txt' } },
+  };
+  return parsed(asJson(edits.editedManifest(edits.editDocument(parsed(first), true))));
 }
 
 describe('an agent edits a document as the canvas does', () => {
@@ -340,20 +559,48 @@ describe('an agent edits a document as the canvas does', () => {
       expect(accepted[kind]).toBeGreaterThan(5);
     for (const kind of ['disconnect', 'repeat', 'bypass', 'report', 'addSheet', 'removeSheet'])
       expect(accepted[kind]).toBeGreaterThan(5);
+    for (const kind of ['instance', 'addRow', 'changeRow', 'removeRow', 'reportSyntax'])
+      expect(accepted[kind]).toBeGreaterThan(5);
+    for (const kind of ['saveChain', 'arrange', 'repeat chain', 'bypass chain', 'value hex'])
+      expect(accepted[kind]).toBeGreaterThan(5);
+    useBmSettings.setState({
+      sheet: { ...useBmSettings.getState().sheet, insertConverters: true },
+    });
   });
 
   it.each(Array.from({ length: SEEDS }, (_, i) => i + 1))('seed %i', seed => {
     const rng = new Rng(seed);
     const manifest = start();
     openInStores(manifest);
-    const doc = edits.editDocument(manifest, true);
+    const insertConverters = seed % 4 !== 0;
+    useBmSettings.setState({ sheet: { ...useBmSettings.getState().sheet, insertConverters } });
+    let doc = edits.editDocument(manifest, insertConverters);
+    const count = (kind: string) => (accepted[kind] = (accepted[kind] ?? 0) + 1);
     const done: Edit[] = [];
     for (let step = 0; step < STEPS; step++) {
       const edit = randomEdit(rng, doc);
       done.push(edit);
+      if (edit.do === 'arrange') {
+        arranged(doc, edit);
+        count(edit.do);
+        continue;
+      }
+      if (edit.do === 'saveChain') {
+        const read = chainSaved(doc, edit);
+        if (read) {
+          doc = read;
+          count(edit.do);
+        }
+        continue;
+      }
       const tool = byTool(doc, edit);
       const app = byApp(edit);
-      if (tool !== false) accepted[edit.do] = (accepted[edit.do] ?? 0) + 1;
+      if (tool !== false) {
+        count(edit.do);
+        if (edit.do === 'value' && edit.mode === 'hex') count('value hex');
+        if ((edit.do === 'repeat' || edit.do === 'bypass') && edit.on)
+          if (edits.nodeOf(doc, edit.sheet, edit.id).kind === 'chain') count(`${edit.do} chain`);
+      }
       if (tool !== app) throw new Error(`step ${step}: ${JSON.stringify(done)}: ${tool} ≠ ${app}`);
     }
     // The app saves the sheet it shows as the active one, which each edit here picks
