@@ -6,6 +6,7 @@
 import { fileError } from '../headless/commands/run-writes';
 import { engineCommand, type OutputFailure, type Refused } from '../headless/host';
 import { say } from '../headless/texts';
+import { parentOf } from '../tools/bitsmixer/links/rules';
 import { ToolRefusal } from './tool';
 
 let writes = 0;
@@ -28,12 +29,19 @@ export function startWrite(path: string, replace: boolean): string {
         key: 'mcp.tools.create_document.exists',
         text: say('mcp.tools.create_document.exists', { path }),
       });
+    if (error === 'noFolder')
+      throw new ToolRefusal({
+        key: 'mcp.write.noFolder',
+        text: say('mcp.write.noFolder', {
+          file: path,
+          folder: parentOf(path, bineyeHost.platform),
+        }),
+      });
     throw refusal(error, path, refused);
   }
   return made.output;
 }
 
-/** Gives the file its name, over what was there */
 export function finishWrite(output: string, path: string): void {
   const done = bineyeHost.finishOutput(output);
   if ('error' in done) {
@@ -42,7 +50,6 @@ export function finishWrite(output: string, path: string): void {
   }
 }
 
-/** Writes text as the file's bytes */
 export function writeText(output: string, path: string, text: string): void {
   const failed = bineyeHost.writeOutput(output, text);
   if (failed) throw refusal(failed, path);

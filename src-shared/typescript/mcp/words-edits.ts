@@ -6,6 +6,7 @@
 import { nanoid } from 'nanoid';
 import {
   isKnownNode,
+  NODE_SUBTYPES,
   type CalculatorSheetV2,
   type NumberSheetV2,
   type Resolution,
@@ -16,12 +17,22 @@ import { createNumberSheet } from '../format/words';
 import * as sheets from '../tools/words/edit/sheets';
 import { setNumberResolution, setNumberValue } from '../tools/words/edit/number-sheet';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
-import { sameName } from '../utils/names';
+import { isNameable } from '../tools/words/domain/node-names';
+import { naming } from '../tools/words/edit/node-name';
+import { nameTaken, sameName } from '../utils/names';
 import { NODE_MODELS } from '@/words/features/calculator/node-types/models';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import * as calculator from '@/words/stores/document/calculator-sheet';
 import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
-import { EditFailure, EditsRefused, fail, number, strayField, text } from './bitsmixer-edits';
+import {
+  addedName,
+  EditFailure,
+  EditsRefused,
+  fail,
+  number,
+  strayField,
+  text,
+} from './bitsmixer-edits';
 
 const NODE = ['sheet', 'node'];
 
@@ -55,6 +66,15 @@ function integerOf(value: unknown): bigint {
   if (!/^(0x[0-9a-f]+|0b[01]+|\d+)$/i.test(digits)) return fail('mcp.edits.words.integer');
   const int = BigInt(digits);
   return negative ? -int : int;
+}
+
+/** An operation node's operation */
+function operationCalled(given: unknown): string {
+  const operation = text(given, 'operation');
+  const known: readonly string[] = NODE_SUBTYPES.operation.known;
+  return known.includes(operation)
+    ? operation
+    : fail('mcp.edits.words.noOperation', { operation, operations: known.join(', ') });
 }
 
 export interface WordsApplied {
@@ -115,6 +135,32 @@ class Calls {
   }
 }
 
+/** A sheet's name, refused where it is empty or another sheet has it */
+function sheetName(calls: Calls, given: unknown, but?: string): string {
+  const name = text(given, 'name').trim();
+  if (!name) fail('mcp.edits.refusals.sheetName');
+  const others = sheets.sheetList(calls.data).filter(s => s.id !== but);
+  if (
+    nameTaken(
+      name,
+      others.map(s => s.displayName)
+    )
+  )
+    fail('ui.names.sheetTaken', { name });
+  return name;
+}
+
+/** Gives a node the name its title's editor would */
+function nameNode(calls: Calls, sheet: CalculatorSheetV2, id: string, given: string): void {
+  const nodes = sheet.nodes as CalculatorNode[];
+  const node = nodes.find(n => n.id === id);
+  if (given.trim() && !(node && isNameable(node))) fail('mcp.edits.refusals.cantName');
+  const named = naming(nodes, id, given);
+  if (named === null) return;
+  if ('refused' in named) return fail(named.refused.key, named.refused.values);
+  calls.set(calculator.setNodeName(sheet, id, named.name));
+}
+
 /** A port of a calculator node: `NODE.PORT`, or the node alone for its first output or first free input */
 function portOf(
   calls: Calls,
@@ -154,25 +200,22 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
   if (stray) fail('mcp.edits.strayField', { ...stray, edit: String(edit.do) });
   switch (edit.do) {
     case 'add_sheet': {
-      const type = edit.type === 'calculator' ? 'calculator' : 'number';
+      const { type = 'number' } = edit;
+      if (type !== 'number' && type !== 'calculator')
+        return fail('mcp.edits.words.sheetType', { type: String(type) });
+      const as = addedName(edit, at, calls.reply.sheets ?? {});
       const id = nanoid();
-      const name =
-        typeof edit.name === 'string' && edit.name.trim()
-          ? edit.name.trim()
-          : sheets.nextSheetName(calls.data, type);
+      const name = sheetName(calls, edit.name ?? sheets.nextSheetName(calls.data, type));
       calls.set(
         type === 'number' ? createNumberSheet(id, name) : sheets.createCalculatorSheet(id, name)
       );
-      const as = typeof edit.as === 'string' && edit.as ? edit.as : `${at}`;
       calls.tempSheets.set(as, id);
       calls.reply.sheets = { ...calls.reply.sheets, [as]: id };
       return;
     }
     case 'rename_sheet': {
       const sheet = calls.sheetCalled(edit.sheet);
-      const name = text(edit.name, 'name').trim();
-      if (!name) fail('mcp.edits.refusals.sheetName');
-      calls.data = sheets.renameSheet(calls.data, sheet.id, name);
+      calls.data = sheets.renameSheet(calls.data, sheet.id, sheetName(calls, edit.name, sheet.id));
       return;
     }
     case 'remove_sheet': {
@@ -198,14 +241,15 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
     case 'add_node': {
       const sheet = calls.calculatorOf(edit.sheet);
       const kind = text(edit.type, 'type');
-      const model = (NODE_MODELS as Record<string, { create(...args: unknown[]): CalculatorNode }>)[
-        kind
-      ];
-      if (!model)
+      if (!Object.keys(NODE_MODELS).includes(kind))
         return fail('mcp.edits.words.noKind', {
           type: kind,
           kinds: Object.keys(NODE_MODELS).join(', '),
         });
+      const model = (NODE_MODELS as Record<string, { create(...args: unknown[]): CalculatorNode }>)[
+        kind
+      ];
+      const as = addedName(edit, at, calls.reply.nodes ?? {});
       const place =
         edit.at && typeof edit.at === 'object'
           ? {
@@ -225,29 +269,14 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
         kind === 'number'
           ? { refId: link }
           : kind === 'operation'
-            ? { operation: text(edit.operation, 'operation') }
+            ? { operation: operationCalled(edit.operation) }
             : {};
-      let node: CalculatorNode;
-      try {
-        node = model.create(place, options);
-      } catch {
-        return fail('mcp.edits.words.noKind', {
-          type: kind,
-          kinds: Object.keys(NODE_MODELS).join(', '),
-        });
-      }
+      const node = model.create(place, options);
       calls.set(calculator.addNode(sheet, node as never));
-      const as = typeof edit.as === 'string' && edit.as ? edit.as : `${at}`;
       calls.temp.set(as, { sheet: sheet.id, id: node.id });
       calls.reply.nodes = { ...calls.reply.nodes, [as]: `${sheet.id}/${node.id}` };
-      if (typeof edit.name === 'string')
-        calls.set(
-          calculator.setNodeName(
-            calls.calculatorOf(sheet.id),
-            node.id,
-            edit.name.trim() || undefined
-          )
-        );
+      if (edit.name !== undefined)
+        nameNode(calls, calls.calculatorOf(sheet.id), node.id, text(edit.name, 'name'));
       return;
     }
     case 'remove_node': {
@@ -263,9 +292,7 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
     }
     case 'name_node': {
       const sheet = calls.calculatorOf(edit.sheet);
-      const node = calls.nodeCalled(sheet, edit.node);
-      const name = text(edit.name, 'name').trim();
-      calls.set(calculator.setNodeName(sheet, node.id, name || undefined));
+      nameNode(calls, sheet, calls.nodeCalled(sheet, edit.node).id, text(edit.name, 'name'));
       return;
     }
     case 'set_value': {

@@ -133,6 +133,34 @@ export function arrangedPlaces(
 const rectOf = (n: BmUiNode): Rect => ({ x: n.x, y: n.y, ...estimatedSize(n) });
 
 /**
+ * The new places of some of a sheet's nodes, laid out by the wires between them, from where they
+ * start or the free spot nearest to it: the others stay, and nothing is put over them
+ */
+export function arrangedAmong(
+  sheet: Pick<BmSheet, 'nodes' | 'edges'>,
+  ids: readonly string[]
+): Map<string, { x: number; y: number }> {
+  const chosen = new Set(ids);
+  const nodes = sheet.nodes.filter(n => chosen.has(n.id));
+  const places = arrangedPlaces({ nodes, edges: sheet.edges });
+  const drawn = (n: BmUiNode, at: { x: number; y: number }): Rect => {
+    const { width, height } = nodeSize(n);
+    return { x: at.x, y: at.y, width, height };
+  };
+  const laid = nodes.map(n => drawn(n, places.get(n.id) ?? n));
+  if (!laid.length) return places;
+  const x = Math.min(...laid.map(r => r.x));
+  const y = Math.min(...laid.map(r => r.y));
+  const width = Math.max(...laid.map(r => r.x + r.width)) - x;
+  const height = Math.max(...laid.map(r => r.y + r.height)) - y;
+  const others = sheet.nodes.filter(n => !chosen.has(n.id)).map(n => drawn(n, n));
+  const free = findFreeNear({ width, height }, others, { x, y });
+  return new Map(
+    [...places].map(([id, at]) => [id, { x: at.x + free.x - x, y: at.y + free.y - y }])
+  );
+}
+
+/**
  * Where a node added to a sheet goes: right of the node that feeds it, or left of the one it feeds,
  * on the first free spot near there; with neither, right of everything. `others` are the sheet's
  * nodes that stay where they are

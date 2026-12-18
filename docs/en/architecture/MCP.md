@@ -184,7 +184,9 @@ They make each change with the rules the canvas uses, from the same code:
   as the setting's default asks (on), and the reply says which. A refusal is an `EditRefusal` with
   the reason; `mcp/bitsmixer-edits.ts` says it in the words the canvas's drop hint and the name
   editor use (`edit/wire-words.ts`). A model test (`stores/document-edits-model.test.ts`) makes the
-  same random edits through these functions and through the stores, and compares the documents.
+  same random edits through these functions and through the stores, and compares the documents. Both
+  sides share the rules, so it holds what is around them (the ids, the order, the sources dropped);
+  the rules' own answers are in `edit/document-edits.test.ts` and the stores' tests.
 - Words' edits are `tools/words/edit/` (a number sheet's value and width, the document's sheets)
   and the calculator's own model (`NODE_MODELS`, `calculator-sheet`), with the wire's rule from
   `helpers/wire-rules.ts`.
@@ -198,10 +200,30 @@ They make each change with the rules the canvas uses, from the same code:
 - A sheet no edit touched is written as the file had it, byte for byte (`manifestText` in
   `tools/edits.ts`): the manifest's reader puts keys in its own order, and an edit of one sheet
   doesn't rewrite the others. The container's other entries are copied (`docCompact`), and those
-  of the sources the document no longer has are left out.
+  no source of the manifest names are left out, as the app's Save leaves them out
+  (`unreferencedEntries`, `format/bitsmixer/entries.ts`): an Input's old bytes don't stay in the file
+  when it gets a short value.
+- A parameter takes what its control gives (`edit/param-value.ts`): one of its options, a number in
+  its range, whole bytes of hex. A value the control stores and the op then refuses, such as a key of
+  a wrong length, is stored here too, and comes back as that node's error. A Number input takes what
+  its field does, and Repeat what its popover offers for the node (`repeatProblem`).
+- `set_value` writes as the Input's editor does: text in the encoding the Input has, with its Enter
+  setting and the file it was loaded from kept. The value stays in the manifest, so it is at most
+  4 KiB (`INLINE_MAX_BYTES`); a longer one is given to `run_document` as an input.
+- Nothing an edit adds is called by a number the agent chose: an edit without an `as` is called by
+  its place in the list, so an `as` of digits is refused, and so is one used twice.
+
+**The reply** of `edit_document` gives the ids of what was added, the converters, and `errors`, each
+with the `node` that has it: first what can be told without a run (an input that nothing reaches, an
+op this build doesn't have), then what a run of the edited sheets fails with. The run comes after the
+document is written and has 10 seconds of its own (`RUN_SECONDS`); past them its waits end
+(`setDeadline` with `waitsOnly`), and `notRun` says that `run_document` finds the rest. Even a large
+sheet mostly runs in under a second, and its values are in the engine's cache for the next call. The
+lists share one reply's budget, the ids before the errors, and `left` counts what had no room.
 
 **The edits.** BitsMixer: `add_node`, `remove_node`, `move_node`, `name_node`, `set_param`,
-`set_value` (an Input's text, hex or number), `connect`, `disconnect`, `repeat`, `bypass`,
+`set_value` (an Input's text, hex or number), `connect`, `disconnect`, `repeat` (with its popover's
+`until`, `max`, `maxSize`, `pass` and `text`), `bypass`,
 `report_text`, `template_text`, `add_check_rule`, `remove_check_rule`, `add_sheet`,
 `rename_sheet`, `remove_sheet`. Words: `add_sheet`, `rename_sheet`, `remove_sheet`, `set_number`
 and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`, `move_node`,
@@ -232,7 +254,8 @@ the last. A node's size is `edit/node-sizes.ts` (`estimatedSize`), as the canvas
 hasn't measured yet, or the size the canvas draws its kind at first when that is larger
 (`edit/measured-node-sizes.json`, measured in Chrome by `scripts/e2e/measure-node-sizes.mjs`;
 `measured-node-sizes.test.ts` holds the sizes and the ports' places to it). Run the script again
-when a node's drawing changes.
+when a node's drawing changes. With `nodes`, only those are laid out, by the wires between them, on
+the free place nearest to where they were; the others stay.
 
 ## The folder check
 

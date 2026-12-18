@@ -6,28 +6,40 @@
  * Each edit either changes the document or throws an `EditRefusal`, and leaves it as it was.
  */
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
-import type { ChainDoc, ManifestDoc, SheetDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
+import {
+  INLINE_MAX_BYTES,
+  isKnownSourceDoc,
+  sourceSchemaOf,
+  type ChainDoc,
+  type ManifestDoc,
+  type SheetDoc,
+  type SourceDoc,
+} from '@shared/format/bitsmixer/schema';
 import type { PortRef } from '@shared/domain/edges';
-import type { NameRefusal } from '@shared/utils/names';
+import { nameTaken } from '@shared/utils/names';
 import { repeatReason, bypassReason, specOf } from '@shared/tools/bitsmixer/ops';
-import { DEFAULT_ENCODING } from '@shared/tools/bitsmixer/encodings/encodings';
+import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
+import { lookOf, type InputMode } from '@shared/tools/bitsmixer/input-look';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
-import { TEMPLATE_OP } from '@shared/tools/bitsmixer/projection/template';
+import { TEMPLATE_OP, templateTextOf } from '@shared/tools/bitsmixer/projection/template';
+import { slotSyntaxOf } from '@shared/tools/bitsmixer/projection/text-slots';
 import { tidyTreeWires } from '@shared/tools/bitsmixer/projection/tree-wires';
 import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import type {
   BmSheet,
   BmUiNode,
+  NumberInputNode,
   RepeatMode,
   ReportNode,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { canBypass } from './bypass';
-import { inlineRef } from './input-value';
+import { inlineRef, loadedFrom } from './input-value';
 import { fromManifest, toManifest, type DocSheet } from './manifest-glue';
 import { nextSheetId, nextSheetName } from './sheet-names';
 import { newNodeOf, nextNodeId, type NewNode } from './new-node';
 import { naming } from './node-name';
-import { canRepeat, defaultChainRepeat, defaultRepeat } from './repeat';
+import { paramValue } from './param-value';
+import { canRepeat, defaultChainRepeat, defaultRepeat, repeatProblem } from './repeat';
 import {
   checkRowAdded,
   checkRowRemoved,
@@ -48,9 +60,6 @@ import {
 import { editedTemplate } from './template-edits';
 import { neededConverter, wireRefusal, type DropRefusal } from './wires';
 
-/** The most bytes an Input's value may have here: the most the manifest keeps inline */
-export const INLINE_MOST = 4096;
-
 /** Why an edit was refused: a reason the caller words, with its values */
 export class EditRefusal extends Error {
   constructor(
@@ -58,8 +67,8 @@ export class EditRefusal extends Error {
     readonly values: Record<string, unknown> = {},
     /** A wire's refusal, which the canvas words */
     readonly wire?: DropRefusal,
-    /** A name's refusal, which the name editor words */
-    readonly nameRefusal?: NameRefusal
+    /** A refusal the app has a sentence for (a name's, a field's) */
+    readonly said?: { key: string; values?: object }
   ) {
     super(reason);
   }
@@ -223,45 +232,88 @@ export function setParam(
 ): void {
   const node = nodeOf(doc, sheet, id);
   const on = sheetOf(doc, sheet);
-  if (node.kind === 'op' && node.op === TEMPLATE_OP && param === 'template') {
-    if (typeof value !== 'string') throw new EditRefusal('paramValue', { param });
-    const edited = editedTemplate(on, id, value);
+  const promoted =
+    node.kind === 'chain' ? promotedParams(node.definition).find(p => p.id === param) : undefined;
+  const spec =
+    node.kind === 'op' ? specOf(node.op)?.params.find(p => p.id === param) : promoted?.param;
+  // One the node writes from its own controls (a Template's rules) has no field to set it in
+  if (!spec || spec.internal) throw new EditRefusal('noParam', { param });
+  const read = paramValue(spec, value);
+  if ('problem' in read) {
+    const op = node.kind === 'op' ? node.op : promoted?.op;
+    if (read.problem === 'alphabet')
+      throw new EditRefusal('paramAlphabet', {}, undefined, {
+        key: `tools.bitsmixer.ops.${op}.errors.${read.error}`,
+        values: read.values,
+      });
+    const { problem, ...values } = read;
+    throw new EditRefusal(`param.${problem}`, { param, ...values });
+  }
+  if (node.kind === 'op' && node.op === TEMPLATE_OP) {
+    const text =
+      param === 'template' && typeof read.value === 'string'
+        ? read.value
+        : templateTextOf(node.params);
+    const syntax = param === 'syntax' ? slotSyntaxOf(read.value) : undefined;
+    const edited = editedTemplate(on, id, text, syntax);
     if (edited) change(doc, sheet, edited);
     return;
   }
-  const known =
-    node.kind === 'op'
-      ? specOf(node.op)?.params.some(p => p.id === param)
-      : node.kind === 'chain' && node.definition.params.some(p => p.id === param);
-  if (!known) throw new EditRefusal('noParam', { param });
-  change(doc, sheet, { nodes: paramSet(on.nodes, id, param, value) });
+  change(doc, sheet, { nodes: paramSet(on.nodes, id, param, read.value) });
+}
+
+/** The source's fields this build doesn't know: they stay when its value is set */
+function unknownFields(ref: SourceDoc | undefined): Record<string, unknown> {
+  const schema = ref && sourceSchemaOf(ref);
+  if (!schema) return {};
+  // `form` and `view` too: which of them is written follows the value
+  const known = new Set([...Object.keys(schema.shape), 'value', 'form', 'view', 'enter']);
+  return Object.fromEntries(Object.entries(ref).filter(([field]) => !known.has(field)));
+}
+
+/** The source an Input reads, as the document has it */
+export function inputSource(doc: EditedDocument, sheet: string, id: string): SourceDoc | undefined {
+  const node = nodeOf(doc, sheet, id);
+  if (node.kind !== 'input') throw new EditRefusal('notInput', { node: id });
+  const ref = doc.sources.find(s => s.id === node.source);
+  if (ref && !isKnownSourceDoc(ref)) throw new EditRefusal('newerInput', { node: id });
+  return ref;
 }
 
 /**
- * An Input's value: its bytes, edited as text (UTF-8) or as hex, kept in the manifest as the
- * Input's editor keeps a short value. A Number input's value is its number's text
+ * An Input's bytes, typed in its editor as text or as hex: kept in the manifest as the editor keeps
+ * a short value, with the Input's encoding and Enter and the file it was loaded from
  */
 export function setInputValue(
   doc: EditedDocument,
   sheet: string,
   id: string,
-  value: { bytes: Uint8Array; mode: 'text' | 'hex' } | { number: string }
+  bytes: Uint8Array,
+  mode: InputMode
 ): void {
-  const node = nodeOf(doc, sheet, id);
-  if ('number' in value) {
-    if (node.kind !== 'input.number') throw new EditRefusal('notInput', { node: id });
-    change(doc, sheet, {
-      nodes: inputFieldsSet(sheetOf(doc, sheet).nodes, id, { text: value.number }),
-    });
-    return;
-  }
-  if (node.kind !== 'input') throw new EditRefusal('notInput', { node: id });
-  if (value.bytes.length > INLINE_MOST)
-    throw new EditRefusal('valueTooLong', { most: INLINE_MOST });
-  const ref = inlineRef(node.source, value.bytes, { mode: value.mode, encoding: DEFAULT_ENCODING });
-  const at = doc.sources.findIndex(s => s.id === node.source);
+  const was = inputSource(doc, sheet, id);
+  const { source } = nodeOf(doc, sheet, id) as { source: string };
+  if (bytes.length > INLINE_MAX_BYTES)
+    throw new EditRefusal('valueTooLong', { most: INLINE_MAX_BYTES.toLocaleString('en') });
+  const ref = {
+    ...unknownFields(was),
+    ...inlineRef(source, bytes, { ...lookOf(was), mode }, loadedFrom(was)),
+  } as SourceDoc;
+  const at = doc.sources.findIndex(s => s.id === source);
   doc.sources = at < 0 ? [...doc.sources, ref] : doc.sources.map((s, i) => (i === at ? ref : s));
   doc.touched.add(sheet);
+}
+
+/** A Number input's number, as its field leaves it: its text, width and reading */
+export function setNumberInput(
+  doc: EditedDocument,
+  sheet: string,
+  id: string,
+  fields: Partial<Pick<NumberInputNode, 'text' | 'bits' | 'signed' | 'widthChosen'>>
+): void {
+  if (nodeOf(doc, sheet, id).kind !== 'input.number')
+    throw new EditRefusal('notInput', { node: id });
+  change(doc, sheet, { nodes: inputFieldsSet(sheetOf(doc, sheet).nodes, id, fields) });
 }
 
 /**
@@ -298,7 +350,7 @@ export function setRepeat(
   sheet: string,
   id: string,
   on: boolean,
-  mode: Partial<RepeatMode> = {}
+  mode: { [F in keyof RepeatMode]?: unknown } = {}
 ): void {
   const node = nodeOf(doc, sheet, id);
   const nodes = sheetOf(doc, sheet).nodes;
@@ -309,10 +361,17 @@ export function setRepeat(
   const spec = node.kind === 'op' ? specOf(node.op) : undefined;
   if (!canRepeat(node))
     throw new EditRefusal('cantRepeat', { why: spec ? (repeatReason(spec) ?? '') : '' });
+  const wrong = repeatProblem(node, mode, doc.pool);
+  if (wrong) {
+    const { field, ...limits } = wrong;
+    throw new EditRefusal(`repeat.${field}`, limits);
+  }
   const start =
     node.repeat ??
     (node.kind === 'chain' ? defaultChainRepeat(node.definition, doc.pool) : defaultRepeat(spec));
-  change(doc, sheet, { nodes: nodesRepeated(nodes, [id], { ...start, ...mode }) });
+  change(doc, sheet, {
+    nodes: nodesRepeated(nodes, [id], { ...start, ...(mode as Partial<RepeatMode>) }),
+  });
 }
 
 export function setBypass(doc: EditedDocument, sheet: string, id: string, on: boolean): void {
@@ -371,12 +430,21 @@ export function removeCheckRow(doc: EditedDocument, sheet: string, check: string
   change(doc, sheet, { nodes: checkRowRemoved(sheetOf(doc, sheet), check, row) });
 }
 
+/** A sheet's name, refused where another sheet has it */
+function freeSheetName(doc: EditedDocument, name: string, but?: string): string {
+  const others = doc.sheets.filter(s => s.id !== but).map(s => s.displayName);
+  if (nameTaken(name, others))
+    throw new EditRefusal('sheetTaken', {}, undefined, {
+      key: 'ui.names.sheetTaken',
+      values: { name },
+    });
+  return name;
+}
+
 /** A new empty sheet after the others, named `name` or the next "Sheet n"; gives its id */
 export function addSheet(doc: EditedDocument, name?: string): string {
   const id = nextSheetId(doc.sheets);
-  const displayName = name?.trim() || nextSheetName(doc.sheets);
-  if (doc.sheets.some(s => s.displayName === displayName))
-    throw new EditRefusal('sheetTaken', { name: displayName });
+  const displayName = freeSheetName(doc, name?.trim() || nextSheetName(doc.sheets));
   doc.sheets = [
     ...doc.sheets,
     {
@@ -399,8 +467,7 @@ export function renameSheet(doc: EditedDocument, id: string, name: string): void
   sheetOf(doc, id);
   const displayName = name.trim();
   if (!displayName) throw new EditRefusal('sheetName');
-  if (doc.sheets.some(s => s.id !== id && s.displayName === displayName))
-    throw new EditRefusal('sheetTaken', { name: displayName });
+  freeSheetName(doc, displayName, id);
   doc.sheets = doc.sheets.map(s => (s.id === id ? { ...s, displayName } : s));
   doc.touched.add(id);
 }

@@ -5,20 +5,30 @@
  * and write nothing when the file changed since
  */
 import { detectFileKind, DETECT_BYTES } from '../../format/common/detect';
-import { createManifest, parseManifest, serializeManifest } from '../../format/bitsmixer';
-import type { ManifestDoc, SourceDoc } from '../../format/bitsmixer/schema';
+import {
+  createManifest,
+  parseManifest,
+  serializeManifest,
+  unreferencedEntries,
+} from '../../format/bitsmixer';
+import type { ManifestDoc } from '../../format/bitsmixer/schema';
 import { createEmptyDocument, parseDocument, serializeDocument } from '../../format/words';
 import type { DocumentV2 } from '../../format/words';
 import { engineCommand, EngineRefusal } from '../../headless/host';
 import { say } from '../../headless/texts';
-import { arrangedPlaces } from '../../tools/bitsmixer/edit/arrange';
+import { arrangedAmong, arrangedPlaces } from '../../tools/bitsmixer/edit/arrange';
 import * as edits from '../../tools/bitsmixer/edit/document-edits';
+import { registerOpTexts } from '../../tools/bitsmixer/ops';
+import { givenName } from '../../tools/bitsmixer/projection/node-names';
+import type { BmUiNode } from '../../tools/bitsmixer/projection/sheet';
 import { fromDocument, toDocument } from '../../tools/words/edit/sheets';
+import { sameName } from '../../utils/names';
 import { baseName } from '../../utils/path';
 import type { JsonSchema } from '../arguments';
-import { applyBmEdits, BM_EDITS, EditsRefused, sheetErrors } from '../bitsmixer-edits';
+import { applyBmEdits, BM_EDITS, EditsRefused, runErrors, sheetErrors } from '../bitsmixer-edits';
 import { saveChain } from '../chain-save';
-import { fullPath } from '../documents';
+import { documentAt, fullPath } from '../documents';
+import { Room } from '../replies';
 import { finishWrite, startWrite, writeContainer, writeText } from '../document-writes';
 import { openedFile } from '../../headless/commands/run-inputs';
 import { fileDigest, revisionOf, sameRevision } from '../revision';
@@ -51,8 +61,19 @@ type Read =
     }
   | { kind: 'words'; revision: string; document: DocumentV2 };
 
-const changed = (path: string) =>
-  new ToolRefusal({ key: 'mcp.edits.notDocument', text: say('mcp.edits.notDocument', { path }) });
+/** Why a document can't be read to be changed: what describe_document says of it */
+function unreadable(path: string): ToolRefusal {
+  try {
+    documentAt(path);
+  } catch (error) {
+    if (error instanceof ToolRefusal) return error;
+    throw error;
+  }
+  return new ToolRefusal({
+    key: 'mcp.edits.notDocument',
+    text: say('mcp.edits.notDocument', { path }),
+  });
+}
 
 /** The document at a full path, read for a change; refused when it isn't the revision given */
 function readForEdit(path: string, revision: string): Read {
@@ -66,18 +87,19 @@ function readForEdit(path: string, revision: string): Read {
       : new Uint8Array();
     const kind = detectFileKind(head);
     if (kind === 'bitsmixer') {
+      registerOpTexts();
       const doc = `edit-${++opening}`;
       let reply: Record<string, unknown>;
       try {
         reply = engineCommand({ cmd: 'docOpen', doc, file });
       } catch (error) {
-        if (error instanceof EngineRefusal) throw changed(path);
+        if (error instanceof EngineRefusal) throw unreadable(path);
         throw error;
       }
       const read = parseManifest(String(reply.manifest));
       if (!read.success) {
         engineCommand({ cmd: 'docClose', doc });
-        throw changed(path);
+        throw unreadable(path);
       }
       const entries = ((reply.entries ?? []) as { name: string }[]).map(e => e.name);
       const raw = JSON.parse(String(reply.manifest)) as { sheets: { id: string }[] };
@@ -93,10 +115,10 @@ function readForEdit(path: string, revision: string): Read {
         open: true,
       };
     }
-    if (kind === 'unknown' || size > WORDS_MOST) throw changed(path);
+    if (kind === 'unknown' || size > WORDS_MOST) throw unreadable(path);
     const text = new TextDecoder().decode(bineyeHost.readFile(file, 0, size));
     const parsed = parseDocument(text);
-    if (!parsed.success) throw changed(path);
+    if (!parsed.success) throw unreadable(path);
     return { kind: 'words', revision: now, document: parsed.document };
   } finally {
     if (!kept) bineyeHost.releaseFile(file);
@@ -112,15 +134,6 @@ function close(read: Read): void {
   } finally {
     bineyeHost.releaseFile(read.file);
   }
-}
-
-/** The entries of sources the document no longer has */
-function dropped(read: Extract<Read, { kind: 'bitsmixer' }>, sources: readonly SourceDoc[]) {
-  const kept = new Set(sources.map(s => s.id));
-  return read.entries.filter(name => {
-    const [top, id] = name.split('/');
-    return top === 'sources' && id !== undefined && !kept.has(id);
-  });
 }
 
 /**
@@ -162,7 +175,7 @@ function writeOver(path: string, read: Read, next: ManifestDoc | DocumentV2): st
     if (read.kind === 'bitsmixer') {
       writeContainer(output, path, text, {
         doc: read.doc,
-        drop: dropped(read, (next as ManifestDoc).sources),
+        drop: unreferencedEntries(read.entries, next as ManifestDoc),
       });
     } else writeText(output, path, text);
     close(read);
@@ -177,7 +190,7 @@ function writeOver(path: string, read: Read, next: ManifestDoc | DocumentV2): st
 
 const EDIT_ITEM: JsonSchema = {
   type: 'object',
-  properties: { do: { type: 'string', enum: [...BM_EDITS, ...WORDS_EDITS] } },
+  properties: { do: { type: 'string', enum: [...new Set([...BM_EDITS, ...WORDS_EDITS])] } },
   required: ['do'],
 };
 
@@ -185,10 +198,30 @@ const EDIT_ITEM: JsonSchema = {
 function refusedEdit(error: EditsRefused): ToolRefusal {
   return new ToolRefusal({
     key: 'mcp.edits.refused',
-    text: say('mcp.edits.refused', { index: error.at, edit: error.what, why: error.why }),
+    text: say('mcp.edits.refused', {
+      index: error.at,
+      edit: error.what,
+      // The canvas's hints end without a stop
+      why: /[.!?]$/.test(error.why) ? error.why : `${error.why}.`,
+    }),
     values: { index: String(error.at) },
   });
 }
+
+/** The ids an edit's reply gives, by what each edit added, as room allows */
+const idsIn = (room: Room, list: string, ids: Record<string, string> | undefined) =>
+  ids && Object.keys(ids).length
+    ? {
+        [list]: Object.fromEntries(room.fill(list, Object.entries(ids), ([, id]) => ({ ref: id }))),
+      }
+    : {};
+
+const listIn = <T extends object>(
+  room: Room,
+  list: string,
+  items: readonly T[],
+  ref: (item: T) => string
+) => (items.length ? { [list]: room.fill(list, items, item => ({ ref: ref(item) })) } : {});
 
 export const createDocumentTool: McpTool = {
   name: 'create_document',
@@ -288,10 +321,12 @@ export const editDocumentTool: McpTool = {
       sheets: OPEN,
       rules: OPEN,
       converters: { type: 'array', items: OPEN },
-      errors: { type: 'array', items: { type: 'string' } },
+      errors: { type: 'array', items: OPEN },
+      notRun: { type: 'string' },
+      left: OPEN,
     },
   }),
-  call(args) {
+  async call(args) {
     const path = bineyeHost.absolutePath(fullPath(String(args.document)));
     const list = args.edits as unknown[];
     // The folder's permission before the file is read
@@ -307,37 +342,67 @@ export const editDocumentTool: McpTool = {
           if (error instanceof EditsRefused) throw refusedEdit(error);
           throw error;
         }
-        const revision = writeOver(path, read, toDocument(applied.data));
-        return Promise.resolve({
-          value: { document: baseName(path), revision, ...applied.reply },
-        });
+        const base = {
+          document: baseName(path),
+          revision: writeOver(path, read, toDocument(applied.data)),
+        };
+        const room = new Room(base);
+        const value = {
+          ...base,
+          ...idsIn(room, 'nodes', applied.reply.nodes),
+          ...idsIn(room, 'sheets', applied.reply.sheets),
+        };
+        return { value: { ...value, ...room.said('mcp.left.edit') } };
       }
       const doc = edits.editDocument(read.manifest, true);
       let applied;
       try {
-        applied = applyBmEdits(doc, list);
+        applied = await applyBmEdits(doc, list);
       } catch (error) {
         if (error instanceof EditsRefused) throw refusedEdit(error);
         throw error;
       }
-      const errors = sheetErrors(doc);
+      const lacking = sheetErrors(doc);
       const revision = writeOver(path, read, edits.editedManifest(doc));
-      return Promise.resolve({
-        value: {
-          document: baseName(path),
-          revision,
-          ...(Object.keys(applied.nodes).length ? { nodes: applied.nodes } : {}),
-          ...(Object.keys(applied.sheets).length ? { sheets: applied.sheets } : {}),
-          ...(Object.keys(applied.rules).length ? { rules: applied.rules } : {}),
-          ...(applied.converters.length ? { converters: applied.converters } : {}),
-          ...(errors.length ? { errors } : {}),
-        },
-      });
+      // The document is written: whatever its run does, the answer gives its new revision
+      const ran = await runErrors(doc, () => documentAt(path), lacking).catch(() => ({
+        errors: [],
+        whole: false,
+      }));
+      const errors = [...lacking, ...ran.errors];
+      const base = {
+        document: baseName(path),
+        revision,
+        ...(ran.whole ? {} : { notRun: say('mcp.edits.errors.notRun') }),
+      };
+      // An id can't be found again by what the agent called it, and an error can
+      const room = new Room(base);
+      const value = {
+        ...base,
+        ...idsIn(room, 'nodes', applied.nodes),
+        ...idsIn(room, 'sheets', applied.sheets),
+        ...idsIn(room, 'rules', applied.rules),
+        ...listIn(room, 'converters', applied.converters, one => one.wire),
+        ...listIn(room, 'errors', errors, one => one.node),
+      };
+      return { value: { ...value, ...room.said('mcp.left.edit') } };
     } finally {
       close(read);
     }
   },
 };
+
+/** The nodes of a sheet an agent names, by name or id; refused for one it doesn't find */
+function nodesCalled(nodes: readonly BmUiNode[], given: readonly string[]): string[] {
+  return given.map(called => {
+    const found = nodes.filter(n => n.id === called || sameName(givenName(n) ?? '', called));
+    if (found.length !== 1) {
+      const key = found.length ? 'mcp.edits.twoNodes' : 'mcp.edits.noNode';
+      throw new ToolRefusal({ key, text: say(key, { given: called }) });
+    }
+    return found[0].id;
+  });
+}
 
 /** A BitsMixer document read for a change of one of its sheets, and that sheet's id */
 function bitsMixerSheet(path: string, revision: string, sheet: unknown) {
@@ -352,7 +417,7 @@ function bitsMixerSheet(path: string, revision: string, sheet: unknown) {
   const doc = edits.editDocument(read.manifest, true);
   const given = typeof sheet === 'string' ? sheet : '';
   const found = given
-    ? doc.sheets.filter(s => s.id === given || s.displayName.trim() === given.trim())
+    ? doc.sheets.filter(s => s.id === given || sameName(s.displayName, given))
     : doc.sheets.length === 1
       ? doc.sheets
       : [];
@@ -381,6 +446,12 @@ export const arrangeSheetTool: McpTool = {
       document: DOCUMENT(),
       revision: REVISION(),
       sheet: { type: 'string', description: say('mcp.tools.arrange_sheet.sheet') },
+      nodes: {
+        type: 'array',
+        items: { type: 'string' },
+        minItems: 1,
+        description: say('mcp.tools.arrange_sheet.nodes'),
+      },
     },
     required: ['document', 'revision'],
     additionalProperties: false,
@@ -400,7 +471,10 @@ export const arrangeSheetTool: McpTool = {
     try {
       const on = edits.sheetOf(doc, sheet);
       let moved = 0;
-      for (const [id, at] of arrangedPlaces(on)) {
+      const places = args.nodes
+        ? arrangedAmong(on, nodesCalled(on.nodes, args.nodes as string[]))
+        : arrangedPlaces(on);
+      for (const [id, at] of places) {
         const node = on.nodes.find(n => n.id === id);
         if (!node || (node.x === at.x && node.y === at.y)) continue;
         edits.moveNode(doc, sheet, id, at.x, at.y);
@@ -453,17 +527,7 @@ export const saveChainTool: McpTool = {
     const { read, doc, sheet } = bitsMixerSheet(path, String(args.revision), args.sheet);
     try {
       const on = edits.sheetOf(doc, sheet);
-      const ids = (args.nodes as string[]).map(given => {
-        const found = on.nodes.filter(
-          n => n.id === given || ('name' in n && typeof n.name === 'string' && n.name === given)
-        );
-        if (found.length !== 1)
-          throw new ToolRefusal({
-            key: 'mcp.edits.noNode',
-            text: say('mcp.edits.noNode', { given }),
-          });
-        return found[0].id;
-      });
+      const ids = nodesCalled(on.nodes, args.nodes as string[]);
       const saved = saveChain(doc, sheet, ids, String(args.name).trim());
       if ('refused' in saved)
         throw new ToolRefusal({ key: 'mcp.tools.save_chain.refused', text: saved.refused });

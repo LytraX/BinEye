@@ -21,10 +21,14 @@ import {
 import { opTitle, specOf } from '../tools/bitsmixer/ops';
 import { givenName } from '../tools/bitsmixer/projection/node-names';
 import type { CheckRow } from '../tools/bitsmixer/projection/check';
-import type { BmSheet, BmUiNode, RepeatMode } from '../tools/bitsmixer/projection/sheet';
-import { hexToBytes } from '../utils/hex';
+import type { BmSheet, BmUiNode, NumberInputNode } from '../tools/bitsmixer/projection/sheet';
+import { hexToBytes, parseHexInput } from '../utils/hex';
 import { sameName } from '../utils/names';
+import { typedIntoNumber, typedText } from '../headless/bitsmixer/inputs';
+import { runAnswers, wasRun } from '../headless/commands/run-result';
+import { ValueProblem, type OpenDocument } from '../headless/document';
 import { say } from '../headless/texts';
+import { isFloatText, toFloatText } from '../tools/bitsmixer/projection/number-input';
 import { CheckRowSchema } from '../format/bitsmixer/schema';
 import { issueText } from '../format/bitsmixer/chains';
 
@@ -48,7 +52,7 @@ const KINDS: Record<string, NewNode> = {
 };
 
 const NODE = ['node', 'sheet'];
-const REPEAT_FIELDS = ['until', 'max', 'maxSize', 'pass', 'text', 'rule'] as const;
+const REPEAT_FIELDS = ['until', 'max', 'maxSize', 'pass', 'text'] as const;
 
 /** Each edit and the fields it takes besides `do`: another is refused, not passed over */
 const BM_FIELDS: Readonly<Record<string, readonly string[]>> = {
@@ -109,6 +113,19 @@ export interface BmApplied {
 interface Found {
   sheet: string;
   id: string;
+}
+
+/**
+ * What the reply calls what an edit adds: its `as`, or its place in the list. An `as` of digits
+ * would be another edit's place
+ */
+export function addedName(edit: Record<string, unknown>, at: number, given: object): string {
+  const { as } = edit;
+  if (as === undefined || as === '') return `${at}`;
+  const name = text(as, 'as');
+  if (/^\d+$/.test(name)) fail('mcp.edits.asNumber', { as: name });
+  if (Object.keys(given).includes(name)) fail('mcp.edits.asTwice', { as: name });
+  return name;
 }
 
 /** The call's names and what it added, as its edits go */
@@ -259,31 +276,46 @@ function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void 
   );
   const found = { sheet, id };
   if (!place) calls.unplaced.push(found);
-  if (typeof edit.as === 'string' && edit.as) {
-    if (calls.temp.has(edit.as)) fail('mcp.edits.asTwice', { as: edit.as });
-    calls.temp.set(edit.as, found);
-    calls.applied.nodes[edit.as] = `${sheet}/${id}`;
-  } else calls.applied.nodes[`${at}`] = `${sheet}/${id}`;
+  const as = addedName(edit, at, calls.applied.nodes);
+  if (edit.as) calls.temp.set(as, found);
+  calls.applied.nodes[as] = `${sheet}/${id}`;
   if (node.kind === 'op' && edit.params && typeof edit.params === 'object')
     for (const [param, value] of Object.entries(edit.params as Record<string, BmParam>))
       edits.setParam(doc, sheet, id, param, value);
-  if (typeof edit.name === 'string') edits.nameNode(doc, sheet, id, edit.name);
+  if (edit.name !== undefined) edits.nameNode(doc, sheet, id, text(edit.name, 'name'));
+}
+
+/**
+ * A Number input's fields with a number typed into it. An integer's field takes no fraction: the
+ * node's Float is chosen first, as the app has it
+ */
+function typedNumberFields(node: NumberInputNode, given: string) {
+  const fraction =
+    !isFloatText(node.text) && isFloatText(given) && Number.isFinite(Number(given || 'no'));
+  const into = fraction ? { ...node, text: toFloatText(node) } : node;
+  const { text, bits, signed, widthChosen } = typedIntoNumber(into, { text: given });
+  return { text, bits, signed, widthChosen };
 }
 
 /** An Input's value: its text, its bytes as hex, or a Number input's number */
-function setValue(calls: Calls, edit: Record<string, unknown>): void {
+async function setValue(calls: Calls, edit: Record<string, unknown>): Promise<void> {
+  const { doc } = calls;
   const { sheet, id } = calls.nodeCalled(edit.node, edit.sheet);
-  if (typeof edit.number === 'string' || typeof edit.number === 'number')
-    return edits.setInputValue(calls.doc, sheet, id, { number: String(edit.number) });
-  if (typeof edit.hex === 'string') {
-    const hex = edit.hex.replace(/\s+/g, '');
-    if (!/^([0-9a-fA-F]{2})*$/.test(hex)) fail('mcp.edits.badHex');
-    return edits.setInputValue(calls.doc, sheet, id, { bytes: hexToBytes(hex), mode: 'hex' });
+  const given = ['text', 'hex', 'number'].filter(field => edit[field] !== undefined);
+  if (given.length !== 1) fail('mcp.edits.oneValue');
+  if (edit.number !== undefined) {
+    const node = edits.nodeOf(doc, sheet, id);
+    if (node.kind !== 'input.number') throw new edits.EditRefusal('notInput', { node: id });
+    const number =
+      typeof edit.number === 'number' ? String(edit.number) : text(edit.number, 'number');
+    return edits.setNumberInput(doc, sheet, id, typedNumberFields(node, number.trim()));
   }
-  return edits.setInputValue(calls.doc, sheet, id, {
-    bytes: new TextEncoder().encode(text(edit.text, 'text')),
-    mode: 'text',
-  });
+  if (edit.hex !== undefined) {
+    const hex = parseHexInput(text(edit.hex, 'hex')) ?? fail('mcp.edits.badHex');
+    return edits.setInputValue(doc, sheet, id, hexToBytes(hex), 'hex');
+  }
+  const bytes = await typedText(text(edit.text, 'text'), edits.inputSource(doc, sheet, id));
+  return edits.setInputValue(doc, sheet, id, bytes, 'text');
 }
 
 function connect(calls: Calls, edit: Record<string, unknown>, at: number): void {
@@ -305,7 +337,7 @@ function connect(calls: Calls, edit: Record<string, unknown>, at: number): void 
   }
 }
 
-function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void {
+function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void | Promise<void> {
   const { doc } = calls;
   const stray = strayField(edit, BM_FIELDS);
   if (stray) fail('mcp.edits.strayField', { ...stray, edit: String(edit.do) });
@@ -350,9 +382,9 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
     }
     case 'repeat': {
       const { sheet, id } = node();
-      const mode: Partial<RepeatMode> = {};
-      for (const field of REPEAT_FIELDS)
-        if (edit[field] !== undefined) (mode as Record<string, unknown>)[field] = edit[field];
+      const mode = Object.fromEntries(
+        REPEAT_FIELDS.flatMap(field => (edit[field] === undefined ? [] : [[field, edit[field]]]))
+      );
       return edits.setRepeat(doc, sheet, id, edit.on !== false, mode);
     }
     case 'bypass': {
@@ -378,8 +410,8 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       const checked = CheckRowSchema.safeParse({ id: 'r1', ...rule });
       if (!checked.success)
         return fail('mcp.edits.badRule', { issue: issueText(checked.error.issues) });
-      const row = edits.addCheckRow(doc, sheet, id, rule as Omit<CheckRow, 'id'>);
-      calls.applied.rules[typeof edit.as === 'string' && edit.as ? edit.as : `${at}`] = row;
+      const as = addedName(edit, at, calls.applied.rules);
+      calls.applied.rules[as] = edits.addCheckRow(doc, sheet, id, rule as Omit<CheckRow, 'id'>);
       return;
     }
     case 'remove_check_rule': {
@@ -387,8 +419,8 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       return edits.removeCheckRow(doc, sheet, id, text(edit.rule, 'rule'));
     }
     case 'add_sheet': {
-      const id = edits.addSheet(doc, typeof edit.name === 'string' ? edit.name : undefined);
-      const as = typeof edit.as === 'string' && edit.as ? edit.as : `${at}`;
+      const as = addedName(edit, at, calls.applied.sheets);
+      const id = edits.addSheet(doc, edit.name === undefined ? undefined : text(edit.name, 'name'));
       calls.tempSheets.set(as, id);
       calls.applied.sheets[as] = id;
       return;
@@ -405,8 +437,7 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
 /** A refusal of the shared rules, in the words the canvas and the name editor use */
 function refusalWords(error: edits.EditRefusal): string {
   if (error.wire) return dropHintText(say as (key: string) => string, error.wire, '');
-  if (error.nameRefusal)
-    return say(error.nameRefusal.key as 'mcp.edits.needsNode', error.nameRefusal.values);
+  if (error.said) return say(error.said.key as 'mcp.edits.needsNode', { ...error.said.values });
   return say(`mcp.edits.refusals.${error.reason}` as 'mcp.edits.needsNode', error.values);
 }
 
@@ -422,9 +453,12 @@ export class EditsRefused extends Error {
 }
 
 /** Makes every edit, in order, or throws `EditsRefused` for the first that can't be */
-export function applyBmEdits(doc: edits.EditedDocument, list: readonly unknown[]): BmApplied {
+export async function applyBmEdits(
+  doc: edits.EditedDocument,
+  list: readonly unknown[]
+): Promise<BmApplied> {
   const calls = new Calls(doc);
-  list.forEach((edit, at) => {
+  for (const [at, edit] of list.entries()) {
     const what =
       typeof (edit as { do?: unknown })?.do === 'string'
         ? String((edit as { do: string }).do)
@@ -432,14 +466,15 @@ export function applyBmEdits(doc: edits.EditedDocument, list: readonly unknown[]
     try {
       if (!edit || typeof edit !== 'object' || Array.isArray(edit))
         fail('mcp.edits.needsObject', { name: `edits[${at}]` });
-      applyOne(calls, edit as Record<string, unknown>, at);
+      await applyOne(calls, edit as Record<string, unknown>, at);
     } catch (error) {
       if (error instanceof EditFailure)
         throw new EditsRefused(at, what, say(error.key as 'mcp.edits.needsNode', error.values));
       if (error instanceof edits.EditRefusal) throw new EditsRefused(at, what, refusalWords(error));
+      if (error instanceof ValueProblem) throw new EditsRefused(at, what, error.message);
       throw error;
     }
-  });
+  }
   // The nodes added without a place: beside what they're wired to, in the order they were added
   const waiting = new Set(calls.unplaced.map(({ sheet, id }) => `${sheet}/${id}`));
   for (const { sheet, id } of calls.unplaced) {
@@ -454,22 +489,73 @@ export function applyBmEdits(doc: edits.EditedDocument, list: readonly unknown[]
   return calls.applied;
 }
 
+/** What is wrong with a node of an edited sheet: which, and the sentence */
+export interface NodeError {
+  node: string;
+  text: string;
+}
+
 /** What an edited sheet's nodes lack now, a sentence each: no value at an input, an unknown op */
-export function sheetErrors(doc: edits.EditedDocument): string[] {
-  const errors: string[] = [];
+export function sheetErrors(doc: edits.EditedDocument): NodeError[] {
+  const errors: NodeError[] = [];
   for (const sheet of doc.sheets) {
     if (!doc.touched.has(sheet.id)) continue;
     for (const node of sheet.nodes) {
       const where = nodeWords(doc, { sheet: sheet.id, id: node.id });
-      if (node.kind === 'opaque' || (node.kind === 'op' && !specOf(node.op)))
-        errors.push(say('mcp.edits.errors.unknown', { node: where }));
-      else if (brokenBypass(node)) errors.push(say('mcp.edits.errors.bypass', { node: where }));
-      else if (brokenRepeat(node)) errors.push(say('mcp.edits.errors.repeat', { node: where }));
+      const wrong = (key: 'unknown' | 'bypass' | 'repeat' | 'noInput', port = '') =>
+        errors.push({
+          node: `${sheet.id}/${node.id}`,
+          text: say(`mcp.edits.errors.${key}`, { node: where, port }),
+        });
+      if (node.kind === 'opaque' || (node.kind === 'op' && !specOf(node.op))) wrong('unknown');
+      else if (brokenBypass(node)) wrong('bypass');
+      else if (brokenRepeat(node)) wrong('repeat');
       else if (node.kind !== 'reroute' && node.kind !== 'input' && node.kind !== 'input.number') {
         const port = missingInputIn(sheet as BmSheet, node.id);
-        if (port !== null) errors.push(say('mcp.edits.errors.noInput', { node: where, port }));
+        if (port !== null) wrong('noInput', port);
       }
     }
   }
   return errors;
+}
+
+/** How long the edited sheets are run for what fails in them, once the file is written */
+const RUN_SECONDS = 10;
+
+/**
+ * The errors of a run of the edited sheets, of the document as it was written, each at the node
+ * that has it; without a node in `known`. `whole` is false when the time was over first
+ */
+export async function runErrors(
+  doc: edits.EditedDocument,
+  open: () => OpenDocument,
+  known: readonly NodeError[]
+): Promise<{ errors: NodeError[]; whole: boolean }> {
+  const seen = new Set(known.map(({ node }) => node));
+  const errors: NodeError[] = [];
+  let whole = true;
+  // The file is written: from here the call is answered, however long a sheet takes
+  bineyeHost.setDeadline(RUN_SECONDS, true);
+  const opened = open();
+  const asked = opened.outputs.filter(({ sheetId }) => doc.touched.has(sheetId));
+  for (const answer of (await runAnswers(opened, asked)).values()) {
+    if (!wasRun(answer) || !answer.error) continue;
+    let { error } = answer;
+    while (error.cause) error = error.cause;
+    if (error.key === 'cli.output.outOfTime') {
+      whole = false;
+      continue;
+    }
+    const { nodes } = edits.sheetOf(doc, answer.sheetId);
+    const id = nodes.some(n => n.id === error.node) ? String(error.node) : answer.id;
+    const node = `${answer.sheetId}/${id}`;
+    if (seen.has(node)) continue;
+    seen.add(node);
+    const where = nodeWords(doc, { sheet: answer.sheetId, id });
+    errors.push({
+      node,
+      text: say('cli.output.at', { node: where, text: error.text ?? error.key }),
+    });
+  }
+  return { errors, whole };
 }

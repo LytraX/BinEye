@@ -101,6 +101,9 @@ export default {
     noType:
       'BinEye has no op or kind of node “{{type}}”, and the document has no chain of that name. find_ops finds them.',
     asTwice: 'Another edit of the call has the as “{{as}}”.',
+    asNumber:
+      'as can’t be a number ({{as}}): the reply calls an edit without an as by its place in the list.',
+    oneValue: 'It needs one of text, hex and number, and only one.',
     notTemplate: '“{{node}}” isn’t a Template.',
     unknownEdit: 'There is no edit “{{given}}”. The edits: {{edits}}.',
     strayField: '{{edit}} has no field “{{field}}”. Its fields: {{fields}}.',
@@ -117,7 +120,27 @@ export default {
       cantAdd: 'This node can’t be added here.',
       cantName: 'This kind of node has no name of its own.',
       noParam: 'The node has no parameter {{param}}: describe_op lists an op’s parameters.',
-      paramValue: '{{param}} takes text.',
+      param: {
+        option: '{{param}} takes one of: {{options}}.',
+        bool: '{{param}} takes true or false.',
+        text: '{{param}} takes text.',
+        line: '{{param}} takes one line: no line breaks.',
+        hex: '{{param}} takes bytes as {"hex": "…"}: two hex digits for each.',
+        encoding:
+          '{{param}} takes an encoding’s id, such as utf-8 or utf-16le: describe_op lists the parameter’s own choices.',
+        range: '{{param}} takes a whole number from {{min}} to {{max}}.',
+      },
+      repeat: {
+        until: 'until is one of: fails, same, count.',
+        neverFails:
+          'This node never fails, so it can’t repeat until it does: until is same or count.',
+        max: 'max is a whole number from {{min}} to {{max}}.',
+        maxSize: 'maxSize is a whole number of bytes from {{min}} to {{max}}.',
+        pass: 'pass is last, or a whole number from {{min}} to {{max}}.',
+        text: 'text is true or false.',
+        noText: 'This node gives no bytes or text, so it can’t stop at readable text.',
+      },
+      newerInput: 'The Input’s value is of a newer BinEye’s kind: this one can’t set it.',
       notInput:
         'The node isn’t an Input: set_value sets an Input’s value, as text or hex, or a Number input’s number.',
       valueTooLong:
@@ -132,7 +155,6 @@ export default {
       notCheck: 'The node isn’t a Check.',
       checkFull: 'The Check has as many rules as it can hold.',
       noRow: 'The Check has no rule {{row}}.',
-      sheetTaken: 'Another sheet is called “{{name}}”.',
       sheetName: 'A sheet’s name can’t be empty.',
       lastSheet: 'A document keeps at least one sheet.',
     },
@@ -143,6 +165,8 @@ export default {
       linked: '{{count}} Number Links show {{sheet}}: remove them first.',
       width: 'bits must be one of {{widths}}.',
       noKind: 'A calculator sheet has no node “{{type}}”. Its kinds: {{kinds}}.',
+      noOperation: 'There is no operation “{{operation}}”. The operations: {{operations}}.',
+      sheetType: 'There is no sheet “{{type}}”: a Words sheet is a number or a calculator.',
       notNumberNode: '“{{node}}” isn’t a Number of its own: only that has a value to set.',
       wire: 'A wire can’t go from {{from}} into {{to}}: the canvas wouldn’t take it.',
     },
@@ -151,6 +175,8 @@ export default {
       bypass: '{{node}} is bypassed, but can’t be.',
       repeat: '{{node}} repeats, but can’t.',
       noInput: '{{node}}: nothing reaches its input “{{port}}”.',
+      notRun:
+        'The edited sheets weren’t run to the end, so errors that only a run finds may be missing here. run_document finds them.',
     },
   },
   // A value too long to give whole, and a reply too long to give everything
@@ -170,6 +196,10 @@ export default {
       '{{count}} entry was left out, to keep the reply under {{budget}} characters. Ask for fewer by sheets, or for one node.',
     describe_other:
       '{{count}} entries were left out, to keep the reply under {{budget}} characters. Ask for fewer by sheets, or for one node.',
+    edit_one:
+      '{{count}} entry was left out, to keep the reply under {{budget}} characters. The edits are all made: describe_document with the sheet and full gives its nodes’ ids and wires.',
+    edit_other:
+      '{{count}} entries were left out, to keep the reply under {{budget}} characters. The edits are all made: describe_document with the sheet and full gives its nodes’ ids and wires.',
     part: 'The sheet {{sheet}} goes on past this part. Ask again with the same sheets, full and "from": {{from}} for the next part: the sheet’s inputs, outputs and checks come first, then its nodes, each with the wires into it.',
   },
   images: {
@@ -196,6 +226,8 @@ export default {
       'The document has no output with a name. Ask for outputs by their ids (describe_document lists them), or for all.',
   },
   write: {
+    noFolder:
+      'There is no folder {{folder}} to write {{file}} in, and this server doesn’t make folders. Make it first, or name another.',
     type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file.',
     read: '{{file}} is a file this call reads: a result can’t be written over it.',
     exists:
@@ -271,13 +303,14 @@ export default {
       description:
         'Changes a document with BinEye’s own rules, all the edits or none: the first that can’t be made says which and why, and nothing is written. A wire that BinEye can’t make is refused with its words; one that needs a converter gets it, and the reply says so. Nodes added without at go beside what they are wired to; nothing else moves. Gives the new revision, the ids of what was added, and what the edited sheets lack now (an input with nothing wired), not values: run_document gives those.',
       edits:
-        'The edits, in order, each an object with do. BitsMixer: add_node {type (an op id, input, input.hex, input.number, monitor.hex, monitor.text, monitor.check, monitor.report…, or a chain of the document), sheet?, as?, name? (an input’s or a view’s), params? (an op’s), at? {x, y}}, remove_node {node}, move_node {node, x, y}, name_node {node, name}, set_param {node, param, value}, set_value {node, text | hex | number}, connect {from, to}, disconnect {to, from?}, repeat {node, on}, bypass {node, on}, report_text {node, text}, template_text {node, text}, add_check_rule {node, rule}, remove_check_rule {node, rule}, add_sheet {name?, as?}, rename_sheet {sheet, name}, remove_sheet {sheet}. Words: add_sheet {type: number | calculator, name?, as?}, rename_sheet, remove_sheet, set_number {sheet, value}, set_width {sheet, bits}, add_node {sheet, type, operation?, link?, as?, at?}, remove_node, move_node, name_node, set_value {sheet, node, value}, connect {sheet, from, to}, disconnect {sheet, to}. A node is its name, its id, SHEET/NODE, or the as of an earlier edit; a port is NODE.PORT, or NODE alone for its first output or its first free input. A File node keeps no file the tools can set: run_document gives it one.',
+        'The edits, in order, each an object with do. BitsMixer: add_node {type (an op id, input, input.hex, input.number, monitor.hex, monitor.text, monitor.check, monitor.report…, or a chain of the document), sheet?, as?, name? (an input’s or a view’s), params? (an op’s), at? {x, y}}, remove_node {node}, move_node {node, x, y}, name_node {node, name}, set_param {node, param, value}, set_value {node, text | hex | number}, connect {from, to}, disconnect {to, from?}, repeat {node, on, until? (fails, same or count), max?, maxSize? (bytes), pass? (last or a number), text? (stop at readable text)}, bypass {node, on}, report_text {node, text}, template_text {node, text}, add_check_rule {node, rule}, remove_check_rule {node, rule}, add_sheet {name?, as?}, rename_sheet {sheet, name}, remove_sheet {sheet}. Words: add_sheet {type: number | calculator, name?, as?}, rename_sheet, remove_sheet, set_number {sheet, value}, set_width {sheet, bits}, add_node {sheet, type, operation?, link?, as?, at?}, remove_node, move_node, name_node, set_value {sheet, node, value}, connect {sheet, from, to}, disconnect {sheet, to}. A node is its name, its id, SHEET/NODE, or the as of an earlier edit; a port is NODE.PORT, or NODE alone for its first output or its first free input. A File node keeps no file the tools can set: run_document gives it one.',
     },
     arrange_sheet: {
       title: 'Arrange a sheet',
       description:
-        'Lays out a BitsMixer sheet’s nodes in columns from left to right along the wires: the inputs first, the views last, the parts not wired to each other one under the other. Changes only where the nodes are.',
+        'Lays out a BitsMixer sheet’s nodes in columns from left to right along the wires: the inputs first, the views last, the parts not wired to each other one under the other. With nodes, only those, beside the others, which stay. Changes only where the nodes are.',
       sheet: 'The sheet, by name or id; without it, the only one.',
+      nodes: 'Only these nodes, by name or id; without it, all of them.',
     },
     save_chain: {
       title: 'Save nodes as a chain',

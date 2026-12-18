@@ -467,7 +467,7 @@ export class Room {
    * left holds
    */
   said(
-    key: 'mcp.left.run' | 'mcp.left.describe' | 'mcp.left.part',
+    key: 'mcp.left.run' | 'mcp.left.describe' | 'mcp.left.part' | 'mcp.left.edit',
     extra: Record<string, unknown> = {}
   ): Record<string, unknown> {
     if (!this.leftOut.length && !Object.keys(extra).length) return {};

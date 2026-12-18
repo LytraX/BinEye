@@ -4,11 +4,14 @@
 import { createHash } from 'node:crypto';
 import { TextDecoder, TextEncoder } from 'node:util';
 import { createManifest, parseManifest, serializeManifest } from '../format/bitsmixer';
-import type { ManifestDoc } from '../format/bitsmixer/schema';
+import type { InlineDataDoc, ManifestDoc } from '../format/bitsmixer/schema';
 import { createEmptyDocument, parseDocument, serializeDocument } from '../format/words';
 import { main } from '../headless/main';
 import { CONTAINER, installHost, type StandIn, type StandInLog } from '../headless/test-host';
 import { inputNode, opNode, viewNode, wire } from '../headless/test-documents';
+import { inlineBytes } from '../tools/bitsmixer/projection/inline-data';
+import { bytesToHex } from '../utils/hex';
+import { REPLY_BUDGET } from './replies';
 
 const META = {
   'io.modelcontextprotocol/protocolVersion': '2026-07-28',
@@ -83,16 +86,19 @@ async function ask(name: string, args: object, given: StandIn = {}) {
   const log = installHost({
     folders: ['/work', '/out'],
     containers: true,
+    otherValues: encoder.encode('v'),
     ...given,
     messages: [JSON.stringify(request)],
   });
   await main(['mcp', '--allow-read', '/work', '--allow-write', '/out']);
-  const { result } = JSON.parse(log.stdout) as {
+  const { result, error } = JSON.parse(log.stdout) as {
+    error?: { message: string };
     result: {
       isError?: boolean;
       structuredContent: Record<string, unknown> & { error?: { key: string; text: string } };
     };
   };
+  if (error) throw new Error(error.message);
   return { ...result, log };
 }
 
@@ -223,7 +229,9 @@ describe('edit_document', () => {
     expect(sheetOf(manifest, 'Meta data')).toBeDefined();
     expect(structuredContent.rules).toEqual({ 12: 'r1' });
     // What the edited sheets lack now: Hex encode's input, its wire taken away
-    expect(structuredContent.errors).toEqual(['Main/hex: nothing reaches its input “in”.']);
+    expect(structuredContent.errors).toEqual([
+      { node: 'sheet-1/hex', text: 'Main/hex: nothing reaches its input “in”.' },
+    ]);
   });
 
   it('says a converter went between two types, and which', async () => {
@@ -318,6 +326,198 @@ describe('edit_document', () => {
         void bytes;
       }
     );
+  });
+
+  describe('set_value keeps what the Input had besides its value', () => {
+    const withSource = (source: object) => {
+      const manifest = twoSheets();
+      const sources = manifest.sources.map(s =>
+        s.id === 'src-2' ? { id: 'src-2', ...source } : s
+      );
+      return { ...manifest, sources } as ManifestDoc;
+    };
+    const origin = { path: '/home/a/key.txt', size: 2 };
+    const set = (manifest: ManifestDoc, value: object, given: StandIn = {}) =>
+      edit(manifest, [{ do: 'set_value', node: 'Meta', ...value }], given);
+    const sourceOf = (manifest: ManifestDoc) => manifest.sources.find(s => s.id === 'src-2');
+
+    it('a text in its encoding, its Enter, its file and what a newer BinEye wrote', async () => {
+      const { manifest } = await set(
+        withSource({
+          ...{ kind: 'data', kindVersion: 2, mode: 'inline', form: 'text', value: 'x' },
+          ...{ encoding: 'utf-16le', enter: 'crlf', name: 'key.txt', origin, later: { a: 1 } },
+        }),
+        { text: 'abd' }
+      );
+      const source = sourceOf(manifest);
+      expect(source).toMatchObject({
+        ...{ form: 'text', value: 'abd', encoding: 'utf-16le', enter: 'crlf' },
+        ...{ name: 'key.txt', origin, later: { a: 1 } },
+      });
+      // "abd" in UTF-16, the low byte first
+      expect(bytesToHex(inlineBytes(source as InlineDataDoc) as Uint8Array)).toBe('610062006400');
+    });
+
+    it('the bytes it had in the file don’t stay there', async () => {
+      const masking = { seed: '00' };
+      const { log, manifest, structuredContent } = await set(
+        withSource({
+          ...{ kind: 'data', kindVersion: 1, mode: 'embedded', form: 'hex' },
+          ...{ size: 5000, entry: 'sources/src-2/1.bin', masking },
+        }),
+        { hex: '00ff' },
+        { entries: ['mimetype', 'manifest.json', 'sources/src-2/1.bin', 'sources/gone/1.bin'] }
+      );
+      expect(structuredContent.error).toBeUndefined();
+      expect(sourceOf(manifest)).toMatchObject({ mode: 'inline', form: 'hex', value: '00ff' });
+      expect(log.commands.find(({ cmd }) => cmd === 'docCompact')?.drop).toContain(
+        'sources/src-2/1.bin'
+      );
+    });
+
+    it('and the app’s unknown kind of source keeps its entry', async () => {
+      const manifest = twoSheets();
+      manifest.sources.push({ id: 'src-9', kind: 'later', entry: 'sources/src-9/1.bin' } as never);
+      const { log } = await set(manifest, { text: 'y' }, { entries: ['sources/src-9/1.bin'] });
+      expect(log.commands.find(({ cmd }) => cmd === 'docCompact')?.drop ?? []).toEqual([]);
+    });
+  });
+
+  describe('refuses what the canvas couldn’t make, with the edit’s place', () => {
+    const op = (type: string) => ({ do: 'add_node', sheet: 'Main', type, as: 'n' });
+    const param = (type: string, name: string, value: unknown) => [
+      op(type),
+      { do: 'set_param', node: 'n', param: name, value },
+    ];
+    const hash = 'hash.sha2.digest';
+    const number = { do: 'add_node', sheet: 'Main', type: 'input.number', as: 'n' };
+    const repeat = (fields: object) => [
+      op('encode.hex.decode'),
+      { do: 'repeat', node: 'n', ...fields },
+    ];
+    it.each([
+      ['an option the parameter hasn’t', param(hash, 'variant', 'md99'), 'sha256'],
+      ['text for a switch', param('encode.base64.encode', 'padding', 'yes'), 'true or false'],
+      ['hex that isn’t whole bytes', param('list.split.split', 'separator', { hex: '2' }), 'hex'],
+      ['a number past a parameter’s range', param('hash.shake.digest', 'length', -1), 'from'],
+      [
+        'an option among add_node’s params',
+        [{ ...op(hash), params: { variant: 'md99' } }],
+        'sha256',
+      ],
+      [
+        'a word for a Number input',
+        [number, { do: 'set_value', node: 'n', number: 'banana' }],
+        'number',
+      ],
+      ['a repeat until something it can’t be', repeat({ until: 'banana' }), 'fails, same, count'],
+      ['a repeat’s most times below one', repeat({ max: -4 }), 'max'],
+      ['a field repeat hasn’t', repeat({ rule: 'x' }), 'rule'],
+      [
+        'two values for an Input',
+        [{ do: 'set_value', node: 'Metadata/Meta', text: 'a', hex: '00' }],
+        'only one',
+      ],
+      ['an as that is a place in the list', [{ ...op(hash), as: '1' }], 'can’t be a number'],
+      [
+        'one as for two nodes',
+        [op(hash), { do: 'add_node', sheet: 'Main', type: 'monitor.hex', as: 'n' }],
+        '“n”',
+      ],
+      ['a new sheet of a name taken', [{ do: 'add_sheet', name: ' Main ' }], 'Main'],
+      [
+        'a sheet renamed to a name taken',
+        [{ do: 'rename_sheet', sheet: 'Main', name: 'Metadata' }],
+        'Metadata',
+      ],
+    ])('%s', async (_, edits, words) => {
+      const { structuredContent, written } = await edit(twoSheets(), edits);
+      expect(structuredContent.error?.key).toBe('mcp.edits.refused');
+      expect(structuredContent.error?.text).toContain(`Edit ${edits.length - 1} `);
+      expect(structuredContent.error?.text).toContain(words);
+      expect(structuredContent.error?.text).toMatch(/[.!?] Nothing was written\.$/);
+      expect(written).toBeUndefined();
+    });
+  });
+
+  it('takes a repeat’s own fields', async () => {
+    const { manifest, structuredContent } = await edit(twoSheets(), [
+      { do: 'repeat', node: 'Main/hex', until: 'count', max: 3 },
+    ]);
+    expect(structuredContent.error).toBeUndefined();
+    expect(sheetOf(manifest, 'Main').nodes[1]).toMatchObject({
+      repeat: { until: 'count', max: 3 },
+    });
+  });
+
+  it('says what a run of the edited sheets fails with, at its node, as the canvas would', async () => {
+    const { structuredContent, written } = await edit(
+      twoSheets(),
+      [{ do: 'move_node', node: 'Main/hex', x: 1, y: 2 }],
+      {
+        values: {
+          'hex:out': { key: 'engine.errors.ioError' },
+          'view:out': { key: 'engine.errors.ioError', node: 'hex' },
+        },
+      }
+    );
+    expect(written).toBeDefined();
+    expect(structuredContent.errors).toEqual([
+      { node: 'sheet-1/hex', text: expect.stringMatching(/^Main\/hex: /) as string },
+    ]);
+  });
+
+  it('gives the new revision though the edited sheets can’t be run to the end', async () => {
+    const cancelled = { jsonrpc: '2.0', method: 'notifications/nothing' };
+    const { structuredContent, written } = await edit(
+      twoSheets(),
+      [{ do: 'move_node', node: 'Main/hex', x: 1, y: 2 }],
+      { otherValues: undefined, arrive: { 'hex:out': [JSON.stringify(cancelled)] } }
+    );
+    expect(structuredContent.revision).toBe(sha256(written));
+    expect(structuredContent.notRun).toContain('run_document');
+  });
+
+  it('names a wire’s converter in a session’s first call', async () => {
+    const { structuredContent } = await edit(twoSheets(), [
+      { do: 'add_node', sheet: 'Main', type: 'text.template.fill', as: 't' },
+      { do: 'add_node', sheet: 'Main', type: 'encode.base64.encode', as: 'b' },
+      { do: 'connect', from: 't', to: 'b' },
+    ]);
+    expect(structuredContent.converters).toEqual([
+      expect.objectContaining({ converter: 'Encode text' }),
+    ]);
+  });
+
+  it('gives as many ids and errors as a reply has room for, the ids first, and counts the rest', async () => {
+    const added = (count: number, more: (i: number) => object) =>
+      Array.from({ length: count }, (_, i) => ({ do: 'add_node', sheet: 'Main', ...more(i) }));
+    const views = await edit(
+      twoSheets(),
+      added(600, () => ({ type: 'monitor.hex' }))
+    );
+    expect(JSON.stringify(views.structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET + 1000);
+    const { nodes, errors, left } = views.structuredContent as unknown as {
+      nodes: Record<string, string>;
+      errors: object[];
+      left: Record<string, unknown>;
+    };
+    expect(Object.keys(nodes)).toHaveLength(600);
+    expect(nodes[599]).toBe('sheet-1/n600');
+    expect(errors.length).toBeLessThan(600);
+    expect(JSON.stringify(left)).toContain(String(600 - errors.length));
+  });
+
+  it('says why a document can’t be read as describe_document does', async () => {
+    const bytes = encoder.encode('not a document');
+    const files = { files: { [DOC]: bytes } };
+    const described = await ask('describe_document', { document: DOC }, files);
+    const edited = await ask(
+      'edit_document',
+      { document: DOC, revision: sha256(bytes), edits: [{ do: 'add_sheet' }] },
+      files
+    );
+    expect(edited.structuredContent.error).toEqual(described.structuredContent.error);
   });
 
   describe('a revision', () => {
@@ -417,6 +617,14 @@ describe('create_document', () => {
     expect(log.written).toEqual({});
   });
 
+  it('not in a folder that isn’t there, and says so', async () => {
+    const { structuredContent } = await ask('create_document', {
+      document: '/out/none/new.bitsmixer.bineye',
+    });
+    expect(structuredContent.error?.key).toBe('mcp.write.noFolder');
+    expect(structuredContent.error?.text).toContain('folder');
+  });
+
   it('not in a folder only read', async () => {
     const { structuredContent } = await ask('create_document', {
       document: '/work/new.bitsmixer.bineye',
@@ -492,7 +700,61 @@ describe('a Words document', () => {
   });
 });
 
+describe('a Words document’s edits the app couldn’t make', () => {
+  const calc = { do: 'add_sheet', type: 'calculator', name: 'Calc', as: 'c' };
+  const node = (as: string, more: object = {}) => ({
+    ...{ do: 'add_node', sheet: 'c', type: 'number', as },
+    ...more,
+  });
+  it.each([
+    ['a new sheet of a name taken', [{ ...calc, name: 'Number A ' }], 'Number A'],
+    [
+      'a sheet renamed to a name taken',
+      [calc, { do: 'rename_sheet', sheet: 'c', name: 'Number A' }],
+      'Number A',
+    ],
+    [
+      'two nodes of one name',
+      [calc, node('a', { name: 'Key' }), node('b', { name: ' Key' })],
+      'Key',
+    ],
+    ['a name too long', [calc, node('a', { name: 'n'.repeat(200) })], ''],
+    ['a sheet of a type there isn’t', [{ ...calc, type: 'banana' }], 'calculator'],
+    [
+      'an operation there isn’t',
+      [calc, node('a', { type: 'operation', operation: 'nope' })],
+      'add, ',
+    ],
+  ])('%s', async (_, edits, words) => {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const { structuredContent, log } = await ask(
+      'edit_document',
+      { document: WORDS, revision: sha256(bytes), edits },
+      { files: { [WORDS]: bytes } }
+    );
+    expect(structuredContent.error?.text).toContain(`Edit ${edits.length - 1} `);
+    expect(structuredContent.error?.text).toContain(words);
+    expect(log.written).toEqual({});
+  });
+});
+
 describe('arrange_sheet', () => {
+  it('arranges the nodes given and leaves the others', async () => {
+    const manifest = twoSheets();
+    const bytes = container(manifest);
+    const before = sheetOf(manifest, 'Main').nodes;
+    const { structuredContent, log } = await ask(
+      'arrange_sheet',
+      { document: DOC, revision: sha256(bytes), sheet: 'Main', nodes: ['Shown', 'hex'] },
+      { files: { [DOC]: bytes } }
+    );
+    expect(structuredContent.error).toBeUndefined();
+    const [input, hex, view] = sheetOf(manifestOf(log.written[DOC]), 'Main').nodes;
+    expect(input).toMatchObject({ x: before[0].x, y: before[0].y });
+    expect(hex.x).toBeLessThan(view.x);
+    expect([hex.x, hex.y]).not.toEqual([input.x, input.y]);
+  });
+
   it('puts the input first and the view last, left to right', async () => {
     const manifest = twoSheets();
     const main = sheetOf(manifest, 'Main');

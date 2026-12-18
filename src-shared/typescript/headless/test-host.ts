@@ -51,6 +51,8 @@ export interface StandIn {
   entries?: readonly string[];
   /** A node's output, by `node:port` */
   values?: Record<string, StandInValue>;
+  /** What every other output gives; without it, asking for one fails the test */
+  otherValues?: StandInValue;
   /** What the engine's format detection finds in a node's output, by `node:port` */
   formats?: Record<string, object>;
   /** The nodes that stopped at a limit */
@@ -418,7 +420,7 @@ export function installHost(given: StandIn): StandInLog {
           bytes: bufferOf(sum.subarray(offset, offset + length)),
         };
       }
-      const value = given.values?.[id];
+      const value = given.values?.[id] ?? given.otherValues;
       if (!value) throw new Error(`the test gives ${id} no value`);
       if (typeof value === 'object' && 'refused' in value)
         return {
