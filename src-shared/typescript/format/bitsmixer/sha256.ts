@@ -14,54 +14,92 @@ function rotate(word: number, bits: number): number {
   return (word >>> bits) | (word << (32 - bits));
 }
 
-/** The lowercase digest of a byte sequence, synchronously on every host. */
-export function sha256(bytes: Uint8Array): string {
-  const hash = new Uint32Array([
+/** One 64-byte block of `input`, at `offset`, into `hash` (FIPS 180-4, section 6.2.2) */
+function compress(hash: Uint32Array, input: DataView, offset: number, w: Uint32Array): void {
+  for (let i = 0; i < 16; i++) w[i] = input.getUint32(offset + i * 4);
+  for (let i = 16; i < 64; i++) {
+    const x = w[i - 15];
+    const y = w[i - 2];
+    const s0 = rotate(x, 7) ^ rotate(x, 18) ^ (x >>> 3);
+    const s1 = rotate(y, 17) ^ rotate(y, 19) ^ (y >>> 10);
+    w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+  }
+
+  let [a, b, c, d, e, f, g, h] = hash;
+  for (let i = 0; i < 64; i++) {
+    const sum1 = rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25);
+    const choose = (e & f) ^ (~e & g);
+    const t1 = h + sum1 + choose + K[i] + w[i];
+    const sum0 = rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22);
+    const majority = (a & b) ^ (a & c) ^ (b & c);
+    h = g;
+    g = f;
+    f = e;
+    e = (d + t1) | 0;
+    d = c;
+    c = b;
+    b = a;
+    a = (t1 + sum0 + majority) | 0;
+  }
+  hash[0] += a;
+  hash[1] += b;
+  hash[2] += c;
+  hash[3] += d;
+  hash[4] += e;
+  hash[5] += f;
+  hash[6] += g;
+  hash[7] += h;
+}
+
+/** A digest of bytes given a piece at a time, for a value too large to hold whole */
+export class Sha256 {
+  private readonly hash = new Uint32Array([
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
   ]);
-  const size = bytes.length;
-  const padded = new Uint8Array(Math.ceil((size + 9) / 64) * 64);
-  padded.set(bytes);
-  padded[size] = 0x80;
-  const input = new DataView(padded.buffer);
-  input.setUint32(padded.length - 8, Math.floor(size / 0x20000000));
-  input.setUint32(padded.length - 4, size * 8);
+  private readonly block = new Uint8Array(64);
+  private readonly view = new DataView(this.block.buffer);
+  private readonly w = new Uint32Array(64);
+  /** Bytes of `block` filled */
+  private filled = 0;
+  private size = 0;
 
-  const w = new Uint32Array(64);
-  for (let offset = 0; offset < padded.length; offset += 64) {
-    for (let i = 0; i < 16; i++) w[i] = input.getUint32(offset + i * 4);
-    for (let i = 16; i < 64; i++) {
-      const x = w[i - 15];
-      const y = w[i - 2];
-      const s0 = rotate(x, 7) ^ rotate(x, 18) ^ (x >>> 3);
-      const s1 = rotate(y, 17) ^ rotate(y, 19) ^ (y >>> 10);
-      w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+  update(bytes: Uint8Array): this {
+    this.size += bytes.length;
+    let at = 0;
+    if (this.filled) {
+      const taken = Math.min(64 - this.filled, bytes.length);
+      this.block.set(bytes.subarray(0, taken), this.filled);
+      this.filled += taken;
+      at = taken;
+      if (this.filled < 64) return this;
+      compress(this.hash, this.view, 0, this.w);
+      this.filled = 0;
     }
-
-    let [a, b, c, d, e, f, g, h] = hash;
-    for (let i = 0; i < 64; i++) {
-      const sum1 = rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25);
-      const choose = (e & f) ^ (~e & g);
-      const t1 = h + sum1 + choose + K[i] + w[i];
-      const sum0 = rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22);
-      const majority = (a & b) ^ (a & c) ^ (b & c);
-      h = g;
-      g = f;
-      f = e;
-      e = (d + t1) | 0;
-      d = c;
-      c = b;
-      b = a;
-      a = (t1 + sum0 + majority) | 0;
+    const whole = at + Math.floor((bytes.length - at) / 64) * 64;
+    if (whole > at) {
+      const input = new DataView(bytes.buffer, bytes.byteOffset + at, whole - at);
+      for (let offset = 0; offset < whole - at; offset += 64)
+        compress(this.hash, input, offset, this.w);
     }
-    hash[0] += a;
-    hash[1] += b;
-    hash[2] += c;
-    hash[3] += d;
-    hash[4] += e;
-    hash[5] += f;
-    hash[6] += g;
-    hash[7] += h;
+    this.block.set(bytes.subarray(whole));
+    this.filled = bytes.length - whole;
+    return this;
   }
-  return Array.from(hash, n => n.toString(16).padStart(8, '0')).join('');
+
+  /** The lowercase digest; the hasher takes nothing more after it */
+  digest(): string {
+    const { size } = this;
+    const tail = new Uint8Array(this.filled < 56 ? 64 - this.filled : 128 - this.filled);
+    tail[0] = 0x80;
+    const length = new DataView(tail.buffer);
+    length.setUint32(tail.length - 8, Math.floor(size / 0x20000000));
+    length.setUint32(tail.length - 4, size * 8);
+    this.update(tail);
+    return Array.from(this.hash, n => n.toString(16).padStart(8, '0')).join('');
+  }
+}
+
+/** The lowercase digest of a byte sequence, synchronously on every host. */
+export function sha256(bytes: Uint8Array): string {
+  return new Sha256().update(bytes).digest();
 }
