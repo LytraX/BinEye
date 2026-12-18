@@ -46,7 +46,8 @@ public:
     size_t dropSource(const std::string& identity);
 
     size_t count();
-    // The keys bySource_ has, for a test
+    // The keys bySource_ holds. A test's only view of it: a key left there after its value went
+    // changes no answer the pool gives, only how much it holds
     size_t sourceKeys();
     uint64_t dropped() const { return dropped_; }
 
@@ -64,7 +65,6 @@ private:
         std::shared_ptr<FormatMemo> formats;
         // Its source is gone: dropped at its last release
         bool orphan = false;
-        // The keys of bySource_ it is under
         std::vector<std::string> sources;
     };
     // Unlocked: drops one entry into `gone`, and from bySource_

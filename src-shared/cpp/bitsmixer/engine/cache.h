@@ -65,7 +65,6 @@ public:
     }
     size_t dropSource(const std::string& identity) { return pool_.dropSource(identity); }
     size_t count() { return pool_.count(); }
-    size_t sourceKeys() { return pool_.sourceKeys(); }
     uint64_t dropped() const { return pool_.dropped(); }
     ValuePool& pool() { return pool_; }
 
