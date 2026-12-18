@@ -26,6 +26,8 @@ export interface StandIn {
   remoteDrives?: string;
   /** The engine refuses each sheet that has this node */
   refuses?: { node: string; error: object };
+  /** The engine fails each command this says so of */
+  failsCommand?: (command: Record<string, unknown>) => boolean;
   /** The manifest the engine finds in any document, or the container's error */
   manifest?: object | { reason: string };
   entries?: readonly string[];
@@ -90,6 +92,8 @@ export interface StandInLog {
   realPaths: number;
   /** What a listener said of each line that came during a window */
   heard: string[];
+  /** Puts other bytes in a file, as another program would */
+  change(path: string, content: string): void;
 }
 
 /** Puts the stand-in where the program puts its own; gives what the script asked of it */
@@ -99,6 +103,7 @@ export function installHost(given: StandIn): StandInLog {
     ...{ written: {}, dropped: [], mostOpen: 0, open: new Set<string>(), realPaths: 0 },
     held: new Map<string, number>(),
     heard: [],
+    change: (path, content) => files.set(path, encoder.encode(content)),
   };
   const messages = [...(given.messages ?? [])];
   let listener: ((message: string) => string) | undefined;
@@ -276,6 +281,8 @@ export function installHost(given: StandIn): StandInLog {
         ]);
         return JSON.stringify({ ok: true, nodes: Object.fromEntries(nodes) as object });
       }
+      if (given.failsCommand?.(command))
+        return JSON.stringify({ ok: false, error: { code: 'internal', message: 'failed' } });
       if (command.cmd !== 'docOpen') {
         const { nodes = {} } = (command.graph ?? {}) as { nodes?: object };
         return JSON.stringify(

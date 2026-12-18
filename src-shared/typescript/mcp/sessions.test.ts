@@ -6,7 +6,12 @@ import { join } from 'node:path';
 import {
   bitsMixerDocument,
   bitsMixerSheet,
+  calculator,
   CONTAINER,
+  number,
+  wordsDocument,
+  wordsEdge,
+  wordsMonitor,
   dataSource,
   inputNode,
   utf8,
@@ -186,6 +191,73 @@ describe('the documents a server keeps', () => {
       stamps['/work/doc.bineye'] = 'b';
     });
     expect(opened).toBe(2);
+  });
+
+  // The stamp is a file's time and size: an edit can keep both
+  it('opens it again once what it holds changed, its stamp the same', async () => {
+    const given = standIn();
+    const manifest = given.manifest as Record<string, unknown>;
+    const lines = [call(1, '/work/doc.bineye'), call(2, '/work/doc.bineye')];
+    const stamps = { '/work/doc.bineye': 'a' };
+    const opened = await serve(lines, { ...given, stamps }, () => {
+      manifest.edited = true;
+    });
+    expect(opened).toBe(2);
+  });
+
+  it('reads a Words document again once its text changed, its stamp the same', async () => {
+    const text = (int: string) =>
+      wordsDocument(
+        calculator(
+          'c',
+          'Calc',
+          [number('a', int, 8), wordsMonitor('m', 'Out')],
+          [wordsEdge('a', 'm')]
+        )
+      );
+    const lines = [call(1, '/work/w.bineye'), call(2, '/work/w.bineye')];
+    let read = 0;
+    const log = installHost({
+      files: { '/work/w.bineye': text('5') },
+      stamps: { '/work/w.bineye': 'a' },
+      messages: lines,
+      onMessage: () => {
+        if (++read === 2) log.change('/work/w.bineye', text('6'));
+      },
+    });
+    expect(await main(['mcp', '--allow-read', '/work'])).toBe(0);
+    const hexes = log.stdout
+      .trim()
+      .split('\n')
+      .map(line => JSON.parse(line) as { result: { structuredContent: { outputs: object[] } } })
+      .map(({ result }) =>
+        result.structuredContent.outputs.map(output => 'hex' in output && output.hex)
+      );
+    expect(hexes).toEqual([['05'], ['06']]);
+  });
+
+  it('lets go of the others’ files, and goes on serving, when one can’t be let go of', async () => {
+    const paths = ['/work/a.bineye', '/work/b.bineye'];
+    const given = standIn();
+    const files = { ...given.files, ...Object.fromEntries(paths.map(path => [path, CONTAINER])) };
+    const held: number[] = [];
+    let failed = false;
+    const log = installHost({
+      ...given,
+      files,
+      messages: [call(1, paths[0]), call(2, paths[1]), call(3, paths[0])],
+      onMessage: () => held.push(log.held.size),
+      failsCommand: ({ cmd, keep }) => {
+        if (cmd !== 'docClose' || keep !== true || failed) return false;
+        failed = true;
+        return true;
+      },
+    });
+    expect(await main(['mcp', '--allow-read', '/work'])).toBe(0);
+    expect(held).toEqual([0, 0, 0]);
+    // The one that failed is opened anew
+    const opens = log.commands.filter(({ cmd }) => cmd === 'docOpen').map(({ doc }) => doc);
+    expect(new Set(opens).size).toBe(3);
   });
 
   it('keeps a few: the one used longest ago is let go', async () => {

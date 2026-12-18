@@ -68,7 +68,11 @@ class WordsDocument implements OpenDocument {
   private readonly numbers = new Map<string, NumberSheetV2>();
   private readonly nodes = new Map<string, CalculatorNode[]>();
 
-  constructor(private readonly sheets: readonly (NumberSheetV2 | CalculatorSheetV2)[]) {
+  constructor(
+    private readonly sheets: readonly (NumberSheetV2 | CalculatorSheetV2)[],
+    private readonly text: string,
+    private readonly readAgain: () => string | null
+  ) {
     this.reset();
     this.inputs = sheets.flatMap(sheet =>
       sheet.type === 'number'
@@ -96,6 +100,10 @@ class WordsDocument implements OpenDocument {
 
   release(): void {
     // Nor between calls
+  }
+
+  reopen(): boolean {
+    return this.readAgain() === this.text;
   }
 
   readWindow(): null {
@@ -284,8 +292,8 @@ const newerNode = (node: CalculatorNode) => ({
 });
 
 /** Throws a `DocumentError` for a text that isn't one */
-export function openWords(json: string): OpenDocument {
+export function openWords(json: string, readAgain: () => string | null): OpenDocument {
   const parsed = parseDocument(json);
   if (!parsed.success) throw new DocumentError(readingError(parsed.error));
-  return new WordsDocument(parsed.document.sheets);
+  return new WordsDocument(parsed.document.sheets, json, readAgain);
 }

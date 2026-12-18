@@ -89,9 +89,14 @@ export interface OpenDocument {
   close(): void;
   /**
    * Lets go of its files between two calls of a server, which keeps the rest: the user may move or
-   * delete the folders they're in meanwhile. `reset` opens its own again
+   * delete the folders they're in meanwhile. `reopen` opens its own again
    */
   release(): void;
+  /**
+   * Its file again, at the next call: false when the file no longer holds what was read, its time
+   * and size alike or not. It is then closed. Throws a `DocumentError` for a file it can't open
+   */
+  reopen(): boolean;
 }
 
 /** A node as the document has it: its kind, what the app calls it, its name and its settings */
@@ -151,9 +156,21 @@ export function openDocument(path: string, engineId?: string): OpenDocument {
     // Read whole: nothing reads the file after
     const text = new TextDecoder().decode(bineyeHost.readFile(file, 0, size));
     bineyeHost.releaseFile(file);
-    return openWords(text);
+    return openWords(text, () => wordsText(full, path));
   } catch (error) {
     bineyeHost.releaseFile(file);
     throw error;
+  }
+}
+
+/** The text a Words document's file holds now, or null for one too large to be one */
+function wordsText(full: string, path: string): string | null {
+  const opened = bineyeHost.openFile(full);
+  if ('error' in opened) throw new DocumentError(refusedFile(path, opened));
+  try {
+    if (opened.size > WORDS_MAX) return null;
+    return new TextDecoder().decode(bineyeHost.readFile(opened.file, 0, opened.size));
+  } finally {
+    bineyeHost.releaseFile(opened.file);
   }
 }

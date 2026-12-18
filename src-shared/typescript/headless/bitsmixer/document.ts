@@ -69,11 +69,23 @@ const GIVES_VALUES: ReadonlySet<BmUiNode['kind']> = new Set([
   'monitor.tree',
 ]);
 
-function openManifest(file: string, doc: string): { manifest: string; entries: Set<string> } {
+interface OpenedManifest {
+  manifest: string;
+  entries: Set<string>;
+  /** The manifest and each entry's name, size and CRC: what the document holds */
+  contents: string;
+}
+
+function openManifest(file: string, doc: string): OpenedManifest {
   try {
     const reply = engineCommand({ cmd: 'docOpen', doc, file });
-    const entries = (reply.entries ?? []) as { name: string }[];
-    return { manifest: String(reply.manifest), entries: new Set(entries.map(e => e.name)) };
+    const entries = (reply.entries ?? []) as { name: string; size: number; crc: number }[];
+    const manifest = String(reply.manifest);
+    return {
+      manifest,
+      entries: new Set(entries.map(e => e.name)),
+      contents: JSON.stringify([manifest, entries.map(({ name, size, crc }) => [name, size, crc])]),
+    };
   } catch (error) {
     if (error instanceof EngineRefusal && error.error.code === 'document')
       throw new DocumentError({ key: `${TEXTS}.container.${String(error.error.reason)}` });
@@ -130,7 +142,8 @@ class BitsMixerDocument implements OpenDocument {
     private readonly path: string,
     private readonly entries: ReadonlySet<string>,
     private file: string | null,
-    private readonly doc: string
+    private readonly doc: string,
+    private readonly contents: string
   ) {
     this.refs = new Map(refs.map(ref => [ref.id, ref]));
     this.own = sheets;
@@ -159,23 +172,28 @@ class BitsMixerDocument implements OpenDocument {
     for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
     this.lists.length = 0;
     this.last = undefined;
-    if (this.file === null) this.reopen();
   }
 
   /**
-   * Its file again, under the engine's id it had: the values worked out from its entries are the
-   * cache's still. Its caller saw that the file is the one it was
+   * Its file again, under the engine's id it had, so the values worked out from its entries are
+   * the cache's still. That holds only while the manifest and every entry's size and CRC are the
+   * ones read first: a file's time and size can stay the same through an edit
    */
-  private reopen(): void {
+  reopen(): boolean {
+    if (this.file !== null) return true;
     const opened = bineyeHost.openFile(this.path);
     if ('error' in opened) throw new DocumentError(refusedFile(this.path, opened));
+    let read: OpenedManifest;
     try {
-      openManifest(opened.file, this.doc);
+      read = openManifest(opened.file, this.doc);
     } catch (error) {
       bineyeHost.releaseFile(opened.file);
       throw error;
     }
     this.file = opened.file;
+    if (read.contents === this.contents) return true;
+    this.close();
+    return false;
   }
 
   release(): void {
@@ -590,12 +608,12 @@ function pageKind(
 /** Opens one that the host has open; throws a `DocumentError` when it can't be read */
 export function openBitsMixer(file: string, path: string, doc = DOC): OpenDocument {
   registerOpTexts();
-  const { manifest, entries } = openManifest(file, doc);
+  const { manifest, entries, contents } = openManifest(file, doc);
   const parsed = parseManifest(manifest, { isEffectOp });
   if (!parsed.success) {
     engineCommand({ cmd: 'docClose', doc });
     throw new DocumentError(manifestError(parsed.error));
   }
   const { sheets, sources } = fromManifest(parsed.manifest);
-  return new BitsMixerDocument(sheets, sources, path, entries, file, doc);
+  return new BitsMixerDocument(sheets, sources, path, entries, file, doc, contents);
 }

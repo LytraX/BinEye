@@ -55,18 +55,22 @@ export function documentAt(path: string): OpenDocument {
   const at = kept.findIndex(one => one.key === key);
   if (at >= 0) {
     const [one] = kept.splice(at, 1);
+    // The stamp only spares opening one that changed: an edit can keep its time and size
+    let same = false;
     if (stamp !== null && one.stamp === stamp) {
       try {
-        one.opened.reset();
+        same = one.opened.reopen();
       } catch (error) {
         one.opened.close();
         if (error instanceof DocumentError) throw refusal(error, path);
         throw error;
       }
+    } else one.opened.close();
+    if (same) {
+      one.opened.reset();
       kept.push(one);
       return one.opened;
     }
-    one.opened.close();
   }
   let opened: OpenDocument;
   try {
@@ -80,9 +84,29 @@ export function documentAt(path: string): OpenDocument {
   return opened;
 }
 
-/** Lets go of the files each one holds, at the end of a call: their folders are the user's again */
+/**
+ * Lets go of the files each one holds, at the end of a call: their folders are the user's again.
+ * One that can't be let go of is closed and opened anew at its next call, and the others still let
+ * go of theirs
+ */
 export function releaseDocuments(): void {
-  for (const { opened } of kept) opened.release();
+  for (const one of [...kept]) {
+    try {
+      one.opened.release();
+    } catch {
+      kept.splice(kept.indexOf(one), 1);
+      closeQuietly(one.opened);
+    }
+  }
+}
+
+/** What a failed release left: closing it may fail the same way, and nothing more can be done */
+function closeQuietly(opened: OpenDocument): void {
+  try {
+    opened.close();
+  } catch {
+    // Nothing else holds it
+  }
 }
 
 /** Lets go of every one: a call stopped while it computed may have left one half given */
