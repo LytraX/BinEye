@@ -91,15 +91,19 @@ leads before a byte of it is read or written:
   and a link that leads nowhere is taken as outside, as one whose target is there would be. When
   that folder lies in an allowed one, the sentence says so instead of asking to allow it: the path
   leads out of the folder through a link (`outsideAllowed`), or the allowed folder isn't there any
-  more (`outsideGone`). Both are told from the path as given and the user's own list.
+  more (`outsideGone`). Both are told from the path as given and the user's own list. A file or
+  folder open whose place its volume can't tell (some virtual volumes) is refused as such
+  (`outsideUnknown`), without naming a link.
 - A file is written beside its name and named at the end (`output_file.cpp`). Its folder is checked
   through the handle it was opened by, again after the file is made in it and before it is named.
   The file is made and named relative to that handle, so a folder swapped for a link during the
   run takes nothing.
 - On Windows, a file replaced while another program has it open is replaced if that program lets
   it be deleted and the volume can (NTFS, Windows 10 1809 and later); otherwise the refusal says
-  it is in use (`locked`). A read-only file is never replaced: it is the user's mark
-  (`readOnlyFile`).
+  it is in use (`locked`).
+- A read-only file is never replaced, on any system: it is the user's mark (`readOnlyFile`). On
+  Linux and macOS, where the folder's permission decides a rename, a file with no write permission
+  for anyone is taken as marked so.
 - On Windows, a name the system keeps for a device (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`,
   `LPT1` to `LPT9`, with any extension), one that ends in a dot or a space, or one with a colon
   (which names a stream of another file) is refused, for `run --out` too.
