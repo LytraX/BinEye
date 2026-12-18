@@ -318,6 +318,54 @@ describe('an op the server doesn’t have', () => {
   });
 });
 
+describe('an op’s page', () => {
+  it('has each port’s, parameter’s and choice’s id beside its name', async () => {
+    const page = {
+      ...SHA2_PAGE,
+      sections: [
+        { title: 'Inputs', fields: [{ name: 'Data', type: 'bytes', text: '', key: { id: 'in' } }] },
+        {
+          title: 'Parameters',
+          fields: [
+            {
+              name: 'Variant',
+              type: 'choice',
+              text: '',
+              values: ['SHA-256', 'SHA-512'],
+              key: { id: 'variant', values: ['sha256', 'sha512'] },
+            },
+          ],
+        },
+        { title: 'Examples', text: 'abc' },
+      ],
+    };
+    const found = (await ask(
+      'describe_op',
+      { id: 'hash.sha2.digest' },
+      { resources: { 'reference.json': JSON.stringify([page]) } }
+    )) as { sections?: unknown };
+    expect(found.sections).toEqual([
+      { title: 'Inputs', fields: [{ id: 'in', name: 'Data', type: 'bytes', text: '' }] },
+      {
+        title: 'Parameters',
+        fields: [
+          {
+            id: 'variant',
+            name: 'Variant',
+            type: 'choice',
+            text: '',
+            values: [
+              { id: 'sha256', name: 'SHA-256' },
+              { id: 'sha512', name: 'SHA-512' },
+            ],
+          },
+        ],
+      },
+      { title: 'Examples', text: 'abc' },
+    ]);
+  });
+});
+
 describe('a path', () => {
   it('is refused unless it is whole: the server has no folder of its own to start from', async () => {
     for (const args of [

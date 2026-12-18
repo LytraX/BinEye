@@ -2,7 +2,7 @@
  * The reference pages as plain text, for a command line to carry: the static pages' reference.json,
  * and the command-line program's own copy (scripts/cli/build-script.mjs)
  */
-import type { Block } from '../../src-shared/typescript/docs/body';
+import type { Block, Field } from '../../src-shared/typescript/docs/body';
 import type { DocPage } from '../../src-shared/typescript/docs/page';
 import { blocksText, renderText, runText, TEXT_WIDTH } from '../../src-shared/typescript/docs/text';
 
@@ -21,6 +21,8 @@ export interface ReferenceField {
   text: string;
   values?: readonly string[];
   facts?: Record<string, string>;
+  /** A port's or a parameter's id, and its values' in their order */
+  key?: Field['key'];
 }
 
 /** A part of a page under its heading: its fields as data, the rest as text */
@@ -47,7 +49,7 @@ function sectionsOf(body: readonly Block[]): ReferenceSection[] {
       sections.push(current);
     } else if (block.kind === 'fields')
       current.fields.push(
-        ...block.items.map(({ name, type, text, values, facts }) => ({
+        ...block.items.map(({ name, type, text, values, facts, key }) => ({
           name,
           type,
           text: runText(text),
@@ -59,6 +61,7 @@ function sectionsOf(body: readonly Block[]): ReferenceSection[] {
                 ),
               }
             : {}),
+          ...(key ? { key } : {}),
         }))
       );
     else current.blocks.push(block);
