@@ -467,6 +467,29 @@ describe('a Words document', () => {
     expect(refused.structuredContent.error?.key).toBe('mcp.edits.refused');
     expect(refused.log.written).toEqual({});
   });
+  it('wires a calculator node named alone into its first free input', async () => {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const edits = [
+      { do: 'add_sheet', type: 'calculator', as: 'c' },
+      { do: 'add_node', sheet: 'c', type: 'number', as: 'a' },
+      { do: 'add_node', sheet: 'c', type: 'number', as: 'b' },
+      { do: 'add_node', sheet: 'c', type: 'operation', operation: 'add', as: 'op' },
+      { do: 'connect', sheet: 'c', from: 'a', to: 'op' },
+      { do: 'connect', sheet: 'c', from: 'b', to: 'op' },
+    ];
+    const { log } = await ask(
+      'edit_document',
+      { document: WORDS, revision: sha256(bytes), edits },
+      { files: { [WORDS]: bytes } }
+    );
+    const read = parseDocument(new TextDecoder().decode(log.written[WORDS]));
+    if (!read.success) throw new Error('not read');
+    const calc = read.document.sheets[1];
+    expect(calc.type === 'calculator' && calc.edges.map(e => e.to.port).sort()).toEqual([
+      'input-a',
+      'input-b',
+    ]);
+  });
 });
 
 describe('arrange_sheet', () => {

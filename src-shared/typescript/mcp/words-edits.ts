@@ -115,7 +115,7 @@ class Calls {
   }
 }
 
-/** A port of a calculator node: `NODE.PORT`, or the node alone for its only port on that side */
+/** A port of a calculator node: `NODE.PORT`, or the node alone for its first output or first free input */
 function portOf(
   calls: Calls,
   sheet: CalculatorSheetV2,
@@ -136,7 +136,10 @@ function portOf(
   const ports = getNodeConnectionDefinitions(node).filter(p =>
     side === 'out' ? p.type === 'transmitter' : p.type === 'receiver'
   );
-  const chosen = port !== undefined ? ports.find(p => p.id === port) : ports[0];
+  const free = (id: string) =>
+    side === 'out' || !sheet.edges.some(e => e.to.node === node.id && e.to.port === id);
+  const chosen =
+    port !== undefined ? ports.find(p => p.id === port) : (ports.find(p => free(p.id)) ?? ports[0]);
   if (!chosen)
     return fail('mcp.edits.noPort', {
       given: port ?? '',
