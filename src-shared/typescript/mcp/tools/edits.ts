@@ -128,7 +128,9 @@ function dropped(read: Extract<Read, { kind: 'bitsmixer' }>, sources: readonly S
  */
 function manifestText(read: Extract<Read, { kind: 'bitsmixer' }>, manifest: ManifestDoc): string {
   const text = serializeManifest(manifest);
-  const untouched = new Set(manifest.sheets.filter(s => read.manifest.sheets.includes(s)).map(s => s.id));
+  const untouched = new Set(
+    manifest.sheets.filter(s => read.manifest.sheets.includes(s)).map(s => s.id)
+  );
   if (!untouched.size) return text;
   const written = JSON.parse(text) as { sheets: { id: string }[] };
   written.sheets = written.sheets.map(sheet =>
