@@ -146,6 +146,7 @@ class WordsDocument implements OpenDocument {
           })),
         };
       }),
+      chains: [],
     };
   }
 

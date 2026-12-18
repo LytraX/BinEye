@@ -113,18 +113,22 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   different nodes stay apart, since the sentence names the node.
 - **`describe_document` gives the whole document's overview first**: each sheet's id, name and how
   many nodes, inputs and outputs it has, then the Checks, then the inputs and outputs, then, with
-  `full`, each sheet's nodes and wires as room allows. A sheet whose graph doesn't fit is named in
-  `left` (`graphs`), with how to ask for it alone.
+  `full`, each sheet's nodes and wires, then the chains, as room allows. A sheet whose graph doesn't
+  fit is named in `left` (`graphs`), with how to ask for it alone. A node has its place and its size
+  as it will be drawn, a Check its `rules`, and a chain's node the `chain` it uses: what the chain
+  holds (its ports, the parameters it shows, its nodes and wires) comes once in `chains`, not at
+  every node that uses it. The values its Inputs keep aren't given.
 - **A node or output that isn't there** is refused with the nearest nodes of the sheet it names, by
   their ids, names and titles (`sheet/id (name)`); where the sheet isn't there either, with the
   document's sheets.
 - **One sheet too large for a reply comes in parts.** `describe_document` with `full` and one sheet
-  gives, in this order, the sheet's inputs, outputs, checks and results not run, then its nodes,
-  each node with the wires into it: from `from` (0 at first), as many as fit. `part` says where the
-  part begins and how many entries the sheet has; `left.from` says where the next part begins. The
-  parts together have each entry and wire once, so the lists come first and the nodes after them,
+  gives, in this order, the sheet's inputs, outputs, checks and results not run, then its nodes, then
+  those of the chains it uses, each node with the wires into it: from `from` (0 at first), as many
+  as fit. `part` says where the part begins and how many entries the sheet has; `left.from` says
+  where the next part begins. The parts together have each entry and wire once, so the lists come first and the nodes after them,
   however long the lists are. `node` goes through the same budget: a long parameter by its start,
-  then its wires and ways up as they fit.
+  then its wires and ways up as they fit, and for a chain's node what the chain holds, in parts by
+  `from` too.
 - **A value is given once.** A result that is the same value as one the reply has given earlier in
   it says `same_as` with that one's id instead. Two results are the same when what the reply would
   give for them is the same: a Text view of a port and the port itself, given as the same text,
@@ -210,6 +214,14 @@ They make each change with the rules the canvas uses, from the same code:
 - `set_value` writes as the Input's editor does: text in the encoding the Input has, with its Enter
   setting and the file it was loaded from kept. The value stays in the manifest, so it is at most
   4 KiB (`INLINE_MAX_BYTES`); a longer one is given to `run_document` as an input.
+- A Check's rule has one form, the document's, which `describe_document` gives too, so a rule read
+  can be given back (it gets an id of its own). The description of `edits` and each refusal of a rule
+  have one whole example, made from one constant (`mcp/check-rules.ts`), and a refusal names the
+  field that is wrong with what it may be: the format's list, or the part of it that the type of
+  what is wired into the rule's input has. A test makes a rule of every example the texts give.
+- `arrange_sheet` and `save_chain` find their nodes as the edits do, `SHEET/NODE` included
+  (`nodesOfSheet`). The sheet may be left out when the nodes say it, and nodes of two sheets are
+  refused.
 - Nothing an edit adds is called by a number the agent chose: an edit without an `as` is called by
   its place in the list, so an `as` of digits is refused, and so is one used twice.
 
@@ -218,8 +230,9 @@ with the `node` that has it: first what can be told without a run (an input that
 op this build doesn't have), then what a run of the edited sheets fails with. The run comes after the
 document is written and has 10 seconds of its own (`RUN_SECONDS`); past them its waits end
 (`setDeadline` with `waitsOnly`), and `notRun` says that `run_document` finds the rest. Even a large
-sheet mostly runs in under a second, and its values are in the engine's cache for the next call. The
-lists share one reply's budget, the ids before the errors, and `left` counts what had no room.
+sheet mostly runs in under a second, and its values are in the engine's cache for the next call.
+`over` names the nodes the call added or moved that now lie over others, by the sizes they will be
+drawn at ("Layout", below): a note, since BinEye lets nodes lie over each other. The lists share one reply's budget, the ids before the errors, and `left` counts what had no room.
 
 **The edits.** BitsMixer: `add_node`, `remove_node`, `move_node`, `name_node`, `set_param`,
 `set_value` (an Input's text, hex or number), `connect`, `disconnect`, `repeat` (with its popover's

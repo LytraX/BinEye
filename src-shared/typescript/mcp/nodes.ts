@@ -3,7 +3,7 @@
  * to it: its wires in and out, and every way up from it to where its values begin
  */
 import { UsageError } from '../headless/commands/usage-error';
-import type { DocumentGraph, GraphNode, OpenDocument } from '../headless/document';
+import type { DocumentGraph, GraphChain, GraphNode, OpenDocument } from '../headless/document';
 import { nameOf, placeWords } from '../headless/names';
 import { nearestOnes } from '../headless/nearest';
 import { say } from '../headless/texts';
@@ -162,11 +162,9 @@ function pathsUp({ sheet, node }: FoundNode): { lines: string[]; more: boolean }
 }
 
 /** One node: what it is, what it gives, its wires each way, and the ways up to its values */
-export function describeNode(found: FoundNode, opened: OpenDocument): Record<string, unknown> {
+export function describeNode(found: FoundNode, opened: OpenDocument) {
   const { sheet, node } = found;
   const byId = new Map(sheet.nodes.map(one => [one.id, one]));
-  const { x: _x, y: _y, ...own } = node;
-  void [_x, _y];
   const results = opened.outputs
     .filter(({ sheetId, id }) => sheetId === sheet.id && id === node.id)
     .map(output => ({
@@ -178,7 +176,7 @@ export function describeNode(found: FoundNode, opened: OpenDocument): Record<str
   const input = opened.inputs.find(({ sheetId, id }) => sheetId === sheet.id && id === node.id);
   const { lines, more } = pathsUp(found);
   return {
-    node: { sheet: sheet.name, sheetId: sheet.id, ...own },
+    node: { sheet: sheet.name, sheetId: sheet.id, ...node },
     ...(input ? { input: nameOf(input, opened.inputs).use } : {}),
     results,
     wiresIn: sheet.wires
@@ -193,6 +191,12 @@ export function describeNode(found: FoundNode, opened: OpenDocument): Record<str
     upstream: lines,
     ...(more ? { upstreamMore: say('mcp.node.paths', { count: PATHS_MOST }) } : {}),
   };
+}
+
+/** The chain a chain's node uses, as the document holds it */
+export function chainOf({ node }: FoundNode, opened: OpenDocument): GraphChain | undefined {
+  const { chain } = node;
+  return chain && opened.graph().chains.find(c => c.id === chain.id && c.version === chain.version);
 }
 
 /** The results of one node, by the ids `run_document` takes */

@@ -1,22 +1,30 @@
 /** A BitsMixer document as the commands see it */
 import { parseManifest, type ManifestReadError } from '../../format/bitsmixer';
-import { isEmbedded, type SourceDoc } from '../../format/bitsmixer/schema';
+import type { ChainRead } from '../../format/bitsmixer/chains';
+import { isEmbedded, type ChainDoc, type SourceDoc } from '../../format/bitsmixer/schema';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import { isEffectOp, opText, registerOpTexts, specOf } from '../../tools/bitsmixer/ops';
 import { kindTitle, opaqueKind } from '../../tools/bitsmixer/node-titles';
 import { chainPortLabel } from '../../tools/bitsmixer/chain-texts';
+import { definitionSheet } from '../../tools/bitsmixer/edit/chain-sheet';
+import { estimatedSize } from '../../tools/bitsmixer/edit/node-sizes';
+import { chainPorts } from '../../tools/bitsmixer/projection/chain-interface';
 import { givenName } from '../../tools/bitsmixer/projection/node-names';
 import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
 import {
   FILE_OUT,
   MONITOR_IN,
+  type BmEdge,
   type BmUiNode,
   type TextMonitorNode,
 } from '../../tools/bitsmixer/projection/sheet';
 import {
   ValueProblem,
   type DocumentGraph,
+  type GraphChain,
+  type GraphNode,
+  type GraphWire,
   type DocumentInput,
   type DocumentOutput,
   type OpenDocument,
@@ -107,6 +115,12 @@ function viewOf(id: string): TextMonitorNode {
   return { id, x: 0, y: 0, kind: 'monitor.text', width: 0, height: 0, encoding: 'utf-8' };
 }
 
+const wiresOf = (edges: readonly BmEdge[]): GraphWire[] =>
+  edges.map(({ from, to }) => ({
+    from: { node: from.node, port: from.port },
+    to: { node: to.node, port: to.port },
+  }));
+
 const withNode = (sheet: ReadSheet, node: BmUiNode): ReadSheet => ({
   ...sheet,
   nodes: sheet.nodes.map(n => (n.id === node.id ? node : n)),
@@ -135,12 +149,15 @@ class BitsMixerDocument implements OpenDocument {
   private last: { sheet: ReadSheet; run: SheetRun; view: BmUiNode } | undefined;
   /** The sheets as the document has them, before any value is given */
   private readonly own: readonly ReadSheet[];
+  /** The document as `graph` gives it, once asked for: no value given changes it */
+  private drawn: DocumentGraph | undefined;
   /** The files it opened besides its own: a link's */
   private readonly opened: string[] = [];
 
   constructor(
     sheets: readonly ReadSheet[],
     refs: readonly SourceDoc[],
+    private readonly chains: ChainRead,
     private readonly path: string,
     private readonly entries: ReadonlySet<string>,
     private file: string | null,
@@ -212,27 +229,63 @@ class BitsMixerDocument implements OpenDocument {
   }
 
   graph(): DocumentGraph {
-    return {
+    this.drawn ??= {
       sheets: this.own.map(sheet => ({
         id: sheet.id,
         name: sheet.displayName,
         nodes: sheet.nodes.map(node => {
-          const name = givenName(node);
-          return {
-            id: node.id,
-            kind: node.kind,
-            title: this.titleIn(node),
-            ...(name === undefined ? {} : { name }),
-            ...(node.kind === 'op' ? { op: node.op, params: { ...node.params } } : {}),
-            x: node.x,
-            y: node.y,
-          };
+          const { width, height } = estimatedSize(node, { sourceOf: this.refOf });
+          return { ...this.graphNode(node), x: node.x, y: node.y, width, height };
         }),
-        wires: sheet.edges.map(({ from, to }) => ({
-          from: { node: from.node, port: from.port },
-          to: { node: to.node, port: to.port },
-        })),
+        wires: wiresOf(sheet.edges),
       })),
+      chains: this.chains.entries.flatMap(entry =>
+        'definition' in entry ? [this.graphChain(entry.definition)] : []
+      ),
+    };
+    return this.drawn;
+  }
+
+  private graphNode(node: BmUiNode): GraphNode {
+    const name = givenName(node);
+    return {
+      id: node.id,
+      kind: node.kind,
+      title: this.titleIn(node),
+      ...(name === undefined ? {} : { name }),
+      ...(node.kind === 'op' ? { op: node.op, params: { ...node.params } } : {}),
+      ...(node.kind === 'monitor.check' ? { rules: node.rows } : {}),
+      ...(node.kind === 'chain'
+        ? {
+            chain: { id: node.definition.id, version: node.definition.defVersion },
+            ...(Object.keys(node.params).length ? { params: { ...node.params } } : {}),
+          }
+        : {}),
+    };
+  }
+
+  private graphChain(definition: ChainDoc): GraphChain {
+    const { nodes, edges } = definitionSheet(definition, this.chains);
+    const { inputs, outputs } = chainPorts(definition);
+    const port = (one: (typeof inputs)[number] | (typeof outputs)[number]) => ({
+      port: one.port,
+      name: chainPortLabel(definition, one),
+      type: one.valueType,
+      node: one.id,
+    });
+    return {
+      id: definition.id,
+      version: definition.defVersion,
+      name: definition.card.name,
+      inputs: inputs.map(port),
+      outputs: outputs.map(port),
+      params: definition.params.map(({ id, name, targets }) => ({
+        id,
+        name,
+        targets: targets.map(({ node, param }) => ({ node, param })),
+      })),
+      nodes: nodes.map(node => this.graphNode(node)),
+      wires: wiresOf(edges),
     };
   }
 
@@ -672,6 +725,6 @@ export function openBitsMixer(file: string, path: string, doc = DOC): OpenDocume
     engineCommand({ cmd: 'docClose', doc });
     throw new DocumentError(manifestError(parsed.error));
   }
-  const { sheets, sources } = fromManifest(parsed.manifest);
-  return new BitsMixerDocument(sheets, sources, path, entries, file, doc, contents);
+  const { sheets, sources, chains } = fromManifest(parsed.manifest);
+  return new BitsMixerDocument(sheets, sources, chains, path, entries, file, doc, contents);
 }
