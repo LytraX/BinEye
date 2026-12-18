@@ -13,6 +13,7 @@
 // folder, on another volume (exFAT, FAT32), gets the cases that write files too.
 
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   linkSync,
@@ -21,7 +22,10 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   symlinkSync,
+  utimesSync,
+  chmodSync,
   writeFileSync,
 } from 'node:fs';
 import { join, parse, relative, resolve } from 'node:path';
@@ -222,6 +226,46 @@ const run = (server, document, more = {}) =>
   server.call('run_document', { document, ...more }).then(outcome);
 const into = (server, file) => run(server, doc, { into: [{ output: OUTPUT, file }] });
 
+/** The sentence `run --out` said, by the words that tell it apart */
+function sentenceOf(said) {
+  if (said === 'ok') return 'ok';
+  if (said.includes('in use by another program')) return 'locked';
+  if (said.includes('is read-only')) return 'read-only';
+  if (said.includes('permission')) return 'denied';
+  return said;
+}
+
+/** A program other than the one under test holding `file` open, sharing delete or not */
+async function holding(file, shareDelete) {
+  const share = shareDelete ? 'ReadWrite, Delete' : 'ReadWrite';
+  const script = `$f = [IO.File]::Open('${file}', 'Open', 'Read', [IO.FileShare]'${share}'); 'open'; [Console]::In.ReadLine() | Out-Null; $f.Close()`;
+  const holder = spawn('powershell', ['-NoProfile', '-Command', script], {
+    stdio: ['pipe', 'pipe', 'inherit'],
+  });
+  await new Promise((done, failed) => {
+    const timer = setTimeout(() => failed(new Error('the file was never held')), 30_000);
+    holder.stdout.once('data', () => {
+      clearTimeout(timer);
+      done();
+    });
+  });
+  return () => {
+    holder.stdin.end('\n');
+    return new Promise(done => holder.on('exit', done));
+  };
+}
+
+/** A SHA-256 document whose saved bytes are `text` */
+const sha2Of = text => {
+  const document = structuredClone(sha2);
+  document.sources[0].value = text;
+  return containerBytes(document);
+};
+const sha256 = text => createHash('sha256').update(text).digest('hex');
+/** Whether a call's outcome is the SHA-256 of `text`, whatever the case of its digits */
+const digestOf = (got, text) =>
+  got.toLowerCase().includes(sha256(text)) ? `SHA-256 of ${text}` : got;
+
 /** `run --out` into a file: `ok`, or the program's exit code and what it said */
 function runOut(file, ...more) {
   try {
@@ -261,6 +305,67 @@ async function writesIn(folder, volume) {
   writeFileSync(made, 'old');
   const second = await into(writer, made);
   expect(`run_document into, over the file it made (${second})`, readBack(made), RAW);
+
+  // A kept document is the same by its contents, not by its stamp: an edit can keep its size and
+  // time (exFAT counts time in 2 s)
+  const stale = join(folder, 'stale.bitsmixer.bineye');
+  writeFileSync(stale, sha2Of('abc'));
+  const { atime, mtime } = statSync(stale);
+  expect('a kept document, first', digestOf(await run(writer, stale), 'abc'), 'SHA-256 of abc');
+  writeFileSync(stale, sha2Of('abd'));
+  utimesSync(stale, atime, mtime);
+  expect(
+    'the same size, its time set back',
+    digestOf(await run(writer, stale), 'abd'),
+    'SHA-256 of abd'
+  );
+  writeFileSync(`${stale}.new`, sha2Of('abe'));
+  utimesSync(`${stale}.new`, atime, mtime);
+  renameSync(`${stale}.new`, stale);
+  expect(
+    'another file of the same size and time put in its place',
+    digestOf(await run(writer, stale), 'abe'),
+    'SHA-256 of abe'
+  );
+
+  if (windows) {
+    // NTFS replaces a file another program has open, if it lets it be deleted; exFAT can't
+    const ntfs = volume.includes('NTFS');
+    // run_document replaces only a file it made: each is made by it first
+    const target = join(folder, 'held-out.txt');
+    for (const shareDelete of [true, false]) {
+      rmSync(target, { force: true });
+      await into(writer, target);
+      const release = await holding(target, shareDelete);
+      const said = sentenceOf(runOut(target, '--overwrite'));
+      const mcp = await into(writer, target);
+      await release();
+      const replaced = shareDelete && ntfs;
+      const what = shareDelete
+        ? 'open in another program, sharing delete'
+        : 'open in another program';
+      expect(`run --out --overwrite, ${what}`, said, replaced ? 'ok' : 'locked');
+      expect(`run_document into, ${what}`, mcp, replaced ? 'ok' : 'cli.write.locked');
+    }
+    const readOnly = join(folder, 'read-only.txt');
+    if (existsSync(readOnly)) chmodSync(readOnly, 0o666);
+    rmSync(readOnly, { force: true });
+    await into(writer, readOnly);
+    writeFileSync(readOnly, 'old');
+    chmodSync(readOnly, 0o444);
+    expect(
+      'run --out --overwrite, a read-only file',
+      sentenceOf(runOut(readOnly, '--overwrite')),
+      'read-only'
+    );
+    expect(
+      'run_document into, a read-only file',
+      await into(writer, readOnly),
+      'cli.write.readOnlyFile'
+    );
+    expect('  the file', readBack(readOnly), 'other bytes: "old"');
+    chmodSync(readOnly, 0o666);
+  }
   await writer.stop();
 }
 
@@ -343,8 +448,64 @@ for (const [what, how, path, make, unmake] of pairs) {
     'the same'
   );
 }
+
+console.log('# a refusal in a folder allowed already says so, and nothing of where it leads');
+/** Every text in a reply, where its sentences are */
+const textOf = reply => {
+  const texts = [];
+  const walk = value => {
+    if (typeof value === 'string') texts.push(value);
+    else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+  };
+  walk(JSON.parse(reply));
+  return texts.join('\n');
+};
+for (const [what, how, path, key] of [
+  [
+    'a document through a link',
+    'read',
+    join(allowed, 'lead', 'doc.bitsmixer.bineye'),
+    'cli.file.outsideAllowed',
+  ],
+  [
+    'a file to write through a link',
+    'write',
+    join(written, 'lead', 'out.txt'),
+    'cli.write.outsideAllowed',
+  ],
+]) {
+  const reply = await replyTo(how, path);
+  expect(what, outcome(JSON.parse(reply)), key);
+  const text = textOf(reply);
+  expect(
+    '  it names the allowed folder, not the target',
+    text.includes(join(outside, 'target'))
+      ? text
+      : text.includes(how === 'read' ? allowed : written)
+        ? 'the allowed folder'
+        : text,
+    'the allowed folder'
+  );
+}
 rmSync(join(allowed, 'lead'), { force: true });
 rmSync(join(written, 'lead'), { force: true });
+const movable = at('movable');
+mkdirSync(movable);
+writeFileSync(join(movable, 'doc.bitsmixer.bineye'), containerBytes(distance));
+const movedAway = startServer(['--allow-read', movable]);
+await movedAway.start();
+expect(
+  'a document in an allowed folder',
+  await run(movedAway, join(movable, 'doc.bitsmixer.bineye')),
+  '3'
+);
+renameSync(movable, at('movable-away'));
+expect(
+  'the folder moved away',
+  await run(movedAway, join(movable, 'doc.bitsmixer.bineye')),
+  'cli.file.outsideGone'
+);
+await movedAway.stop();
 
 console.log('# a hard link in an allowed folder to a file in the data folder');
 writeFileSync(join(data, 'input.txt'), 'kitten');
@@ -527,7 +688,7 @@ expect(
 expect(
   'refused, or in the folder it was checked in',
   existsSync(join(written, 'swapped', 'digest.bin')) ? 'in the moved folder' : swapped,
-  ['cli.write.outside', 'in the moved folder']
+  ['cli.write.outside', 'cli.write.outsideAllowed', 'in the moved folder']
 );
 rmSync(swap, { force: true, recursive: false });
 await server.stop();
