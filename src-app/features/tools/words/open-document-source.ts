@@ -5,9 +5,11 @@ import { portKey } from '@shared/domain/edges';
 import { fromDocument, type DocumentData } from '@shared/tools/words/edit/sheets';
 import { agentStepName } from '@features/agents/step-name';
 import { sameData } from '@utils/same-data';
-import { provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
+import { isClaimed, provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
+import { saveWordsDocument } from '@features/tools/words/save-document';
 import {
   applyHistoryStep,
+  closeDocument,
   commitHistoryTyping,
   historyActionLabel,
   historyBusy,
@@ -67,6 +69,12 @@ const live: LiveDocument<DocumentData> = {
     return undo ? { id: undo.id, name: historyActionLabel(undo.name) } : null;
   },
   undo: step => void applyHistoryStep('undo', step),
+  hasFile: () => useViewStateStore.getState().file?.path !== undefined,
+  save: path => saveWordsDocument(path ?? undefined),
+  close() {
+    closeDocument();
+    return Promise.resolve(null);
+  },
 };
 
 provideOpenDocument('words', {
@@ -75,7 +83,7 @@ provideOpenDocument('words', {
     const { file, isUnsaved, activeSheetId } = useViewStateStore.getState();
     const { sheets, sheetOrder } = useDocumentStore.getState();
     // The new document Words opens with isn't one until somebody touches it; an example is
-    if (!file || isBlankDocument()) return null;
+    if (!file || (isBlankDocument() && !isClaimed('words', wordsDocumentLoad()))) return null;
     return {
       load: wordsDocumentLoad(),
       name: file.name,
@@ -85,6 +93,7 @@ provideOpenDocument('words', {
       unsaved: isUnsaved,
     };
   },
+  load: wordsDocumentLoad,
   subscribe(changed) {
     // A save gives the store the file anew, also when it is the same one
     useViewStateStore.subscribe((now, before) => {

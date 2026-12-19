@@ -10,6 +10,7 @@
  */
 import { docFile, hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { DETECT_BYTES, detectFileKind, type FileKind } from '@shared/format/common/detect';
+import { isFreshStart } from '@utils/system';
 import { bmSessionIsUnsaved, readBmSession } from './features/document/session-record';
 
 /**
@@ -17,11 +18,16 @@ import { bmSessionIsUnsaved, readBmSession } from './features/document/session-r
  * requests it asked about the open document's changes first. A file handed over wasn't asked for,
  * and the desktop keeps the open document's working copy (its file's next open shows the changes)
  */
-export type OpenRequest =
+export type OpenRequest = (
   | { path: string; atStartup?: boolean; asked?: boolean }
   | { file: File; handle: FileSystemFileHandle | null; asked?: boolean }
-  | { new: true }
-  | { example: string; document: unknown };
+  /** `sheet`: the name of its first sheet */
+  | { new: true; sheet?: string }
+  | { example: string; document: unknown }
+) & {
+  /** Told once it's open, or why it isn't: the message line says nothing of it then */
+  told?: (failure: string | null) => void;
+};
 
 let pending: OpenRequest | null = null;
 let handler: ((r: OpenRequest) => Promise<void>) | null = null;
@@ -73,6 +79,7 @@ export function provideUnsavedDocument(source: UnsavedSource): void {
 export function unsavedBitsMixerDocument(): string | null {
   const live = unsavedSource?.();
   if (live !== undefined) return live;
+  if (isFreshStart) return null;
   const record = readBmSession();
   return record && bmSessionIsUnsaved(record) ? record.name : null;
 }

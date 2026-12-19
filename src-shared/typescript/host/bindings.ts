@@ -147,6 +147,8 @@ export interface BinEyeHostGlobals {
   args?: {
     error: string | null;
     filePath: string | null;
+    /** An agent's server started this window (`--fresh`): the last session's documents stay away */
+    fresh?: boolean;
   };
   /**
    * The storage file, read when the document was created (every load and reload). null when the

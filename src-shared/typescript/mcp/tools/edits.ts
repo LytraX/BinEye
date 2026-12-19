@@ -27,7 +27,7 @@ import { saveChain } from '../chain-save';
 import { ruleExample } from '../check-rules';
 import { fullPath } from '../documents';
 import { Room, sizeInReply } from '../replies';
-import { finishWrite, startWrite, writeContainer, writeText } from '../document-writes';
+import { finishWrite, noteMade, startWrite, writeContainer, writeText } from '../document-writes';
 import { revisionOf } from '../revision';
 import { ToolRefusal, type McpTool } from '../tool';
 import { DOCUMENT } from './documents';
@@ -133,6 +133,7 @@ export const createDocumentTool: McpTool = {
         writeText(output, path, serializeDocument(document));
       }
       finishWrite(output, path);
+      noteMade(path);
       named = true;
     } finally {
       if (!named) bineyeHost.dropOutput(output);

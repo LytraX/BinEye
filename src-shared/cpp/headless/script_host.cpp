@@ -467,7 +467,10 @@ JSValue hostLinkWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
 JSValue hostWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
     double seconds = 0;
     if (JS_ToFloat64(context, &seconds, a[0]) < 0) return JS_EXCEPTION;
-    const std::string text = json(host.windows(seconds)).dump();
+    std::vector<std::string> besides;
+    if (!JS_IsUndefined(a[1]))
+        for (const fs::path& one : pathsOf(context, a[1])) besides.push_back(utf8Path(one));
+    const std::string text = json(host.windows(seconds, besides)).dump();
     return JS_ParseJSON(context, text.c_str(), text.size(), "<windows>");
 }
 
@@ -527,8 +530,8 @@ JSValue hostAgentStopped(JSContext* context, ScriptHost& host, JSValueConst*) {
     return JS_NewBool(context, host.links().stopped());
 }
 
-JSValue hostStartApp(JSContext* context, ScriptHost&, JSValueConst*) {
-    return JS_NewBool(context, startApp());
+JSValue hostStartApp(JSContext* context, ScriptHost&, JSValueConst* a) {
+    return JS_NewBool(context, startApp(JS_ToBool(context, a[0]) > 0));
 }
 
 JSValue hostEncodeUtf8(JSContext* context, ScriptHost&, JSValueConst* a) {
@@ -657,12 +660,12 @@ ScriptHost::ScriptHost() {
     add("openInApp", hostFunction<hostOpenInApp>, 1);
     add("agentSettings", hostFunction<hostAgentSettings>, 0);
     add("linkWindows", hostFunction<hostLinkWindows>, 1);
-    add("windows", hostFunction<hostWindows>, 1);
+    add("windows", hostFunction<hostWindows>, 2);
     add("askWindows", hostFunction<hostAskWindows>, 4);
     add("nameAgent", hostFunction<hostNameAgent>, 1);
     add("showAgent", hostFunction<hostShowAgent>, 0);
     add("agentStopped", hostFunction<hostAgentStopped>, 0);
-    add("startApp", hostFunction<hostStartApp>, 0);
+    add("startApp", hostFunction<hostStartApp>, 1);
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);
     JS_SetPropertyStr(context_, global.get(), "bineyeHost", host);
@@ -1199,12 +1202,16 @@ bool ScriptHost::givenUp() {
     return true;
 }
 
-std::vector<std::string> ScriptHost::windows(double seconds) {
+std::vector<std::string> ScriptHost::windows(double seconds,
+                                             const std::vector<std::string>& besides) {
     const auto until = std::chrono::steady_clock::now() +
                        std::chrono::milliseconds(static_cast<int64_t>(seconds * 1000));
     for (;;) {
         std::vector<std::string> ids = links().windows();
-        if (!ids.empty() || std::chrono::steady_clock::now() >= until || givenUp()) return ids;
+        const bool another = std::any_of(ids.begin(), ids.end(), [&](const std::string& id) {
+            return std::find(besides.begin(), besides.end(), id) == besides.end();
+        });
+        if (another || std::chrono::steady_clock::now() >= until || givenUp()) return ids;
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 }

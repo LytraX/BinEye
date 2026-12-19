@@ -27,14 +27,14 @@ import debounce from 'lodash.debounce';
 import { sendDocumentChanged } from '@features/tools/words/vscode/channel';
 import { registerBeforeClose } from '@utils/before-close';
 import { flushHostStorage } from '@utils/store/host-storage';
-import { isCppBackend, isVSCode } from '@utils/system';
+import { isCppBackend, isFreshStart, isVSCode } from '@utils/system';
 import { DocumentData, useDocumentStore } from './document-store';
 import { VIEW_FIELDS } from './document/change';
-import { useViewStateStore } from './view-state-store';
+import { isUntouched, useViewStateStore } from './view-state-store';
 import { useViewChangesStore } from './view-changes-store';
 import { flushHistory, onStepClosed, resetHistory } from './history';
 import { flushPendingViews, onBeforeSessionFlush } from './pending-views';
-import { keepCrashedSession, restoreSession, writeSession } from './session-storage';
+import { keepCrashedSession, readSession, restoreSession, writeSession } from './session-storage';
 import { restoreVscodeView, writeVscodeView } from './vscode-view-storage';
 
 export const SESSION_WRITE_DELAY = 250;
@@ -46,10 +46,25 @@ const sessionWrite = debounce(() => {
   if (sessionStopped) return;
   if (isVSCode) {
     writeVscodeView();
-  } else {
+  } else if (sessionIsOwn()) {
     writeSession();
   }
 }, SESSION_WRITE_DELAY);
+
+let ownsSession = !isFreshStart;
+
+/**
+ * Whether the stored session is this window's to write. One started for an agent leaves the last
+ * session as it is until it has a document of its own, and one with unsaved changes for good: the
+ * session may be the only place those are
+ */
+function sessionIsOwn(): boolean {
+  if (ownsSession) return true;
+  if (!useViewStateStore.getState().file || isUntouched(useViewStateStore.getState())) return false;
+  const last = readSession();
+  ownsSession = !(last?.view.isUnsaved && last.document.sheets.length);
+  return ownsSession;
+}
 
 /** Set while a load replaces the document */
 let loading = false;
@@ -121,7 +136,7 @@ export function isViewOnlyChange(state: DocumentData, previous: DocumentData): b
 
 if (isVSCode) {
   restoreVscodeView();
-} else {
+} else if (!isFreshStart) {
   restoreSession();
 }
 

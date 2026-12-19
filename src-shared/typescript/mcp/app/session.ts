@@ -42,6 +42,13 @@ type Why =
   | 'revisionUnknown'
   | 'busy'
   | 'notYourStep'
+  | 'busyWindow'
+  | 'saveWaiting'
+  | 'saveRefused'
+  | 'saveLater'
+  | 'noFile'
+  | 'saveLate'
+  | 'openLate'
   | 'applyLate'
   | 'applyGone'
   | 'notStarted'
@@ -151,6 +158,12 @@ export class AppSession implements ServerSession {
     const last = latest(this.used(windows, answers));
     if (last === null) throw nobody(answers, 'noAnswer');
     return last;
+  }
+
+  /** The windows that answer, the one used last first */
+  byUse(windows: readonly string[]): string[] {
+    const used = this.used(windows);
+    return [...used.keys()].sort((a, b) => (used.get(b) ?? 0) - (used.get(a) ?? 0));
   }
 
   /** Whether the user let the agent in, with no question asked now */

@@ -174,11 +174,28 @@ void asksUser() {
     });
 }
 
+// A path the page may open or save to from now on: the server has checked the folders the user
+// allowed, and this window takes one for a new file only where nothing is
+bool takesPath(const std::string& type, json_object* request) {
+    const std::string path = textAt(request, "path");
+    if (path.empty()) return true;
+    auto& engine = bineye::bitsmixer::host::EngineHost::instance();
+    if (type == "open") engine.approvePath(path);
+    if (type != "save") return true;
+    std::error_code error;
+    if (fs::symlink_status(fs::u8path(path), error).type() != fs::file_type::not_found)
+        return false;
+    engine.approveSavePath(path);
+    return true;
+}
+
 void asked(const running::Question& question) {
     const Json request(json_tokener_parse(question.request.c_str()));
     const std::string type = textAt(request.value, "type");
     if (type == "front") return front(question.id);
-    if (type == "permit") asksUser();
+    if (type == "permit" || type == "saveLeave") asksUser();
+    if (!takesPath(type, request.value))
+        return state().agents().answer(question.id, R"({"exists":true})");
     const Json event(json_object_new_object());
     json_object_object_add(event.value, "type", text("question"));
     json_object_object_add(event.value, "question", questionJson(question));

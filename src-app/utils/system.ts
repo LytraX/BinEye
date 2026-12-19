@@ -24,6 +24,16 @@ export const isWindows = window.bineye?.os?.platform === 'windows';
 export const isMacOS = window.bineye?.os?.platform === 'macos';
 export const isLinux = window.bineye?.os?.platform === 'linux';
 export const isCppBackend = window.bineye?.backend?.implementation === 'cpp';
+
+/**
+ * An agent's server started this window (`--fresh`): it opens without the last session's
+ * documents, which may be the user's only copy of something unsaved. A reload is a start like any
+ * other: it brings back what this window had
+ */
+export const isFreshStart =
+  window.bineye?.args?.fresh === true &&
+  (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
+    ?.type !== 'reload';
 export const isPWA = isPWAInstalled();
 export const isMsStorePackage = isMsPackage();
 export const supportsExternalUrlOpening = typeof window.openExternalUrl === 'function';

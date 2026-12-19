@@ -102,7 +102,7 @@ export interface StandIn {
   /** The running BinEyes, by their ids: what each answers. A test may change it */
   windows?: Record<string, StandInWindow>;
   /** Told when the script starts BinEye: puts its window there, or says it can't be started */
-  startsApp?: () => boolean;
+  startsApp?: (fresh: boolean) => boolean;
   /** Runs before the engine's command, as another program could do meanwhile */
   beforeCommand?: (command: Record<string, unknown>, log: StandInLog) => void;
 }
@@ -513,7 +513,7 @@ export function installHost(given: StandIn): StandInLog {
       log.agent.shown = true;
     },
     agentStopped: () => log.agentStopped,
-    startApp: () => given.startsApp?.() ?? false,
+    startApp: (fresh = false) => given.startsApp?.(fresh) ?? false,
     encodeUtf8: text => bufferOf(encoder.encode(text)),
     decodeText(encoding, bytes, offset, length, fatal, keepBom) {
       const decoder = new TextDecoder(encoding, { fatal, ignoreBOM: keepBom });

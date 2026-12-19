@@ -7,6 +7,11 @@ import { nanoid } from 'nanoid';
 import type { Tool } from '@shared/domain/tools';
 import type { DocumentCopy, OpenDocument } from '@shared/mcp/app/messages';
 import { useStartStore } from '@ui/start-loader/start-status';
+import { isFreshStart } from '@utils/system';
+import {
+  bmSessionHasDocument,
+  readBmSession,
+} from '@features/tools/bitsmixer/features/document/session-record';
 
 /** A tool's open document, as it is now */
 export interface DocumentNow extends Omit<OpenDocument, 'id' | 'tool' | 'onScreen' | 'path'> {
@@ -41,6 +46,12 @@ export interface LiveDocument<Content = unknown> {
   /** The step an undo would take */
   lastStep: () => { id: number; name: string } | null;
   undo: (step: number) => void;
+  /** It has a file a save can go over */
+  hasFile: () => boolean;
+  /** Saves it over its file, or into another, with no dialog: why it couldn't, in the app's words */
+  save: (path: string | null) => Promise<string | null>;
+  /** Closes it as it is, unsaved or not: why it stays, where it does */
+  close: () => Promise<string | null>;
 }
 
 export interface DocumentSource {
@@ -48,6 +59,10 @@ export interface DocumentSource {
   read: () => DocumentNow | null;
   /** Its document is on its way, so `read` doesn't give it yet */
   opening?: () => boolean;
+  /** What stands there is no open document, and still nothing may take its place */
+  holds?: () => boolean;
+  /** `load` of what stands there now, also where `read` gives nothing */
+  load?: () => number;
   /** `changed` whenever `read` may give something else, and after each save */
   subscribe: (changed: () => void) => void;
   live?: LiveDocument;
@@ -56,7 +71,11 @@ export interface DocumentSource {
 const sources = new Map<Tool, DocumentSource>();
 const ids = new Map<Tool, { load: number; id: string }>();
 const listeners = new Set<() => void>();
+/** The new documents agents made here, by their tools: each is one though nobody touched it yet */
+const made = new Map<Tool, number>();
 let toolShown: Tool | null = null;
+
+export const shownTool = (): Tool | null => toolShown;
 
 /** The tool this window shows, or shows again when Settings or Help close; null on the start screen */
 export function showsTool(tool: Tool | null): void {
@@ -68,6 +87,34 @@ export function provideOpenDocument(tool: Tool, source: DocumentSource): void {
   const changed = () => listeners.forEach(fn => fn());
   source.subscribe(changed);
   changed();
+}
+
+/** What stands in a tool now is a document an agent made. Gives its id */
+export function claimNew(tool: Tool): string | null {
+  const load = sources.get(tool)?.load?.();
+  if (load === undefined) return null;
+  made.set(tool, load);
+  return idOf(tool, load);
+}
+
+export const isClaimed = (tool: Tool, load: number): boolean => made.get(tool) === load;
+
+/** Whether a document of a tool can come here: nothing is in its place, as far as it's known */
+export function placeFor(tool: Tool): 'free' | 'taken' | 'opening' {
+  const source = sources.get(tool);
+  if (tellsOpening() || source?.opening?.()) return 'opening';
+  if (source) return source.read() || source.holds?.() ? 'taken' : 'free';
+  // BitsMixer before its first visit here: it would open the last session's document
+  return !isFreshStart && bmSessionHasDocument(readBmSession()) ? 'taken' : 'free';
+}
+
+/** The user is in the middle of something in a document here */
+export const inDocuments = (): boolean => [...sources.values()].some(({ live }) => live?.busy());
+
+/** The id of the document a tool has open */
+export function idIn(tool: Tool): string | null {
+  const now = sources.get(tool)?.read();
+  return now ? idOf(tool, now.load) : null;
 }
 
 export function onOpenDocuments(changed: () => void): () => void {

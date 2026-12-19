@@ -105,13 +105,43 @@ export default {
       'Changed in BinEye since you read it: {{changes}}. Your edit changes the same, so nothing was changed. Call describe_document for what the document holds now, and make the edit over that.',
     busy: 'The user is in the middle of something in this document, so nothing was changed. Call again in a moment.',
     readOnly: 'BinEye takes no changes of this document now, so nothing was changed: {{why}}',
+    notSaved: 'BinEye couldn’t save this document: {{why}}',
+    notClosed: 'BinEye couldn’t close this document: {{why}}',
     notYourStep:
       'The last step in this document isn’t yours, so nothing was undone. What the user did is theirs to undo.',
     applyLate:
       'This window didn’t say whether the change was made. Call describe_document to see what the document holds before you go on.',
     applyGone:
       'This window closed before it said whether the change was made. Call list_open to see what is open.',
+    busyWindow:
+      'The user is in the middle of something in BinEye, so nothing was opened. Call again in a moment.',
+    openLate:
+      'This window didn’t say whether the document is open in it. Call list_open before you go on.',
+    notOpenedFile: 'BinEye couldn’t open it: {{why}}',
+    toolOrPath: 'Give document or tool: a path’s ending says which tool it is for.',
+    saveWaiting:
+      'BinEye is waiting for the user’s answer: it asks in the document’s window whether you may save over its file. Nothing was saved. Tell the user, and call again once they have answered.',
+    saveLater:
+      'The user closed BinEye’s question without an answer, so nothing was saved. Ask them, then call again: BinEye asks anew.',
+    saveRefused:
+      'The user was asked in BinEye, and said not to save over this document’s file. BinEye doesn’t ask again: they can save it themselves, or you save it into another file with path.',
+    saveLate:
+      'This window didn’t say whether the document was saved: a large one takes long. Call list_open in a moment: unsaved says whether changes are left.',
+    noFile:
+      'This document has no file it can be saved over. Give path, a new file in a folder the user allowed for writing: ask the user where, if you don’t know.',
+    unsaved:
+      'The document “{{document}}” has changes that are in no file, so it stays open. Ask the user whether to save or to discard them, and call again with changes.',
     oneOf: 'Give window or document, one of them.',
+    // The tools of both servers, where this one's does more
+    tools: {
+      create_document: {
+        description:
+          'Makes a new, empty document, as BinEye’s New does: a BitsMixer document with one sheet, or a Words document with one number sheet. Without document, it’s open in BinEye, in no file yet: in a window with a place for it, else in a new window; work on it by its openId, and save it with save_document. With document, it’s a file, opened nowhere, never over one that is there. Gives its revision, which edit_document takes.',
+        document:
+          'For a file: the new document’s full path, in a folder the user allowed for writing, ending in .bitsmixer.bineye for BitsMixer, or .bineye for Words.',
+        tool: 'For an open document: bitsmixer (the default) or words.',
+      },
+    },
   },
   // Beside what a tool read of a document's file
   openInApp: 'Open in BinEye; this is the last saved version.',
@@ -453,8 +483,23 @@ export default {
     },
     open_app: {
       title: 'Open BinEye',
+      document:
+        'A document’s full path, in a folder the user allowed: it opens in BinEye, or comes to the front where it is open already. It goes into a window with a place for it, else into a new one: no open document is replaced.',
       description:
         'Starts BinEye when it isn’t running, and waits until it answers; when it runs, brings the window used last to the front. BinEye stays open after you end. It works once “Let agents use BinEye” is on in BinEye, Settings, Agents, which only the user can turn on; the first call then asks them, in BinEye, to let you in.',
+    },
+    save_document: {
+      title: 'Save an open document',
+      description:
+        'Saves an open document, as BinEye’s Save does, which says why when it can’t. Over its own file, BinEye asks the user once for each document, unless you made the file; without a file, or to save it as another one, give path. Nothing else writes an open document to its file.',
+      path: 'A new file’s full path, in a folder the user allowed for writing, ending as the document’s kind does: .bitsmixer.bineye for BitsMixer, .bineye for Words. The document goes on in it.',
+    },
+    close_document: {
+      title: 'Close an open document',
+      description:
+        'Closes an open document; its window stays. One with changes that are in no file stays open unless changes says what to do with them.',
+      changes:
+        'save: as save_document does, into its own file. discard: the changes are lost for good, so only when the user told you to discard them in this document.',
     },
     show: {
       title: 'Show a BinEye window',

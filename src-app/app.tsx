@@ -17,6 +17,7 @@ import { markLoad } from '@utils/load-marks';
 import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
 import { appTheme } from '@ui/app-theme';
 import { StartQuestions } from '@features/start-questions/start-questions';
+import { AgentNavigation } from '@features/agents/agent-navigation';
 import { startAgentConnection } from '@features/agents/agent-connection';
 import { updates } from '@features/updates';
 import '@features/tools/words/open-document-source';
@@ -61,6 +62,7 @@ export function App() {
         {/* The start's loader: index.html's first stage, taken over in the same place */}
         <StartLoaderHost />
         <AppWindows />
+        <AgentNavigation />
       </Router>
       <EditPopper />
       <DialogSystem />

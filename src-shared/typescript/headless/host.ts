@@ -194,8 +194,8 @@ export interface HeadlessHost {
   agentSettings(): { on: boolean; allowed: string[] };
   /** `BinEye --mcp` only, once, before the rest of what follows; `version`, the app's own */
   linkWindows(version: string): void;
-  /** The ids of the BinEyes that run; with none, waits this long for the first */
-  windows(seconds: number): string[];
+  /** The ids of the BinEyes that run; with none beside `besides`, waits this long for another */
+  windows(seconds: number, besides?: readonly string[]): string[];
   /**
    * Asks windows the same, all at once, and gives what came of each within `seconds`. The call's
    * deadline, a cancel and the user's *Stop* end the wait. With `front`, each may come to the front
@@ -212,8 +212,11 @@ export interface HeadlessHost {
   showAgent(): void;
   /** The user stopped this server's session */
   agentStopped(): boolean;
-  /** Starts BinEye as a program of its own, which outlives this one; false when it can't */
-  startApp(): boolean;
+  /**
+   * Starts BinEye as a program of its own, which outlives this one; false when it can't. `fresh`:
+   * another one, with none of the last session's documents
+   */
+  startApp(fresh?: boolean): boolean;
   /** A string as UTF-8, half a surrogate pair as U+FFFD */
   encodeUtf8(text: string): ArrayBuffer;
   /**

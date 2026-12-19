@@ -11,6 +11,8 @@ namespace CliArgs {
         bool success = true;
         std::string errorMessage;
         std::optional<std::string> filePath;
+        // The last session's documents stay where they are, and the window opens with none
+        bool fresh = false;
     };
 
     /**
@@ -31,6 +33,9 @@ namespace CliArgs {
         program.add_argument("file")
             .help("Path to file to open")
             .nargs(argparse::nargs_pattern::optional);
+        program.add_argument("--fresh")
+            .help("Open without the documents of the last session")
+            .flag();
 
         try {
             program.parse_args(argc, argv);
@@ -39,6 +44,8 @@ namespace CliArgs {
             result.errorMessage = std::string(err.what()) + "\n\n" + program.help().str();
             return result;
         }
+
+        result.fresh = program.get<bool>("--fresh");
 
         // Check if file argument was provided
         if (auto file = program.present("file")) {

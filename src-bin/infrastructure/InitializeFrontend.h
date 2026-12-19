@@ -18,11 +18,13 @@ namespace InitializeFrontend {
         std::string jsCode = fmt::format(R"(
             window.bineye.args = {{
                 error: {},
-                filePath: {}
+                filePath: {},
+                fresh: {}
             }};
         )",
             JsUtils::formatJsValue(error),
-            JsUtils::formatJsValue(cliResult.filePath)
+            JsUtils::formatJsValue(cliResult.filePath),
+            cliResult.fresh ? "true" : "false"
         );
 
         w.init(jsCode);

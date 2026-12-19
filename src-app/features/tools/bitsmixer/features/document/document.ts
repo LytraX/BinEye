@@ -62,11 +62,12 @@ import {
 import {
   BM_SESSION_KEY,
   BM_SESSION_VIEW_KEY,
+  bmSessionIsUnsaved,
   readBmSession,
   type BmSessionRecord,
 } from './session-record';
 import { applySessionView, captureSessionView, type SessionViewFile } from './session-view';
-import { isVSCode } from '@utils/system';
+import { isFreshStart, isVSCode } from '@utils/system';
 import { runPageCommand } from '@/bitsmixer/stores/page-commands';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@shared/tools/bitsmixer/ops';
@@ -328,6 +329,8 @@ export class Documents {
   private writeSession(): void {
     // In VS Code the document is VS Code's (its file, its backups): no session of the app's
     if (this.reopenSession || this.host === 'vscode') return;
+    // A window started for an agent never takes the place of changes the user has nowhere else
+    if (isFreshStart && this.sessionIsOthers && bmSessionIsUnsaved(this.readSession())) return;
     const d = useDocStore.getState();
     // `work`: whether there's a working copy, so the launch can tell a document to reopen from a new
     // one nothing was written for
@@ -1360,6 +1363,11 @@ export class Documents {
     // with BitsMixer's first release (no released build ever wrote them)
     if (this.host === 'web') await web.sweepEdits().catch(() => undefined);
     if (this.host === 'web') await web.sweepExports().catch(() => undefined);
+    if (isFreshStart) {
+      await this.reset(createManifest(), false);
+      this.sessionIsOthers = true;
+      return;
+    }
     const session = this.readSession();
     if (!session) {
       await this.reset(createManifest());
@@ -1731,13 +1739,15 @@ export class Documents {
   }
 
   /** New: an empty, untitled document (the toolbar asked first when there were changes) */
-  newDocument(): Promise<void> {
+  newDocument(sheet?: string): Promise<void> {
     return this.run(async () => {
       // What's typed and waiting goes in first, as every other way out of the document does
       await this.persistNow();
       await this.dropReopen(true);
       await this.leaveWork(true);
-      await this.reset(createManifest(), !this.sessionIsOthers);
+      const manifest = createManifest();
+      if (sheet) manifest.sheets[0].displayName = sheet;
+      await this.reset(manifest, !this.sessionIsOthers);
     });
   }
 
@@ -2140,6 +2150,16 @@ export class Documents {
     });
   }
 
+  /** The desktop's Save with no dialog: over the document's own file, or into another (`path`) */
+  saveTo(path: string | null): Promise<void> {
+    return this.runSave(async () => {
+      this.guard('save');
+      await this.persistNow();
+      await this.foldAll();
+      return path === null ? this.saveDesktop() : this.saveInto(path);
+    });
+  }
+
   /** The desktop's Save: appended to the user's file, the working copy's entries copied in */
   private async saveDesktop(): Promise<void> {
     const base = this.base as Container;
@@ -2207,19 +2227,22 @@ export class Documents {
       // A sheet that has a file starts in its own folder
       d.path ? folderOf(d.path) : undefined
     );
-    if (!r.success || !r.path) return;
+    if (r.success && r.path) await this.saveInto(r.path);
+  }
+
+  private async saveInto(path: string): Promise<void> {
     // The file the approvals belong to until now (none: the working copy's)
-    const fromPath = d.path ?? '';
+    const fromPath = useDocStore.getState().path ?? '';
     useDocStore.getState().set({ busy: 'saving', message: null });
     try {
-      await this.compactDesktop(r.path);
+      await this.compactDesktop(path);
       // The user's own save: the document's link approvals follow it to the new file (an Open
       // never does this, so a copy of a sheet asks again)
       await docFile(globalThis, {
         op: 'approvalsCopy',
         doc: this.docId,
         docPath: fromPath,
-        to: r.path,
+        to: path,
       }).catch(error =>
         useDocStore.getState().set({ message: { kind: 'error', text: docErrorText(error) } })
       );

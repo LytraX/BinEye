@@ -106,8 +106,8 @@ public:
     // version it was built with
     void linkWindows(const std::string& version);
     bineye::running::Links& links();
-    // The BinEyes that run; with none, waits this long for the first
-    std::vector<std::string> windows(double seconds);
+    // The BinEyes that run; with none beside those given, waits this long for another
+    std::vector<std::string> windows(double seconds, const std::vector<std::string>& besides);
     // Asks windows the same at once; messages that come meanwhile are heard, and a cancel, the
     // call's deadline or *Stop* ends the wait
     std::vector<bineye::running::Answer> askWindows(const std::string& request,

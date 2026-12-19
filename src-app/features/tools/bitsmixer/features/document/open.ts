@@ -16,6 +16,7 @@ import {
 import type { DocumentCopy } from '@shared/mcp/app/messages';
 import { noteGivenSources, putAgentContent } from './agent-content';
 import { docErrorText } from './document-errors';
+import { closeDocument } from './close-document';
 import { documents } from './document';
 import { flushInputs, inputsWait } from './input-flush';
 import { useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
@@ -33,7 +34,7 @@ import {
   type HistorySnapshot,
 } from '@/bitsmixer/stores/history';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
-import { provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
+import { isClaimed, provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
 import { loadMarked, onLoadMark } from '@utils/load-marks';
 import { hasFilePickers } from './web-storage';
 
@@ -70,7 +71,7 @@ const live: LiveDocument<HistorySnapshot> = {
     historyBusy() ||
     inputsWait() ||
     useSheetStore.getState().connectionState !== null ||
-    useDocStore.getState().busy === 'opening',
+    useDocStore.getState().busy !== null,
   refuses() {
     const { hostMatch } = useDocStore.getState();
     if (hostMatch === 'same') return null;
@@ -88,6 +89,16 @@ const live: LiveDocument<HistorySnapshot> = {
     return undo ? { id: undo.id, name: historyActionLabel(undo.name) } : null;
   },
   undo: step => void applyHistoryStep('undo', step),
+  hasFile: () => useDocStore.getState().hasFile,
+  save: path =>
+    documents.saveTo(path).then(
+      () => null,
+      error => {
+        useDocStore.getState().set({ busy: null, progress: null });
+        return docErrorText(error);
+      }
+    ),
+  close: closeDocument,
 };
 
 /** The sizes of the nodes drawn now: those of the tab shown, with no definition open over it */
@@ -121,7 +132,7 @@ provideOpenDocument('bitsmixer', {
     if (!loadMarked('doc-restored') || documents.restoreFailed || closing || reopen) return null;
     // A new document nobody touched is what stands where none is open
     const blank = tabs.length === 1 && !useSheetStore.getState().nodes.length;
-    if (isNew && !dirty && blank) return null;
+    if (isNew && !dirty && blank && !isClaimed('bitsmixer', documentLoad)) return null;
     return {
       load: documentLoad,
       name,
@@ -133,6 +144,11 @@ provideOpenDocument('bitsmixer', {
       unsaved: dirty || inputsWait(),
     };
   },
+  holds() {
+    const { hostMatch, closing, reopen } = useDocStore.getState();
+    return hostMatch !== 'same' || closing || reopen !== null || documents.restoreFailed;
+  },
+  load: () => useSheetsStore.getState().documentLoad,
   opening: () =>
     (!loadMarked('doc-restored') && useDocStore.getState().hostMatch === 'same') ||
     useDocStore.getState().busy === 'opening',
@@ -153,7 +169,7 @@ function refuseWords(): void {
 
 /** Opens what a request names (the app's Open, the start screen's, or this tool's) */
 export async function openRequest(r: OpenRequest): Promise<void> {
-  if ('new' in r) return documents.newDocument();
+  if ('new' in r) return documents.newDocument(r.sheet);
   if ('example' in r) return documents.openExample(r.example, r.document);
   if ('path' in r) {
     if ((await kindOfPath(r.path)) === 'words') return refuseWords();
@@ -208,11 +224,14 @@ export async function openDocumentDialog(): Promise<void> {
 /** The tool takes the app's Open requests once its document has started; resolves as they do */
 export function listenForOpenRequests(): Promise<void> {
   return takeOpenRequests(r =>
-    openRequest(r).catch(error =>
-      useDocStore.getState().set({
-        busy: null,
-        message: { kind: 'error', text: docErrorText(error) },
-      })
+    openRequest(r).then(
+      () => r.told?.(null),
+      error => {
+        const text = docErrorText(error);
+        const message = r.told ? {} : { message: { kind: 'error' as const, text } };
+        useDocStore.getState().set({ busy: null, ...message });
+        r.told?.(text);
+      }
     )
   );
 }

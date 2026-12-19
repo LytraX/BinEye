@@ -21,24 +21,44 @@ const madeBy = (session: string, id: string) => `${id} ${session}`;
  * Runs `change` on an open document once nothing is in the way, and answers; at once where it can.
  * Gives what calls it off: nothing is changed after that
  */
-function whenFree<Answer>(
+export function whenFree<Answer>(
   id: string,
   wait: number,
   change: (live: LiveDocument) => Answer,
   answer: (given: Answer | NotChanged) => void
 ): () => void {
+  return untilFree<Answer | NotChanged>(
+    wait,
+    () => {
+      const live = documentCalled(id)?.source.live;
+      if (!live) return { over: { gone: true } };
+      const refused = live.refuses();
+      if (refused !== null) return { over: { refused } };
+      return live.busy() ? null : { go: () => change(live) };
+    },
+    answer
+  );
+}
+
+/**
+ * The same for what is in no document yet. `look` says each time what there is to do, or that
+ * it's over; null while it has to wait
+ */
+export function untilFree<Answer>(
+  wait: number,
+  look: () => { go: () => Answer } | { over: Answer } | null,
+  answer: (given: Answer | { busy: true }) => void
+): () => void {
   const until = Date.now() + Math.min(Math.max(wait, 0), WAIT_MOST);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const look = () => {
-    const live = documentCalled(id)?.source.live;
-    if (!live) return answer({ gone: true });
-    const refused = live.refuses();
-    if (refused !== null) return answer({ refused });
-    if (!userIsBusy() && !live.busy()) return answer(change(live));
+  const again = () => {
+    const found = look();
+    if (found && 'over' in found) return answer(found.over);
+    if (found && !userIsBusy()) return answer(found.go());
     if (Date.now() >= until) return answer({ busy: true });
-    timer = setTimeout(look, LOOK_EVERY);
+    timer = setTimeout(again, LOOK_EVERY);
   };
-  look();
+  again();
   return () => clearTimeout(timer);
 }
 

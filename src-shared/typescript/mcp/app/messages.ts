@@ -64,7 +64,23 @@ export type AppRequest =
    */
   | { type: 'apply'; id: string; revision: string; content: string; wait: number }
   /** Undoes the last step, where it is one this agent made: `UndoAnswer` */
-  | { type: 'undo'; id: string; wait: number };
+  | { type: 'undo'; id: string; wait: number }
+  /**
+   * A new document, where the window has none of the tool's: `PlacedAnswer`. `sheet`: its first
+   * sheet's name
+   */
+  | { type: 'create'; tool: 'bitsmixer' | 'words'; sheet?: string; wait: number }
+  /** The same for a file, whose path the window's host lets the page read: `PlacedAnswer` */
+  | { type: 'open'; path: string; wait: number }
+  /**
+   * Saves a document over its file, or into `path`, where nothing may be: `SaveAnswer`. `own`: this
+   * agent made its file, so the user isn't asked
+   */
+  | { type: 'save'; id: string; path?: string; own?: true; wait: number }
+  /** Asks the user whether the agent may save over a document's file: `LeaveAnswer` */
+  | { type: 'saveLeave'; id: string }
+  /** Closes a document: `CloseAnswer`. `discard`: with changes that are in no file too */
+  | { type: 'close'; id: string; discard?: true; wait: number };
 
 export interface AboutAnswer {
   /** When the user last worked in it, in milliseconds since 1970 */
@@ -100,6 +116,29 @@ export type ApplyAnswer = { revision: string } | { changed: true } | NotChanged;
 
 /** `not`: the last step isn't this agent's, or there is none */
 export type UndoAnswer = { revision: string; undone: string } | { not: true } | NotChanged;
+
+/** `taken`: the window has a document of that tool, which nothing takes the place of */
+export type PlacedAnswer = { id: string } | { taken: true } | { busy: true } | { refused: string };
+
+/**
+ * `ask`: the user is asked first (`saveLeave`). `no`: they said no. `noFile`: it has none that can
+ * be written. `exists`: something is at `path`
+ */
+export type SaveAnswer =
+  | { revision: string; name: string; path: string }
+  | { ask: true }
+  | { no: true }
+  | { noFile: true }
+  | { exists: true }
+  | NotChanged;
+
+export interface LeaveAnswer {
+  /** `later`: they closed the question without an answer, and may be asked again */
+  answer: 'save' | 'no' | 'later';
+}
+
+/** `unsaved`: it has changes that are in no file, and stays open */
+export type CloseAnswer = { closed: true } | { unsaved: true } | NotChanged;
 
 /** What a page says to a question it doesn't know: its BinEye is the older one */
 export interface UnknownAnswer {

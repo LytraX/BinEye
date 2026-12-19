@@ -8,10 +8,9 @@ import { speakToAgents } from '@shared/headless/texts';
 import { VERSION } from '@shared/headless/version';
 import type { AppRequest } from '@shared/mcp/app/messages';
 import { AppSession } from '@shared/mcp/app/session';
-import { appTools } from '@shared/mcp/app/tools';
+import { appServerTools } from '@shared/mcp/app/tools';
 import { forgetDocuments, releaseDocuments } from '@shared/mcp/documents';
 import { McpServer } from '@shared/mcp/server';
-import { MCP_TOOLS } from '@shared/mcp/tools';
 import { startAgentConnection } from './agent-connection';
 
 export interface Reply {
@@ -40,7 +39,9 @@ export function connectPage(): void {
     agentsFiles: () => Promise.resolve({ success: true }),
     agentsStop: () => Promise.resolve({ success: true }),
     agentsAnswer: (id, text, files = []) => {
-      answers.set(id, { result: JSON.parse(text), files });
+      const answer = { result: JSON.parse(text) as unknown, files };
+      answers.set(id, answer);
+      expected.get(id)?.(answer);
       return Promise.resolve({ success: true });
     },
   };
@@ -56,6 +57,14 @@ export function askPage(request: AppRequest, session = 'test', name = 'Claude Co
   return answers.get(id) ?? null;
 }
 
+const expected = new Map<number, (answer: PageAnswer) => void>();
+interface PageAnswer {
+  result: unknown;
+  files: string[];
+}
+/** The answer to the last question asked, once it comes */
+const lastAnswer = () => new Promise<PageAnswer>(heard => expected.set(asked, heard));
+
 export class TestAgent {
   readonly log: StandInLog;
   private readonly server: McpServer;
@@ -66,6 +75,10 @@ export class TestAgent {
   wait = 0;
   /** Runs once, between this agent's reading of the document and its change reaching the page */
   between: (() => void) | null = null;
+  /** The page's answers to a call that is made again until it has them all (`finish`) */
+  private heard: PageAnswer[] | null = null;
+  private asks = 0;
+  private awaited: Promise<PageAnswer> | null = null;
 
   /** `paths`: where the engine's files that the page names are */
   constructor(
@@ -89,8 +102,13 @@ export class TestAgent {
             between?.();
           }
           const asking = 'wait' in request ? { ...request, wait: this.wait } : request;
-          const answer = askPage(asking as AppRequest, name, name);
-          if (!answer) return null;
+          const known = this.heard?.[this.asks++];
+          const answer = known ?? askPage(asking as AppRequest, name, name);
+          if (!answer) {
+            if (this.heard) this.awaited ??= lastAnswer();
+            return null;
+          }
+          if (!known) this.heard?.push(answer);
           const files = Object.fromEntries(
             answer.files.map(id => [id, this.paths[id] ?? ''] as const)
           );
@@ -105,7 +123,7 @@ export class TestAgent {
     this.server = new McpServer(
       { send: text => this.sent.push(text) },
       { limit: () => undefined },
-      [...MCP_TOOLS, ...appTools(session)],
+      appServerTools(session),
       { name: 'bineye', version: VERSION },
       () => '',
       session
@@ -140,6 +158,26 @@ export class TestAgent {
     };
     if (answer.error) throw new Error(answer.error.message);
     return answer.result.structuredContent;
+  }
+
+  /**
+   * A call whose answers the page gives in its own time. The server waits for each without
+   * letting anything else run, as no test can: the call is made again with the answers so far
+   */
+  async finish(tool: string, args: object = {}): Promise<Reply> {
+    this.heard = [];
+    try {
+      for (;;) {
+        this.asks = 0;
+        this.awaited = null;
+        const reply = await this.call(tool, args);
+        const awaited = this.awaited as Promise<PageAnswer> | null;
+        if (!awaited) return reply;
+        this.heard.push(await awaited);
+      }
+    } finally {
+      this.heard = null;
+    }
   }
 
   /** The id of the document a tool has open */

@@ -11,15 +11,23 @@ import { say } from '../../headless/texts';
 import { parseManifest, serializeManifest } from '../../format/bitsmixer';
 import type { ManifestDoc } from '../../format/bitsmixer/schema';
 import { parseDocument, serializeDocument, type DocumentV2 } from '../../format/words';
-import { noteChanged } from '../../headless/written';
+import { noteChanged, noteWritten } from '../../headless/written';
 import type { CalledDocument, Content, Edited } from '../called';
 import { keptDocument } from '../documents';
+import { existsAlready, madeHere, noteMade } from '../document-writes';
 import { isObject } from '../protocol';
 import { ToolRefusal } from '../tool';
 import { changesBetween, collisions, namesOf, partsOf } from './differences';
 import type { AppRequest, DocumentCopy, EntryPlace } from './messages';
 import { bounded, documentsOf, ID_MOST, NAME_MOST, PATH_MOST } from './open';
-import { nobody, olderWindow, PAGE_SECONDS, refusal, type AppSession } from './session';
+import {
+  ANSWER_SECONDS,
+  nobody,
+  olderWindow,
+  PAGE_SECONDS,
+  refusal,
+  type AppSession,
+} from './session';
 
 /** An id as the windows give them (open-documents.ts there) */
 const ID = /^(bitsmixer|words)-[\w-]{10}$/;
@@ -28,7 +36,9 @@ const LIST_SECONDS = 3;
 /** How often a copy is asked for anew, when the app wrote its files meanwhile */
 const TRIES = 4;
 /** How long a window may wait for a user who drags, types or has a menu open, in milliseconds */
-const WAIT_MS = 4000;
+export const WAIT_MS = 4000;
+/** How long a save may take: a document may be gigabytes */
+const SAVE_SECONDS = 50;
 /** The contents kept, for an edit over a revision the agent read before */
 const MOST_KEPT = 12;
 const MOST_KEPT_CHARACTERS = 64 * 1024 * 1024;
@@ -87,12 +97,14 @@ const collided = (
   });
 
 /** Why a window changed nothing, as it says */
-function notChanged(answer: Record<string, unknown>): ToolRefusal {
-  if (typeof answer.refused === 'string')
-    return new ToolRefusal({
-      key: 'mcp.app.readOnly',
-      text: say('mcp.app.readOnly', { why: bounded(answer.refused, 1000) }),
-    });
+function notChanged(
+  answer: Record<string, unknown>,
+  refused: 'readOnly' | 'notSaved' | 'notClosed' = 'readOnly'
+): ToolRefusal {
+  if (typeof answer.refused === 'string') {
+    const key = `mcp.app.${refused}` as const;
+    return new ToolRefusal({ key, text: say(key, { why: bounded(answer.refused, 1000) }) });
+  }
   if (answer.not === true) return refusal('notYourStep');
   return refusal(answer.busy === true || answer.changed === true ? 'busy' : 'late');
 }
@@ -305,18 +317,96 @@ export class LiveDocuments {
    * Asks the document's window for a change. Its answer is looked at before a *Stop*: a change
    * that was made is always told
    */
-  private apply(id: string, request: AppRequest): Record<string, unknown> {
-    const window = this.windows.get(id);
-    if (window === undefined) throw documentGone(id);
-    const [answer] = bineyeHost.askWindows(JSON.stringify(request), [window], PAGE_SECONDS, false);
+  private apply(
+    id: string,
+    request: AppRequest,
+    seconds = PAGE_SECONDS,
+    does: 'change' | 'save' | 'close' = 'change'
+  ): Record<string, unknown> {
+    const window = this.windowOf(id);
+    const [answer] = bineyeHost.askWindows(JSON.stringify(request), [window], seconds, false);
     if (answer.outcome === 'answered' && isObject(answer.result)) {
       if (answer.result.unknown === true) throw new ToolRefusal(olderWindow(answer));
       if (answer.result.gone === true) throw documentGone(id);
       return answer.result;
     }
-    if (answer.outcome === 'late' || answer.outcome === 'gone') noteChanged({ revision: null });
+    const unsure = answer.outcome === 'late' || answer.outcome === 'gone';
+    if (unsure && does !== 'close') noteChanged({ revision: null });
     if (bineyeHost.agentStopped()) throw refusal('stopped');
-    throw nobody([answer], answer.outcome === 'gone' ? 'applyGone' : 'applyLate');
+    const late = { change: 'applyLate', save: 'saveLate', close: 'late' } as const;
+    throw nobody([answer], answer.outcome === 'gone' ? 'applyGone' : late[does]);
+  }
+
+  /** The window an open document is in */
+  windowOf(id: string): string {
+    return this.windows.get(id) ?? this.ask(id, { type: 'document', id }).window;
+  }
+
+  /** A document that is in a window since now: its name, and the revision it starts with */
+  added(id: string, window: string): { name: string; revision: string } {
+    this.windows.set(id, window);
+    const { name, revision, content } = this.copy(id);
+    this.keep(revision, content);
+    return { name, revision };
+  }
+
+  /**
+   * Saves an open document, over its own file or into `path`, as the app's Save does. The user is
+   * asked once before anything goes over a file of theirs
+   */
+  save(id: string, path?: string): { name: string; path: string; revision: string } {
+    const { path: own, revision: before, content } = this.copy(id);
+    const request: AppRequest = {
+      ...{ type: 'save' as const, id, wait: WAIT_MS },
+      ...(path === undefined ? {} : { path }),
+      ...(own !== undefined && madeHere(own) ? { own: true as const } : {}),
+    };
+    const send = () => this.apply(id, request, SAVE_SECONDS, 'save');
+    let answer = send();
+    if (answer.ask === true) {
+      this.askToSave(id);
+      answer = send();
+    }
+    if (answer.no === true) throw refusal('saveRefused');
+    if (answer.noFile === true) throw refusal('noFile');
+    if (answer.exists === true) throw existsAlready(path ?? '');
+    if (typeof answer.revision !== 'string') throw notChanged(answer, 'notSaved');
+    const revision = bounded(answer.revision, ID_MOST * 2);
+    const file = bounded(answer.path, PATH_MOST);
+    noteWritten(file, true);
+    if (path !== undefined) noteMade(path);
+    if (bineyeHost.agentStopped()) throw refusal('stopped');
+    // The agent goes on from the revision it has: a save changes nothing of the content
+    if (revision === before) this.keep(revision, content);
+    return { name: bounded(answer.name, NAME_MOST), path: file, revision };
+  }
+
+  private askToSave(id: string): void {
+    const { outcome, result } = this.ask(
+      id,
+      { type: 'saveLeave', id },
+      ANSWER_SECONDS,
+      'saveWaiting'
+    );
+    const said = isObject(result) ? result.answer : undefined;
+    if (outcome === 'answered' && said === 'save') return;
+    throw refusal(said === 'no' ? 'saveRefused' : 'saveLater');
+  }
+
+  /** Closes an open document; false for one with changes that are in no file, which stays open */
+  close(id: string, discard: boolean): boolean {
+    const answer = this.apply(
+      id,
+      { type: 'close', id, wait: WAIT_MS, ...(discard ? { discard: true as const } : {}) },
+      PAGE_SECONDS,
+      'close'
+    );
+    if (answer.unsaved === true) return false;
+    if (answer.closed !== true) throw notChanged(answer, 'notClosed');
+    this.windows.delete(id);
+    this.last.delete(id);
+    if (bineyeHost.agentStopped()) throw refusal('stopped');
+    return true;
   }
 
   /** Undoes the last step of an open document, where this agent made it */
@@ -333,7 +423,12 @@ export class LiveDocuments {
   }
 
   /** What one window's page answers to a request about a document of its own */
-  ask(id: string, request: AppRequest, seconds = PAGE_SECONDS): WindowAnswer {
+  ask(
+    id: string,
+    request: AppRequest,
+    seconds = PAGE_SECONDS,
+    late: 'late' | 'saveWaiting' = 'late'
+  ): WindowAnswer {
     const known = this.windows.get(id);
     const windows = known === undefined ? bineyeHost.windows(0) : [known];
     const answers = this.session.ask(request, windows, seconds);
@@ -346,7 +441,7 @@ export class LiveDocuments {
       if (!rest.length) throw documentGone(id);
       throw known === undefined && answers.length > 1
         ? documentGone(id, false)
-        : nobody(rest, 'late');
+        : nobody(rest, late);
     }
     if (isObject(answer.result) && answer.result.unknown === true)
       throw new ToolRefusal(olderWindow(answer));

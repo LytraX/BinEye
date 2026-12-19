@@ -1,55 +1,31 @@
 /**
- * The tools of the open app, which only BinEye's own server has: `list_open`, `open_app`, `show`,
- * `undo`.
- * What a window says is data: every text of it is bounded, and goes in the reply's fields
+ * The tools of the open app's windows, which only BinEye's own server has: `list_open`, `open_app`,
+ * `show`, `undo`; those of its documents as a whole are in document-tools.ts. What a window says is data: every text of it is bounded, and goes in the reply's fields
  */
-import type { WindowAnswer } from '../../headless/host';
 import { say } from '../../headless/texts';
 import { VERSION } from '../../headless/version';
 import type { JsonSchema } from '../arguments';
 import { isObject } from '../protocol';
 import { Room } from '../replies';
 import { ToolRefusal, type McpTool, type ToolAnswer } from '../tool';
-import type { FrontAnswer, OpenDocument } from './messages';
-import { bounded, documentsOf, ID_MOST } from './open';
+import { MCP_TOOLS } from '../tools';
+import { documentTools, openFile } from './document-tools';
 import {
-  ANSWER_SECONDS,
-  latest,
-  nobody,
-  otherVersion,
-  PAGE_SECONDS,
-  refusal,
-  type AppSession,
-} from './session';
-
-/** How long BinEye may take from its start to its page */
-const START_SECONDS = 30;
-/** What a call may take beside the user's answer */
-const WORK_SECONDS = 35;
-const CALL_SECONDS = ANSWER_SECONDS + WORK_SECONDS;
+  CALL_SECONDS,
+  ERROR,
+  silence,
+  startWindow,
+  START_SECONDS,
+  toFront,
+  windowGone,
+} from './windows';
+import type { OpenDocument } from './messages';
+import { bounded, documentsOf, ID_MOST } from './open';
+import { latest, PAGE_SECONDS, refusal, type AppSession } from './session';
 
 const OPEN = { type: 'object' } as const;
 
-const ERROR: JsonSchema = {
-  type: 'object',
-  properties: { key: { type: 'string' }, text: { type: 'string' } },
-};
-
 const nothing = (): JsonSchema => ({ type: 'object', properties: {}, additionalProperties: false });
-
-/** Why a window has nothing to say; undefined for one that answered, or closed meanwhile */
-function silence(answer: WindowAnswer): string | undefined {
-  switch (answer.outcome) {
-    case 'version':
-      return otherVersion(answer)?.text;
-    case 'closed':
-      return say('mcp.app.off');
-    case 'late':
-      return say('mcp.app.late');
-    default:
-      return undefined;
-  }
-}
 
 function listed(session: AppSession, windows: readonly string[]): Record<string, unknown> {
   const used = session.used(windows);
@@ -138,28 +114,6 @@ const listOpen = (session: AppSession): McpTool => ({
   },
 });
 
-const windowGone = (window: string): ToolRefusal =>
-  new ToolRefusal({
-    key: 'mcp.app.windowGone',
-    text: say('mcp.app.windowGone', { window: bounded(window, ID_MOST) }),
-  });
-
-/** Brings a window to the front, and gives what is really in front after */
-function toFront(session: AppSession, window: string): Record<string, unknown> {
-  const [answer] = session.ask({ type: 'front' }, [window], PAGE_SECONDS, true);
-  if (answer.outcome === 'gone') throw windowGone(window);
-  const why = silence(answer);
-  if (why !== undefined) return { version: 1, window, front: false, text: why };
-  const front = (answer.result as Partial<FrontAnswer> | null | undefined)?.front === true;
-  const { platform } = bineyeHost;
-  return {
-    version: 1,
-    window,
-    front,
-    ...(front ? {} : { text: say(`mcp.tools.show.notFront.${platform}`) }),
-  };
-}
-
 const FRONT = (): JsonSchema => ({
   type: 'object',
   properties: {
@@ -179,22 +133,28 @@ const openApp = (session: AppSession): McpTool => ({
   readOnly: false,
   destructive: false,
   seconds: () => CALL_SECONDS + START_SECONDS,
-  inputSchema: nothing,
-  outputSchema: FRONT,
-  call() {
+  inputSchema: () => ({
+    type: 'object',
+    properties: { document: { type: 'string', description: say('mcp.tools.open_app.document') } },
+    additionalProperties: false,
+  }),
+  outputSchema: () => ({
+    ...FRONT(),
+    properties: {
+      ...FRONT().properties,
+      document: { type: 'string' },
+      openId: { type: 'string' },
+      revision: { type: 'string' },
+    },
+  }),
+  call(args) {
+    if (typeof args.document === 'string')
+      return Promise.resolve({ value: openFile(session, args.document) });
     let windows = bineyeHost.windows(0);
     const started = !windows.length;
     if (started) {
       session.notRefused();
-      const until = Date.now() + START_SECONDS * 1000;
-      if (!bineyeHost.startApp()) throw refusal('notStarted');
-      windows = bineyeHost.windows(START_SECONDS);
-      // Its page answers once it has loaded, and shows the question only then. Both waits are of
-      // one time, so that the call's own leaves room for the user's answer
-      const left = Math.max(1, (until - Date.now()) / 1000);
-      const answers = session.ask({ type: 'list' }, windows, left);
-      if (!answers.some(({ outcome }) => outcome === 'answered'))
-        throw nobody(answers, 'notOpened');
+      windows = startWindow(session, false, []);
     }
     session.enter(windows);
     const window = session.last(windows);
@@ -274,9 +234,14 @@ const undo = (session: AppSession): McpTool => ({
   },
 });
 
-export const appTools = (session: AppSession): McpTool[] => [
-  listOpen(session),
-  openApp(session),
-  show(session),
-  undo(session),
-];
+/** Every tool of the app's server: those that take files, as bineye-cli has them, and the app's */
+export function appServerTools(session: AppSession): McpTool[] {
+  const own = [
+    listOpen(session),
+    openApp(session),
+    show(session),
+    ...documentTools(session),
+    undo(session),
+  ];
+  return [...MCP_TOOLS.filter(({ name }) => !own.some(one => one.name === name)), ...own];
+}

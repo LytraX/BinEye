@@ -10,7 +10,6 @@ import { historyActionLabel, useHistoryStore } from '@/bitsmixer/stores/history'
 import { runHistory } from './history-controls';
 import { Box, Tooltip, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
-import { showSnack } from '@shared/ui/snack';
 import { unsavedBitsMixerDocument } from '@features/tools/bitsmixer/open-request';
 import { useDiscardQuestion } from '@features/tools/bitsmixer/use-discard-question';
 import { useCloseDocument } from '@features/tools/use-close-document';
@@ -19,6 +18,7 @@ import {
   FileToolbarMessage,
   FileToolbarProgress,
 } from '@ui/file-toolbar/file-toolbar';
+import { closeDocument } from './close-document';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
@@ -38,22 +38,6 @@ export function useConfirmLeave(): () => Promise<boolean> {
     const unsaved = unsavedBitsMixerDocument();
     return unsaved === null ? Promise.resolve(true) : ask(unsaved);
   };
-}
-
-/** The document goes, and a new one nobody touched takes its place: the app counts that as none */
-async function closeDocument(): Promise<void> {
-  const doc = useDocStore.getState();
-  doc.set({ closing: true });
-  try {
-    await documents.newDocument();
-  } catch (error) {
-    // It stays open, with the reason in its message line; the start screen is what shows now
-    const text = docErrorText(error);
-    doc.set({ message: { kind: 'error', text } });
-    showSnack(text, { variant: 'error' });
-  } finally {
-    doc.set({ closing: false });
-  }
 }
 
 export function DocBar() {
@@ -178,7 +162,7 @@ function DocRow() {
   const close = useCloseDocument({
     settled: () => documents.settled(),
     confirm: confirmLeave,
-    close: closeDocument,
+    close: async () => void (await closeDocument()),
   });
 
   const marks = (
