@@ -16,7 +16,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - AI agents can work with BinEye: turn on *Let agents use BinEye* in Settings > Agents, copy the setup
   for Claude Code or another agent that takes MCP servers, and choose the folders it may use. The agent
-  then finds operations, reads the guides, runs your documents, and makes and edits them. Once you allow
+  then finds operations, reads the guides, runs your documents, and makes, edits and arranges them, in
+  BitsMixer and in Words. Once you allow
   it, it also works in BinEye's windows, with you: it reads a document as you have it, unsaved changes
   included, and each of its changes shows at once and is one step you can undo. It can make a new
   document, open and close one, and show you a sheet or a node. It saves over a file of yours only after

@@ -105,7 +105,8 @@ written by then, and a document's new revision (`headless/written.ts`). A new se
 
 - `list_open` asks every window at once, each within a time of its own: one that doesn't answer, or
   speaks another version of the messages, has a line that says so, and the others are there. So has one
-  that is still opening, beside the documents it has. A new document nobody touched isn't listed.
+  that is still opening, beside the documents it has. A document on screen comes with all its sheets,
+  one in the background with how many it has and the one shown; `document` gives all of any one's. A new document nobody touched isn't listed.
   A window keeps a document in each tool: `onScreen` is true for that of the tool it shows, also while
   Settings or Help is over it, and it comes first. A document's id is for one document in one window: a save keeps it, and it stops working when the
   document is closed or another takes its place.
@@ -257,6 +258,9 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   gone, it is left out with the rest. Results that failed with the same sentence, those after one
   node that failed, are one error: the later ones say `same_as` the first. Results that failed on
   different nodes stay apart, since the sentence names the node.
+- **What a reply has said once isn't said again.** An input, an output, a Check or a saved input gives
+  its sheet's name, and the sheet's id only where two sheets have that name, since `sheets` has the ids. What to
+  call it (`use`) comes only where it isn't its name alone.
 - **`describe_document` gives the whole document's overview first**: each sheet's id, name and how
   many nodes, inputs and outputs it has, then the Checks, then the inputs and outputs, then, with
   `full`, each sheet's nodes and wires, then the chains, as room allows. A sheet whose graph doesn't
@@ -339,7 +343,15 @@ They make each change with the rules the canvas uses, from the same code:
   the rules' own answers are in `edit/document-edits.test.ts` and the stores' tests.
 - Words' edits are `tools/words/edit/` (a number sheet's value and width, the document's sheets)
   and the calculator's own model (`NODE_MODELS`, `calculator-sheet`), with the wire's rule from
-  `helpers/wire-rules.ts`.
+  `helpers/wire-rules.ts`. The types `add_node` takes are the ids of the documentation's pages, such as
+  `operation.truncate` or `number.link` (`node-types/type-ids.ts`), which `find_ops` gives. Every
+  setting a node's controls have is in one table (`node-types/node-settings.ts`): its id, its value,
+  what it takes, and how the store sets it. `set_param`, `add_node`'s `params`, `describe_document`
+  and the node's page all read that table. A list, such as a Bit Range Selector's ranges, is given
+  whole. A value the control wouldn't take is refused with what it takes, and so is one that a wire
+  decides. Ports that a setting takes away lose their wires, and `unwired` names them. A test goes
+  through every type and every setting, so a new one without an entry fails there
+  (`mcp/words-settings.test.ts`).
 - `mcp/bitsmixer-edits.ts` and `mcp/words-edits.ts` read the list. Each edit has the fields it
   takes (`BM_FIELDS`, `WORDS_FIELDS`), and one it doesn't take is refused, not passed over. So is one
   inside a field that is an object: `at` (a place, `x` and `y` alone), a Check's `rule` and each part
@@ -348,7 +360,7 @@ They make each change with the rules the canvas uses, from the same code:
   `NODE.PORT`, or the node alone.
 - The edits are made all or none: the first that can't be made is refused with its place in the
   list and why, and nothing is written. A node added without a place goes beside what feeds it or
-  what it feeds (`edit/arrange.ts`, `placeNear`), where nothing else is, and where its
+  what it feeds (`domain/arrange.ts`, `placeNear`), where nothing else is, and where its
   wires pass behind no node and none passes behind it, if such a place is near; nothing else moves.
 - `add_node` takes a `width` and a `height`, and `resize_node` changes them, each on its own too, for
   the nodes the canvas lets a user resize (`leastSizeOf` in `edit/node-sizes.ts`). Under the least the
@@ -384,10 +396,13 @@ op this build doesn't have), then what a run of the edited sheets fails with. Th
 document is written and has 10 seconds of its own (`RUN_SECONDS`); past them its waits end
 (`setDeadline` with `waitsOnly`), and `notRun` says that `run_document` finds the rest. Even a large
 sheet mostly runs in under a second, and its values are in the engine's cache for the next call.
+In Words, `errors` names each node of an edited calculator that has no value because of what is wired
+to it or set on it, with the app's words for it (`mcp/words-errors.ts`). A node that only waits for
+another isn't named. `places` has the place and the size of each node added. On an open document
+the reply also says `unsaved`, and which sheet is `shown`.
 `over` names the nodes the call added or moved that now lie over others, by the sizes they will be
-drawn at ("Layout", below; Words': `node-sizes.ts`, or as the window draws them): a note, since BinEye lets
-nodes lie over each other. A node added without `at` goes beside the one that feeds it, or else to a free
-place, in both tools (`besideWired`, `domain/placement.ts`). `behind` is the same for
+drawn at ("Layout", below), or as the window draws them: a note, since BinEye lets
+nodes lie over each other. `behind` is the same for
 wires: each one the call made, or of a node it added, moved or resized, with the nodes it passes behind and
 isn't wired to, and any other wire that one of those nodes now covers. The lists share one reply's budget, the ids before the errors, and `left` counts what had no room.
 
@@ -397,14 +412,15 @@ isn't wired to, and any other wire that one of those nodes now covers. The lists
 `report_text`, `template_text`, `add_check_rule`, `remove_check_rule`, `add_sheet`,
 `rename_sheet`, `remove_sheet`. Words: `add_sheet`, `rename_sheet`, `remove_sheet`, `set_number`
 and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`, `move_node`,
-`name_node`, `set_value`, `set_sign`, `connect`, `disconnect`. What they leave to the app:
+`name_node`, `set_param`, `set_value` (a Number's, a Switch's), `set_sign`, `connect`, `disconnect`. What they leave to the app:
 
 - A name is an Input's or a view's, as on the canvas; an op isn't named. A sheet's new name can't be
   another sheet's.
 - `set_sign` does what the sign chip does: a Number or a Number monitor reads the same bits as signed or
   not. A linked Number sets its sheet's sign. `describe_document` gives `signed` for each of them and beside a
-  saved value, and a run gives a monitor's number by the sign it shows.
-- A File node keeps no file: `run_document` gives it one. Parameters go to an op only.
+  saved value, and a run gives a monitor's number by the sign it shows. `set_param` with `signed`
+  does the same.
+- A File node keeps no file: `run_document` gives it one. In BitsMixer, parameters go to an op only.
 - `save_chain` makes a chain of the document. The user's library is never written: the user adds
   the chain to it in the app.
 
@@ -417,9 +433,7 @@ where the receiver is whole under the sender and begins no further right than th
 has its place, for the wires the call made and those of the nodes it added or moved; a wire of neither
 keeps its sides. `arrange_sheet` does it for the wires of the nodes it places. A Reroute and a Tree
 record have no second ports, so `bottom` and `top` are refused there.
-`describe_document` gives a wire `fromSide: "bottom"` and `toSide: "top"`, and nothing for the usual sides. In
-Words' calculator a side left out is the usual one, or the one the wire already has: the size of its nodes
-isn't known before they are drawn.
+`describe_document` gives a wire `fromSide: "bottom"` and `toSide: "top"`, and nothing for the usual sides.
 
 **A file's revision.** `describe_document` and `run_document` give a document's revision: the SHA-256 of
 its file's bytes, worked out by the engine's own digest (`mcp/revision.ts`). The tools that change a
@@ -434,9 +448,15 @@ A BitsMixer container is first made in a scratch file of the program's (`scratch
 let go of) and copied (`writeOutputFile`). What is written is read back with the app's reader
 first: a document BinEye couldn't open is never written (`mcp.edits.unreadable`).
 
-**Layout.** `arrange_sheet` places a sheet's nodes with the layout the documentation's drawings use
+**Layout.** The layout, the place of a node added, a wire's way and its sides are one code for both
+tools (`domain/arrange.ts`, `domain/wire-paths.ts`, and `mcp/placing.ts` for the end of a call). It
+knows a node by its size, where its ports are, the width of its title and whether it is a view, which
+each tool gives as a `NodeDrawing` (BitsMixer's `edit/node-drawing.ts`, Words'
+`node-types/node-drawing.ts`).
+
+`arrange_sheet` places a sheet's nodes with the layout the documentation's drawings use
 (`docs/drawing-layout.ts`, `layoutGraph`): columns by how far each node is from the inputs, views in
-the last. A node's size is `edit/node-sizes.ts` (`estimatedSize`), the one the app places a node by
+the last. A number sheet has no nodes, and is refused. A BitsMixer node's size is `edit/node-sizes.ts` (`estimatedSize`), the one the app places a node by
 before it is drawn: an Input's field as high as its value takes, with the editor's own metrics
 (`input-field-layout.ts`), an op and a chain from their rows (`edit/node-rows.ts`), which the spec
 or the definition gives, so a new op needs nothing added. `scripts/e2e/measure-node-sizes.mjs`
@@ -451,8 +471,16 @@ the script again when a node's drawing changes. With `nodes`, only those are lai
 between them, on the free place nearest to where they were; the others stay. The wires of the nodes it
 places get the sides their places ask for, and `behind` names those that still pass behind a node.
 
-Where a wire runs is worked out before it is drawn (`edit/wire-paths.ts`): the canvas's own curve
-(`domain/wire-curve.ts`), from the ports' heights (`edit/port-places.ts`) and, for the second ports, the
+A calculator's node has its size from its kind, its rows and the width of its value
+(`node-types/node-sizes.ts`), and its ports' heights from `node-types/port-heights.ts`.
+`scripts/e2e/measure-words-node-sizes.mjs` measures every type, with values of several widths and with
+the settings that change its rows (`node-types/measured-node-sizes.json`), and
+`mcp/words-layout.test.ts` holds both to it: no node drawn more than 2 px larger than its estimate nor
+more than 40 px smaller, and no port more than 8 px from its place. A 1024-bit value is given
+room for all its digits, so a small one is drawn up to 130 px lower.
+
+Where a wire runs is worked out before it is drawn (`domain/wire-paths.ts`): the canvas's own curve
+(`domain/wire-curve.ts`), from the ports' heights (BitsMixer's: `edit/port-places.ts`) and, for the second ports, the
 canvas's own spread along the edge with the title's width estimated. A node counts as in the way from
 16 px inside its edge, so a wire that only brushes one isn't named.
 
