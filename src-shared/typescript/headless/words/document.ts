@@ -129,7 +129,13 @@ class WordsDocument implements OpenDocument {
           kind: 'calculator',
           nodes: (sheet.nodes as CalculatorNode[]).map(node => {
             const name = givenName(node);
-            const { id, x, y, ...value } = node as CalculatorNode & { x?: number; y?: number };
+            // A Number's own value is among the inputs, where the document's values are asked for
+            const { id, x, y, int, ...value } = node as CalculatorNode & {
+              x?: number;
+              y?: number;
+              int?: bigint;
+            };
+            void int;
             return {
               id,
               kind: kindName(node),
