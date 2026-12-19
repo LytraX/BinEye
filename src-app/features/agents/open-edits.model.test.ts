@@ -90,6 +90,8 @@ class Run {
   private readonly read: { who: number; revision: string; parts: Parts }[] = [];
   private typing = false;
   private pressed = false;
+  /** The user did something between an agent's reading and its change */
+  private actedBetween = false;
   private saved: { content: string; parts: Parts } | null = null;
   private count = 0;
   private last = 0;
@@ -418,7 +420,7 @@ class Run {
     const { rng, side } = this;
     const who = rng.int(this.agents.length);
     const agent = this.agents[who];
-    const before = side.view();
+    let before = side.view();
     const what = rng.weighted([
       ['read', 2],
       ['edit', 6],
@@ -433,6 +435,13 @@ class Run {
       this.read.push(known[known.length - 1]);
     }
     if (what === 'read') return;
+    this.actedBetween = false;
+    if (!rng.int(4))
+      agent.between = () => {
+        this.user();
+        this.actedBetween = true;
+        before = side.view();
+      };
     await this.edit(agent, who, rng.int(2) ? known[known.length - 1] : rng.pick(known));
     this.sameView(before);
   }
@@ -453,19 +462,23 @@ class Run {
     const { revision, parts } = over;
     const { list, touched, needs, make } = this.edits(parts);
     const reply = await agent.call('edit_document', { document: this.id, revision, edits: list });
+    agent.between = null;
     const collides =
       touched(this.now).some(key => parts.get(key) !== this.now.get(key)) ||
       needs.some(key => parts.has(key) && kindOf(parts, key) !== kindOf(this.now, key)) ||
       (list.some(edit => edit.do === 'remove_sheet') && sheetsOf(this.now).length < 2);
-    const expected = collides
-      ? 'mcp.app.collided'
-      : this.typing || this.pressed
+    const inTheMiddle = this.typing || this.pressed;
+    // The page says busy before it looks at what changed
+    const expected =
+      inTheMiddle && (this.actedBetween || !collides)
         ? 'mcp.app.busy'
-        : undefined;
+        : collides
+          ? 'mcp.app.collided'
+          : undefined;
     const said = `${text(list)}\n${text(reply)}`;
     expect([reply.error?.key, said]).toEqual([expected, said]);
     if (expected) {
-      this.seen[collides ? 'collided' : 'busy']++;
+      this.seen[expected === 'mcp.app.busy' ? 'busy' : 'collided']++;
       return;
     }
     if (!same(parts, this.now)) this.seen.overOld++;

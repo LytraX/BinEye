@@ -64,6 +64,8 @@ export class TestAgent {
   private readonly host: typeof globalThis.bineyeHost;
   /** How long a change of this agent's waits for the user here, in milliseconds */
   wait = 0;
+  /** Runs once, between this agent's reading of the document and its change reaching the page */
+  between: (() => void) | null = null;
 
   /** `paths`: where the engine's files that the page names are */
   constructor(
@@ -81,6 +83,11 @@ export class TestAgent {
             return { outcome: 'answered', app: VERSION, result: { used: 1 } };
           if (request.type === 'front')
             return { outcome: 'answered', app: VERSION, result: { front: true } };
+          if (request.type === 'apply') {
+            const { between } = this;
+            this.between = null;
+            between?.();
+          }
           const asking = 'wait' in request ? { ...request, wait: this.wait } : request;
           const answer = askPage(asking as AppRequest, name, name);
           if (!answer) return null;
