@@ -26,7 +26,14 @@ export interface OpenDocument {
  * Where the bytes of an embedded source are, which the copy of a document doesn't hold: an entry of
  * a container the app has open, a file it copies from at the next write, or nowhere but here
  */
-export type EntryPlace = { container: string } | { file: string } | { hex: string };
+export type EntryPlace =
+  | {
+      container: string;
+      /** Its size and CRC in the file the app has open: another may be at that path now */
+      mark?: string;
+    }
+  | { file: string }
+  | { hex: string };
 
 /**
  * A document as it is now, with what no file has yet. The files named (`container`, `file`) are
@@ -126,7 +133,8 @@ export type UndoAnswer = { revision: string; undone: string } | { not: true } | 
 export type ShowAnswer = { shown: true } | { changed: true } | { notMonitor: true } | NotChanged;
 
 /** `taken`: the window has a document of that tool, which nothing takes the place of */
-export type PlacedAnswer = { id: string } | { taken: true } | { busy: true } | { refused: string };
+export type PlacedAnswer =
+  | { id: string; name: string; revision: string } | { taken: true } | { busy: true } | { refused: string };
 
 /**
  * `ask`: the user is asked first (`saveLeave`). `no`: they said no. `noFile`: it has none that can

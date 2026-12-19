@@ -9,7 +9,11 @@ import { createEmptyDocument } from '@shared/format/words';
 import type { CloseAnswer, PlacedAnswer, SaveAnswer, ShowAnswer } from '@shared/mcp/app/messages';
 import { baseName } from '@shared/utils/path';
 import { closeDocument, openDocument } from '@/words/stores';
-import { kindOfPath, requestBitsMixerOpen } from '@features/tools/bitsmixer/open-request';
+import {
+  kindOfPath,
+  requestBitsMixerOpen,
+  type NotOpened,
+} from '@features/tools/bitsmixer/open-request';
 import { openFileFromPath } from '@services/host-open-file';
 import { goToPage, pageNavigation } from './agent-navigation';
 import { revisionOf } from './document-copy';
@@ -18,6 +22,8 @@ import {
   documentCalled,
   idIn,
   inDocuments,
+  isPlaceTaken,
+  keepPlace,
   placeFor,
   shownTool,
   type LiveDocument,
@@ -34,7 +40,7 @@ const NAME_MOST = 200;
 const SHOW_MS = 2000;
 
 /** Why a file isn't open here, or null once it is */
-type Opened = Promise<string | null>;
+type Opened = Promise<NotOpened | null>;
 
 /** Runs `open` where the tool's place is free, and answers with what is there then */
 function place(
@@ -53,9 +59,13 @@ function place(
     },
     given => {
       if (typeof given !== 'function') return answer(given);
-      void given().then(failure => {
+      void keepPlace(tool, given()).then(failure => {
+        if (failure !== null && typeof failure !== 'string') return answer({ taken: true });
         const id = failure === null ? idOf(tool) : null;
-        answer(id === null ? { refused: failure ?? openError() } : { id });
+        const called = id === null ? null : documentCalled(id);
+        const live = called?.source.live;
+        if (id === null || !called || !live) return answer({ refused: failure ?? openError() });
+        answer({ id, name: called.now.name, revision: revisionOf(id, live) });
       });
     }
   );
@@ -99,8 +109,10 @@ export function openFile(
       if (tool === 'bitsmixer') return inBitsMixer({ path });
       const navigate = pageNavigation();
       if (!navigate) return openError();
-      const failure = await openFileFromPath(path, navigate);
+      const isFree = () => !off && !isPlaceTaken('words');
+      const failure = await openFileFromPath(path, navigate, { isFree });
       if (failure === null) return null;
+      if (failure.kind === 'taken') return { replaced: true as const };
       return failure.kind === 'parse' ? failure.message : openError();
     };
     callOff = place(tool, wait, open, idIn, answer);
@@ -174,29 +186,42 @@ export function showOpen(
   );
 }
 
-/** The start screen first, so that nobody sees the tool without its document */
-async function leaveTool(tool: Tool): Promise<void> {
+/** The start screen first, so that nobody sees the tool without its document: whether it was left */
+async function leaveTool(tool: Tool): Promise<boolean> {
   const navigate = pageNavigation();
-  if (!navigate || shownTool() !== tool) return;
+  if (!navigate || shownTool() !== tool) return false;
   void navigate('/');
   for (const until = Date.now() + SHOW_MS; shownTool() === tool && Date.now() < until; )
     await new Promise(resolve => setTimeout(resolve, 20));
+  return true;
 }
 
 export function closeOpen(
   { id, discard, wait }: { id: string; discard?: true; wait: number },
   answer: (given: CloseAnswer) => void
 ): () => void {
+  let off = false;
   const close = async (live: LiveDocument): Promise<CloseAnswer> => {
     const called = documentCalled(id);
-    if (called) await leaveTool(called.tool);
+    if (called && (await leaveTool(called.tool))) {
+      // The user could still type and press while the page went
+      live.content();
+      const unsaved = !discard && documentCalled(id)?.now.unsaved === true;
+      if (off || unsaved) goToPage(TOOL_ROUTES[called.tool]);
+      if (off) return { busy: true };
+      if (unsaved) return { unsaved };
+    }
     const failure = await live.close();
     return failure === null ? { closed: true } : { refused: failure };
   };
-  return whenFree<CloseAnswer | (() => Promise<CloseAnswer>)>(
+  const callOff = whenFree<CloseAnswer | (() => Promise<CloseAnswer>)>(
     id,
     wait,
     live => (documentCalled(id)?.now.unsaved && !discard ? { unsaved: true } : () => close(live)),
     given => (typeof given === 'function' ? void given().then(answer) : answer(given))
   );
+  return () => {
+    off = true;
+    callOff();
+  };
 }

@@ -203,6 +203,10 @@ void asked(const running::Question& question) {
     tellPage(dumped(event.value));
 }
 
+void off(uint64_t question) {
+    tellPage(R"({"type":"off","id":)" + std::to_string(question) + "}");
+}
+
 void gone(uint64_t question) {
     tellPage(R"({"type":"gone","id":)" + std::to_string(question) + "}");
 }
@@ -385,7 +389,7 @@ void start(webview::webview& w, InstallKind::Kind kind, const std::string& versi
     State& its = state();
     its.view = &w;
     its.window = std::make_unique<running::Window>(
-        bineye::dataFolder(), version, running::Window::Events{asked, gone, agentsChanged});
+        bineye::dataFolder(), version, running::Window::Events{asked, off, gone, agentsChanged});
     if (its.window->id().empty())
         fmtprint("[Agents] No entry could be made: agents can't find this window\n");
     HostStorage::otherWindowsBy([own = its.window->id()] {

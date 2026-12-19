@@ -246,6 +246,11 @@ function onEvent(event: AgentsEvent): void {
   switch (event.type) {
     case 'question':
       return hear(event.question);
+    case 'off': {
+      const callOff = changes.get(event.id);
+      changes.delete(event.id);
+      return callOff?.();
+    }
     case 'gone':
       return gone(event.id);
     case 'agents':

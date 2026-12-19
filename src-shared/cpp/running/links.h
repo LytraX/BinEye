@@ -51,7 +51,8 @@ public:
     // The ids of the BinEyes that run, by their entries
     std::vector<std::string> windows() const;
     // Asks the windows given the same, at once. `given up` is asked now and then while it waits:
-    // true ends the wait, and those that haven't answered are late. With `front`, each may come to
+    // true ends the wait, and those that haven't answered are late; they're told that nobody waits
+    // any more. Given up already, nothing is asked. With `front`, each may come to
     // the front, where this process has that right to give
     std::vector<Answer> ask(const std::vector<std::string>& windows, const std::string& request,
                             std::chrono::milliseconds time, const std::function<bool()>& givenUp,

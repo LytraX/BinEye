@@ -30,7 +30,7 @@ import i18n from 'i18next';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { docFile, hasDesktopHost, hostMatch } from '@shared/tools/bitsmixer/client/desktop';
-import type { BmDocAdd, BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import type { BmDocAdd, BmDocEntry, BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import type { DesktopBindings } from '@shared/host/bindings';
 import {
   BITSMIXER_EXTENSION,
@@ -220,6 +220,8 @@ export class Documents {
   private slotDirty: boolean | null = null;
   /** Which container holds each entry (engine doc id) */
   private homes = new Map<string, string>();
+  /** By container, the size and CRC of its entries: its file's name may lead to another one now */
+  private readonly marks = new Map<string, Map<string, string>>();
   /** The example it came from: the session names it until something is written for the document */
   private example: string | null = null;
   /** The manifest read or last written: what the app doesn't show is kept from it */
@@ -697,6 +699,19 @@ export class Documents {
 
   // ---- loading a document into the sheet --------------------------------------------------------
 
+  private noteMarks(entries: readonly Pick<BmDocEntry, 'name' | 'size' | 'crc'>[], doc: string): void {
+    const marks = this.marks.get(doc) ?? new Map<string, string>();
+    for (const { name, size, crc } of entries) marks.set(name, `${size}/${crc}`);
+    this.marks.set(doc, marks);
+  }
+
+  /** The entries are read from this container now; `over`: also those read from another */
+  private homed(entries: readonly Pick<BmDocEntry, 'name' | 'size' | 'crc'>[], doc: string, over = true): void {
+    for (const { name } of entries)
+      if (over || !this.homes.has(name)) this.homes.set(name, doc);
+    this.noteMarks(entries, doc);
+  }
+
   private embeddedValue(src: EmbeddedSourceDoc): BmInputValue | null {
     const doc = this.homes.get(src.entry);
     return doc ? embeddedValue(src, doc) : null;
@@ -856,6 +871,7 @@ export class Documents {
       console.warn('bitsmixer: closing a container', error);
     }
     for (const [entry, doc] of [...this.homes]) if (doc === c.doc) this.homes.delete(entry);
+    this.marks.delete(c.doc);
   }
 
   // ---- the working copy ------------------------------------------------------------------------
@@ -1049,7 +1065,8 @@ export class Documents {
       if (!isEmbedded(ref)) continue;
       const home = this.homes.get(ref.entry);
       const container = containers.get(home ?? '');
-      if (container) entries[ref.entry] = { container };
+      const mark = this.marks.get(home ?? '')?.get(ref.entry);
+      if (container) entries[ref.entry] = { container, ...(mark ? { mark } : {}) };
       else if (value && 'file' in value) entries[ref.entry] = { file: value.file };
       else if (value && 'hex' in value) entries[ref.entry] = { hex: value.hex };
       // Between two containers, as in a save: named by its old one, which the host knows no file of,
@@ -1213,6 +1230,7 @@ export class Documents {
     this.manifest = manifest;
     this.dropSessionView();
     for (const a of add) this.homes.set(a.name, this.work.doc);
+    this.noteMarks(r.entries, this.work.doc);
     if (this.host === 'vscode') {
       this.vsWorkSize = r.fileSize;
       const name = this.vsWorkName;
@@ -1397,7 +1415,7 @@ export class Documents {
           const parsed = parseManifest(r.manifest);
           if (parsed.success) {
             this.work = { doc, file: workFile, writable: true };
-            for (const e of r.entries) this.homes.set(e.name, doc);
+            this.homed(r.entries, doc);
             if (this.host === 'desktop' && session.path) {
               const base = await this.openBase(session.path, true);
               if (!base.ok) {
@@ -1510,7 +1528,7 @@ export class Documents {
         throw new OtherDocument(path);
       }
       this.base = { doc, file: String(r.file), writable: r.writable === true };
-      for (const e of opened.entries) if (!this.homes.has(e.name)) this.homes.set(e.name, doc);
+      this.homed(opened.entries, doc, false);
       if (!withWork) {
         useDocStore.getState().set({
           docId: parsed.manifest.id,
@@ -1648,7 +1666,7 @@ export class Documents {
         throw new Error(readError(parsed.error));
       }
       this.work = { doc, file: wf, writable: true };
-      for (const e of r.entries) this.homes.set(e.name, doc);
+      this.homed(r.entries, doc);
       this.reopenSession = null;
       useDocStore.getState().set({ isNew: false });
       useDocStore.getState().set({
@@ -1827,7 +1845,7 @@ export class Documents {
       if (parsed.manifest.id !== this.docId) throw new OtherDocument(path);
       this.work = { doc, file: wf, writable: true };
       // Its entries are newer than the file's
-      for (const e of r.entries) this.homes.set(e.name, doc);
+      this.homed(r.entries, doc);
       return parsed.manifest;
     } catch (error) {
       console.warn('bitsmixer: the working copy of the file stays as it is', error);
@@ -1877,7 +1895,7 @@ export class Documents {
         this.homes.clear();
         this.base = { doc, file: String(r.file), writable: r.writable === true };
         useDocStore.getState().set({ isNew: false });
-        for (const e of opened.entries) this.homes.set(e.name, doc);
+        this.homed(opened.entries, doc);
         this.manifest = parsed.manifest;
         // This file's own working copy, if one was kept: never a copy's, whose working copy has
         // the same id but another file's path
@@ -1982,7 +2000,7 @@ export class Documents {
             const w = parseManifest(r.manifest);
             if (!w.success) throw new Error(readError(w.error));
             if (w.manifest.id !== id) throw new Error('another document');
-            for (const e of r.entries) this.homes.set(e.name, doc);
+            this.homed(r.entries, doc);
             kept = w.manifest;
           } catch (error) {
             console.warn('bitsmixer: the slot’s working copy; the file instead', error);
@@ -1992,7 +2010,7 @@ export class Documents {
         if (!kept) {
           // The working copy: everything, compacted from the File (it can't be read after a reload)
           await client.docCompact(imp, doc, wf, { manifest: opened.manifest });
-          for (const e of opened.entries) this.homes.set(e.name, doc);
+          this.homed(opened.entries, doc);
         }
         this.work = { doc, file: wf, writable: true };
         await client.docClose(imp);
@@ -2089,12 +2107,13 @@ export class Documents {
     const { doc } = this.historyArchive.container;
     const names = new Set((await client.docInfo(doc)).entries.map(entry => entry.name));
     const drop = [...names].filter(name => !retained.has(name));
-    await client.docSave(doc, {
+    const r = await client.docSave(doc, {
       manifest: serializeManifest(createManifest()),
       add: add.filter(entry => !names.has(entry.name)),
       drop,
     });
     for (const { name } of add) this.homes.set(name, doc);
+    this.noteMarks(r.entries, doc);
     for (const name of drop) if (this.homes.get(name) === doc) this.homes.delete(name);
   }
 
@@ -2176,7 +2195,7 @@ export class Documents {
       });
       this.manifest = manifest;
       // Every entry the file has is read from it from now on (the working copy goes below)
-      for (const e of (await client.docInfo(base.doc)).entries) this.homes.set(e.name, base.doc);
+      this.homed((await client.docInfo(base.doc)).entries, base.doc);
       this.applyWritten(add, r.entries);
       this.revalue();
       useDocStore.getState().set({
@@ -2296,7 +2315,7 @@ export class Documents {
     this.base = { doc: into, file: String(opened.file), writable: true };
     useDocStore.getState().set({ isNew: false });
     const info = await client.docInfo(into);
-    for (const e of info.entries) this.homes.set(e.name, into);
+    this.homed(info.entries, into);
     this.applyWritten(add, res.entries);
     this.revalue();
     if (oldBase && oldBase.doc !== into) await this.closeContainer(oldBase);
@@ -2571,7 +2590,7 @@ export class Documents {
     this.base = { doc, file: f.file, writable: false };
     this.vsBaseName = name;
     this.vsBase = { size: copy.size, mtime: copy.mtime };
-    for (const e of opened.entries) if (!this.homes.has(e.name)) this.homes.set(e.name, doc);
+    this.homed(opened.entries, doc, false);
     return parsed.manifest;
   }
 
@@ -2635,7 +2654,7 @@ export class Documents {
     const manifest = rest as ManifestDoc;
     this.work = { doc, file: f.file, writable: true };
     this.vsWorkSize = opened.fileSize;
-    for (const e of opened.entries) this.homes.set(e.name, doc);
+    this.homed(opened.entries, doc);
     let refused = false;
     let fileManifest: ManifestDoc | undefined;
     if (vscodeBase && !init.untitled) {
@@ -2846,7 +2865,7 @@ export class Documents {
     const oldBaseName = this.vsBaseName;
     this.base = p.into;
     this.vsBaseName = p.src;
-    for (const e of (await client.docInfo(p.into.doc)).entries) this.homes.set(e.name, p.into.doc);
+    this.homed((await client.docInfo(p.into.doc)).entries, p.into.doc);
     this.applyWritten(p.add, p.entries);
     this.revalue();
     if (oldBase) {

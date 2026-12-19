@@ -29,7 +29,7 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import '@features/tools/words/open-document-source';
 import { markLoad } from '@utils/load-marks';
-import { askPage, connectPage, TestAgent, type Reply } from './agent-test-utils';
+import { askPage, closesAfter, connectPage, TestAgent, type Reply } from './agent-test-utils';
 
 Object.assign(globalThis, { TextDecoder, TextEncoder });
 
@@ -434,6 +434,64 @@ const withIds = (text: string, { nodes = {} }: Reply) =>
     (all, [as, id]) => all.split(id.split('/')[1]).join(as),
     text
   );
+
+describe('a change that was made is told, whatever the window does after it', () => {
+  it('an edit', async () => {
+    const { edit, revision } = await reader();
+    closesAfter( 'apply');
+    const made = await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 900, y: 1 }]);
+    expect(made.error).toBeUndefined();
+    expect(made.revision).not.toBe(revision);
+    expect(sheet().nodes.find(node => node.id === 'view')).toMatchObject({ x: 900 });
+  });
+
+  it('an undo', async () => {
+    const { one, id, edit } = await reader();
+    await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 900, y: 1 }]);
+    closesAfter('undo');
+    const undone = await one.call('undo', { document: id });
+    expect(undone.error).toBeUndefined();
+    expect(undone).toMatchObject({ undone: 'Claude Code: 1 node moved' });
+    expect(undone.revision).toBeTruthy();
+  });
+});
+
+describe('embedded bytes that aren’t where the app has them', () => {
+  const PATH = '/work/a.bitsmixer.bineye';
+  const run = (one: TestAgent, id: string) =>
+    one.call('read_value', { document: id, output: 'sheet-2/big' });
+  const lost = (reply: Reply) => JSON.stringify(reply).includes('mcp.app.bytesLost');
+
+  it('are never taken from another version of the file', async () => {
+    const marks = new Map([['base-1', new Map([[ENTRY, '9000/1']])]]);
+    Object.assign(documents, { marks });
+    const same = await reader({ marks: { [ENTRY]: [9000, 1] } });
+    expect(lost(await run(same.one, same.id))).toBe(false);
+    const other = await reader({ marks: { [ENTRY]: [9000, 2] } });
+    expect(lost(await run(other.one, other.id))).toBe(true);
+    marks.clear();
+  });
+
+  it('leave everything else of a moved document as it was', async () => {
+    const files: Record<string, Uint8Array> = { [PATH]: CONTAINER };
+    const { one, id, revision } = await reader({ files });
+    one.log.remove(PATH);
+    const read = await one.call('describe_document', { document: id });
+    expect(read.error).toBeUndefined();
+    const made = await one.call('edit_document', {
+      ...{ document: id, revision },
+      edits: [{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 900, y: 1 }],
+    });
+    expect(made.error).toBeUndefined();
+    const shown = await one.call('run_document', { document: id, outputs: ['sheet-1/view'] });
+    expect(shown.error).toBeUndefined();
+    const big = await run(one, id);
+    expect(big.error).toMatchObject({ key: 'mcp.app.bytesLost' });
+    expect(big.error?.text).toContain('save_document');
+    one.log.change(PATH, CONTAINER);
+    expect(lost(await run(one, id))).toBe(false);
+  });
+});
 
 describe('the same edits on a file and on the open document', () => {
   it('give the same BitsMixer document', async () => {

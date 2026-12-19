@@ -13,6 +13,7 @@
 #include <list>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <utility>
 
@@ -250,6 +251,19 @@ void Window::State::received(const std::shared_ptr<Connection>& its, Channel& ch
         events.agents();
         return;
     }
+    if (const auto off = message.find("off"); off != message.end() && off->is_number_integer()) {
+        std::optional<uint64_t> question;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            for (auto& [id, one] : its->questions) {
+                if (one.first != off->get<int64_t>()) continue;
+                one.second.isOff = true;
+                question = id;
+            }
+        }
+        if (question) events.off(*question);
+        return;
+    }
     const auto ask = message.find("ask");
     json sent = message.value("request", json());
     if (const std::string name = textOf(message, "carried"); !name.empty()) {
@@ -276,7 +290,7 @@ void Window::State::received(const std::shared_ptr<Connection>& its, Channel& ch
     {
         std::lock_guard<std::mutex> lock(mutex);
         if (its->questions.size() >= kMostQuestions) return;
-        question = {nextQuestion++, its->session, its->name, dumped(*request)};
+        question = {nextQuestion++, its->session, its->name, dumped(*request), false};
         its->questions[question.id] = {number, question};
     }
     events.asked(question);
@@ -357,7 +371,9 @@ std::vector<Question> Window::questions() const {
     std::lock_guard<std::mutex> lock(state_->mutex);
     std::vector<Question> all;
     for (const auto& one : state_->connections) {
-        for (const auto& [id, question] : one->questions) all.push_back(question.second);
+        for (const auto& [id, question] : one->questions) {
+            if (!question.second.isOff) all.push_back(question.second);
+        }
     }
     std::sort(all.begin(), all.end(),
               [](const Question& a, const Question& b) { return a.id < b.id; });

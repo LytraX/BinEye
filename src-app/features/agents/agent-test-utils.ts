@@ -191,3 +191,16 @@ export class TestAgent {
     return found.id;
   }
 }
+
+/** The window answers until it has answered `last`, and is closed after it */
+export function closesAfter(last: string): void {
+  const { askWindows } = globalThis.bineyeHost;
+  let closed = false;
+  globalThis.bineyeHost.askWindows = (request, windows, ...rest) => {
+    if (closed) return windows.map(window => ({ window, outcome: 'gone' }));
+    const answers = askWindows(request, windows, ...rest);
+    const { type } = JSON.parse(request) as { type: string };
+    closed = type === last && answers[0].outcome === 'answered';
+    return answers;
+  };
+}

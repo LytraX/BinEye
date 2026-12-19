@@ -123,6 +123,8 @@ export interface AgentQuestion extends ConnectedAgent {
 
 export type AgentsEvent =
   | { type: 'question'; question: AgentQuestion }
+  /** Its server waits for it no longer, and may ask again: a change not made yet isn't made */
+  | { type: 'off'; id: number }
   /** Nobody waits for that question's answer any more */
   | { type: 'gone'; id: number }
   /** The agents connected now, when they change */

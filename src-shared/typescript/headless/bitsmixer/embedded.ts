@@ -4,7 +4,7 @@ import type { DocumentCopy, EntryPlace } from '../../mcp/app/messages';
 import type { BmInputValue } from '../../tools/bitsmixer/client/types';
 import { embeddedValue, patchOfRef } from '../../tools/bitsmixer/projection/embedded-data';
 import { EngineRefusal, engineCommand, refusedFile } from '../host';
-import { DocumentError } from '../output';
+import { DocumentError, type RunError } from '../output';
 
 const TEXTS = 'tools.bitsmixer.document';
 
@@ -13,8 +13,8 @@ export interface Embedded {
   readonly path: string;
   /** The document as the engine and the links' approvals call it */
   readonly doc: string;
-  /** An embedded source's value; null for an entry that isn't there */
-  value(ref: EmbeddedSourceDoc): BmInputValue | null;
+  /** An embedded source's value, or why it has none; null for an entry that isn't there */
+  value(ref: EmbeddedSourceDoc): BmInputValue | RunError | null;
   release(): void;
   reopen(): boolean;
   close(): void;
@@ -117,7 +117,11 @@ export class FileEmbedded implements Embedded {
 }
 
 /** A file of the app's isn't what the copy says any more: the app wrote since, and is asked anew */
-export class CopyOutdated extends Error {}
+export class CopyOutdated extends Error {
+  constructor() {
+    super('a file of the open document is not what its copy says');
+  }
+}
 
 /**
  * The containers the app has the document's entries in, read where they are: nothing of them is
@@ -130,21 +134,27 @@ export class CopyEmbedded implements Embedded {
   /** What each entry read first was: the engine keeps values by its name */
   private readonly read = new Map<string, string>();
   private readonly files = new Map<string, string>();
+  /** The containers and files that aren't there, or are others now */
+  private readonly lost = new Set<string>();
 
   private readonly places: ReadonlyMap<string, EntryPlace>;
 
   constructor(
     entries: NonNullable<DocumentCopy['entries']>,
     readonly path: string,
-    readonly doc: string
+    readonly doc: string,
+    /** What can't be read is left out, and said where its value is asked for */
+    private readonly without = false
   ) {
     this.places = new Map(Object.entries(entries));
     this.reopen();
   }
 
-  value(ref: EmbeddedSourceDoc): BmInputValue | null {
+  value(ref: EmbeddedSourceDoc): BmInputValue | RunError | null {
     const place = this.places.get(ref.entry);
     if (!place) return null;
+    if (!('hex' in place) && this.lost.has('container' in place ? place.container : place.file))
+      return { key: 'mcp.app.bytesLost' };
     if ('container' in place) {
       const container = this.containers.get(place.container);
       return container ? embeddedValue(ref, container.doc) : null;
@@ -157,12 +167,19 @@ export class CopyEmbedded implements Embedded {
   }
 
   reopen(): boolean {
+    // Its files may be back where they were
+    if (this.lost.size) {
+      this.close();
+      return false;
+    }
     const needed = new Map<string, string[]>();
     for (const [entry, place] of this.places) {
       if ('container' in place)
         needed.set(place.container, [...(needed.get(place.container) ?? []), entry]);
-      else if ('file' in place && !this.files.has(place.file))
-        this.files.set(place.file, this.open(place.file, true));
+      else if ('file' in place && !this.files.has(place.file) && !this.lost.has(place.file)) {
+        const file = this.open(place.file, true);
+        if (file !== null) this.files.set(place.file, file);
+      }
     }
     for (const [name, entries] of needed) {
       const known = this.containers.get(name) ?? {
@@ -171,34 +188,43 @@ export class CopyEmbedded implements Embedded {
       };
       if (known.file !== null) continue;
       const file = this.open(name, false);
+      if (file === null) continue;
       let read: Container;
       try {
         read = openContainer(file, known.doc);
       } catch (error) {
         bineyeHost.releaseFile(file);
+        if (error instanceof DocumentError) {
+          this.lose(name);
+          continue;
+        }
         this.release();
-        if (error instanceof DocumentError) throw new CopyOutdated();
         throw error;
       }
       known.file = file;
       this.containers.set(name, known);
       for (const entry of entries) {
         const now = read.entries.get(entry);
-        const was = this.read.get(entry) ?? now;
-        if (now !== undefined && now === was) {
-          this.read.set(entry, now);
-          continue;
-        }
-        this.release();
-        throw new CopyOutdated();
+        const place = this.places.get(entry);
+        const mark = place && 'container' in place ? place.mark : undefined;
+        const was = this.read.get(entry) ?? mark ?? now;
+        if (now === undefined || now !== was) this.lose(name);
+        else this.read.set(entry, now);
       }
     }
     return true;
   }
 
-  private open(name: string, releasable: boolean): string {
+  private open(name: string, releasable: boolean): string | null {
     const opened = bineyeHost.openShared(name, releasable);
     if ('file' in opened) return opened.file;
+    this.lose(name);
+    return null;
+  }
+
+  private lose(name: string): void {
+    this.lost.add(name);
+    if (this.without) return;
     this.release();
     throw new CopyOutdated();
   }

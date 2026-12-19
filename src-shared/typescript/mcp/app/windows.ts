@@ -45,11 +45,19 @@ export const windowGone = (window: string): ToolRefusal =>
     text: say('mcp.app.windowGone', { window: bounded(window, ID_MOST) }),
   });
 
-/** Brings a window to the front, and gives what is really in front after */
-export function toFront(session: AppSession, window: string): Record<string, unknown> {
+/**
+ * Brings a window to the front, and gives what is really in front after. `opened`: a document came
+ * into it just now, which is told also when the window is gone
+ */
+export function toFront(
+  session: AppSession,
+  window: string,
+  opened = false
+): Record<string, unknown> {
   const [answer] = session.ask({ type: 'front' }, [window], PAGE_SECONDS, true);
-  if (answer.outcome === 'gone') throw windowGone(window);
-  const why = silence(answer);
+  const gone = answer.outcome === 'gone' ? windowGone(window) : null;
+  if (gone && !opened) throw gone;
+  const why = gone ? gone.error.text : silence(answer);
   if (why !== undefined) return { version: 1, window, front: false, text: why };
   const front = (answer.result as Partial<FrontAnswer> | null | undefined)?.front === true;
   const { platform } = bineyeHost;

@@ -107,6 +107,11 @@ function refusalOf(thrown: unknown): ToolError | null {
   return null;
 }
 
+/** An error nobody expected: never an empty message, which tells the agent nothing */
+const internalText = (thrown: unknown): string =>
+  (thrown instanceof Error ? thrown.message || thrown.name : String(thrown)) ||
+  say('mcp.protocol.internal');
+
 export class McpServer {
   /** The version an `initialize` agreed on: the older generation, for the rest of the process */
   private legacy: string | null = null;
@@ -398,7 +403,7 @@ export class McpServer {
         this.end(under);
         if (!under.cancelled)
           this.send(
-            failure(id, ERRORS.internal, thrown instanceof Error ? thrown.message : String(thrown))
+            failure(id, ERRORS.internal, internalText(thrown))
           );
         return;
       }

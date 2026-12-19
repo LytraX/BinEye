@@ -7,6 +7,7 @@ import { nanoid } from 'nanoid';
 import type { Tool } from '@shared/domain/tools';
 import type { DocumentCopy, OpenDocument } from '@shared/mcp/app/messages';
 import { useStartStore } from '@ui/start-loader/start-status';
+import { openRequestWaits } from '@features/tools/bitsmixer/open-request';
 import {
   bmSessionHasDocument,
   readBmSession,
@@ -109,13 +110,28 @@ export function claimNew(tool: Tool): string | null {
 
 export const isClaimed = (tool: Tool, load: number): boolean => made.get(tool) === load;
 
+/** The tools a document is on its way to, for an agent */
+const onTheirWay = new Set<Tool>();
+
+/** Nothing else comes to the tool until `arrives` settles */
+export function keepPlace<T>(tool: Tool, arrives: Promise<T>): Promise<T> {
+  onTheirWay.add(tool);
+  return arrives.finally(() => onTheirWay.delete(tool));
+}
+
 /** Whether a document of a tool can come here: nothing is in its place, as far as it's known */
 export function placeFor(tool: Tool): 'free' | 'taken' | 'opening' {
   const source = sources.get(tool);
-  if (tellsOpening() || source?.opening?.()) return 'opening';
-  if (source) return source.read() || source.holds?.() ? 'taken' : 'free';
+  if (tellsOpening() || source?.opening?.() || onTheirWay.has(tool)) return 'opening';
+  if (tool === 'bitsmixer' && openRequestWaits()) return 'opening';
+  return isPlaceTaken(tool) ? 'taken' : 'free';
+}
+
+export function isPlaceTaken(tool: Tool): boolean {
+  const source = sources.get(tool);
+  if (source) return source.read() !== null || source.holds?.() === true;
   // BitsMixer before its first visit here: it would open the last session's document
-  return bmSessionHasDocument(readBmSession()) ? 'taken' : 'free';
+  return tool === 'bitsmixer' && bmSessionHasDocument(readBmSession());
 }
 
 /** The user is in the middle of something in a document here */

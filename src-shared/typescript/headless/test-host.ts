@@ -49,6 +49,8 @@ export interface StandIn {
   /** The manifest the engine finds in any document, or the container's error */
   manifest?: object | { reason: string };
   entries?: readonly string[];
+  /** What the containers say of an entry's bytes: their size and checksum */
+  marks?: Record<string, [size: number, crc: number]>;
   /** A node's output, by `node:port` */
   values?: Record<string, StandInValue>;
   /** What every other output gives; without it, asking for one fails the test */
@@ -148,7 +150,9 @@ export interface StandInLog {
   /** The outputs the engine's digest was asked of, by `node:port` */
   digests: string[];
   /** Puts other bytes in a file, as another program would */
-  change(path: string, content: string): void;
+  change(path: string, content: string | Uint8Array): void;
+  /** Takes a file away, as another program would */
+  remove(path: string): void;
   /** The scratch files made */
   scratch: string[];
 }
@@ -161,7 +165,9 @@ export function installHost(given: StandIn): StandInLog {
     held: new Map<string, number>(),
     heard: [],
     digests: [],
-    change: (path, content) => files.set(path, encoder.encode(content)),
+    change: (path, content) =>
+      files.set(path, typeof content === 'string' ? encoder.encode(content) : content),
+    remove: path => files.delete(path),
     scratch: [],
     asked: [],
     agent: { shown: false },
@@ -191,6 +197,10 @@ export function installHost(given: StandIn): StandInLog {
     if (inside(real, guard.read)) return writing ? { error: 'readOnly' as const } : null;
     return { error: 'outside' as const };
   };
+  const entries = (given.entries ?? []).map(name => {
+    const [size, crc] = given.marks?.[name] ?? [];
+    return { name, size, crc };
+  });
   let stopped = false;
   const files = new Map<string, Uint8Array | { error: OpenFailure }>(
     Object.entries(given.files ?? {}).map(([path, content]) => [
@@ -414,7 +424,7 @@ export function installHost(given: StandIn): StandInLog {
             bytes instanceof Uint8Array
               ? new TextDecoder().decode(bytes.subarray(CONTAINER.length))
               : '',
-          entries: (given.entries ?? []).map(name => ({ name })),
+          entries,
         });
       }
       if (command.cmd !== 'docOpen') {
@@ -432,7 +442,7 @@ export function installHost(given: StandIn): StandInLog {
           : {
               ok: true,
               manifest: JSON.stringify(manifest),
-              entries: (given.entries ?? []).map(name => ({ name })),
+              entries,
             }
       );
     },

@@ -11,7 +11,8 @@ import { startWrite } from '../document-writes';
 import { isObject } from '../protocol';
 import { ToolRefusal, type McpTool } from '../tool';
 import { createDocumentTool } from '../tools/edits';
-import { documentsOf, bounded } from './open';
+import { fullPath } from '../documents';
+import { bounded, documentsOf, ID_MOST, NAME_MOST } from './open';
 import type { AppRequest } from './messages';
 import { WAIT_MS } from './live';
 import {
@@ -39,7 +40,7 @@ interface Placed {
 }
 
 /** What a window says of a document that should come into it; null where it has no place for one */
-function placedIn(answer: WindowAnswer): string | null {
+function placedIn(answer: WindowAnswer): Pick<Placed, 'id' | 'name' | 'revision'> | null {
   const { outcome, result } = answer;
   if (outcome === 'gone') return null;
   // It may still open there, so no other window is asked for the same
@@ -52,7 +53,9 @@ function placedIn(answer: WindowAnswer): string | null {
       key: 'mcp.app.notOpenedFile',
       text: say('mcp.app.notOpenedFile', { why: bounded(said.refused, 1000) }),
     });
-  return typeof said.id === 'string' ? bounded(said.id, 64) : null;
+  if (typeof said.id !== 'string') return null;
+  const [id, revision] = [bounded(said.id, ID_MOST), bounded(said.revision, ID_MOST * 2)];
+  return { id, name: bounded(said.name, NAME_MOST), revision };
 }
 
 /** Puts a document into the first window that has a place for it, or into one of its own */
@@ -60,21 +63,20 @@ function place(session: AppSession, request: AppRequest): Placed {
   let windows = bineyeHost.windows(0);
   if (windows.length) session.enter(windows);
   else session.notRefused();
-  const added = (id: string, window: string, started: boolean): Placed => ({
-    id,
-    window,
-    started,
-    ...session.live.added(id, window),
-  });
+  const ask = (window: string, started: boolean): Placed | null => {
+    const placed = placedIn(session.ask(request, [window], OPEN_SECONDS)[0]);
+    if (!placed) return null;
+    return { ...placed, window, started, ...session.live.added(placed.id, window, placed) };
+  };
   for (const window of freeFirst(session, windows)) {
-    const id = placedIn(session.ask(request, [window], OPEN_SECONDS)[0]);
-    if (id !== null) return added(id, window, false);
+    const placed = ask(window, false);
+    if (placed) return placed;
   }
   windows = startWindow(session, true, windows);
   session.enter(windows);
   for (const window of windows) {
-    const id = placedIn(session.ask(request, [window], OPEN_SECONDS)[0]);
-    if (id !== null) return added(id, window, true);
+    const placed = ask(window, true);
+    if (placed) return placed;
   }
   throw refusal('notOpened');
 }
@@ -94,20 +96,21 @@ function freeFirst(session: AppSession, windows: readonly string[]): string[] {
 
 /** `open_app` with a document: a file the agent may read, in front */
 export function openFile(session: AppSession, given: string): Record<string, unknown> {
-  const path = bineyeHost.absolutePath(given);
+  const path = bineyeHost.absolutePath(fullPath(given));
   // The folders' guard, and what is there, before BinEye is asked or started
   bineyeHost.releaseFile(openedFile(path).file);
   if (bineyeHost.openInApp(path)) {
     const id = session.live.idOf(path);
     const window = session.live.windowOf(id);
-    const { name, revision } = session.live.added(id, window);
+    const { name, revision } = session.live.copy(id);
+    session.live.added(id, window, { name, revision });
     return { ...toFront(session, window), document: name, openId: id, revision };
   }
   const { id, window, name, revision, started } = place(session, {
     ...{ type: 'open', path, wait: WAIT_MS },
   });
   return {
-    ...toFront(session, window),
+    ...toFront(session, window, true),
     ...(started ? { started } : {}),
     ...{ document: name, openId: id, revision },
   };
@@ -173,7 +176,7 @@ const ENDINGS = { bitsmixer: '.bitsmixer.bineye', words: '.bineye' } as const;
 
 /** Refuses a path the document can't be saved into, before its window is asked */
 function newFile(tool: keyof typeof ENDINGS, given: string): string {
-  const path = bineyeHost.absolutePath(given);
+  const path = bineyeHost.absolutePath(fullPath(given));
   const lower = path.toLowerCase();
   const fits =
     lower.endsWith(ENDINGS[tool]) && (tool === 'bitsmixer') === lower.endsWith(ENDINGS.bitsmixer);
@@ -261,9 +264,15 @@ const closeDocument = (session: AppSession): McpTool => ({
     if (closed) return Promise.resolve({ value: { document: name, closed } });
     if (args.changes !== 'save') throw unsaved();
     const { path } = live.save(id);
-    closed = live.close(id, false);
-    // The user changed it since the save
-    if (!closed) throw unsaved();
+    try {
+      closed = live.close(id, false);
+      // The user changed it since the save
+      if (!closed) throw unsaved();
+    } catch (error) {
+      if (!(error instanceof ToolRefusal)) throw error;
+      const key = 'mcp.app.savedNotClosed';
+      throw new ToolRefusal({ key, text: say(key, { file: path, why: error.error.text }) });
+    }
     return Promise.resolve({ value: { document: baseName(path), closed, file: path } });
   },
 });

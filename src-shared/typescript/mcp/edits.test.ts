@@ -724,6 +724,36 @@ describe('a Words document', () => {
     expect(cut.log.written).toEqual({});
   });
 
+  it('holds no number past 1024 bits, in a sheet or a calculator', async () => {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const most = 2n ** 1024n - 1n;
+    const of = (value: string): object[][] => [
+        [
+          { do: 'set_width', sheet: 'Number A', bits: 1024 },
+          { do: 'set_number', sheet: 'Number A', value },
+        ],
+        [
+          { do: 'add_sheet', type: 'calculator', as: 'c', name: 'Calc' },
+          { do: 'add_node', sheet: 'c', type: 'number', as: 'a' },
+          { do: 'set_value', sheet: 'c', node: 'a', value },
+        ],
+    ];
+    const make = (edits: object[]) =>
+      ask(
+        'edit_document',
+        { document: WORDS, revision: sha256(bytes), edits },
+        { files: { [WORDS]: bytes } }
+      );
+    for (const value of [`0x${(most + 1n).toString(16)}`, `-${most}`])
+      for (const edits of of(value)) {
+        const { structuredContent, log } = await make(edits);
+        expect(structuredContent.error?.text).toContain('1024 bits');
+        expect(log.written).toEqual({});
+      }
+    for (const edits of of(`${most}`))
+      expect((await make(edits)).structuredContent.error).toBeUndefined();
+  });
+
   it('takes a calculator’s node as its reply names it', async () => {
     const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
     const first = await ask(

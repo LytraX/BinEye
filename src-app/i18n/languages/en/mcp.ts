@@ -29,6 +29,7 @@ export default {
     initializedAlready: 'The connection is initialized already: initialize comes once, first.',
     unknownTool: 'Unknown tool: {{name}}',
     arguments: 'The tool’s arguments must be an object.',
+    internal: 'Something went wrong in BinEye’s server. Call again.',
   },
   // The command line's sentences, as an agent is told them: by the tools' arguments, not options
   cli: {
@@ -129,6 +130,11 @@ export default {
       'This window didn’t say whether the document was saved: a large one takes long. Call list_open in a moment: unsaved says whether changes are left.',
     noFile:
       'This document has no file it can be saved over. Give path, a new file in a folder the user allowed for writing: ask the user where, if you don’t know.',
+    closeLate:
+      'This window didn’t say whether the document was closed. Call list_open to see what is open.',
+    savedNotClosed: 'The document was saved to {{file}}. {{why}}',
+    bytesLost:
+      'The document’s file isn’t where BinEye opened it, or another is in its place, so the bytes embedded in it can’t be read from here; everything else of the document can. Save the document into another file, with save_document’s path, or ask the user to put the file back.',
     unsaved:
       'The document “{{document}}” has changes that are in no file, so it stays open. Ask the user whether to save or to discard them, and call again with changes.',
     oneOf: 'Give window or document, one of them.',
@@ -290,6 +296,7 @@ export default {
       lastSheet: 'A document keeps at least one sheet.',
     },
     words: {
+      most: 'A number in BinEye holds at most {{most}} bits, and this one needs {{bits}}.',
       integer: 'value must be a whole number: decimal, or hex after 0x, or binary after 0b.',
       notNumber: '{{sheet}} isn’t a number sheet.',
       notCalculator: '{{sheet}} isn’t a calculator sheet.',

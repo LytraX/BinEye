@@ -210,11 +210,13 @@ export function openDocument(path: string, engineId?: string): OpenDocument {
 export function openCopy(
   { tool, path = '' }: Pick<OpenInApp, 'tool' | 'path'>,
   { content, entries = {} }: { content: string } & Pick<DocumentCopy, 'entries'>,
-  engineId: string
+  engineId: string,
+  /** Without the embedded bytes that aren't where the app has them */
+  without = false
 ): OpenDocument {
   return tool === 'words'
     ? openWords(content, () => content)
-    : bitsMixerDocument(content, new CopyEmbedded(entries, path, engineId));
+    : bitsMixerDocument(content, new CopyEmbedded(entries, path, engineId, without));
 }
 
 /** The text a Words document's file holds now, or null for one too large to be one */

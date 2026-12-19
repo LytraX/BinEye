@@ -321,6 +321,7 @@ std::vector<Answer> Links::ask(const std::vector<std::string>& windows, const st
         finish(asked, Answer::Outcome::Answered);
     };
     for (;;) {
+        if (givenUp && givenUp()) break;
         // Those that aren't linked yet: they may have opened their pipe only now
         const bool unlinked = std::any_of(
             all.begin(), all.end(), [](const Asked& asked) { return !asked.done && !asked.link; });
@@ -384,22 +385,28 @@ std::vector<Answer> Links::ask(const std::vector<std::string>& windows, const st
         }
         const bool waiting =
             std::any_of(all.begin(), all.end(), [](const Asked& asked) { return !asked.done; });
-        if (!waiting || Clock::now() - started >= time || (givenUp && givenUp())) break;
+        if (!waiting || Clock::now() - started >= time) break;
         if (!sends.empty()) continue;
         std::unique_lock<std::mutex> lock(state.mutex);
         state.changed.wait_for(lock, 50ms);
     }
     std::vector<Answer> answers;
+    std::vector<std::pair<std::shared_ptr<Channel>, int64_t>> off;
     {
         std::lock_guard<std::mutex> lock(state.mutex);
         for (Asked& asked : all) {
             // One that came since the last look counts: what it tells of may be done
             if (!asked.done) answered(asked);
-            if (!asked.done) asked.answer.outcome = Answer::Outcome::Late;
+            if (!asked.done) {
+                asked.answer.outcome = Answer::Outcome::Late;
+                if (asked.number && asked.link->channel)
+                    off.emplace_back(asked.link->channel, asked.number);
+            }
             if (asked.link && asked.number) asked.link->answers.erase(asked.number);
             answers.push_back(std::move(asked.answer));
         }
     }
+    for (const auto& [channel, number] : off) channel->send(dumped({{"off", number}}));
     for (const Asked& asked : all) dropCarried(state.dataFolder, asked.carried);
     return answers;
 }

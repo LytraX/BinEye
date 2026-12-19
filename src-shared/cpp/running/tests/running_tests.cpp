@@ -84,6 +84,7 @@ static bool openIn(const fs::path& data, const fs::path& file) {
 struct TestWindow {
     std::mutex mutex;
     std::set<uint64_t> unanswered;
+    std::set<uint64_t> off;
     std::set<uint64_t> gone;
     std::atomic<bool> busy{false};
     std::vector<fs::path> files;
@@ -99,6 +100,10 @@ struct TestWindow {
                 unanswered.insert(question.id);
             }
             if (!busy) reply(question.id, R"({"echo":)" + question.request + "}");
+        };
+        events.off = [this](uint64_t id) {
+            std::lock_guard<std::mutex> lock(mutex);
+            off.insert(id);
         };
         events.gone = [this](uint64_t id) {
             std::lock_guard<std::mutex> lock(mutex);
@@ -300,9 +305,21 @@ static void connectionRules(const fs::path& root) {
         late += answer.outcome == Answer::Outcome::Late;
     }
     check(answered == 1 && late == 1, "a busy window is late, the other answers");
-    check(second.window->questions().size() == 1, "its page can still ask what it was asked");
+    uint64_t question = 0;
+    check(soon([&] {
+              std::lock_guard<std::mutex> lock(second.mutex);
+              if (second.unanswered.empty()) return false;
+              question = *second.unanswered.begin();
+              return second.off.count(question) == 1;
+          }),
+          "its page is told that nobody waits any more");
+    check(second.window->questions().empty(), "and one loaded since isn't asked it");
+    {
+        std::lock_guard<std::mutex> lock(first.mutex);
+        check(first.off.empty(), "a question that was answered isn't called off");
+    }
     second.busy = false;
-    second.reply(second.window->questions().front().id, R"("late")");
+    second.reply(question, R"("late")");
     answers = links->ask({second.window->id()}, R"({"type":"y"})", 5s, kNever);
     check(answers[0].result == R"({"echo":{"type":"y"}})",
           "an answer that came late isn't taken for the next");
@@ -333,6 +350,17 @@ static void connectionRules(const fs::path& root) {
     answers = links->ask({third.window->id()}, R"({"type":"x"})", 10s, [&] { return ++asked > 2; });
     check(answers[0].outcome == Answer::Outcome::Late && Clock::now() - since < 5s,
           "a wait given up ends");
+    check(soon([&] {
+              std::lock_guard<std::mutex> lock(third.mutex);
+              return third.off.size() == 1;
+          }),
+          "its page is told so");
+    answers = links->ask({third.window->id()}, R"({"type":"x"})", 10s, [] { return true; });
+    {
+        std::lock_guard<std::mutex> lock(third.mutex);
+        check(answers[0].outcome == Answer::Outcome::Late && third.unanswered.size() == 1,
+              "after that, nothing is asked");
+    }
 
     // *Stop* in a window other than the first
     third.window->stop(third.window->agents().front().session);

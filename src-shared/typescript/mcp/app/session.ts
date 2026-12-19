@@ -39,6 +39,8 @@ type Why =
   | 'noWindow'
   | 'noAnswer'
   | 'late'
+  | 'closeLate'
+  | 'opening'
   | 'revisionUnknown'
   | 'busy'
   | 'notYourStep'

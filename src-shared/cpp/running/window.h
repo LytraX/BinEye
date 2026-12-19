@@ -32,6 +32,8 @@ struct Question {
     std::string name;
     // JSON
     std::string request;
+    // Nobody waits for it now, and its server may ask the same again
+    bool isOff = false;
 };
 
 class Window {
@@ -40,6 +42,8 @@ public:
     // for a thread that calls the window
     struct Events {
         std::function<void(const Question&)> asked;
+        // Its server waits for the answer no longer: it gave up the call, or had no more time
+        std::function<void(uint64_t question)> off;
         // Nobody waits for the answer any more: its server ended, or was stopped
         std::function<void(uint64_t question)> gone;
         // The agents connected have changed
@@ -65,7 +69,7 @@ public:
     void used();
 
     std::vector<Agent> agents() const;
-    // The questions the page hasn't answered, for one that has just loaded
+    // The questions the page hasn't answered and whose servers wait, for one that has just loaded
     std::vector<Question> questions() const;
     // `files`: those of this window that the answer names, each by its name there with its path.
     // The server may read them, whatever folders the user allowed

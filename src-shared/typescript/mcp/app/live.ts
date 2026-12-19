@@ -13,7 +13,7 @@ import type { ManifestDoc } from '../../format/bitsmixer/schema';
 import { parseDocument, serializeDocument, type DocumentV2 } from '../../format/words';
 import { noteChanged, noteWritten } from '../../headless/written';
 import type { CalledDocument, Content, Edited } from '../called';
-import { keptDocument } from '../documents';
+import { fullPath, keptDocument } from '../documents';
 import { existsAlready, madeHere, noteMade } from '../document-writes';
 import { isObject } from '../protocol';
 import { ToolRefusal } from '../tool';
@@ -120,10 +120,12 @@ function entriesOf(given: unknown, files: Record<string, string>): Record<string
   const places = new Map<string, EntryPlace>();
   for (const [entry, place] of Object.entries(isObject(given) ? given : {})) {
     if (!isObject(place)) continue;
-    const { container, file, hex } = place;
+    const { container, file, hex, mark } = place;
     // Only what the window's host knows as a file of its own has a name here
     const shared = (id: unknown) => (typeof id === 'string' ? files[id] : undefined);
-    if (shared(container)) places.set(entry, { container: shared(container) as string });
+    const marked = typeof mark === 'string' && /^\d+\/\d+$/.test(mark) ? { mark } : {};
+    if (shared(container))
+      places.set(entry, { container: shared(container) as string, ...marked });
     else if (shared(file)) places.set(entry, { file: shared(file) as string });
     else if (typeof hex === 'string' && /^([0-9a-f]{2})*$/i.test(hex)) places.set(entry, { hex });
   }
@@ -169,18 +171,20 @@ export class LiveDocuments {
 
   /** The id of the open document an argument names; refused when none is open there */
   idOf(given: string): string {
-    const id = this.openId(given, true);
+    const id = this.openId(given, true, true);
     if (id === null) throw documentGone(given);
     return id;
   }
 
-  private openId(given: string, toChange: boolean): string | null {
+  /** `open`: it must be open, so windows that can't tell are said */
+  private openId(given: string, toChange: boolean, open = false): string | null {
     if (ID.test(given)) {
       this.enter();
       return given;
     }
+    fullPath(given);
     if (toChange && bineyeHost.openInApp(bineyeHost.absolutePath(given))) this.enterAny();
-    return this.idOfPath(given, this.session.letIn());
+    return this.idOfPath(given, this.session.letIn(), open);
   }
 
   /** The windows there are, for an agent the user let in */
@@ -197,24 +201,29 @@ export class LiveDocuments {
   }
 
   /** The id of the document open at a path; refused when two windows have it */
-  private idOfPath(path: string, letIn: boolean): string | null {
+  private idOfPath(path: string, letIn: boolean, open: boolean): string | null {
     if (!letIn || !bineyeHost.openInApp(bineyeHost.absolutePath(path))) return null;
     const windows = bineyeHost.windows(0);
     if (!windows.length) return null;
     const key = fileKey(bineyeHost.absolutePath(path));
-    const found = this.session
-      .ask({ type: 'list', paths: true }, windows, LIST_SECONDS)
-      .flatMap(({ window, result }) =>
-        documentsOf(result)
-          .filter(one => one.path !== undefined && fileKey(one.path) === key)
-          .map(({ id }) => ({ id, window }))
-      );
+    const answers = this.session.ask({ type: 'list', paths: true }, windows, LIST_SECONDS);
+    const found = answers.flatMap(({ window, result }) =>
+      documentsOf(result)
+        .filter(one => one.path !== undefined && fileKey(one.path) === key)
+        .map(({ id }) => ({ id, window }))
+    );
     if (found.length > 1)
       throw new ToolRefusal({
         key: 'mcp.app.openTwice',
         text: say('mcp.app.openTwice', { path, ids: found.map(({ id }) => id).join(', ') }),
       });
-    if (!found.length) return null;
+    if (!found.length) {
+      const silent = answers.filter(({ outcome }) => outcome !== 'answered' && outcome !== 'gone');
+      if (open && silent.length) throw nobody(silent, 'late');
+      if (open && answers.some(({ result }) => isObject(result) && result.opening === true))
+        throw refusal('opening');
+      return null;
+    }
     this.session.enter(windows);
     this.windows.set(found[0].id, found[0].window);
     return found[0].id;
@@ -233,15 +242,16 @@ export class LiveDocuments {
       open: () => {
         for (let tries = 1; ; tries++) {
           const { tool, path, stamp, content, entries } = copy;
+          const without = tries === TRIES;
           try {
             return keptDocument(
               `open ${id}`,
               JSON.stringify([stamp, path, entries]),
               copy.name,
-              engineId => openCopy({ tool, path }, { content, entries }, engineId)
+              engineId => openCopy({ tool, path }, { content, entries }, engineId, without)
             );
           } catch (error) {
-            if (!(error instanceof CopyOutdated) || tries === TRIES) throw error;
+            if (!(error instanceof CopyOutdated) || without) throw error;
             copy = this.copy(id);
           }
         }
@@ -249,7 +259,7 @@ export class LiveDocuments {
       change: async (revision, edit) => {
         const made = await this.change(copy, revision.trim(), edit);
         // Read again for what the reply says of it: the user goes on working meanwhile
-        if (made.revision !== copy.revision) copy = this.copy(id);
+        if (made.revision !== copy.revision) copy = this.copyAfter(id) ?? copy;
         return made;
       },
     };
@@ -340,8 +350,18 @@ export class LiveDocuments {
     const unsure = answer.outcome === 'late' || answer.outcome === 'gone';
     if (unsure && does !== 'close') noteChanged({ revision: null });
     if (bineyeHost.agentStopped()) throw refusal('stopped');
-    const late = { change: 'applyLate', save: 'saveLate', close: 'late' } as const;
+    const late = { change: 'applyLate', save: 'saveLate', close: 'closeLate' } as const;
     throw nobody([answer], answer.outcome === 'gone' ? 'applyGone' : late[does]);
+  }
+
+  /** The copy after a change that was made: null when the window doesn't give one any more */
+  private copyAfter(id: string): Copy | null {
+    try {
+      return this.copy(id);
+    } catch (error) {
+      if (error instanceof ToolRefusal) return null;
+      throw error;
+    }
   }
 
   /** An open document, as a tool reads one */
@@ -366,11 +386,16 @@ export class LiveDocuments {
   }
 
   /** A document that is in a window since now: its name, and the revision it starts with */
-  added(id: string, window: string): { name: string; revision: string } {
+  added(
+    id: string,
+    window: string,
+    given: { name: string; revision: string }
+  ): { name: string; revision: string } {
     this.windows.set(id, window);
-    const { name, revision, content } = this.copy(id);
-    this.keep(revision, content);
-    return { name, revision };
+    const copy = this.copyAfter(id);
+    if (!copy) return given;
+    this.keep(copy.revision, copy.content);
+    return { name: copy.name, revision: copy.revision };
   }
 
   /**
@@ -440,8 +465,8 @@ export class LiveDocuments {
     const revision = bounded(answer.revision, ID_MOST * 2);
     noteChanged({ revision });
     if (bineyeHost.agentStopped()) throw refusal('stopped');
-    const now = this.copy(id);
-    this.keep(now.revision, now.content);
+    const now = this.copyAfter(id);
+    if (now) this.keep(now.revision, now.content);
     return { name, undone: bounded(answer.undone, NAME_MOST), revision };
   }
 

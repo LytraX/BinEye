@@ -24,17 +24,20 @@ export type OpenFileFailure =
   /** the host could not read the file; `reason` is what the binding reported */
   | { kind: 'read'; reason: string }
   /** the file is not a readable BinEye document; `message` is the loader's explanation */
-  | { kind: 'parse'; message: string };
+  | { kind: 'parse'; message: string }
+  /** Another document took the place while this one was read (`isFree`) */
+  | { kind: 'taken' };
 
 /**
  * Open the file at `path`: `readFile` → `tryLoadDocumentData` → `openDocument` → navigate to
  * its tool. On a failure nothing is opened and the current document stays; the caller shows the
- * reason its own way (the startup path an alert, the running-app path a snack).
+ * reason its own way (the startup path an alert, the running-app path a snack). `isFree` is asked
+ * again once the file is read, before anything is replaced.
  */
 export async function openFileFromPath(
   path: string,
   navigate: NavigateFunction,
-  atStartup = false
+  { atStartup = false, isFree = () => true }: { atStartup?: boolean; isFree?: () => boolean } = {}
 ): Promise<OpenFileFailure | null> {
   // A BitsMixer document goes to BitsMixer, which reads it in place: its first bytes
   // say so, and nothing reads it whole as text
@@ -75,6 +78,7 @@ export async function openFileFromPath(
     return { kind: 'parse', message: loaded.error };
   }
 
+  if (!isFree()) return { kind: 'taken' };
   openDocument(loaded.data, { path, name: FileSystemAdapter.getFileNameFromPath(path) });
   void navigate(loaded.navigationRoute);
   return null;

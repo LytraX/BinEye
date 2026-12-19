@@ -2,11 +2,13 @@
 import '@testing-library/jest-dom';
 import '@i18n';
 import { TextDecoder, TextEncoder } from 'node:util';
+import { useEffect } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { createEmptyDocument, serializeDocument } from '@shared/format/words';
 import type { StandIn } from '@shared/headless/test-host';
 import { VERSION } from '@shared/headless/version';
+import type { AppRequest } from '@shared/mcp/app/messages';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { listenForOpenRequests } from '@/bitsmixer/features/document/open';
@@ -26,8 +28,9 @@ import { useRememberLastTool } from '@features/index-controller/use-remember-las
 import { fileSystem } from '@utils/filesystem';
 import { hostStorage } from '@utils/store/host-storage';
 import { markLoad } from '@utils/load-marks';
-import { AgentNavigation } from './agent-navigation';
-import { connectPage, TestAgent } from './agent-test-utils';
+import { AgentNavigation, goToPage } from './agent-navigation';
+import { keepLeave, openFile } from './open-actions';
+import { closesAfter, connectPage, TestAgent } from './agent-test-utils';
 
 Object.assign(globalThis, { TextDecoder, TextEncoder });
 
@@ -38,9 +41,16 @@ jest.mock('@features/start-questions/nothing-asks', () => ({
 const FILE = '/work/report.words.bineye';
 const encoder = new TextEncoder();
 let at = '';
+/** Runs once, as the start screen shows */
+let asLeft: (() => void) | null = null;
 function Page() {
   at = useLocation().pathname;
   useRememberLastTool();
+  useEffect(() => {
+    if (at !== '/') return;
+    asLeft?.();
+    asLeft = null;
+  });
   return null;
 }
 
@@ -104,6 +114,13 @@ const userChanges = () =>
     const [id] = useDocumentStore.getState().sheetOrder;
     useDocumentStore.getState().renameSheet(id, `Mine ${Math.random()}`);
   });
+let questions = 9000;
+/** A question whose answer the page gives later, or never */
+function waits(request: AppRequest): { id: number } {
+  const question = { id: ++questions, session: 's', name: 'Claude Code', request };
+  window.bineye?.agents?.({ type: 'question', question });
+  return question;
+}
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('a new document', () => {
@@ -208,6 +225,68 @@ describe('a file', () => {
     expect(one.log.asked).toEqual([]);
   });
 
+  it('never takes the place of one the user opened while it was read', async () => {
+    const before = window.readFile;
+    let read = () => undefined as void;
+    window.readFile = () =>
+      new Promise(
+        resolve =>
+          (read = () =>
+            resolve({ success: true, data: serializeDocument(createEmptyDocument()) }))
+      );
+    const answer = jest.fn();
+    const other = jest.fn();
+    const own = { name: 'mine.words.bineye', path: '/work/mine.words.bineye' };
+    await act(async () => {
+      openFile({ path: FILE, wait: 0 }, answer);
+      await Promise.resolve();
+    });
+    // Another agent's request waits for this one
+    await act(async () => {
+      openFile({ path: '/work/other.words.bineye', wait: 0 }, other);
+      await waitFor(() => expect(other).toHaveBeenCalled());
+    });
+    expect(other).toHaveBeenCalledWith({ busy: true });
+    act(() => openDocument(createEmptyDocument(), own));
+    await act(async () => {
+      read();
+      await waitFor(() => expect(answer).toHaveBeenCalled());
+    });
+    window.readFile = before;
+    expect(answer).toHaveBeenCalledWith({ taken: true });
+    expect(useViewStateStore.getState().file).toMatchObject(own);
+  });
+
+  it('needs its whole path, as a save and a document called by its path do', async () => {
+    const one = agent();
+    const { openId } = await call(one, 'create_document', { tool: 'words' });
+    const refused = [
+      await call(one, 'open_app', { document: 'report.words.bineye' }),
+      await act(() => one.finish('save_document', { document: openId, path: 'a.bineye' })),
+      await act(() => one.finish('save_document', { document: 'report.words.bineye' })),
+      await call(one, 'close_document', { document: 'report.words.bineye' }),
+      await call(one, 'undo', { document: 'report.words.bineye' }),
+    ];
+    expect(refused.map(({ error }) => error?.key)).toEqual(Array(5).fill('mcp.path.relative'));
+  });
+
+  it('in a window that doesn’t answer isn’t told as closed', async () => {
+    const late = () => null;
+    const one = agent({ inApp: [FILE], windows: { w1: late } });
+    const reply = await call(one, 'open_app', { document: FILE });
+    expect(reply.error?.key).toBe('mcp.app.late');
+  });
+
+  it('that came is told with its revision, also where its window is closed right after', async () => {
+    const one = agent();
+    closesAfter('open');
+    const opened = await call(one, 'open_app', { document: FILE });
+    expect(opened.error).toBeUndefined();
+    expect(opened.document).toBe('report.words.bineye');
+    expect(opened.openId).toBeTruthy();
+    expect(opened.revision).toBeTruthy();
+  });
+
   it('that isn’t a document says so, and leaves nothing open', async () => {
     const before = window.readFile;
     window.readFile = () => Promise.resolve({ success: true, data: 'no' });
@@ -308,6 +387,73 @@ describe('a close', () => {
     expect(closed).toMatchObject({ closed: true });
     expect(at).toBe('/');
     expect(useSheetStore.getState().nodes).toEqual([]);
+  });
+
+  it.each([undefined, 'save'])(
+    'stays open where the user changes it as it goes: changes %s',
+    async changes => {
+      userOpens();
+      const one = agent();
+      if (changes) userChanges();
+      const id = await act(() => one.idOf('words'));
+      keepLeave(JSON.stringify(['Claude Code', id, FILE]), 'save');
+      const react = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      act(() => goToPage('/tools/words'));
+      react.IS_REACT_ACT_ENVIRONMENT = false;
+      asLeft = () => {
+        const [sheet] = useDocumentStore.getState().sheetOrder;
+        useDocumentStore.getState().renameSheet(sheet, 'While it went');
+      };
+      const reply = await one.finish('close_document', {
+        document: id,
+        ...(changes ? { changes } : {}),
+      });
+      expect(reply.error?.key).toBe(changes ? 'mcp.app.savedNotClosed' : 'mcp.app.unsaved');
+      expect(reply.error?.text).toContain('has changes that are in no file');
+      await waitFor(() => expect(at).toBe('/tools/words'));
+      react.IS_REACT_ACT_ENVIRONMENT = true;
+      expect(useViewStateStore.getState()).toMatchObject({ isUnsaved: true, file: { path: FILE } });
+    }
+  );
+
+  it('says that the file is saved where its window is gone before the close', async () => {
+    const one = agent();
+    const { openId, revision } = await call(one, 'create_document', { tool: 'words' });
+    await call(one, 'save_document', { document: openId, path: '/out/b.words.bineye' });
+    await call(one, 'edit_document', {
+      ...{ document: openId, revision },
+      edits: [{ do: 'add_sheet', type: 'number', name: 'Two' }],
+    });
+    closesAfter('save');
+    const reply = await call(one, 'close_document', { document: openId, changes: 'save' });
+    expect(reply.error?.key).toBe('mcp.app.savedNotClosed');
+    expect(reply.error?.text).toContain('b.words.bineye');
+  });
+
+  it('doesn’t happen once its call was given up', async () => {
+    userOpens();
+    const one = agent();
+    const id = await act(() => one.idOf('words'));
+    useCalculatorStore.setState({ connectionState: {} as never });
+    const { id: question } = waits({ type: 'close', id, wait: 4000 });
+    window.bineye?.agents?.({ type: 'off', id: question });
+    useCalculatorStore.setState({ connectionState: null });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    expect(useViewStateStore.getState().file?.path).toBe(FILE);
+    // Also where its page was left already
+    act(() => goToPage('/tools/words'));
+    const react = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    react.IS_REACT_ACT_ENVIRONMENT = false;
+    let left = false;
+    asLeft = () => {
+      left = true;
+      window.bineye?.agents?.({ type: 'off', id: late });
+    };
+    const { id: late } = waits({ type: 'close', id, wait: 0 });
+    await waitFor(() => expect(left).toBe(true));
+    await waitFor(() => expect(at).toBe('/tools/words'));
+    react.IS_REACT_ACT_ENVIRONMENT = true;
+    expect(useViewStateStore.getState().file?.path).toBe(FILE);
   });
 
   it('waits for nobody who drags a wire for good', async () => {

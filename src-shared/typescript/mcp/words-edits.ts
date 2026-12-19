@@ -68,6 +68,14 @@ export const WORDS_EDITS = Object.keys(WORDS_FIELDS);
 /** The widths a number sheet may have */
 const WIDTHS: readonly number[] = [8, 16, 32, 64, 128, 256, 512, 1024];
 
+/** The bits an integer needs; refused past the most a number here holds */
+function bitsOf(int: bigint): number {
+  const bits = int < 0n ? getRequiredBitsForSigned(int) : getBitLength(int);
+  const most = WIDTHS[WIDTHS.length - 1];
+  if (bits > most) fail('mcp.edits.words.most', { most, bits });
+  return bits;
+}
+
 /** A whole number as text: decimal, or hex after 0x, binary after 0b; a minus before either */
 function integerOf(value: unknown): bigint {
   const given = typeof value === 'number' ? String(value) : text(value, 'value');
@@ -243,7 +251,7 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
     case 'set_number': {
       const sheet = calls.sheetCalled(edit.sheet, 'number') as NumberSheetV2;
       const int = integerOf(edit.value);
-      const bits = int < 0n ? getRequiredBitsForSigned(int) : getBitLength(int);
+      const bits = bitsOf(int);
       if (bits > sheet.intResolution)
         fail('mcp.edits.words.tooWide', {
           sheet: sheet.displayName,
@@ -314,6 +322,7 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       if (!isKnownNode(node) || node.type !== 'number' || node.refId !== null)
         return fail('mcp.edits.words.notNumberNode', { node: String(edit.node) });
       const value = integerOf(edit.value);
+      bitsOf(value);
       // As the node's own rows take what is typed in them: the width follows the value
       const { int, intResolution, signed } = numberNodeEntry(
         {
