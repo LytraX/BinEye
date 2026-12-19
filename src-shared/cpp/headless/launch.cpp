@@ -46,6 +46,17 @@ std::wstring ownProgram() {
     return path;
 }
 
+// The folder a program of the user's starts in. Not this process's, the agent's project: Windows
+// lets nobody rename or delete a folder that a program works in
+std::wstring startFolder() {
+    const wchar_t* home = _wgetenv(L"USERPROFILE");
+    const DWORD is = home && *home ? GetFileAttributesW(home) : INVALID_FILE_ATTRIBUTES;
+    if (is != INVALID_FILE_ATTRIBUTES && (is & FILE_ATTRIBUTE_DIRECTORY)) return home;
+    std::wstring windows(MAX_PATH, L'\0');
+    windows.resize(GetWindowsDirectoryW(windows.data(), static_cast<UINT>(windows.size())));
+    return windows;
+}
+
 // Started with the user's shell as its parent: in no job of the client's, and not under the server
 // in the tree a client ends. It gets no handle, the protocol's pipes least of all
 bool startUnderShell(std::wstring command, void* variables, PROCESS_INFORMATION& started) {
@@ -64,10 +75,11 @@ bool startUnderShell(std::wstring command, void* variables, PROCESS_INFORMATION&
             STARTUPINFOEXW info{};
             info.StartupInfo.cb = sizeof info;
             info.lpAttributeList = list;
-            made = CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE,
-                                  EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT |
-                                      CREATE_NEW_PROCESS_GROUP,
-                                  variables, nullptr, &info.StartupInfo, &started) != 0;
+            made =
+                CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE,
+                               EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT |
+                                   CREATE_NEW_PROCESS_GROUP,
+                               variables, startFolder().c_str(), &info.StartupInfo, &started) != 0;
         }
         DeleteProcThreadAttributeList(list);
     }
@@ -83,7 +95,7 @@ bool startApart(std::wstring command, void* variables, PROCESS_INFORMATION& star
         std::wstring line = command;
         if (CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE,
                            CREATE_UNICODE_ENVIRONMENT | CREATE_NEW_PROCESS_GROUP | apart, variables,
-                           nullptr, &info, &started))
+                           startFolder().c_str(), &info, &started))
             return true;
     }
     return false;
@@ -171,6 +183,9 @@ bool startApp() {
     for (std::string& variable : variables) environment.push_back(variable.data());
     environment.push_back(nullptr);
     char* const arguments[] = {program.data(), nullptr};
+    // Not the agent's project folder, which is this process's
+    const char* home = std::getenv("HOME");
+    const char* const folder = home && *home ? home : "/";
 
     // Tells whether the program was started: closed by it, or given the error
     int told[2];
@@ -189,6 +204,7 @@ bool startApp() {
              ++fd) {
             if (fd != told[1]) ::close(fd);
         }
+        if (::chdir(folder) != 0) (void)!::chdir("/");
         ::execve(arguments[0], arguments, environment.data());
         const char failed = 1;
         (void)!::write(told[1], &failed, 1);
