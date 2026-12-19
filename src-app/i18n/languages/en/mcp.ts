@@ -7,8 +7,8 @@ export default {
     tools:
       'find_ops, describe_op and read_guide tell what BinEye has and how it works. describe_document shows what a document takes and gives; run_document runs it, as BinEye would, with the inputs you give; read_value reads any part of a node’s value.',
     edits:
-      'create_document makes a new document; edit_document changes one, arrange_sheet lays out a sheet’s nodes and save_chain moves nodes into a chain. Each that changes a document takes the revision describe_document or run_document gave, and writes nothing when the file changed since: read it again then. A document is written only in a folder the user allowed for writing.',
-    app: 'This is BinEye’s own server, for what is open in BinEye and for everyday use. list_open says which documents are open in BinEye’s windows, open_app starts BinEye, and show brings a window to the front; at the first of these, BinEye asks the user to let you in. Which document the user means comes from the conversation: ask them only when nothing says it. A document that is open in BinEye is read as it was last saved, and isn’t changed in its file: the user closes it there first.',
+      'create_document makes a new document; edit_document changes one, arrange_sheet lays out a sheet’s nodes and save_chain moves nodes into a chain. Each that changes a document takes the revision describe_document or run_document gave, and writes nothing when the file changed since: read it again then. A file is written only in a folder the user allowed for writing.',
+    app: 'This is BinEye’s own server, for what is open in BinEye and for everyday use. list_open says which documents are open in BinEye’s windows, open_app starts BinEye, and show brings a window to the front; at the first of these, BinEye asks the user to let you in. Which document the user means comes from the conversation: ask them only when nothing says it. An open document is worked on there, by the id list_open gives in the place of a path: you read it with its unsaved changes, and the user sees each change of yours at once and can undo it. Its file is written only by save_document.',
     files:
       'This server works with files, on a machine without the BinEye app. Where the server of the BinEye app is set up too, prefer its tools.',
     appFolders:
@@ -67,7 +67,7 @@ export default {
         readOnly:
           'BinEye can’t write {{file}}: agents may only read in the folder {{folder}}. To allow it, open BinEye, Settings, Agents, and set the folder to “Read and write”.',
         openInApp:
-          'This document is open in BinEye, so its file wasn’t changed. Ask the user to close it there, then call again.',
+          'This document is open in BinEye, so its file wasn’t changed. Work on it there, by the id list_open gives; to change the file itself, ask the user to close it there.',
       },
     },
     agent: 'An agent',

@@ -201,7 +201,7 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `agentsReady` | – | `{ success, agents, questions }`: the page answers agents from now on: those connected, and the questions that wait. This and the other `agents…` bindings are there only in a build with the engine; see [Agents](#agents) | – |
 | `agentsFiles` | `paths` | `{ success }`: the files open in the window, after each open, save and close | – |
 | `agentsUsed` | – | `{ success }`: the user works in this window now | – |
-| `agentsAnswer` | `id`, `json` | `{ success }`: the page's answer to a question | – |
+| `agentsAnswer` | `id`, `json`, `files?` | `{ success }`: the page's answer to a question. `files`: the engine's ids of the files the answer names, whose paths the host adds for the server | – |
 | `agentsStop` | `session` | `{ success }`: ends an agent's session in every window | – |
 | `agentsSetup` | – | `{ success, program, translocated }`: [the program in an agent's setup](#the-program-in-an-agents-setup) | – |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
@@ -678,14 +678,22 @@ the server's; `src-bin/agents/AgentHost.*` ties the window's side to its page).
   messages' version (`kProtocol`) and the app's. Where the two versions differ, the agent is told
   which side is older and what to restart, also when only such a window is there: an update leaves
   the server of an agent that goes on running at the older one. A change that an older side would misread raises
-  `kProtocol`.
+  `kProtocol`. A question of a type the page doesn't know is answered with `{"unknown":true}`, and the
+  server says that the window is the older one.
+- **What is longer than a message** (a document's content) goes by a file in `carried/` of the data folder,
+  which only this user can open (`carried.*`). The message has its name, and the side that reads it removes it
+  at once. What a crash left is removed with the next one.
+- **The paths in the page's hands.** The page gets a path from an agent only for opening a file and for saving
+  into a new one, and can read or write it as one the user chose in a dialog: the server has checked it against
+  the allowed folders. The host answers that a new file is there already before the page hears of it.
 - **The connection stays** from a server's first question to its end. So a window knows when a server
   ended or was killed, and the server hears *Stop* at any moment. Once the user let the server in, it
   connects to the windows opened later too.
 - **Who answers.** The page: which documents are open, and the user's answer (`open-documents.ts`,
   `agent-connection.ts` in `src-app/features/agents/`). The host answers by itself when the window was
   used last, and brings it to the front, since it can while the page is busy. Every question has a
-  time limit, and the windows are asked at once.
+  time limit, and the windows are asked at once. The questions and their answers are the types in
+  `src-shared/typescript/mcp/app/messages.ts`.
 - **To the front** (`infrastructure/WindowFront.*`): in front, never kept on top. Windows lets only some
   programs do it, so the server passes on its right where it has one (`AllowSetForegroundWindow`). What
   came of it is read from the system afterwards, and where the window isn't in front, it asks for
@@ -695,7 +703,8 @@ the server's; `src-bin/agents/AgentHost.*` ties the window's side to its page).
 - **`open_app` starts BinEye** as a program of the user's, not of the server's
   (`src-shared/cpp/headless/launch.*`): a client ends its server with every process under it, and some
   keep it in a job. On Windows the desktop's shell starts it, on macOS `open`, on Linux it gets a session
-  of its own. It gets neither the server's pipes nor the variables of the server's own start (a snap's,
+  of its own. A window that is to take a document is started with `--fresh`: it leaves the last session's
+  documents where they are. It gets neither the server's pipes nor the variables of the server's own start (a snap's,
   an AppImage's). It starts in the user's home folder: in the server's, the agent's project, Windows
   would let nobody rename or delete that folder while BinEye runs.
 

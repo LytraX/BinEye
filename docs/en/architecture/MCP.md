@@ -71,7 +71,8 @@ program. It serves on a thread of its own, for the script's 64 MB stack.
 `BinEye --mcp` is a process that the agent's client starts, apart from the app's windows. It reaches
 them by the entries of the BinEyes that run, and by their pipes or sockets
 ([HOST.md, Agents](HOST.md#agents)). The code is in `mcp/app/`: `session.ts` (the user's leave),
-`tools.ts` (the tools), `messages.ts` (what the server asks a window, and what its page answers).
+`tools.ts` and `document-tools.ts` (the tools), `live.ts` (a document open in a window), `messages.ts`
+(what the server asks a window, and what its page answers).
 
 **The switch.** *Let agents use BinEye*, in Settings, Agents, is off at first. While it's off the
 server starts, lists its tools, and answers `find_ops`, `describe_op` and `read_guide`; every other
@@ -79,7 +80,7 @@ call gets the sentence that says where to turn it on (`mcp.app.off`). It's read 
 nothing is restarted.
 
 **The question.** Work on files needs none: the folders allow it. The first call that needs the app's
-windows makes BinEye ask, in the window used last, whether the agent may:
+windows, or a document open in them, makes BinEye ask, in the window used last, whether the agent may:
 
 | Answer | Counts for |
 | --- | --- |
@@ -111,13 +112,18 @@ written by then, and a document's new revision (`headless/written.ts`). A new se
 - `open_app` starts BinEye when none runs, unless the user said no to this agent, and waits for its
   window; otherwise it brings the window
   used last to the front. The BinEye it starts isn't the server's child, so it stays when a client
-  ends the server with everything under it.
+  ends the server with everything under it. With `document`, a file in an allowed folder opens there, or
+  its window comes to the front where it is open already.
 - `show` brings a window to the front, by its id or a document's. `front` in the reply is what the
   system says after it was asked, since a system may refuse: the window then asks for attention, and
-  the reply says what the user sees.
+  the reply says what the user sees. With `sheet` or `nodes` it shows that place of a document: its sheet,
+  the view moved and zoomed until the nodes are seen (`fitToNodes` of the canvas), and the nodes
+  selected, which Words has no such thing for; `monitor` opens one in BitsMixer's sidebar.
+- `create_document` without a path, `save_document`, `close_document` and `undo`:
+  [below](#an-open-document).
 
-**A document that is open in the app.** Its file is as it was last saved, so both servers say so beside
-what they read of it (`open`). They and the command line refuse to write over it
+**The file of a document that is open in the app** is as it was last saved. Without the user's leave
+both servers read that, and say so beside it (`open`). They and the command line refuse to write over it
 (`write.openInApp`), also with the switch off. It's looked at before a write and again just before
 the file is exchanged. They know it by the marks in the entries
 ([HOST.md](HOST.md#a-running-bineyes-entry)), by whatever path leads to the file.
@@ -125,6 +131,61 @@ the file is exchanged. They know it by the marks in the entries
 **Its texts.** A sentence that differs between the two servers has a twin: the app's server looks for
 `mcp.app.cli.*`, then `mcp.cli.*`, then `cli.*` (`speakToAgents`, `headless/texts.ts`). The
 `instructions` are put together for each server in `headless/mcp-stdio.ts`.
+
+## An open document
+
+Every tool that takes a `document` takes the id `list_open` gives, or the path of a document open in a
+window once the user let the agent in. It works on what the window has then, with unsaved changes, and
+needs no folder for it. One open in two windows isn't guessed: the reply gives both ids.
+
+**The window gives a copy; the server does the work.** The page answers with the text that Save would
+write (`document-copy.ts` in `src-app/features/agents/`), with what waits in its fields, and closes no
+step of someone typing or dragging. The server runs it, describes it and edits it with the code it has
+for files, in its own engine. So a run with other inputs never touches the user's document, and the page
+has no second set of rules. The bytes of embedded files aren't in the copy: it says where each is (an
+entry of a container the app has open, or a file), the host gives the paths of those files alone, and the
+server's engine reads them in place. A save may exchange such a file meanwhile. The server then sees that
+its reader is of another file, and asks for the copy again (`CopyOutdated`).
+
+**The revision** is the document's id and a number, which an agent only passes back. It changes with
+every change but the view's: not with a pan, a zoom, a selection or a save. The server keeps the
+contents of the last revisions it gave. One it doesn't keep is refused, for the agent to read again.
+
+**An edit is one step of the user's undo**, named after the agent. The page puts the server's content in
+the place of its own (`agent-content.ts`, `open-document-source.ts`): what is the same stays the object it is,
+so nothing else runs again, and the sheet shown, the view, the selection, an open definition and
+the focus stay. It does so only when the document is still at the revision the content was made from;
+otherwise the server makes the edit again on the document as it is now.
+
+**When the user changed the document since the agent read it**, the two are compared by parts: a sheet (its
+name), a node, an input's value, a Check's rule, the wires of one input, a chain.
+
+- The edit is made on the document as it is now. It is refused when a part it changes is one that somebody
+  else changed, and the reply names those parts. Nothing is changed then.
+- A node that was taken away counts as changed, and so do its wires.
+- The edit is also made on what the agent read, and what it changes there counts too. So one that now
+  does something else than the agent meant is refused as well.
+
+**While the user is in the middle of something** (a button held, a drag, a field being typed in, a menu
+or a dialog open) an edit waits up to 4 seconds, then says so and changes nothing. It never ends a
+drag, closes a field or takes the focus.
+
+**Undo.** `undo` takes back the last step, only where this server's process made it. After a step of the
+user's it is refused.
+
+**New, opened, saved, closed.**
+
+- A document comes into a window whose tool has none, else into a window of its own, started for
+  it. Nothing of the user's is replaced. Such a window starts without the last session's documents (`--fresh`,
+  [HOST.md](HOST.md#agents)).
+- `save_document` is the app's Save. Over the document's own file BinEye asks the user, once for each
+  document and agent, unless the agent made the file in this session. With `path` it's a new file in a folder the
+  agent may write in.
+- `close_document` leaves a document with unsaved changes open until `changes` says what to do with them.
+
+**Stopped in the middle.** An edit, a save or a close is one message to the window, so it is made whole or not
+at all. The reply says which when the window said so, also after *Stop*. When it didn't (it closed, or took too
+long), the reply says that this isn't known and what to look at.
 
 ## Adding a tool
 
@@ -342,7 +403,7 @@ record have no second ports, so `bottom` and `top` are refused there.
 Words' calculator a side left out is the usual one, or the one the wire already has: the size of its nodes
 isn't known before they are drawn.
 
-**The revision.** `describe_document` and `run_document` give a document's revision: the SHA-256 of
+**A file's revision.** `describe_document` and `run_document` give a document's revision: the SHA-256 of
 its file's bytes, worked out by the engine's own digest (`mcp/revision.ts`). The tools that change a
 document take the revision the agent read. They read the file again and compare its digest before
 they change anything, and again just before the file is replaced; when it differs, nothing is

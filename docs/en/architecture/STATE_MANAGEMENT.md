@@ -152,6 +152,11 @@ The session (in VS Code, the view state) is restored when `persistence.ts` loads
 subscribers start, so restoring writes nothing (except the one-time legacy migrations,
 [Session v2](formats/SESSION_V2.md), [VS Code view state](formats/VSCODE_VIEW.md)).
 
+**A window started for an agent's document** (`--fresh`, [HOST.md](HOST.md#agents)) restores neither tool's
+session (`isFreshStart`). It keeps its own in the place of the last one only when that holds no unsaved
+changes: the user's unsaved work isn't lost because an agent needed a window. Otherwise this window's document
+isn't there at the next start.
+
 **The last tool** (task 129 fix 1; `src-app/features/index-controller/`). A launch at `/` on the
 desktop or the installed web app, without a file, reopens the tool the user last had open
 (`reopenRouteOnLaunch` in `start-route.ts`, once per launch; later visits to `/` show the index):

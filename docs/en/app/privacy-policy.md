@@ -36,7 +36,7 @@ The site is served through a content delivery network, which passes the requests
 - It keeps your settings, and the documents you are working on, so they are there the next time you start it. The desktop app keeps them in your user folder, the web app in your browser's storage, and the extension in VS Code's.
 - The web app also keeps a copy of itself in your browser, so it starts and works offline.
 - The desktop app keeps a small file in its own folder while it runs, so that BinEye's other programs on your device don't write over a document you have open. It names no document.
-- An AI agent can use the BinEye app only after you turn that on in Settings → Agents. It reads only the files in the folders you choose there, which is also what the separate command-line program, `bineye-cli`, goes by for agents, whether that is on or off. BinEye keeps those folders, and the names of the agents you always allow, with your settings. What an agent reads, it may send to the service it runs on: that is the agent's doing, by its own policy.
+- An AI agent can use the BinEye app only after you turn that on in Settings → Agents. Once you let it in, it can read and change the documents open in BinEye, also those you haven't saved. Of your other files it reads only those in the folders you choose there, which is also what the separate command-line program, `bineye-cli`, goes by for agents, whether that is on or off. BinEye keeps those folders, and the names of the agents you always allow, with your settings. What an agent reads, it may send to the service it runs on: that is the agent's doing, by its own policy.
 
 A document holds what you put in it, keys and passwords included, so look it over before you share it.
 
