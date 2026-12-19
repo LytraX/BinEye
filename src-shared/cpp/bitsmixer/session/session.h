@@ -146,6 +146,8 @@ private:
     // An embedded entry's identity for the cache: the same bytes under another document id (a
     // save copies an entry from the working copy into the user's file) keep it
     std::string entryToken(const std::string& doc, const std::string& name);
+    // Forgets a document's entries; gives the identities no other document's entry has
+    std::vector<std::string> takeTokens(const std::string& doc);
 
     std::unique_ptr<Store> store_;
     std::unique_ptr<Executor> exec_;

@@ -41,7 +41,7 @@ import {
   FIELD_WIDTH,
   HEX_FIELD_WIDTH,
   LIST_FIELD_ROWS,
-} from './chain-port-layout';
+} from '@shared/tools/bitsmixer/edit/chain-port-layout';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';

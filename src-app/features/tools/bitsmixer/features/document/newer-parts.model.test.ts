@@ -24,12 +24,12 @@ import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
 import { nameNode } from '@/bitsmixer/stores/node-name';
 import { commitPendingTyping, goTo, openInstance } from '@/bitsmixer/stores/open-chain';
-import { portsOf } from '@/bitsmixer/stores/ports';
+import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import { Rng } from '@/bitsmixer/stores/rng-test-utils';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { allSheets, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { portKey } from '@features/node-canvas/graph/edges';
+import { portKey } from '@shared/domain/edges';
 import { lostChainValues, lostValues } from './lost-values';
 import {
   chainWith,

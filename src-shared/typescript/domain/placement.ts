@@ -30,6 +30,8 @@ export interface PlacementOptions {
 export const DEFAULT_MARGIN = 20;
 const DEFAULT_PADDING = 30;
 const DEFAULT_STEP = 40;
+/** How far from the preferred spot one that suits is looked for */
+const SUITS_RINGS = 25;
 
 function range(from: number, to: number): number[] {
   return Array.from({ length: to - from + 1 }, (_, k) => from + k);
@@ -49,6 +51,9 @@ function overlaps(
     y + size.height + margin > rect.y
   );
 }
+
+/** Whether a rectangle lies over another, any part of it */
+export const rectsOverlap = (a: Rect, b: Rect): boolean => overlaps(a.x, a.y, a, b, 0);
 
 /**
  * The top-left corner for a new node of `size`, not overlapping `existing` (with `margin`).
@@ -108,7 +113,8 @@ export function findFreePosition(
  * in square rings, the nearest first, then the higher, then the one further left. Spots with the
  * whole node inside `within` (the visible area) come first; when none is free, any spot.
  * With `direction: 'down'`, keep the preferred x and move below each overlapping rectangle
- * until the node fits with the requested margin.
+ * until the node fits with the requested margin. With `suits`, a free spot it accepts comes before a
+ * nearer one it doesn't, where there is one within `SUITS_RINGS` rings.
  */
 export function findFreeNear(
   size: { width: number; height: number },
@@ -119,8 +125,12 @@ export function findFreeNear(
     step = DEFAULT_STEP,
     within,
     direction,
+    suits,
   }: PlacementOptions &
-    ({ direction?: undefined; within?: Bounds } | { direction: 'down'; within?: never }) = {}
+    (
+      | { direction?: undefined; within?: Bounds; suits?: (x: number, y: number) => boolean }
+      | { direction: 'down'; within?: never; suits?: never }
+    ) = {}
 ): { x: number; y: number } {
   const isFree = (x: number, y: number) =>
     !existing.some(rect => overlaps(x, y, size, rect, margin));
@@ -138,10 +148,13 @@ export function findFreeNear(
       y >= within.top &&
       x + size.width <= within.right &&
       y + size.height <= within.bottom);
-  for (const pass of within ? [true, false] : [false]) {
-    const ok = (x: number, y: number) => isFree(x, y) && (!pass || inside(x, y));
+  const passes = (within ? [true, false] : [false]).map(seen => ({ seen, suited: false }));
+  if (suits) passes.unshift(...passes.map(({ seen }) => ({ seen, suited: true })));
+  for (const { seen, suited } of passes) {
+    const ok = (x: number, y: number) =>
+      isFree(x, y) && (!seen || inside(x, y)) && (!suited || !!suits?.(x, y));
     if (ok(preferred.x, preferred.y)) return preferred;
-    for (let ring = 1; ring <= 60; ring++) {
+    for (let ring = 1; ring <= (suited ? SUITS_RINGS : 60); ring++) {
       const spots: { x: number; y: number; distance: number }[] = [];
       for (let j = -ring; j <= ring; j++) {
         const columns = Math.abs(j) === ring ? range(-ring, ring) : [-ring, ring];

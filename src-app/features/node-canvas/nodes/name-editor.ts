@@ -4,7 +4,7 @@
  * can't be taken, in words: then the editor stays open and says it.
  */
 import i18n from 'i18next';
-import { NAME_MAX, nameProblem, nameTaken } from '@shared/utils/names';
+import { nameRefusalOf } from '@shared/utils/names';
 import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
 
 /** Why a cleaned name can't be given, in words, or null; `taken` is what the names in use are of */
@@ -13,9 +13,8 @@ export function nameRefusal(
   inUse: readonly string[],
   taken: 'nodeTaken' | 'inputTaken' | 'outputTaken'
 ): string | null {
-  const problem = nameProblem(name);
-  if (problem) return i18n.t(`ui.names.${problem}`, { max: NAME_MAX });
-  return nameTaken(name, inUse) ? i18n.t(`ui.names.${taken}`, { name }) : null;
+  const refused = nameRefusalOf(name, inUse, taken);
+  return refused && i18n.t(refused.key, refused.values);
 }
 
 export interface NameEditor {

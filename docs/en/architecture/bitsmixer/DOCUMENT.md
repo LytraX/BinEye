@@ -601,7 +601,7 @@ the op's (below).
   - **Which wires:** only those with a twin end; a sheet without one has no field. The wire itself
     stays in `edges` (or `convertedEdges`) as before.
   - **Why apart:** an older BinEye reads `edges` and `convertedEdges` into its own wires by their
-    ports only and writes them back that way (f98a7e77 `manifest-glue.ts`, `sheetFromDoc` and
+    ports only and writes them back that way (f98a7e77 `edit/manifest-glue.ts`, `sheetFromDoc` and
     `edgesToDoc`), so a field on an edge would be lost at its first save. An unknown field of the
     sheet it keeps and writes back (`sheetToDoc` spreads the sheet read). (This build keeps a wire's
     own unknown fields too, while the wire stays; a list on the sheet is still where a new one goes:
@@ -863,7 +863,7 @@ sheet and in a chain; the ops' versions; the fields this build doesn't know; a c
 `features/document/newer-edits.test.ts` (the same parts in the stores, with the rest edited, a chain
 collapsed or expanded around them, and deleted), `features/document/newer-parts.model.test.ts` (every
 case in one document, through seeded random edits, what a save writes compared after each) and
-`features/input-editor/input-value.test.ts` (an Input's bytes to the manifest's forms and back).
+`edit/input-value.test.ts` (in `src-shared/typescript/tools/bitsmixer/`) (an Input's bytes to the manifest's forms and back).
 
 ### The writer's rules
 

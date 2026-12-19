@@ -26,7 +26,7 @@ import { alphabetProblem } from '@shared/tools/bitsmixer/alphabet';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
-import { opText } from '@shared/tools/bitsmixer/ops';
+import { opText, valueTexts } from '@shared/tools/bitsmixer/ops';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
@@ -80,13 +80,6 @@ interface ParamRowProps {
    * read-only here; `wired`, the instance's port is wired and its wire gives the value
    */
   onChain?: 'value' | 'wired';
-}
-
-/** An enum value's text; a segment shows the part before its parenthesis, the rest is its hover */
-function valueTexts(opId: string, param: OpParam, value: string): { full: string; short: string } {
-  const full = opText(opId, `params.${param.id}.values.${value}`);
-  const cut = full.indexOf(' (');
-  return { full, short: cut > 0 ? full.slice(0, cut) : full };
 }
 
 /**
@@ -328,9 +321,9 @@ export const ParamRow = memo(function ParamRow({
     const named =
       picked === choice.none
         ? t('tools.bitsmixer.nodes.choice.none')
-        : valueTexts(opId, param, picked).short;
+        : valueTexts(opId, param.id, picked).short;
     return t('tools.bitsmixer.nodes.choice.chosen', {
-      value: valueTexts(opId, param, choice.value).short,
+      value: valueTexts(opId, param.id, choice.value).short,
       choice: how ? t(`tools.bitsmixer.nodes.choice.how.${how}`, { choice: named }) : named,
     });
   }
@@ -361,7 +354,7 @@ export const ParamRow = memo(function ParamRow({
         >
           {(param.values ?? []).map(v => (
             <Option key={v} value={v}>
-              {valueTexts(opId, param, v).full}
+              {valueTexts(opId, param.id, v).full}
             </Option>
           ))}
         </Select>
@@ -371,7 +364,7 @@ export const ParamRow = memo(function ParamRow({
       control = (
         <Segmented
           options={(param.values ?? []).map(v => {
-            const texts = valueTexts(opId, param, v);
+            const texts = valueTexts(opId, param.id, v);
             return {
               value: v,
               label: texts.short,
@@ -551,7 +544,7 @@ export const ParamRow = memo(function ParamRow({
           // Its own choices besides the encodings (Auto, Detect)
           extras={(param.values ?? []).map(v => ({
             id: v,
-            label: valueTexts(opId, param, v).full,
+            label: valueTexts(opId, param.id, v).full,
           }))}
         />
       );

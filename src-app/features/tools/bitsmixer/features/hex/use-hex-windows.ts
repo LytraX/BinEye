@@ -20,7 +20,7 @@ import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/type
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { isNamedChainOutput } from '@/bitsmixer/stores/ports';
+import { isNamedChainOutput } from '@shared/tools/bitsmixer/edit/wires';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { MAX_OFFSET, planWindows, ShownWindows, WINDOW_BYTES, type HexView } from './hex-windows';
 

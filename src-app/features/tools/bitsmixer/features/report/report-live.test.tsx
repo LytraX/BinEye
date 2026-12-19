@@ -17,7 +17,7 @@ import { goTo, isScopedSource } from '@/bitsmixer/stores/open-chain';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { createManifest } from '@shared/format/bitsmixer';
-import { fromManifest } from '../document/manifest-glue';
+import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { exportSignature } from '@shared/utils/export-signature';
 
 const mockRequest = jest.fn();

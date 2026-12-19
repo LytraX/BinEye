@@ -7,7 +7,7 @@
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { Point } from '@shared/domain/geometry';
 import { twinPortId } from '../geometry/ports';
-import { socketsOf, type EdgeSockets, type PortRef } from '../graph/edges';
+import { socketsOf, type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import type { DropOnEmpty } from './node-canvas';
 
 /** The way a wire was drawn: from an output, or backwards from an input */

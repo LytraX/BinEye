@@ -2,13 +2,8 @@ import { useSheetStore, onBeforeLoad } from './sheet-store';
 import { useParamDrafts } from './param-drafts';
 import { useSourceStore } from './source-store';
 import { useCheckResults } from './check-results';
-import {
-  allSheets,
-  nextSheetName,
-  onBeforeSwitch,
-  unsetSourceEverywhere,
-  useSheetsStore,
-} from './sheets-store';
+import { allSheets, onBeforeSwitch, unsetSourceEverywhere, useSheetsStore } from './sheets-store';
+import { nextSheetName } from '@shared/tools/bitsmixer/edit/sheet-names';
 
 const B64 = 'encode.base58.encode';
 

@@ -35,6 +35,8 @@ export interface Field {
   facts: { name: string; text: Inline[] }[];
   /** The values it's chosen from, in words */
   values?: string[];
+  /** Its own id where the tool has one: a port's, a parameter's; `to` is the last of a run's */
+  key?: { id: string; to?: string; values?: readonly string[] };
 }
 
 /** A page another page lists */

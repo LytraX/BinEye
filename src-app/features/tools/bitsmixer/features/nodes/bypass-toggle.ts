@@ -1,12 +1,12 @@
 /**
  * Toggling bypass: the node menu's item, the shortcut on the selection, the status
  * popover's *Turn on*. Several nodes toggle together: on when any of them that can be isn't
- * bypassed, else off (stores/bypass.ts). The ones that can't be bypassed are skipped, and a quiet
+ * bypassed, else off (edit/bypass.ts). The ones that can't be bypassed are skipped, and a quiet
  * notice on the sheet says how many (bypass-notice.tsx).
  */
 import { create } from 'zustand';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { bypassToggle } from '@/bitsmixer/stores/bypass';
+import { bypassToggle } from '@shared/tools/bitsmixer/edit/bypass';
 
 /**
  * The quiet notice after a toggle that skipped nodes: how many, and what they can't do (bypass,

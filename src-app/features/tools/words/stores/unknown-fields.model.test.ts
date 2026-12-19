@@ -14,7 +14,7 @@
 import '@i18n';
 import { parseDocument, serializeDocument } from '@shared/format/words';
 import { parseSession, serializeSession } from '@shared/format/session';
-import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
+import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { useDocumentStore } from './document-store';
 import { applyHistory, flushHistory } from './history';
 import { ACTIONS, calculatorSheet, freshId, type ActionRow } from './history-test-utils';

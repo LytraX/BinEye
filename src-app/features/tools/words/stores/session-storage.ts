@@ -27,7 +27,7 @@ import {
 } from '@utils/store/host-storage';
 import pkg from '@root/package.json';
 import { useDocumentStore } from './document-store';
-import { emptyDocument, toDocument } from './document/sheets';
+import { emptyDocument, toDocument } from '@shared/tools/words/edit/sheets';
 import { useViewStateStore } from './view-state-store';
 
 /** Why the previous session wasn't restored */

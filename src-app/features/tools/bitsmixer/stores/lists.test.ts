@@ -6,16 +6,15 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
+import { canConnect, dropRefusal } from './ports';
 import {
-  canConnect,
   converterOf,
-  dropRefusal,
   flowOf,
   inputTakes,
   liftedPorts,
   outputTypeOf,
   portOf,
-} from './ports';
+} from '@shared/tools/bitsmixer/edit/wires';
 import { takeTier } from '@/bitsmixer/features/sheets/bitsmixer-sheet/drop-add';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { howTaken, typing } from '@shared/tools/bitsmixer/list-types';

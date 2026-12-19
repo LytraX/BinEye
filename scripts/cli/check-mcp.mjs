@@ -789,6 +789,121 @@ if (windows) {
   await through.stop();
 }
 
+// ---- the edits --------------------------------------------------------------------------------
+
+console.log('# a document made and changed');
+{
+  const editing = startServer(['--allow-read', allowed, '--allow-write', written]);
+  await editing.start();
+  const made = join(written, 'made.bitsmixer.bineye');
+  /** A call's outcome, and whether the file holds what it held before it */
+  const after = async (file, tool, more) => {
+    const before = readFileSync(file);
+    const result = await editing.call(tool, { document: file, ...more });
+    return {
+      said: outcome(result),
+      file: readFileSync(file).equals(before) ? 'as it was' : 'changed',
+      content: result.structuredContent ?? {},
+    };
+  };
+  const created = await editing.call('create_document', { document: made, sheet: 'Work' });
+  const first = created.structuredContent?.revision;
+  expect('a document made', outcome(created), 'ok');
+  expect(
+    'one made where a file is',
+    (await after(made, 'create_document', {})).said,
+    'mcp.tools.create_document.exists'
+  );
+
+  const add = [
+    { do: 'add_node', sheet: 'Work', type: 'input', as: 'text' },
+    { do: 'name_node', node: 'text', name: 'Text' },
+    { do: 'set_value', node: 'text', text: 'abc' },
+    { do: 'add_node', sheet: 'Work', type: 'hash.sha2.digest', as: 'hash' },
+    { do: 'connect', from: 'text', to: 'hash' },
+    { do: 'add_node', sheet: 'Work', type: 'monitor.hex', as: 'digest' },
+    { do: 'name_node', node: 'digest', name: 'Digest' },
+    { do: 'connect', from: 'hash', to: 'digest' },
+  ];
+  const edited = await after(made, 'edit_document', { revision: first, edits: add });
+  expect('edits', `${edited.said}, ${edited.file}`, 'ok, changed');
+  const DIGEST = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+  const digest = async () =>
+    (await editing.call('run_document', { document: made })).structuredContent?.outputs?.[0]?.hex;
+  expect('what it computes', await digest(), DIGEST);
+
+  const stale = await after(made, 'edit_document', { revision: first, edits: add });
+  expect(
+    'edits of the revision before',
+    `${stale.said}, ${stale.file}`,
+    'mcp.revision.changed, as it was'
+  );
+  const { revision } = edited.content;
+  const refused = await after(made, 'edit_document', {
+    revision,
+    edits: [
+      { do: 'set_value', node: 'Text', text: 'abcd' },
+      { do: 'remove_node', node: 'Nothing has this name' },
+    ],
+  });
+  expect(
+    'a list whose second edit is refused',
+    `${refused.said}, ${refused.file}`,
+    'mcp.edits.refused, as it was'
+  );
+
+  // Another value for the same input and back: a value kept from the run before would show
+  const other = await after(made, 'edit_document', {
+    revision,
+    edits: [{ do: 'set_value', node: 'Text', text: 'abcd' }],
+  });
+  expect(
+    'the digest of another value',
+    await digest(),
+    '88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589'
+  );
+  const back = await after(made, 'edit_document', {
+    revision: other.content.revision,
+    edits: [{ do: 'set_value', node: 'Text', text: 'abc' }],
+  });
+  expect('the first value again', await digest(), DIGEST);
+  const arranged = await after(made, 'arrange_sheet', { revision: back.content.revision });
+  expect('the sheet arranged', arranged.said, 'ok');
+  const saved = await after(made, 'save_chain', {
+    revision: arranged.content.revision,
+    nodes: [edited.content.nodes?.hash.split('/').pop()],
+    name: 'Hashing',
+  });
+  expect('a chain saved', `${saved.said}, ${saved.file}`, 'ok, changed');
+  expect('the digest through the chain', await digest(), DIGEST);
+
+  const read = (await editing.call('describe_document', { document: doc })).structuredContent;
+  for (const [tool, more] of [
+    [
+      'edit_document',
+      { edits: [{ do: 'rename_sheet', sheet: read?.sheets?.[0]?.name, name: 'x' }] },
+    ],
+    ['arrange_sheet', {}],
+    ['save_chain', { nodes: ['A'], name: 'x' }],
+  ]) {
+    const told = await after(doc, tool, { revision: read?.revision, ...more });
+    expect(
+      `${tool} in a folder agents may only read`,
+      `${told.said}, ${told.file}`,
+      'cli.write.readOnly, as it was'
+    );
+  }
+  const making = await editing.call('create_document', {
+    document: join(allowed, 'new.bitsmixer.bineye'),
+  });
+  expect(
+    'a document made there',
+    `${outcome(making)}, ${existsSync(join(allowed, 'new.bitsmixer.bineye')) ? 'made' : 'none'}`,
+    'cli.write.readOnly, none'
+  );
+  await editing.stop();
+}
+
 // ---- a client that goes away -------------------------------------------------------------------
 
 console.log('# stdin closed during a call');

@@ -5,7 +5,7 @@ import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { nodeEdges } from '@features/node-canvas/graph/edges';
+import { nodeEdges } from '@shared/domain/edges';
 import { selectSheetSources } from '../../hooks/sheet-values';
 import {
   ComposerWords,

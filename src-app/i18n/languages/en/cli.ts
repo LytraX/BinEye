@@ -262,7 +262,8 @@ export default {
   file: {
     missing: 'There is no file at {{path}}.',
     denied: '{{path}} can’t be opened. Do you have permission to read it?',
-    locked: '{{path}} is in use by another program. Close it there, and try again.',
+    locked:
+      '{{path}} is in use by another program, such as BinEye with the document open. Close it there, and try again.',
     virus: 'The antivirus doesn’t let {{path}} be opened.',
     notRegular: '{{path}} isn’t a file.',
     unreadable: '{{path}} can’t be read any more.',
@@ -375,7 +376,8 @@ export default {
       'There is no folder {{folder}} to write {{file}} in, and run doesn’t make folders. Nothing was run.',
     denied: '{{file}} can’t be written. Do you have permission to write there?',
     failed: '{{file}} wasn’t written: the system gave the error {{code}}.',
-    locked: '{{file}} is in use by another program. Close it there, and try again.',
+    locked:
+      '{{file}} is in use by another program, such as BinEye with the document open. Close it there, and try again.',
     readOnlyFile:
       '{{file}} is read-only, so it wasn’t replaced. To replace it, take its read-only mark off first.',
     noSpace: 'There isn’t enough room for {{file}}, so none of it was kept.',

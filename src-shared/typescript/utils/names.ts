@@ -26,6 +26,23 @@ export function nameTaken(name: string, names: readonly string[]): boolean {
   return names.some(other => sameName(other, name));
 }
 
+/** Why a cleaned name can't be given, as the key of its sentence and its values */
+export interface NameRefusal {
+  key: `ui.names.${'nameLong' | 'nameControl' | 'nodeTaken' | 'inputTaken' | 'outputTaken'}`;
+  values: { max?: number; name?: string };
+}
+
+/** Why a cleaned name can't be given, or null; `taken` is what the names in use are of */
+export function nameRefusalOf(
+  name: string,
+  inUse: readonly string[],
+  taken: 'nodeTaken' | 'inputTaken' | 'outputTaken'
+): NameRefusal | null {
+  const problem = nameProblem(name);
+  if (problem) return { key: `ui.names.${problem}`, values: { max: NAME_MAX } };
+  return nameTaken(name, inUse) ? { key: `ui.names.${taken}`, values: { name } } : null;
+}
+
 /** The names some nodes have: one set for all of them, but `except`'s; a blank one is none */
 export function namesOf<T extends { id: string }>(
   nodes: readonly T[],

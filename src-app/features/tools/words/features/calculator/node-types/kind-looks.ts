@@ -2,7 +2,7 @@
  * Each kind's colour and the size of a new node of it, apart from its component: the sidebar's
  * entries (palette.ts) and the documentation read them without React.
  */
-import { JUNCTION_SIZE } from '@features/node-canvas/nodes/junction';
+import { JUNCTION_SIZE } from '@shared/format/common/junction';
 import type { NodeKind } from './models';
 import type { NodeColorToken } from './node-colors';
 

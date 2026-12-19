@@ -71,6 +71,8 @@ bool readableItems(const Rope& v) {
             if (!readableText(r.itemRope(i))) return false;
         }
         return true;
+    } catch (const SourceReadError&) {
+        throw; // says nothing about the items
     } catch (const OpError&) {
         return false;
     }
@@ -86,6 +88,8 @@ bool sameItems(const Rope& a, const Rope& b) {
             if (!sameBytes(x.itemRope(i), y.itemRope(i))) return false;
         }
         return true;
+    } catch (const SourceReadError&) {
+        throw; // says nothing about the items
     } catch (const OpError&) {
         return false;
     }
@@ -99,9 +103,10 @@ using Slot = GroupProgram::Slot;
 using Step = GroupProgram::Step;
 
 std::shared_ptr<const GroupFailure> failureOf(const std::string& key,
-                                              std::vector<ErrorValue> values, NodeId node) {
+                                              std::vector<ErrorValue> values, NodeId node,
+                                              bool closed = false) {
     return std::make_shared<const GroupFailure>(
-        GroupFailure{key, cappedErrorValues(std::move(values)), node});
+        GroupFailure{key, cappedErrorValues(std::move(values)), node, closed});
 }
 
 // The main input of an op: the bypass pair's input, else its first input
@@ -813,7 +818,8 @@ struct OpRun : Work {
     std::vector<ChunkSink>& outs() { return lists ? *lists : sinks; }
 
     void failWith(const OpError& e) {
-        auto f = failureOf(e.key(st.spec->id), e.values(), sourceErrorNode(e, st.path));
+        auto f =
+            failureOf(e.key(st.spec->id), e.values(), sourceErrorNode(e, st.path), sourceClosed(e));
         own = !e.id().engine && e.kind() == OpError::Kind::Input;
         out.assign(st.spec->outputs.size(), Rope());
         failed.assign(st.spec->outputs.size(), f);
@@ -1024,7 +1030,7 @@ struct ListRun : Work {
             if (e.kind() == OpError::Kind::Cancelled || e.id().name == std::string("limitTime"))
                 throw;
             // Around the items: the list's count limit, the store's budget
-            auto f = failureOf(e.key(""), e.values(), node);
+            auto f = failureOf(e.key(""), e.values(), node, sourceClosed(e));
             failed.assign(outItems.size(), f);
             out.assign(outItems.size(), Rope());
         }
@@ -1089,7 +1095,8 @@ struct GroupLimits : Work {
         } catch (const OpError& e) {
             parent.check();
             out.assign(st.outs.size(), Rope());
-            failed.assign(st.outs.size(), failureOf(e.key(""), e.values(), st.path));
+            failed.assign(st.outs.size(),
+                          failureOf(e.key(""), e.values(), st.path, sourceClosed(e)));
         }
         return true;
     }
@@ -1120,6 +1127,10 @@ struct RepeatRun : Work {
         if (mode.maxSize) return mode.maxSize;
         uint64_t in = input.size();
         return std::max<uint64_t>(kRepeatDefaultSize, in > UINT64_MAX / 4 ? UINT64_MAX : in * 4);
+    }
+
+    bool stopsAt(const Failed& f) const {
+        return mode.until == RepeatMode::Until::Fails && endsRepeat(f->key);
     }
 
     bool finish(const Pass& last, uint64_t lastPass) {
@@ -1156,7 +1167,7 @@ struct RepeatRun : Work {
                 }
             }
             if (bad) {
-                if (mode.until == RepeatMode::Until::Fails && k > 1) return finish(prev, k - 1);
+                if (stopsAt(bad) && k > 1) return finish(prev, k - 1);
                 kept = std::move(candidate);
                 failed = cur->failed;
                 for (auto& f : failed) f = bad;
@@ -1170,8 +1181,8 @@ struct RepeatRun : Work {
                 if (mode.pass && mode.pass == k - 1) selected = std::move(kept);
                 kept = std::move(candidate);
             };
-            if (outs.failures[static_cast<size_t>(pairOut)]) {
-                if (mode.until == RepeatMode::Until::Fails && k > 1) return finish(prev, k - 1);
+            if (const Failed& f = outs.failures[static_cast<size_t>(pairOut)]) {
+                if (stopsAt(f) && k > 1) return finish(prev, k - 1);
                 keepCandidate();
                 return finish(outs, k);
             }
@@ -1321,7 +1332,7 @@ bool GroupRunner::advance(uint64_t room, uint64_t& spent) {
                                   st.liftedPorts.end();
                     bool repeatMain = st.repeat && st.pairIn >= 0 &&
                                       st.ins[static_cast<size_t>(st.pairIn)].first == port;
-                    if ((!absent || lifted || repeatMain) && !upstream) upstream = f;
+                    if ((!absent || lifted || repeatMain || f->closed) && !upstream) upstream = f;
                     continue;
                 }
                 given[port] = s.values[static_cast<size_t>(slot)];
@@ -1455,7 +1466,7 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
                         throw InputError(engine_errors::inputMissing, {{"name", port}});
                 }
             } catch (const OpError& e) {
-                auto f = failureOf(e.key(st.spec->id), e.values(), st.path);
+                auto f = failureOf(e.key(st.spec->id), e.values(), st.path, sourceClosed(e));
                 lr->begun = true;
                 lr->failed.assign(st.outItems.size(), f);
                 lr->out.assign(st.outItems.size(), Rope());
@@ -1498,7 +1509,7 @@ std::unique_ptr<GroupRunner::Work> GroupRunner::makeWork(const GroupProgram::Ste
                 else
                     throw InputError(engine_errors::inputMissing, {{"name", port}});
             } catch (const OpError& e) {
-                auto f = failureOf(e.key(""), e.values(), st.path);
+                auto f = failureOf(e.key(""), e.values(), st.path, sourceClosed(e));
                 lr->begun = true;
                 lr->failed.assign(st.outItems.size(), f);
                 lr->out.assign(st.outItems.size(), Rope());

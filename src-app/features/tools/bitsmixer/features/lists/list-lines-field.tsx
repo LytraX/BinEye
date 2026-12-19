@@ -11,6 +11,7 @@ import { useLayoutEffect, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { FlexyScrollbar, type FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
+import { listFieldRows, splitLines } from '@shared/tools/bitsmixer/edit/node-sizes';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 
 export interface ListLinesFieldProps {
@@ -104,19 +105,4 @@ export function ListLinesField({
       )}
     </div>
   );
-}
-
-/** A field's text as its lines, whichever line breaks it uses */
-function splitLines(text: string): string[] {
-  return text.split(/\r\n|\r|\n/);
-}
-
-/** How many lines a field's text has */
-export function lineCount(text: string): number {
-  return splitLines(text).length;
-}
-
-/** The lines a field shows when it grows with them: at least 3, at most `maxRows` */
-export function listFieldRows(lines: number, maxRows = 12): number {
-  return Math.min(maxRows, Math.max(3, lines));
 }

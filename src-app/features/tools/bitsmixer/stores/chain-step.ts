@@ -9,9 +9,9 @@
 import { create } from 'zustand';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { baseLevel, useOpenChain } from './open-chain';
-import { flowOf } from './ports';
-import { repeating } from './repeat';
-import { isBypassed } from './bypass';
+import { flowOf } from '@shared/tools/bitsmixer/edit/wires';
+import { repeating } from '@shared/tools/bitsmixer/edit/repeat';
+import { isBypassed } from '@shared/tools/bitsmixer/edit/bypass';
 
 export interface ChainStep {
   /** The item shown, from 1 */

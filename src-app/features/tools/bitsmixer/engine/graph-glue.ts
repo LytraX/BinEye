@@ -6,7 +6,7 @@ import type {
   BmNode,
   BmWire,
 } from '@shared/tools/bitsmixer/client/types';
-import type { Edge } from '@features/node-canvas/graph/edges';
+import type { Edge } from '@shared/domain/edges';
 import { graphProjection } from '@shared/tools/bitsmixer/projection/graph';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { usePinDrafts, type VersionView } from '@/bitsmixer/stores/pin-drafts';

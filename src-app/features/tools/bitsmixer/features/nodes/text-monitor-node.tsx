@@ -53,13 +53,13 @@ import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
 import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { firstOutputPort, isNamedChainOutput, portOf } from '@/bitsmixer/stores/ports';
+import { firstOutputPort, isNamedChainOutput, portOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
   MONITOR_IN,
   TEXT_AUTO,
   type TextMonitorNode as TextMonitorModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import { TEXT_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import { TEXT_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import {
   autoEncodingId,
   useAutoEncoding,

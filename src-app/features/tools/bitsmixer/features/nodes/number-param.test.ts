@@ -5,7 +5,7 @@
  */
 import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
-import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
@@ -18,7 +18,7 @@ import {
   rangeOf,
   storedToBigInt,
   toStored,
-} from './number-param';
+} from '@shared/tools/bitsmixer/number-param';
 
 const param = (op: string, id: string) => {
   const p = specOf(op)?.params.find(q => q.id === id);

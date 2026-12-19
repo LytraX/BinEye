@@ -14,7 +14,7 @@ import {
 } from '@shared/format/words';
 import type { ExtraFields } from '@shared/format/common/extra-fields';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
-import { numberToAZBase } from '@utils/string';
+import { numberToAZBase } from '@shared/utils/letter-numbers';
 
 /** The document store's state: the v2 document's sheets, by id, and their order */
 export interface DocumentData {

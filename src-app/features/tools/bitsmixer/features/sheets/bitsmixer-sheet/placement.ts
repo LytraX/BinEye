@@ -3,10 +3,11 @@
  * (`findFreePosition`, the node canvas library's placement); a drag puts it where it's dropped.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { findFreePosition } from '@features/node-canvas/placement/placement';
+import { findFreePosition } from '@shared/domain/placement';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
-import type { NewNode } from '@/bitsmixer/stores/sheet-store';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
+import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 
 /** A free spot in the visible area for a new node, in world coordinates */
 export function freeSpot(
@@ -24,8 +25,6 @@ export function freeSpot(
     right: (width - x) / zoom,
     bottom: (height - y) / zoom,
   };
-  const existing = nodes.map(
-    n => engine.getNodeRect(n.id) ?? { x: n.x, y: n.y, ...estimatedSize(n) }
-  );
+  const existing = nodes.map(n => engine.getNodeRect(n.id) ?? sheetNodeRect(n));
   return findFreePosition(estimatedSize(node), existing, visible);
 }

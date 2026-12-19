@@ -11,14 +11,14 @@ import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { TEMPLATE_OP, templateProblem } from '@shared/tools/bitsmixer/projection/template';
 import type { SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { opText } from '@shared/tools/bitsmixer/ops';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { templateRemovedWires } from '@/bitsmixer/stores/template-edits';
+import { templateRemovedWires } from '@shared/tools/bitsmixer/edit/template-edits';
 import { TemplateField } from './template-editor';
 
 const store = useSheetStore.getState;

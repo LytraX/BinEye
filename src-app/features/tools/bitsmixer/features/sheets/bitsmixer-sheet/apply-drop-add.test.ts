@@ -3,7 +3,8 @@ import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { Point } from '@shared/domain/geometry';
 import { twinPortId } from '@features/node-canvas/geometry/ports';
-import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { type NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { applyDropAdd } from './apply-drop-add';
 import type { DropDrag } from './drop-add';
 

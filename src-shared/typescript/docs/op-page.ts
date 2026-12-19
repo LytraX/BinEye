@@ -273,6 +273,7 @@ function portField(op: DocOp, port: OpPort, tools: OpPageTools): Field {
   const from = port.typeOf && op.texts.ports[port.typeOf]?.label;
   return {
     id: `port-${port.id}`,
+    key: { id: port.id },
     name: label,
     type: typeWords(port.type, port.items, app),
     text: opTextRun(tooltip),
@@ -303,8 +304,13 @@ function inputFields(op: DocOp, tools: OpPageTools): Field[] {
     while (end < inputs.length && stem(inputs[end]) === stem(inputs[i])) end++;
     const field = portField(op, inputs[i], tools);
     if (end - i >= SPAN) {
-      const last = op.texts.ports[inputs[end - 1].id].label;
-      fields.push({ ...field, name: fill(tools.texts.facts.span, { first: field.name, last }) });
+      const to = inputs[end - 1].id;
+      const last = op.texts.ports[to].label;
+      fields.push({
+        ...field,
+        name: fill(tools.texts.facts.span, { first: field.name, last }),
+        key: { id: inputs[i].id, to },
+      });
     } else {
       fields.push(field, ...inputs.slice(i + 1, end).map(port => portField(op, port, tools)));
     }
@@ -361,6 +367,7 @@ function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
   const shown = isHexValue(param.default) ? fill(facts.hex, { value }) : value;
   return {
     id: `param-${param.id}`,
+    key: { id: param.id, ...(param.values ? { values: param.values } : {}) },
     name: own.label,
     type: texts.paramTypes[param.type],
     text: opTextRun(own.tooltip),

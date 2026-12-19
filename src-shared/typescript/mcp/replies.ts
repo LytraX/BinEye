@@ -417,12 +417,17 @@ export class Room {
     return true;
   }
 
-  /** The items of a list that fit, in order */
-  fill<T>(list: string, items: readonly T[], place: (item: T) => Omit<LeftOut, 'list'>): T[] {
+  /** The items of a list that fit, in order; `size` is what one takes, for a list given otherwise */
+  fill<T>(
+    list: string,
+    items: readonly T[],
+    place: (item: T) => Omit<LeftOut, 'list'>,
+    size?: (item: T) => number
+  ): T[] {
     this.used += listRoom(list);
     const kept: T[] = [];
     for (const item of items) {
-      if (this.take(item)) kept.push(item);
+      if (this.take(item, size?.(item))) kept.push(item);
       else this.leave(list, place(item));
     }
     return kept;
@@ -467,7 +472,12 @@ export class Room {
    * left holds
    */
   said(
-    key: 'mcp.left.run' | 'mcp.left.describe' | 'mcp.left.part',
+    key:
+      | 'mcp.left.run'
+      | 'mcp.left.describe'
+      | 'mcp.left.part'
+      | 'mcp.left.chain'
+      | 'mcp.left.edit',
     extra: Record<string, unknown> = {}
   ): Record<string, unknown> {
     if (!this.leftOut.length && !Object.keys(extra).length) return {};

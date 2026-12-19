@@ -35,10 +35,9 @@ import {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   INPUT_DEFAULT_SIZE,
-  LIST_FIELD_PAD,
+  listFieldHeight,
   LIST_INPUT_MIN_SIZE,
-  LIST_LINE,
-} from '../../stores/node-sizes';
+} from '@shared/tools/bitsmixer/edit/node-sizes';
 import { setTyped, useRoomBelow } from './input-node';
 import { useSourceReason } from './status/use-source-reason';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
@@ -46,11 +45,7 @@ import { inputHeader } from './input-header';
 import { portGlyph } from './port-glyph';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
-import {
-  ListLinesField,
-  lineCount,
-  listFieldRows,
-} from '@/bitsmixer/features/lists/list-lines-field';
+import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 import { useCornerResize } from './use-corner-resize';
 
 const ITEM_TYPES: readonly ListItemType[] = ['text', 'number', 'bool', 'bytes'];
@@ -90,7 +85,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   }, [stored]);
   // The field's height: the node's own once resized, else its lines' (3 to 12); the corner
   // handle starts from what is shown
-  const grown = listFieldRows(lineCount(text)) * LIST_LINE + LIST_FIELD_PAD;
+  const grown = listFieldHeight(text);
   // As the Input's: the field takes its height only as far as the free room above the node below
   // it, and scrolls past that, so a List never grows over a node placed under it
   const room = useRoomBelow(

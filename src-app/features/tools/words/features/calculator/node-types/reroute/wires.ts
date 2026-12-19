@@ -4,12 +4,9 @@
  * works the same through any number of them. Spec: REROUTE.md.
  */
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { edgeTo, nodeEdges, type Edge, type PortRef } from '@features/node-canvas/graph/edges';
-import {
-  edgesThroughJunctions,
-  sourceThroughJunctions,
-} from '@features/node-canvas/graph/junction';
-import { JUNCTION_IN, JUNCTION_OUT } from '@features/node-canvas/nodes/junction';
+import { edgeTo, nodeEdges, type Edge, type PortRef } from '@shared/domain/edges';
+import { edgesThroughJunctions, sourceThroughJunctions } from '@shared/domain/junction-edges';
+import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { isKind, kindOf, modelOf } from '../models';
 import { portCarries, type PortCarries } from '../port-shapes';
 

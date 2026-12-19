@@ -5,8 +5,9 @@
  */
 import { heldCorner } from '@features/node-canvas/canvas/drop-place';
 import { finishHistoryPlacement } from '@/bitsmixer/stores/history';
-import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { type NewNode } from '@shared/tools/bitsmixer/edit/new-node';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 
 /** Where a new node from the popover goes before its landing port is put on the point (the
  * node's top-left a little up and left of it, as the picker's drag holds it) */

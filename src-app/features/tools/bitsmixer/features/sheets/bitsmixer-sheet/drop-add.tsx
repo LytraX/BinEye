@@ -18,14 +18,12 @@ import { howTaken, takesListWhole } from '@shared/tools/bitsmixer/list-types';
 import { opText } from '@shared/tools/bitsmixer/ops';
 import { Glyph } from '@/bitsmixer/features/picker/glyph';
 import { pickerOrder, type Entry } from '@/bitsmixer/features/picker/entry';
-import { inputAcceptsWire, portsOf } from '@/bitsmixer/stores/ports';
+import { inputAcceptsWire } from '@/bitsmixer/stores/ports';
+import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
-import {
-  firstWireTypes,
-  newNodeOf,
-  useSheetStore,
-  type NewNode,
-} from '@/bitsmixer/stores/sheet-store';
+import { newSheetNode, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { firstWireTypes } from '@shared/tools/bitsmixer/edit/sheet-edits';
+import { type NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import type { Tr } from '@shared/tools/bitsmixer/tr';
 
 /** One offer, with what the sheet does when it's chosen */
@@ -39,11 +37,11 @@ export interface DropCandidate {
 
 /**
  * The ports a picker entry's node has: the sheet's own ports of the node the entry makes
- * (`newNodeOf`, `portsOf`), so every kind the picker lists is offered by the same rules, with no
+ * (`newSheetNode`, `portsOf`), so every kind the picker lists is offered by the same rules, with no
  * table of its own. None when the node can't be made here
  */
 export function entryPorts(node: NewNode, direction: 'in' | 'out'): BmPort[] {
-  const made = newNodeOf(node, {
+  const made = newSheetNode(node, {
     id: ENTRY_ID,
     at: { x: 0, y: 0 },
     nodes: useSheetStore.getState().nodes,

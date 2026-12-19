@@ -188,6 +188,153 @@ std::string makeBasic(const std::string& name) {
     return path;
 }
 
+// The same XML embedded in two documents: what the second asks for is found by its inputs'
+// contents, so a value that reads the first's container must not be given once that was let go of
+void valuesOfClosedDocuments(Tally& t, const std::string& spillRoot,
+                             const std::function<std::string(const std::string&)>& keep) {
+    // Long enough that a record reads its text in the entry instead of copying it
+    std::string xml = "<catalog>";
+    for (int k = 0; k < 400; ++k)
+        xml += "<book><title>Book " + std::to_string(k) + "</title></book>";
+    xml += "</catalog>";
+    enum class Closing { KeptThenClosed, Kept, Closed, Open };
+    const std::pair<Closing, const char*> cases[] = {
+        {Closing::KeptThenClosed, "let go of, then closed"},
+        {Closing::Kept, "let go of"},
+        {Closing::Closed, "closed"},
+        {Closing::Open, "still open"},
+    };
+    for (const auto& [closing, what] : cases) {
+        SessionConfig sc;
+        sc.store.memoryBudget = 64u << 20;
+        sc.store.spillRoot = spillRoot;
+        sc.sliced = true;
+        Session s(sc);
+        uint64_t rid = 0;
+        auto make = [&](const std::string& doc, const std::string& file) {
+            const std::string path = keep(tmpPath(doc + ".bitsmixer.bineye"));
+            s.addFile(file, FileSource::adopt(plat::openFile(path, plat::OpenMode::Create)), file,
+                      true);
+            s.command({{"cmd", "docCreate"}, {"doc", doc}, {"file", file}});
+            s.command(
+                {{"cmd", "docSave"},
+                 {"doc", doc},
+                 {"manifest", "{}"},
+                 {"add", json::array({{{"name", "sources/s/1.bin"}, {"from", {{"text", xml}}}}})}});
+        };
+        auto result = [&](const std::string& doc) {
+            json graph = json::parse(R"({"nodes":{
+                "in":{"type":"input"},
+                "xml":{"type":"op","op":"parse.xml.parse"},
+                "query":{"type":"op","op":"record.path.query",
+                         "params":{"expression":"/catalog/book[2]/title"}}},
+                "wires":[{"from":"in.out","to":"xml.in"},{"from":"xml.out","to":"query.in"}]})");
+            graph["nodes"]["in"]["value"] = {
+                {"entry", {{"doc", doc}, {"name", "sources/s/1.bin"}}}};
+            s.command({{"cmd", "load"}, {"graph", graph}});
+            Request rq;
+            rq.node = "query";
+            rq.length = 1u << 20;
+            s.request(++rid, rq, 0);
+            for (int k = 0; k < 5000; ++k) {
+                for (auto& c : s.takeCompletions()) {
+                    if (c.rid != rid) continue;
+                    if (c.outcome != Ticket::Outcome::Value) return c.status.errorKey;
+                    std::string got(static_cast<size_t>(c.window.size()), '\0');
+                    try {
+                        c.window.read(0, got.size(), reinterpret_cast<uint8_t*>(got.data()));
+                    } catch (const std::exception&) {
+                        return std::string("(unreadable)");
+                    }
+                    return got;
+                }
+                s.pump(16);
+            }
+            return std::string("(no answer)");
+        };
+        const std::string name = std::string("the same entry in a document ") + what;
+        make("first", "f1");
+        const std::string first = result("first");
+        t.check(first.find(xml) != std::string::npos, name + ": the first's value");
+        if (closing == Closing::KeptThenClosed || closing == Closing::Kept) {
+            s.command({{"cmd", "docClose"}, {"doc", "first"}, {"keep", true}});
+            s.removeFile("f1");
+        }
+        if (closing == Closing::KeptThenClosed || closing == Closing::Closed)
+            s.command({{"cmd", "docClose"}, {"doc", "first"}});
+        if (closing == Closing::Closed) s.removeFile("f1");
+        make("second", "f2");
+        const std::string second = result("second");
+        t.check(second == first,
+                name + ": the second's value is the same (" + second.substr(0, 40) + ")");
+    }
+}
+
+// A document let go of just as a run reads its entry, then opened again under the same id: the
+// request that waited is told, and the next one gets the value. Closed for good (what the app does
+// when it closes a document), the run reads on and the request has its value
+void documentClosedDuringRun(Tally& t, const std::string& spillRoot,
+                             const std::function<std::string(const std::string&)>& keep,
+                             bool letGo) {
+    SessionConfig sc;
+    sc.store.memoryBudget = 64u << 20;
+    sc.store.spillRoot = spillRoot;
+    sc.sliced = true;
+    Session s(sc);
+    const std::string path = keep(tmpPath("reopened.bitsmixer.bineye"));
+    s.addFile("f1", FileSource::adopt(plat::openFile(path, plat::OpenMode::Create)), "f1", true);
+    s.command({{"cmd", "docCreate"}, {"doc", "d"}, {"file", "f1"}});
+    s.command({{"cmd", "docSave"},
+               {"doc", "d"},
+               {"manifest", "{}"},
+               {"add", json::array({{{"name", "sources/s/1.bin"}, {"from", {{"text", "abc"}}}}})}});
+    json graph = json::parse(R"({"nodes":{"in":{"type":"input"},
+        "rev":{"type":"op","op":"bytes.order.reverse"}},
+        "wires":[{"from":"in.out","to":"rev.in"}]})");
+    graph["nodes"]["in"]["value"] = {{"entry", {{"doc", "d"}, {"name", "sources/s/1.bin"}}}};
+    s.command({{"cmd", "load"}, {"graph", graph}});
+    auto open = [&](const std::string& file) {
+        s.addFile(file, FileSource::adopt(plat::openFile(path, plat::OpenMode::ReadWrite)), file,
+                  true);
+        s.command({{"cmd", "docOpen"}, {"doc", "d"}, {"file", file}});
+    };
+    uint64_t rid = 0;
+    auto result = [&]() -> std::string {
+        Request rq;
+        rq.node = "rev";
+        s.request(++rid, rq, 0);
+        for (int k = 0; k < 1000; ++k) {
+            for (auto& c : s.takeCompletions()) {
+                if (c.rid != rid) continue;
+                if (c.outcome != Ticket::Outcome::Value) return c.status.errorKey;
+                std::string got(static_cast<size_t>(c.window.size()), '\0');
+                c.window.read(0, got.size(), reinterpret_cast<uint8_t*>(got.data()));
+                return got;
+            }
+            s.pump(16);
+        }
+        return "(no answer)";
+    };
+    EvaluatorHooks hooks;
+    hooks.sliceStart = [&](const std::vector<NodeId>&) {
+        s.command({{"cmd", "docClose"}, {"doc", "d"}, {"keep", letGo}});
+        s.removeFile("f1");
+    };
+    s.evaluator().setHooks(hooks);
+    const std::string during = result();
+    if (!letGo) {
+        t.check(during == "cba",
+                "a document closed for good as a run reads it: its value: " + during);
+        return;
+    }
+    t.check(during == "engine.errors.ioError",
+            "a document closed as a run reads it: the request is told: " + during);
+    s.evaluator().setHooks({});
+    open("f2");
+    const std::string again = result();
+    t.check(again == "cba", "opened again: the value: " + again);
+}
+
 } // namespace
 
 void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* reportOut) {
@@ -749,6 +896,10 @@ void runContainerTests(Tally& t, const std::string& spillRoot, std::ofstream* re
         s.command({{"cmd", "docClose"}, {"doc", "b"}});
         report("session", "work", fileResult(work));
     }
+
+    valuesOfClosedDocuments(t, spillRoot, keep);
+    documentClosedDuringRun(t, spillRoot, keep, true);
+    documentClosedDuringRun(t, spillRoot, keep, false);
 
     // BM_KEEP_CONTAINERS=<dir> keeps three of them there, for the outside tools (7-Zip, tar,
     // Python's zipfile: DOCUMENT.md, "Outside tools")

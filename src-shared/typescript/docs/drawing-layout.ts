@@ -37,8 +37,15 @@ interface Wire {
   to: PortRef;
 }
 
-/** Each node's column: after everything that feeds it, and no further from what it feeds than that */
-function columnsOf(ids: readonly string[], wires: readonly Wire[]): Map<string, number> {
+/**
+ * Each node's column: after everything that feeds it, and no further from what it feeds than that;
+ * those `last` says of that feed nothing, in the last column
+ */
+function columnsOf(
+  ids: readonly string[],
+  wires: readonly Wire[],
+  last: (id: string) => boolean
+): Map<string, number> {
   const depth = new Map<string, number>();
   const depthOf = (id: string): number => {
     const known = depth.get(id);
@@ -56,6 +63,11 @@ function columnsOf(ids: readonly string[], wires: readonly Wire[]): Map<string, 
     const after = wires.filter(w => w.from.node === id).map(w => depthOf(w.to.node));
     if (after.length) depth.set(id, Math.min(...after) - 1);
   }
+  const end = Math.max(0, ...depth.values());
+  // Only what feeds nothing: a view a wire leaves stays before what it feeds
+  for (const id of ids)
+    if (last(id) && !wires.some(w => w.from.node === id) && wires.some(w => w.to.node === id))
+      depth.set(id, end);
   return depth;
 }
 
@@ -96,9 +108,11 @@ export function layoutGraph(
   nodes: readonly string[],
   nodeWires: readonly Wire[],
   sizeOf: (id: string) => NodeSize,
-  gap: { x: number; y: number }
+  gap: { x: number; y: number },
+  /** The nodes that go in the last column, after everything else: a sheet's views */
+  lastColumn: (id: string) => boolean = () => false
 ): LaidOut {
-  const column = columnsOf(nodes, nodeWires);
+  const column = columnsOf(nodes, nodeWires, lastColumn);
   const { ids, links: wires, lanesOf } = withLanes(nodes, nodeWires, column);
   const isLane = (id: string) => !nodes.includes(id);
   const sizes = new Map(ids.map(id => [id, isLane(id) ? LANE : sizeOf(id)]));

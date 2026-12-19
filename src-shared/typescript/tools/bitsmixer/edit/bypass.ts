@@ -1,5 +1,5 @@
 /**
- * Bypass on the page (bitsmixer-nodes.md 2.10): which nodes can be bypassed, the port a
+ * Bypass (bitsmixer-nodes.md 2.10): which nodes can be bypassed, the port a
  * bypassed node's value goes out on, and the toggle of several nodes at once. The pair is the
  * engine's rule: an op's (`bypassPair`, op-spec.ts, the same as op_spec.h), a chain instance's
  * (its definition's, `chainPair`, bitsmixer-chains.md 3.3). Pure.

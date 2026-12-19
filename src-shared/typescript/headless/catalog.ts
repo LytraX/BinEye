@@ -45,6 +45,8 @@ export interface ReferencePage {
       text: string;
       values?: string[];
       facts?: Record<string, string>;
+      /** A port's or a parameter's id (`to`, the last of a run of inputs), and its values' ids */
+      key?: { id: string; to?: string; values?: readonly string[] };
     }[];
     text?: string;
   }[];

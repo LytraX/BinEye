@@ -11,7 +11,8 @@ import {
 import { treeAddProblem, type TreeEdit } from '@/bitsmixer/stores/tree-edits';
 import { useRowSelection } from '@/bitsmixer/stores/row-selection';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { inputAcceptsWire, outputTypeOf, portOf } from '@/bitsmixer/stores/ports';
+import { inputAcceptsWire } from '@/bitsmixer/stores/ports';
+import { outputTypeOf, portOf } from '@shared/tools/bitsmixer/edit/wires';
 import { outputLabel } from '../nodes/node-look';
 
 /** A Tree cell creates its receiving port in the same edit as its wire. */

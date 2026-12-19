@@ -18,7 +18,7 @@
 
 # tools/list
 → {"jsonrpc":"2.0","id":4,"method":"tools/list","params":{"_meta":{meta}}}
-← {"jsonrpc":"2.0","id":4,"result":{"resultType":"complete","tools":[{"name":"find_ops"},{"name":"describe_op"},{"name":"read_guide"},{"name":"describe_document"},{"name":"run_document"},{"name":"read_value"}]}}
+← {"jsonrpc":"2.0","id":4,"result":{"resultType":"complete","tools":[{"name":"find_ops"},{"name":"describe_op"},{"name":"read_guide"},{"name":"describe_document"},{"name":"run_document"},{"name":"read_value"},{"name":"create_document"},{"name":"edit_document"},{"name":"arrange_sheet"},{"name":"save_chain"}]}}
 
 # Each tool
 → {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"_meta":{meta},"name":"find_ops","arguments":{"words":"atob","limit":1}}}

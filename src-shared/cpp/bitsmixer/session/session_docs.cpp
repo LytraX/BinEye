@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <cstring>
+#include <set>
 
 namespace bineye::bitsmixer {
 
@@ -24,9 +25,11 @@ public:
                 uint64_t size, std::optional<MaskKey> mask)
         : container_(std::move(container)), name_(std::move(name)), size_(size), mask_(mask) {}
     uint64_t size() const override { return size_; }
+    bool open() const override { return container_() != nullptr; }
     bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
         auto c = container_();
-        if (!c || !c->readEntry(name_, offset, dst, n)) return false;
+        if (!c) return refuseClosed();
+        if (!c->readEntry(name_, offset, dst, n)) return false;
         if (mask_) maskXor(*mask_, offset, dst, n);
         return true;
     }
@@ -152,6 +155,19 @@ std::string Session::entryToken(const std::string& docId, const std::string& nam
     auto& t = tokens_[tokenKey(docId, name)];
     if (t.empty()) t = "t" + std::to_string(nextToken_++);
     return t;
+}
+
+std::vector<std::string> Session::takeTokens(const std::string& docId) {
+    const std::string prefix = tokenKey(docId, "");
+    std::set<std::string> own;
+    for (auto it = tokens_.lower_bound(prefix);
+         it != tokens_.end() && it->first.compare(0, prefix.size(), prefix) == 0;) {
+        own.insert(it->second);
+        it = tokens_.erase(it);
+    }
+    if (own.empty()) return {};
+    for (const auto& [entry, token] : tokens_) own.erase(token);
+    return {own.begin(), own.end()};
 }
 
 std::shared_ptr<const ChunkSource> Session::entrySource(const json& e, std::string& identity) {
@@ -428,7 +444,8 @@ json Session::docCommand(const std::string& name, const json& cmd) {
                 if (!cmd["keep"].is_boolean()) throw FormError("keep: a bool");
                 keep = cmd["keep"].get<bool>();
             }
-            std::lock_guard<std::mutex> l(docsMu_);
+            std::vector<std::string> gone;
+            std::unique_lock<std::mutex> l(docsMu_);
             const auto it = docs_.find(d);
             if (it == docs_.end()) return json{{"found", false}};
             // `keep`: its file is let go of and its id stays. The values worked out from its
@@ -438,8 +455,14 @@ json Session::docCommand(const std::string& name, const json& cmd) {
                 std::lock_guard<std::mutex> m(it->second->mu);
                 it->second->container.reset();
             } else {
+                // Let go of before and never opened again: the values worked out from its entries
+                // read nothing and would only fill the cache. While its container is open they
+                // still read it, and an entry copied into another document (a save) is that one's
+                if (!it->second->get()) gone = takeTokens(d);
                 docs_.erase(it);
             }
+            l.unlock();
+            for (const auto& token : gone) eval_->cache().dropSource("bm.embed:" + token);
             return json{{"found", true}};
         }
         if (name == "fileQuick") {

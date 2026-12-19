@@ -81,7 +81,7 @@ import { useRecord, type RecordEnd } from '@/bitsmixer/features/tree/use-record'
 import treeStyles from '@/bitsmixer/features/tree/tree-view.module.scss';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { firstOutputPort, outputTypeOf } from '@/bitsmixer/stores/ports';
+import { firstOutputPort, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import type { TreeMonitorNode as TreeMonitorModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { formatSize } from '@shared/utils/format-size';
 import { NodeActionButton } from '../node-action-button';

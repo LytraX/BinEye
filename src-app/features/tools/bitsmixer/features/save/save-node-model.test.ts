@@ -1,7 +1,7 @@
 import { SaveNodeModel, type SaveNodeHost } from './save-node-model';
 import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
-import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 
 it('writes only on a press across a seeded sequence of host and input changes', async () => {
   let bound = false;

@@ -33,7 +33,7 @@ import { togglePinned } from '@shared/utils/sidebar-search';
 import { newChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { ChainRow } from '@/bitsmixer/features/library/chain-row';
 import { openLibraryPlace } from '@/bitsmixer/features/library/library-place';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';

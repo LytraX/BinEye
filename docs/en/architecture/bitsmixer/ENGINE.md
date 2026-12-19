@@ -8530,6 +8530,18 @@ finished inputs: always before a whole op, and at a cut whose upstream finished 
 fused run it can't happen, since the nodes run together; that's what fusion gives up, and why the
 run is cut where a value is shared or named. Finished values are stored under both keys.
 
+A value often reads its source instead of holding a copy (a record's text, a slice of an entry). When
+a host lets go of a file but goes on (`docClose` with `keep`, the command line's released files), such
+a value stays in the cache with nothing to read, and a document with the same bytes would find it by
+its inputs' contents. So a value is a hit only while every source it reads is open (`ChunkSource::open`):
+else it's made again.
+
+A run can still be reading when its host lets go of the file. That read fails with `ioError`, but it says
+nothing about the value (`SourceReadError::closed`): the requests that wait get the error, and the next
+request runs again, where a damaged file's error is kept and not read again. An input that may be absent
+isn't absent for it either. Nor is any failure of a cancelled run kept; a run that waits on it plans it
+again.
+
 ### Generations, cancel, states and progress
 
 - **Every edit makes a new generation.** The keys are worked out again; work whose key isn't in the
@@ -8730,7 +8742,8 @@ pass. **Bypass wins:** a bypassed node doesn't repeat.
 **The stop rules**, looked at after each pass in this order:
 1. **A failure.** Under `fails` (the default), a pass after the first that gives an error ends the
    run on the pass before: the last good pass. Pass 1 failing is the node's error, as without
-   repeat; so is any pass failing under `same` or `count`.
+   repeat; so is any pass failing under `same` or `count`, and any pass whose bytes couldn't be
+   read (`ioError`): that isn't the op refusing its input.
 2. **The text rule** (`text`, on a bytes or text pair): a pass whose output isn't readable text (valid
    UTF-8 with no control characters but tab, LF and CR; no overlongs or surrogates) ends the run on
    the pass before. Pass 1 is kept whatever it is. Plain words like "test" are valid Base64, so a

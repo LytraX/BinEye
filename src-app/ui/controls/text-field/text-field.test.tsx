@@ -1,7 +1,8 @@
 import '@i18n';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { EdgeChip } from '../edge-frame/edge-frame';
-import { shownText, TextField, valueOffset } from './text-field';
+import { shownText } from '@shared/utils/field-text';
+import { TextField, valueOffset } from './text-field';
 
 // The text control, edited in place in the edge: the same frame turns into its
 // editor; Enter confirms, Escape cancels, a press outside confirms; the check runs as it's typed,

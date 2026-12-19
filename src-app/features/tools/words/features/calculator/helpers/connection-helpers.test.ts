@@ -4,7 +4,7 @@ import {
   CalculatorNodeMapperTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
-import { Edge, portKey } from '@features/node-canvas/graph/edges';
+import { Edge, portKey } from '@shared/domain/edges';
 import {
   getColor32MapperEditableChannels,
   isColor32InputInvalid,

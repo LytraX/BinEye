@@ -7,7 +7,7 @@ import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { repeatReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { applyEdit, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
-import { fromManifest, nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest, nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
 import {
   iconState,
@@ -15,7 +15,14 @@ import {
   offersRepeatOff,
   statusStates,
 } from '@/bitsmixer/features/nodes/status/status-model';
-import { brokenRepeat, canRepeat, noRepeatOf, passNote, repeatApply, repeating } from './repeat';
+import {
+  brokenRepeat,
+  canRepeat,
+  noRepeatOf,
+  passNote,
+  repeatApply,
+  repeating,
+} from '@shared/tools/bitsmixer/edit/repeat';
 import { DEFAULT_REPEAT, readRepeat } from '@shared/tools/bitsmixer/projection/repeat-form';
 import { useSheetStore } from './sheet-store';
 import type {

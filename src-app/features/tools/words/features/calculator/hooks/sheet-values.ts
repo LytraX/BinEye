@@ -16,7 +16,7 @@ import {
   selectNumberSheet,
   useDocumentStore,
 } from '@/words/stores/document-store';
-import { Edge, nodeEdges, portKey } from '@features/node-canvas/graph/edges';
+import { Edge, nodeEdges, portKey } from '@shared/domain/edges';
 import { getInvalidPorts, getNodeConnectionDefinitions } from '../helpers/connection-helpers';
 import { isReferencedNumberNode } from '../node-types/number/model';
 import { sourceEdges } from '../node-types/reroute/wires';

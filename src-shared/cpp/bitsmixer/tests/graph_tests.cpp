@@ -910,6 +910,40 @@ public:
     }
 };
 
+// A host's file that it lets go of at one read, and gives back as soon as that read is refused
+struct TestReopenedSource : ChunkSource {
+    uint64_t size() const override { return 3 * kSideChunk; }
+    bool readAt(uint64_t offset, uint8_t* dst, size_t n) const override {
+        const bool here = failAt >= offset && failAt < offset + n;
+        if (here && damaged) return ++refused, false;
+        if (here && !refused) {
+            if (onRefusal) onRefusal();
+            ++refused;
+            return refuseClosed();
+        }
+        std::fill_n(dst, n, uint8_t('a'));
+        return true;
+    }
+    uint64_t failAt = UINT64_MAX;
+    bool damaged = false;
+    mutable std::atomic<int> refused{0};
+    std::function<void()> onRefusal;
+};
+
+// Gives its input less a byte, and reads a chunk of the other one, the next at each pass of three
+// bytes; an empty input is its own error
+class EatByte : public WholeOp {
+public:
+    void run(OpContext& ctx) override {
+        const uint64_t n = ctx.input(0).size();
+        if (!n) throw InputError(kBadHeader);
+        uint8_t byte = 0;
+        ctx.input(1).read((3 - n) * kSideChunk, 1, &byte);
+        std::vector<uint8_t> out(static_cast<size_t>(n - 1), byte);
+        ctx.out(0).write(out.data(), out.size());
+    }
+};
+
 } // namespace
 
 void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestItem& item) {
@@ -1241,6 +1275,190 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                                : key == "engine.errors.ioError" && node == "file",
                         std::string(stepBytes ? "direct stepped" : "direct whole") +
                             (cancel ? " cancelled run: " : " changed run: ") + key);
+            }
+        }
+    });
+
+    // A read refused because the host had let go of the source, in each place that reads one. It is
+    // no fact about the value: the request that waits is told, and the next one gets the value; nor
+    // is what a cancelled run reads. A damaged source is, and isn't read again at each request.
+    item("evaluator/reopened-source", [&] {
+        auto eat = *findOp("bytes.join.concat");
+        eat.make = []() -> std::unique_ptr<Op> { return std::make_unique<EatByte>(); };
+        eat.failsOnInput = true;
+        struct Case {
+            const char* name;
+            uint64_t failAt;
+            const char* graph;
+            bool value = false; // a failure there is a value: the input is absent
+            bool pin = false;
+        };
+        const std::vector<Case> cases{
+            {"a whole op", kSideChunk, R"({"nodes":{"file":{"type":"input","value":{"hex":""}},
+                "read":{"type":"op","op":"bytes.order.reverse"}},
+                "wires":[{"from":"file.out","to":"read.in"}]})"},
+            {"a streaming op", kSideChunk, R"({"nodes":{"file":{"type":"input","value":{"hex":""}},
+                "read":{"type":"op","op":"bits.logic.not"}},
+                "wires":[{"from":"file.out","to":"read.in"}]})"},
+            {"what reads the op", kSideChunk, R"({"nodes":{
+                "file":{"type":"input","value":{"hex":""}},
+                "rev":{"type":"op","op":"bytes.order.reverse"},
+                "read":{"type":"op","op":"bytes.order.reverse"}},
+                "wires":[{"from":"file.out","to":"rev.in"},{"from":"rev.out","to":"read.in"}]})"},
+            {"an op per item", 0, R"({"nodes":{"file":{"type":"input","value":{"hex":""}},
+                "items":{"type":"input","value":{"list":{"type":"bytes",
+                         "items":[{"hex":"000000"},{"hex":"0000"}]}}},
+                "read":{"type":"op","op":"bytes.join.concat"}},
+                "wires":[{"from":"items.out","to":"read.a"},{"from":"file.out","to":"read.b"}]})"},
+            {"Repeat until it fails", kSideChunk, R"({"nodes":{
+                "file":{"type":"input","value":{"hex":""}},
+                "in":{"type":"input","value":{"hex":"000000"}},
+                "read":{"type":"op","op":"bytes.join.concat","repeat":{"until":"fails"}}},
+                "wires":[{"from":"in.out","to":"read.a"},{"from":"file.out","to":"read.b"}]})"},
+            {"Repeat's text rule", kSideChunk, R"({"nodes":{
+                "file":{"type":"input","value":{"hex":""}},
+                "read":{"type":"op","op":"bytes.range.slice","params":{"start":4096},
+                        "repeat":{"until":"count","max":2,"text":true}}},
+                "wires":[{"from":"file.out","to":"read.in"}]})"},
+            {"a value that reads its source", kSideChunk, R"({"nodes":{
+                "file":{"type":"input","value":{"hex":""}},
+                "part":{"type":"op","op":"bytes.range.slice","params":{"start":4096}},
+                "read":{"type":"op","op":"bytes.order.reverse"}},
+                "wires":[{"from":"file.out","to":"part.in"},{"from":"part.out","to":"read.in"}]})"},
+            {"a pinned window that reads its source", kSideChunk, R"({"nodes":{
+                "file":{"type":"input","value":{"hex":""}},
+                "read":{"type":"op","op":"bytes.range.slice","params":{"start":4096}}},
+                "wires":[{"from":"file.out","to":"read.in"}]})",
+             false, true},
+            {"an input that may be absent", kSideChunk, R"({"nodes":{
+                "file":{"type":"input","value":{"hex":""}},
+                "rev":{"type":"op","op":"bytes.order.reverse"},
+                "row":{"type":"op","op":"bytes.test.equal"},
+                "read":{"type":"op","op":"math.logic.checks","params":{"rows":1}}},
+                "wires":[{"from":"rev.out","to":"row.a"},{"from":"rev.out","to":"row.b"},
+                         {"from":"file.out","to":"rev.in"},{"from":"row.out","to":"read.row1"}]})",
+             true},
+            {"a chain per item", 0, R"({"nodes":{"file":{"type":"input","value":{"hex":""}},
+                "items":{"type":"input","value":{"list":{"type":"bytes",
+                         "items":[{"hex":"000000"},{"hex":"0000"}]}}},
+                "read":{"type":"chain","chain":"c"}},
+                "wires":[{"from":"items.out","to":"read.one"},{"from":"file.out","to":"read.side"}],
+                "chains":{"c":{"nodes":{
+                    "one":{"type":"chainInput","port":"one","valueType":"bytes"},
+                    "side":{"type":"chainInput","port":"side","valueType":"bytes"},
+                    "eat":{"type":"op","op":"bytes.join.concat"}},
+                    "wires":[{"from":"one.out","to":"eat.a"},{"from":"side.out","to":"eat.b"}],
+                    "outputs":[{"port":"out","from":"eat.out","valueType":"bytes"}]}}})"},
+            {"Repeat until it fails in a chain per item", kSideChunk, R"({"nodes":{
+                "file":{"type":"input","value":{"hex":""}},
+                "items":{"type":"input","value":{"list":{"type":"bytes",
+                         "items":[{"hex":"000000"}]}}},
+                "read":{"type":"chain","chain":"c"}},
+                "wires":[{"from":"items.out","to":"read.one"},{"from":"file.out","to":"read.side"}],
+                "chains":{"c":{"nodes":{
+                    "one":{"type":"chainInput","port":"one","valueType":"bytes"},
+                    "side":{"type":"chainInput","port":"side","valueType":"bytes"},
+                    "eat":{"type":"op","op":"bytes.join.concat","repeat":{"until":"fails"}}},
+                    "wires":[{"from":"one.out","to":"eat.a"},{"from":"side.out","to":"eat.b"}],
+                    "outputs":[{"port":"out","from":"eat.out","valueType":"bytes"}]}}})"},
+            {"an input that may be absent in a chain per item", kSideChunk, R"({"nodes":{
+                "file":{"type":"input","value":{"hex":""}},
+                "items":{"type":"input","value":{"list":{"type":"bytes",
+                         "items":[{"hex":"000000"}]}}},
+                "read":{"type":"chain","chain":"c"}},
+                "wires":[{"from":"items.out","to":"read.one"},{"from":"file.out","to":"read.side"}],
+                "chains":{"c":{"nodes":{
+                    "one":{"type":"chainInput","port":"one","valueType":"bytes"},
+                    "side":{"type":"chainInput","port":"side","valueType":"bytes"},
+                    "rev":{"type":"op","op":"bytes.order.reverse"},
+                    "row":{"type":"op","op":"bytes.test.equal"},
+                    "first":{"type":"op","op":"bytes.test.equal"},
+                    "all":{"type":"op","op":"math.logic.checks","params":{"rows":2}}},
+                    "wires":[{"from":"side.out","to":"rev.in"},{"from":"rev.out","to":"row.a"},
+                             {"from":"rev.out","to":"row.b"},{"from":"one.out","to":"first.a"},
+                             {"from":"one.out","to":"first.b"},{"from":"row.out","to":"all.row1"},
+                             {"from":"first.out","to":"all.row2"}],
+                    "outputs":[{"port":"out","from":"all.passed","valueType":"bool"}]}}})",
+             true},
+        };
+        enum class How { Open, Closed, Cancelled, CancelledAskedAgain, Damaged };
+        for (const Case& c : cases) {
+            std::string whole; // the value with nothing in the way
+            for (How how :
+                 {How::Open, How::Closed, How::Cancelled, How::CancelledAskedAgain, How::Damaged}) {
+                Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+                SlicedExecutor exec(1);
+                auto source = std::make_shared<TestReopenedSource>();
+                Evaluator ev(store, exec);
+                Graph graph = readGraph(store, json::parse(c.graph));
+                Edit edit;
+                edit.kind = Edit::Kind::SetInput;
+                edit.nodeId = "file";
+                edit.input = InputValue::source(store, source, "reopened", ValueType::Bytes);
+                graph = graph.applied(edit);
+                auto testOp = [&](const std::map<NodeId, Node>& nodes) {
+                    for (const auto& [id, n] : nodes) {
+                        if (n.op == eat.id) const_cast<Node&>(n).spec = &eat;
+                    }
+                };
+                testOp(graph.nodes());
+                for (const auto& [id, def] : graph.chains()) testOp(def->nodes);
+                ev.load(graph);
+                Request rq;
+                rq.node = "read";
+                rq.pin = c.pin;
+                // Its value's bytes, or why there's none
+                auto answer = [&](const TicketPtr& ticket) -> std::string {
+                    while (!ticket->done() && exec.pump(1)) {
+                    }
+                    if (!ticket->done()) return "(no answer)";
+                    if (ticket->outcome() == Ticket::Outcome::Cancelled) return "(cancelled)";
+                    if (ticket->outcome() != Ticket::Outcome::Value)
+                        return ticket->status().errorKey;
+                    const Rope& v = ticket->window();
+                    std::string got(static_cast<size_t>(v.size()), '\0');
+                    if (!got.empty()) v.read(0, got.size(), reinterpret_cast<uint8_t*>(got.data()));
+                    return "=" + got;
+                };
+                const std::string name = std::string("reopened source, ") + c.name;
+                const std::string ioError = "engine.errors.ioError";
+                if (how == How::Open) {
+                    whole = answer(ev.request(rq));
+                    t.check(whole.front() == '=', name + ": a value (" + whole + ")");
+                    continue;
+                }
+                source->failAt = c.failAt;
+                source->damaged = how == How::Damaged;
+                TicketPtr first, during;
+                const bool cancelled = how == How::Cancelled || how == How::CancelledAskedAgain;
+                if (cancelled) {
+                    source->onRefusal = [&] {
+                        first->cancel();
+                        if (how == How::CancelledAskedAgain) during = ev.request(rq);
+                    };
+                }
+                first = ev.request(rq);
+                const std::string got = answer(first);
+                while (exec.pump(1)) {
+                }
+                t.check(source->refused == 1, name + ": its read is refused once");
+                if (how == How::Closed) {
+                    t.check(got == ioError, name + ", closed: the one waiting is told: " + got);
+                } else if (cancelled) {
+                    t.check(!during || answer(during) == whole,
+                            name + ", cancelled: a request during the read gets the value");
+                } else if (!c.value) {
+                    t.check(got == ioError, name + ", damaged: the error: " + got);
+                }
+                const std::string again = answer(ev.request(rq));
+                if (how != How::Damaged) {
+                    t.check(again == whole, name +
+                                                (how == How::Closed ? ", closed" : ", cancelled") +
+                                                ": asked again, the value: " + again.substr(0, 60));
+                } else {
+                    t.check(again == got && source->refused == 1,
+                            name + ", damaged: kept, and not read again");
+                }
             }
         }
     });
@@ -1771,6 +1989,66 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
             if (!came) std::printf("%s", ev.describe().c_str());
         }
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
+    });
+
+    // A read that takes long, on a worker, while its request is cancelled and its file let go of:
+    // the file opened again, a later request gets the value. One that doesn't cancel is told.
+    item("evaluator/closed-during-read", [&] {
+        for (bool cancelled : {true, false}) {
+            struct SlowSource : ChunkSource {
+                uint64_t size() const override { return 3 * kSideChunk; }
+                bool readAt(uint64_t, uint8_t* dst, size_t n) const override {
+                    if (!once.exchange(true)) reading.arrive();
+                    if (closed) return refuseClosed();
+                    std::fill_n(dst, n, uint8_t(1));
+                    return true;
+                }
+                bool open() const override { return !closed; }
+                mutable Gate reading;
+                mutable std::atomic<bool> once{false};
+                std::atomic<bool> closed{false};
+            };
+            auto source = std::make_shared<SlowSource>();
+            Store store(unitStore(64u << 20, kSideChunk, spillRoot));
+            ThreadPoolExecutor exec(1, 1);
+            Evaluator ev(store, exec);
+            Graph g;
+            addInput(g, "in", InputValue::source(store, source, "slow"));
+            addOp(g, "not", "bits.logic.not");
+            addOp(g, "after", "bytes.order.reverse");
+            g.connect({{"in", "out"}, {"not", "in"}});
+            g.connect({{"not", "out"}, {"after", "in"}});
+            ev.load(g);
+            Request rq;
+            rq.node = "after";
+            TicketPtr first = ev.request(rq);
+            rq.node = "not";
+            TicketPtr beside = ev.request(rq);
+            t.check(source->reading.waitReached(10000), "the source holds a read");
+            if (cancelled) {
+                first->cancel();
+                beside->cancel();
+            }
+            source->closed = true;
+            source->reading.release();
+            if (!cancelled) {
+                for (const auto& ticket : {first, beside}) {
+                    t.check(ticket->wait(10000) && ticket->outcome() == Ticket::Outcome::Error &&
+                                ticket->status().errorKey == "engine.errors.ioError",
+                            "closed during a read: whoever waits is told");
+                }
+            }
+            t.check(ev.waitIdle(10000), "closed during a read: the run ends");
+            source->closed = false;
+            for (const char* node : {"after", "not"}) {
+                rq.node = node;
+                TicketPtr again = ev.request(rq);
+                t.check(again->wait(10000) && again->outcome() == Ticket::Outcome::Value &&
+                            again->window().size() == source->size(),
+                        std::string(cancelled ? "cancelled" : "closed") +
+                            " during a read, opened again: " + node + " has its value");
+            }
+        }
     });
 
     // 2. A job that waits on all of an input stays its waiter while its slice ends: the input,

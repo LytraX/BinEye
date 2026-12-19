@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { findFreeNear } from '@features/node-canvas/placement/placement';
+import { findFreeNear } from '@shared/domain/placement';
 import type { FormatDetection } from '@shared/format/detection/types';
 import { readFormatId } from '@shared/tools/bitsmixer/op-spec';
 import { FormatBadge } from '@ui/controls/format-badge/format-badge';
 import { allOps, opTitle } from '@shared/tools/bitsmixer/ops';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { FORMAT_READ, formatViewParams, openFormatView } from './open-format-view';
 

@@ -8,19 +8,8 @@ import { nameHistoryEdit } from './history-hint';
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
-import type {
-  ChainDoc,
-  ChainInputNodeDoc,
-  InlineDataDoc,
-  SourceDoc,
-} from '@shared/format/bitsmixer/schema';
-import {
-  CHAIN_NAME_MAX,
-  constantFits,
-  InlineDataSchema,
-  isBuiltInChainId,
-} from '@shared/format/bitsmixer/schema';
-import { hashChain } from '@shared/format/bitsmixer/chains';
+import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
+import { CHAIN_NAME_MAX, isBuiltInChainId } from '@shared/format/bitsmixer/schema';
 import {
   chainReadOf,
   chainRefusal,
@@ -29,28 +18,24 @@ import {
   nextParamId,
   type ChainRef,
 } from '@shared/tools/bitsmixer/chain-edit';
-import {
-  numberInputInteger,
-  isFloatText,
-  floatPattern,
-  floatText,
-} from '@shared/tools/bitsmixer/projection/number-input';
-import { estimatedSize } from './node-sizes';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmEdge, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isEffectOp, specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
-import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { typeWords } from '@shared/tools/bitsmixer/type-words';
 import { asTr } from '@shared/tools/bitsmixer/tr';
 import { useSheetStore } from './sheet-store';
 import { useSheetsStore } from './sheets-store';
-import { sourceForChain, useSourceStore, type SourceRuntime } from './source-store';
+import { heldSource, sourceForChain, useSourceStore, type SourceRuntime } from './source-store';
+import {
+  collapseEnv,
+  newDefinition as sharedDefinition,
+} from '@shared/tools/bitsmixer/edit/collapse-env';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { useChainsStore, versionOf } from './chains';
-import { definitionBody, definitionSheet } from './chain-sheet';
-import { portsOf } from './ports';
+import { definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
 import { useDocStore } from './doc-store';
 import {
   applyQuietly,
@@ -72,9 +57,14 @@ import {
   shownReadOnly,
   useOpenChain,
 } from './open-chain';
-import { collapseAllIds, collapseSelection, expandInstance, type CollapseSheet } from './collapse';
+import {
+  collapseAllIds,
+  collapseSelection,
+  expandInstance,
+  type CollapseSheet,
+} from '@shared/tools/bitsmixer/edit/collapse';
 import { newChainCopy } from './chain-copy';
-import { expandEnvOf, knownTypeOf, portTypeOf } from './expand-env';
+import { expandEnvOf } from './expand-env';
 
 /** A refusal said in the toolbar's message, and on the bar's line inside a definition */
 export function sayRefused(words: string): void {
@@ -103,11 +93,7 @@ function promotedTargets(): Map<string, string> {
   return map;
 }
 
-/**
- * A new chain's first version from its sheet: a document chain under a new id, named `name`, its
- * Inputs' sources its own (by `localIds`, the source store's id to the definition's), its
- * viewport on its nodes
- */
+/** A new chain's first version from its sheet (collapse-env.ts), its sources the store's */
 export function newDefinition(
   inner: { nodes: BmUiNode[]; edges: BmEdge[] },
   name: string,
@@ -117,29 +103,16 @@ export function newDefinition(
   localIds: ReadonlyMap<string, string> = new Map(),
   id: string = newChainId()
 ): ChainDoc {
-  const x = 80 - Math.min(...inner.nodes.map(n => n.x));
-  const y = 60 - Math.min(...inner.nodes.map(n => n.y));
-  const template = {
-    id,
-    defVersion: 1,
-    hash: '',
-    history: [],
-    card: { name },
-    inputs: [],
-    outputs: [],
-    params: [],
-    pair: null,
-    sheet: { nodes: [], edges: [] },
-    sources: [],
-    view: { zoom: 1, pan: { x, y } },
-  } as unknown as ChainDoc;
-  const refs: SourceDoc[] = [];
-  for (const id of new Set(inner.nodes.flatMap(nodeSources))) {
-    const source = sources[id];
-    if (source) refs.push(sourceForChain(source));
-  }
-  const body = definitionBody(template, { ...inner, viewport: { x, y, zoom: 1 } }, refs, localIds);
-  return { ...body, hash: hashChain(body), history: [] };
+  return sharedDefinition(
+    inner,
+    name,
+    source => {
+      const held = sources[source];
+      return held && sourceForChain(held);
+    },
+    localIds,
+    id
+  );
 }
 
 function prepareCollapse(
@@ -154,71 +127,31 @@ function prepareCollapse(
   const taken = new Set(sheet.nodes.map(n => n.id));
   let nextId = useSheetStore.getState().nextId;
   while (taken.has(`n${nextId}`)) nextId++;
-  const result = collapseSelection(sheet, ids, {
-    outputTypeOf: knownTypeOf,
-    portTypeOf,
-    typeWords: type => typeWords(asTr(i18n.t.bind(i18n)), type),
-    portLabel: outputLabel,
-    nodeTitle,
-    instanceId: `n${nextId}`,
-    promoted: inDefinition ? promotedTargets() : undefined,
-    define: inner => newDefinition(inner, name, sources, localIds),
-    sizeOf: node => {
-      const element =
-        useMeasuredBounds && typeof document !== 'undefined'
-          ? document.getElementById(`calc-node-${node.id}`)
-          : null;
-      if (element?.offsetWidth && element.offsetHeight)
-        return { width: element.offsetWidth, height: element.offsetHeight };
-      const size = estimatedSize(node);
-      return node.kind === 'input' || node.kind === 'input.list'
-        ? { width: node.width ?? size.width, height: (node.height ?? size.height) + 60 }
-        : size;
-    },
-    infer: {
-      inputValue(node): ChainInputNodeDoc['default'] | null {
-        if (node.kind === 'input.number') {
-          const numberReading = {
-            bits: node.bits,
-            signed: node.signed,
-            ...(node.widthChosen && { widthChosen: true }),
-          };
-          const value = isFloatText(node.text)
-            ? Object.is(Number(node.text), -0)
-              ? '-0.0'
-              : floatText(floatPattern(node.text))
-            : numberInputInteger(node).toString();
-          return { form: 'number', value, numberReading };
-        }
-        const source = sources[node.source];
-        if (!source) return undefined;
-        const inline = InlineDataSchema.safeParse(source.ref);
-        if (!inline.success) return null;
-        const { form, value, encoding } = inline.data;
-        if (node.kind === 'input.list') {
-          if (form !== 'text') return null;
-          const { mark, group, as } = node;
-          const constant: NonNullable<ChainInputNodeDoc['default']> = {
-            form: 'list',
-            value,
-            ...(node.itemType === 'number' ? { listReading: { mark, group, as } } : {}),
-          };
-          const type = `list<${node.itemType}>` as const;
-          return constantFits(type, constant) ? constant : null;
-        }
-        if (form === 'text' && (!encoding || encoding === 'utf-8')) return { form, value };
-        if (source.value && 'hex' in source.value) return { form: 'hex', value: source.value.hex };
-        const bytes = inlineBytes(inline.data);
-        return bytes ? { form: 'hex', value: bytesToHex(bytes) } : null;
+  const result = collapseSelection(
+    sheet,
+    ids,
+    collapseEnv({
+      instanceId: `n${nextId}`,
+      name,
+      sourceOf: id => {
+        const source = sources[id];
+        return source && heldSource(source);
       },
-      outputPorts: node =>
-        node.kind === 'op' || node.kind === 'chain' || node.kind === 'monitor.report'
-          ? portsOf(node)
-              .filter(p => p.direction === 'out')
-              .map(p => p.id)
-          : [],
-    },
-  });
+      localIds,
+      promoted: inDefinition ? promotedTargets() : undefined,
+      typeWords: type => typeWords(asTr(i18n.t.bind(i18n)), type),
+      nodeTitle,
+      measured: node => {
+        const element =
+          useMeasuredBounds && typeof document !== 'undefined'
+            ? document.getElementById(`calc-node-${node.id}`)
+            : null;
+        return element?.offsetWidth && element.offsetHeight
+          ? { width: element.offsetWidth, height: element.offsetHeight }
+          : null;
+      },
+    })
+  );
   if ('refusal' in result) {
     sayRefused(wordsOf(result.refusal));
     return null;

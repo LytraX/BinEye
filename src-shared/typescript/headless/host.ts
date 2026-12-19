@@ -118,10 +118,20 @@ export interface HeadlessHost {
   /** Gives the file its name; its size in bytes */
   finishOutput(output: string): { size: number } | ({ error: OutputFailure } & Refused);
   dropOutput(output: string): void;
+  /**
+   * A temporary file of the program's own, gone with it, that the engine may write a document's
+   * container into (`docCreate`, `docCompact`)
+   */
+  scratchFile(): { file: string; size: number } | { error: 'noSpace' };
+  /** Writes all of a scratch file's bytes into a result's file; null once they're written */
+  writeOutputFile(output: string, file: string): OutputFailure | null;
   /** What is at a path, followed through links; null for nothing */
   fileKind(path: string): 'file' | 'folder' | 'other' | null;
-  /** From now on, how long the engine may be waited for, and the script compute; null for no limit */
-  setDeadline(seconds: number | null): void;
+  /**
+   * From now on, how long the engine may be waited for, and the script compute; null for no limit.
+   * With `waitsOnly` the script itself is never stopped: only its waits end
+   */
+  setDeadline(seconds: number | null, waitsOnly?: boolean): void;
   /**
    * The next line of stdin, once it comes, a message each; null once stdin has ended. What was
    * written to stdout is out before it waits

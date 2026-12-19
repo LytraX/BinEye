@@ -12,11 +12,17 @@ import type { TranslationKey } from '@i18n';
 import { opText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { itemOf, listOf, typing } from '@shared/tools/bitsmixer/list-types';
-import { converterOf, flowOf, outputTypeOf, portsOf, typesTaken } from '@/bitsmixer/stores/ports';
+import {
+  converterOf,
+  flowOf,
+  outputTypeOf,
+  portsOf,
+  typesTaken,
+} from '@shared/tools/bitsmixer/edit/wires';
 import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
 import { nodeSpec, templateSlotOf } from '@shared/tools/bitsmixer/projection/template';
 import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
-import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
+import { passesThrough, typeGiven } from '@shared/tools/bitsmixer/projection/converters';
 import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
 import { DIFF_A, DIFF_B, DIFF_CHANGES, DIFF_SAME } from '@shared/tools/bitsmixer/projection/sheet';
 import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -203,7 +209,7 @@ export function nodePortHover(
     const carried = outputTypeOf(sheet, edge.from);
     const conv = converterOf(sheet, edge);
     const runs = conv && !passesThrough(conv);
-    words.types = [runs ? convertedType(carried, conv.op) : carried];
+    words.types = [typeGiven(carried, conv)];
     const from = nodeTitle(sheet.nodes.find(n => n.id === edge.from.node));
     return `${portTypeSentence(words)} ${portStateSentence(words, {
       from,

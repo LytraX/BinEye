@@ -8,7 +8,7 @@ import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
 import { nodeSpec, templateSlotOf, templateSlotWord } from './template';
 import { REPORT_HTML, reportMarkdown, reportPortId } from './report-markdown';
 import { treeOutline, treeSockets, treePorts, TREE_SLOTS_MAX } from './tree-rows';
-import { convertedType, converterOpFor, converterRules, type ActiveConverter } from './converters';
+import { converterOpFor, converterRules, typeGiven, type ActiveConverter } from './converters';
 import {
   DIFF_A,
   DIFF_B,
@@ -298,10 +298,9 @@ export function portRules(specOf: OpLookup) {
         continue;
       }
       const carried = outputTypeOf(sheet, e.from, seen);
-      // A wire's converter: its port gets the converted type
       const port = portsOf(node).find(p => p.id === e.to.port && p.direction === 'in');
       const op = converterOpFor(carried, port?.type, port?.accepts);
-      inputs[e.to.port] = op ? convertedType(carried, op) : carried;
+      inputs[e.to.port] = typeGiven(carried, op && activeConverter(e, op));
     }
     const t = typing(spec, inputs, node.params);
     const flow: NodeFlow = { typing: t, outputs: t.ok ? { ...t.outputs } : fixed.outputs };
@@ -339,7 +338,7 @@ export function portRules(specOf: OpLookup) {
       const carried = outputTypeOf(sheet, e.from, seen);
       const port = ports.find(p => p.id === e.to.port && p.direction === 'in');
       const op = converterOpFor(carried, port?.type, port?.accepts);
-      inputs[e.to.port] = op ? convertedType(carried, op) : carried;
+      inputs[e.to.port] = typeGiven(carried, op && activeConverter(e, op));
       if (port && !isList(port.type) && itemOf(carried) !== null) liftedPorts.push(e.to.port);
     }
     const outputs: Record<string, string> = { ...fixed.outputs };

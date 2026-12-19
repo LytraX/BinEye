@@ -10,7 +10,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/report-view-options';
 import type { BmSheet, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
-import { liftedPorts, wiredSource } from '@/bitsmixer/stores/ports';
+import { liftedPorts, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { isRuntimeSource, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { colouredReportParts, reportHtml } from '@shared/tools/bitsmixer/report/export';
 import { readReportViewExport } from '@shared/tools/bitsmixer/report/view-export';

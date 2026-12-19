@@ -1,5 +1,5 @@
 import { PatchedBytes, type PatchPiece } from './patched-bytes';
-import { sharePatchPieces } from './input-value';
+import { sharePatchPieces } from '@shared/tools/bitsmixer/edit/input-value';
 
 /** Characters of hex the patches hold, counting each piece once however many patches have it */
 function heldHex(patches: PatchPiece[][]): number {

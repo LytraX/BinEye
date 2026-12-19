@@ -13,8 +13,8 @@ import {
   useSheetList,
 } from '@/words/stores';
 import { selectSheet, useDocumentStore } from '@/words/stores/document-store';
-import { numberSheetHasContent } from '@/words/stores/document/number-sheet';
-import { numberLinkCount } from '@/words/stores/document/sheets';
+import { numberSheetHasContent } from '@shared/tools/words/edit/number-sheet';
+import { numberLinkCount } from '@shared/tools/words/edit/sheets';
 import { SheetRef } from '../sheets/types';
 
 export function useSurfaceHandler() {

@@ -7,6 +7,18 @@ Object.assign(globalThis, { TextDecoder: HostTextDecoder, TextEncoder: HostTextE
 globalThis.URL ??= HostURL as unknown as typeof URL;
 installIntl();
 
+// Only the ids of new documents, sheets and chains ask for random values: they need to differ, not
+// to be secret, so the engine's clock-seeded Math.random is enough
+globalThis.crypto ??= {
+  getRandomValues<T extends ArrayBufferView | null>(array: T): T {
+    if (array) {
+      const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    return array;
+  },
+} as Crypto;
+
 // A diagnostic of a library or of the app's code, beside the program's own messages
 const note = (...parts: unknown[]) =>
   bineyeHost.write('stderr', `${parts.map(part => String(part)).join(' ')}\n`);

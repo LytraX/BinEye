@@ -36,7 +36,7 @@ import { pageStateKey } from '@/bitsmixer/stores/open-chain';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
-import { ENTROPY_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import { ENTROPY_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import {
   MONITOR_IN,
   type EntropyMode,

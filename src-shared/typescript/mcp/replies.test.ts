@@ -180,6 +180,24 @@ describe('every reply within its budget', () => {
   });
 });
 
+describe('a reply that is nearly full', () => {
+  // A name a character longer at a time: at some length the last entry leaves next to no room
+  it.each([
+    ['describe_document', true],
+    ['run_document', false],
+  ])('%s counts the revision with the rest', async (tool, longInputs) => {
+    for (let more = 0; more < 12; more++) {
+      const places = Array.from({ length: 300 }, (_, i) => {
+        const name = `${'x'.repeat(40 + more)}${i}`;
+        return [longInputs ? `i${name}` : `In${i}`, `o${name}`, noise(4, i)] as const;
+      });
+      const { structuredContent } = await ask(tool, {}, sheetOf(places));
+      expect(structuredContent.revision).toMatch(/^[0-9a-f]{64}$/);
+      expect(JSON.stringify(structuredContent).length).toBeLessThanOrEqual(REPLY_BUDGET);
+    }
+  });
+});
+
 describe('one sheet, or one node', () => {
   const twoSheets = (): StandIn => ({
     files: { [DOCUMENT]: CONTAINER },
@@ -505,7 +523,7 @@ describe('the hash of a value given in part', () => {
         ['In', 'Second', bytes],
       ])
     );
-    expect(log.digests).toEqual(['In:out']);
+    expect(log.digests.filter(port => !port.includes('~revision-'))).toEqual(['In:out']);
     expect(structuredContent.outputs?.[0]).toMatchObject({ sha256: sha256(bytes) });
   });
 
@@ -515,7 +533,7 @@ describe('the hash of a value given in part', () => {
       { into: [{ output: 'Out', file: '/out' }] },
       sheetOf([['In', 'Out', noise(100_000)]])
     );
-    expect(log.digests).toEqual([]);
+    expect(log.digests.filter(port => !port.includes('~revision-'))).toEqual([]);
     // Nor read whole to hash it here
     expect(log.windows.filter(({ length }) => length === 100_000)).toEqual([]);
     expect(log.written['/out/Out.bin']).toHaveLength(100_000);

@@ -37,12 +37,8 @@ import {
   templatePortId,
   templateRules,
 } from '@shared/tools/bitsmixer/projection/template';
-import {
-  firstOutputPort,
-  missingInput,
-  outputTypeOf,
-  setBoundaryHasValue,
-} from '@/bitsmixer/stores/ports';
+import { missingInput, setBoundaryHasValue } from '@/bitsmixer/stores/ports';
+import { firstOutputPort, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { engineClient, isEngineOffline } from './engine-client';
 import { isVSCode } from '@utils/system';
 import { editNode, GraphSync } from './graph-sync';

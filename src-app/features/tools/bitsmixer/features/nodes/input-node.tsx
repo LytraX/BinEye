@@ -21,7 +21,7 @@ import React, {
 import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
-import type { Rect } from '@features/node-canvas/placement/placement';
+import type { Rect } from '@shared/domain/placement';
 import type { TranslationKey } from '@i18n';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
@@ -33,7 +33,7 @@ import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { adoptedSources } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import { hexToBytes } from '@shared/utils/hex';
 import { lookOf } from '@shared/tools/bitsmixer/input-look';
-import { inlineRef } from '@/bitsmixer/features/input-editor/input-value';
+import { inlineRef } from '@shared/tools/bitsmixer/edit/input-value';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import {
@@ -41,7 +41,8 @@ import {
   type BytesForm,
   type InputNode as InputNodeModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '../../stores/node-sizes';
+import { FIELD_LEAST } from '@shared/tools/bitsmixer/input-field-layout';
+import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { freeRoomBelow } from './free-room';
 import { inputHeader } from './input-header';
@@ -80,9 +81,6 @@ async function pickDesktopFile(): Promise<PickedFile | null> {
   if (!r.success || !r.path) return null;
   return { source: r.path, name: baseName(r.path) };
 }
-
-/** The least the field is given however close a node below is: one row, as an empty field shows */
-const FIELD_LEAST = 17 + 6;
 
 /**
  * The greatest height the field may take without the node coming near a node below it: the

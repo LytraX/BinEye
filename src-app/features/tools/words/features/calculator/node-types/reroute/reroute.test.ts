@@ -2,10 +2,10 @@ import { renderHook } from '@testing-library/react';
 import '@i18n';
 import type { BitIntResolution } from '@shared/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { portKey, type Edge } from '@features/node-canvas/graph/edges';
+import { portKey, type Edge } from '@shared/domain/edges';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { createCalculatorSheet } from '@/words/stores/document/sheets';
+import { createCalculatorSheet } from '@shared/tools/words/edit/sheets';
 import {
   getInvalidPorts,
   getNodeConnectionDefinitions,

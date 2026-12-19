@@ -29,7 +29,7 @@ import {
   rewriteHistorySource,
 } from '@/bitsmixer/stores/history';
 import { InputField } from './input-field';
-import { patchOfRef, refWithPatch } from './input-value';
+import { patchOfRef, refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import { applyPatch } from './patched-bytes';
 import { ENGINE_WAIT_MS, READ_TRIES } from './use-input-bytes';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';

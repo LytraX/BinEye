@@ -2,16 +2,11 @@ import '@i18n';
 import { BitOperations } from '@shared/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
-import {
-  portKey,
-  type Edge,
-  type EdgeSockets,
-  type PortRef,
-} from '@features/node-canvas/graph/edges';
+import { portKey, type Edge, type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
-import { createCalculatorSheet } from '@/words/stores/document/sheets';
+import { createCalculatorSheet } from '@shared/tools/words/edit/sheets';
 import { handleConnectionDrop, hoveredPortOf, withHoveredPort } from './connection-drop';
 
 const node = (id: string, fields: object) => ({ id, x: 0, y: 0, ...fields }) as CalculatorNode;

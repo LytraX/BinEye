@@ -8,7 +8,7 @@ import type { BitIntResolution } from '@shared/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { NumberSheetV2 } from '@shared/format/words';
 import type * as Kinds from '@features/node-canvas/kinds/types';
-import type { Edge } from '@features/node-canvas/graph/edges';
+import type { Edge } from '@shared/domain/edges';
 import type { NodeColorToken } from './node-colors';
 import type { ComputedValue, PortValues } from '../hooks/use-node-values';
 

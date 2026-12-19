@@ -9,7 +9,7 @@ import {
 } from '@features/node-canvas/canvas/node-canvas';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
-import { Edge, edgesByReceiver, portKey } from '@features/node-canvas/graph/edges';
+import { Edge, edgesByReceiver, portKey } from '@shared/domain/edges';
 import {
   NodeCanvasEngineProvider,
   useNodeCanvasEngine,

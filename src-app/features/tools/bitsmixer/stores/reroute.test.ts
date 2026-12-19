@@ -2,11 +2,12 @@
  * The Reroute: a wire's dot. Its output carries what feeds its input; a wire into it
  * must suit every wire it feeds; the engine reads it as its source; removing it dissolves it.
  */
-import { portKey } from '@features/node-canvas/graph/edges';
+import { portKey } from '@shared/domain/edges';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useBmSettings } from './bm-settings';
 import { useEngineStore } from './engine-store';
-import { canConnect, missingInput, outputTypeOf, wiredSource } from './ports';
+import { canConnect, missingInput } from './ports';
+import { outputTypeOf, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { useSheetStore } from './sheet-store';
 import { useSourceStore } from './source-store';
 

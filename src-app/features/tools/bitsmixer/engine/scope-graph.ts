@@ -3,7 +3,7 @@
  * comes after a node in it, and what its nodes' cancellations hang on.
  */
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { converterOf } from '@/bitsmixer/stores/ports';
+import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
 import { projectAlone, projectGraph } from './graph-glue';
 import type { EngineScope } from '@/bitsmixer/stores/open-chain';
 import { useChainsStore } from '@/bitsmixer/stores/chains';

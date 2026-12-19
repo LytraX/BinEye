@@ -1,5 +1,5 @@
 /** The tools that read what BinEye has, and need no file: `find_ops`, `describe_op`, `read_guide` */
-import { catalogRanked, referencePage } from '../../headless/catalog';
+import { catalogRanked, referencePage, type ReferencePage } from '../../headless/catalog';
 import { nearestOnes } from '../../headless/nearest';
 import { say } from '../../headless/texts';
 import { opEntries } from '../../tools/bitsmixer/op-entries';
@@ -82,13 +82,39 @@ export const findOps: McpTool = {
 const FIELD: JsonSchema = {
   type: 'object',
   properties: {
+    id: { type: 'string' },
+    to: { type: 'string' },
     name: { type: 'string' },
     type: { type: 'string' },
     text: { type: 'string' },
-    values: { type: 'array', items: { type: 'string' } },
+    values: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { id: { type: 'string' }, name: { type: 'string' } },
+      },
+    },
     facts: { type: 'object', additionalProperties: { type: 'string' } },
   },
 };
+
+type PageField = NonNullable<ReferencePage['sections'][number]['fields']>[number];
+
+/** A field of a page with the ids the edits take beside the names the page shows */
+function withIds({ key, values, ...field }: PageField): Record<string, unknown> {
+  return {
+    ...(key ? { id: key.id, ...(key.to === undefined ? {} : { to: key.to }) } : {}),
+    ...field,
+    ...(values
+      ? {
+          values: values.map((name, i) => ({
+            ...(key?.values ? { id: key.values[i] } : {}),
+            name,
+          })),
+        }
+      : {}),
+  };
+}
 
 export const describeOp: McpTool = {
   name: 'describe_op',
@@ -154,7 +180,10 @@ export const describeOp: McpTool = {
         name: page.title,
         line: page.line,
         names: page.names,
-        sections: page.sections,
+        sections: page.sections.map(({ fields, ...section }) => ({
+          ...section,
+          ...(fields ? { fields: fields.map(withIds) } : {}),
+        })),
       },
     });
   },

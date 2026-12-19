@@ -1,7 +1,7 @@
 import '@i18n';
 import type { BmEdge, BmUiNode, ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { bytesToHex } from '@shared/utils/hex';
-import { estimatedSize, INPUT_DEFAULT_SIZE } from './node-sizes';
+import { estimatedSize, INPUT_DEFAULT_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import type { ChainDoc, InlineDataDoc, SourceDoc } from '@shared/format/bitsmixer/schema';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
@@ -10,18 +10,19 @@ import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { readsOf } from './chain-test-utils';
 import { numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
 import { INPUT_BITS } from '@shared/tools/bitsmixer/projection/number-input';
-import { definitionSheet } from './chain-sheet';
+import { definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
 import { newDefinition } from './chain-actions';
-import { newNodeOf } from './sheet-store';
+import { newNodeOf } from '@shared/tools/bitsmixer/edit/new-node';
 import { sourceValue, useSourceStore } from './source-store';
-import { expandEnvOf, knownTypeOf, portTypeOf } from './expand-env';
+import { expandEnvOf } from './expand-env';
+import { knownTypeOf, portTypeOf } from '@shared/tools/bitsmixer/edit/collapse-env';
 import {
   collapseAllIds,
   collapseSelection,
   expandInstance,
   type CollapseSheet,
   type Collapsed,
-} from './collapse';
+} from '@shared/tools/bitsmixer/edit/collapse';
 
 // ---- sheets -------------------------------------------------------------------------------------
 
@@ -393,6 +394,25 @@ describe('Collapse', () => {
     expect(b.outer.edges.find(e => e.to.node === 'up')?.converter).toEqual(chip);
     expect(b.inner.edges.find(e => e.to.node === 'rev')?.toTwin).toBe(true);
     expect(readsOf(b.outer, [b.definition], ['up', 'up2'])).toEqual(before);
+  });
+
+  it('types a port as the engine does: the items of a text split are texts', () => {
+    const sheet = {
+      nodes: [
+        op('n1', 'text.template.fill', 0, 0, { template: 'a,b,c' }),
+        op('n2', 'list.split.split', 400, 0, { by: 'separator', separator: { hex: '2c' } }),
+        newNodeOf({ kind: 'monitor.tree' }, { id: 'n3', at: { x: 800, y: 0 }, nodes: [] }),
+      ] as BmUiNode[],
+      edges: [wire('n1', 'n2'), wire('n2', 'n3')],
+    };
+    const types = ({ definition }: Collapsed) =>
+      [...definition.sheet.nodes]
+        .filter(n => n.type === 'chainInput' || n.type === 'chainOutput')
+        .map(n => n.valueType);
+    expect(types(collapsed(sheet, ['n2']))).toEqual(['text', 'list<text>']);
+    // Bytes split stay bytes
+    const bytes = { ...sheet, nodes: [input('n1', 0, 0, 'a,b,c'), ...sheet.nodes.slice(1)] };
+    expect(types(collapsed(bytes, ['n2']))).toEqual(['bytes', 'list<bytes>']);
   });
 
   it('refuses a wire that leaves the selection and comes back, naming both nodes', () => {

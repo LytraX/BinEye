@@ -90,7 +90,7 @@ export interface OpNode extends NamedNode {
   extra?: Record<string, unknown>;
 }
 
-/** A node's repeat (stores/repeat.ts): every field filled in, as the manifest writes it */
+/** A node's repeat (edit/repeat.ts): every field filled in, as the manifest writes it */
 export interface RepeatMode {
   until: 'fails' | 'same' | 'count';
   /** The pass limit (2.7: 64) */

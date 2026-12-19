@@ -7,7 +7,7 @@
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
 import { create } from 'zustand';
-import type { EdgeSockets } from '@features/node-canvas/graph/edges';
+import type { EdgeSockets } from '@shared/domain/edges';
 import type { JunctionDirections } from '@shared/format/common/junction';
 import { immer } from 'zustand/middleware/immer';
 import { castDraft } from 'immer';
@@ -30,10 +30,10 @@ import {
 import type { Point } from '@shared/domain/geometry';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { ColorRGBAByteIndexBE, RGB, RGBA } from '@shared/domain/colors';
-import * as sheetsModel from './document/sheets';
-import { DocumentData } from './document/sheets';
-import * as numberModel from './document/number-sheet';
-import { SignMapRecord, WordOperation } from './document/number-sheet';
+import * as sheetsModel from '@shared/tools/words/edit/sheets';
+import { DocumentData } from '@shared/tools/words/edit/sheets';
+import * as numberModel from '@shared/tools/words/edit/number-sheet';
+import { SignMapRecord, WordOperation } from '@shared/tools/words/edit/number-sheet';
 import * as calculatorModel from './document/calculator-sheet';
 import { NewWire, NumberValue } from './document/calculator-sheet';
 import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';

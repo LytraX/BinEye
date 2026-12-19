@@ -63,4 +63,4 @@ A Number's round port dropped on a Reroute that feeds a mapper connects by its M
 as on a mapper (`connection-drop.ts`).
 
 Tests: `node-types/reroute/reroute.test.ts`, `stores/document/edge-sockets.test.ts`,
-`connection-drop.test.ts`, and the library's `graph/junction.test.ts`.
+`connection-drop.test.ts`, and `src-shared/typescript/domain/junction-edges.test.ts`.

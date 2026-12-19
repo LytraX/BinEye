@@ -3,8 +3,8 @@
  * its slots' rules, one edit each, with the wires that follow a renamed slot and those a removed
  * slot takes away.
  */
-import type { PortRef } from '@features/node-canvas/graph/edges';
-import { samePort } from '@features/node-canvas/graph/edges';
+import type { PortRef } from '@shared/domain/edges';
+import { samePort } from '@shared/domain/edges';
 import {
   TEMPLATE_OP,
   templateEdit,
@@ -15,9 +15,9 @@ import {
   type TemplateEdit,
 } from '@shared/tools/bitsmixer/projection/template';
 import type { SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
-import { convertedType, passesThrough } from '@shared/tools/bitsmixer/projection/converters';
+import { typeGiven } from '@shared/tools/bitsmixer/projection/converters';
 import type { BmEdge, BmSheet, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { converterOf, outputTypeOf } from './ports';
+import { converterOf, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 
 /**
  * The wires an edit of the template took away, by the node's parameters after it: the node says
@@ -141,7 +141,6 @@ export function templateWired(
   const edge = sheet.edges.find(e => samePort(e.to, to));
   const conv = edge && converterOf(sheet, edge);
   const carried = outputTypeOf(sheet, from);
-  const type = conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
-  if (type !== 'bytes') return sheet.nodes;
+  if (typeGiven(carried, conv) !== 'bytes') return sheet.nodes;
   return withTemplateRule(sheet.nodes, to.node, slot, { bytes: 'detect' }) ?? sheet.nodes;
 }

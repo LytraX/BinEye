@@ -5,7 +5,7 @@ import {
   serializeManifest,
 } from '@shared/format/bitsmixer';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer';
-import { fromManifest, toManifest } from './manifest-glue';
+import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { lostChainValues } from './lost-values';
 
 const AES = 'cipher.aes.decrypt';

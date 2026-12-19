@@ -300,6 +300,17 @@ JSValue hostDropOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return JS_UNDEFINED;
 }
 
+JSValue hostScratchFile(JSContext* context, ScriptHost& host, JSValueConst*) {
+    const std::string reply = host.scratchFile();
+    return JS_ParseJSON(context, reply.c_str(), reply.size(), "<scratchFile>");
+}
+
+JSValue hostWriteOutputFile(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string failure =
+        host.writeOutputFile(stringOf(context, a[0]), stringOf(context, a[1]));
+    return failure.empty() ? JS_NULL : textValue(context, failure);
+}
+
 // Whether the guard refuses a path: then nothing is told of it
 bool outsideFolders(const ScriptHost& host, const fs::path& path) {
     return host.guard().reading(path).refusal != FolderGuard::Refusal::None;
@@ -367,7 +378,7 @@ JSValue hostSetDeadline(JSContext* context, ScriptHost& host, JSValueConst* a) {
     }
     double seconds = 0;
     if (JS_ToFloat64(context, &seconds, a[0]) < 0) return JS_EXCEPTION;
-    host.setDeadline(seconds);
+    host.setDeadline(seconds, JS_ToBool(context, a[1]) > 0);
     return JS_UNDEFINED;
 }
 
@@ -540,10 +551,12 @@ ScriptHost::ScriptHost() {
     add("writeOutputValue", hostFunction<hostWriteOutputValue>, 3);
     add("finishOutput", hostFunction<hostFinishOutput>, 1);
     add("dropOutput", hostFunction<hostDropOutput>, 1);
+    add("scratchFile", hostFunction<hostScratchFile>, 0);
+    add("writeOutputFile", hostFunction<hostWriteOutputFile>, 2);
     add("fileKind", hostFunction<hostFileKind>, 1);
     add("listFolder", hostFunction<hostListFolder>, 1);
     add("resource", hostFunction<hostResource>, 1);
-    add("setDeadline", hostFunction<hostSetDeadline>, 1);
+    add("setDeadline", hostFunction<hostSetDeadline>, 2);
     add("nextMessage", hostFunction<hostNextMessage>, 0);
     add("listen", hostFunction<hostListen>, 1);
     add("fileStamp", hostFunction<hostFileStamp>, 1);
@@ -661,6 +674,10 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         return file_ && file_->stillReadable();
     }
+    bool open() const override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return file_ != nullptr;
+    }
     void release() {
         std::lock_guard<std::mutex> lock(mutex_);
         file_.reset();
@@ -724,6 +741,7 @@ void ScriptHost::releaseFile(const std::string& id) {
         releasable_.erase(found);
     }
     files_.erase(id);
+    writable_.erase(id);
     if (shared_.erase(id) && session_) session_->removeFile(id);
 }
 
@@ -878,12 +896,44 @@ void ScriptHost::dropOutput(const std::string& id) {
     outputs_.erase(id);
 }
 
+std::string ScriptHost::scratchFile() {
+    const std::string name =
+        "bineye-scratch-" +
+        std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
+    plat::File file = plat::openFile(utf8Path(pathOf(plat::tempDir()) / name),
+                                     plat::OpenMode::CreateTempDeleteOnClose);
+    if (!file.ok()) return R"({"error":"noSpace"})";
+    const std::string reply = addFile(FileSource::adopt(file));
+    writable_.insert(json::parse(reply).at("file").get<std::string>());
+    return reply;
+}
+
+// The scratch file's bytes as the engine left them: its length now, not the one it was opened at
+std::string ScriptHost::writeOutputFile(const std::string& id, const std::string& file) {
+    OutputFile& out = outputOf(id);
+    const auto found = files_.find(file);
+    if (found == files_.end() || !writable_.count(file))
+        throw std::runtime_error("no such scratch file: " + file);
+    const plat::File& from = found->second->file();
+    const uint64_t size = plat::fileLength(from);
+    std::vector<uint8_t> block(kStdinBlock);
+    for (uint64_t at = 0; at < size;) {
+        const auto n = static_cast<size_t>(std::min<uint64_t>(block.size(), size - at));
+        if (!plat::readAt(from, at, block.data(), n)) return "failed:0";
+        const OutputFile::Failure failure =
+            out.write(std::string_view(reinterpret_cast<const char*>(block.data()), n));
+        if (failure != OutputFile::Failure::None) return failureText(out, failure);
+        at += n;
+    }
+    return {};
+}
+
 void ScriptHost::guardFolders(std::vector<fs::path> read, std::vector<fs::path> write) {
     if (guard_.active()) throw std::runtime_error("the folders are guarded already");
     guard_.allow(std::move(read), std::move(write));
 }
 
-void ScriptHost::setDeadline(std::optional<double> seconds) {
+void ScriptHost::setDeadline(std::optional<double> seconds, bool waitsOnly) {
     // Longer than the clock can count is no deadline
     constexpr double kLongest = 1e9;
     if (!seconds) {
@@ -892,7 +942,7 @@ void ScriptHost::setDeadline(std::optional<double> seconds) {
         return;
     }
     if (*seconds >= kLongest) return;
-    scriptKnows_ = false;
+    scriptKnows_ = waitsOnly;
     deadline_ =
         std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::nanoseconds>(
                                                std::chrono::duration<double>(*seconds));
@@ -1015,7 +1065,7 @@ std::string ScriptHost::command(const std::string& text) {
                     engine.addFile(
                         id, std::shared_ptr<const bineye::ChunkSource>(releasable->second), stamp);
                 } else {
-                    engine.addFile(id, file, stamp, false);
+                    engine.addFile(id, file, stamp, writable_.count(id) > 0);
                 }
                 shared_.insert(id);
             }

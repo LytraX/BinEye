@@ -10,10 +10,24 @@ src-shared/typescript/
   tools/
     words/            Words': BitInt and the word helpers (bitint.ts, words.ts), the document
                       loader, its sheets' and nodes' types (domain/), its VS Code protocol
-                      (vscode/protocol.ts)
+                      (vscode/protocol.ts); edit/: a number sheet's and the document's edits
+                      (number-sheet.ts, sheets.ts), which the stores and the MCP server call
     bitsmixer/        BitsMixer's: the op spec and texts, values, the engine client, the web and
                       VS Code protocols, the engine's cache (web/), the self-test, records, links,
-                      encodings
+                      encodings, hex-layout.ts (a Hex view's rows)
+      edit/           a sheet's edit rules, without a store: wires.ts (which wire a port takes,
+                      canWire, a refusal's reason), wire-words.ts (a refusal in the drop hint's
+                      words), sheet-edits.ts (connect, remove, name, bypass, Repeat, a Check's
+                      rows: each a sheet in, a sheet out), new-node.ts, node-name.ts,
+                      node-sizes.ts and node-rows.ts (a node's size before it is drawn),
+                      bypass.ts, repeat.ts, converters.ts, template-edits.ts,
+                      custom-alphabet.ts, collapse.ts and collapse-env.ts (nodes into a chain),
+                      chain-sheet.ts, chain-port-layout.ts, input-value.ts (an Input's value and
+                      its source), manifest-glue.ts (a sheet of the store from and to the
+                      manifest), sheet-names.ts. The stores' actions call them. document-edits.ts
+                      edits a whole document with them, away from any store (the MCP server), and
+                      arrange.ts lays a sheet out and places a node added. MCP.md, "Editing a
+                      document"
   format/
     common/           what every document format uses: int-value.ts (readInt, maskInt,
                       intToHex), int-schema.ts (IntSchema, SafeIntSchema), detect.ts (which tool
@@ -25,14 +39,18 @@ src-shared/typescript/
     __fixtures__/ __frozen__/ test-utils.ts    the formats' shared test data and the frozen v1
                       schema
   domain/             app-wide types: blocks.ts (widths, block types, bit operations), colors.ts,
-                      tools.ts (the tools' identifiers and routes)
+                      tools.ts (the tools' identifiers and routes); a node graph's edges.ts,
+                      junction-edges.ts, placement.ts (a free place near a point), and where a
+                      wire runs: wire-curve.ts, wire-sides.ts and twin-places.ts, which the
+                      canvas and the edits share
   host/               the desktop host's bindings
   shortcuts/          the app's shortcuts: one list, and whether a press is one of them ([below](#to-add-a-shortcut))
   docs/               the documentation's page model, its drawings and its plain text, without React
                       or DOM (DOCS.md)
   headless/           the command-line program's script, which runs without a page ([below](#src-cli))
   services/ theme/ ui/ utils/    app-wide (ui/start-loader-html.ts: the start's loader, also VS
-                      Code's page)
+                      Code's page; utils/names.ts: a name's refusal; utils/letter-numbers.ts: A,
+                      B, … AA as sheets are named)
 ```
 
 ### The rule
@@ -133,6 +151,11 @@ src-shared/typescript/mcp/
   nodes.ts            one node by its name or id: its wires and the chains upstream of it, and
                       the nearest to a name no node has
   lists.ts            a list's items read a piece at a time, for read_value
+  revision.ts         a document's revision, the SHA-256 of its file, and the check of one given
+  document-writes.ts  a document written over the one read, or made, as run_document writes a file
+  bitsmixer-edits.ts  edit_document's list read for BitsMixer, each edit made by the shared rules
+  words-edits.ts      the same for Words
+  chain-save.ts       nodes put into a chain of the document (save_chain)
 scripts/cli/          the script's bundle, the check of the ops' examples, check-mcp.mjs: the
                       folder check's cases against a built program, and check-writes.mjs: a
                       result of each kind written into a file

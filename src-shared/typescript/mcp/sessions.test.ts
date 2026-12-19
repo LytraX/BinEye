@@ -205,6 +205,26 @@ describe('the documents a server keeps', () => {
     expect(opened).toBe(2);
   });
 
+  // Closed while open, its file stays open in the engine for the values its entries gave
+  it('lets go of the file it finds changed before it forgets the document', async () => {
+    const given = standIn();
+    const manifest = given.manifest as Record<string, unknown>;
+    const log = installHost({
+      ...given,
+      stamps: { '/work/doc.bineye': 'a' },
+      messages: [call(1, '/work/doc.bineye'), call(2, '/work/doc.bineye')],
+      onMessage: () => {
+        manifest.edited = !manifest.edited;
+      },
+    });
+    expect(await main(['mcp', '--allow-read', '/work'])).toBe(0);
+    const first = log.commands.find(({ cmd }) => cmd === 'docOpen')?.doc;
+    const steps = log.commands
+      .filter(({ cmd, doc }) => doc === first && (cmd === 'docOpen' || cmd === 'docClose'))
+      .map(({ cmd, keep }) => (keep ? 'let go' : cmd));
+    expect(steps).toEqual(['docOpen', 'let go', 'docOpen', 'let go', 'docClose']);
+  });
+
   it('reads a Words document again once its text changed, its stamp the same', async () => {
     const text = (int: string) =>
       wordsDocument(
@@ -315,6 +335,54 @@ describe('an op the server doesn’t have', () => {
     expect(none.error?.text).toBe(
       'No op and no kind of node has the id “zzzzzzzzzzzzzzzzzzzzzzzz”.'
     );
+  });
+});
+
+describe('an op’s page', () => {
+  it('has each port’s, parameter’s and choice’s id beside its name', async () => {
+    const page = {
+      ...SHA2_PAGE,
+      sections: [
+        { title: 'Inputs', fields: [{ name: 'Data', type: 'bytes', text: '', key: { id: 'in' } }] },
+        {
+          title: 'Parameters',
+          fields: [
+            {
+              name: 'Variant',
+              type: 'choice',
+              text: '',
+              values: ['SHA-256', 'SHA-512'],
+              key: { id: 'variant', values: ['sha256', 'sha512'] },
+            },
+          ],
+        },
+        { title: 'Examples', text: 'abc' },
+      ],
+    };
+    const found = (await ask(
+      'describe_op',
+      { id: 'hash.sha2.digest' },
+      { resources: { 'reference.json': JSON.stringify([page]) } }
+    )) as { sections?: unknown };
+    expect(found.sections).toEqual([
+      { title: 'Inputs', fields: [{ id: 'in', name: 'Data', type: 'bytes', text: '' }] },
+      {
+        title: 'Parameters',
+        fields: [
+          {
+            id: 'variant',
+            name: 'Variant',
+            type: 'choice',
+            text: '',
+            values: [
+              { id: 'sha256', name: 'SHA-256' },
+              { id: 'sha512', name: 'SHA-512' },
+            ],
+          },
+        ],
+      },
+      { title: 'Examples', text: 'abc' },
+    ]);
   });
 });
 

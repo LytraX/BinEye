@@ -1,5 +1,5 @@
 /**
- * The converter's chip on a wire (bitsmixer-nodes.md 1.2; stores/converters.ts): small, at
+ * The converter's chip on a wire (bitsmixer-nodes.md 1.2; edit/converters.ts): small, at
  * the wire's middle, its encoding's short name ("UTF-8", "1252", "UTF-16LE +BOM"). It shows the
  * converter's state: red with its error (Decode text's first byte that isn't in the encoding), the
  * node it feeds saying it stopped there. A click opens its popover: the op's own parameter rows
@@ -21,7 +21,7 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import { errorText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { converterOf } from '@/bitsmixer/stores/ports';
+import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
   converterId,
   DECODE_TEXT,

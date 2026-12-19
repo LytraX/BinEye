@@ -1,5 +1,6 @@
 /** A document as the commands see it: what it takes and what it gives, the same for both tools */
 import { detectFileKind, DETECT_BYTES } from '../format/common/detect';
+import type { WireSides } from '../domain/wire-sides';
 import { openBitsMixer } from './bitsmixer/document';
 import { refusedFile } from './host';
 import {
@@ -120,17 +121,47 @@ export interface GraphNode {
   params?: Record<string, unknown>;
   /** Everything else the document keeps of it, where that is its value (Words) */
   value?: unknown;
+  /** A Check's rules, each with its id */
+  rules?: readonly unknown[];
+  /** The chain of the document it uses, and which version */
+  chain?: { id: string; version: number };
   x?: number;
   y?: number;
+  /** Its size as BinEye will draw it */
+  width?: number;
+  height?: number;
 }
 
-export interface GraphWire {
+/** A wire, and its sides where it leaves by the bottom or enters by the top */
+export interface GraphWire extends WireSides {
   from: { node: string; port: string };
   to: { node: string; port: string };
 }
 
 export interface DocumentGraph {
   sheets: { id: string; name: string; kind?: string; nodes: GraphNode[]; wires: GraphWire[] }[];
+  /** The chains the document holds, each once; a Words document has none */
+  chains: GraphChain[];
+}
+
+/** A port of a chain, and the node inside that stands for it, whose wires say where it goes */
+interface GraphPort {
+  port: string;
+  name: string;
+  type: string;
+  node: string;
+}
+
+/** A chain as its definition has it: its ports, the parameters it shows, its nodes and wires */
+export interface GraphChain {
+  id: string;
+  version: number;
+  name: string;
+  inputs: GraphPort[];
+  outputs: GraphPort[];
+  params: { id: string; name: string; targets: { node: string; param: string }[] }[];
+  nodes: GraphNode[];
+  wires: GraphWire[];
 }
 
 /** An input that can't take what it was given, in words */

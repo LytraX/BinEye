@@ -11,17 +11,18 @@ import { registerCanvasExport } from '@features/node-canvas/export/canvas-export
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import {
   drawHexRows,
-  fitHexLayout,
   hexCharWidth,
   hexHitTest,
   HEX_FONT,
-  PAD_X,
-  ROW_HEIGHT,
-  SCROLLBAR_WIDTH,
   type DrawnRow,
-  type HexLayout,
   type HexRowsSpec,
 } from '@/bitsmixer/features/hex/hex-render';
+import { PAD_X, ROW_HEIGHT, SCROLLBAR_WIDTH } from '@shared/tools/bitsmixer/hex-layout';
+import {
+  editorDigits,
+  FIELD_PAD_TOP,
+  hexFieldLayout,
+} from '@shared/tools/bitsmixer/input-field-layout';
 import { clampFirstRow, rowForThumb, thumbOf } from '@/bitsmixer/features/hex/hex-windows';
 import {
   backspace,
@@ -45,24 +46,8 @@ import type { InputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
 import { letterOf } from '@shared/shortcuts/shortcuts';
 
-/** The padding above the rows and below them: the Text view's top padding */
-const PAD_Y = 3;
-const PAD_BOTTOM = 3;
-
-/** Offsets in the editor: at least 4 digits (a key's rows read `0000`, `0010`) */
-export function editorDigits(size: number): number {
-  let d = 4;
-  while (d < 16 && size >= 16 ** d) d++;
-  return d;
-}
-
 /** The font's character width in CSS px (measured once): the hex renderer's */
 const charWidth = hexCharWidth;
-
-/** 16 bytes a row when they fit the width, else 8: the Hex view's rule too (`fitHexLayout`) */
-export function editorLayout(width: number, size: number): HexLayout {
-  return fitHexLayout(width - SCROLLBAR_WIDTH, editorDigits(size));
-}
 
 /** The pasted-not-hex hint is said once a session */
 let pasteHintShown = false;
@@ -115,12 +100,8 @@ function HexEditorComponent({
 
   const bytes = value.bytes;
   const length = bytes?.length ?? 0;
-  const layout = editorLayout(width, length);
+  const { layout, totalRows, rows, height } = hexFieldLayout(length, width, maxHeight, charWidth());
   const rowBytes = layout.rowBytes;
-  const totalRows = Math.max(1, Math.ceil(length / rowBytes));
-  const maxRows = Math.max(1, Math.floor((maxHeight - PAD_Y - PAD_BOTTOM) / ROW_HEIGHT));
-  const rows = Math.min(totalRows, maxRows);
-  const height = rows * ROW_HEIGHT + PAD_Y + PAD_BOTTOM;
   const scrollable = totalRows > rows;
   const canvasWidth = Math.max(1, width - SCROLLBAR_WIDTH);
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);
@@ -145,8 +126,8 @@ function HexEditorComponent({
     const spec: HexRowsSpec = {
       width: canvasWidth,
       // The rule between the columns ends with the rows (the chips sit under them)
-      height: PAD_Y + rows * ROW_HEIGHT,
-      top: PAD_Y,
+      height: FIELD_PAD_TOP + rows * ROW_HEIGHT,
+      top: FIELD_PAD_TOP,
       header: false,
       firstRow: shownFirst,
       rows,
@@ -179,7 +160,7 @@ function HexEditorComponent({
           ? PAD_X + (layout.hex + i * 3 + (i >= 8 ? 1 : 0)) * cw
           : PAD_X + (layout.ascii + i) * cw;
       input.style.left = `${Math.max(0, Math.min(canvasWidth - 4, x))}px`;
-      input.style.top = `${PAD_Y + Math.max(0, Math.min(rows - 1, row)) * ROW_HEIGHT}px`;
+      input.style.top = `${FIELD_PAD_TOP + Math.max(0, Math.min(rows - 1, row)) * ROW_HEIGHT}px`;
     }
   }, [
     bytes,
@@ -381,7 +362,7 @@ function HexEditorComponent({
     return hexHitTest(
       (clientX - rect.left) / zoom,
       (clientY - rect.top) / zoom,
-      { top: PAD_Y, firstRow: shownFirst, rows, layout, bytes: length },
+      { top: FIELD_PAD_TOP, firstRow: shownFirst, rows, layout, bytes: length },
       charWidth(),
       true
     );

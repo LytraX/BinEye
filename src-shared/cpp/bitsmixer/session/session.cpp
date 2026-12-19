@@ -138,6 +138,7 @@ public:
         return file_->readAt(offset, dst, n);
     }
     bool stillReadable() const override { return file_->stillReadable(); }
+    bool open() const override { return file_->open(); }
     std::string_view inputNode() const override { return node_; }
     std::string_view inputStamp() const override { return stamp_; }
 

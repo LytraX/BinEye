@@ -61,7 +61,6 @@ src-app/features/tools/bitsmixer/
       patch-fold.ts      when an Input value's patch is folded into a new entry
       file-stamp.ts      what tells a picked File from another
       random-seed.ts     a new random seed
-      manifest-glue.ts   the sheet and the sources as the manifest, and back
       links.ts           linked sources: resolving, focus checks, the states' actions
       web-storage.ts     the web's OPFS working copies and its kept file handles (IndexedDB);
                          VS Code's per-editor folders and their sweep
@@ -98,6 +97,9 @@ src-app/ui/controls/
   bytes-field/           the bytes field (new) and its logic
   edge-frame/            the edge (task 114 fix 1): Words' number input's frame, its chip pill and
                          its corner button, shared by the number input and the Input field
+src-shared/typescript/tools/bitsmixer/edit/   the sheet's edit rules and the manifest's glue
+                         (`manifest-glue.ts`), pure, shared with the MCP server's tools: the
+                         `edit/` of this page ([The code's structure](../STRUCTURE.md))
 src-shared/typescript/tools/bitsmixer/encodings/   text encodings at the edges: the Input's Text mode, the
                          text monitor; the same table as the engine's Decode and Encode text
                          (generated, ENGINE.md "Text encodings")
@@ -266,7 +268,7 @@ an engine (`unavailable`), once.
 
 **The sheet store** (`sheet-store.ts`, zustand) holds the graph and the canvas's state, as Words'
 calculator store does: the nodes (`op`, `file`, `monitor.hex`), the edges (the library's
-`graph/edges.ts`), the viewport, the z-order, the dragged connection, the hovered port, Space, and
+`src-shared/typescript/domain/edges.ts`), the viewport, the z-order, the dragged connection, the hovered port, Space, and
 whether the sheet hides its speed notes. It lives as long as the page: leaving BitsMixer for Words
 and coming back keeps the sheet. Every change is written to the document's working copy (task 112,
 DOCUMENT.md); what isn't the manifest's (a drag under way, a hovered port) isn't.
@@ -677,7 +679,7 @@ fixtures save only the ones they set).
 
 ### Collapse, Expand, promoted parameters, the chain's properties
 
-bitsmixer-chains.md 1.2, 1.5, 1.6, 5.2, 5.3. The computation is `stores/collapse.ts` (pure); the page
+bitsmixer-chains.md 1.2, 1.5, 1.6, 5.2, 5.3. The computation is `edit/collapse.ts` (pure); the page
 applies it in `stores/chain-actions.ts`. Every change of a definition goes through
 `commitDefinition`, a new chain's first version too (`from` null: its history empty, its own base).
 
@@ -1461,7 +1463,7 @@ document to one direction.
 
 Jest: `stores/twin-sockets.test.ts` (sockets through a move, a reroute made and dissolved, the
 document field), `stores/wired-ports.test.ts` (each socket its own wires), and the canvas's
-`geometry/twin-curve.test.ts`, `graph/edge-sockets.test.ts`.
+`geometry/twin-curve.test.ts` and `src-shared/typescript/domain/edge-sockets.test.ts`.
 
 ## The monitor sidebar (task 202)
 
@@ -1847,7 +1849,7 @@ op-specific. Top to bottom:
   - **A record dropped on a parameter that has words for it** (its texts' `fromRecord`) is refused
     with them added: Extract file's _Entry_, "This takes text; this wire carries a record. Pin the
     entry's name instead: in the Tree view, a pin on the entry's name row, not on the whole entry".
-- **A port follows its row** (task 133 fix 1; `stores/param-rows.ts`):
+- **A port follows its row** (task 133 fix 1; `param-rows.ts`, shared):
   - **Level with its label:** a parameter's port is anchored to the row's label
     (`data-bm-param-label`, the ref `ParamRow` forwards; Query's _Expression_ label through
     `QueryField`'s `labelRef`), not to the whole row, so it sits on the label's line whatever the
@@ -1918,7 +1920,7 @@ The controls, by the spec's `control` (4.2):
 | `toggle`    | `bool`                                           | Joy `Checkbox`, as the calculator's option rows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `stepper`   | small `int`: a pick or count in a small range    | `AmountStepper` (`ui/controls/amount-stepper/`) with the range beside it; a pick among what the op found ends its range at the count (PEM decode's _Block_: "1 .. N"). − is disabled at the bottom and + at the top, and the stepper never writes the amount it shows. The number is typeable (`typeable`): a click selects it, Enter or leaving writes it, Escape gives it up, the arrows step; an amount outside the range, typed or stored, isn't written and shows red with the number field's words ("3 is outside 1 to 2: the node keeps 2"); focused again, a refused amount stays to be corrected. The Words calculator's stepper isn't typeable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `bytes`     | `bytes`                                          | `BytesField` (`ui/controls/bytes-field/`, new): the value as hex in 4-byte groups (or text) in the compact number's look, HEX and TEXT on the edge (the chosen one lit) and a length chip, red when the spec's `len` constraint fails. It's edited in place (`EdgeField`, below), in its form; hex that isn't whole bytes is red as it's typed and isn't sent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `text`      | `text` (a separator, a custom alphabet)          | `TextField` (`ui/controls/text-field/`): the value in the edge, line breaks and tabs drawn as ⏎ and →, with a LINES chip and its length on the edge. It's edited in place (`EdgeField`, below): on one line, where Enter confirms; LINES, a value with a line break or a pasted one edits it in several lines in the same frame (4 rows, growing to 10, then it scrolls), where Enter breaks a line and Ctrl+Enter (Cmd+Enter) confirms. A parameter with `lines: false` in its op.json (a name, a number, a path: Format XML's _Root name_, Range's _From_, a path op's _Path_) is one line: no LINES chip and no length chip, and a line break is refused (red, not sent). A parameter with an `alphabet` rule is one line too: no LINES chip, a line break is refused; its length chip counts against the size (`57 / 58`, red until it's right), and the empty field's quiet text says what it takes (_58 characters_). It's checked as it's typed: a failing value is red at once, the op's own error text on hover (`alphabetLength`, `alphabetRepeat`, `alphabetPad`, `alphabetAscii`, from `src-shared/typescript/tools/bitsmixer/alphabet.ts`), and isn't sent: the node keeps its last good value, as the number field does, and its status says which alphabet the output still uses (_Draft_, below). A sheet with no value for the parameter shows the spec's default, which is what the engine takes |
+| `text`      | `text` (a separator, a custom alphabet)          | `TextField` (`ui/controls/text-field/`): the value in the edge, line breaks and tabs drawn as ⏎ and →, with a LINES chip and its length on the edge. One line stands at the right; a value that takes more is read from the left and breaks at its spaces (a longer word, and a value without spaces, anywhere), at rest and while it's edited, so a click moves nothing. It's edited in place (`EdgeField`, below): on one line, where Enter confirms; LINES, a value with a line break or a pasted one edits it in several lines in the same frame (4 rows, growing to 10, then it scrolls), where Enter breaks a line and Ctrl+Enter (Cmd+Enter) confirms. A parameter with `lines: false` in its op.json (a name, a number, a path: Format XML's _Root name_, Range's _From_, a path op's _Path_) is one line: no LINES chip and no length chip, and a line break is refused (red, not sent). A parameter with an `alphabet` rule is one line too: no LINES chip, a line break is refused; its length chip counts against the size (`57 / 58`, red until it's right), and the empty field's quiet text says what it takes (_58 characters_). It's checked as it's typed: a failing value is red at once, the op's own error text on hover (`alphabetLength`, `alphabetRepeat`, `alphabetPad`, `alphabetAscii`, from `src-shared/typescript/tools/bitsmixer/alphabet.ts`), and isn't sent: the node keeps its last good value, as the number field does, and its status says which alphabet the output still uses (_Draft_, below). A sheet with no value for the parameter shows the spec's default, which is what the engine takes |
 | `encoding`  | `encoding`                                       | `EncodingPicker` (`features/encoding-picker/`): "The encoding control" below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `number`    | wide `int`, `number` (an offset, a size, a seed) | `NumberParamField` (`features/nodes/number-param-field.tsx`): Words' `CompactNumberInput` at a row's width (168 px), without the width chip and the bit strip; its BASE chip a toggle between 10 and 16, kept in the node's `forms` (DOCUMENT.md); its sign chip only when the spec's `min` is negative. The value is a BigInt while it's edited, so it's exact; a value outside `min` and `max` is drawn red, with the range on hover, and isn't stored: the node keeps its last good value (`features/nodes/number-param.ts`). A wired number parameter (none yet) shows its stored value, locked                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
@@ -1947,7 +1949,7 @@ built on it; neither opens the edit popper.
 - **The draft is the node's status too:** the field tells the node (`onDraft`) and the
   parameter's row keeps it in `stores/param-drafts.ts` (not in the document) for the status icon.
 
-**Picking Custom starts from the alphabet you had** (`stores/custom-alphabet.ts`, in the sheet's
+**Picking Custom starts from the alphabet you had** (`edit/custom-alphabet.ts`, in the sheet's
 `setParam`): when a choice turns to the value that shows a text parameter with an `alphabet` rule,
 and that parameter was never set (missing, empty or still the spec's default), it takes the letters
 of the alphabet that was chosen, from `NAMED_ALPHABETS` (`alphabet.ts`, the engine's own letters
@@ -2521,7 +2523,7 @@ stops it); the arrow keys, Page Up and Down, Home and End move it when it has th
 keeps the rows it drew last (`bmRows`), which the task's checks read.
 
 **16 bytes a row, or 8** (task 156 fix 1): the Input node's rule, one function for both
-(`fitHexLayout` in `hex-render.ts`; the Input's `editorLayout` calls it). A row is 16 bytes when the
+(`fitRowBytes` in `hex-layout.ts`). A row is 16 bytes when the
 16-byte layout (`hexLayout`: the offset, the bytes with the gap between their groups, the text,
 10 px each side) fits the canvas, else 8, and the header shows 8 columns. The width is measured from
 the font (`hexCharWidth`, `measureText`), so it follows the offsets' digits and the platform's font.
@@ -3727,7 +3729,7 @@ so an IME, the clipboard and the browser's own undo of the text work), with a la
 its transparent text: the slots coloured, the escapes quieter, and a refused slot marked red with a
 wavy line where it is, the op's own words on a line under the editor. A refused text isn't sent.
 The node's corner resizes it (default 460 × 140 for the editor, minimum 340 × 56,
-`stores/node-sizes.ts`); the document keeps the op node's `width` and `height`.
+`edit/node-sizes.ts`); the document keeps the op node's `width` and `height`.
 
 **The syntax** is a chip on the editor's bottom edge, showing the slot's form (`${…}`, `{…}` …),
 its menu the five with what each is for:
@@ -3926,7 +3928,7 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
 
 `bitsmixer-nodes.md` 1.2's design: a wire whose ends' types differ where the
 conversion needs a choice carries a converter, drawn as a chip on the wire
-(`stores/converters.ts`, `features/sheets/bitsmixer-sheet/wire-chip.tsx`).
+(`edit/converters.ts`, `features/sheets/bitsmixer-sheet/wire-chip.tsx`).
 
 - **`bytes` into a port that takes only `text`** (an op's input or a text parameter's port; a list
   of bytes too, decoded per item): the wire is accepted with a **Decode text** chip, UTF-8 and
@@ -4908,7 +4910,7 @@ Hash ops.
 - **Words' way, with the documents' common reader:** an `int` parameter's value is a BigInt on the page and, in the
   sheet, the document and the engine's bindings, a JSON number up to ±(2^53 − 1) and past it
   `intToHex`'s `"0x…"` of its 64 bits (`src-shared/typescript/format/common/int-value.ts`, as a
-  Words document writes its integers; `number-param.ts`'s `toStored`). A negative one is its two's
+  Words document writes its integers; `tools/bitsmixer/number-param.ts`'s `toStored`). A negative one is its two's
   complement (`"0x8000000000000000"` is −2^63). Read back with `readInt` (a JSON number, decimal,
   0x, 0b, 0o) and, for a parameter that takes negatives, `maskInt` to 64 bits read signed
   (`storedToBigInt`).
@@ -5210,7 +5212,7 @@ error never breaks the sheet: it is the node's, and the rest goes on.
 `bitsmixer-nodes.md` 2.10: a bypassed op doesn't run, and its main input passes to its main output
 unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
 
-- **Which ops** (`stores/bypass.ts`, over `bypassPair` in `op-spec.ts`, the engine's rule): one
+- **Which ops** (`edit/bypass.ts`, over `bypassPair` in `op-spec.ts`, the engine's rule): one
   input and one output of the same type (inferred: XOR, Reverse, every codec, bytes to bytes), or
   the spec's `passThrough` (declared: Concat `a → out`, Query `in → out`). Any other op can't be
   bypassed, and its reason comes from its ports: "bytes in, record out" (Parse JSON), "nothing goes
@@ -5257,7 +5259,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
 `bitsmixer-nodes.md` 2.7: a node's op runs again on its own output, its repeat pair's output (bypass's
 pair, on a pure op) feeding the pair's input, until a pass fails, nothing changes, or N times. A
 node's mode, like bypass, not a node with an inner chain: its parameters and wires stay as they are
-(ENGINE.md, "Repeat"). The page's half (`stores/repeat.ts`, pure and tested):
+(ENGINE.md, "Repeat"). The page's half (`edit/repeat.ts`, pure and tested):
 
 - **Which ops:** the ones with a bypass pair that are pure (`repeatPair` in `op-spec.ts`, the
   engine's rule). Every op with a pair is pure today; the specs' test says so.

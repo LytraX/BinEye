@@ -26,7 +26,7 @@ import { checkGraphsOf } from '@/bitsmixer/engine/graph-glue';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { outputTypeOf } from '@/bitsmixer/stores/ports';
+import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { useCheckResults, type FailingRow } from '@/bitsmixer/stores/check-results';
 import {
   CHECK_FAILURES,
@@ -34,7 +34,7 @@ import {
   MAX_ROWS,
   nextLetter,
 } from '@shared/tools/bitsmixer/projection/check';
-import { CHECK_MONITOR_MIN_SIZE } from '../../stores/node-sizes';
+import { CHECK_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { type CheckMonitorNode as CheckMonitorModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';

@@ -23,7 +23,7 @@ import { ResultStrip } from '../result-strip';
 import { nodePoint, usePortAnchors, useNodePortWiring, useVisiblePortRows } from '../node-ports';
 import { takesListWhole } from '@shared/tools/bitsmixer/list-types';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
-import { passingPair } from '@/bitsmixer/stores/bypass';
+import { passingPair } from '@shared/tools/bitsmixer/edit/bypass';
 import { useParseErrorHighlight } from '@/bitsmixer/features/tree/parse-error-highlight';
 import { useItemErrorHighlight } from '@/bitsmixer/features/lists/list-sources';
 import { COMMENTS_PORT, CommentsStrip } from '../comments-strip';
@@ -38,10 +38,11 @@ import {
   templateTextOf,
 } from '@shared/tools/bitsmixer/projection/template';
 import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
-import { TEMPLATE_DEFAULT_SIZE, TEMPLATE_MIN_SIZE } from '@/bitsmixer/stores/node-sizes';
+import { OP_NODE_MIN_WIDTH } from '@shared/tools/bitsmixer/edit/node-rows';
+import { TEMPLATE_DEFAULT_SIZE, TEMPLATE_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { useCornerResize } from '../use-corner-resize';
 import { useChainValues, useShownDefinition, withChainValues } from '../promote-menu';
-import { outputsShownOf } from '@/bitsmixer/stores/param-rows';
+import { outputsShownOf } from '@shared/tools/bitsmixer/param-rows';
 import { promotionOf } from '@/bitsmixer/stores/chain-actions';
 import styles from '../bm-node.module.scss';
 import { InputType } from './input-type';
@@ -50,9 +51,6 @@ import { MatchesStrip, QueryExpression, QueryStrips } from './query-strips';
 import { TemplateSlots, TemplateWiresNotice } from './template-rows';
 
 const ARCHIVE_NOTE_OPS = new Set(['compress.archive.list', 'compress.archive.extract']);
-
-/** The op node's narrowest width */
-export const OP_NODE_MIN_WIDTH = 300;
 
 function OpBody({
   node,

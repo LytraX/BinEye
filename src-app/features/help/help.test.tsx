@@ -4,8 +4,10 @@ import '@i18n';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { Help } from './help';
 import { releasedChanges } from './released-changes';
-// The page loads as it opens, and its Markdown renderer with it: ready here, so that the first test
-// doesn't wait for them on a busy machine
+// A page loads as it opens, and its text or Markdown renderer with it: ready here, so that no test
+// waits for them on a busy machine
+import './license';
+import './third-party';
 import './whats-new';
 
 // The app's own pages; the documentation's, the install notes among them, are docs-view.test.tsx's

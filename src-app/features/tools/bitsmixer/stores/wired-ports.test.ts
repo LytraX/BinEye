@@ -7,7 +7,7 @@ import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
 import { useBmSettings } from './bm-settings';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
-import { converterOf } from './ports';
+import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
 
 beforeEach(() => {
   useBmSettings.getState().setSheetSetting('insertConverters', true);

@@ -1,5 +1,5 @@
 import { CalculatorSheetV2, NodeV2, OperationFlag } from '@shared/format/words';
-import { createCalculatorSheet } from './sheets';
+import { createCalculatorSheet } from '@shared/tools/words/edit/sheets';
 import {
   addBitRange,
   addNode,

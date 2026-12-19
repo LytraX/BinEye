@@ -21,7 +21,7 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { isOpen } from '@/bitsmixer/stores/open-chain';
 import { currentSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
-import { fromManifest } from '../document/manifest-glue';
+import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import {
   colouredReportParts,
   reportHtml,

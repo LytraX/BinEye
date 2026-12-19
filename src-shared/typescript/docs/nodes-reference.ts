@@ -178,6 +178,7 @@ function nodeBody(
     list.map(
       ({ id, name, type, text, when }): Field => ({
         id: `${side}-${id}`,
+        key: { id },
         name,
         type,
         text: run(text),

@@ -29,7 +29,9 @@ public:
     ValuePool& operator=(const ValuePool&) = delete;
 
     void put(const ValueKey& key, Rope value);
-    // The value, and it becomes the most recently used; false if it isn't there
+    // The value, and it becomes the most recently used; false if it isn't there, or if it reads a
+    // source the host let go of: a document with the same bytes finds it by its inputs' contents,
+    // and it would read nothing
     bool get(const ValueKey& key, Rope& out);
     bool contains(const ValueKey& key);
     std::shared_ptr<FormatMemo> formats(const ValueKey& key);
@@ -66,7 +68,10 @@ private:
         // Its source is gone: dropped at its last release
         bool orphan = false;
         std::vector<std::string> sources;
+        // What `value` reads, noted once: a lookup asks each whether it's open
+        std::vector<const ChunkSource*> reads;
     };
+    static bool readable(const Entry& entry);
     // Unlocked: drops one entry into `gone`, and from bySource_
     void dropEntry(std::list<Entry>::iterator it, std::list<Entry>& gone);
     Store& store_;

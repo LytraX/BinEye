@@ -5,8 +5,8 @@
  */
 import { createManifest, parseManifest, serializeManifest } from '@shared/format/bitsmixer';
 import type { ManifestDoc } from '@shared/format/bitsmixer';
-import { portKey } from '@features/node-canvas/graph/edges';
-import { fromManifest, toManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { portKey } from '@shared/domain/edges';
+import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { useBmSettings } from './bm-settings';
 import { useEngineStore } from './engine-store';
 import { useSheetStore } from './sheet-store';

@@ -15,7 +15,13 @@ import {
   type OutputFile,
 } from '../../headless/commands/run-writes';
 import { UsageError } from '../../headless/commands/usage-error';
-import type { DocumentInput, DocumentOutput, OpenDocument } from '../../headless/document';
+import type {
+  DocumentGraph,
+  DocumentInput,
+  DocumentOutput,
+  GraphChain,
+  OpenDocument,
+} from '../../headless/document';
 import { nameOf, placesCalled } from '../../headless/names';
 import {
   idOf,
@@ -36,7 +42,7 @@ import type { JsonSchema } from '../arguments';
 import { documentAt, fullPath } from '../documents';
 import { listPiece } from '../lists';
 import { isTextMedia, mediaOf } from '../media';
-import { describeNode, nodeCalled, nodeOutputs, nodesNear, sheetsCalled } from '../nodes';
+import { chainOf, describeNode, nodeCalled, nodeOutputs, nodesNear, sheetsCalled } from '../nodes';
 import {
   fitValue,
   Pictures,
@@ -50,7 +56,8 @@ import {
   WINDOW_MOST,
   type Preview,
 } from '../replies';
-import { ToolRefusal, type McpTool, type ToolCall } from '../tool';
+import { ToolRefusal, type McpTool, type ToolAnswer, type ToolCall } from '../tool';
+import { revisionOf } from '../revision';
 
 /** The longest a `run_document` call may be given */
 const LONGEST = 3600;
@@ -63,7 +70,10 @@ const OUT_OF_TIME = 'cli.output.outOfTime';
 /** The files this server wrote in this session: only those may be replaced without the user */
 const made = new Set<string>();
 
-const DOCUMENT = (): JsonSchema => ({ type: 'string', description: say('mcp.arguments.document') });
+export const DOCUMENT = (): JsonSchema => ({
+  type: 'string',
+  description: say('mcp.arguments.document'),
+});
 
 const ENTRY: JsonSchema = {
   type: 'object',
@@ -308,36 +318,92 @@ function fitSaved(
   };
 }
 
-type GraphSheet = ReturnType<OpenDocument['graph']>['sheets'][number];
+type GraphSheet = DocumentGraph['sheets'][number];
 
 /** A sheet's lists, as describe_document gives them */
 type Lists = Record<'inputs' | 'outputs' | 'checks' | 'notRun', unknown[]>;
 
+/** The chains the nodes use, and those inside them, each once */
+function chainsUsed(
+  nodes: GraphSheet['nodes'],
+  all: readonly GraphChain[],
+  found = new Set<GraphChain>()
+): GraphChain[] {
+  for (const { chain } of nodes) {
+    const used = chain && all.find(c => c.id === chain.id && c.version === chain.version);
+    if (!used || found.has(used)) continue;
+    found.add(used);
+    chainsUsed(used.nodes, all, found);
+  }
+  return [...found];
+}
+
+/** One of a chain's nodes as an entry of a part; a chain without nodes is an entry too */
+interface ChainEntry {
+  chain: GraphChain;
+  node: GraphChain['nodes'][number] | null;
+}
+
+const chainEntries = (chains: readonly GraphChain[]): ChainEntry[] =>
+  chains.flatMap((chain): ChainEntry[] =>
+    chain.nodes.length ? chain.nodes.map(node => ({ chain, node })) : [{ chain, node: null }]
+  );
+
+/** Chains as a part gives them: each as it begins there, with the nodes that fit */
+class ChainParts {
+  readonly given: GraphChain[] = [];
+  private last: GraphChain | null = null;
+
+  constructor(private readonly room: Room) {}
+
+  /** Adds an entry where it fits, or anyway: a part has one at least */
+  add({ chain, node }: ChainEntry, anyway: boolean): boolean {
+    const { nodes: _nodes, wires, ...own } = chain;
+    void _nodes;
+    const into = node ? wires.filter(({ to }) => to.node === node.id) : [];
+    const begins = this.last !== chain;
+    if (!this.room.take([...(begins ? [own] : []), node, into]) && !anyway) return false;
+    if (begins) this.given.push({ ...own, nodes: [], wires: [] });
+    this.last = chain;
+    const at = this.given[this.given.length - 1];
+    if (node) at.nodes.push(node);
+    at.wires.push(...into);
+    return true;
+  }
+}
+
 /**
  * A part of one sheet: its inputs, outputs, checks and results not run, then its nodes, each node
- * with the wires into it, from `from` in that order and as many as fit. The parts of a sheet
- * together have each of them once. `next` is where the next part begins
+ * with the wires into it, then those of the chains it uses, from `from` in that order and as many
+ * as fit. The parts of a sheet together have each of them once. `next` is where the next part begins
  */
 function partOf(
   sheet: GraphSheet,
   lists: Lists,
+  chains: readonly GraphChain[],
   from: number,
   room: Room
-): { lists: Lists; given: Record<string, unknown>; next: number | null } {
+): { lists: Lists; given: Record<string, unknown>; chains: GraphChain[]; next: number | null } {
   const { nodes: all, wires: allWires, ...own } = sheet;
   const names = Object.keys(lists) as (keyof Lists)[];
   const entries = [
     ...names.flatMap(list => lists[list].map(item => ({ list, item }))),
     ...all.map(node => ({ list: 'nodes' as const, item: node })),
+    ...chainEntries(chains).map(item => ({ list: 'chains' as const, item })),
   ];
   const part = { from, of: entries.length };
   const kept: Lists = { inputs: [], outputs: [], checks: [], notRun: [] };
   const nodes: GraphSheet['nodes'] = [];
   const wires: GraphSheet['wires'] = [];
-  room.take({ ...kept, sheets: [{ ...own, nodes, wires, part }] });
+  room.take({ ...kept, sheets: [{ ...own, nodes, wires, part }], chains: [] });
+  const chained = new ChainParts(room);
   let at = from;
   for (; at < entries.length; at++) {
     const { list, item } = entries[at];
+    if (list === 'chains') {
+      if (!chained.add(item, at === from)) break;
+      continue;
+    }
     const node = list === 'nodes' ? item : null;
     const into = node ? allWires.filter(({ to }) => to.node === node.id) : [];
     // A part has an entry at least, whatever its size: the next part goes on after it
@@ -350,6 +416,7 @@ function partOf(
   return {
     lists: kept,
     given: { ...own, nodes, wires, part },
+    chains: chained.given,
     next: at < entries.length ? at : null,
   };
 }
@@ -362,7 +429,10 @@ function fitNode(described: Record<string, unknown>, preview: Preview): Record<s
     wiresOut: { port: string }[];
     upstream: string[];
   };
-  const node = { ...(base.node as Record<string, unknown>) };
+  const { rules, ...node } = { ...(base.node as Record<string, unknown>) } as Record<
+    string,
+    unknown
+  > & { rules?: { id: string }[] };
   const params = { ...((node.params ?? {}) as Record<string, unknown>) };
   const cut = Object.keys(params).filter(
     key => typeof params[key] === 'string' && params[key].length > preview.textWhole
@@ -371,6 +441,7 @@ function fitNode(described: Record<string, unknown>, preview: Preview): Record<s
   if (cut.length) Object.assign(node, { params, cut });
   const room = new Room({ ...base, node });
   const place = (port: string) => ({ ref: port });
+  if (rules) Object.assign(node, { rules: room.fill('rules', rules, ({ id }) => place(id)) });
   return {
     ...base,
     node,
@@ -378,6 +449,34 @@ function fitNode(described: Record<string, unknown>, preview: Preview): Record<s
     wiresOut: room.fill('wiresOut', wiresOut, ({ port }) => place(port)),
     upstream: room.fill('upstream', upstream, line => place(line.slice(0, 80))),
     ...room.said('mcp.left.describe'),
+  };
+}
+
+/** A chain's node described with the chain it uses, from `from` of its nodes and as many as fit */
+function withChain(
+  described: Record<string, unknown>,
+  chain: GraphChain,
+  from: number
+): Record<string, unknown> {
+  const entries = chainEntries([chain]);
+  const part = { from, of: entries.length };
+  const room = new Room({ ...described, chain: { part } });
+  const parts = new ChainParts(room);
+  let at = from;
+  while (at < entries.length && parts.add(entries[at], at === from)) at++;
+  const { nodes: _nodes, wires: _wires, ...own } = chain;
+  void [_nodes, _wires];
+  const given = parts.given[0] ?? { ...own, nodes: [], wires: [] };
+  const { left } = room.said('mcp.left.chain', at < entries.length ? { from: at } : {}) as {
+    left?: { text: string };
+  };
+  const before = described.left as { text: string } | undefined;
+  return {
+    ...described,
+    chain: { ...given, part },
+    ...(left
+      ? { left: { ...before, ...left, text: [before?.text, left.text].filter(Boolean).join(' ') } }
+      : {}),
   };
 }
 
@@ -410,12 +509,15 @@ export const describeDocumentTool: McpTool = {
     properties: {
       version: { type: 'integer' },
       document: { type: 'string' },
+      revision: { type: 'string' },
       inputs: { type: 'array', items: OPEN },
       outputs: { type: 'array', items: OPEN },
       checks: { type: 'array', items: OPEN },
       notRun: { type: 'array', items: OPEN },
       sheets: { type: 'array', items: OPEN },
+      chains: { type: 'array', items: OPEN },
       node: OPEN,
+      chain: OPEN,
       input: { type: 'string' },
       results: { type: 'array', items: OPEN },
       wiresIn: { type: 'array', items: OPEN },
@@ -428,23 +530,35 @@ export const describeDocumentTool: McpTool = {
   }),
   call(args) {
     const path = String(args.document);
+    // Before it is read: a change meanwhile makes an edit over this revision refused, never lost
+    const revision = revisionOf(bineyeHost.absolutePath(fullPath(path)));
+    return Promise.resolve(describeCall(args, path, revision));
+  },
+};
+
+function describeCall(args: Record<string, unknown>, path: string, revision: string): ToolAnswer {
+  {
     const opened = documentAt(path);
     const document = baseName(path);
     const preview = previewOf(args.preview);
-    if (typeof args.node === 'string')
-      return Promise.resolve({
-        value: fitNode(
-          { version: 1, document, ...describeNode(nodeCalled(args.node, opened), opened) },
-          preview
-        ),
-      });
+    const from = typeof args.from === 'number' ? args.from : 0;
+    if (typeof args.node === 'string') {
+      const found = nodeCalled(args.node, opened);
+      const value = fitNode(
+        { version: 1, document, revision, ...describeNode(found, opened) },
+        preview
+      );
+      const chain = chainOf(found, opened);
+      return { value: chain ? withChain(value, chain, from) : value };
+    }
     const only = args.sheets === undefined ? null : sheetsCalled(args.sheets as string[], opened);
     const on = ({ sheetId }: { sheetId: string }) => !only || only.has(sheetId);
-    const { inputs, outputs, checks, notRun, ...base } = describeDocument(
+    const { inputs, outputs, checks, notRun, ...described } = describeDocument(
       opened,
       document,
       args.values === true
     );
+    const base = { ...described, revision };
     const sheets =
       args.full === true ? opened.graph().sheets.filter(({ id }) => !only || only.has(id)) : null;
     const room = new Room(base);
@@ -457,20 +571,20 @@ export const describeDocumentTool: McpTool = {
     // One sheet asked for alone comes in parts, where it doesn't fit whole
     const part = sheets?.length === 1 && only?.size === 1 ? sheets[0] : null;
     if (part) {
-      const from = typeof args.from === 'number' ? args.from : 0;
-      const parted = partOf(part, lists, from, room);
+      const parted = partOf(part, lists, chainsUsed(part.nodes, opened.graph().chains), from, room);
       const { next } = parted;
-      return Promise.resolve({
+      return {
         value: {
           ...base,
           ...parted.lists,
           sheets: [parted.given],
+          ...(parted.chains.length ? { chains: parted.chains } : {}),
           ...room.said(
             next === null ? 'mcp.left.describe' : 'mcp.left.part',
             next === null ? {} : { from: next, sheet: part.name }
           ),
         },
-      });
+      };
     }
     const place = (one: Description['outputs'][number]) => ({ ref: one.use, sheet: one.sheet });
     const count = (list: unknown[], id: string) =>
@@ -503,9 +617,26 @@ export const describeDocumentTool: McpTool = {
       if (graph && room.take(drawn)) Object.assign(one, drawn);
       else room.leave('graphs', { ref: String(one.id), sheet: String(one.name) });
     }
-    return Promise.resolve({ value: { ...value, ...room.said('mcp.left.describe') } });
-  },
-};
+    const held = opened.graph().chains;
+    const chains = !sheets
+      ? []
+      : only
+        ? chainsUsed(
+            overview.flatMap(({ nodes }) => nodes),
+            held
+          )
+        : held;
+    return {
+      value: {
+        ...value,
+        ...(chains.length
+          ? { chains: room.fill('chains', chains, ({ id }) => ({ ref: id })) }
+          : {}),
+        ...room.said('mcp.left.describe'),
+      },
+    };
+  }
+}
 
 export const runDocumentTool: McpTool = {
   name: 'run_document',
@@ -551,6 +682,7 @@ export const runDocumentTool: McpTool = {
     properties: {
       version: { type: 'integer' },
       document: { type: 'string' },
+      revision: { type: 'string' },
       ok: { type: 'boolean' },
       inputs: OPEN,
       outputs: { type: 'array', items: OPEN },
@@ -564,6 +696,7 @@ export const runDocumentTool: McpTool = {
   seconds: args => (typeof args.seconds === 'number' ? args.seconds : undefined),
   async call(args, call) {
     const path = String(args.document);
+    const revision = revisionOf(bineyeHost.absolutePath(fullPath(path)));
     const opened = documentAt(path);
     const asked = askedOutputs(args, opened);
     const { set, values } = givenValues(args, opened, call);
@@ -605,13 +738,15 @@ export const runDocumentTool: McpTool = {
       if (wasRun(answer) && answer.written) made.add(fileKey(answer.written.file));
     let result = forServer(done.result, typeof args.seconds === 'number' ? args.seconds : 60);
     if (args.html === true) result = withPages(result, done.answers);
-    return fitRun(result, done.answers, facts, preview, images);
+    return fitRun(result, revision, done.answers, facts, preview, images);
   },
 };
 
 /** A run's result within a reply's budget, and the pictures that come with it */
 function fitRun(
   result: RunResult,
+  /** The document's, which the tools that change it take */
+  revision: string,
   answers: readonly Answer[],
   facts: ValueFacts,
   preview: Preview,
@@ -622,8 +757,9 @@ function fitRun(
     fitValue(entry, ran[i], facts.of(ran[i]), preview, images)
   );
   const pictures = new Map(fitted.map(({ value, picture }) => [value, picture]));
-  const { outputs: _outputs, checks, notRun, ...base } = result;
+  const { outputs: _outputs, checks, notRun, ...whole } = result;
   void _outputs;
+  const base = { ...whole, revision };
   const room = new Room(base);
   const place = (one: Record<string, unknown>) => ({
     ref: idOf(one as unknown as NotRun),

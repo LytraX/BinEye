@@ -13,7 +13,7 @@ import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import { HintLayer, layers } from '@ui/layers';
 import { useNodeCanvasEngine } from '../engine/engine-context';
-import { Edge, edgeKeyOf, EdgeSockets, edgeTo, portKey, PortRef } from '../graph/edges';
+import { Edge, edgeKeyOf, EdgeSockets, edgeTo, portKey, PortRef } from '@shared/domain/edges';
 import { getDistance, PortType, socketOfPortId, twinPortId } from '../geometry/ports';
 import { ConnectionEdge, EdgeLabel } from '../ui/connection-edge';
 import type { CanvasNode } from '../nodes/types';

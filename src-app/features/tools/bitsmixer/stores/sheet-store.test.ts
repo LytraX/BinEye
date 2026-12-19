@@ -1,6 +1,7 @@
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
-import { converterOf, dropRefusal, missingInput, outputTypeOf, wiredSource } from './ports';
+import { dropRefusal, missingInput } from './ports';
+import { converterOf, outputTypeOf, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { useBmSettings } from './bm-settings';
 import { insertParseJson } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useSourceStore } from './source-store';

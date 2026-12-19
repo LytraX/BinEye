@@ -10,13 +10,17 @@ import type { DrawingContext } from '@utils/graphics/draw-context';
 import { themeColor } from '@shared/theme/theme';
 import { asciiOf } from '@shared/tools/bitsmixer/byte-text';
 import { hexOffset } from '@shared/utils/hex';
+import {
+  fitRowBytes,
+  HEX_CHAR_WIDTH,
+  PAD_X,
+  ROW_HEIGHT,
+  type HexLayout,
+} from '@shared/tools/bitsmixer/hex-layout';
 
-/** A row's height and the column header's, in CSS px */
-export const ROW_HEIGHT = 17;
+/** The column header's height, in CSS px */
 export const HEADER_HEIGHT = 20;
 export const HEX_FONT = '12px ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace';
-export const PAD_X = 10;
-export const SCROLLBAR_WIDTH = 10;
 
 export const HEX_COLORS = {
   offset: themeColor('tools.bitsmixer.hex.offset'),
@@ -41,31 +45,12 @@ export interface DrawnRow {
   hex: string;
 }
 
-/** Column positions in characters (the font is monospace): the hex column, the text column */
-export interface HexLayout {
-  hex: number;
-  ascii: number;
-  chars: number;
-  rowBytes: number;
-}
-
-export function hexLayout(digits: number, rowBytes = 16): HexLayout {
-  const hex = digits + 2;
-  const ascii = hex + rowBytes * 3 + (rowBytes > 8 ? 1 : 0) + 1;
-  return { hex, ascii, chars: ascii + rowBytes, rowBytes };
-}
-
 /** The x of byte i's hex digits and of its character, in CSS px */
 export function xHexOf(l: HexLayout, cw: number, i: number): number {
   return PAD_X + (l.hex + i * 3 + (i >= 8 ? 1 : 0)) * cw;
 }
 export function xAsciiOf(l: HexLayout, cw: number, i: number): number {
   return PAD_X + l.ascii * cw + i * cw;
-}
-
-/** The width a layout needs, in CSS px */
-export function hexWidth(l: HexLayout, cw: number): number {
-  return PAD_X * 2 + l.chars * cw;
 }
 
 let measuredCw = 0;
@@ -80,29 +65,14 @@ export function hexCharWidth(): number {
   return measuredCw;
 }
 
-/**
- * The character width the node sizes are worked out with: `HEX_FONT`'s at 100 %,
- * Cascadia Mono 12 px, measured in Chrome Beta and WebView2 on Windows (Consolas, SF Mono and Menlo
- * are as wide or narrower)
- */
-export const HEX_CHAR_WIDTH = 7.23;
-
-/**
- * The rows' width rule, the Input's editor's and the Hex view's: 16 bytes a row
- * when the 16-byte layout (offset, bytes, text) fits `width` (the canvas's, CSS px), else 8. With
- * `narrowest` 4 (a view whose width the page sets, not the user: the sidebar's), 4 when 8 doesn't
- * fit either
- */
+/** The layout that fits `width` (`fitRowBytes`), in the font's own character width */
 export function fitHexLayout(
   width: number,
   digits: number,
   cw = hexCharWidth(),
   narrowest: 4 | 8 = 8
 ): HexLayout {
-  const wide = hexLayout(digits, 16);
-  if (hexWidth(wide, cw) <= width) return wide;
-  const eight = hexLayout(digits, 8);
-  return narrowest === 8 || hexWidth(eight, cw) <= width ? eight : hexLayout(digits, 4);
+  return fitRowBytes(width, digits, cw, narrowest);
 }
 
 export interface HexCaret {

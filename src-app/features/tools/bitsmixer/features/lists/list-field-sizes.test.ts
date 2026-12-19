@@ -5,7 +5,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LIST_FIELD_PAD, LIST_INPUT_MIN_SIZE, LIST_LINE } from '../../stores/node-sizes';
+import {
+  LIST_FIELD_PAD,
+  LIST_INPUT_MIN_SIZE,
+  LIST_LINE,
+} from '@shared/tools/bitsmixer/edit/node-sizes';
 
 const scss = readFileSync(join(__dirname, '../nodes/bm-node.module.scss'), 'utf8');
 

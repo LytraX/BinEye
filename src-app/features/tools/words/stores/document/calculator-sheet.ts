@@ -1,6 +1,6 @@
 /**
  * Pure functions on a calculator sheet (document v2 data): nodes, their data, the edges and the
- * viewport. Edge bookkeeping is the graph module's (features/node-canvas/graph/edges.ts); these
+ * viewport. Edge bookkeeping is the graph module's (domain/edges.ts); these
  * functions only call it. Each returns the sheet unchanged when nothing changes.
  * Spec: docs/en/architecture/sheets/calculator/GRAPH.md.
  */
@@ -24,8 +24,8 @@ import { normalizeAngle, type JunctionDirections } from '@shared/format/common/j
 import { BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { Point } from '@shared/domain/geometry';
-import * as graph from '@features/node-canvas/graph/edges';
-import { dissolveNodeEdges, splitEdgeAt } from '@features/node-canvas/graph/junction';
+import * as graph from '@shared/domain/edges';
+import { dissolveNodeEdges, splitEdgeAt } from '@shared/domain/junction-edges';
 import { getNodeConnectionDefinitions } from '../../features/calculator/helpers/connection-helpers';
 import {
   ComposerWords,
@@ -57,7 +57,7 @@ import {
   integerWordsPortId,
   sameSelection,
 } from '../../features/calculator/node-types/selector-integer-words/ports';
-import { sameSigns, SignMapRecord } from './number-sheet';
+import { sameSigns, SignMapRecord } from '@shared/tools/words/edit/number-sheet';
 
 /** A Number node's value, as stored (document v2) */
 export interface NumberValue {

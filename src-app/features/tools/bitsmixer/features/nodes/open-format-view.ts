@@ -5,22 +5,18 @@
  * placed), in view when there's room. One undo step removes both.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { findFreeNear } from '@features/node-canvas/placement/placement';
+import { findFreeNear } from '@shared/domain/placement';
 import { readFormatId, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
-import { useSheetStore, type NewNode } from '@/bitsmixer/stores/sheet-store';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { type NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 
 export const FORMAT_READ = 'parse.format.read';
 /** The room between the nodes, left to right */
 const GAP = 60;
-/**
- * Read format as drawn (its input, the Format row and three outputs: 226 px), taller than an op's
- * estimate, so the Tree view placed after it isn't put over its lower rows
- */
-const READER_HEIGHT = 240;
-
 /**
  * Read format's Format value for the first of `formatIds` (a detection's ids, nearest first) that
  * has a description, or null when none has
@@ -48,7 +44,7 @@ export function openFormatView(
   nameHistoryEdit('openFormatView');
   const rectOf = (id: string) => {
     const n = useSheetStore.getState().nodes.find(x => x.id === id);
-    return engine.getNodeRect(id) ?? (n ? { x: n.x, y: n.y, ...estimatedSize(n) } : null);
+    return engine.getNodeRect(id) ?? (n ? sheetNodeRect(n) : null);
   };
   const source = rectOf(from.node);
   if (!source) return null;
@@ -64,8 +60,7 @@ export function openFormatView(
       }
     : undefined;
   const reader: NewNode = { kind: 'op', op: FORMAT_READ, params };
-  const estimate = estimatedSize(reader);
-  const readerSize = { ...estimate, height: Math.max(estimate.height, READER_HEIGHT) };
+  const readerSize = estimatedSize(reader);
   const readerAt = findFreeNear(
     readerSize,
     occupied,

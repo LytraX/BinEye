@@ -39,6 +39,7 @@ import {
   chainsOf,
   createManifest,
   isEmbedded,
+  unreferencedEntries,
   isKnownSourceDoc,
   newDocumentId,
   resolveManifestChains,
@@ -71,12 +72,8 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { isEngineOffline } from '@/bitsmixer/engine/engine-client';
 import { flushShownSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import {
-  allSheets,
-  onBeforeSwitch,
-  useSheetsStore,
-  type DocSheet,
-} from '@/bitsmixer/stores/sheets-store';
+import { allSheets, onBeforeSwitch, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { type DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { captureSource, useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import {
   REPORT_IMAGE_MAX,
@@ -86,11 +83,7 @@ import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import { embeddedValue } from '@shared/tools/bitsmixer/projection/embedded-data';
 import { unreadDataReason } from '@shared/tools/bitsmixer/links/unread-source';
 import { lookOf } from '@shared/tools/bitsmixer/input-look';
-import {
-  lookFields,
-  patchOfRef,
-  refWithPatch,
-} from '@/bitsmixer/features/input-editor/input-value';
+import { lookFields, patchOfRef, refWithPatch } from '@shared/tools/bitsmixer/edit/input-value';
 import {
   PATCH_MAX_BYTES,
   splitPatch,
@@ -112,7 +105,7 @@ import {
   rewriteHistorySource,
   type HistorySnapshot,
 } from '@/bitsmixer/stores/history';
-import { fromManifest, toManifest } from './manifest-glue';
+import { fromManifest, toManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { chainsForManifest, useChainsStore } from '@/bitsmixer/stores/chains';
 import {
   commitPendingTyping,
@@ -2071,12 +2064,6 @@ export class Documents {
     return historyDirty();
   }
 
-  /** Entries no source of the manifest refers to (left out of the next directory) */
-  private unreferenced(names: string[], m: ManifestDoc): string[] {
-    const live = new Set(m.sources.filter(isEmbedded).map(s => s.entry));
-    return names.filter(n => n.startsWith('sources/') && !live.has(n));
-  }
-
   /** Resolves once a save under way has ended, whether it wrote the file or not */
   settled(): Promise<void> {
     return this.saving;
@@ -2135,7 +2122,7 @@ export class Documents {
       const r = await client.docSave(base.doc, {
         manifest: serializeManifest(manifest),
         add,
-        drop: this.unreferenced([...inBase], manifest),
+        drop: unreferencedEntries([...inBase], manifest),
       });
       this.manifest = manifest;
       // Every entry the file has is read from it from now on (the working copy goes below)
@@ -2249,7 +2236,7 @@ export class Documents {
     const res = await client.docCompact(from.doc, into, String(opened.file), {
       manifest: serializeManifest(manifest),
       add,
-      drop: this.unreferenced([...inFrom], manifest),
+      drop: unreferencedEntries([...inFrom], manifest),
     });
     this.manifest = manifest;
     const oldBase = this.base;
@@ -2298,7 +2285,7 @@ export class Documents {
     await client.docCompact(work.doc, out, f.file, {
       manifest: serializeManifest(manifest),
       add,
-      drop: this.unreferenced(
+      drop: unreferencedEntries(
         info.entries.map(e => e.name),
         manifest
       ),
@@ -2765,7 +2752,7 @@ export class Documents {
     const res = await client.docCompact(from.doc, into, f.file, {
       manifest: serializeManifest(manifest),
       add,
-      drop: this.unreferenced([...inFrom], manifest),
+      drop: unreferencedEntries([...inFrom], manifest),
     });
     vs.serve(name, () => handle.getFile());
     return {

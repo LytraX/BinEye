@@ -22,13 +22,12 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | --- | --- |
 | `engine/` | `NodeCanvasEngine` (viewport, node geometry, line paths; plain TypeScript, no React), `NodeCanvasEngineProvider`, `useNodeCanvasEngine()`, `useNodeLayout(nodeId)`, `placeNodeWithPortAt` ([below](#junctions-and-drop-to-add-task-160)) |
 | `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, drop-to-add release — its rule in `drop-to-add.ts`, wire gestures, Space); where a dropped wire's node goes (`drop-place.ts`) and what counts as empty canvas (`empty-canvas.ts`); `ConnectionState`, `DropOnEmpty`, `dropToAddRelease` |
-| `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), the curve path (`getCurvedPath`, along the ports' outward directions), twin socket ids (`twinPortId`, [below](#twin-sockets-task-165)), `getDistance` |
-| `graph/` | The edge list and its indexes (`edges.ts`, [below](#the-graph)), which of a node's ports have a wire (`wired-ports.ts`), and a junction's edits of it (`junction.ts`, [below](#junctions-and-drop-to-add-task-160)) |
+| `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), twin socket ids (`twinPortId`, [below](#twin-sockets-task-165)), `getDistance`. The curve's path (`getCurvedPath`, along the ports' outward directions) is `domain/wire-curve.ts` and the twins' places along the top edge `domain/twin-places.ts`, both in `src-shared/typescript/`: an agent's edits work out where a wire runs with them |
+| `graph/` | Which of a node's ports have a wire (`wired-ports.ts`). The edge list and its indexes (`edges.ts`, [below](#the-graph)) and a junction's edits of it (`junction-edges.ts`, [below](#junctions-and-drop-to-add-task-160)) are in `src-shared/typescript/domain/`, with `placement.ts` |
 | `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction.ts`, `junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)) |
 | `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`), the Export menu (`ExportMenu`) with its settings row (`png-scale-setting.tsx`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
 | `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add-task-160)) |
 | `minimap/` | `NodeCanvasMinimap` and `useNodeCanvasMinimap` |
-| `placement/` | `findFreePosition` ([below](#placing-new-nodes)) |
 | `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
 | `export/` | The export pipeline: the scene, the DOM walker, SVG rendering, rasterising, fonts, canvas drawers, the watermark, the metadata and saving per host ([Export](../sheets/calculator/EXPORT.md#architecture)) |
 
@@ -377,7 +376,7 @@ A node component renders the chrome around its body:
 
 ### The graph
 
-`graph/edges.ts` is plain TypeScript (no React, no store). Edges are document data
+`src-shared/typescript/domain/edges.ts` is plain TypeScript (no React, no store). Edges are document data
 (`{ from: PortRef, to: PortRef }`, a transmitter port to a receiver port); a receiver has at most
 one edge, so the receiver `PortRef` identifies its edge. Only a node that a later build wrote can
 have several into one port, from its document: `edgeKeyOf(edges, edge)` is an edge's own key, the
@@ -397,7 +396,7 @@ the same array when nothing changes, and never mutates:
 
 Indexes: `indexEdges(edges)` gives `byReceiver` (by `portKey(to)`), `byNode` (every edge of a
 node) and `downstream`. They are built once per edge list (cached by identity); `edgesByReceiver`,
-`edgesByNode`, `edgeTo`, `sourceOf` and `nodeEdges` read them. `graph/edges.test.ts` covers each
+`edgesByNode`, `edgeTo`, `sourceOf` and `nodeEdges` read them. `domain/edges.test.ts` covers each
 operation.
 
 `portKey({ node, port })` is the one string key of a port, for maps, sets, the hovered port,
@@ -497,7 +496,7 @@ to the tool's documentation, not in VS Code.
 
 ### Placing new nodes
 
-`findFreePosition(size, existing, visibleArea)` (`placement/placement.ts`, pure, with its test)
+`findFreePosition(size, existing, visibleArea)` (`src-shared/typescript/domain/placement.ts`, pure, with its test)
 finds a spot for a node created by a click (one dragged from the sidebar goes where it is dropped),
 in world coordinates:
 
@@ -577,7 +576,7 @@ and delete label.
 seeks transmitters. A completed connection always reaches the tool with the transmitter as
 `from` and the receiver as `to`. A tool can apply its usual validation in both directions.
 
-**In the edge list** (`graph/junction.ts`). `splitEdgeAt(edges, edge, id)` runs a wire through a
+**In the edge list** (`src-shared/typescript/domain/junction-edges.ts`). `splitEdgeAt(edges, edge, id)` runs a wire through a
 junction and `junctionCornerAt(point)` is where that junction goes, its middle on the point.
 `dissolveNodeEdges(edges, id)` removes a junction's edges by carrying the wire that entered through to
 everything that left — deleting a dot never deletes a wire. A dot with nothing entering has nothing to
@@ -649,7 +648,7 @@ the descriptions too, and orders the groups.
 | Drop-to-add candidates, ordering, landing port, and what a choice does | `drop-add.tsx` + `applyDropAdd` (a failed wire restores the old one or removes the node) | `drop-add.tsx` + `addAt` in `use-drop-add.tsx` ([The popover](../sheets/calculator/NODE_KINDS.md#the-popover-on-empty-canvas)) |
 | A wire of nothing: quick add | `handleContextMenu`, `everyCandidate` | the same hook |
 
-Jest: `graph/junction.test.ts` (the dissolve, the split, a wire's real start, the twin sockets kept),
+Jest: `domain/junction-edges.test.ts` (the dissolve, the split, a wire's real start, the twin sockets kept),
 `geometry/ports.test.ts` (port normals, the curve's handles, the pre-task-160 curve unchanged),
 `nodes/junction-node.test.tsx` (task 160 fix 1: the dot's size, its ground press starting the
 move, the menu opening on the right-click only, selection reaching the shell),
@@ -681,7 +680,7 @@ the node keeps its layout. Both tools turn them on: BitsMixer
   fractional height. Nodes without a measured title or without enough space use the same even
   spacing across the top. The twins face 270° (input) or 90° (output) and are marked `twin`.
 - **The edge.** An edge says which socket each end uses with `fromTwin` / `toTwin`
-  (`graph/edges.ts` `EdgeSockets`; absent, the side socket). The ports, the receiver's one edge and
+  (`domain/edges.ts` `EdgeSockets`; absent, the side socket). The ports, the receiver's one edge and
   every graph rule are the port's, whichever socket. `connect(edges, from, to, sockets)` puts a wire
   on the sockets given; the same wire again with other sockets moves it, its other fields kept.
 - **Showing them.** A twin is hidden unless its wire is there (`wired`), its node is hovered
@@ -701,7 +700,7 @@ the node keeps its layout. Both tools turn them on: BitsMixer
   junction sockets draw exactly as before (task 165's proof compares their path strings against
   f98a7e77).
 
-Jest: `geometry/twin-curve.test.ts`, `graph/edge-sockets.test.ts`.
+Jest: `geometry/twin-curve.test.ts`, `domain/edge-sockets.test.ts`.
 
 ## Controls
 

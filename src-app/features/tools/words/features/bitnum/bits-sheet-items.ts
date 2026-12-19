@@ -5,7 +5,7 @@
  */
 import type { TranslationKey } from '@i18n';
 import type { BlockType } from '@shared/domain/blocks';
-import type { WordOperation } from '@/words/stores/document/number-sheet';
+import type { WordOperation } from '@shared/tools/words/edit/number-sheet';
 import { FLOAT_VARIANTS } from '@shared/utils/float/formats';
 import { BASE_FORMATS } from '@utils/integer/convert';
 

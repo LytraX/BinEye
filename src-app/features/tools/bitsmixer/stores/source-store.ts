@@ -12,10 +12,11 @@
  *   nodes after it say "no input", quietly.
  */
 import { create } from 'zustand';
+import { chainSource, type HeldSource } from '@shared/tools/bitsmixer/edit/collapse-env';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import { bytesToHex, hexToBytes } from '@shared/utils/hex';
-import { isEmbedded, type InlineDataDoc, type SourceDoc } from '@shared/format/bitsmixer/schema';
+import { hexToBytes } from '@shared/utils/hex';
+import { type InlineDataDoc, type SourceDoc } from '@shared/format/bitsmixer/schema';
 
 /** A source's state (bitsmixer-sources.md 1.3) */
 export type SourceState =
@@ -94,20 +95,20 @@ export async function captureSource(
 export function sourceForChain(
   source: Pick<SourceRuntime, 'ref'> & Partial<Pick<SourceRuntime, 'value'>>
 ): SourceDoc {
+  return chainSource(heldSource(source));
+}
+
+/** A source of the store as Collapse reads it: its bytes where the page has them */
+export function heldSource(
+  source: Pick<SourceRuntime, 'ref'> & Partial<Pick<SourceRuntime, 'value'>>
+): HeldSource {
   const { ref, value } = source;
   const bytes = captured.get(ref);
-  const hex = value && 'hex' in value ? value.hex : bytes && bytesToHex(bytes);
-  return ref.kind === 'data' && isEmbedded(ref) && hex !== undefined
-    ? {
-        id: ref.id,
-        kind: 'data',
-        kindVersion: 1,
-        mode: 'inline',
-        form: 'hex',
-        value: hex,
-        name: ref.name,
-      }
-    : ref;
+  return {
+    ref,
+    ...(value && 'hex' in value ? { hex: value.hex } : {}),
+    ...(bytes ? { captured: bytes } : {}),
+  };
 }
 
 export interface SourceStoreState {

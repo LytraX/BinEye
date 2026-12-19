@@ -5,6 +5,11 @@ export interface JunctionDirections {
 
 export const DEFAULT_JUNCTION_DIRECTIONS: JunctionDirections = { angleIn: 180, angleOut: 0 };
 export const JUNCTION_MIN_SEPARATION = 45;
+export const JUNCTION_IN = 'in';
+export const JUNCTION_OUT = 'out';
+export type JunctionPort = typeof JUNCTION_IN | typeof JUNCTION_OUT;
+/** A junction's dot, as the canvas draws it: its width and its height */
+export const JUNCTION_SIZE = 32;
 
 /** Clockwise degrees from the right, normalized to [0). */
 export function normalizeAngle(angle: number): number {

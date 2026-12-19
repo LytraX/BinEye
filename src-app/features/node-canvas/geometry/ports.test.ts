@@ -1,4 +1,4 @@
-import { defaultPortAngle, getCurvedPath, getCurveMidpoint } from './ports';
+import { defaultPortAngle, getCurvedPath, getCurveMidpoint } from '@shared/domain/wire-curve';
 
 describe('the cubic with port angles', () => {
   it('draws what it always did when both ends are left and right', () => {

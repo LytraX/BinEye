@@ -8,7 +8,7 @@ import { i18n } from '@i18n';
 import { useSheetStore } from './sheet-store';
 import { useEngineStore } from './engine-store';
 import { useSourceStore } from './source-store';
-import { flowOf, outputTypeOf, wiredSource } from './ports';
+import { flowOf, outputTypeOf, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
 import { listIndexPath, pinPreview, pinStatus } from '@/bitsmixer/features/tree/pin-model';

@@ -5,7 +5,7 @@
 import type { BmGraph, BmInputValue, BmNode } from '@shared/tools/bitsmixer/client/types';
 import { diffGraphs, projectGraph as project, checkGraphsOf } from '@/bitsmixer/engine/graph-glue';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
-import { nodeToDoc } from '@/bitsmixer/features/document/manifest-glue';
+import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import {
   MAX_ROWS,
   asUtf8,

@@ -1,10 +1,10 @@
 import '@i18n';
 import { BitOperations } from '@shared/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type { Edge } from '@features/node-canvas/graph/edges';
+import type { Edge } from '@shared/domain/edges';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { createCalculatorSheet, createNumberSheet } from '@/words/stores/document/sheets';
+import { createCalculatorSheet, createNumberSheet } from '@shared/tools/words/edit/sheets';
 import { modelOf, NODE_MODELS } from '../node-types/models';
 import { integerWordsPortId } from '../node-types/selector-integer-words/ports';
 import { calculatorPortHover } from './port-hover';

@@ -39,7 +39,7 @@ import { listIndexOf } from './list-index';
 import { edgeTo, nodeIn } from './lookup';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
 import { diffGraph, diffOutputEnd, diffPlan, diffValueKind } from './diff';
-import { convertedType, converterId, passesThrough } from './converters';
+import { converterId, passesThrough, typeGiven } from './converters';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { TEMPLATE_OP, templateEnginePort, templateRules, templateSlotOf } from './template';
 import { TREE_ROWS_OP } from './tree-rows';
@@ -794,9 +794,7 @@ export function graphProjection(specOf: OpLookup) {
 
   /** The type of the value a wire gives its port: what it carries, converted when one runs on it */
   function wireType(sheet: BmSheet, edge: BmEdge): string {
-    const carried = outputTypeOf(sheet, edge.from);
-    const conv = converterOf(sheet, edge);
-    return conv && !passesThrough(conv) ? convertedType(carried, conv.op) : carried;
+    return typeGiven(outputTypeOf(sheet, edge.from), converterOf(sheet, edge));
   }
 
   return { projectGraph, engineEndOf, wireSource, wireType };

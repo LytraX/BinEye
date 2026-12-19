@@ -18,8 +18,8 @@ import { chainSourcesNamed, type ChainRead } from '@shared/format/bitsmixer/chai
 import { withLastPorts } from '@shared/tools/bitsmixer/chain-edit';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { mapNodeSources, nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
-import { sheetFromDoc, sheetToDoc } from '@/bitsmixer/features/document/manifest-glue';
-import type { LoadedSheet, Viewport } from './sheet-store';
+import { sheetFromDoc, sheetToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import type { LoadedSheet, Viewport } from '@shared/tools/bitsmixer/edit/manifest-glue';
 
 /** The definition's sheet as the canvas's, its sources under the store's ids */
 export function definitionSheet(

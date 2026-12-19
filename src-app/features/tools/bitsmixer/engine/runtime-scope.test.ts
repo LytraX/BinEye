@@ -4,7 +4,7 @@ import '@i18n';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
 import type { BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
-import { fromManifest } from '@/bitsmixer/features/document/manifest-glue';
+import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';

@@ -3,7 +3,7 @@ import { normalizeNumberDefinitions, NumberSheetV2, Resolution } from '@shared/f
 import { DefaultIntConverters } from '@shared/domain/blocks';
 import { useDocumentStore } from './document-store';
 import { useViewStateStore } from './view-state-store';
-import { createCalculatorSheet, createNumberSheet } from './document/sheets';
+import { createCalculatorSheet, createNumberSheet } from '@shared/tools/words/edit/sheets';
 import { setNumberResolution } from './sheet-actions';
 import {
   selectColorWord,

@@ -5,7 +5,7 @@
  * is what a drop makes everywhere but on an Input. A dropped folder is left out: the browser gives
  * it as a File too (empty, or unreadable), which would load as a value. Pure.
  */
-import type { Rect } from '@features/node-canvas/placement/placement';
+import type { Rect } from '@shared/domain/placement';
 
 /** The gap between the Input and the File nodes beside it, and between File nodes one under another */
 export const DROP_GAP = 40;

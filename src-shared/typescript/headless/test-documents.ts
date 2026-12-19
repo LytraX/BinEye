@@ -1,19 +1,14 @@
 /** The tests' documents, and a run of one by the program's arguments */
 import { TextEncoder as NodeTextEncoder } from 'node:util';
-import { BITSMIXER_MIMETYPE } from '../format/bitsmixer/schema';
-import { DETECT_BYTES } from '../format/common/detect';
 import { main } from './main';
 import type { RunResult } from './output';
-import { installHost, type StandIn } from './test-host';
+import { CONTAINER, installHost, type StandIn } from './test-host';
 
 /** Not the script's own, which needs a host */
 export const utf8 = (text: string) => new NodeTextEncoder().encode(text);
 
 /** How a BitsMixer document's file starts: the engine reads the rest */
-export const CONTAINER = new Uint8Array(DETECT_BYTES);
-CONTAINER.set([0x50, 0x4b, 3, 4]);
-CONTAINER[26] = 'mimetype'.length;
-CONTAINER.set(utf8(`mimetype${BITSMIXER_MIMETYPE}`), 30);
+export { CONTAINER };
 
 const DOCUMENT = '/work/doc.bineye';
 

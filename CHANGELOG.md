@@ -344,6 +344,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - BitsMixer: the picker groups parsers under Parse, record builders and editors under Records,
   and text formatters under Format. A Tree in a chain detects bytes per value until you pick a rule.
+- BitsMixer: a text in an operation's field that takes more than one line is read from the left and
+  breaks between words, not in the middle of them. One line stays at the right.
 - BitsMixer: one-line fields (names, numbers, paths) no longer show the Lines chip and the length.
 - BitsMixer: an error quotes at most 256 characters of a name, a path or a value, then says how
   long it is ("…(52,428,800 characters)"), so a huge name is refused at once.
@@ -378,6 +380,8 @@ own; their changes are listed under the release they lead to. Versions follow
   gone, or the screen got smaller, the window comes back where you can reach it: centred, and no
   larger than the screen. On Linux with Wayland the size and the maximized state come back, and
   the system chooses the place.
+- BitsMixer puts a new node where it fits as it will be drawn: next to a tall node, a long Input or
+  one you widened, it no longer lands partly over it, so some land elsewhere than before.
 - BitsMixer's Text view finds the encoding by itself: a new view is on Auto, and its bar says
   what it found ("Auto: windows-1253", "Auto: shift_jis"), from the value's first 64 KiB, with the
   same detector as Detect encoding. Binary data says "Auto: UTF-8, nothing detected". Choosing an
@@ -471,6 +475,15 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer: *Collapse into a chain* of a Split, or of another node that gives what it is given, no
+  longer breaks the sheet when a text goes in. The chain's output was made for bytes, and the sheet
+  said that the types don't match. The wires' colours and hovers say text there too, and a converter
+  you chose on such a wire no longer applies where the value is already text (a text into Split,
+  then into a text input).
+- BitsMixer: Repeat *until it fails* shows the error when a file it reads can't be read any more. It
+  took that as the end and gave the pass before as its result.
+- BitsMixer: saving a document keeps the bytes of a source made by a later version of BinEye. They were
+  left out of the file.
 - BitsMixer: a node no longer shows another sheet's failed checks. After you switched sheets, a
   node with the same id as a failing Check on the sheet before could show that Check's rows in its
   status icon.

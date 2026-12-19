@@ -7,7 +7,7 @@ import type { ReactElement } from 'react';
 import { i18n } from '@i18n';
 import { DiffView, type DiffWords } from '@/bitsmixer/features/diff/diff-view';
 import { EntropyChart } from '@/bitsmixer/features/entropy/entropy-chart';
-import { hexLayout } from '@/bitsmixer/features/hex/hex-render';
+import { hexLayout } from '@shared/tools/bitsmixer/hex-layout';
 import { HexView } from '@/bitsmixer/features/hex/hex-view';
 import { HexEditor } from '@/bitsmixer/features/input-editor/hex-editor';
 import type { InputBytes } from '@/bitsmixer/features/input-editor/use-input-bytes';

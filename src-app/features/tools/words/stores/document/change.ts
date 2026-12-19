@@ -5,9 +5,9 @@
  */
 import { isKnownNode, type CalculatorSheetV2, type NodeV2 } from '@shared/format/words';
 import type { SheetId } from '@shared/tools/words/domain/sheet';
-import type { Edge } from '@features/node-canvas/graph/edges';
+import type { Edge } from '@shared/domain/edges';
 import { changedFields } from '@utils/same-data';
-import type { DocumentData } from './sheets';
+import type { DocumentData } from '@shared/tools/words/edit/sheets';
 
 /** The names a step has, each with its text in `tools.words.history` */
 export type ChangeAction =

@@ -12,7 +12,7 @@ import type {
   PortDescription,
   PortType,
 } from '@features/node-canvas/geometry/ports';
-import { nodeEdges, type PortRef } from '@features/node-canvas/graph/edges';
+import { nodeEdges, type PortRef } from '@shared/domain/edges';
 import { portSentence, portSide, portWires } from '@features/node-canvas/nodes/port-hover';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import {

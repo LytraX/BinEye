@@ -56,7 +56,7 @@ import {
   refWithPatch,
   valueWithPatch,
   withLook,
-} from './input-value';
+} from '@shared/tools/bitsmixer/edit/input-value';
 import {
   baseSizeOf,
   baseStretches,

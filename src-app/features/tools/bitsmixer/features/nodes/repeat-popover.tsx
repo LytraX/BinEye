@@ -1,6 +1,6 @@
 /**
  * The Repeat popover: opened by the node menu's *Repeat…*, by the node's header. Its
- * rows are a draft of the mode (stores/repeat.ts): *Until* (it fails, nothing changes, N times),
+ * rows are a draft of the mode (edit/repeat.ts): *Until* (it fails, nothing changes, N times),
  * *Max* (the pass limit), *Stop at readable text* (on a bytes or text pair). Nothing changes until
  * *Repeat* (a node not repeating yet) or *Apply* (one repeating: only when the draft differs) puts
  * the draft on the nodes it opened for (one node, or the selection's that can repeat); Escape or a
@@ -20,16 +20,15 @@ import { ContextMenu } from '@ui/menu';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { NumberField } from '@ui/controls/number-field/number-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { isBypassPair, repeatPair } from '@shared/tools/bitsmixer/op-spec';
 import { opText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { chainPool } from '@/bitsmixer/stores/chains';
 import {
-  chainFailsOnInput,
   defaultChainRepeat,
   defaultRepeat,
-  untilFailsOffered,
-} from '@/bitsmixer/stores/repeat';
-import { chainPair, chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
+  failsOffered as offersFails,
+  textOffered,
+} from '@shared/tools/bitsmixer/edit/repeat';
 import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
 import {
   DEFAULT_REPEAT,
@@ -77,7 +76,7 @@ export function RepeatPopover({
     mode
       ? { ...DEFAULT_REPEAT, ...mode }
       : definition
-        ? defaultChainRepeat(definition)
+        ? defaultChainRepeat(definition, chainPool())
         : defaultRepeat(spec)
   );
   useEffect(() => {
@@ -98,17 +97,10 @@ export function RepeatPopover({
     };
   }, [onClose]);
   if ((node?.kind !== 'op' && node?.kind !== 'chain') || !anchorEl) return null;
-  const pair = spec ? repeatPair(spec) : null;
-  const chainTo = definition ? chainPair(definition)?.to : undefined;
-  const outType = definition
-    ? chainPorts(definition).outputs.find(p => p.port === chainTo)?.valueType
-    : spec && pair && isBypassPair(pair)
-      ? spec.outputs.find(p => p.id === pair.to)?.type
-      : undefined;
-  const textRule = outType === 'bytes' || outType === 'text';
+  const textRule = textOffered(node);
   const stop = (e: React.MouseEvent) => e.stopPropagation();
   const set = (patch: Partial<RepeatMode>) => setDraft(d => ({ ...d, ...patch }));
-  const failsOffered = definition ? chainFailsOnInput(definition) : untilFailsOffered(spec);
+  const failsOffered = offersFails(node, chainPool());
   const failsHint = !failsOffered
     ? definition
       ? t('tools.bitsmixer.repeat.chainNeverFails', { chain: chainTitle(definition) })

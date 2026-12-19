@@ -36,7 +36,14 @@ struct GroupFailure {
     std::string key;
     std::vector<ErrorValue> values;
     NodeId node;
+    bool closed = false; // a read of a source its host had let go of (SourceReadError)
 };
+
+// Whether a pass that failed with this key ends Repeat's `fails` on the pass before: the op refused
+// what it was given. Bytes that couldn't be read say nothing about that
+inline bool endsRepeat(const std::string& key) {
+    return key != "engine.errors.ioError";
+}
 
 struct GroupProgram {
     // A value the steps read: one of the instance's ports (an item's, or a single input's), a

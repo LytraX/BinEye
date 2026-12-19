@@ -24,15 +24,16 @@ import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
  * `jsconfig.json`, `settings.json` and a `.json` in a `.vscode` folder are JSONC; else JSON.
  */
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { socketsOf, type EdgeSockets, type PortRef } from '@features/node-canvas/graph/edges';
-import { findFreeNear } from '@features/node-canvas/placement/placement';
+import { socketsOf, type EdgeSockets, type PortRef } from '@shared/domain/edges';
+import { findFreeNear } from '@shared/domain/placement';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { MONITOR_IN, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { converterOf } from '@/bitsmixer/stores/ports';
-import { estimatedSize } from '@/bitsmixer/stores/node-sizes';
+import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
+import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
 
 export const PARSE_JSON = 'parse.json.parse';
 export const PARSE_YAML = 'parse.yaml.parse';
@@ -189,7 +190,7 @@ export function insertParseJson(
   if (target?.kind !== 'monitor.tree') return null;
   const rectOf = (id: string) => {
     const n = useSheetStore.getState().nodes.find(x => x.id === id);
-    return engine.getNodeRect(id) ?? (n ? { x: n.x, y: n.y, ...estimatedSize(n) } : null);
+    return engine.getNodeRect(id) ?? (n ? sheetNodeRect(n) : null);
   };
   const size = estimatedSize({ kind: 'op', op });
   const treeRect = rectOf(tree) ?? { x: target.x, y: target.y, width: 0, height: 0 };
@@ -252,7 +253,7 @@ export function insertTextToNumber(
   if (!target) return null;
   const rectOf = (id: string) => {
     const n = useSheetStore.getState().nodes.find(x => x.id === id);
-    return engine.getNodeRect(id) ?? (n ? { x: n.x, y: n.y, ...estimatedSize(n) } : null);
+    return engine.getNodeRect(id) ?? (n ? sheetNodeRect(n) : null);
   };
   const size = estimatedSize({ kind: 'op', op: TEXT_TO_NUMBER });
   const targetRect = rectOf(to.node) ?? { x: target.x, y: target.y, width: 0, height: 0 };
@@ -304,7 +305,7 @@ export function turnIntoNode(
   if (!live || !conv || !a || !b) return null;
   const rectOf = (id: string) => {
     const n = useSheetStore.getState().nodes.find(x => x.id === id);
-    return engine.getNodeRect(id) ?? (n ? { x: n.x, y: n.y, ...estimatedSize(n) } : null);
+    return engine.getNodeRect(id) ?? (n ? sheetNodeRect(n) : null);
   };
   const size = estimatedSize({ kind: 'op', op: conv.op });
   const ra = rectOf(a.id) ?? { x: a.x, y: a.y, width: 0, height: 0 };

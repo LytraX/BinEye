@@ -9,7 +9,7 @@ import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { CalculatorSheetToolbar } from '@/words/features/sheets/calculator-sheet/calculator-sheet-toolbar';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { createCalculatorSheet } from '@/words/stores/document/sheets';
+import { createCalculatorSheet } from '@shared/tools/words/edit/sheets';
 import { setCalculatorSetting } from '@/words/stores/words-settings';
 import { WordsSettingsSection } from './words-settings-section';
 

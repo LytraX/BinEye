@@ -52,13 +52,27 @@ export function registerOpTexts(): void {
   );
 }
 
-/** An op's text: its title, description, a port's or a parameter's label, tooltip or value */
+/**
+ * An op's text: its title, description, a port's or a parameter's label, tooltip or value. Empty
+ * while i18next isn't set up, where its `t` gives undefined
+ */
 export function opText(opId: string, path: string, values?: Record<string, unknown>): string {
-  return i18n.t(`tools.bitsmixer.ops.${opId}.${path}` as TranslationKey, values ?? {});
+  return i18n.t(`tools.bitsmixer.ops.${opId}.${path}` as TranslationKey, values ?? {}) || '';
 }
 
 export function opTitle(opId: string): string {
   return opText(opId, 'title');
+}
+
+/** An enum value's text; a segment shows the part before its parenthesis, the rest is its hover */
+export function valueTexts(
+  opId: string,
+  param: string,
+  value: string
+): { full: string; short: string } {
+  const full = opText(opId, `params.${param}.values.${value}`);
+  const cut = full.indexOf(' (');
+  return { full, short: cut > 0 ? full.slice(0, cut) : full };
 }
 
 /** An output's name on its strip: its port's `short`, else its label */

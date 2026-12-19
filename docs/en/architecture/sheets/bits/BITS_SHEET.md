@@ -28,7 +28,7 @@ Paths under `src-app/features/tools/words/` unless they start with `src-`.
 | `ui/num-converter-picker/` | The Formats picker (the bits toolbar's and the Number monitor's) |
 | `stores/bits-store.ts` | View UI state that isn't persisted: the number sheet the view shows, whether rows and groups scroll |
 | `stores/number-sheet-hooks.ts` | The per-block selectors: word, colour, sign, row signs, rows, converters, focus |
-| `stores/document/number-sheet.ts` | Pure functions on a number sheet (document v2 data): words, bits, operations, colours, signs, resolution, rows, converters |
+| `src-shared/typescript/tools/words/edit/number-sheet.ts` | Pure functions on a number sheet (document v2 data): words, bits, operations, colours, signs, resolution, rows, converters |
 | `stores/document-store.ts` | The number sheet actions, one per user edit |
 | `stores/sheet-actions.ts` | `setNumberResolution` (the document change, and the focus it removes) |
 | `stores/view-state-store.ts` | Focus, scroll and flags per number sheet (the session's `view.sheets`) |

@@ -2,7 +2,8 @@
  * Twin sockets in the curve: a twin end's handle runs along its own axis, its length a share of the
  * vertical distance with the same proportion and cap; every other end is drawn by the usual rule.
  */
-import { getCurvedPath, getCurveMidpoint, socketOfPortId, twinAngle, twinPortId } from './ports';
+import { getCurvedPath, getCurveMidpoint, twinAngle } from '@shared/domain/wire-curve';
+import { socketOfPortId, twinPortId } from './ports';
 
 describe('a twin socket in the curve', () => {
   it('measures a twin end along the vertical distance', () => {

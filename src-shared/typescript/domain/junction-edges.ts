@@ -3,8 +3,9 @@
  * and what a node gets through junctions is what the wire's real start sends. Pure functions: the
  * caller's array is untouched.
  */
-import { edgeTo, socketsOf, withSockets, type Edge, type PortRef } from './edges';
-import { JUNCTION_IN, JUNCTION_OUT, JUNCTION_SIZE } from '../nodes/junction';
+import { edgeTo, socketsOf, withSockets, type Edge, type PortRef } from '@shared/domain/edges';
+import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
+import { JUNCTION_SIZE } from '@shared/format/common/junction';
 import type { Point } from '@shared/domain/geometry';
 
 /**
