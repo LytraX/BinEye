@@ -368,7 +368,10 @@ void shutdown() {
     }
     its.wake.notify_all();
     its.thread.join();
-    its.window.reset();
+    // Not `reset`: it empties the pointer before the destructor, whose connections' threads still
+    // tell of agents through it until they end
+    delete its.window.get();
+    (void)its.window.release();
 }
 
 } // namespace AgentHost
