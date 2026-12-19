@@ -25,10 +25,31 @@ import {
   keepUnreadable,
   KeyValueStorage,
 } from '@utils/store/host-storage';
+import { makeSessionPlace } from '@utils/store/session-place';
+import { freshWindow } from '@utils/system';
 import pkg from '@root/package.json';
 import { useDocumentStore } from './document-store';
 import { emptyDocument, toDocument } from '@shared/tools/words/edit/sheets';
-import { useViewStateStore } from './view-state-store';
+import { isUntouched, useViewStateStore } from './view-state-store';
+
+const viewOf = (stored: string) => {
+  const read = parseSession(stored);
+  return read.success ? read.session : null;
+};
+
+export const wordsPlace = makeSessionPlace({
+  tool: 'words',
+  key: SESSION_KEY,
+  hasDocument(stored) {
+    const view = viewOf(stored)?.view;
+    return !!view?.file && !isUntouched(view);
+  },
+  // One that can't be read stays until it's kept aside (`readSession`)
+  isUnsaved(stored) {
+    const session = viewOf(stored);
+    return !session || (session.view.isUnsaved && session.document.sheets.length > 0);
+  },
+});
 
 /** Why the previous session wasn't restored */
 export type SessionRestoreNotice = 'unreadable' | 'newerVersion';
@@ -66,7 +87,7 @@ let pendingNotice: SessionRestoreNotice | null = hostStorageUnreadable ? 'unread
  * - A session with sheets and no file gets the untitled name (`repairMissingFile`).
  */
 export function readSession(storage: KeyValueStorage = hostStorage): SessionV2 | null {
-  const raw = storage.getItem(SESSION_KEY);
+  const raw = wordsPlace.read(storage);
 
   if (raw !== null) {
     const result = parseSession(raw);
@@ -80,6 +101,8 @@ export function readSession(storage: KeyValueStorage = hostStorage): SessionV2 |
     pendingNotice = result.error.code === 'newerVersion' ? 'newerVersion' : 'unreadable';
     return null;
   }
+
+  if (freshWindow !== null) return null;
 
   const legacyRaw = storage.getItem(LEGACY_SESSION_KEY);
 
@@ -129,7 +152,7 @@ export function sessionFromStores(): SessionV2 {
 
 /** Write the current session */
 export function writeSession(storage: KeyValueStorage = hostStorage): void {
-  storage.setItem(SESSION_KEY, serializeSession(sessionFromStores()));
+  wordsPlace.write(serializeSession(sessionFromStores()), storage);
 }
 
 /** The session of an app with no sheets */
@@ -150,7 +173,7 @@ export function keepCrashedSession(
   storage: KeyValueStorage = hostStorage,
   now = new Date()
 ): string | null {
-  const raw = storage.getItem(SESSION_KEY);
+  const raw = wordsPlace.read(storage);
   let copyKey: string | null = null;
 
   if (raw !== null) {
@@ -158,7 +181,7 @@ export function keepCrashedSession(
     storage.setItem(copyKey, raw);
   }
 
-  storage.setItem(SESSION_KEY, serializeSession(emptySession()));
+  wordsPlace.write(serializeSession(emptySession()), storage);
   return copyKey;
 }
 

@@ -6,6 +6,7 @@
 import i18n from 'i18next';
 import { BITSMIXER_EXTENSION, BITSMIXER_MIMETYPE } from '@shared/format/bitsmixer/schema';
 import type { DesktopBindings } from '@shared/host/bindings';
+import { showSnack } from '@shared/ui/snack';
 import {
   kindOfFile,
   kindOfPath,
@@ -56,6 +57,16 @@ const READ = [
   'isNew',
   'dirty',
 ] as const satisfies readonly (keyof DocState)[];
+
+/** Why a save couldn't be made, in the app's words */
+const ended = (save: Promise<void>): Promise<string | null> =>
+  save.then(
+    () => null,
+    error => {
+      useDocStore.getState().set({ busy: null, progress: null });
+      return docErrorText(error);
+    }
+  );
 
 const live: LiveDocument<HistorySnapshot> = {
   content() {
@@ -109,14 +120,12 @@ const live: LiveDocument<HistorySnapshot> = {
     return null;
   },
   hasFile: () => useDocStore.getState().hasFile,
-  save: path =>
-    documents.saveTo(path).then(
-      () => null,
-      error => {
-        useDocStore.getState().set({ busy: null, progress: null });
-        return docErrorText(error);
-      }
-    ),
+  save: path => ended(documents.saveTo(path)),
+  async saveAsUser() {
+    const failure = await ended(documents.save());
+    if (failure !== null) showSnack(failure, { variant: 'error' });
+    return failure === null && !useDocStore.getState().dirty;
+  },
   close: closeDocument,
 };
 

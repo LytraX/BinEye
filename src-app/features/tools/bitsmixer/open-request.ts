@@ -10,7 +10,6 @@
  */
 import { docFile, hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { DETECT_BYTES, detectFileKind, type FileKind } from '@shared/format/common/detect';
-import { isFreshStart } from '@utils/system';
 import { bmSessionIsUnsaved, readBmSession } from './features/document/session-record';
 
 /**
@@ -79,7 +78,6 @@ export function provideUnsavedDocument(source: UnsavedSource): void {
 export function unsavedBitsMixerDocument(): string | null {
   const live = unsavedSource?.();
   if (live !== undefined) return live;
-  if (isFreshStart) return null;
   const record = readBmSession();
   return record && bmSessionIsUnsaved(record) ? record.name : null;
 }

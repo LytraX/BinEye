@@ -70,8 +70,14 @@ export function selectSheetView(state: ViewState, id: SheetId): SheetViewV2 {
 }
 
 /** A document nobody changed since New or an example made it: no work to ask about or come back to */
-export function isUntouched({ isNew, isUnsaved }: ViewState): boolean {
-  return isNew && !isUnsaved;
+export function isUntouched({
+  isNew,
+  isUnsaved,
+}: {
+  isNew?: boolean;
+  isUnsaved: boolean;
+}): boolean {
+  return isNew === true && !isUnsaved;
 }
 
 /** Only these fields of a file (the file system's may carry more) */

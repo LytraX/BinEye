@@ -6,7 +6,7 @@ import { fromDocument, type DocumentData } from '@shared/tools/words/edit/sheets
 import { agentStepName } from '@features/agents/step-name';
 import { sameData } from '@utils/same-data';
 import { isClaimed, provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
-import { saveWordsDocument } from '@features/tools/words/save-document';
+import { saveWordsAsUser, saveWordsDocument } from '@features/tools/words/save-document';
 import {
   applyHistoryStep,
   closeDocument,
@@ -84,6 +84,7 @@ const live: LiveDocument<DocumentData> = {
   },
   hasFile: () => useViewStateStore.getState().file?.path !== undefined,
   save: path => saveWordsDocument(path ?? undefined),
+  saveAsUser: () => saveWordsAsUser(),
   close() {
     closeDocument();
     return Promise.resolve(null);

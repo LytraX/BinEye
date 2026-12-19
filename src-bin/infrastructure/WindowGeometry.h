@@ -48,6 +48,8 @@ bool sidebarWasOpen();
 
 /// The main window's first close request, its page not asked yet (WindowClose).
 void mainCloseAsked();
+/// It stays open after all.
+void mainStays();
 
 /// The app quits: the main window is about to go, or the session ends. Whether the sidebar's window
 /// is open is written now, once, before either window goes.

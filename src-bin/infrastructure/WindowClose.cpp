@@ -1,6 +1,7 @@
 #include "WindowClose.h"
 #include "../utils/BindingGuard.h"
 #include "Console.h"
+#include "WindowFront.h"
 #include "WindowGeometry.h"
 
 #include <chrono>
@@ -18,17 +19,21 @@
 
 #if defined(_WIN32) || defined(__APPLE__) || defined(__linux__)
 
-// Asks the page to flush, then calls `readyToClose`. A page without `beforeClose` (still loading,
-// or not the app) answers at once; a page that doesn't answer is left to the timeout.
+// Asks the page to flush, then calls `readyToClose`, or `staysOpen` where the user wants that. A
+// page without `beforeClose` (still loading, or not the app) answers at once; a page that doesn't
+// answer is left to the timeout.
 static const char* BEFORE_CLOSE_JS = R"(
     (function () {
         if (typeof window.readyToClose !== 'function') return;
-        var done = function () { window.readyToClose(); };
+        var done = function (closes) {
+            if (closes === false) window.staysOpen();
+            else window.readyToClose();
+        };
         try {
             var beforeClose = window.bineye && window.bineye.beforeClose;
             var pending = beforeClose ? beforeClose() : null;
             if (pending && typeof pending.then === 'function') {
-                pending.then(done, done);
+                pending.then(done, function () { done(); });
             } else {
                 done();
             }
@@ -40,66 +45,120 @@ static const char* BEFORE_CLOSE_JS = R"(
 
 static webview::webview* view = nullptr;
 
-#endif
+// Waiting: the page was told, and has the timeout's time. Asking: it said that it asks the user,
+// who may take any time. Ready: the window goes at its next close request
+enum class State { Open, Waiting, Asking, Ready };
 
-namespace WindowClose {
-
-#ifdef _WIN32
-
-enum class State { Open, Waiting, Ready };
-
-static HWND window = nullptr;
-static WNDPROC originalProc = nullptr;
 static State state = State::Open;
-static constexpr UINT_PTR TIMER_ID = 0xB1E;
+static std::chrono::steady_clock::time_point requestedAt;
+
+// The platform's part. All of it runs on the UI thread.
+// Calls `timedOut` after the timeout, in place of a call that still waits
+static void startTimer();
+static void stopTimer();
+// The window, or the app when that was asked for, goes: posted, since the page's answer comes in the
+// webview's message handler, where the window can't be destroyed
+static void closeSoon();
+static void* nativeWindow();
+// The page asks the user: what waits for this close in the system is let go
+static void questionShown();
 
 static void closeNow() {
-    KillTimer(window, TIMER_ID);
+    if (state != State::Waiting && state != State::Asking) return;
+    stopTimer();
     state = State::Ready;
     WindowGeometry::quitting();
-    PostMessageW(window, WM_CLOSE, 0, 0);
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - requestedAt);
+    fmtprint("[Window] Closing {} ms after the request\n", elapsed.count());
+    closeSoon();
 }
 
-static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    if (msg == WM_CLOSE && state != State::Ready) {
-        if (state == State::Open) {
-            state = State::Waiting;
-            WindowGeometry::mainCloseAsked();
-            SetTimer(hwnd, TIMER_ID, CLOSE_TIMEOUT_MS, nullptr);
-            view->eval(BEFORE_CLOSE_JS);
-        }
-        // Waiting: a second close request waits for the same answer
-        return 0;
-    }
-
-    if (msg == WM_TIMER && wp == TIMER_ID) {
-        fmtprint("[Window] The page didn't answer the close request in time; closing\n");
-        closeNow();
-        return 0;
-    }
-
-    return CallWindowProcW(originalProc, hwnd, msg, wp, lp);
+static void timedOut() {
+    fmtprint("[Window] The page didn't answer the close request in time\n");
+    closeNow();
 }
 
-void install(webview::webview& w) {
-    auto handle = w.window();
-    if (!handle.ok() || !handle.value()) {
-        return;
+// A request to close. One while the page asks calls it again: one that lives says at once that it
+// still asks, and one that hangs is closed
+static void askPage() {
+    if (state != State::Open && state != State::Asking) return;
+    if (state == State::Open) {
+        state = State::Waiting;
+        WindowGeometry::mainCloseAsked();
     }
+    requestedAt = std::chrono::steady_clock::now();
+    startTimer();
+    view->eval(BEFORE_CLOSE_JS);
+}
 
-    view = &w;
-    window = static_cast<HWND>(handle.value());
-    originalProc = reinterpret_cast<WNDPROC>(
-        SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(windowProc)));
-
-    // Called by the page when its writes are done. Posted, so the window isn't destroyed inside
-    // the webview's message handler.
+static void bindAnswers(webview::webview& w) {
     BindingGuard::bindGuarded(w, "readyToClose", [](const std::string&) -> std::string {
-        if (state == State::Waiting) {
-            closeNow();
+        closeNow();
+        return "null";
+    });
+    BindingGuard::bindGuarded(w, "closeAsks", [](const std::string&) -> std::string {
+        if (state == State::Waiting || state == State::Asking) {
+            stopTimer();
+            state = State::Asking;
+            WindowFront::raise(nativeWindow());
+            if (!WindowFront::isFront(nativeWindow())) WindowFront::askAttention(nativeWindow());
+            questionShown();
         }
         return "null";
     });
+    BindingGuard::bindGuarded(w, "staysOpen", [](const std::string&) -> std::string {
+        if (state == State::Waiting || state == State::Asking) {
+            stopTimer();
+            questionShown();
+            state = State::Open;
+            WindowGeometry::mainStays();
+        }
+        return "null";
+    });
+}
+
+#endif
+
+#ifdef _WIN32
+
+static HWND window = nullptr;
+static WNDPROC originalProc = nullptr;
+static constexpr UINT_PTR TIMER_ID = 0xB1E;
+
+static void startTimer() {
+    SetTimer(window, TIMER_ID, WindowClose::CLOSE_TIMEOUT_MS, nullptr);
+}
+
+static void stopTimer() {
+    KillTimer(window, TIMER_ID);
+}
+
+static void closeSoon() {
+    PostMessageW(window, WM_CLOSE, 0, 0);
+}
+
+static void* nativeWindow() {
+    return window;
+}
+
+static void questionShown() {}
+
+static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_CLOSE && state != State::Ready) {
+        askPage();
+        return 0;
+    }
+    if (msg == WM_TIMER && wp == TIMER_ID) {
+        timedOut();
+        return 0;
+    }
+    return CallWindowProcW(originalProc, hwnd, msg, wp, lp);
+}
+
+static void hearCloses() {
+    originalProc = reinterpret_cast<WNDPROC>(
+        SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(windowProc)));
 }
 
 #elif defined(__APPLE__)
@@ -111,186 +170,145 @@ void install(webview::webview& w) {
 // webview fork. Both delegates exist here: the webview constructor sets the application delegate
 // and creates the window with its delegate.
 
-enum class State { Open, Waiting, Ready };
-
 static NSWindow* window = nil;
-static State state = State::Open;
-// What the waiting request was asked for: the window to close, or the app to quit
-static bool waitingToQuit = false;
-static std::chrono::steady_clock::time_point requestedAt;
+// What was asked for: the window to close, or the app to quit
+static bool isQuit = false;
+// AppKit waits for `replyToApplicationShouldTerminate:`
+static bool quitWaits = false;
+static unsigned long timer = 0;
 
-// The page answered (or the timeout fired): go on and close. Ready first, so the window's close
-// passes `windowShouldClose:` and a `terminate:` after it passes `applicationShouldTerminate:`.
-// Deferred to the next loop pass, so the window isn't closed inside the webview's message handler
-// (the Windows version posts, for the same reason).
-static void closeNow() {
-    if (state != State::Waiting) {
-        return;
-    }
-    state = State::Ready;
-    WindowGeometry::quitting();
-    const unsigned long elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                      std::chrono::steady_clock::now() - requestedAt)
-                                      .count();
-    fmtprint("[Window] The page answered the close request in {} ms; closing\n", elapsed);
-    if (waitingToQuit) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-          [NSApp replyToApplicationShouldTerminate:YES];
-        });
-    } else if (window) {
-        NSWindow* win = window;
-        dispatch_async(dispatch_get_main_queue(), ^{
-          [win close];
-        });
-    }
-}
-
-// The first request: ask the page, watch the timeout, and swallow this request; the window or
-// the app goes away from closeNow() (or from the timeout) when Ready.
-static void askPage(id requestWindow, bool toQuit) {
-    if (requestWindow) {
-        window = requestWindow;  // the app dies with the window; no retain needed
-    }
-    waitingToQuit = toQuit;
-    state = State::Waiting;
-    WindowGeometry::mainCloseAsked();
-    requestedAt = std::chrono::steady_clock::now();
+static void startTimer() {
+    const unsigned long own = ++timer;
     dispatch_after(
-        dispatch_time(DISPATCH_TIME_NOW, (int64_t)CLOSE_TIMEOUT_MS * NSEC_PER_MSEC),
+        dispatch_time(DISPATCH_TIME_NOW, (int64_t)WindowClose::CLOSE_TIMEOUT_MS * NSEC_PER_MSEC),
         dispatch_get_main_queue(), ^{
-            if (state == State::Waiting) {
-                fmtprint("[Window] The page didn't answer the close request in time; closing\n");
-                closeNow();
-            }
+          if (own == timer) timedOut();
         });
-    view->eval(BEFORE_CLOSE_JS);
 }
 
-void install(webview::webview& w) {
-    auto handle = w.window();
-    if (!handle.ok() || !handle.value()) {
-        return;
-    }
+static void stopTimer() {
+    ++timer;
+}
 
-    view = &w;
-    window = static_cast<NSWindow*>(handle.value());
+static void closeSoon() {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (quitWaits) {
+          [NSApp replyToApplicationShouldTerminate:YES];
+      } else if (isQuit) {
+          [NSApp terminate:nil];
+      } else {
+          [window close];
+      }
+    });
+}
 
+static void* nativeWindow() {
+    return window;
+}
+
+// While AppKit waits for the reply it runs a loop of its own, which takes no events of the window:
+// the user couldn't answer. So the quit is called off, and asked for again after the answer
+static void questionShown() {
+    if (!quitWaits) return;
+    quitWaits = false;
+    [NSApp replyToApplicationShouldTerminate:NO];
+}
+
+static void hearCloses() {
     id windowDelegate = [window delegate];
-    if (windowDelegate && !class_getInstanceMethod([windowDelegate class],
-                                                  @selector(windowShouldClose:))) {
-        IMP imp = imp_implementationWithBlock(^BOOL(id /*delegate*/, NSWindow* sender) {
-            if (state == State::Ready) {
-                return YES;
-            }
-            if (state == State::Open) {
-                askPage(sender, false);
-            }
-            return NO;
+    if (windowDelegate &&
+        !class_getInstanceMethod([windowDelegate class], @selector(windowShouldClose:))) {
+        IMP imp = imp_implementationWithBlock(^BOOL(id, NSWindow*) {
+          if (state == State::Ready) return YES;
+          if (state == State::Open) isQuit = false;
+          askPage();
+          return NO;
         });
         class_addMethod([windowDelegate class], @selector(windowShouldClose:), imp, "B@:@");
     }
 
     id appDelegate = [NSApp delegate];
-    if (appDelegate && !class_getInstanceMethod([appDelegate class],
-                                                @selector(applicationShouldTerminate:))) {
+    if (appDelegate &&
+        !class_getInstanceMethod([appDelegate class], @selector(applicationShouldTerminate:))) {
         IMP imp = imp_implementationWithBlock(^NSInteger(id, id) {
-            if (state == State::Ready) {
-                return NSTerminateNow;
-            }
-            if (state == State::Open) {
-                askPage(nil, true);
-            }
-            return NSTerminateLater;
+          if (state == State::Ready) return NSTerminateNow;
+          isQuit = true;
+          // Asked for while the page asks already: the app goes with the answer
+          const bool asks = state == State::Asking;
+          if (!asks) quitWaits = true;
+          askPage();
+          return asks ? NSTerminateCancel : NSTerminateLater;
         });
         class_addMethod([appDelegate class], @selector(applicationShouldTerminate:), imp, "q@:@");
     }
-
-    BindingGuard::bindGuarded(w, "readyToClose", [](const std::string&) -> std::string {
-        if (state == State::Waiting) {
-            closeNow();
-        }
-        return "null";
-    });
 }
 
 #elif defined(__linux__)
 
-enum class State { Open, Waiting, Ready };
-
 static GtkWidget* window = nullptr;
-static State state = State::Open;
-static std::chrono::steady_clock::time_point requestedAt;
+static guint timer = 0;
 
-// Deferred to an idle pass, so the window isn't destroyed inside the webview's message handler
-// (the Windows version posts, for the same reason). Ready was set before this is queued, so the
-// delete-event this close emits passes through.
-static gboolean closeNowIdle(gpointer) {
-    if (window) {
-        gtk_window_close(GTK_WINDOW(window));
-    }
-    return G_SOURCE_REMOVE;
+static void startTimer() {
+    stopTimer();
+    timer = g_timeout_add(
+        WindowClose::CLOSE_TIMEOUT_MS,
+        +[](gpointer) -> gboolean {
+            timer = 0;
+            timedOut();
+            return G_SOURCE_REMOVE;
+        },
+        nullptr);
 }
 
-static void closeNow() {
-    if (state != State::Waiting) {
-        return;
-    }
-    state = State::Ready;
-    WindowGeometry::quitting();
-    const unsigned long elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                      std::chrono::steady_clock::now() - requestedAt)
-                                      .count();
-    fmtprint("[Window] The page answered the close request in {} ms; closing\n", elapsed);
-    g_idle_add(closeNowIdle, nullptr);
+static void stopTimer() {
+    if (timer) g_source_remove(timer);
+    timer = 0;
 }
+
+static void closeSoon() {
+    g_idle_add(
+        +[](gpointer) -> gboolean {
+            if (window) gtk_window_close(GTK_WINDOW(window));
+            return G_SOURCE_REMOVE;
+        },
+        nullptr);
+}
+
+static void* nativeWindow() {
+    return window;
+}
+
+static void questionShown() {}
 
 // The X button (and Alt+F4, the panel's close) emits delete-event before any destruction; TRUE
-// stops it. The window closes from closeNowIdle() (or the timeout) when Ready.
+// stops it
 static gboolean onDeleteEvent(GtkWidget*, GdkEvent*, gpointer) {
-    if (state == State::Ready) {
-        return FALSE;
-    }
-    if (state == State::Open) {
-        state = State::Waiting;
-        WindowGeometry::mainCloseAsked();
-        requestedAt = std::chrono::steady_clock::now();
-        g_timeout_add(
-            CLOSE_TIMEOUT_MS,
-            +[](gpointer) -> gboolean {
-                if (state == State::Waiting) {
-                    fmtprint("[Window] The page didn't answer the close request in time; closing\n");
-                    closeNow();
-                }
-                return G_SOURCE_REMOVE;
-            },
-            nullptr);
-        view->eval(BEFORE_CLOSE_JS);
-    }
+    if (state == State::Ready) return FALSE;
+    askPage();
     return TRUE;
 }
 
+static void hearCloses() {
+    g_signal_connect(window, "delete-event", G_CALLBACK(onDeleteEvent), nullptr);
+}
+
+#endif
+
+namespace WindowClose {
+
 void install(webview::webview& w) {
+#if defined(_WIN32) || defined(__APPLE__) || defined(__linux__)
     auto handle = w.window();
     if (!handle.ok() || !handle.value()) {
         return;
     }
-
     view = &w;
-    window = static_cast<GtkWidget*>(handle.value());
-    g_signal_connect(window, "delete-event", G_CALLBACK(onDeleteEvent), nullptr);
-
-    BindingGuard::bindGuarded(w, "readyToClose", [](const std::string&) -> std::string {
-        if (state == State::Waiting) {
-            closeNow();
-        }
-        return "null";
-    });
-}
-
+    window = static_cast<decltype(window)>(handle.value());
+    hearCloses();
+    bindAnswers(w);
 #else
-
-void install(webview::webview&) {}
-
+    (void)w;
 #endif
+}
 
 } // namespace WindowClose

@@ -7,6 +7,7 @@
 
 #include "../bitsmixer/EngineHost.h"
 #include "../infrastructure/Console.h"
+#include "../infrastructure/HostStorage.h"
 #include "../infrastructure/SidebarWindow.h"
 #include "../infrastructure/WindowFront.h"
 #include "../utils/BindingGuard.h"
@@ -387,10 +388,20 @@ void start(webview::webview& w, InstallKind::Kind kind, const std::string& versi
         bineye::dataFolder(), version, running::Window::Events{asked, gone, agentsChanged});
     if (its.window->id().empty())
         fmtprint("[Agents] No entry could be made: agents can't find this window\n");
+    HostStorage::otherWindowsBy([own = its.window->id()] {
+        std::vector<std::string> ids;
+        for (const running::Running& entry : running::runningIn(bineye::dataFolder(), false))
+            if (entry.id != own) ids.push_back(entry.id);
+        return ids;
+    });
     bind(w, kind);
     // macOS ends the app inside exit(), where main never reaches its own shutdown()
     std::atexit(shutdown);
     its.thread = std::thread(look);
+}
+
+std::string windowId() {
+    return state().window ? state().window->id() : std::string();
 }
 
 void shutdown() {

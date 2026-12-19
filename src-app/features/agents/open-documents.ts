@@ -7,7 +7,6 @@ import { nanoid } from 'nanoid';
 import type { Tool } from '@shared/domain/tools';
 import type { DocumentCopy, OpenDocument } from '@shared/mcp/app/messages';
 import { useStartStore } from '@ui/start-loader/start-status';
-import { isFreshStart } from '@utils/system';
 import {
   bmSessionHasDocument,
   readBmSession,
@@ -59,6 +58,8 @@ export interface LiveDocument<Content = unknown> {
   hasFile: () => boolean;
   /** Saves it over its file, or into another, with no dialog: why it couldn't, in the app's words */
   save: (path: string | null) => Promise<string | null>;
+  /** The user's Save, with the dialog where it has no file: whether it was saved */
+  saveAsUser: () => Promise<boolean>;
   /** Closes it as it is, unsaved or not: why it stays, where it does */
   close: () => Promise<string | null>;
 }
@@ -114,7 +115,7 @@ export function placeFor(tool: Tool): 'free' | 'taken' | 'opening' {
   if (tellsOpening() || source?.opening?.()) return 'opening';
   if (source) return source.read() || source.holds?.() ? 'taken' : 'free';
   // BitsMixer before its first visit here: it would open the last session's document
-  return !isFreshStart && bmSessionHasDocument(readBmSession()) ? 'taken' : 'free';
+  return bmSessionHasDocument(readBmSession()) ? 'taken' : 'free';
 }
 
 /** The user is in the middle of something in a document here */
@@ -145,6 +146,22 @@ function idOf(tool: Tool, load: number): string {
   const id = `${tool}-${nanoid(10)}`;
   ids.set(tool, { load, id });
   return id;
+}
+
+export interface UnsavedDocument {
+  tool: Tool;
+  name: string;
+  live: LiveDocument;
+}
+
+/** A tool's document when it has changes its file doesn't, what is being typed among them */
+export function unsavedIn(tool: Tool): UnsavedDocument | null {
+  const source = sources.get(tool);
+  const { live } = source ?? {};
+  if (!live || !whole(source)) return null;
+  live.content();
+  const now = whole(source);
+  return now?.unsaved ? { tool, name: now.name, live } : null;
 }
 
 /** `paths`: each with its file's path too */

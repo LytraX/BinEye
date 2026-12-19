@@ -147,8 +147,11 @@ export interface BinEyeHostGlobals {
   args?: {
     error: string | null;
     filePath: string | null;
-    /** An agent's server started this window (`--fresh`): the last session's documents stay away */
-    fresh?: boolean;
+    /**
+     * The window's id, when an agent's server started it (`--fresh`): the last session's documents
+     * stay away
+     */
+    fresh?: string | null;
   };
   /**
    * The storage file, read when the document was created (every load and reload). null when the
@@ -165,11 +168,14 @@ export interface BinEyeHostGlobals {
    * before each write of the file, so a write never puts back an old copy of them.
    */
   readStorage?: (since?: string | null) => HostStorageRead;
+  /** The ids of the other BinEye windows that run now, `args.fresh` of an agent's among them */
+  otherWindows?: () => string[] | null;
   /**
    * Set by the app: called by the host when the window is asked to close; the window closes when
-   * the returned promise settles (or after a timeout).
+   * the returned promise settles, or after a timeout, unless the page says that it asks the user
+   * (`closeAsks`). It stays open when the promise gives false.
    */
-  beforeClose?: () => Promise<void> | void;
+  beforeClose?: () => Promise<boolean | void> | void;
   /**
    * Set by the app: called by the host to open a document the OS handed to the running app
    * (macOS); the app asks about unsaved changes first, like the toolbar's Open does.
@@ -222,6 +228,12 @@ export interface DesktopBindings {
    * `invalid-arguments`), atomically.
    */
   writeStorage(json: string): Promise<StorageWriteResult>;
+  /**
+   * The page asks the user about the close that `beforeClose` was called for: the window is brought
+   * to the front and waits for the answer. Asked to close again, the host calls `beforeClose` again,
+   * and closes a page that doesn't say this in time
+   */
+  closeAsks?(): Promise<null>;
   /**
    * Brings the sidebar's own window to the front, restored if it's minimized, with the focus;
    * `success` is false while there's none. On Wayland the compositor decides

@@ -1,0 +1,116 @@
+/**
+ * Where a tool's session is stored. A window an agent's server started (`--fresh`) keeps its own
+ * under `<key>.agent.<window>`: the shared session may be the only copy of something unsaved. It
+ * writes it to the shared place too while nobody else's unsaved work stands there, so the next
+ * start brings it back. What such a window couldn't leave there stays under its own key, and a
+ * later start of BinEye takes it in once it can (`takeLeft`).
+ * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
+ */
+import type { Tool } from '@shared/domain/tools';
+import { freshWindow } from '@utils/system';
+import { desktop, hostStorage, type KeyValueStorage } from './host-storage';
+
+interface PlaceOf {
+  tool: Tool;
+  key: string;
+  /** Kept beside it, and goes with it */
+  beside?: string;
+  /** It names a document */
+  hasDocument: (stored: string) => boolean;
+  /** Writing over it loses changes that are nowhere else */
+  isUnsaved: (stored: string) => boolean;
+}
+
+export interface SessionPlace {
+  /** The keys this window reads and writes */
+  key: string;
+  beside: string;
+  read: (storage?: KeyValueStorage) => string | null;
+  write: (stored: string, storage?: KeyValueStorage) => void;
+  /** Nobody else's unsaved work stands in the shared place */
+  isFree: () => boolean;
+  /** Puts it in the shared place, where the next start reads it, when that is free */
+  share: () => void;
+  /** A start of the user's: takes in what an agent's window left, when that window is gone */
+  takeLeft: () => void;
+  /** An agent's window closes: nothing of it stays under its own key */
+  forget: () => void;
+}
+
+const places = new Map<Tool, SessionPlace>();
+export const sessionPlace = (tool: Tool): SessionPlace | undefined => places.get(tool);
+
+const ownKey = (key: string, id: string) => `${key}.agent.${id}`;
+
+export function makeSessionPlace(of: PlaceOf): SessionPlace {
+  const beside = of.beside ?? `${of.key}.beside`;
+  const key = freshWindow === null ? of.key : ownKey(of.key, freshWindow);
+  const besideKey = freshWindow === null ? beside : ownKey(beside, freshWindow);
+  /** What this window wrote in the shared place: still there, it's its own to write over */
+  let shared = freshWindow === null ? null : hostStorage.getItem(key);
+  let forgotten = false;
+
+  const move = (from: string, to: string) => {
+    const value = hostStorage.getItem(from);
+    if (value === null) hostStorage.removeItem(to);
+    else hostStorage.setItem(to, value);
+  };
+
+  const isMine = (there: string | null) => there !== null && there === shared;
+
+  const isFree = (): boolean => {
+    desktop?.refresh();
+    const there = hostStorage.getItem(of.key);
+    return there === null || isMine(there) || !of.isUnsaved(there);
+  };
+
+  const share = (): void => {
+    const own = hostStorage.getItem(key);
+    if (freshWindow === null || own === null || !isFree()) return;
+    if (!isMine(hostStorage.getItem(of.key)) && !of.hasDocument(own)) return;
+    hostStorage.setItem(of.key, own);
+    move(besideKey, beside);
+    shared = own;
+  };
+
+  const place: SessionPlace = {
+    key,
+    beside: besideKey,
+    read: (storage = hostStorage) => storage.getItem(key),
+    write(stored, storage = hostStorage) {
+      if (forgotten) return;
+      storage.setItem(key, stored);
+      share();
+    },
+    isFree,
+    share,
+    takeLeft() {
+      if (freshWindow !== null) return;
+      const prefix = ownKey(of.key, '');
+      const left = hostStorage.keys().filter(k => k.startsWith(prefix));
+      const running = left.length ? window.bineye?.otherWindows?.() : null;
+      if (!running) return;
+      for (const from of left) {
+        const id = from.slice(prefix.length);
+        const own = hostStorage.getItem(from);
+        if (running.includes(id) || own === null) continue;
+        const there = hostStorage.getItem(of.key);
+        if (of.isUnsaved(own) && own !== there) {
+          if (there !== null && of.isUnsaved(there)) continue;
+          move(from, of.key);
+          move(ownKey(beside, id), beside);
+        }
+        hostStorage.removeItem(from);
+        hostStorage.removeItem(ownKey(beside, id));
+      }
+    },
+    forget() {
+      if (freshWindow === null) return;
+      forgotten = true;
+      hostStorage.removeItem(key);
+      hostStorage.removeItem(besideKey);
+    },
+  };
+  places.set(of.tool, place);
+  return place;
+}

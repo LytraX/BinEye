@@ -18,7 +18,9 @@
 //   what it holds (only the first read at load starts empty).
 
 #include <filesystem>
+#include <functional>
 #include <string>
+#include <vector>
 #include <httplib.h>
 #include <webview.h>
 
@@ -35,6 +37,10 @@ std::filesystem::path directory();
 
 /// Registers the route that serves the file. Before any catch-all route.
 void registerRoutes(httplib::Server& svr);
+
+/// Gives the ids of the other BinEyes that run now, for the page (`window.bineye.otherWindows`).
+/// Called on the server's thread. Before the page is loaded.
+void otherWindowsBy(std::function<std::vector<std::string>()> others);
 
 /// Registers `writeStorage` and the init script that sets `window.bineye.storage` and
 /// `window.bineye.storageUnreadable`. `serverPort` is the embedded server's port.

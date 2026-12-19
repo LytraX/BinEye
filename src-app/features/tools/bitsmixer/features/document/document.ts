@@ -59,15 +59,9 @@ import {
   recordHistoryArchive,
   sweepHistoryArchives,
 } from './history-archives';
-import {
-  BM_SESSION_KEY,
-  BM_SESSION_VIEW_KEY,
-  bmSessionIsUnsaved,
-  readBmSession,
-  type BmSessionRecord,
-} from './session-record';
+import { bmPlace, readBmSession, type BmSessionRecord } from './session-record';
 import { applySessionView, captureSessionView, type SessionViewFile } from './session-view';
-import { isFreshStart, isVSCode } from '@utils/system';
+import { isVSCode } from '@utils/system';
 import { runPageCommand } from '@/bitsmixer/stores/page-commands';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { specOf } from '@shared/tools/bitsmixer/ops';
@@ -329,8 +323,6 @@ export class Documents {
   private writeSession(): void {
     // In VS Code the document is VS Code's (its file, its backups): no session of the app's
     if (this.reopenSession || this.host === 'vscode') return;
-    // A window started for an agent never takes the place of changes the user has nowhere else
-    if (isFreshStart && this.sessionIsOthers && bmSessionIsUnsaved(this.readSession())) return;
     const d = useDocStore.getState();
     // `work`: whether there's a working copy, so the launch can tell a document to reopen from a new
     // one nothing was written for
@@ -352,7 +344,7 @@ export class Documents {
     }
     this.sessionIsOthers = false;
     try {
-      hostStorage.setItem(BM_SESSION_KEY, JSON.stringify(s));
+      bmPlace.write(JSON.stringify(s));
     } catch (error) {
       console.error('bitsmixer: the session was not kept', error);
     }
@@ -627,9 +619,9 @@ export class Documents {
         allSheets(),
         useChainsStore.getState().versions
       );
-      if (current === hostStorage.getItem(BM_SESSION_VIEW_KEY)) return;
+      if (current === hostStorage.getItem(bmPlace.beside)) return;
       if (current === null) this.dropSessionView();
-      else hostStorage.setItem(BM_SESSION_VIEW_KEY, current);
+      else hostStorage.setItem(bmPlace.beside, current);
       this.writeSession();
     } catch (error) {
       console.warn('bitsmixer: the session view was not kept', error);
@@ -650,7 +642,7 @@ export class Documents {
   private dropSessionView(): void {
     if (this.host === 'vscode') return;
     try {
-      hostStorage.removeItem(BM_SESSION_VIEW_KEY);
+      hostStorage.removeItem(bmPlace.beside);
     } catch (error) {
       console.warn('bitsmixer: the session view was not removed', error);
     }
@@ -658,7 +650,7 @@ export class Documents {
 
   private restoreSessionView(file: ManifestDoc, key: SessionViewFile): ManifestDoc {
     try {
-      const raw = hostStorage.getItem(BM_SESSION_VIEW_KEY);
+      const raw = hostStorage.getItem(bmPlace.beside);
       if (raw === null) return file;
       const shown = applySessionView(key, file, raw);
       if (shown !== file) {
@@ -1367,11 +1359,6 @@ export class Documents {
     // with BitsMixer's first release (no released build ever wrote them)
     if (this.host === 'web') await web.sweepEdits().catch(() => undefined);
     if (this.host === 'web') await web.sweepExports().catch(() => undefined);
-    if (isFreshStart) {
-      await this.reset(createManifest(), false);
-      this.sessionIsOthers = true;
-      return;
-    }
     const session = this.readSession();
     if (!session) {
       await this.reset(createManifest());
@@ -1598,7 +1585,7 @@ export class Documents {
       if (!before) return;
       const moved: Session = { ...before, name: baseName(picked), path: picked };
       const record = async (s: Session, from: Session) => {
-        hostStorage.setItem(BM_SESSION_KEY, JSON.stringify(s));
+        bmPlace.write(JSON.stringify(s));
         // The working copy is named by its file: it goes with the record to the file
         // picked, and back when that file holds another document
         await docFile(globalThis, {

@@ -251,6 +251,13 @@ export default {
       save: 'Save',
       no: 'Don’t save',
     },
+    /** A window an agent started closes, and what is unsaved in it wouldn't come back */
+    leave: {
+      title: 'Save the changes to {{name}}?',
+      text: 'An agent opened this window. The changes are lost when it closes without saving.',
+      save: 'Save',
+      no: 'Don’t save',
+    },
     /** An agent's step in the undo of the document it changed */
     step: {
       name: '{{name}}: {{what}}',

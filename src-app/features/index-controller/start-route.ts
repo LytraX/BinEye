@@ -13,7 +13,7 @@
  * `AppRoutes` mounts the index at `/`; this decides whether the index stays.
  */
 import { TOOL_ROUTES, toolOfPath, TOOLS, type Tool } from '@shared/domain/tools';
-import { isCppBackend, isFreshStart, isPWA, isVSCode, vscodeTool } from '@utils/system';
+import { isCppBackend, isPWA, isVSCode, vscodeTool } from '@utils/system';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { isUntouched, useViewStateStore } from '@/words/stores/view-state-store';
 import {
@@ -32,8 +32,6 @@ export interface LaunchState {
   isVSCode: boolean;
   /** the desktop host's command line (`InitializeFrontend.h`); absent on the web and VS Code */
   args: { error: string | null; filePath: string | null } | null;
-  /** an agent's server started it (`--fresh`) */
-  isFresh?: boolean;
   /** the restored session has a document to come back to: not a new one nobody touched */
   hasOpenDocument: boolean;
   /** BitsMixer's session record names such a document: its file, or a working copy */
@@ -45,8 +43,7 @@ export interface LaunchState {
 /**
  * The route a launch reopens to, or null for the index:
  * - VS Code and the plain web stay on the index;
- * - a launch that brings a file (argv, the Finder) belongs to that file, not to the session, and
- *   one for an agent (`--fresh`) leaves the session alone;
+ * - a launch that brings a file (argv, the Finder) belongs to that file, not to the session;
  * - a desktop or installed-web launch without a file reopens the last tool shown when it has a
  *   document, else the other tool when that has one, else the index. With no last
  *   tool kept yet, Words comes first.
@@ -57,7 +54,6 @@ export function reopenRouteOnLaunch(state: LaunchState): string | null {
   // filePath: the index controller opens it (and it replaces the session); error: the index
   // shows it. Neither is "a launch without a file".
   if (state.args && (state.args.filePath || state.args.error)) return null;
-  if (state.isFresh) return null;
   const has: Record<Tool, boolean> = {
     words: state.hasOpenDocument,
     bitsmixer: state.hasBitsMixerDocument === true,
@@ -84,7 +80,6 @@ export function launchState(): LaunchState {
     isInstalledWeb: isPWA === true,
     isVSCode,
     args: window.bineye?.args ?? null,
-    isFresh: isFreshStart,
     hasOpenDocument: restoredDocumentIsOpen(),
     hasBitsMixerDocument: bmSessionHasDocument(readBmSession()),
     lastTool: readLastTool(),
