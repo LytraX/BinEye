@@ -1,16 +1,40 @@
 /** The document open in Words, for the agents' server and the host (features/agents) */
-import { serializeDocument } from '@shared/format/words';
-import type { DocumentData } from '@shared/tools/words/edit/sheets';
+import i18n from 'i18next';
+import { parseDocument, serializeDocument, type SheetV2 } from '@shared/format/words';
+import { portKey } from '@shared/domain/edges';
+import { fromDocument, type DocumentData } from '@shared/tools/words/edit/sheets';
+import { agentStepName } from '@features/agents/step-name';
+import { sameData } from '@utils/same-data';
 import { provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
 import {
+  applyHistoryStep,
   commitHistoryTyping,
+  historyActionLabel,
+  historyBusy,
   historyContentNow,
   isBlankDocument,
+  recordAgentStep,
+  useCalculatorStore,
   useDocumentStore,
+  useHistoryStore,
   useViewStateStore,
   wordsDocumentLoad,
 } from '@/words/stores';
 import { sameDocument } from '@/words/stores/document/change';
+
+const same = <T>(now: T | undefined, next: T): T => (now && sameData(now, next) ? now : next);
+
+/** The sheet an agent's content has, with what is the same in it as the objects there are */
+function kept(now: SheetV2 | undefined, next: SheetV2): SheetV2 {
+  if (now?.type !== 'calculator' || next.type !== 'calculator') return same(now, next);
+  const nodes = new Map(now.nodes.map(node => [node.id, node]));
+  const edges = new Map(now.edges.map(edge => [portKey(edge.to), edge]));
+  return {
+    ...next,
+    nodes: next.nodes.map(node => same(nodes.get(node.id), node)),
+    edges: next.edges.map(edge => same(edges.get(portKey(edge.to)), edge)),
+  };
+}
 
 const live: LiveDocument<DocumentData> = {
   content() {
@@ -23,6 +47,26 @@ const live: LiveDocument<DocumentData> = {
     entries: {},
     files: [],
   }),
+  busy: () => historyBusy() || useCalculatorStore.getState().connectionState !== null,
+  refuses: () => null,
+  apply(content, agent) {
+    const read = parseDocument(content);
+    if (!read.success) return i18n.t('messages.document.load.invalidStructure', { tool: 'Words' });
+    const { sheets, sheetOrder } = fromDocument(read.document);
+    const now = historyContentNow();
+    return recordAgentStep(
+      {
+        sheets: Object.fromEntries(sheetOrder.map(id => [id, kept(now.sheets[id], sheets[id])])),
+        sheetOrder,
+      },
+      (before, after) => agentStepName(agent, before.sheets, after.sheets)
+    );
+  },
+  lastStep() {
+    const { undo } = useHistoryStore.getState();
+    return undo ? { id: undo.id, name: historyActionLabel(undo.name) } : null;
+  },
+  undo: step => void applyHistoryStep('undo', step),
 };
 
 provideOpenDocument('words', {

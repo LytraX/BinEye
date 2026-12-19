@@ -12,9 +12,11 @@ import type {
   DesktopBindings,
 } from '@shared/host/bindings';
 import type {
+  ApplyAnswer,
   DocumentAnswer,
   ListAnswer,
   PermitAnswer,
+  UndoAnswer,
   UnknownAnswer,
 } from '@shared/mcp/app/messages';
 import { ask } from '@shared/ui/dialog-system/ask';
@@ -22,6 +24,8 @@ import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { untilNothingAsks } from '@features/start-questions/nothing-asks';
 import { allowAgent, isAgentAllowed } from './agent-settings';
 import { documentCopy } from './document-copy';
+import { applyEdit, undoEdit } from './open-edits';
+import { followUser } from './user-busy';
 import { onOpenDocuments, openDocuments, openFiles, tellsOpening } from './open-documents';
 
 /** The agents the user let in, as the sidebar shows them */
@@ -43,7 +47,13 @@ let asking = false;
 
 const host = () => window as Partial<DesktopBindings>;
 
-type PageAnswer = ListAnswer | PermitAnswer | DocumentAnswer | UnknownAnswer;
+type PageAnswer =
+  | ListAnswer
+  | PermitAnswer
+  | DocumentAnswer
+  | ApplyAnswer
+  | UndoAnswer
+  | UnknownAnswer;
 
 function reply(id: number, answer: PageAnswer, files: string[] = []): void {
   void host().agentsAnswer?.(id, JSON.stringify(answer), files);
@@ -110,6 +120,20 @@ async function askWaiting(): Promise<void> {
   }
 }
 
+/** The changes that wait for the user, by the host's numbers: each is called off with its server */
+const changes = new Map<number, () => void>();
+
+/** Keeps how to call a change off until it answers */
+function change(id: number, start: (answer: (given: PageAnswer) => void) => () => void): void {
+  let answered = false;
+  const callOff = start(given => {
+    answered = true;
+    changes.delete(id);
+    reply(id, given);
+  });
+  if (!answered) changes.set(id, callOff);
+}
+
 function hear(question: AgentQuestion): void {
   const { id, session, name, request } = question;
   switch (request?.type) {
@@ -131,6 +155,10 @@ function hear(question: AgentQuestion): void {
       const { answer, files } = documentCopy(request.id, request.have);
       return reply(id, answer, files);
     }
+    case 'apply':
+      return change(id, answer => applyEdit({ session, name }, request, answer));
+    case 'undo':
+      return change(id, answer => undoEdit(session, request, answer));
     // The host answers these itself
     case 'about':
     case 'front':
@@ -141,6 +169,8 @@ function hear(question: AgentQuestion): void {
 }
 
 function gone(id: number): void {
+  changes.get(id)?.();
+  changes.delete(id);
   for (const [session, { ids }] of waiting) {
     if (ids.delete(id) && !ids.size) waiting.delete(session);
   }
@@ -170,6 +200,7 @@ export function startAgentConnection(): void {
   const { agentsReady, agentsFiles, agentsUsed } = host();
   if (started || !agentsReady || !window.bineye) return;
   started = true;
+  followUser();
   window.bineye.agents = onEvent;
   void agentsReady().then(({ agents, questions }) => {
     useConnectedAgents.setState({ agents });

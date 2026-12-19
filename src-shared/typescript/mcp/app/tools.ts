@@ -1,5 +1,6 @@
 /**
- * The tools of the open app, which only BinEye's own server has: `list_open`, `open_app`, `show`.
+ * The tools of the open app, which only BinEye's own server has: `list_open`, `open_app`, `show`,
+ * `undo`.
  * What a window says is data: every text of it is bounded, and goes in the reply's fields
  */
 import type { WindowAnswer } from '../../headless/host';
@@ -243,8 +244,39 @@ const show = (session: AppSession): McpTool => ({
   },
 });
 
+const undo = (session: AppSession): McpTool => ({
+  name: 'undo',
+  title: 'mcp.tools.undo.title',
+  description: 'mcp.tools.undo.description',
+  readOnly: false,
+  destructive: false,
+  seconds: () => CALL_SECONDS,
+  inputSchema: () => ({
+    type: 'object',
+    properties: { document: { type: 'string', description: say('mcp.tools.undo.document') } },
+    required: ['document'],
+    additionalProperties: false,
+  }),
+  outputSchema: () => ({
+    type: 'object',
+    properties: {
+      document: { type: 'string' },
+      openId: { type: 'string' },
+      undone: { type: 'string' },
+      revision: { type: 'string' },
+      error: ERROR,
+    },
+  }),
+  call(args) {
+    const openId = session.live.idOf(String(args.document));
+    const { name, undone, revision } = session.live.undo(openId);
+    return Promise.resolve({ value: { document: name, openId, undone, revision } });
+  },
+});
+
 export const appTools = (session: AppSession): McpTool[] => [
   listOpen(session),
   openApp(session),
   show(session),
+  undo(session),
 ];

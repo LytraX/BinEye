@@ -39,6 +39,11 @@ type Why =
   | 'noWindow'
   | 'noAnswer'
   | 'late'
+  | 'revisionUnknown'
+  | 'busy'
+  | 'notYourStep'
+  | 'applyLate'
+  | 'applyGone'
   | 'notStarted'
   | 'notOpened';
 
@@ -110,8 +115,8 @@ export class AppSession implements ServerSession {
     return bineyeHost.agentStopped() ? refusal('stopped').error : null;
   }
 
-  document(given: string): CalledDocument | null {
-    return this.live.called(given);
+  document(given: string, toChange = false): CalledDocument | null {
+    return this.live.called(given, toChange);
   }
 
   /** What each window given answers; a session the user stopped meanwhile ends the call */

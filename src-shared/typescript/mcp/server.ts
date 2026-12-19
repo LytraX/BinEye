@@ -7,10 +7,10 @@
  */
 import { Refusal, UsageError } from '../headless/commands/usage-error';
 import { say } from '../headless/texts';
-import { takeWritten } from '../headless/written';
+import { takeChanged, takeWritten } from '../headless/written';
 import { argumentProblem } from './arguments';
 import type { CalledDocument } from './called';
-import { calledFile } from './documents';
+import { calledFile } from './called-file';
 import {
   answer,
   ERRORS,
@@ -58,7 +58,7 @@ export interface ServerSession {
   /** Why the call under way was stopped, when its time didn't end it */
   stopped(): ToolError | null;
   /** The document open in the app that an argument names; null for one that is read as a file */
-  document(given: string): CalledDocument | null;
+  document(given: string, toChange?: boolean): CalledDocument | null;
 }
 
 /** The call under way */
@@ -381,12 +381,14 @@ export class McpServer {
     const under: Under = { id, seconds, modern, cancelled: false, releases: [] };
     this.under = under;
     takeWritten();
+    takeChanged();
     this.clock.limit(seconds);
     let given_: ToolAnswer;
     try {
       given_ = await tool.call(given, {
         onEnd: release => under.releases.push(release),
-        document: called => this.session?.document(called) ?? calledFile(called),
+        document: (called, toChange = false) =>
+          this.session?.document(called, toChange) ?? calledFile(called),
       });
     } catch (thrown) {
       const stopped = this.session?.stopped();

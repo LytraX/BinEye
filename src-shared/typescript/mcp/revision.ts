@@ -6,7 +6,7 @@
 import { openedFile } from '../headless/commands/run-inputs';
 import { engineCommand } from '../headless/host';
 import { say } from '../headless/texts';
-import { takeWritten } from '../headless/written';
+import { takeChanged, takeWritten } from '../headless/written';
 import { probePrefix } from '../tools/bitsmixer/projection/hidden-ids';
 import { specOf } from '../tools/bitsmixer/ops';
 import { bytesToHex } from '../utils/hex';
@@ -60,7 +60,14 @@ export function revisionOf(path: string): string {
  * once the call's deadline is gone: a document's digest then takes the time it needs
  */
 export function writtenBefore(): { text: string; revision?: string } | null {
+  const changed = takeChanged();
   const files = takeWritten();
+  if (changed) {
+    const { revision } = changed;
+    return revision === null
+      ? { text: say('mcp.write.beforeUnsure') }
+      : { text: say('mcp.write.beforeOpen', { revision }), revision };
+  }
   if (!files.length) return null;
   const [{ path, document }] = files;
   if (document) {

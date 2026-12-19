@@ -4,7 +4,7 @@
  * but one sheet cost that sheet. A field that is `undefined` equals one that is absent.
  * A field named `ignored`, at any depth, isn't compared.
  */
-function sameData(a: unknown, b: unknown, ignored?: string): boolean {
+export function sameData(a: unknown, b: unknown, ignored?: string): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;

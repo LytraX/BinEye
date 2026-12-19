@@ -18,7 +18,7 @@ const told = new Map<string, Told>();
 let count = 0;
 
 /** The revision of what the document holds now: another once anything but its view changed */
-function revisionNow(id: string, live: LiveDocument): string {
+export function revisionOf(id: string, live: LiveDocument): string {
   const content = live.content();
   const last = told.get(id);
   if (last && live.same(last.content, content)) {
@@ -39,7 +39,7 @@ export function documentCopy(
   const live = called?.source.live;
   for (const known of told.keys()) if (!documentCalled(known)) told.delete(known);
   if (!called || !live) return { answer: { gone: true }, files: [] };
-  const revision = revisionNow(id, live);
+  const revision = revisionOf(id, live);
   const { content, files, ...places } = live.copy();
   const last = told.get(id) as Told;
   if (last.text !== content) {

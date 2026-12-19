@@ -428,6 +428,42 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     return true;
   }
 
+  /** A field's typing is open, a press is held, or a change is being put in: not now */
+  const busy = (): boolean => typing !== undefined || holds.size > 0 || applying > 0;
+
+  /**
+   * A change that isn't the user's: it is a step of its own at once, and joins nothing they do.
+   * Null when nothing differs after it. Not while `busy`
+   */
+  function record(
+    change: () => void,
+    describe: (before: Now, after: Now) => Described<Name, Where>
+  ): Step | null {
+    flush();
+    const before = seen();
+    applying++;
+    try {
+      change();
+      tool.settle?.();
+    } finally {
+      applying--;
+    }
+    const after = tool.capture();
+    observed = after;
+    if (tool.same(before.content, after.content)) return null;
+    const step: Step = {
+      ...describe(before, after),
+      id: ++sequence,
+      before: before.content,
+      after: after.content,
+    };
+    push(step);
+    dropExcess();
+    publishChange(step);
+    tool.closed?.(true);
+    return step;
+  }
+
   /** Undoes or redoes the top step, which must be step `id` when given */
   function applyStep(direction: HistoryDirection, id?: number): HistoryOutcome {
     flush();
@@ -484,6 +520,8 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     startWith,
     rewrite,
     amend,
+    record,
+    busy,
     applyStep,
     apply,
     onChange: (fn: (step: Step | undefined, restored: boolean) => void) => listen(listeners, fn),

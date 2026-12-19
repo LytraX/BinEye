@@ -99,6 +99,18 @@ export default {
       'There is no open document “{{document}}” in the windows that answered, and not every one did. Call list_open.',
     openTwice:
       '{{path}} is open in two windows of BinEye, as {{ids}}. Name the one you mean by its id.',
+    revisionUnknown:
+      'This isn’t a revision of this open document that BinEye remembers. Nothing was changed. Call describe_document for its revision and what it holds now, and make the edit over that.',
+    collided:
+      'Changed in BinEye since you read it: {{changes}}. Your edit changes the same, so nothing was changed. Call describe_document for what the document holds now, and make the edit over that.',
+    busy: 'The user is in the middle of something in this document, so nothing was changed. Call again in a moment.',
+    readOnly: 'BinEye takes no changes of this document now, so nothing was changed: {{why}}',
+    notYourStep:
+      'The last step in this document isn’t yours, so nothing was undone. What the user did is theirs to undo.',
+    applyLate:
+      'This window didn’t say whether the change was made. Call describe_document to see what the document holds before you go on.',
+    applyGone:
+      'This window closed before it said whether the change was made. Call list_open to see what is open.',
     oneOf: 'Give window or document, one of them.',
   },
   // Beside what a tool read of a document's file
@@ -142,6 +154,17 @@ export default {
   },
   // The edits of edit_document, arrange_sheet and save_chain
   edits: {
+    // What somebody else changed since the agent read it, in a list
+    changed: {
+      node: 'node {{node}}',
+      wire: 'the wire into {{node}}',
+      rule: 'rule {{rule}} of {{node}}',
+      value: 'the value of {{node}}',
+      sheet: 'the sheet “{{name}}”',
+      chain: 'the chain “{{name}}”',
+      more_one: '{{list}} and {{count}} more',
+      more_other: '{{list}} and {{count}} more',
+    },
     refused: 'Edit {{index}} ({{edit}}) can’t be made: {{why}} Nothing was written.',
     notDocument: '{{path}} isn’t a BinEye document this server can change.',
     notBitsMixer: '{{path}} is a Words document: only a BitsMixer document has this.',
@@ -306,6 +329,9 @@ export default {
     // After the sentence that says why the call ended
     before: '{{file}} was written before that: its revision is now {{revision}}.',
     beforeFiles: 'Written before that: {{files}}.',
+    beforeOpen: 'The document was changed in BinEye before that: its revision is now {{revision}}.',
+    beforeUnsure:
+      'The document may have been changed in BinEye before that: read it again before you go on.',
     noFolder:
       'There is no folder {{folder}} to write {{file}} in, and this server doesn’t make folders. Make it first, or name another.',
     type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file.',
@@ -412,6 +438,12 @@ export default {
         'How many bytes; without it, 4096. A reply gives at most {{most}}, and length says how many came.',
       as: 'hex, or text; without it, hex.',
       encoding: 'The text’s encoding; without it, utf-8.',
+    },
+    undo: {
+      title: 'Undo your last change',
+      description:
+        'Takes back your last change of a document open in BinEye, as Ctrl+Z there does: one change a call, and only when nothing was changed after it. The user can redo it.',
+      document: 'The document’s id, as list_open gives it, or its file’s path.',
     },
     list_open: {
       title: 'List what is open in BinEye',

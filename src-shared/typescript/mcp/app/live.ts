@@ -8,10 +8,15 @@ import { CopyOutdated } from '../../headless/bitsmixer/embedded';
 import { openCopy } from '../../headless/document';
 import type { WindowAnswer } from '../../headless/host';
 import { say } from '../../headless/texts';
-import type { CalledDocument } from '../called';
+import { parseManifest, serializeManifest } from '../../format/bitsmixer';
+import type { ManifestDoc } from '../../format/bitsmixer/schema';
+import { parseDocument, serializeDocument, type DocumentV2 } from '../../format/words';
+import { noteChanged } from '../../headless/written';
+import type { CalledDocument, Content, Edited } from '../called';
 import { keptDocument } from '../documents';
 import { isObject } from '../protocol';
 import { ToolRefusal } from '../tool';
+import { changesBetween, collisions, namesOf, partsOf } from './differences';
 import type { AppRequest, DocumentCopy, EntryPlace } from './messages';
 import { bounded, documentsOf, ID_MOST, NAME_MOST, PATH_MOST } from './open';
 import { nobody, olderWindow, PAGE_SECONDS, refusal, type AppSession } from './session';
@@ -22,6 +27,8 @@ const ID = /^(bitsmixer|words)-[\w-]{10}$/;
 const LIST_SECONDS = 3;
 /** How often a copy is asked for anew, when the app wrote its files meanwhile */
 const TRIES = 4;
+/** How long a window may wait for a user who drags, types or has a menu open, in milliseconds */
+const WAIT_MS = 4000;
 /** The contents kept, for an edit over a revision the agent read before */
 const MOST_KEPT = 12;
 const MOST_KEPT_CHARACTERS = 64 * 1024 * 1024;
@@ -33,9 +40,61 @@ export const documentGone = (document: string, sure = true): ToolRefusal => {
 
 /** A copy as it came, its content there always */
 export interface Copy extends DocumentCopy {
+  id: string;
   content: string;
   entries: Record<string, EntryPlace>;
   sizes: NonNullable<DocumentCopy['sizes']>;
+}
+
+/** The document in a copy's text, for an edit */
+function contentIn(tool: Copy['tool'], text: string, drawn?: Copy['sizes']): Content {
+  const read = tool === 'words' ? parseDocument(text) : parseManifest(text);
+  if (!read.success) throw unreadable(read.error);
+  return 'manifest' in read
+    ? { kind: 'bitsmixer', manifest: read.manifest, ...(drawn ? { drawn } : {}) }
+    : { kind: 'words', document: read.document };
+}
+
+/** An edited document as the window takes it: one that can't be read again never goes there */
+function written(tool: Copy['tool'], next: ManifestDoc | DocumentV2): string {
+  if (tool === 'words') {
+    const text = serializeDocument(next as DocumentV2);
+    const again = parseDocument(text);
+    if (!again.success) throw unreadable(again.error);
+    return text;
+  }
+  const text = serializeManifest(next as ManifestDoc);
+  const again = parseManifest(text);
+  if (!again.success) throw unreadable(again.error);
+  return text;
+}
+
+const unreadable = (error: unknown): ToolRefusal =>
+  new ToolRefusal({
+    key: 'mcp.edits.unreadable',
+    text: say('mcp.edits.unreadable', { error: JSON.stringify(error) }),
+  });
+
+/** The refusal of an edit of what somebody else changed since the agent read it */
+const collided = (
+  keys: readonly string[],
+  now: ReturnType<typeof partsOf>,
+  read: ReturnType<typeof partsOf>
+): ToolRefusal =>
+  new ToolRefusal({
+    key: 'mcp.app.collided',
+    text: say('mcp.app.collided', { changes: namesOf(keys, now, read) }),
+  });
+
+/** Why a window changed nothing, as it says */
+function notChanged(answer: Record<string, unknown>): ToolRefusal {
+  if (typeof answer.refused === 'string')
+    return new ToolRefusal({
+      key: 'mcp.app.readOnly',
+      text: say('mcp.app.readOnly', { why: bounded(answer.refused, 1000) }),
+    });
+  if (answer.not === true) return refusal('notYourStep');
+  return refusal(answer.busy === true || answer.changed === true ? 'busy' : 'late');
 }
 
 function entriesOf(given: unknown, files: Record<string, string>): Record<string, EntryPlace> {
@@ -81,15 +140,28 @@ export class LiveDocuments {
 
   /**
    * The document open in a window that an argument names: by its id, or by its path where the agent
-   * may use the app already. Null for one that is read as a file
+   * may use the app already. Null for one that is read as a file. `toChange`: the user is asked for
+   * leave also for a path, whose file can't be changed while it is open
    */
-  called(given: string): CalledDocument | null {
+  called(given: string, toChange: boolean): CalledDocument | null {
+    const id = this.openId(given, toChange);
+    return id === null ? null : this.document(id);
+  }
+
+  /** The id of the open document an argument names; refused when none is open there */
+  idOf(given: string): string {
+    const id = this.openId(given, true);
+    if (id === null) throw documentGone(given);
+    return id;
+  }
+
+  private openId(given: string, toChange: boolean): string | null {
     if (ID.test(given)) {
       this.enter();
-      return this.document(given);
+      return given;
     }
-    const id = this.idOfPath(given, this.session.letIn());
-    return id === null ? null : this.document(id);
+    if (toChange && bineyeHost.openInApp(bineyeHost.absolutePath(given))) this.enterAny();
+    return this.idOfPath(given, this.session.letIn());
   }
 
   /** The windows there are, for an agent the user let in */
@@ -98,6 +170,11 @@ export class LiveDocuments {
     if (!windows.length) throw refusal('noWindow');
     this.session.enter(windows);
     return windows;
+  }
+
+  /** The same where there may be none, as for a file whose window was closed just now */
+  private enterAny(): void {
+    if (bineyeHost.windows(0).length) this.enter();
   }
 
   /** The id of the document open at a path; refused when two windows have it */
@@ -130,7 +207,10 @@ export class LiveDocuments {
       name: copy.name,
       path: copy.path ?? null,
       note: { openId: id },
-      revision: () => copy.revision,
+      revision: () => {
+        this.keep(copy.revision, copy.content);
+        return copy.revision;
+      },
       open: () => {
         for (let tries = 1; ; tries++) {
           const { tool, path, stamp, content, entries } = copy;
@@ -147,7 +227,109 @@ export class LiveDocuments {
           }
         }
       },
+      change: async (revision, edit) => {
+        const made = await this.change(copy, revision.trim(), edit);
+        // Read again for what the reply says of it: the user goes on working meanwhile
+        if (made.revision !== copy.revision) copy = this.copy(id);
+        return made;
+      },
     };
+  }
+
+  /**
+   * One change of an open document, over what it holds now: refused when the user, or another
+   * agent, changed the same parts of it since the revision given
+   */
+  private async change<T>(
+    copy: Copy,
+    given: string,
+    edit: (content: Content) => Edited<T> | Promise<Edited<T>>
+  ): Promise<{ revision: string; value: T }> {
+    const { id } = copy;
+    const read = this.contentOf(given);
+    if (read === undefined || !given.startsWith(`${id}-`)) throw refusal('revisionUnknown');
+    for (let tries = 1; ; tries++) {
+      const { next, value } = await this.over(copy, copy.revision === given ? null : read, edit);
+      if (next === null) return { revision: copy.revision, value };
+      const answer = this.apply(id, {
+        type: 'apply',
+        id,
+        revision: copy.revision,
+        content: next,
+        wait: WAIT_MS,
+      });
+      if (typeof answer.revision === 'string') {
+        const revision = bounded(answer.revision, ID_MOST * 2);
+        noteChanged({ revision });
+        this.keep(revision, next);
+        if (bineyeHost.agentStopped()) throw refusal('stopped');
+        return { revision, value };
+      }
+      if (answer.changed !== true || tries === TRIES) throw notChanged(answer);
+      copy = this.copy(id);
+    }
+  }
+
+  /** What the edit makes of the document now; `read`: what the agent read, where that is another */
+  private async over<T>(
+    copy: Copy,
+    read: string | null,
+    edit: (content: Content) => Edited<T> | Promise<Edited<T>>
+  ): Promise<{ next: string | null; value: T }> {
+    const { tool, sizes } = copy;
+    const make = async (text: string, drawn?: Copy['sizes']) => {
+      const { next, value } = await edit(contentIn(tool, text, drawn));
+      return { next: next && written(tool, next), value };
+    };
+    if (read === null) return make(copy.content, sizes);
+    const [before, now] = [partsOf(read), partsOf(copy.content)];
+    const onRead = await make(read).catch((error: unknown) => {
+      if (error instanceof ToolRefusal) return null;
+      throw error;
+    });
+    let made;
+    try {
+      made = await make(copy.content, sizes);
+    } catch (error) {
+      if (!(error instanceof ToolRefusal) || !onRead) throw error;
+      throw collided(changesBetween(before, now), now, before);
+    }
+    const sides = [{ from: now, to: made.next === null ? now : partsOf(made.next) }];
+    if (onRead) sides.push({ from: before, to: onRead.next ? partsOf(onRead.next) : before });
+    const both = collisions(before, now, sides);
+    if (both.length) throw collided(both, now, before);
+    return made;
+  }
+
+  /**
+   * Asks the document's window for a change. Its answer is looked at before a *Stop*: a change
+   * that was made is always told
+   */
+  private apply(id: string, request: AppRequest): Record<string, unknown> {
+    const window = this.windows.get(id);
+    if (window === undefined) throw documentGone(id);
+    const [answer] = bineyeHost.askWindows(JSON.stringify(request), [window], PAGE_SECONDS, false);
+    if (answer.outcome === 'answered' && isObject(answer.result)) {
+      if (answer.result.unknown === true) throw new ToolRefusal(olderWindow(answer));
+      if (answer.result.gone === true) throw documentGone(id);
+      return answer.result;
+    }
+    if (answer.outcome === 'late' || answer.outcome === 'gone') noteChanged({ revision: null });
+    if (bineyeHost.agentStopped()) throw refusal('stopped');
+    throw nobody([answer], answer.outcome === 'gone' ? 'applyGone' : 'applyLate');
+  }
+
+  /** Undoes the last step of an open document, where this agent made it */
+  undo(id: string): { name: string; undone: string; revision: string } {
+    const { name } = this.copy(id);
+    const answer = this.apply(id, { type: 'undo', id, wait: WAIT_MS });
+    if (typeof answer.revision !== 'string') throw notChanged(answer);
+    const revision = bounded(answer.revision, ID_MOST * 2);
+    noteChanged({ revision });
+    if (bineyeHost.agentStopped()) throw refusal('stopped');
+    const now = this.copy(id);
+    this.keep(now.revision, now.content);
+    return { name, undone: bounded(answer.undone, NAME_MOST), revision };
   }
 
   /** What one window's page answers to a request about a document of its own */
@@ -193,8 +375,8 @@ export class LiveDocuments {
     this.last.delete(id);
     this.last.set(id, { stamp, content });
     if (this.last.size > 4) this.last.delete([...this.last.keys()][0]);
-    this.keep(revision, content);
     return {
+      id,
       name: bounded(given.name, NAME_MOST),
       tool: given.tool === 'words' ? 'words' : 'bitsmixer',
       ...(typeof given.path === 'string' ? { path: bounded(given.path, PATH_MOST) } : {}),

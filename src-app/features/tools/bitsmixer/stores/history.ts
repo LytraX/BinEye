@@ -128,6 +128,8 @@ export const historyTyping = core.startTyping;
 export const historyStepIds = core.stepIds;
 /** Whether a field's typing still fills in this step */
 export const isHistoryStepOpen = core.isOpen;
+/** A field is typed in: the step under way is the user's */
+export const historyBusy = core.busy;
 /** The field whose typing is open */
 export const historyTypingTarget = core.typingTarget;
 /** Drop the draft's scheduled write while keeping the edit open for its replacement. */
@@ -375,6 +377,8 @@ function nameWithSubject(name: EditName | undefined, nodes: BmUiNode[]): EditNam
 }
 
 export function historyActionLabel({ action, subject }: EditName): string {
+  // An agent's step says all of it in its subject
+  if (action === 'agent') return subject ?? '';
   return i18n.t('tools.bitsmixer.history.action', {
     action: i18n.t('tools.bitsmixer.history.actions.' + action, {
       defaultValue: i18n.t('tools.bitsmixer.history.actions.edit'),
@@ -588,6 +592,23 @@ export function recordRestoreStep(fileContent: HistorySnapshot): HistoryStep {
     to: place,
     nodes: [],
   }));
+}
+
+/**
+ * A change an agent made, as a step of its own, with the nodes of the sheet shown it's about. Gives
+ * the step's number, or null when nothing differed
+ */
+export function recordAgentStep(
+  change: () => void,
+  name: (before: HistorySnapshot, after: HistorySnapshot) => string
+): number | null {
+  const step = core.record(change, (before, after) => ({
+    ...describe(before, after, undefined),
+    from: outsideBuiltIns(before.place),
+    to: outsideBuiltIns(after.place),
+    name: { action: 'agent', subject: name(before.content, after.content) },
+  }));
+  return step?.id ?? null;
 }
 
 function heldContent(

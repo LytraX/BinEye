@@ -13,6 +13,8 @@ import {
   takeOpenRequests,
   type OpenRequest,
 } from '@features/tools/bitsmixer/open-request';
+import type { DocumentCopy } from '@shared/mcp/app/messages';
+import { noteGivenSources, putAgentContent } from './agent-content';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
 import { flushInputs, inputsWait } from './input-flush';
@@ -21,9 +23,13 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import {
+  applyHistoryStep,
   commitHistoryTyping,
+  historyActionLabel,
+  historyBusy,
   historyContentNow,
   sameHistoryContent,
+  useHistoryStore,
   type HistorySnapshot,
 } from '@/bitsmixer/stores/history';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
@@ -55,8 +61,46 @@ const live: LiveDocument<HistorySnapshot> = {
     return historyContentNow();
   },
   same: sameHistoryContent,
-  copy: () => documents.copyNow(),
+  copy() {
+    noteGivenSources();
+    const sizes = drawnSizes();
+    return { ...documents.copyNow(), ...(sizes ? { sizes } : {}) };
+  },
+  busy: () =>
+    historyBusy() ||
+    inputsWait() ||
+    useSheetStore.getState().connectionState !== null ||
+    useDocStore.getState().busy === 'opening',
+  refuses() {
+    const { hostMatch } = useDocStore.getState();
+    if (hostMatch === 'same') return null;
+    // The host notice's words (host-notice.tsx)
+    const which = hostMatch === 'older' ? 'older' : 'newer';
+    return `${i18n.t(`tools.bitsmixer.document.host.${which}`)} ${i18n.t('tools.bitsmixer.document.host.off')}`;
+  },
+  apply: (content, agent) =>
+    putAgentContent(content, agent, {
+      runtimeOf: ref => documents.runtimeOf(ref),
+      forget: source => documents.forget(source),
+    }),
+  lastStep() {
+    const { undo } = useHistoryStore.getState();
+    return undo ? { id: undo.id, name: historyActionLabel(undo.name) } : null;
+  },
+  undo: step => void applyHistoryStep('undo', step),
 };
+
+/** The sizes of the nodes drawn now: those of the tab shown, with no definition open over it */
+function drawnSizes(): DocumentCopy['sizes'] | null {
+  if (useOpenChain.getState().levels.length) return null;
+  const sizes: Record<string, [number, number]> = {};
+  for (const { id } of useSheetStore.getState().nodes) {
+    const drawn = document.getElementById(`calc-node-${id}`);
+    if (drawn?.offsetWidth && drawn.offsetHeight)
+      sizes[id] = [drawn.offsetWidth, drawn.offsetHeight];
+  }
+  return Object.keys(sizes).length ? { [useSheetsStore.getState().activeId]: sizes } : null;
+}
 
 /** The nodes selected on the tab shown; a definition open over it shows nodes of its own */
 function selectedNodes(): { id: string; name: string }[] {

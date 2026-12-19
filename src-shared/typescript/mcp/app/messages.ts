@@ -56,7 +56,15 @@ export type AppRequest =
   /** Comes to the front, by its host: `FrontAnswer` */
   | { type: 'front' }
   /** A document's copy: `DocumentAnswer`. `have`: the stamp of one the server has */
-  | { type: 'document'; id: string; have?: string };
+  | { type: 'document'; id: string; have?: string }
+  /**
+   * Puts `content` in the place of what `revision` holds, as one step of the user's undo:
+   * `ApplyAnswer`. `wait`: how long it may wait for a user in the middle of something, in
+   * milliseconds
+   */
+  | { type: 'apply'; id: string; revision: string; content: string; wait: number }
+  /** Undoes the last step, where it is one this agent made: `UndoAnswer` */
+  | { type: 'undo'; id: string; wait: number };
 
 export interface AboutAnswer {
   /** When the user last worked in it, in milliseconds since 1970 */
@@ -80,6 +88,18 @@ export interface FrontAnswer {
 }
 
 export type DocumentAnswer = DocumentCopy | { gone: true };
+
+/**
+ * Why nothing was changed. `busy`: the user is in the middle of something. `refused`: the app takes
+ * no edits of this document now, in its own words
+ */
+export type NotChanged = { gone: true } | { busy: true } | { refused: string };
+
+/** `changed`: it isn't that revision any more */
+export type ApplyAnswer = { revision: string } | { changed: true } | NotChanged;
+
+/** `not`: the last step isn't this agent's, or there is none */
+export type UndoAnswer = { revision: string; undone: string } | { not: true } | NotChanged;
 
 /** What a page says to a question it doesn't know: its BinEye is the older one */
 export interface UnknownAnswer {

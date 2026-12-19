@@ -9,9 +9,6 @@ import { withDocumentText } from '../headless/document-error';
 import { isHostFailure } from '../headless/host';
 import { DocumentError } from '../headless/output';
 import { say } from '../headless/texts';
-import { baseName } from '../utils/path';
-import type { CalledDocument } from './called';
-import { revisionOf } from './revision';
 import { ToolRefusal } from './tool';
 
 /** Each holds its sheets, its engine's copy and its file */
@@ -100,18 +97,6 @@ export function documentAt(path: string): OpenDocument {
   return keptDocument(fileKey(full), bineyeHost.fileStamp(full), path, id =>
     openDocument(full, id)
   );
-}
-
-/** The document a path names, as its file has it */
-export function calledFile(given: string): CalledDocument {
-  const path = bineyeHost.absolutePath(fullPath(given));
-  return {
-    name: baseName(path),
-    path,
-    note: bineyeHost.openInApp(path) ? { open: say('mcp.openInApp') } : {},
-    revision: () => revisionOf(path),
-    open: () => documentAt(given),
-  };
 }
 
 /**

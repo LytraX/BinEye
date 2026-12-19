@@ -42,8 +42,11 @@ export class CallEnded extends Error {}
 export interface ToolCall {
   /** Runs when the call ends, however it ends: what it opened is let go */
   onEnd(release: () => void): void;
-  /** The document an argument names, by its file's path, or by its id where BinEye has it open */
-  document(given: string): CalledDocument;
+  /**
+   * The document an argument names, by its file's path, or by its id where BinEye has it open.
+   * `toChange`: one open in BinEye is changed there alone, so the user is asked for leave
+   */
+  document(given: string, toChange?: boolean): CalledDocument;
 }
 
 export interface McpTool {

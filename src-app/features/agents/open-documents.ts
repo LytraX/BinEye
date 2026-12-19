@@ -28,6 +28,19 @@ export interface LiveDocument<Content = unknown> {
   /** What Save would write now, and the engine's ids of the files its entries are in */
   copy: () => Required<Pick<DocumentCopy, 'content' | 'entries'>> &
     Pick<DocumentCopy, 'sizes'> & { files: string[] };
+  /** The user is in the middle of something of the tool's own: a field, a wire in the hand */
+  busy: () => boolean;
+  /** Why the app takes no edits of it now, in the words it shows */
+  refuses: () => string | null;
+  /**
+   * Puts an agent's content in the place of what it holds, as one step with the agent's name. What
+   * is the same stays the object it is, and what the user sees stays where it is. The step's
+   * number, null when nothing differed, or the words of why it can't be taken
+   */
+  apply: (content: string, agent: string) => number | string | null;
+  /** The step an undo would take */
+  lastStep: () => { id: number; name: string } | null;
+  undo: (step: number) => void;
 }
 
 export interface DocumentSource {

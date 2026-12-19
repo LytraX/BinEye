@@ -708,7 +708,7 @@ export class Documents {
   }
 
   /** A source's runtime from its reference: embedded and inline ones are ready (or damaged) */
-  private runtimeOf(ref: SourceDoc): SourceRuntime {
+  runtimeOf(ref: SourceDoc): SourceRuntime {
     if (!isKnownSourceDoc(ref)) {
       return { ref, state: 'unsupported-here', value: null, size: null, detail: 'newer' };
     }

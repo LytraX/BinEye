@@ -1495,7 +1495,8 @@ export function nodeOfEnginePath(path: string): BmUiNode | undefined {
  * The active tab's sheet while a definition is shown over it, changed in place (Remove the link):
  * the held tab, as `above[0]`
  */
-function updateRoot(fn: (sheet: HeldSheet) => HeldSheet): void {
+/** The active tab's own sheet changed in place while a definition is shown over it */
+export function updateRoot(fn: (sheet: HeldSheet) => HeldSheet): void {
   const open = useOpenChain.getState();
   if (!open.above[0]) return;
   const next = fn(open.above[0]);

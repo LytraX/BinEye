@@ -17,6 +17,7 @@ import {
 } from '@shared/format/bitsmixer/schema';
 import { withSockets, type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { nameTaken } from '@shared/utils/names';
+import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { repeatReason, bypassReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 import { lookOf, type InputMode } from '@shared/tools/bitsmixer/input-look';
@@ -59,7 +60,7 @@ import {
   tidiedConverters,
   type SheetGraph,
 } from './sheet-edits';
-import { leastSizeOf } from './node-sizes';
+import { leastSizeOf, type SizeFacts } from './node-sizes';
 import { editedTemplate } from './template-edits';
 import { WirePaths, type GivenEnds } from './wire-paths';
 import { hasTwinSockets, neededConverter, wireRefusal, type DropRefusal } from './wires';
@@ -94,9 +95,49 @@ export interface EditedDocument {
   readonly insertConverters: boolean;
   /** The chains' versions the document holds */
   readonly pool: readonly ChainDoc[];
+  /** The size a window draws a node with, where it is still that node */
+  readonly drawn?: (
+    node: BmUiNode,
+    sourceOf: (id: string) => SourceDoc | undefined
+  ) => { width: number; height: number } | undefined;
 }
 
-export function editDocument(manifest: ManifestDoc, insertConverters: boolean): EditedDocument {
+/** By sheet, the width and height a window draws each node with */
+export type DrawnSizes = Readonly<
+  Record<string, Readonly<Record<string, readonly [width: number, height: number]>>>
+>;
+
+/** Gives a node's drawn size while nothing but its place changed since it was drawn */
+function drawnSizes(
+  sheets: readonly DocSheet[],
+  sources: readonly SourceDoc[],
+  drawn: DrawnSizes
+): NonNullable<EditedDocument['drawn']> {
+  const sourceOf = new Map(sources.map(s => [s.id, s]));
+  const known = new Map<string, { node: BmUiNode; size: { width: number; height: number } }[]>();
+  for (const sheet of sheets) {
+    for (const node of sheet.nodes) {
+      const size = drawn[sheet.id]?.[node.id];
+      if (!size) continue;
+      const of = { node, size: { width: size[0], height: size[1] } };
+      known.set(node.id, [...(known.get(node.id) ?? []), of]);
+    }
+  }
+  return (node, sourceNow) =>
+    known.get(node.id)?.find(one => {
+      const was: BmUiNode = { ...one.node, x: node.x, y: node.y };
+      return (
+        canonicalJson(was) === canonicalJson(node) &&
+        nodeSources(node).every(id => sourceNow(id) === sourceOf.get(id))
+      );
+    })?.size;
+}
+
+export function editDocument(
+  manifest: ManifestDoc,
+  insertConverters: boolean,
+  drawn?: DrawnSizes
+): EditedDocument {
   const read = fromManifest(manifest);
   let nextSource = 1;
   for (const s of read.sources) {
@@ -113,6 +154,7 @@ export function editDocument(manifest: ManifestDoc, insertConverters: boolean): 
     nextSource,
     insertConverters,
     pool: read.chains.entries.flatMap(e => ('definition' in e ? [e.definition] : [])),
+    ...(drawn ? { drawn: drawnSizes(read.sheets as DocSheet[], read.sources, drawn) } : {}),
   };
 }
 
@@ -133,9 +175,13 @@ export function sheetOf(doc: EditedDocument, id: string): DocSheet {
 }
 
 /** Finds a source of the document by its id, as the document is now */
-export function sourcesOf(doc: EditedDocument): (id: string) => SourceDoc | undefined {
+export function sourcesOf(doc: EditedDocument): NonNullable<SizeFacts['sourceOf']> {
   const byId = new Map(doc.sources.map(s => [s.id, s]));
-  return id => byId.get(id);
+  const sourceOf = (id: string) => byId.get(id);
+  const { drawn } = doc;
+  return drawn
+    ? Object.assign(sourceOf, { drawn: (node: BmUiNode) => drawn(node, sourceOf) })
+    : sourceOf;
 }
 
 export function nodeOf(doc: EditedDocument, sheet: string, id: string): BmUiNode {

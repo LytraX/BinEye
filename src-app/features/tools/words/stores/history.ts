@@ -34,7 +34,8 @@ import { useViewStateStore } from './view-state-store';
 export const HISTORY_LIMIT = 200;
 
 interface StepName {
-  action: ChangeAction;
+  /** `agent`: an agent's, and its name is all in `subject` */
+  action: ChangeAction | 'agent';
   subject?: string;
 }
 
@@ -114,9 +115,12 @@ export const finishHistoryTyping = core.finishTyping;
 export const commitHistoryTyping = core.commitTyping;
 /** The document as it is now, with no step closed or made */
 export const historyContentNow = (): DocumentData => capture().content;
+/** A field is typed in, a press is held: the step under way is the user's */
+export const historyBusy = core.busy;
 export const historyTypingTarget = core.typingTarget;
 export const historyChanges = core.changes;
 export const applyHistory = core.apply;
+export const applyHistoryStep = core.applyStep;
 /** The document as it is now, for `markHistorySaved` once it's written to the file */
 export const historySnapshot = core.snapshot;
 /** Called with the shown calculator's nodes a step that was undone or redone is about */
@@ -157,8 +161,30 @@ function settleUnsaved(): void {
 }
 
 export function historyActionLabel({ action, subject }: StepName): string {
+  if (action === 'agent') return subject ?? '';
   const name = i18n.t(`tools.words.history.${action}`);
   return subject ? `${name} ${subject}` : name;
+}
+
+/**
+ * An agent's content in the place of the document's, as one step; the sheet shown stays where it
+ * has it. Gives the step's number, or null when nothing differed
+ */
+export function recordAgentStep(
+  content: DocumentData,
+  name: (before: DocumentData, after: DocumentData) => string
+): number | null {
+  const shown = useViewStateStore.getState().activeSheetId;
+  const step = core.record(
+    () => void restore(content, shown, []),
+    (before, after) => ({
+      name: { action: 'agent', subject: name(before.content, after.content) },
+      from: before.shown,
+      to: after.shown,
+      nodes: describeChange(before.content, after.content, after.shown).nodes,
+    })
+  );
+  return step?.id ?? null;
 }
 
 /** The sheet as the step holds it, seen as it is now, or as it was when it was closed */

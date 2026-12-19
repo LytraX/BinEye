@@ -1,0 +1,466 @@
+/** An agent's changes of the open document, with the page's own stores: what the model test can't */
+import '@i18n';
+import { TextDecoder, TextEncoder } from 'node:util';
+import { parseManifest, serializeManifest, type ManifestDoc } from '@shared/format/bitsmixer';
+import { createEmptyDocument, serializeDocument } from '@shared/format/words';
+import type { AgentsEvent } from '@shared/host/bindings';
+import { CONTAINER } from '@shared/headless/test-host';
+import '@/bitsmixer/features/document/open';
+import { documents } from '@/bitsmixer/features/document/document';
+import {
+  chainWith,
+  instanceOf,
+  parsed,
+  sheetWith,
+} from '@/bitsmixer/features/document/newer-parts-test-utils';
+import {
+  applyHistory,
+  historyActionLabel,
+  rewriteHistorySource,
+  useHistoryStore,
+} from '@/bitsmixer/stores/history';
+import { openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { openDocument } from '@/words/stores';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { useDialogStore } from '@shared/ui/dialog-system/store';
+import '@features/tools/words/open-document-source';
+import { markLoad } from '@utils/load-marks';
+import { askPage, connectPage, TestAgent, type Reply } from './agent-test-utils';
+
+Object.assign(globalThis, { TextDecoder, TextEncoder });
+
+const encoder = new TextEncoder();
+const sheet = useSheetStore.getState;
+const ENTRY = 'sources/src-3/1.bin';
+
+/** An Input into Hex encode into a Text view, and an embedded Input on a second sheet */
+function twoSheets(): ManifestDoc {
+  const chain = chainWith();
+  const base = sheetWith([instanceOf(chain)], [], [chain]);
+  return parsed({
+    ...base,
+    sheets: [
+      ...base.sheets,
+      {
+        ...{ id: 'sheet-2', displayName: 'Second', zoom: 1, pan: { x: 0, y: 0 } },
+        nodes: [{ id: 'big', type: 'input', x: 0, y: 0, source: 'src-3' }],
+        edges: [],
+      },
+    ],
+    sources: [
+      ...base.sources,
+      {
+        ...{ id: 'src-3', kind: 'data', kindVersion: 1, mode: 'embedded', form: 'hex', size: 9000 },
+        ...{ entry: ENTRY, masking: null },
+      },
+    ],
+  });
+}
+
+function open(manifest = twoSheets()): void {
+  const opened = documents as unknown as {
+    show(m: ManifestDoc, resolve: boolean): void;
+    base: object;
+    homes: Map<string, string>;
+  };
+  opened.base = { doc: 'base-1', file: 'f1', writable: true };
+  opened.homes = new Map([[ENTRY, 'base-1']]);
+  useDocStore.getState().set({ path: null, name: 'a.bitsmixer.bineye', isNew: false });
+  opened.show(manifest, false);
+}
+
+function container(manifest: ManifestDoc): Uint8Array {
+  const text = encoder.encode(serializeManifest(manifest));
+  const all = new Uint8Array(CONTAINER.length + text.length);
+  all.set(CONTAINER);
+  all.set(text, CONTAINER.length);
+  return all;
+}
+
+const agent = (more = {}) =>
+  new TestAgent(
+    {
+      files: { '/work/a.bitsmixer.bineye': CONTAINER },
+      entries: [ENTRY],
+      otherValues: encoder.encode('v'),
+      ...more,
+    },
+    { f1: '/work/a.bitsmixer.bineye' }
+  );
+
+/** An agent that has read the document, and how it edits it */
+async function reader(more = {}) {
+  const one = agent(more);
+  const id = await one.idOf('bitsmixer');
+  const { revision = '' } = await one.call('describe_document', { document: id });
+  const edit = (edits: object[], over = revision) =>
+    one.call('edit_document', { document: id, revision: over, edits });
+  return { one, id, revision, edit };
+}
+
+const label = () => {
+  const { undo } = useHistoryStore.getState();
+  return undo && historyActionLabel(undo.name);
+};
+const press = (type: string) => document.dispatchEvent(new Event(type));
+
+beforeAll(() => {
+  markLoad('doc-restored');
+  connectPage();
+});
+beforeEach(() => open());
+
+describe('an agent’s change of the open document', () => {
+  it('is one step with its name, and leaves what it didn’t change the object it was', async () => {
+    const { edit, id, revision } = await reader();
+    const before = sheet();
+    const sources = useSourceStore.getState().sources;
+    const made = await edit([
+      { do: 'add_node', type: 'input', as: 'a', sheet: 'sheet-1' },
+      { do: 'set_value', node: 'a', text: 'typed' },
+      { do: 'add_node', type: 'monitor.text', as: 'b', sheet: 'sheet-1' },
+      { do: 'connect', sheet: 'sheet-1', from: 'a', to: 'b' },
+    ]);
+    expect(made.error).toBeUndefined();
+    expect(made).toMatchObject({ document: 'a.bitsmixer.bineye', openId: id });
+    expect(made.revision).not.toBe(revision);
+    expect(label()).toBe('Claude Code: 2 nodes added');
+    for (const node of before.nodes) expect(sheet().nodes).toContain(node);
+    for (const edge of before.edges) expect(sheet().edges).toContain(edge);
+    const now = useSourceStore.getState().sources;
+    for (const [source, runtime] of Object.entries(sources)) expect(now[source]).toBe(runtime);
+    expect(sheet().loads).toBe(before.loads);
+    applyHistory('undo');
+    expect(sheet().nodes).toEqual(before.nodes);
+    applyHistory('redo');
+    expect(sheet().nodes).toHaveLength(before.nodes.length + 2);
+  });
+
+  it('keeps the definition the user has open, and leaves one whose instance goes', async () => {
+    const { edit } = await reader();
+    openInstance('use');
+    const inside = sheet().nodes;
+    const first = await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 900, y: 1 }]);
+    expect(first.error).toBeUndefined();
+    expect(useOpenChain.getState().levels).toHaveLength(1);
+    expect(sheet().nodes).toBe(inside);
+    await edit([{ do: 'remove_node', sheet: 'sheet-1', node: 'use' }], first.revision);
+    expect(useOpenChain.getState().levels).toHaveLength(0);
+    expect(sheet().nodes.find(node => node.id === 'view')).toMatchObject({ x: 900 });
+    applyHistory('undo');
+    expect(ask().content).toMatch(/"id":\s*"use"/);
+  });
+
+  it('shows the sheet before the one it takes away', async () => {
+    const { edit } = await reader();
+    useSheetsStore.getState().select('sheet-2');
+    expect((await edit([{ do: 'remove_sheet', sheet: 'sheet-2' }])).error).toBeUndefined();
+    expect(useSheetsStore.getState().activeId).toBe('sheet-1');
+    expect(label()).toBe('Claude Code: 1 sheet removed');
+    applyHistory('undo');
+    expect(useSheetsStore.getState().tabs).toHaveLength(2);
+    expect(useSourceStore.getState().sources['src-3'].value).not.toBeNull();
+  });
+
+  it('keeps an embedded value whose reference a write changed meanwhile', async () => {
+    const { edit } = await reader();
+    const store = useSourceStore.getState();
+    const was = store.sources['src-3'];
+    const next = { ...was, ref: { ...was.ref, content: 'b'.repeat(64) } as never };
+    rewriteHistorySource(was.ref, next);
+    store.put('src-3', next);
+    const made = await edit([{ do: 'move_node', sheet: 'sheet-2', node: 'big', x: 5, y: 5 }]);
+    expect(made.error).toBeUndefined();
+    expect(useSourceStore.getState().sources['src-3']).toBe(next);
+  });
+
+  it('brings a chain, and an undo takes it away again', async () => {
+    const { one, id, revision } = await reader();
+    const made = await one.call('save_chain', {
+      ...{ document: id, revision, sheet: 'sheet-1', nodes: ['hex'], name: 'Hexed' },
+    });
+    expect(made.error).toBeUndefined();
+    expect(useChainsStore.getState().versions.some(one => one.id === made.chain)).toBe(true);
+    expect(sheet().nodes.some(node => node.kind === 'op')).toBe(false);
+    applyHistory('undo');
+    expect(sheet().nodes.some(node => node.id === 'hex')).toBe(true);
+    expect(useChainsStore.getState().versions.some(one => one.id === made.chain)).toBe(false);
+  });
+
+  it('takes no bytes from elsewhere', () => {
+    const { id, revision, content } = ask();
+    const other = JSON.parse(content) as { sources: Record<string, unknown>[] };
+    other.sources.push({ ...other.sources[2], id: 'src-9', entry: 'sources/src-9/1.bin' });
+    const apply = { type: 'apply' as const, id, revision, wait: 0 };
+    const answer = askPage({ ...apply, content: JSON.stringify(other) })?.result;
+    expect(answer).toHaveProperty('refused');
+    expect(askPage({ ...apply, content: '{"no":1}' })?.result).toHaveProperty('refused');
+    expect(useHistoryStore.getState().undo).toBeUndefined();
+  });
+
+  it('lays a sheet out by the sizes its nodes are drawn with', async () => {
+    const drawn = sheet().nodes.map(node => {
+      const element = document.createElement('div');
+      element.id = `calc-node-${node.id}`;
+      Object.defineProperty(element, 'offsetWidth', { value: 1000 });
+      Object.defineProperty(element, 'offsetHeight', { value: 50 });
+      document.body.append(element);
+      return element;
+    });
+    const { one, id, revision } = await reader();
+    await one.call('arrange_sheet', { document: id, revision, sheet: 'sheet-1' });
+    const at = (node: string) => sheet().nodes.find(one => one.id === node)?.x ?? 0;
+    expect([at('hex') - at('in'), at('view') - at('hex')]).toEqual([1080, 1080]);
+    expect(label()).toMatch(/^Claude Code: \d nodes moved$/);
+    for (const element of drawn) element.remove();
+  });
+});
+
+/** The document as a server has it, from the page itself */
+function ask(): { id: string; revision: string; content: string } {
+  const { documents: listed } = askPage({ type: 'list' })?.result as {
+    documents: { id: string; tool: string }[];
+  };
+  const id = listed.find(one => one.tool === 'bitsmixer')?.id ?? '';
+  const copy = askPage({ type: 'document', id })?.result as { revision: string; content: string };
+  return { id, ...copy };
+}
+
+describe('a change that finds the user in the middle of something', () => {
+  const MOVED = /"id":\s*"view"[^}]*"x":\s*777/;
+  const sent: { id: number; result: unknown }[] = [];
+  let count = 5000;
+
+  /** Asks as the host does, whose answer may come later */
+  function apply(wait: number): number {
+    const { id, revision, content } = ask();
+    const manifest = JSON.parse(content) as { sheets: { nodes: { id: string; x: number }[] }[] };
+    const view = manifest.sheets[0].nodes.find(node => node.id === 'view');
+    if (view) view.x = 777;
+    const request = { type: 'apply', id, revision, content: JSON.stringify(manifest), wait };
+    const question = { id: ++count, session: 's', name: 'Claude Code', request };
+    window.bineye?.agents?.({ type: 'question', question } as AgentsEvent);
+    return count;
+  }
+  const answerTo = (id: number) => sent.find(one => one.id === id)?.result;
+
+  let before: unknown;
+  beforeEach(() => {
+    jest.useFakeTimers();
+    sent.length = 0;
+    const host = window as unknown as Record<string, unknown>;
+    before = host.agentsAnswer;
+    const pass = before as (id: number, text: string, files: string[]) => Promise<unknown>;
+    host.agentsAnswer = (id: number, text: string, files: string[]) => {
+      sent.push({ id, result: JSON.parse(text) });
+      return pass(id, text, files);
+    };
+  });
+  afterEach(() => {
+    Object.assign(window, { agentsAnswer: before });
+    press('pointerup');
+    jest.useRealTimers();
+  });
+
+  it('waits until a press is let go', () => {
+    press('pointerdown');
+    const id = apply(4000);
+    jest.advanceTimersByTime(1000);
+    expect(answerTo(id)).toBeUndefined();
+    expect(ask().content).not.toMatch(MOVED);
+    press('pointerup');
+    jest.advanceTimersByTime(200);
+    expect(answerTo(id)).toHaveProperty('revision');
+    expect(ask().content).toMatch(MOVED);
+  });
+
+  it.each([
+    [
+      'a dialog',
+      () => useDialogStore.setState({ open: true }),
+      () => useDialogStore.setState({ open: false }),
+    ],
+    [
+      'a menu',
+      () => document.body.insertAdjacentHTML('beforeend', '<div role="menu"></div>'),
+      () => document.querySelector('[role="menu"]')?.remove(),
+    ],
+    [
+      'a wire in the hand',
+      () => sheet().setConnectionState({ nodeId: 'in', pointId: 'out', type: 'sender' } as never),
+      () => sheet().setConnectionState(null),
+    ],
+  ] as const)('says busy after its time with %s, which stays', (_, start, end) => {
+    start();
+    const id = apply(4000);
+    jest.advanceTimersByTime(3500);
+    expect(answerTo(id)).toBeUndefined();
+    jest.advanceTimersByTime(700);
+    expect(answerTo(id)).toEqual({ busy: true });
+    end();
+    jest.advanceTimersByTime(5000);
+    expect(ask().content).not.toMatch(MOVED);
+  });
+
+  it('is never made after its server gave up', () => {
+    press('pointerdown');
+    const id = apply(4000);
+    window.bineye?.agents?.({ type: 'gone', id } as AgentsEvent);
+    press('pointerup');
+    jest.advanceTimersByTime(5000);
+    expect(answerTo(id)).toBeUndefined();
+    expect(ask().content).not.toMatch(MOVED);
+  });
+
+  it('is refused when the user changed the document while it waited', () => {
+    press('pointerdown');
+    const id = apply(4000);
+    sheet().moveNode('hex', 12, 12);
+    press('pointerup');
+    jest.advanceTimersByTime(200);
+    expect(answerTo(id)).toEqual({ changed: true });
+  });
+});
+
+describe('a call that ends early, or comes too late', () => {
+  it('says that the change was made when the user stops the agent in it', async () => {
+    const { one, edit } = await reader();
+    const host = globalThis.bineyeHost;
+    const asked = host.askWindows.bind(host);
+    host.askWindows = (request, ...rest) => {
+      const answers = asked(request, ...rest);
+      if (request.includes('"apply"')) one.log.agentStopped = true;
+      return answers;
+    };
+    const reply = await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 4, y: 4 }]);
+    expect(reply.error?.key).toBe('mcp.app.stopped');
+    const { revision } = ask();
+    expect(reply.error?.text).toContain(revision);
+    expect(label()).toBe('Claude Code: 1 node moved');
+  });
+
+  it('says when it can’t know whether the change was made', async () => {
+    const { edit } = await reader();
+    const host = globalThis.bineyeHost;
+    const asked = host.askWindows.bind(host);
+    host.askWindows = (request, ...rest) =>
+      request.includes('"apply"') ? [{ window: 'w1', outcome: 'gone' }] : asked(request, ...rest);
+    const reply = await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 4, y: 4 }]);
+    expect(reply.error?.key).toBe('mcp.app.applyGone');
+  });
+
+  it('has no document once another took its place, and no revision of the old one', async () => {
+    const { one, id, revision, edit } = await reader();
+    open();
+    const move = [{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 4, y: 4 }];
+    expect((await edit(move)).error?.key).toBe('mcp.app.documentGone');
+    expect((await one.call('undo', { document: id })).error?.key).toBe('mcp.app.documentGone');
+    const other = await one.idOf('bitsmixer');
+    const over = await one.call('edit_document', { document: other, revision, edits: move });
+    expect(over.error?.key).toBe('mcp.app.revisionUnknown');
+    expect(useHistoryStore.getState().undo).toBeUndefined();
+  });
+
+  it('is refused where the app takes no edits, in the app’s words', async () => {
+    const { edit } = await reader();
+    useDocStore.getState().set({ hostMatch: 'older' });
+    const reply = await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 4, y: 4 }]);
+    useDocStore.getState().set({ hostMatch: 'same' });
+    expect(reply.error?.key).toBe('mcp.app.readOnly');
+    expect(reply.error?.text).toContain('This BinEye app is older than this page.');
+  });
+
+  it('names what collides, once each', async () => {
+    const { edit } = await reader();
+    sheet().setNodeName('view', 'Shown');
+    const reply = await edit([
+      { do: 'move_node', sheet: 'sheet-1', node: 'view', x: 4, y: 4 },
+      { do: 'name_node', sheet: 'sheet-1', node: 'view', name: 'Mine' },
+    ]);
+    expect(reply.error?.text).toContain('since you read it: node “Shown” (sheet-1/view). Your');
+  });
+});
+
+/** The new nodes' ids are each document's own */
+const withIds = (text: string, { nodes = {} }: Reply) =>
+  Object.entries(nodes as Record<string, string>).reduce(
+    (all, [as, id]) => all.split(id.split('/')[1]).join(as),
+    text
+  );
+
+describe('the same edits on a file and on the open document', () => {
+  it('give the same BitsMixer document', async () => {
+    const file = '/out/same.bitsmixer.bineye';
+    const manifest = sheetWith([]);
+    open(manifest);
+    const given = {
+      folders: ['/out'],
+      containers: true,
+      allowed: { write: ['/out'] },
+      files: { [file]: container(manifest) },
+    };
+    const { one, id, revision } = await reader(given);
+    const edits = [
+      { do: 'add_node', type: 'hash.sha2.digest', as: 'sum', sheet: 'sheet-1' },
+      { do: 'connect', sheet: 'sheet-1', from: 'in', to: 'sum' },
+      { do: 'add_node', type: 'monitor.check', as: 'check', sheet: 'sheet-1', name: 'Sum' },
+      { do: 'set_value', sheet: 'sheet-1', node: 'in', text: 'other' },
+      { do: 'name_node', sheet: 'sheet-1', node: 'view', name: 'As hex' },
+      { do: 'add_sheet', name: 'More', as: 'more' },
+      { do: 'add_node', type: 'input.number', as: 'n', sheet: 'more' },
+      { do: 'rename_sheet', sheet: 'sheet-1', name: 'Main' },
+    ];
+    const here = await one.call('edit_document', { document: id, revision, edits });
+    const read = await one.call('describe_document', { document: file });
+    const there = await one.call('edit_document', {
+      ...{ document: file, revision: read.revision, edits },
+    });
+    expect([here.error, there.error]).toEqual([undefined, undefined]);
+    const written = parseManifest(
+      new TextDecoder().decode(one.log.written[file].subarray(CONTAINER.length))
+    );
+    if (!written.success) throw new Error('the file');
+    const open_ = JSON.parse(ask().content) as ManifestDoc;
+    expect(written.manifest.sheets).toEqual(parsed(open_).sheets);
+    expect(written.manifest.sources).toEqual(open_.sources);
+    const own = (reply: Reply) => ({
+      nodes: reply.nodes,
+      sheets: reply.sheets,
+      errors: reply.errors,
+    });
+    expect(own(here)).toEqual(own(there));
+  });
+
+  it('give the same Words document', async () => {
+    const file = '/out/same.bineye';
+    const first = createEmptyDocument();
+    const one = agent({
+      ...{ folders: ['/out'], allowed: { write: ['/out'] } },
+      files: { [file]: Uint8Array.from(encoder.encode(serializeDocument(first))) },
+    });
+    openDocument(first, { name: 'n.bineye', path: '/elsewhere/n.bineye' });
+    const id = await one.idOf('words');
+    const edits = [
+      { do: 'set_number', sheet: first.sheets[0].id, value: '0xff' },
+      { do: 'add_sheet', type: 'calculator', name: 'Sums', as: 'calc' },
+      { do: 'add_node', sheet: 'calc', type: 'number', as: 'n' },
+      { do: 'add_node', sheet: 'calc', type: 'monitor.number', as: 'm' },
+      { do: 'connect', sheet: 'calc', from: 'n', to: 'm' },
+    ];
+    const texts = [];
+    for (const document of [id, file]) {
+      const { revision } = await one.call('describe_document', { document });
+      const made = await one.call('edit_document', { document, revision, edits });
+      expect(made.error).toBeUndefined();
+      const copy = askPage({ type: 'document', id })?.result as { content: string };
+      const text = document === id ? copy.content : new TextDecoder().decode(one.log.written[file]);
+      const calc = (made.sheets as Record<string, string>).calc;
+      texts.push(JSON.parse(withIds(text, made).split(calc).join('calc')) as unknown);
+    }
+    expect(texts[0]).toEqual(texts[1]);
+  });
+});
