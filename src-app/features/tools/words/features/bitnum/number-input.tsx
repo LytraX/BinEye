@@ -233,9 +233,8 @@ function NumberInputComponent({
   };
 
   const handleBlur = () => {
-    if (!isEditable || !isEditing) {
-      return;
-    }
+    // Not `isEditable`: a press on another word moves the sheet's focus before this blur
+    if (!isEditing) return;
     setIsEditing(false);
     setValue(displayText(type, intValue, bits, base, signed, floatShown));
   };

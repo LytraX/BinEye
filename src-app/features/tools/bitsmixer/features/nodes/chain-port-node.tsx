@@ -188,7 +188,8 @@ function ListConstant({
   const refused = useOpenChain(s => s.flash);
   const [text, setText] = useState(stored);
   const [badLine, setBadLine] = useState<number | null>(null);
-  useUncommitted(text !== stored);
+  const [focused, setFocused] = useState(false);
+  useUncommitted(focused && text !== stored);
   useEffect(() => {
     setText(stored);
     setBadLine(null);
@@ -200,7 +201,9 @@ function ListConstant({
       label={label}
       maxRows={LIST_FIELD_ROWS}
       onChange={setText}
+      onFocus={() => setFocused(true)}
       onBlur={() => {
+        setFocused(false);
         if (text === stored) return;
         const bad = badListLine(type, text, value.listReading);
         setBadLine(bad);
