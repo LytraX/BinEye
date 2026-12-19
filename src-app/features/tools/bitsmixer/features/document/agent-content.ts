@@ -14,7 +14,7 @@ import type { ReadSheet } from '@shared/tools/bitsmixer/projection/read-manifest
 import type { BmUiNode, SheetChains } from '@shared/tools/bitsmixer/projection/sheet';
 import { agentStepName } from '@features/agents/step-name';
 import { catalogueOf, useChainsStore } from '@/bitsmixer/stores/chains';
-import { recordAgentStep, rewrittenRef } from '@/bitsmixer/stores/history';
+import { recordAgentStep, rewrittenRef, sameValue } from '@/bitsmixer/stores/history';
 import {
   isScopedSource,
   restoreHistoryLevels,
@@ -47,9 +47,6 @@ export function noteGivenSources(): void {
   }
 }
 
-const sameDoc = (a: unknown, b: unknown): boolean =>
-  a === b || canonicalJson(a) === canonicalJson(b);
-
 /**
  * The document's sources as the content has them. Null for one that names bytes or a file the
  * document hasn't: an agent's edit types values, it brings none from elsewhere
@@ -64,8 +61,8 @@ function sourcesIn(
     const current = now[ref.id];
     const isCurrent =
       current &&
-      (sameDoc(current.ref, ref) ||
-        given.get(ref.id)?.some(one => rewrittenRef(one) === current.ref && sameDoc(one, ref)));
+      (sameValue(current.ref, ref) ||
+        given.get(ref.id)?.some(one => rewrittenRef(one) === current.ref && sameValue(one, ref)));
     if (isCurrent) sources[ref.id] = current;
     else if (
       current &&
@@ -93,7 +90,7 @@ function sheetIn(
   const before = new Map((now?.nodes ?? []).map(node => [node.id, node]));
   const nodes = sheet.nodes.map(node => {
     const same = before.get(node.id);
-    return same && sameDoc(nodeToDoc(same), nodeToDoc(node)) ? same : node;
+    return same && sameValue(nodeToDoc(same), nodeToDoc(node)) ? same : node;
   });
   const wires = new Map((now?.edges ?? []).map(edge => [canonicalJson(edge), edge]));
   const edges = sheet.edges.map(edge => wires.get(canonicalJson(edge)) ?? edge);
