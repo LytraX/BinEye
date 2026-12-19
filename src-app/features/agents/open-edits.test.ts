@@ -306,6 +306,14 @@ describe('a change that finds the user in the middle of something', () => {
     expect(ask().content).not.toMatch(MOVED);
   });
 
+  it('doesn’t wait for a list that a closed select left in the page', () => {
+    const list = '<ul role="listbox" style="display: none"></ul>';
+    document.body.insertAdjacentHTML('beforeend', list);
+    const id = apply(4000);
+    document.querySelector('[role="listbox"]')?.remove();
+    expect(answerTo(id)).toHaveProperty('revision');
+  });
+
   it('is never made after its server gave up', () => {
     press('pointerdown');
     const id = apply(4000);

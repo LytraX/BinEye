@@ -46,8 +46,14 @@ export function followUser(): void {
   everyWindow(follow);
 }
 
+/** A select keeps the list it showed once in the page, not displayed */
+const isDisplayed = (one: Element): boolean =>
+  'checkVisibility' in one ? one.checkVisibility() : getComputedStyle(one).display !== 'none';
+
 const isOpen = (doc: Document): boolean =>
-  [...doc.querySelectorAll(OPEN)].some(one => !one.closest('[aria-hidden="true"]'));
+  [...doc.querySelectorAll(OPEN)].some(
+    one => !one.closest('[aria-hidden="true"]') && isDisplayed(one)
+  );
 
 export const userIsBusy = (): boolean =>
   pressed.size > 0 || useDialogStore.getState().open || [...documents].some(isOpen);
