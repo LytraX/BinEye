@@ -265,8 +265,18 @@ void Entry::listensAt(const std::string& address) {
 void Entry::holds(const std::vector<fs::path>& files) {
     std::vector<std::string> marks;
     for (const fs::path& file : files) {
-        for (const std::string& tell : tellsOf(file)) marks.push_back(markOf(salt_, tell));
+        for (std::string& mark : marksOf(tellsOf(file))) marks.push_back(std::move(mark));
     }
+    marked(std::move(marks));
+}
+
+std::vector<std::string> Entry::marksOf(const std::vector<std::string>& tells) const {
+    std::vector<std::string> marks;
+    for (const std::string& tell : tells) marks.push_back(markOf(salt_, tell));
+    return marks;
+}
+
+void Entry::marked(std::vector<std::string> marks) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (marks == marks_) return;
     marks_ = std::move(marks);

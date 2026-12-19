@@ -2,11 +2,13 @@
 
 #include "channel.h"
 #include "entry.h"
+#include "identity.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <chrono>
+#include <condition_variable>
 #include <list>
 #include <map>
 #include <mutex>
@@ -62,12 +64,89 @@ struct Connection {
     std::map<uint64_t, std::pair<int64_t, Question>> questions;
 };
 
+// Works out the marks of the open files, on a thread of its own that nobody waits for: the system
+// may take long over one file. It holds this alone, so the window, and the program, may end first
+struct Marker {
+    std::mutex mutex;
+    std::condition_variable wake;
+    // Null once the window ends. Used only with the mutex held
+    Entry* entry = nullptr;
+    std::vector<fs::path> files;
+    // Counts the lists given, and the looks asked for
+    uint64_t wanted = 0;
+    bool started = false;
+    std::function<std::vector<std::string>(const fs::path&)> tells = tellsOf;
+
+    static void ask(const std::shared_ptr<Marker>& its, const std::vector<fs::path>* files);
+    static void work(const std::shared_ptr<Marker>& its);
+};
+
+void Marker::ask(const std::shared_ptr<Marker>& its, const std::vector<fs::path>* files) {
+    {
+        std::lock_guard<std::mutex> lock(its->mutex);
+        if (!its->entry) return;
+        if (files) its->files = *files;
+        if (its->files.empty() && !its->started) return;
+        ++its->wanted;
+        if (!std::exchange(its->started, true)) std::thread([its] { work(its); }).detach();
+    }
+    its->wake.notify_all();
+}
+
+void Marker::work(const std::shared_ptr<Marker>& its) {
+    uint64_t seen = 0;
+    std::map<fs::path, std::vector<std::string>> known;
+    std::unique_lock<std::mutex> lock(its->mutex);
+    for (;;) {
+        its->wake.wait(lock, [&] { return !its->entry || its->wanted != seen; });
+        if (!its->entry) return;
+        seen = its->wanted;
+        const std::vector<fs::path> files = its->files;
+        for (auto at = known.begin(); at != known.end();) {
+            const bool open = std::find(files.begin(), files.end(), at->first) != files.end();
+            at = open ? std::next(at) : known.erase(at);
+        }
+        // What is known of these files stands until each is looked at: one that takes long leaves
+        // the others marked, and a file that was closed has no mark from now on
+        const auto tell = [&] {
+            std::vector<std::string> marks;
+            for (const fs::path& file : files) {
+                const auto found = known.find(file);
+                if (found != known.end())
+                    marks.insert(marks.end(), found->second.begin(), found->second.end());
+            }
+            its->entry->marked(std::move(marks));
+        };
+        tell();
+        // Those without a mark first
+        std::vector<fs::path> order = files;
+        std::stable_partition(order.begin(), order.end(),
+                              [&](const fs::path& file) { return known.count(file) == 0; });
+        for (const fs::path& file : order) {
+            lock.unlock();
+            const std::vector<std::string> tells = its->tells(file);
+            lock.lock();
+            if (!its->entry) return;
+            // A newer list is gone through from its start
+            if (its->wanted != seen) {
+                const bool open =
+                    std::find(its->files.begin(), its->files.end(), file) != its->files.end();
+                if (open && !known.count(file)) known[file] = its->entry->marksOf(tells);
+                break;
+            }
+            known[file] = its->entry->marksOf(tells);
+            tell();
+        }
+    }
+}
+
 struct Window::State {
     mutable std::mutex mutex;
     Events events;
     std::string app;
     std::unique_ptr<Entry> entry;
     std::unique_ptr<Listener> listener;
+    std::shared_ptr<Marker> marker = std::make_shared<Marker>();
     std::list<std::shared_ptr<Connection>> connections;
     uint64_t nextQuestion = 1;
     int64_t usedAt = nowMilliseconds();
@@ -195,10 +274,20 @@ Window::Window(const fs::path& dataFolder, std::string app, Events events)
     state_->events = std::move(events);
     state_->app = std::move(app);
     state_->entry = Entry::make(dataFolder, state_->app);
+    state_->marker->entry = state_->entry.get();
 }
 
 Window::~Window() {
+    endMarks();
     allow(false);
+}
+
+void Window::endMarks() {
+    {
+        std::lock_guard<std::mutex> lock(state_->marker->mutex);
+        state_->marker->entry = nullptr;
+    }
+    state_->marker->wake.notify_all();
 }
 
 std::string Window::id() const {
@@ -224,7 +313,15 @@ void Window::allow(bool on) {
 }
 
 void Window::holds(const std::vector<fs::path>& files) {
-    if (state_->entry) state_->entry->holds(files);
+    Marker::ask(state_->marker, &files);
+}
+
+void Window::lookAgain() {
+    Marker::ask(state_->marker, nullptr);
+}
+
+void Window::tellsBy(std::function<std::vector<std::string>(const fs::path&)> tells) {
+    state_->marker->tells = std::move(tells);
 }
 
 void Window::used() {
@@ -290,6 +387,7 @@ void Window::stop(const std::string& session) {
 }
 
 void Window::abandon() {
+    endMarks();
     if (state_->entry) state_->entry->abandon();
     allow(false);
 }

@@ -27,9 +27,9 @@ void raise(void* native) {
     [NSApp activateIgnoringOtherApps:YES];
     [window makeKeyAndOrderFront:nil];
 #elif defined(__linux__)
-    // A window manager honours this only with a recent time, or it may only mark the window as wanting
-    // attention. The page's request has none: GTK asks an X11 server for it, and on Wayland it's the
-    // monotonic clock's, as the input events' times are
+    // A window manager honours this only with a recent time, or it may only mark the window as
+    // wanting attention. The page's request has none: GTK asks an X11 server for it, and on Wayland
+    // it's the monotonic clock's, as the input events' times are
     GtkWindow* window = GTK_WINDOW(native);
     const bool wayland = g_strcmp0(G_OBJECT_TYPE_NAME(gtk_widget_get_display(GTK_WIDGET(window))),
                                    "GdkWaylandDisplay") == 0;

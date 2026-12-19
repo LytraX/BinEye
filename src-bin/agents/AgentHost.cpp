@@ -1,4 +1,5 @@
 // On Linux GTK, through webview.h, brings X11's macros: the library's headers first
+#include "entry.h"
 #include "settings.h"
 #include "window.h"
 
@@ -61,7 +62,8 @@ std::string dumped(json_object* value) {
 
 std::string textAt(json_object* object, const char* key) {
     json_object* value = nullptr;
-    if (!json_object_object_get_ex(object, key, &value) || !json_object_is_type(value, json_type_string))
+    if (!json_object_object_get_ex(object, key, &value) ||
+        !json_object_is_type(value, json_type_string))
         return {};
     return {json_object_get_string(value), static_cast<size_t>(json_object_get_string_len(value))};
 }
@@ -78,9 +80,6 @@ struct State {
         std::function<void()> run;
     };
     std::list<Later> later;
-    // The files the page named last: their marks are made again as the window gets the focus, for a
-    // file another program exchanged
-    std::vector<fs::path> files;
     running::Window& agents() { return *window; }
 };
 
@@ -108,8 +107,9 @@ void onUi(std::function<void()> run) {
 // The page has the event, or asks for all of it in `agentsReady` once it's there
 void tellPage(const std::string& event) {
     onUi([event] {
-        state().view->eval("window.bineye && window.bineye.agents && window.bineye.agents(JSON.parse(" +
-                           JsUtils::formatJsValue(event) + "))");
+        state().view->eval(
+            "window.bineye && window.bineye.agents && window.bineye.agents(JSON.parse(" +
+            JsUtils::formatJsValue(event) + "))");
     });
 }
 
@@ -166,7 +166,8 @@ void asksUser() {
     onUi([] {
         auto window = state().view->window();
         void* native = window.ok() ? window.value() : nullptr;
-        if (!WindowFront::isFront(native) && !WindowFront::isFront(SidebarWindow::otherWindow(native)))
+        if (!WindowFront::isFront(native) &&
+            !WindowFront::isFront(SidebarWindow::otherWindow(native)))
             WindowFront::askAttention(native);
     });
 }
@@ -200,6 +201,8 @@ void look() {
     const fs::path settings = folder / "storage.json";
     std::optional<std::pair<uintmax_t, fs::file_time_type>> seen;
     bool first = true;
+    // Those of BinEyes that were killed: no server may ever come to remove them
+    running::runningIn(folder, true);
     for (;;) {
         std::error_code sizeError, timeError;
         const uintmax_t size = fs::file_size(settings, sizeError);
@@ -312,13 +315,12 @@ void bind(webview::webview& w, InstallKind::Kind kind) {
             if (json_object_is_type(path, json_type_string))
                 files.push_back(fs::u8path(json_object_get_string(path)));
         }
-        state().files = std::move(files);
-        state().agents().holds(state().files);
+        state().agents().holds(files);
         return done;
     });
     BindingGuard::bindGuarded(w, "agentsUsed", [](const std::string&) -> std::string {
         state().agents().used();
-        state().agents().holds(state().files);
+        state().agents().lookAgain();
         return done;
     });
     BindingGuard::bindGuarded(w, "agentsAnswer", [](const std::string& request) -> std::string {

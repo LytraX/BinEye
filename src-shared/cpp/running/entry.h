@@ -47,8 +47,11 @@ public:
     const std::string& id() const { return id_; }
     // Where this BinEye listens; empty while it doesn't
     void listensAt(const std::string& address);
-    // The files open in it. Given again after each open, save and close: a save that exchanges the
-    // file gives it another identity
+    // What it marks a file by, from the file's tells (identity.h)
+    std::vector<std::string> marksOf(const std::vector<std::string>& tells) const;
+    // The marks of the files open in it, all of them
+    void marked(std::vector<std::string> marks);
+    // Both at once, for files that answer promptly: it opens each
     void holds(const std::vector<std::filesystem::path>& files);
     // Leaves the file behind with its lock free, as a BinEye that was killed does: for the tests
     void abandon();

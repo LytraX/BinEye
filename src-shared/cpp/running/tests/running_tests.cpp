@@ -393,6 +393,71 @@ static void connectionRules(const fs::path& root) {
     }
 }
 
+// A system that takes long over a file, as over one on a network drive that is gone
+static void stalledFiles(const fs::path& root) {
+    const fs::path data = root / "stalled";
+    const fs::path near = root / "near.bineye", far = root / "far.bineye",
+                   next = root / "next.bineye";
+    for (const fs::path& file : {near, far, next}) put(file, file.filename().string());
+    struct Gate {
+        std::mutex mutex;
+        std::condition_variable open;
+        bool isOpen = false;
+        std::atomic<int> waiting{0};
+    };
+    // Outlives the window: the thread that looks may wait at it still
+    auto gate = std::make_shared<Gate>();
+    const auto tells = [gate, far](const fs::path& file) {
+        if (file == far) {
+            std::unique_lock<std::mutex> lock(gate->mutex);
+            ++gate->waiting;
+            gate->open.wait_for(lock, 20s, [&] { return gate->isOpen; });
+            --gate->waiting;
+        }
+        return tellsOf(file);
+    };
+    const auto quick = [](const std::function<void()>& call, const std::string& what) {
+        const auto before = Clock::now();
+        call();
+        check(Clock::now() - before < 500ms, what);
+    };
+    {
+        TestWindow one(data);
+        one.window->tellsBy(tells);
+        quick([&] { one.window->holds({near}); }, "a list is taken at once");
+        check(soon([&] { return openIn(data, near); }), "and its file is marked");
+        quick([&] { one.window->holds({near, far}); }, "also with a file that takes long");
+        check(soon([&] { return gate->waiting == 1; }), "which is looked at meanwhile");
+        quick([&] { one.window->lookAgain(); }, "the focus waits for nothing");
+        quick([&] { one.window->used(); }, "nor does its use");
+        check(openIn(data, near), "the other file stays marked");
+        // Newer lists, given while the older one is worked out
+        one.window->holds({near, far, next});
+        one.window->holds({next});
+        {
+            std::lock_guard<std::mutex> lock(gate->mutex);
+            gate->isOpen = true;
+        }
+        gate->open.notify_all();
+        check(soon([&] { return openIn(data, next) && !openIn(data, near) && !openIn(data, far); }),
+              "the newest list is what is marked in the end");
+        std::this_thread::sleep_for(100ms);
+        check(openIn(data, next) && !openIn(data, near) && !openIn(data, far), "and stays so");
+        gate->isOpen = false;
+        one.window->holds({far});
+        check(soon([&] { return gate->waiting == 1; }), "it's looked at again");
+        quick([&] { one.window.reset(); }, "a window closes while a file takes long");
+        check(runningIn(data, false).empty(), "and leaves no entry");
+    }
+    {
+        std::lock_guard<std::mutex> lock(gate->mutex);
+        gate->isOpen = true;
+    }
+    gate->open.notify_all();
+    check(soon([&] { return gate->waiting == 0; }), "the look ends by itself");
+    check(runningIn(data, false).empty(), "with nothing written after the end");
+}
+
 // The seeded run: what every window, server and entry should be after each step
 static void model(const fs::path& root, unsigned seed, int steps) {
     const fs::path data = root / "model";
@@ -555,6 +620,7 @@ int main(int argc, char** argv) {
     entryRules(root);
     channelRules();
     connectionRules(root);
+    stalledFiles(root);
     if (failures == 0) model(root, seed, steps);
     std::error_code error;
     fs::remove_all(root, error);

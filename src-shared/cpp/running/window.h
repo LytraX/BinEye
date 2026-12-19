@@ -54,7 +54,12 @@ public:
     std::string id() const;
     // Whether agents may use BinEye: opens the pipe, or closes it with every connection
     void allow(bool on);
+    // The files open in it. Given again after each open, save and close: a save that exchanges the
+    // file gives it another identity. Returns at once: a file may lie on a drive that is gone,
+    // whose system answers only after many seconds
     void holds(const std::vector<std::filesystem::path>& files);
+    // The same files are looked at again: another program may have exchanged one
+    void lookAgain();
     // The user works in this window now
     void used();
 
@@ -67,8 +72,11 @@ public:
 
     // As a BinEye that was killed: for the tests
     void abandon();
+    // What tells a file apart, in place of the system's answer: for the tests, before any `holds`
+    void tellsBy(std::function<std::vector<std::string>(const std::filesystem::path&)> tells);
 
 private:
+    void endMarks();
     struct State;
     std::shared_ptr<State> state_;
 };
