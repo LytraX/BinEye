@@ -1,9 +1,16 @@
 # The MCP server
 
-`bineye-cli mcp` lets an agent use BinEye: it finds ops, reads their pages and the guides,
-describes and runs the user's documents, and makes and edits them. It speaks the Model Context Protocol over stdin and stdout.
-The code is in `src-shared/typescript/mcp/` and `src-cli/` ([STRUCTURE.md](STRUCTURE.md#src-cli));
-what users read about it is in the command-line program's guide.
+An agent uses BinEye through an MCP server: it finds ops, reads their pages and the guides,
+describes and runs the user's documents, and makes and edits them. The server speaks the Model
+Context Protocol over stdin and stdout. Two programs run it:
+
+- **`BinEye --mcp`**, the desktop app's own: everything below, and what is open in the app
+  ([In the app](#in-the-app)). It works by the folders of Settings, Agents.
+- **`bineye-cli mcp`**, for files on a machine without the app. It also takes folders by
+  `--allow-read` and `--allow-write`.
+
+Both run one script on one host (`src-shared/cpp/headless`), so a tool that works with files is the
+same in both. The code is in `src-shared/typescript/mcp/` ([STRUCTURE.md](STRUCTURE.md#the-command-line-program-and-the-agents-server)).
 
 ## The two generations
 
@@ -50,10 +57,70 @@ which sends one message, and `McpClock.limit`, which sets the deadline of the ca
 host hands it each message with `receive`, one after the other, and those that come during a call
 with `heard`.
 
-`headless/mcp-stdio.ts` is the host over stdio. The program reads stdin on a thread of its own, so a
-message is heard while the engine works. When stdin ends, the server ends: at once if a call is under
+`headless/mcp-stdio.ts` is the host over stdio, for both programs. The program reads stdin on a
+thread of its own, so a message is heard while the engine works. When stdin ends, the server ends: at once if a call is under
 way, which is stopped, and after the call when the engine isn't working on it. A deadline met while
 the script itself computes stops the script; `stoppedServer` answers the call and serves again.
+
+`BinEye --mcp` is told apart at the top of the app's `main`, before anything that writes to a log or
+opens a window (`src-bin/agents/McpMain.cpp`), and reaches no other command of the command-line
+program. It serves on a thread of its own, for the script's 64 MB stack.
+
+## In the app
+
+`BinEye --mcp` is a process that the agent's client starts, apart from the app's windows. It reaches
+them by the entries of the BinEyes that run, and by their pipes or sockets
+([HOST.md, Agents](HOST.md#agents)). The code is in `mcp/app/`: `session.ts` (the user's leave),
+`tools.ts` (the tools), `messages.ts` (what the server asks a window, and what its page answers).
+
+**The switch.** *Let agents use BinEye*, in Settings, Agents, is off at first. While it's off the
+server starts, lists its tools, and answers `find_ops`, `describe_op` and `read_guide`; every other
+call gets the sentence that says where to turn it on (`mcp.app.off`). It's read at each call, so
+nothing is restarted.
+
+**The question.** Work on files needs none: the folders allow it. The first call that needs the app's
+windows makes BinEye ask, in the window used last, whether the agent may:
+
+| Answer | Counts for |
+| --- | --- |
+| *Allow once* | this server process, in every window, also those opened later |
+| *Always allow* | every server of that name. The names are in Settings, Agents, where one can be removed |
+| *Don't allow* | this server process: it isn't asked about again |
+| none, the question closed | nothing: the next call asks anew |
+| none within 55 seconds | the call says that BinEye waits for the user; the question stays, and its answer counts for the next call. It's under a minute because a client may give up on a call after one |
+
+The name is what the client says of itself (`clientInfo` in `initialize`, or in a request's `_meta`
+in the current generation). **It proves nothing:** any program of the user's can give any name, so
+*Always allow* spares a question and keeps nobody out. What keeps others out is that only the same
+user can open the pipe or the socket. The first name a process gives stays its name, bounded to 120
+bytes, on one line, without characters that aren't seen.
+
+**Connected.** From then on every window shows the agent, with *Stop* (HOST.md). *Stop* ends the
+session in all windows, and the call under way; the server goes on running, and each later call says
+that the user stopped it. A new server process is a new session.
+
+**The tools** only this server has (`tools/index.ts` leaves them out of `bineye-cli`'s):
+
+- `list_open` asks every window at once, each within a time of its own: one that doesn't answer, or
+  speaks another version of the messages, has a line that says so, and the others are there. A
+  document's id is for one document in one window: a save keeps it, and it stops working when the
+  document is closed or another takes its place.
+- `open_app` starts BinEye when none runs, and waits for its window; otherwise it brings the window
+  used last to the front. The BinEye it starts isn't the server's child, so it stays when a client
+  ends the server with everything under it.
+- `show` brings a window to the front, by its id or a document's. `front` in the reply is what the
+  system says after it was asked, since a system may refuse: the window then asks for attention, and
+  the reply says what the user sees.
+
+**A document that is open in the app.** Its file is as it was last saved, so both servers, and the
+command line, say so beside what they read of it (`open`), and refuse to write over it
+(`write.openInApp`), also with the switch off. It's looked at before a write and again just before
+the file is exchanged. They know it by the marks in the entries
+([HOST.md](HOST.md#a-running-bineyes-entry)), by whatever path leads to the file.
+
+**Its texts.** A sentence that differs between the two servers has a twin: the app's server looks for
+`mcp.app.cli.*`, then `mcp.cli.*`, then `cli.*` (`speakToAgents`, `headless/texts.ts`). The
+`instructions` are put together for each server in `headless/mcp-stdio.ts`.
 
 ## Adding a tool
 
@@ -67,7 +134,8 @@ the script itself computes stops the script; `stoppedServer` answers the call an
 4. A refusal is a `ToolRefusal` with a key and a sentence the agent can pass on as it is; a mistake
    the command line would print as usage is a `UsageError`. Name inputs, outputs and sheets as the
    tools take them, not as the command line does: the server calls `speakToAgents` (`texts.ts`), and
-   from then on a `cli.*` text that has an `mcp.cli.*` twin says it in the tools' words.
+   from then on a `cli.*` text that has an `mcp.cli.*` twin says it in the tools' words
+   ([In the app](#in-the-app), "Its texts").
    `mcp/words.test.ts` lists every text a reply can carry and fails on a command-line option in one
    (`--in`, `--out`, `--given`, `--format`).
 5. Add it to `MCP_TOOLS` (`tools/index.ts`), in the order the list gives it, and to the recorded
@@ -308,7 +376,7 @@ canvas's own spread along the edge with the title's width estimated. A node coun
 ## The folder check
 
 An agent reads and writes only in the folders the user allowed: those of Settings, Agents in the app,
-and those of `--allow-read` and `--allow-write`. `src-shared/cpp/headless/folders.*` checks each path where it really
+and, for `bineye-cli`, those of `--allow-read` and `--allow-write`. `src-shared/cpp/headless/folders.*` checks each path where it really
 leads before a byte of it is read or written:
 
 - A path is resolved through its links, junctions, `subst` drives and mapped drives to the file it
@@ -356,7 +424,8 @@ leads before a byte of it is read or written:
 
 `scripts/cli/check-mcp.mjs` runs these cases against a built program, in a work folder of its own
 with its own data folder: `node scripts/cli/check-mcp.mjs --program PATH --work FOLDER`, with
-`--also FOLDER` for another volume to write on. On Windows it also reaches the data folder through
+`--also FOLDER` for another volume to write on. With `--app PATH` too, a BinEye, the server it
+checks is that one's `--mcp`. On Windows it also reaches the data folder through
 `\\localhost`, `subst` and `net use`. `scripts/cli/check-writes.mjs` writes a result of each kind
 into a file (bytes, text, a Check, a Diff's patch, a Report in Markdown and HTML) and compares it
 with `--format raw`.
