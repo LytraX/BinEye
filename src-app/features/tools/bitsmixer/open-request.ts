@@ -25,8 +25,11 @@ export type OpenRequest = (
   | { example: string; document: unknown }
 ) & {
   /** Told once it's open, or why it isn't: the message line says nothing of it then */
-  told?: (failure: string | null) => void;
+  told?: (failure: NotOpened | null) => void;
 };
+
+/** Why a document isn't open: in the app's words, or another was opened in its place */
+export type NotOpened = string | { replaced: true };
 
 let pending: OpenRequest | null = null;
 let handler: ((r: OpenRequest) => Promise<void>) | null = null;
@@ -37,8 +40,14 @@ let handler: ((r: OpenRequest) => Promise<void>) | null = null;
  */
 export async function requestBitsMixerOpen(r: OpenRequest): Promise<void> {
   if (handler) await handler(r);
-  else pending = r;
+  else {
+    pending?.told?.({ replaced: true });
+    pending = r;
+  }
 }
+
+/** A request waits for the tool to start */
+export const openRequestWaits = (): boolean => pending !== null;
 
 /**
  * A new document or an example waits for the tool to start: the document of the last session, which
