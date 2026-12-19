@@ -186,6 +186,7 @@ static void entryRules(const fs::path& root) {
     // Rewritten while it's read: never half of one, never none
     {
         auto entry = Entry::make(data, "4.3.0");
+        entry->holds({file});
         std::atomic<bool> over{false};
         std::thread writer([&] {
             for (int i = 0; !over; ++i)

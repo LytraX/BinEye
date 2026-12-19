@@ -14,4 +14,11 @@ export function claudeCodeCommand(program: string, windows: boolean): string {
 
 /** The JSON that other clients take in their settings */
 export const clientJson = (program: string): string =>
-  JSON.stringify({ mcpServers: { [SERVER]: { command: program, args: ['--mcp'] } } }, null, 2);
+  `{
+  "mcpServers": {
+    "${SERVER}": {
+      "command": ${JSON.stringify(program)},
+      "args": ["--mcp"]
+    }
+  }
+}`;
