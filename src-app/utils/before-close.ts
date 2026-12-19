@@ -34,10 +34,12 @@ async function close(): Promise<boolean> {
   const early = look();
   await flushAll();
   // What another window wrote meanwhile may leave no place for a document here
-  const question = early ?? look();
-  if (question) {
+  let question = early ?? look();
+  while (question) {
     if (!(await question())) return false;
     await flushAll();
+    // An agent may have changed a document while the user chose its file
+    question = look();
   }
   await leave?.last();
   return true;
@@ -58,7 +60,8 @@ export function registerBeforeClose(flush: Flusher): () => void {
   return () => flushers.delete(flush);
 }
 
-export function askBeforeClose(how: Leave): void {
+export function askBeforeClose(how: Leave): () => void {
   leave = how;
   window.bineye.beforeClose = beforeClose;
+  return () => void (leave === how && (leave = null));
 }

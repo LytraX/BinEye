@@ -8,7 +8,7 @@ import { TOOLS } from '@shared/domain/tools';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { askBeforeClose } from '@utils/before-close';
 import { flushHostStorage } from '@utils/store/host-storage';
-import { sessionPlace } from '@utils/store/session-place';
+import { isAlone, sessionPlace } from '@utils/store/session-place';
 import { freshWindow } from '@utils/system';
 import { unsavedIn, type UnsavedDocument } from './open-documents';
 
@@ -43,14 +43,14 @@ function leftBehind(): UnsavedDocument[] {
   const unsaved = TOOLS.flatMap(tool => unsavedIn(tool) ?? []);
   if (!unsaved.length) return [];
   // Another BinEye that runs writes its own session there later
-  const others = window.bineye.otherWindows?.() ?? null;
-  const alone = others !== null && others.length === 0;
+  const alone = isAlone();
   return unsaved.filter(({ tool }) => !alone || !sessionPlace(tool)?.isFree());
 }
 
-export function askBeforeLeaving(): void {
+/** Gives what ends it, for a page that can't show the question any more */
+export function askBeforeLeaving(): (() => void) | undefined {
   if (freshWindow === null) return;
-  askBeforeClose({
+  return askBeforeClose({
     question() {
       const left = leftBehind();
       return left.length ? () => askAll(left) : null;

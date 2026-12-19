@@ -1,8 +1,8 @@
 /**
  * Where a tool's session is stored. A window an agent's server started (`--fresh`) keeps its own
  * under `<key>.agent.<window>`: the shared session may be the only copy of something unsaved. It
- * writes it to the shared place too while nobody else's unsaved work stands there, so the next
- * start brings it back. What such a window couldn't leave there stays under its own key, and a
+ * writes it to the shared place too while no other BinEye runs and nobody else's unsaved work
+ * stands there, so the next start brings it back. What such a window couldn't leave there stays under its own key, and a
  * later start of BinEye takes it in once it can (`takeLeft`).
  * Spec: docs/en/architecture/STATE_MANAGEMENT.md.
  */
@@ -33,12 +33,15 @@ export interface SessionPlace {
   share: () => void;
   /** A start of the user's: takes in what an agent's window left, when that window is gone */
   takeLeft: () => void;
-  /** An agent's window closes: nothing of it stays under its own key */
+  /** An agent's window closes: only unsaved work with no other place stays under its own key */
   forget: () => void;
 }
 
 const places = new Map<Tool, SessionPlace>();
 export const sessionPlace = (tool: Tool): SessionPlace | undefined => places.get(tool);
+
+/** No other BinEye runs, as far as it's known */
+export const isAlone = (): boolean => window.bineye?.otherWindows?.()?.length === 0;
 
 const ownKey = (key: string, id: string) => `${key}.agent.${id}`;
 
@@ -68,6 +71,8 @@ export function makeSessionPlace(of: PlaceOf): SessionPlace {
     const own = hostStorage.getItem(key);
     if (freshWindow === null || own === null || !isFree()) return;
     if (!isMine(hostStorage.getItem(of.key)) && !of.hasDocument(own)) return;
+    // One that runs may have taken in what stands there, and writes it again only when it changes
+    if (!isAlone()) return;
     hostStorage.setItem(of.key, own);
     move(besideKey, beside);
     shared = own;
@@ -107,6 +112,8 @@ export function makeSessionPlace(of: PlaceOf): SessionPlace {
     forget() {
       if (freshWindow === null) return;
       forgotten = true;
+      const own = hostStorage.getItem(key);
+      if (own !== null && of.isUnsaved(own) && own !== hostStorage.getItem(of.key)) return;
       hostStorage.removeItem(key);
       hostStorage.removeItem(besideKey);
     },

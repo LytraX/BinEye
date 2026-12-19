@@ -37,8 +37,8 @@ async function start(fresh: string | null) {
   const words = await import('@/words/stores');
   await import('@features/tools/words/open-document-source');
   const { useDialogStore } = await import('@shared/ui/dialog-system/store');
-  (await import('./leave-window')).askBeforeLeaving();
-  return { words, dialog: () => useDialogStore.getState() };
+  const leaves = (await import('./leave-window')).askBeforeLeaving();
+  return { words, leaves, dialog: () => useDialogStore.getState() };
 }
 type App = Awaited<ReturnType<typeof start>>;
 
@@ -130,6 +130,45 @@ describe('a document that would be lost', () => {
     expect(await closing).toBe(true);
     expect(app.words.useViewStateStore.getState().file?.path).toBe('C:/a.words.bineye');
   });
+});
+
+it('asks again about a change that came while the user chose the file', async () => {
+  others = ['w2'];
+  const app = await start('w1');
+  open(app);
+  saves.mockImplementationOnce(() => {
+    app.words.addSheet('number');
+    return Promise.resolve({ success: true, path: 'C:/a.words.bineye' });
+  });
+  const closing = close();
+  await asked(app);
+  void app.dialog().onConfirm?.();
+  for (let i = 0; i < 200 && closeAsks.mock.calls.length < 2; i++)
+    await new Promise(resolve => setTimeout(resolve, 5));
+  await asked(app);
+  void app.dialog().onConfirm?.();
+  expect(await closing).toBe(true);
+  expect(app.words.useViewStateStore.getState().isUnsaved).toBe(false);
+});
+
+it('keeps unsaved work it can’t ask about: its tool isn’t loaded since a reload', async () => {
+  others = ['w2'];
+  const own = 'bineye.bitsmixer.session.agent.w1';
+  file[own] = MINE;
+  await start('w1');
+  await import('@features/tools/bitsmixer/features/document/session-record');
+  expect(await close()).toBe(true);
+  expect(file[own]).toBe(MINE);
+});
+
+it('closes with its work kept where the page can’t ask any more', async () => {
+  others = ['w2'];
+  const app = await start('w1');
+  open(app);
+  app.leaves?.();
+  expect(await close()).toBe(true);
+  expect(closeAsks).not.toHaveBeenCalled();
+  expect(ownKeys()).not.toEqual([]);
 });
 
 it('asks where another document waits to be saved, and leaves that one', async () => {

@@ -92,6 +92,19 @@ it('writes its own session over one whose document is in a file, once it has a d
   expect(stored(SESSION_KEY)).toBe('agent.words.bineye');
 });
 
+it('leaves the shared place to another BinEye that runs', async () => {
+  await leftByUser(false);
+  others = ['w2'];
+  const words = await page();
+  open(words, 'agent.words.bineye');
+  await words.flushSession();
+  expect([stored(SESSION_KEY), stored(OWN)]).toEqual(['mine.words.bineye', 'agent.words.bineye']);
+  others = [];
+  words.addSheet('number');
+  await words.flushSession();
+  expect(stored(SESSION_KEY)).toBe('agent.words.bineye');
+});
+
 it('never writes over work another window has put there since', async () => {
   const words = await page();
   open(words, 'agent.words.bineye');

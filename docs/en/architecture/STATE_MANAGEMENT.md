@@ -20,13 +20,13 @@ or `postMessage`.
 All in `src-app/features/tools/words/stores/`, zustand 4 (the document and view-state stores with
 the immer middleware).
 
-| Store | Holds | Persisted |
-| --- | --- | --- |
-| `document-store.ts` (`useDocumentStore`) | `{ sheets: Record<SheetId, SheetV2>, sheetOrder: SheetId[] }`: document v2 data, plain (`bigint` integers, no classes), frozen by immer | in the session's `document`, and in document files |
-| `view-state-store.ts` (`useViewStateStore`) | `activeSheetId`, `file` (`{ name, path? }`), `isUnsaved`, `isNew` (no file yet), and per number sheet `sheets[id]`: `focusedBlock`, `scroll`, `flags` (session v2's `SheetViewV2`) | the session's `view` |
-| `calculator-store.ts` (`useCalculatorStore`) | calculator UI: `sheetId` (the calculator sheet the view shows), connection drag, hovered port, Space, node z-order, menus | no |
-| `bits-store.ts` (`useBitsStore`) | number sheet view UI: `sheetId` (the number sheet the bits view shows), `shown` (bumped each time a sheet is shown), whether the rows and groups scroll (see [Number sheets](#number-sheets)) | no |
-| `words-settings.ts` (`useWordsSettingsStore`) | settings (`sheets.calculator.dragLock`, `sheets.calculator.exportPngScale`) and the calculator's operations sidebar (`sheets.calculator.picker`) | `tool-words-settings` ([Other Persisted Data](formats/OTHER_PERSISTED_DATA.md)) |
+| Store                                         | Holds                                                                                                                                                                                         | Persisted                                                                       |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `document-store.ts` (`useDocumentStore`)      | `{ sheets: Record<SheetId, SheetV2>, sheetOrder: SheetId[] }`: document v2 data, plain (`bigint` integers, no classes), frozen by immer                                                       | in the session's `document`, and in document files                              |
+| `view-state-store.ts` (`useViewStateStore`)   | `activeSheetId`, `file` (`{ name, path? }`), `isUnsaved`, `isNew` (no file yet), and per number sheet `sheets[id]`: `focusedBlock`, `scroll`, `flags` (session v2's `SheetViewV2`)            | the session's `view`                                                            |
+| `calculator-store.ts` (`useCalculatorStore`)  | calculator UI: `sheetId` (the calculator sheet the view shows), connection drag, hovered port, Space, node z-order, menus                                                                     | no                                                                              |
+| `bits-store.ts` (`useBitsStore`)              | number sheet view UI: `sheetId` (the number sheet the bits view shows), `shown` (bumped each time a sheet is shown), whether the rows and groups scroll (see [Number sheets](#number-sheets)) | no                                                                              |
+| `words-settings.ts` (`useWordsSettingsStore`) | settings (`sheets.calculator.dragLock`, `sheets.calculator.exportPngScale`) and the calculator's operations sidebar (`sheets.calculator.picker`)                                              | `tool-words-settings` ([Other Persisted Data](formats/OTHER_PERSISTED_DATA.md)) |
 
 Calculator sheets keep the v2 shape: a `nodes` array and an `edges` array. There is no
 normalization (node counts are small); `nodesById(sheet)` (`stores/document/calculator-sheet.ts`)
@@ -40,11 +40,11 @@ subscribers see no change.
 
 The pure functions take and return plain data and sit next to their tests in `stores/document/`:
 
-| Module | Functions |
-| --- | --- |
-| `sheets.ts` | `fromDocument`/`toDocument`, `createNumberSheet`, `createCalculatorSheet`, `nextSheetName`, `addSheet`, `removeSheet`, `renameSheet`, `moveSheet` |
-| `number-sheet.ts` | `setNumberValue` (masked), `setNumberResolution` (masks the value, rebuilds the definition rows, drops the signs of words that no longer exist), `setNumberSigns`, `setNumberDefinitions`, `setNumberDefinitionVisible`, `setNumberFormats` (`converters`; `undefined` removes them), `mergeLowBits`; words and colours: `wordOf`, `setWord`, `toggleBit`, `applyWordOperation` (none, all, random, not, `<<`, `>>` with sign fill only for a signed word, `>>>`), `colorOf`, `setColorPart`, `setColor`, `toggleSign`, `isSigned` |
-| `calculator-sheet.ts` | `addNode`, `moveNode`, `removeNode`, `connect`, `disconnectReceiver`, `disconnectPort`, `setInputCount`, `toggleSelection`, `addBitRange`, `setBitRange`, `removeBitRange`, `setNumberNodeValue`, `linkNumberNode`, `unlinkNumberNode`, `setMonitorFormats`, `setMonitorSigned`, `setViewport`, `nodesById` |
+| Module                | Functions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sheets.ts`           | `fromDocument`/`toDocument`, `createNumberSheet`, `createCalculatorSheet`, `nextSheetName`, `addSheet`, `removeSheet`, `renameSheet`, `moveSheet`                                                                                                                                                                                                                                                                                                                                                                                  |
+| `number-sheet.ts`     | `setNumberValue` (masked), `setNumberResolution` (masks the value, rebuilds the definition rows, drops the signs of words that no longer exist), `setNumberSigns`, `setNumberDefinitions`, `setNumberDefinitionVisible`, `setNumberFormats` (`converters`; `undefined` removes them), `mergeLowBits`; words and colours: `wordOf`, `setWord`, `toggleBit`, `applyWordOperation` (none, all, random, not, `<<`, `>>` with sign fill only for a signed word, `>>>`), `colorOf`, `setColorPart`, `setColor`, `toggleSign`, `isSigned` |
+| `calculator-sheet.ts` | `addNode`, `moveNode`, `removeNode`, `connect`, `disconnectReceiver`, `disconnectPort`, `setInputCount`, `toggleSelection`, `addBitRange`, `setBitRange`, `removeBitRange`, `setNumberNodeValue`, `linkNumberNode`, `unlinkNumberNode`, `setMonitorFormats`, `setMonitorSigned`, `setViewport`, `nodesById`                                                                                                                                                                                                                        |
 
 Edge bookkeeping stays in the graph module, the node canvas library's
 (`src-shared/typescript/domain/edges.ts`, [The graph](node-canvas/README.md#the-graph)); the
@@ -62,13 +62,13 @@ document change, then the focus is cleared when its block no longer exists) and 
 
 Views read with selectors, so they re-render only when what they read changes:
 
-| Hook / selector | Where | Gives |
-| --- | --- | --- |
-| `useSheet(id)`, `useSheetList()`, `useNumberSheetList()` | `stores/sheet-hooks.ts` | a sheet; the tabs (id, type, name); the number sheets a Number Link can read. The list selectors return the previous array while the items are equal |
-| `useActiveSheetId()`, `useDocumentFile()`, `useIsUnsaved()` | `stores/sheet-hooks.ts` | view state |
-| `useCalculatorSheet(id)`, `useSheetEdges(id)`, `useNumberReference(refId)` | `features/calculator/hooks/sheet-values.ts` | the calculator sheet; its edges; the number sheet a Number Link reads (`null` when it is missing) |
-| `selectSheetValues(state, sheetId)` / `useSheetValues` | same | values, invalid ports and referenced sheets of a calculator sheet (see below) |
-| `useWord`, `useColorWord`, `useSign`, `useRowSigns`, `useRows`, `useConverters`, `useIsFocused`, `useFocusedIndex`, `useFocusedRowIndex` | `stores/number-sheet-hooks.ts` | one word, colour or sign of a number sheet; a row's signs; its rows and converters; its focus (see [Number sheets](#number-sheets)) |
+| Hook / selector                                                                                                                          | Where                                       | Gives                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useSheet(id)`, `useSheetList()`, `useNumberSheetList()`                                                                                 | `stores/sheet-hooks.ts`                     | a sheet; the tabs (id, type, name); the number sheets a Number Link can read. The list selectors return the previous array while the items are equal |
+| `useActiveSheetId()`, `useDocumentFile()`, `useIsUnsaved()`                                                                              | `stores/sheet-hooks.ts`                     | view state                                                                                                                                           |
+| `useCalculatorSheet(id)`, `useSheetEdges(id)`, `useNumberReference(refId)`                                                               | `features/calculator/hooks/sheet-values.ts` | the calculator sheet; its edges; the number sheet a Number Link reads (`null` when it is missing)                                                    |
+| `selectSheetValues(state, sheetId)` / `useSheetValues`                                                                                   | same                                        | values, invalid ports and referenced sheets of a calculator sheet (see below)                                                                        |
+| `useWord`, `useColorWord`, `useSign`, `useRowSigns`, `useRows`, `useConverters`, `useIsFocused`, `useFocusedIndex`, `useFocusedRowIndex` | `stores/number-sheet-hooks.ts`              | one word, colour or sign of a number sheet; a row's signs; its rows and converters; its focus (see [Number sheets](#number-sheets))                  |
 
 Handlers that need the current state at the time of an event read `getState()` (for example
 `getCalculatorNodes()`), instead of subscribing a component to it.
@@ -119,12 +119,12 @@ The active sheet's store gets the sheet when the sheet becomes active (`setActiv
 
 ## Subscribers (`stores/persistence.ts`)
 
-| Subscriber | On | Does |
-| --- | --- | --- |
-| Session | a document or view-state change | writes `bineye.session` (session v2) 250 ms after the last change; `pagehide` and `visibilitychange` to hidden write a pending session at once (`flushSession`), and flush the host storage. On the desktop the storage file is written asynchronously; `flushSession` resolves when it is, and the host waits for it before closing the window ([Hosts](HOST.md#closing)). In VS Code it writes the view state only (`bineye.vscode.view`, [VS Code view state](formats/VSCODE_VIEW.md)) |
-| History (`history.ts`) | a document change (not a view change) | opens a step, closed when what made it is done ([Undo and redo](#undo-and-redo)) |
-| VS Code sync | a step that closed with a change, in VS Code | sends `documentChanged` (the serialized document and the revision of the last `loadDocument`); nothing before the first `loadDocument` ([Hosts](HOST.md#vs-code)) |
-| Unsaved flag | a document change, outside VS Code | sets `isUnsaved`; a step that closes, an undo and a redo set it to whether the document differs from what was saved |
+| Subscriber             | On                                           | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session                | a document or view-state change              | writes `bineye.session` (session v2) 250 ms after the last change; `pagehide` and `visibilitychange` to hidden write a pending session at once (`flushSession`), and flush the host storage. On the desktop the storage file is written asynchronously; `flushSession` resolves when it is, and the host waits for it before closing the window ([Hosts](HOST.md#closing)). In VS Code it writes the view state only (`bineye.vscode.view`, [VS Code view state](formats/VSCODE_VIEW.md)) |
+| History (`history.ts`) | a document change (not a view change)        | opens a step, closed when what made it is done ([Undo and redo](#undo-and-redo))                                                                                                                                                                                                                                                                                                                                                                                                          |
+| VS Code sync           | a step that closed with a change, in VS Code | sends `documentChanged` (the serialized document and the revision of the last `loadDocument`); nothing before the first `loadDocument` ([Hosts](HOST.md#vs-code))                                                                                                                                                                                                                                                                                                                         |
+| Unsaved flag           | a document change, outside VS Code           | sets `isUnsaved`; a step that closes, an undo and a redo set it to whether the document differs from what was saved                                                                                                                                                                                                                                                                                                                                                                       |
 
 **Looking around isn't an edit** (task 120 fix 1). A calculator sheet's pan and zoom live in the
 document, but a change of only those (`isViewOnlyChange`: every other field of every sheet the
@@ -156,11 +156,12 @@ subscribers start, so restoring writes nothing (except the one-time legacy migra
 session (`isFreshStart`). It keeps its own under `<key>.agent.<window id>`, so a reload brings back what
 this window had. `src-app/utils/store/session-place.ts` does this for both tools:
 
-- **The shared place**, which the next start reads, gets this window's session too, but only while nobody
-  else's unsaved work stands there.
-- **At its close** the window asks (*Save*, *Don't save*, *Cancel*) when a document in it is unsaved and
+- **The shared place**, which the next start reads, gets this window's session too, but only while no
+  other BinEye runs and nobody else's unsaved work stands there.
+- **At its close** the window asks (_Save_, _Don't save_, _Cancel_) when a document in it is unsaved and
   the shared place can't have it, or another BinEye runs (`leave-window.ts`,
-  [HOST.md](HOST.md#closing)). Nothing stays under its own key then.
+  [HOST.md](HOST.md#closing)). Then only unsaved work that
+  couldn't be asked about stays under its own key.
 - **What couldn't be asked** (the computer shut down, the process was ended, the page hung) stays under the
   window's own key. The next start by the user takes it in as its own session, unsaved, when that window
   is gone and the user's session holds no unsaved changes (`takeLeft`). Otherwise it waits for a later start.
@@ -203,13 +204,13 @@ send it back to VS Code and mark it changed there.
 
 Words and BitsMixer share one history, `src-app/features/history/`. It knows no store and no node:
 
-| File | Has |
-| --- | --- |
-| `history.ts` (`createHistory(tool)`) | the two lists and their limit, when a step opens and closes, a field's typing, the saved mark and whether the document differs from it, the step numbers |
-| `history-gestures.ts` (`followGestures`) | one gesture, one step, for a tool whose controls write as they move |
-| `history-controls.ts` (`createHistoryControls`) | the keys, the typing that makes steps, the guards; in the page and in a tool's other window |
-| `history-menu.ts` (`keepHistoryMenu`) | the macOS Edit menu (`__bmHistoryMenu`): the tool in front has it |
-| `history-buttons.tsx` (`historyButton`) | the toolbars' two buttons and their hovers |
+| File                                            | Has                                                                                                                                                      |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `history.ts` (`createHistory(tool)`)            | the two lists and their limit, when a step opens and closes, a field's typing, the saved mark and whether the document differs from it, the step numbers |
+| `history-gestures.ts` (`followGestures`)        | one gesture, one step, for a tool whose controls write as they move                                                                                      |
+| `history-controls.ts` (`createHistoryControls`) | the keys, the typing that makes steps, the guards; in the page and in a tool's other window                                                              |
+| `history-menu.ts` (`keepHistoryMenu`)           | the macOS Edit menu (`__bmHistoryMenu`): the tool in front has it                                                                                        |
+| `history-buttons.tsx` (`historyButton`)         | the toolbars' two buttons and their hovers                                                                                                               |
 
 A tool gives `createHistory` how its document is taken (`capture`), compared (`same`), named
 (`describe`) and put back (`restore`). BitsMixer's adapter is `bitsmixer/stores/history.ts`, which
@@ -220,7 +221,7 @@ keeps what is its own: the sources, the chains, the limit in bytes and VS Code's
 what didn't change. The last 200 are kept. It's made by watching the document store, so no action has
 to say anything, and a new one has its steps at once. `describeChange`
 (`stores/document/change.ts`) reads the name from the difference: what was added, closed, renamed,
-moved, connected, and on which sheet or node; a difference it doesn't know is *Edit*. A calculator's
+moved, connected, and on which sheet or node; a difference it doesn't know is _Edit_. A calculator's
 pan and zoom aren't content (`sameDocument`), and a change back to what it was is no step.
 
 **When a step closes.** A change closes its step two microtasks later, so the writes of one action are
