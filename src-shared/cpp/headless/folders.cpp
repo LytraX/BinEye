@@ -1,5 +1,6 @@
 #include "folders.h"
 
+#include "identity.h"
 #include "paths.h"
 
 #include <nlohmann/json.hpp>
@@ -24,33 +25,13 @@ using json = nlohmann::json;
 
 namespace bineye::headless {
 
+using running::Identity;
+using running::identityOf;
+using running::resolved;
+using running::resolvedHandle;
+using running::same;
+
 namespace {
-
-// What a file system says a file or folder is, whatever path reaches it
-struct Identity {
-#ifdef _WIN32
-    // FileIdInfo's: 128-bit ids (ReFS); the older 64-bit index where a file system has no other
-    bool hasId = false;
-    ULONGLONG volume = 0;
-    FILE_ID_128 id{};
-    bool hasIndex = false;
-    DWORD volume32 = 0;
-    ULONGLONG index = 0;
-#else
-    dev_t device = 0;
-    ino_t inode = 0;
-#endif
-};
-
-bool same(const Identity& a, const Identity& b) {
-#ifdef _WIN32
-    if (a.hasId && b.hasId)
-        return a.volume == b.volume && std::memcmp(&a.id, &b.id, sizeof a.id) == 0;
-    return a.hasIndex && b.hasIndex && a.volume32 == b.volume32 && a.index == b.index;
-#else
-    return a.device == b.device && a.inode == b.inode;
-#endif
-}
 
 #ifdef _WIN32
 // Backup semantics open a folder too; no access is asked but its attributes
@@ -58,59 +39,6 @@ HANDLE openToLook(const fs::path& path) {
     return CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES,
                        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                        OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
-}
-
-// The path the system has for an open file or folder: links and junctions followed, short names
-// long, `..` gone, the volume's own spelling, with the `\\?\` it adds taken off again
-std::optional<fs::path> finalPath(HANDLE handle) {
-    std::wstring text(MAX_PATH, L'\0');
-    for (;;) {
-        const DWORD n =
-            GetFinalPathNameByHandleW(handle, text.data(), static_cast<DWORD>(text.size()),
-                                      FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
-        if (n == 0) return std::nullopt;
-        if (n < text.size()) {
-            text.resize(n);
-            break;
-        }
-        text.resize(n);
-    }
-    if (text.rfind(LR"(\\?\UNC\)", 0) == 0) return fs::path(LR"(\\)" + text.substr(8));
-    if (text.rfind(LR"(\\?\)", 0) == 0) return fs::path(text.substr(4));
-    return fs::path(text);
-}
-
-std::optional<fs::path> resolved(const fs::path& path) {
-    HANDLE handle = openToLook(path);
-    if (handle == INVALID_HANDLE_VALUE) return std::nullopt;
-    std::optional<fs::path> found = finalPath(handle);
-    CloseHandle(handle);
-    return found;
-}
-
-std::optional<fs::path> resolvedHandle(intptr_t handle) {
-    return finalPath(reinterpret_cast<HANDLE>(handle));
-}
-
-std::optional<Identity> identityOf(const fs::path& path) {
-    HANDLE handle = openToLook(path);
-    if (handle == INVALID_HANDLE_VALUE) return std::nullopt;
-    Identity found;
-    FILE_ID_INFO info{};
-    if (GetFileInformationByHandleEx(handle, FileIdInfo, &info, sizeof info)) {
-        found.hasId = true;
-        found.volume = info.VolumeSerialNumber;
-        found.id = info.FileId;
-    }
-    BY_HANDLE_FILE_INFORMATION older{};
-    if (GetFileInformationByHandle(handle, &older)) {
-        found.hasIndex = true;
-        found.volume32 = older.dwVolumeSerialNumber;
-        found.index = (static_cast<ULONGLONG>(older.nFileIndexHigh) << 32) | older.nFileIndexLow;
-    }
-    CloseHandle(handle);
-    if (!found.hasId && !found.hasIndex) return std::nullopt;
-    return found;
 }
 
 bool sameText(const wchar_t* a, const wchar_t* b, size_t n, bool caseless) {
@@ -155,31 +83,6 @@ bool localShare(const fs::path& real, std::string& drive) {
     return true;
 }
 #else
-std::optional<fs::path> resolved(const fs::path& path) {
-    char buffer[PATH_MAX];
-    if (!::realpath(path.c_str(), buffer)) return std::nullopt;
-    return fs::path(buffer);
-}
-
-std::optional<fs::path> resolvedHandle(intptr_t handle) {
-#ifdef __APPLE__
-    char buffer[PATH_MAX];
-    if (::fcntl(static_cast<int>(handle), F_GETPATH, buffer) != -1) return fs::path(buffer);
-    return std::nullopt;
-#else
-    std::error_code error;
-    const fs::path link = fs::read_symlink("/proc/self/fd/" + std::to_string(handle), error);
-    if (error || !link.is_absolute()) return std::nullopt;
-    return link;
-#endif
-}
-
-std::optional<Identity> identityOf(const fs::path& path) {
-    struct stat info{};
-    if (::stat(path.c_str(), &info) != 0) return std::nullopt;
-    return Identity{info.st_dev, info.st_ino};
-}
-
 bool sameText(const char* a, const char* b, size_t n, bool caseless) {
     if (!caseless) return std::char_traits<char>::compare(a, b, n) == 0;
     // Only ASCII letters are folded: a stricter test than the file system's own

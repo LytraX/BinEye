@@ -45,12 +45,13 @@ export async function main(words: string[]): Promise<number> {
 }
 
 /**
- * `BinEye --mcp`: the MCP server alone, in the folders of the app's settings. The app calls this and
+ * `BinEye --mcp`: the MCP server alone, in the folders of the app's settings, with the windows. The app calls this and
  * never `main`, so none of the commands can be reached through it
  */
 export function serveApp(): Promise<number> {
   bineyeHost.guardFolders([], []);
-  return serve();
+  bineyeHost.linkWindows(VERSION);
+  return serve('app');
 }
 
 /**

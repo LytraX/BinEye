@@ -66,9 +66,25 @@ export type OutputFailure =
   | 'badName'
   /** A file to replace that its owner marked read-only: it stays */
   | 'readOnlyFile'
+  /** A document that is open in BinEye: its file is never changed behind its back */
+  | 'openInApp'
   /** An error of the system's none of the others is, with its code */
   | `failed:${number}`
   | GuardFailure;
+
+/** What came of asking a window of BinEye (src-shared/cpp/running/links.h) */
+export interface WindowAnswer {
+  window: string;
+  /**
+   * `late`: it's there, and didn't answer in time. `version`: it speaks another version of the
+   * messages. `closed`: agents may not use BinEye, as its settings say
+   */
+  outcome: 'answered' | 'late' | 'gone' | 'version' | 'closed';
+  /** The window's own version of BinEye, and of the messages, where it told them */
+  app?: string;
+  protocol?: number;
+  result?: unknown;
+}
 
 export interface HeadlessHost {
   platform: LinkPlatform;
@@ -165,6 +181,32 @@ export interface HeadlessHost {
     offset: number,
     length: number
   ): { reply: string; bytes: ArrayBuffer };
+  /** Whether a file is open in a running BinEye; false too for one outside the allowed folders */
+  openInApp(path: string): boolean;
+  /** What Settings, Agents says now: whether agents may use BinEye, and those always allowed */
+  agentSettings(): { on: boolean; allowed: string[] };
+  /** `BinEye --mcp` only, once, before the rest of what follows; `version`, the app's own */
+  linkWindows(version: string): void;
+  /** The ids of the BinEyes that run; with none, waits this long for the first */
+  windows(seconds: number): string[];
+  /**
+   * Asks windows the same, all at once, and gives what came of each within `seconds`. The call's
+   * deadline, a cancel and the user's *Stop* end the wait. With `front`, each may come to the front
+   */
+  askWindows(
+    request: string,
+    windows: readonly string[],
+    seconds: number,
+    front: boolean
+  ): WindowAnswer[];
+  /** The client's name, for the windows; before the first question */
+  nameAgent(name: string): void;
+  /** The user let the agent in: every window shows it from now on, those opened later too */
+  showAgent(): void;
+  /** The user stopped this server's session */
+  agentStopped(): boolean;
+  /** Starts BinEye as a program of its own, which outlives this one; false when it can't */
+  startApp(): boolean;
   /** A string as UTF-8, half a surrogate pair as U+FFFD */
   encodeUtf8(text: string): ArrayBuffer;
   /**

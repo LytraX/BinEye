@@ -27,6 +27,7 @@
 #include "utils/PathUtils.h"
 #include "utils/StringUtils.h"
 #ifdef BINEYE_HAS_ENGINE
+#include "agents/AgentHost.h"
 #include "agents/McpMain.h"
 #include "bitsmixer/Bindings.h"
 #include "bitsmixer/EngineHost.h"
@@ -289,6 +290,8 @@ int main(int argc, char* argv[]) {
     // BitsMixer's bindings (src-bin/bitsmixer/Bindings.h)
     BitsMixerBindings::registerBindings(w, bmOptions);
     MacMenu::bindHistory(w);
+    // This window's entry, and the agents' servers (src-bin/agents/AgentHost.h)
+    AgentHost::start(w, installKind, pkg.version());
 #endif
 
     // A document the Finder handed over during launch opens like one from argv (macOS only)
@@ -323,6 +326,7 @@ int main(int argc, char* argv[]) {
 
     UpdateCheck::shutdown();
 #ifdef BINEYE_HAS_ENGINE
+    AgentHost::shutdown();
     // Nothing of BitsMixer's may reach the window once it starts to go; the engine ends with it
     MacMenu::detachHistory();
     BitsMixerBindings::detach();

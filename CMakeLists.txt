@@ -248,6 +248,7 @@ add_executable(BinEye
     src-bin/infrastructure/UpdateCheck.cpp
     src-bin/infrastructure/UpdateRequest.cpp
     src-bin/infrastructure/WindowClose.cpp
+    src-bin/infrastructure/WindowFront.cpp
     src-bin/infrastructure/WindowGeometry.cpp
     src-bin/infrastructure/WindowPlacement.cpp
 )
@@ -277,6 +278,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_D
 # C++20 doesn't reach the app's sources (std::filesystem::path::u8string changes type in C++20).
 if(BINEYE_ENGINE)
   target_sources(BinEye PRIVATE
+    src-bin/agents/AgentHost.cpp
     src-bin/bitsmixer/Bindings.cpp
     src-bin/bitsmixer/EngineHost.cpp
     src-bin/bitsmixer/Library.cpp
@@ -318,7 +320,7 @@ if(BINEYE_ENGINE)
   if(MSVC)
     target_compile_options(bineye_agents PRIVATE /utf-8 /permissive-)
   endif()
-  target_link_libraries(BinEye PRIVATE bineye_agents)
+  target_link_libraries(BinEye PRIVATE bineye_agents bineye_running)
   # The chain library's JSON check (Library.cpp, bineye/record/json_check.h): a C++20 library
   # linked privately, as the engine's entry point is
   target_link_libraries(BinEye PRIVATE bineye_json_check)
@@ -365,6 +367,7 @@ if(APPLE)
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/SidebarWindow.cpp
     src-bin/infrastructure/WindowClose.cpp
+    src-bin/infrastructure/WindowFront.cpp
     src-bin/infrastructure/WindowGeometry.cpp
     PROPERTIES
     COMPILE_FLAGS "-x objective-c++"

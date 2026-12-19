@@ -40,8 +40,12 @@ endif()
 cmrc_add_resource_library(bineye_headless_script NAMESPACE bineye_headless
   WHENCE "${HEADLESS_DIR}" "${HEADLESS_SCRIPT}" "${HEADLESS_REFERENCE}" "${HEADLESS_GUIDES}")
 
-add_library(bineye_headless STATIC folders.cpp folders.h output_file.cpp output_file.h paths.h
+if(NOT TARGET bineye_running)
+  add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../running" running)
+endif()
+
+add_library(bineye_headless STATIC folders.cpp folders.h launch.cpp launch.h output_file.cpp output_file.h paths.h
   run_script.cpp run_script.h script_host.cpp script_host.h)
 bineye_cpp_settings(bineye_headless)
 target_include_directories(bineye_headless PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
-target_link_libraries(bineye_headless PUBLIC bm_engine_session qjs bineye_headless_script)
+target_link_libraries(bineye_headless PUBLIC bm_engine_session bineye_running qjs bineye_headless_script)

@@ -120,6 +120,10 @@ const NODE = (): JsonSchema => ({ type: 'string', description: say('mcp.argument
 
 const OPEN = { type: 'object' } as const;
 
+/** What a reply says beside what it read of a document that is open in BinEye: only its file */
+const openNote = (path: string): { open?: string } =>
+  bineyeHost.openInApp(bineyeHost.absolutePath(path)) ? { open: say('mcp.openInApp') } : {};
+
 /** The errors and the sentences of a call: the result's own words, not the command line's */
 function forServer(result: RunResult, seconds: number): RunResult {
   const fix = <T extends { error?: RunError }>(answer: T): T =>
@@ -510,6 +514,7 @@ export const describeDocumentTool: McpTool = {
       version: { type: 'integer' },
       document: { type: 'string' },
       revision: { type: 'string' },
+      open: { type: 'string' },
       inputs: { type: 'array', items: OPEN },
       outputs: { type: 'array', items: OPEN },
       checks: { type: 'array', items: OPEN },
@@ -540,12 +545,13 @@ function describeCall(args: Record<string, unknown>, path: string, revision: str
   {
     const opened = documentAt(path);
     const document = baseName(path);
+    const note = openNote(path);
     const preview = previewOf(args.preview);
     const from = typeof args.from === 'number' ? args.from : 0;
     if (typeof args.node === 'string') {
       const found = nodeCalled(args.node, opened);
       const value = fitNode(
-        { version: 1, document, revision, ...describeNode(found, opened) },
+        { version: 1, document, revision, ...note, ...describeNode(found, opened) },
         preview
       );
       const chain = chainOf(found, opened);
@@ -558,7 +564,7 @@ function describeCall(args: Record<string, unknown>, path: string, revision: str
       document,
       args.values === true
     );
-    const base = { ...described, revision };
+    const base = { ...described, revision, ...note };
     const sheets =
       args.full === true ? opened.graph().sheets.filter(({ id }) => !only || only.has(id)) : null;
     const room = new Room(base);
@@ -683,6 +689,7 @@ export const runDocumentTool: McpTool = {
       version: { type: 'integer' },
       document: { type: 'string' },
       revision: { type: 'string' },
+      open: { type: 'string' },
       ok: { type: 'boolean' },
       inputs: OPEN,
       outputs: { type: 'array', items: OPEN },
@@ -738,15 +745,15 @@ export const runDocumentTool: McpTool = {
       if (wasRun(answer) && answer.written) made.add(fileKey(answer.written.file));
     let result = forServer(done.result, typeof args.seconds === 'number' ? args.seconds : 60);
     if (args.html === true) result = withPages(result, done.answers);
-    return fitRun(result, revision, done.answers, facts, preview, images);
+    return fitRun(result, { revision, ...openNote(path) }, done.answers, facts, preview, images);
   },
 };
 
 /** A run's result within a reply's budget, and the pictures that come with it */
 function fitRun(
   result: RunResult,
-  /** The document's, which the tools that change it take */
-  revision: string,
+  /** The document's revision, which the tools that change it take, and whether it's open */
+  own: { revision: string; open?: string },
   answers: readonly Answer[],
   facts: ValueFacts,
   preview: Preview,
@@ -759,7 +766,7 @@ function fitRun(
   const pictures = new Map(fitted.map(({ value, picture }) => [value, picture]));
   const { outputs: _outputs, checks, notRun, ...whole } = result;
   void _outputs;
-  const base = { ...whole, revision };
+  const base = { ...whole, ...own };
   const room = new Room(base);
   const place = (one: Record<string, unknown>) => ({
     ref: idOf(one as unknown as NotRun),
@@ -870,6 +877,7 @@ export const readValueTool: McpTool = {
       name: { type: 'string' },
       port: { type: 'string' },
       input: { type: 'boolean' },
+      open: { type: 'string' },
       type: { type: 'string' },
       media: OPEN,
       size: { type: 'integer' },
@@ -896,6 +904,7 @@ export const readValueTool: McpTool = {
       ...(input?.name === undefined ? {} : { name: input.name }),
       ...(output?.port === undefined || input ? {} : { port: output.port }),
       ...(input ? { input: true } : {}),
+      ...openNote(String(args.document)),
     };
     // An input saved as text is read as describe_document gives it, in its characters
     const saved = input?.saved();

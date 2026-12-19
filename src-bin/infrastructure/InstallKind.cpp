@@ -6,6 +6,10 @@
 
 #include "../utils/AppUtils.h"
 
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
+
 namespace InstallKind {
 
 namespace fs = std::filesystem;
@@ -41,6 +45,15 @@ bool hasUninstaller(const fs::path& exe) {
     return fs::is_regular_file(folder.parent_path() / "Uninstall.exe", error);
 }
 
+#ifdef __linux__
+std::string environment(const char* variable) {
+    const char* value = std::getenv(variable);
+    return value ? value : "";
+}
+#endif
+
+} // namespace
+
 fs::path executable() {
 #ifdef _WIN32
     std::vector<wchar_t> buffer(32 * 1024);
@@ -52,19 +65,18 @@ fs::path executable() {
     std::error_code error;
     const fs::path path = fs::read_symlink("/proc/self/exe", error);
     return error ? fs::path() : path;
+#elif defined(__APPLE__)
+    uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    std::vector<char> buffer(size);
+    if (_NSGetExecutablePath(buffer.data(), &size) != 0) return {};
+    std::error_code error;
+    const fs::path path = fs::canonical(buffer.data(), error);
+    return error ? fs::path() : path;
 #else
     return {};
 #endif
 }
-
-#ifdef __linux__
-std::string environment(const char* variable) {
-    const char* value = std::getenv(variable);
-    return value ? value : "";
-}
-#endif
-
-} // namespace
 
 Kind classify(const Facts& facts) {
     switch (facts.system) {

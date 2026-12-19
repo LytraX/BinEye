@@ -42,6 +42,16 @@ export interface ServerInfo {
   version: string;
 }
 
+/** What a server needs of who uses it; without one, it serves whoever started it */
+export interface ServerSession {
+  /** The client said its name, as it is in its `clientInfo` */
+  client(name: string): void;
+  /** Why a tool can't be called now, or null; asked at each call */
+  refusal(tool: string): ToolError | null;
+  /** Why the call under way was stopped, when its time didn't end it */
+  stopped(): ToolError | null;
+}
+
 /** The call under way */
 interface Under {
   id: RequestId;
@@ -100,8 +110,15 @@ export class McpServer {
     private readonly transport: McpTransport,
     private readonly clock: McpClock,
     private readonly tools: readonly McpTool[],
-    private readonly info: ServerInfo
+    private readonly info: ServerInfo,
+    /** What every client reads first */
+    private readonly instructions: () => string,
+    private readonly session?: ServerSession
   ) {}
+
+  private heardName(info: unknown): void {
+    if (isObject(info) && typeof info.name === 'string') this.session?.client(info.name);
+  }
 
   private send(message: JsonObject): void {
     this.transport.send(line(message));
@@ -185,7 +202,12 @@ export class McpServer {
     if (!under) return;
     this.end(under);
     if (!under.cancelled)
-      this.send(answer(under.id, errorResult(this.outOfTime(under.seconds), under.modern)));
+      this.send(
+        answer(
+          under.id,
+          errorResult(this.session?.stopped() ?? this.outOfTime(under.seconds), under.modern)
+        )
+      );
   }
 
   /** The sentence of a call that ran out of time */
@@ -226,6 +248,7 @@ export class McpServer {
         return;
       }
       modern = true;
+      this.heardName(meta[`${META}clientInfo`]);
     } else if (this.legacy !== null) modern = false;
     else {
       this.send(
@@ -263,12 +286,13 @@ export class McpServer {
       ? asked
       : LEGACY_VERSIONS[0];
     this.legacy = agreed;
+    this.heardName(params.clientInfo);
     this.send(
       answer(id, {
         protocolVersion: agreed,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { ...this.info, title: say('cli.product') },
-        instructions: say('mcp.instructions'),
+        instructions: this.instructions(),
       })
     );
   }
@@ -278,7 +302,7 @@ export class McpServer {
       resultType: 'complete',
       supportedVersions: [MODERN_VERSION],
       capabilities: { tools: {} },
-      instructions: say('mcp.instructions'),
+      instructions: this.instructions(),
       ttlMs: KEEP_MS,
       cacheScope: 'public',
       _meta: { [`${META}serverInfo`]: { ...this.info, title: say('cli.product') } },
@@ -317,6 +341,11 @@ export class McpServer {
     }
     if (!isObject(given)) {
       this.send(failure(id, ERRORS.invalidParams, say('mcp.protocol.arguments')));
+      return;
+    }
+    const unwelcome = this.session?.refusal(tool.name);
+    if (unwelcome) {
+      this.send(answer(id, errorResult(unwelcome, modern)));
       return;
     }
     const problem = argumentProblem(tool.inputSchema(), given);

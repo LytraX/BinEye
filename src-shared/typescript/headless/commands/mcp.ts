@@ -12,7 +12,7 @@ function run(given: Given): Promise<number> {
     absolute(given.values('allow-read')),
     absolute(given.values('allow-write'))
   );
-  return serve();
+  return serve('files');
 }
 
 export const mcp: Command = {
