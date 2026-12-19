@@ -14,7 +14,7 @@ import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { DECODE_TEXT } from '@shared/tools/bitsmixer/projection/converters';
 import { TREE_ROOT, type TreeRow } from '@shared/tools/bitsmixer/projection/tree-rows';
-import { arrangedAmong, arrangedPlaces } from './arrange';
+import { arrangedAmong, arrangedPlaces, placeNear } from './arrange';
 import * as edits from './document-edits';
 import { wiresBehind } from './wire-paths';
 import { canWire, wireRefusal } from './wires';
@@ -494,5 +494,31 @@ describe('a wire behind a node', () => {
       const { ids, sheet, sourceOf } = three(500, y);
       expect(wiresBehind(sheet, sourceOf, new Set(ids))).toEqual([]);
     }
+  });
+
+  it('that a new node can’t avoid doesn’t put it over another wire too', () => {
+    const doc = opened();
+    const [from, to, above, under, added] = Array.from({ length: 5 }, () =>
+      op(doc, 'encode.hex.encode')
+    );
+    edits.moveNode(doc, SHEET, to, 5000, 0);
+    edits.moveNode(doc, SHEET, above, 400, -600);
+    edits.moveNode(doc, SHEET, under, 400, 500);
+    // A wall between the two it is wired to
+    const wall = view(doc);
+    edits.moveNode(doc, SHEET, wall, 1500, -10000);
+    edits.resizeNode(doc, SHEET, wall, { height: 20000 });
+    wired(doc, from, added);
+    wired(doc, added, to);
+    const down = { fromTwin: true, toTwin: true } as const;
+    edits.connect(doc, SHEET, { node: above, port: 'out' }, { node: under, port: 'in' }, down);
+    const sheet = edits.sheetOf(doc, SHEET);
+    const sourceOf = edits.sourcesOf(doc);
+    const node = edits.nodeOf(doc, SHEET, added);
+    const others = sheet.nodes.filter(n => n.id !== added);
+    const place = placeNear(node, others, sheet.edges, sourceOf);
+    edits.moveNode(doc, SHEET, added, place.x, place.y);
+    const behind = wiresBehind(edits.sheetOf(doc, SHEET), sourceOf, new Set([added]));
+    expect(behind.map(({ edge, nodes }) => [edge.from.node, nodes])).toEqual([[added, [wall]]]);
   });
 });

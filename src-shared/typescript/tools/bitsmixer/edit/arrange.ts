@@ -102,8 +102,9 @@ export function arrangedAmong(
 /**
  * Where a node added to a sheet goes: right of the node that feeds it, or left of the one it feeds,
  * on the first free spot near there; with neither, right of everything. A spot where its wires pass
- * behind no node, and it lies over no wire, comes first. `others` are the sheet's nodes that stay
- * where they are; `given` says which wires follow where their nodes are, and their chosen ends
+ * behind no node, and it lies over no wire, comes first; then one that lies over no wire. `others`
+ * are the sheet's nodes that stay where they are; `given` says which wires follow where their nodes
+ * are, and their chosen ends
  */
 export function placeNear(
   node: BmUiNode,
@@ -130,15 +131,25 @@ export function placeNear(
     preferred = { x: rects.length ? right + ARRANGE_GAP.x : 0, y: top };
   }
   const paths = new WirePaths([...byId.values(), node], sourceOf);
-  const wires = edges.map(edge => ({ edge, given: given(edge) }));
-  const itself = new Set([node.id]);
-  const suits = (x: number, y: number) => {
-    paths.put(node.id, { x, y });
-    return wires.every(({ edge, given }) => {
-      const its = edge.from.node === node.id || edge.to.node === node.id;
-      const drawn = given ? withSockets(edge, paths.socketsAt(edge, given)) : edge;
-      return !paths.behind(drawn, its ? undefined : itself).length;
-    });
+  const drawn = (edge: BmEdge) => {
+    const ends = given(edge);
+    return ends ? withSockets(edge, paths.socketsAt(edge, ends)) : edge;
   };
-  return findFreeNear(size, rects, preferred, { suits });
+  const isOwn = ({ from, to }: BmEdge) => from.node === node.id || to.node === node.id;
+  const own = edges.filter(isOwn);
+  const passing = edges.filter(edge => !isOwn(edge)).map(drawn);
+  const itself = new Set([node.id]);
+  const overNone = (x: number, y: number) => {
+    paths.put(node.id, { x, y });
+    return !passing.some(edge => paths.hidden(edge, itself));
+  };
+  const ownClear = (x: number, y: number) => {
+    paths.put(node.id, { x, y });
+    return !own.some(edge => paths.hidden(drawn(edge)));
+  };
+  const clear = (x: number, y: number) => ownClear(x, y) && overNone(x, y);
+  const place = findFreeNear(size, rects, preferred, { suits: clear });
+  return clear(place.x, place.y)
+    ? place
+    : findFreeNear(size, rects, preferred, { suits: overNone });
 }

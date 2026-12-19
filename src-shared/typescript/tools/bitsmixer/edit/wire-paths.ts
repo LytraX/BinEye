@@ -50,6 +50,7 @@ export class WirePaths {
   private readonly nodes: ReadonlyMap<string, BmUiNode>;
   private readonly moved = new Map<string, { x: number; y: number }>();
   private readonly drawn = new Map<string, Drawn>();
+  private lastHiding = '';
 
   constructor(
     nodes: readonly BmUiNode[],
@@ -76,20 +77,36 @@ export class WirePaths {
   /** The nodes a wire passes behind, but the two it joins; only those of `among`, where given */
   behind(edge: BmEdge, among?: ReadonlySet<string>): string[] {
     const curve = this.curveOf(edge);
-    if (!curve) return [];
-    return [...(among ?? this.nodes.keys())].filter(id => {
-      if (id === edge.from.node || id === edge.to.node) return false;
-      const drawn = this.drawnOf(id);
-      if (!drawn) return false;
-      const { x, y, width, height } = this.rectOf(drawn);
-      // A Reroute is smaller than the margin twice
-      const inset = Math.min(BRUSH, width / 4, height / 4);
-      return curveCrosses(curve, {
-        x: x + inset,
-        y: y + inset,
-        width: width - 2 * inset,
-        height: height - 2 * inset,
-      });
+    return curve ? this.under(edge, among).filter(id => this.crosses(curve, id)) : [];
+  }
+
+  /** Whether a wire passes behind any node, or any of `among` */
+  hidden(edge: BmEdge, among?: ReadonlySet<string>): boolean {
+    const curve = this.curveOf(edge);
+    if (!curve) return false;
+    const ids = this.under(edge, among);
+    // Over a search of places, the node in the way of one is mostly in the way of the next
+    if (ids.includes(this.lastHiding) && this.crosses(curve, this.lastHiding)) return true;
+    const hiding = ids.find(id => this.crosses(curve, id));
+    if (hiding !== undefined) this.lastHiding = hiding;
+    return hiding !== undefined;
+  }
+
+  private under({ from, to }: BmEdge, among?: ReadonlySet<string>): string[] {
+    return [...(among ?? this.nodes.keys())].filter(id => id !== from.node && id !== to.node);
+  }
+
+  private crosses(curve: Curve, id: string): boolean {
+    const drawn = this.drawnOf(id);
+    if (!drawn) return false;
+    const { x, y, width, height } = this.rectOf(drawn);
+    // A Reroute is smaller than the margin twice
+    const inset = Math.min(BRUSH, width / 4, height / 4);
+    return curveCrosses(curve, {
+      x: x + inset,
+      y: y + inset,
+      width: width - 2 * inset,
+      height: height - 2 * inset,
     });
   }
 
