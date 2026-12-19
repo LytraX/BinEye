@@ -30,7 +30,7 @@
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 
-namespace bineye::cli {
+namespace bineye::headless {
 
 namespace {
 
@@ -585,11 +585,11 @@ void ScriptHost::load(std::string_view script) {
     if (JS_IsException(result.get())) throw std::runtime_error(takeException(context_));
 }
 
-int ScriptHost::run(const std::vector<std::string>& arguments) {
+int ScriptHost::run(const std::string& entry, const std::vector<std::string>& arguments) {
     // The bundle's name is a `var` of the script (scripts/cli/build-script.mjs)
     const Value global(context_, JS_GetGlobalObject(context_));
     const Value bundle = global.property("bineyeCli");
-    const Value function = bundle.property("main");
+    const Value function = bundle.property(entry.c_str());
     const Value list(context_, JS_NewArray(context_));
     for (uint32_t i = 0; i < arguments.size(); ++i) {
         JS_SetPropertyUint32(context_, list.get(), i, textValue(context_, arguments[i]));
@@ -1155,4 +1155,4 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
     return reply.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
-} // namespace bineye::cli
+} // namespace bineye::headless

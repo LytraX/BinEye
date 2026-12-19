@@ -308,7 +308,7 @@ canvas's own spread along the edge with the title's width estimated. A node coun
 ## The folder check
 
 An agent reads and writes only in the folders the user allowed: those of Settings, Agents in the app,
-and those of `--allow-read` and `--allow-write`. `src-cli/folders.*` checks each path where it really
+and those of `--allow-read` and `--allow-write`. `src-shared/cpp/headless/folders.*` checks each path where it really
 leads before a byte of it is read or written:
 
 - A path is resolved through its links, junctions, `subst` drives and mapped drives to the file it

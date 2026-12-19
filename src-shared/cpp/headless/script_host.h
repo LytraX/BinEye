@@ -25,9 +25,9 @@
 #include <thread>
 #include <vector>
 
-namespace bineye::cli {
+namespace bineye::headless {
 
-// The stack of the thread a ScriptHost is made and used on (CMakeLists.txt, for Windows). Only what
+// The stack of the thread a ScriptHost is made and used on (run_script.cpp). Only what
 // is used of it takes memory; a level of script calls takes kilobytes of it, and the sheets' code
 // goes one or more levels deeper with every node on a path
 constexpr size_t kThreadStack = 64u << 20;
@@ -53,9 +53,9 @@ public:
     // Evaluates the bundle; throws std::runtime_error when it fails
     void load(std::string_view script);
 
-    // The bundle's `main`, with all the program's arguments: the exit code. Throws
+    // One of the bundle's functions, with the program's arguments: the exit code. Throws
     // std::runtime_error when the script does
-    int run(const std::vector<std::string>& arguments);
+    int run(const std::string& entry, const std::vector<std::string>& arguments);
 
     enum class Stream { Out, Error };
     // Whether everything written to stdout is out: a full disk or a closed pipe may show only here
@@ -158,4 +158,4 @@ private:
     FolderGuard::Verdict refused_;
 };
 
-} // namespace bineye::cli
+} // namespace bineye::headless

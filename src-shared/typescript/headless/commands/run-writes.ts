@@ -200,7 +200,7 @@ export function fileError(given: string, file: string, refused: Refused = {}): R
 }
 
 /**
- * Whether Windows can't have a file of this name (src-cli's reservedName). Given as typed: making a
+ * Whether Windows can't have a file of this name (folders.h's reservedName). Given as typed: making a
  * path whole drops a trailing dot or space
  */
 export function reservedName(path: string): boolean {

@@ -1,5 +1,5 @@
-// The command-line program's script (src-shared/typescript/headless/main.ts) as one file, for
-// src-cli/CMakeLists.txt to embed.
+// The script bineye-cli and the app's server for agents run (src-shared/typescript/headless/main.ts)
+// as one file, for src-shared/cpp/headless/CMakeLists.txt to embed.
 //
 // Usage: node scripts/cli/build-script.mjs --out <file.js> [--reference <file.json>]
 //          [--guides <file.json>] [--depfile <file.d>] [--meta <file.json>] [--no-minify]

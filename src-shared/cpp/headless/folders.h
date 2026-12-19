@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace bineye::cli {
+namespace bineye::headless {
 
 using bineye::dataFolder;
 
@@ -73,4 +73,4 @@ bool caselessAt(const std::filesystem::path& folder);
 // dot or a space, which it drops, or one with a colon, which names a stream. False elsewhere
 bool reservedName(const std::filesystem::path& name);
 
-} // namespace bineye::cli
+} // namespace bineye::headless

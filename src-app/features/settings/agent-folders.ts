@@ -1,6 +1,6 @@
 /**
  * The folders agents may use (Settings, Agents), kept in the desktop's storage file under one key,
- * as JSON: `bineye-cli mcp` reads it there at each path it is asked for (src-cli/folders.cpp,
+ * as JSON: `bineye-cli mcp` reads it there at each path it is asked for (src-shared/cpp/headless/folders.cpp,
  * kFoldersKey) and never writes it. Desktop only: the web and VS Code have no agents' server.
  */
 import { useSyncExternalStore } from 'react';

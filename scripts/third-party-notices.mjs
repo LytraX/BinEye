@@ -63,7 +63,7 @@ const SHIPS = {
   engine: "In BitsMixer's engine (desktop, web and VS Code)",
   wasm: "In the engine's WebAssembly build (web and VS Code)",
   desktop: 'In the desktop app',
-  cli: 'In the command-line program',
+  headless: 'In the desktop app and the command-line program',
   windows: 'In the desktop app on Windows',
   'windows-packages': 'Beside the desktop app, in the Windows installer and the MSIX package',
   installer: "The Windows installer's own program (separate from BinEye)",
@@ -264,9 +264,13 @@ function update(data, vcpkg, installed) {
   const names = deps => new Set(deps.map(d => (typeof d === 'string' ? d : d.name)));
   const own = names(manifest.dependencies);
   const engine = names(manifest.features.engine.dependencies);
-  const cli = names(manifest.features.cli.dependencies);
+  const headless = names(manifest.features.headless.dependencies);
   const ships = name =>
-    engine.has(name) ? 'engine' : own.has(name) ? 'desktop' : cli.has(name) ? 'cli' : 'engine';
+    engine.has(name) || !(own.has(name) || headless.has(name))
+      ? 'engine'
+      : own.has(name)
+        ? 'desktop'
+        : 'headless';
   const packages = new Map();
   for (const p of vcpkgPackages(vcpkg).filter(q => q.name === q.what)) {
     const old = data.vcpkg.packages.find(q => q.name === p.name);

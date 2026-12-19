@@ -239,8 +239,8 @@ In the desktop app
   webview f5bff8e, with BinEye's changes - MIT
       https://github.com/webview/webview
 
-In the command-line program
----------------------------
+In the desktop app and the command-line program
+-----------------------------------------------
 
   quickjs-ng 0.16.2 - MIT AND Unicode-3.0
       https://github.com/quickjs-ng/quickjs

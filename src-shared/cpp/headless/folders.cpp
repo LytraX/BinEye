@@ -22,7 +22,7 @@
 namespace fs = std::filesystem;
 using json = nlohmann::json;
 
-namespace bineye::cli {
+namespace bineye::headless {
 
 namespace {
 
@@ -502,4 +502,4 @@ const char* refusalName(FolderGuard::Refusal refusal) {
     return "";
 }
 
-} // namespace bineye::cli
+} // namespace bineye::headless

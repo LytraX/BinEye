@@ -23,7 +23,7 @@
 
 namespace fs = std::filesystem;
 
-namespace bineye::cli {
+namespace bineye::headless {
 
 namespace {
 
@@ -504,4 +504,4 @@ void OutputFile::drop() {
 
 #endif
 
-} // namespace bineye::cli
+} // namespace bineye::headless

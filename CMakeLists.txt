@@ -31,7 +31,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
 # app builds without BitsMixer.
 option(BINEYE_ENGINE "Build BitsMixer's engine and its desktop host (needs Node at build time)" ON)
 if(BINEYE_ENGINE)
-  list(APPEND VCPKG_MANIFEST_FEATURES engine)
+  list(APPEND VCPKG_MANIFEST_FEATURES engine headless)
   # Parse YAML's ryml needs c4core, whose port leaves out Windows on ARM64 though it builds there.
   # Only there: on every other platform an unsupported port still stops the configure
   # (vcpkg caches the options: a second configure has it already)
@@ -136,6 +136,7 @@ find_package(argparse CONFIG REQUIRED)
 
 if(BINEYE_ENGINE)
   add_subdirectory(src-shared/cpp)
+  add_subdirectory(src-shared/cpp/headless)
 endif()
 
 include(FetchContent)
@@ -304,6 +305,20 @@ if(BINEYE_ENGINE)
     target_compile_options(bineye_bm_engine PRIVATE /utf-8 /permissive-)
   endif()
   target_link_libraries(BinEye PRIVATE bineye_bm_engine)
+
+  # The MCP server for agents (BinEye --mcp, MCP.md): its entry point is C++17, in a library that
+  # keeps the script host's C++20 to itself as the engine's does
+  add_library(bineye_agents STATIC src-bin/agents/McpMain.cpp)
+  target_compile_features(bineye_agents PRIVATE cxx_std_20)
+  target_include_directories(bineye_agents PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
+  target_link_libraries(bineye_agents PRIVATE bineye_headless)
+  if(WIN32)
+    target_compile_definitions(bineye_agents PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00)
+  endif()
+  if(MSVC)
+    target_compile_options(bineye_agents PRIVATE /utf-8 /permissive-)
+  endif()
+  target_link_libraries(BinEye PRIVATE bineye_agents)
   # The chain library's JSON check (Library.cpp, bineye/record/json_check.h): a C++20 library
   # linked privately, as the engine's entry point is
   target_link_libraries(BinEye PRIVATE bineye_json_check)

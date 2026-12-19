@@ -1,5 +1,5 @@
 /**
- * What the program that runs this script gives it (src-cli/script_host.cpp puts it there as
+ * What the program that runs this script gives it (src-shared/cpp/headless/script_host.cpp puts it there as
  * `bineyeHost`). A value's bytes stay in the program: the script asks for a window of one.
  */
 import type { BmPieceReply } from '../tools/bitsmixer/client/types';
@@ -54,7 +54,7 @@ export type HostStdin = { file: string; size: number } | { error: 'denied' | 'no
 
 export type HostStream = 'stdout' | 'stderr';
 
-/** Why a result can't be written into a file (src-cli/output_file.h) */
+/** Why a result can't be written into a file (src-shared/cpp/headless/output_file.h) */
 export type OutputFailure =
   | 'exists'
   | 'noFolder'
@@ -236,7 +236,7 @@ export class EngineRefusal extends Error {
 
 /**
  * What the engine or the program's own functions throw when they fail: an engine's refusal, or the
- * `InternalError` a host function throws (src-cli/script_host.cpp). Anything else is a mistake of
+ * `InternalError` a host function throws (src-shared/cpp/headless/script_host.cpp). Anything else is a mistake of
  * the script's
  */
 export const isHostFailure = (error: unknown): boolean =>

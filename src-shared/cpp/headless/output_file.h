@@ -14,7 +14,7 @@
 #include <string>
 #include <string_view>
 
-namespace bineye::cli {
+namespace bineye::headless {
 
 class OutputFile {
 public:
@@ -71,4 +71,4 @@ private:
 
 const char* failureName(OutputFile::Failure failure);
 
-} // namespace bineye::cli
+} // namespace bineye::headless

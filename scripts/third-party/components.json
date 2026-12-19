@@ -125,7 +125,7 @@
         "name": "quickjs-ng",
         "version": "0.16.2",
         "license": "MIT AND Unicode-3.0",
-        "ships": "cli",
+        "ships": "headless",
         "textEnd": "authorization of the copyright holder.",
         "text": "vcpkg/quickjs-ng.txt"
       },

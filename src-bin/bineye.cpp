@@ -27,6 +27,7 @@
 #include "utils/PathUtils.h"
 #include "utils/StringUtils.h"
 #ifdef BINEYE_HAS_ENGINE
+#include "agents/McpMain.h"
 #include "bitsmixer/Bindings.h"
 #include "bitsmixer/EngineHost.h"
 #include "bitsmixer/EngineMain.h"
@@ -132,6 +133,9 @@ void showStartupError(const std::string& message) {
 
 int main(int argc, char* argv[]) {
 #ifdef BINEYE_HAS_ENGINE
+    // The MCP server for agents is BinEye itself (docs/en/architecture/MCP.md, "In the app"): stdout
+    // is the protocol's, so it comes before anything that could write there
+    if (argc > 1 && std::string(argv[1]) == "--mcp") return bineyeMcpMain(argc, argv);
     // BitsMixer's engine process is BinEye itself (docs/en/architecture/bitsmixer/HOST.md): before
     // anything of the app, so it opens no log, no server and no window
     for (int i = 1; i < argc; ++i) {
