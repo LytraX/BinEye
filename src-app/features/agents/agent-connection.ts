@@ -179,11 +179,18 @@ const changes = new Map<number, () => void>();
 function change(id: number, start: (answer: (given: PageAnswer) => void) => () => void): void {
   let answered = false;
   const callOff = start(given => {
+    // Called off, it has its answer
+    if (answered) return;
     answered = true;
     changes.delete(id);
     reply(id, given);
   });
-  if (!answered) changes.set(id, callOff);
+  if (answered) return;
+  changes.set(id, () => {
+    answered = true;
+    changes.delete(id);
+    callOff();
+  });
 }
 
 function hear(question: AgentQuestion): void {
@@ -235,7 +242,6 @@ function hear(question: AgentQuestion): void {
 
 function gone(id: number): void {
   changes.get(id)?.();
-  changes.delete(id);
   for (const [key, { ids }] of waiting) {
     if (ids.delete(id) && !ids.size) waiting.delete(key);
   }
@@ -248,8 +254,10 @@ function onEvent(event: AgentsEvent): void {
       return hear(event.question);
     case 'off': {
       const callOff = changes.get(event.id);
-      changes.delete(event.id);
-      return callOff?.();
+      if (!callOff) return;
+      callOff();
+      // Nobody waits for it, but the host counts a question until it has an answer
+      return reply(event.id, { busy: true });
     }
     case 'gone':
       return gone(event.id);

@@ -521,7 +521,7 @@ class Run {
     switch (fate) {
       case 'off':
       case 'gone':
-        expect(answer).toBeUndefined();
+        expect(answer).toEqual(fate === 'off' ? { busy: true } : undefined);
         this.seen.off++;
         return this.sameView(before);
       case 'never':

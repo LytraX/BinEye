@@ -360,6 +360,16 @@ describe('a change that finds the user in the middle of something', () => {
     expect(ask().content).not.toMatch(MOVED);
   });
 
+  it('called off has its answer at once, so the host keeps no place for it', () => {
+    press('pointerdown');
+    const id = apply(4000);
+    window.bineye?.agents?.({ type: 'off', id } as AgentsEvent);
+    expect(answerTo(id)).toEqual({ busy: true });
+    press('pointerup');
+    jest.advanceTimersByTime(5000);
+    expect(ask().content).not.toMatch(MOVED);
+  });
+
   it('is refused when the user changed the document while it waited', () => {
     press('pointerdown');
     const id = apply(4000);
@@ -483,6 +493,8 @@ describe('a change that was made is told, whatever the window does after it', ()
     const made = await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 900, y: 1 }]);
     expect(made.error).toBeUndefined();
     expect(made.revision).not.toBe(revision);
+    // What it holds now isn't known, and what it held before isn't run in its place
+    expect(made.notRun).toBeTruthy();
     expect(sheet().nodes.find(node => node.id === 'view')).toMatchObject({ x: 900 });
   });
 

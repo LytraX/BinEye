@@ -231,6 +231,7 @@ export class LiveDocuments {
 
   private document(id: string): CalledDocument {
     let copy = this.copy(id);
+    let isOld = false;
     return {
       name: copy.name,
       path: copy.path ?? null,
@@ -240,6 +241,8 @@ export class LiveDocuments {
         return copy.revision;
       },
       open: () => {
+        // The window gave no copy after the change: what it holds now can't be run
+        if (isOld) throw documentGone(id);
         for (let tries = 1; ; tries++) {
           const { tool, path, stamp, content, entries } = copy;
           const without = tries === TRIES;
@@ -259,7 +262,11 @@ export class LiveDocuments {
       change: async (revision, edit) => {
         const made = await this.change(copy, revision.trim(), edit);
         // Read again for what the reply says of it: the user goes on working meanwhile
-        if (made.revision !== copy.revision) copy = this.copyAfter(id) ?? copy;
+        if (made.revision !== copy.revision) {
+          const now = this.copyAfter(id);
+          if (now) copy = now;
+          else isOld = true;
+        }
         return made;
       },
     };
