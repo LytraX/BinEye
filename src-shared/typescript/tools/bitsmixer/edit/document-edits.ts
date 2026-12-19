@@ -15,7 +15,7 @@ import {
   type SheetDoc,
   type SourceDoc,
 } from '@shared/format/bitsmixer/schema';
-import { withSockets, type EdgeSockets, type PortRef } from '@shared/domain/edges';
+import { type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { nameTaken } from '@shared/utils/names';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { repeatReason, bypassReason, specOf } from '@shared/tools/bitsmixer/ops';
@@ -62,6 +62,7 @@ import {
 } from './sheet-edits';
 import { leastSizeOf, type SizeFacts } from './node-sizes';
 import { editedTemplate } from './template-edits';
+import { sidedEdges } from '@shared/domain/wire-paths';
 import { wirePaths, type GivenEnds } from './wire-paths';
 import { hasTwinSockets, neededConverter, wireRefusal, type DropRefusal } from './wires';
 
@@ -430,17 +431,8 @@ export function sideWires(
   given: (edge: BmEdge) => GivenEnds | null
 ): void {
   const { nodes, edges } = sheetOf(doc, sheet);
-  const paths = wirePaths(nodes, sourcesOf(doc));
-  let changed = false;
-  const next = edges.map(edge => {
-    const ends = given(edge);
-    const sockets = ends && paths.socketsAt(edge, ends);
-    if (!sockets || (sockets.fromTwin === edge.fromTwin && sockets.toTwin === edge.toTwin))
-      return edge;
-    changed = true;
-    return withSockets(edge, sockets);
-  });
-  if (changed) change(doc, sheet, { edges: next });
+  const next = sidedEdges(edges, wirePaths(nodes, sourcesOf(doc)), given);
+  if (next !== edges) change(doc, sheet, { edges: [...next] });
 }
 
 export function disconnect(doc: EditedDocument, sheet: string, to: PortRef, from?: PortRef): void {

@@ -24,14 +24,16 @@ import type { CalculatorNode } from '../tools/words/domain/nodes';
 import { isNameable } from '../tools/words/domain/node-names';
 import { naming } from '../tools/words/edit/node-name';
 import { nameTaken, sameName } from '../utils/names';
-import { edgeTo, samePort, socketsOf, type PortRef } from '../domain/edges';
-import { besideWired, findFreeNear, rectsOverlap, type Rect } from '../domain/placement';
+import { arrangedAmong, arrangedPlaces } from '../domain/arrange';
+import { edgeTo, samePort, type Edge, type PortRef } from '../domain/edges';
+import { sidedEdges, WirePaths, type GivenEnds, type NodeDrawing } from '../domain/wire-paths';
 import { sameData } from '@utils/same-data';
 import { nearestOnes } from '../headless/nearest';
 import { catalogIds } from '../headless/catalog';
 import { givenSwitch } from '../headless/words/inputs';
 import { ValueProblem } from '../headless/document';
-import { estimatedSizes, type SizedNode } from '@/words/features/calculator/node-types/node-sizes';
+import { wordsDrawing } from '@/words/features/calculator/node-types/node-drawing';
+import { estimatedSizes } from '@/words/features/calculator/node-types/node-sizes';
 import type { DrawnSizes } from '../tools/bitsmixer/edit/document-edits';
 import { numberNodeEntry } from '@/words/features/calculator/node-types/number/entry';
 import {
@@ -53,6 +55,16 @@ import {
   newNodeOfType,
   NODE_TYPE_IDS,
 } from '@/words/features/calculator/node-types/type-ids';
+import {
+  behindOn,
+  placesOf,
+  Placing,
+  settle,
+  type BehindWire,
+  type Found,
+  type NodeOver,
+  type PlacedDocument,
+} from './placing';
 import { numbersIn, withParam, withParams, wiresGone } from './words-params';
 import {
   addedName,
@@ -130,26 +142,21 @@ export interface WordsApplied {
   reply: {
     sheets?: Record<string, string>;
     nodes?: Record<string, string>;
+    /** Where each node added is, and its size, by what `nodes` calls it */
+    places?: ReturnType<typeof placesOf>;
     /** The nodes put where the edits say that lie over others */
-    over?: { node: string; nodes: string[] }[];
+    over?: NodeOver[];
+    behind?: BehindWire[];
     /** The wires a setting took away with the ports it removed, by the edit's place */
     unwired?: { edit: number; from: string; to: string }[];
   };
 }
 
-interface Found {
-  sheet: string;
-  id: string;
-}
-
 class Calls {
   readonly tempSheets = new Map<string, string>();
-  readonly temp = new Map<string, { sheet: string; id: string }>();
+  readonly temp = new Map<string, Found>();
   readonly reply: WordsApplied['reply'] = {};
-  /** The nodes added with no place, in the order they were added */
-  readonly unplaced: Found[] = [];
-  /** The nodes the edits put somewhere, as they call them */
-  readonly placed = new Map<string, Found>();
+  readonly placing = new Placing();
 
   constructor(public data: sheets.DocumentData) {}
 
@@ -306,8 +313,7 @@ function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void 
   calls.set(calculator.addNode(sheet, node as never));
   const found = { sheet: sheet.id, id: node.id };
   calls.temp.set(as, found);
-  if (place) calls.placed.set(as, found);
-  else calls.unplaced.push(found);
+  calls.placing.added(found, place !== null);
   calls.reply.nodes = { ...calls.reply.nodes, [as]: `${sheet.id}/${node.id}` };
   calls.data = withParams(calls.data, found, params, calls.numberSheet);
   if (edit.name !== undefined)
@@ -434,10 +440,7 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       const sheet = calls.calculatorOf(edit.sheet);
       const node = calls.nodeCalled(sheet, edit.node);
       calls.set(calculator.moveNode(sheet, node.id, number(edit.x, 'x'), number(edit.y, 'y')));
-      // Put where the edit says: not placed again once all are made
-      const waiting = calls.unplaced.findIndex(u => u.sheet === sheet.id && u.id === node.id);
-      if (waiting >= 0) calls.unplaced.splice(waiting, 1);
-      calls.placed.set(`${sheet.id}/${node.id}`, { sheet: sheet.id, id: node.id });
+      calls.placing.movedTo({ sheet: sheet.id, id: node.id });
       return;
     }
     case 'name_node': {
@@ -486,11 +489,18 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
         fail('mcp.edits.refusals.noSide', { side: 'bottom', usual: 'right' });
       if (ends.toTwin && bend(to.node))
         fail('mcp.edits.refusals.noSide', { side: 'top', usual: 'left' });
-      // A calculator's nodes have no size before they are drawn: an end nobody chose stays at the
-      // side, or where the same wire has it already
+      // An end nobody chose is where the same wire has it already, or else follows the places
       const there = edgeTo(sheet.edges, to);
-      const was = there && samePort(there.from, wire.from) ? socketsOf(there) : {};
-      calls.set(calculator.connect(sheet, wire.from, to, socketsGiven({ ...was, ...ends })));
+      const was =
+        there && samePort(there.from, wire.from)
+          ? (calls.placing.madeEnds(sheet.id, there) ?? {
+              fromTwin: there.fromTwin === true,
+              toTwin: there.toTwin === true,
+            })
+          : {};
+      const chosen = { ...was, ...ends };
+      calls.set(calculator.connect(sheet, wire.from, to, socketsGiven(chosen)));
+      calls.placing.made(sheet.id, wire.from, to, chosen);
       return;
     }
     case 'disconnect': {
@@ -504,23 +514,6 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
     default:
       fail('mcp.edits.unknownEdit', { given: String(edit.do), edits: WORDS_EDITS.join(', ') });
   }
-}
-
-/** Where a calculator's nodes are, at the sizes a window draws them with or else will */
-function rectsOf(
-  sheet: CalculatorSheetV2,
-  data: sheets.DocumentData,
-  drawn: (node: CalculatorNode, bits: number) => readonly [number, number] | undefined
-): Map<string, Rect> {
-  const nodes = sheet.nodes as CalculatorNode[];
-  const sizes = estimatedSizes(nodes, sheet.edges, numbersIn(data));
-  return new Map(
-    nodes.map(node => {
-      const { bits, ...size } = sizes.get(node.id) as SizedNode;
-      const [width, height] = drawn(node, bits) ?? [size.width, size.height];
-      return [node.id, { x: node.x, y: node.y, width, height }];
-    })
-  );
 }
 
 /** The sizes a window draws nodes with, while they are still drawn so */
@@ -547,34 +540,108 @@ function drawnIn(data: sheets.DocumentData, drawn: DrawnSizes) {
   };
 }
 
-/** Puts the nodes added with no place beside what they are wired to, and says which lie over others */
-function settlePlaces(calls: Calls, drawn: ReturnType<typeof drawnIn>): void {
-  const waiting = new Set(calls.unplaced.map(({ id }) => id));
-  for (const { sheet: on, id } of calls.unplaced) {
-    const sheet = calls.data.sheets[on] as SheetV2 | undefined;
-    if (sheet?.type !== 'calculator') continue;
-    const rects = rectsOf(sheet, calls.data, drawn);
-    const size = rects.get(id);
-    if (!size) continue;
-    for (const other of waiting) rects.delete(other);
-    waiting.delete(id);
-    const { x, y } = findFreeNear(
-      size,
-      [...rects.values()],
-      besideWired(id, size, rects, sheet.edges)
-    );
-    calls.set(calculator.moveNode(sheet, id, x, y));
+/** A document's calculators as their placing asks for them: `data` is what a change of them leaves */
+class PlacedSheets implements PlacedDocument<CalculatorNode, Edge> {
+  /** Moving a node or a wire's end changes no size: each sheet's are worked out once */
+  private readonly drawings = new Map<string, NodeDrawing<CalculatorNode>>();
+  private readonly drawn: ReturnType<typeof drawnIn>;
+
+  constructor(
+    public data: sheets.DocumentData,
+    private readonly before: sheets.DocumentData,
+    drawn: DrawnSizes
+  ) {
+    this.drawn = drawnIn(before, drawn);
   }
-  const over = [...calls.placed].flatMap(([called, { sheet: on, id }]) => {
-    const sheet = calls.data.sheets[on] as SheetV2 | undefined;
-    if (sheet?.type !== 'calculator') return [];
-    const rects = rectsOf(sheet, calls.data, drawn);
-    const own = rects.get(id);
-    if (!own) return [];
-    const under = [...rects].filter(([other, rect]) => other !== id && rectsOverlap(own, rect));
-    return under.length ? [{ node: called, nodes: under.map(([other]) => `${on}/${other}`) }] : [];
-  });
-  if (over.length) calls.reply.over = over;
+
+  private calculator(id: string): CalculatorSheetV2 | undefined {
+    const sheet = this.data.sheets[id] as SheetV2 | undefined;
+    return sheet?.type === 'calculator' ? sheet : undefined;
+  }
+
+  sheet(id: string) {
+    const on = this.calculator(id);
+    if (!on) return undefined;
+    const nodes = on.nodes as CalculatorNode[];
+    const drawing =
+      this.drawings.get(id) ?? wordsDrawing(nodes, on.edges, numbersIn(this.data), this.drawn);
+    this.drawings.set(id, drawing);
+    return { nodes, edges: on.edges, drawing };
+  }
+
+  touched(): string[] {
+    return Object.keys(this.data.sheets).filter(
+      id => this.data.sheets[id] !== this.before.sheets[id]
+    );
+  }
+
+  move(sheet: string, id: string, x: number, y: number): void {
+    const on = this.calculator(sheet);
+    if (on) this.data = sheets.addSheet(this.data, calculator.moveNode(on, id, x, y));
+  }
+
+  side(sheet: string, given: (edge: Edge) => GivenEnds | null): void {
+    const [on, shown] = [this.calculator(sheet), this.sheet(sheet)];
+    if (!on || !shown) return;
+    const edges = sidedEdges(on.edges, new WirePaths(shown.nodes, shown.drawing), given);
+    if (edges !== on.edges) this.data = sheets.addSheet(this.data, { ...on, edges: [...edges] });
+  }
+}
+
+/** Where the edits' nodes go and their wires' sides; the reply calls a node as the edits did */
+function settlePlaces(calls: Calls, before: sheets.DocumentData, drawn: DrawnSizes): void {
+  const placed = new PlacedSheets(calls.data, before, drawn);
+  const { over, behind } = settle(calls.placing, placed);
+  calls.data = placed.data;
+  const { nodes } = calls.reply;
+  if (nodes) calls.reply.places = placesOf(placed, nodes);
+  const called = new Map(Object.entries(nodes ?? {}).map(([as, ref]) => [ref, as]));
+  if (over.length)
+    calls.reply.over = over.map(one => ({ ...one, node: called.get(one.node) ?? one.node }));
+  if (behind.length) calls.reply.behind = behind;
+}
+
+/**
+ * A calculator sheet arranged, whole or the nodes given; `moved` counts those that got another place
+ */
+export function arrangeWords(
+  data: sheets.DocumentData,
+  given: { sheet: unknown; nodes: readonly string[] | undefined },
+  drawn: DrawnSizes = {}
+): { data: sheets.DocumentData; moved: number; behind: BehindWire[] } {
+  const calls = new Calls(data);
+  const on = arrangedSheet(calls, given.sheet, given.nodes?.[0]);
+  const ids = given.nodes?.map(node => calls.nodeCalled(on, node).id);
+  const placed = new PlacedSheets(data, data, drawn);
+  const shown = placed.sheet(on.id) as NonNullable<ReturnType<PlacedSheets['sheet']>>;
+  const places = ids
+    ? arrangedAmong(shown, ids, shown.drawing)
+    : arrangedPlaces(shown, shown.drawing);
+  let moved = 0;
+  for (const [id, at] of places) {
+    const [x, y] = [Math.round(at.x), Math.round(at.y)];
+    const node = shown.nodes.find(n => n.id === id);
+    if (!node || (node.x === x && node.y === y)) continue;
+    placed.move(on.id, id, x, y);
+    moved++;
+  }
+  placed.side(on.id, ({ from, to }) => (places.has(from.node) || places.has(to.node) ? {} : null));
+  const now = placed.sheet(on.id) as typeof shown;
+  return { data: placed.data, moved, behind: behindOn(on.id, now, new Set(places.keys())) };
+}
+
+/** The sheet to arrange: the one named, or the only calculator, or the one `node` names before its / */
+function arrangedSheet(calls: Calls, given: unknown, node = ''): CalculatorSheetV2 {
+  const calculators = sheets.sheetList(calls.data).filter(s => s.type === 'calculator');
+  const named =
+    given === undefined || given === ''
+      ? calculators.find(s => [s.id, s.displayName].some(name => node.startsWith(`${name}/`)))?.id
+      : given;
+  const sheet =
+    named === undefined && calculators.length === 1 ? calculators[0] : calls.sheetCalled(named);
+  return sheet.type === 'calculator'
+    ? sheet
+    : fail('mcp.edits.words.arrangeNumber', { sheet: sheet.displayName });
 }
 
 /**
@@ -603,6 +670,6 @@ export function applyWordsEdits(
       throw error;
     }
   });
-  settlePlaces(calls, drawnIn(data, drawn));
+  settlePlaces(calls, data, drawn);
   return { data: calls.data, reply: calls.reply };
 }

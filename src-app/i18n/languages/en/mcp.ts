@@ -316,6 +316,8 @@ export default {
         '“{{type}}” is BitsMixer’s: a calculator sheet has no such node. find_ops with tool words finds its own.',
       noKindNear:
         'A calculator sheet has no node “{{type}}”. The nearest: {{nearest}}. find_ops with tool words finds its nodes.',
+      arrangeNumber:
+        '{{sheet}} is a number sheet: it has no nodes to arrange. A calculator sheet has.',
       linkExample: 'the number sheet’s name',
       noParam: 'A node {{type}} has no setting {{param}} now. Its settings: {{params}}.',
       noParams: 'A node {{type}} has no settings.',

@@ -1,0 +1,229 @@
+/**
+ * @jest-environment node
+ *
+ * Where a calculator's nodes and wires go: placed by what they're wired to, sided by their places,
+ * and arranged
+ */
+import { createHash } from 'node:crypto';
+import { rectOf } from '../domain/arrange';
+import { rectsOverlap, type Rect } from '../domain/placement';
+import { createNumberSheet, serializeDocument, type CalculatorSheetV2 } from '../format/words';
+import { createCalculatorSheet, toDocument, type DocumentData } from '../tools/words/edit/sheets';
+import type { CalculatorNode } from '../tools/words/domain/nodes';
+import { wordsDrawing } from '@/words/features/calculator/node-types/node-drawing';
+import { callTool } from './test-calls';
+import { applyWordsEdits, arrangeWords } from './words-edits';
+
+const START = {
+  sheets: { c: createCalculatorSheet('c', 'Calc'), n: createNumberSheet('n', 'Number') },
+  sheetOrder: ['c', 'n'],
+} as DocumentData;
+
+const add = (as: string, type: string, rest: object = {}) => ({
+  ...{ do: 'add_node', sheet: 'c', type, as },
+  ...rest,
+});
+const wire = (from: string, to: string, rest: object = {}) => ({
+  ...{ do: 'connect', sheet: 'c', from, to },
+  ...rest,
+});
+const calculatorIn = (data: DocumentData) =>
+  data.sheets.c as CalculatorSheetV2 & { nodes: CalculatorNode[] };
+const edited = (edits: object[], data = START) => applyWordsEdits(data, edits);
+
+/** A row of full adders, every node at the same place or at none */
+const adders = (count: number, at?: { x: number; y: number }) =>
+  Array.from({ length: count }, (_, i) => {
+    const place = at ? { at } : {};
+    const [a, b, half, sum, both, carried, out, led] = ['a', 'b', 'h', 's', 'g', 'p', 'c', 'l'].map(
+      name => `${name}${i}`
+    );
+    return [
+      ...[a, b].map(as => add(as, 'switch', place)),
+      ...[half, sum].map(as => add(as, 'operation.bitwise-xor', place)),
+      ...[both, carried].map(as => add(as, 'operation.bitwise-and', place)),
+      add(out, 'operation.bitwise-or', place),
+      add(led, 'monitor.led', place),
+      wire(`${a}.output`, `${half}.input-a`),
+      wire(`${b}.output`, `${half}.input-b`),
+      wire(`${a}.output`, `${both}.input-a`),
+      wire(`${b}.output`, `${both}.input-b`),
+      wire(`${half}.output`, `${sum}.input-a`),
+      wire(`${half}.output`, `${carried}.input-a`),
+      wire(`${both}.output`, `${out}.input-a`),
+      wire(`${carried}.output`, `${out}.input-b`),
+      wire(`${sum}.output`, `${led}.input`),
+      ...(i
+        ? [
+            wire(`c${i - 1}.output`, `${sum}.input-b`),
+            wire(`c${i - 1}.output`, `${carried}.input-b`),
+          ]
+        : []),
+    ];
+  }).flat();
+
+/** The pairs of nodes that lie over each other, at the sizes the reply gives */
+const overlaps = (rects: Rect[]) =>
+  rects.flatMap((one, i) => rects.slice(i + 1).filter(other => rectsOverlap(one, other)));
+
+const rectsIn = (data: DocumentData): Rect[] => {
+  const { nodes, edges } = calculatorIn(data);
+  const drawing = wordsDrawing(nodes, edges, new Map());
+  return nodes.map(node => rectOf(node, drawing));
+};
+
+describe('the sides of a wire', () => {
+  const both = (below: object, rest: object = {}) =>
+    calculatorIn(
+      edited([
+        add('a', 'number', { at: { x: 0, y: 0 } }),
+        add('b', 'operation.bitwise-not', { at: below }),
+        wire('a.output', 'b.input-a', rest),
+      ]).data
+    ).edges[0];
+
+  it('are the bottom and the top where the node it goes to is below', () => {
+    expect(both({ x: 0, y: 700 })).toMatchObject({ fromTwin: true, toTwin: true });
+  });
+
+  it('are the usual ones where it is at the right', () => {
+    const edge = both({ x: 900, y: 0 });
+    expect([edge.fromTwin ?? false, edge.toTwin ?? false]).toEqual([false, false]);
+  });
+
+  it('are those chosen', () => {
+    const edge = both({ x: 0, y: 700 }, { fromSide: 'right', toSide: 'left' });
+    expect([edge.fromTwin ?? false, edge.toTwin ?? false]).toEqual([false, false]);
+  });
+
+  it('follow a node that is moved, and no others', () => {
+    const { data, reply } = edited([
+      add('a', 'number', { at: { x: 0, y: 0 } }),
+      add('b', 'operation.bitwise-not', { at: { x: 900, y: 0 } }),
+      add('d', 'number', { at: { x: 5000, y: 0 } }),
+      add('e', 'operation.bitwise-not', { at: { x: 5000, y: 700 } }),
+      wire('a.output', 'b.input-a'),
+      wire('d.output', 'e.input-a', { fromSide: 'right', toSide: 'left' }),
+    ]);
+    const moved = edited([{ do: 'move_node', node: reply.nodes?.b, x: 0, y: 700 }], data).data;
+    expect(calculatorIn(moved).edges.map(edge => edge.toTwin ?? false)).toEqual([true, false]);
+  });
+
+  it('leave a reroute, which has no other sockets, as it is', () => {
+    const { data } = edited([
+      add('a', 'number', { at: { x: 0, y: 0 } }),
+      add('r', 'reroute', { at: { x: 100, y: 700 } }),
+      add('b', 'operation.bitwise-not', { at: { x: 0, y: 1200 } }),
+      wire('a.output', 'r.in'),
+      wire('r.out', 'b.input-a'),
+    ]);
+    const [into, outOf] = calculatorIn(data).edges;
+    expect([into.toTwin ?? false, outOf.fromTwin ?? false]).toEqual([false, false]);
+  });
+});
+
+describe('the reply of edits', () => {
+  it('says which wire passes behind which node', () => {
+    const { reply } = edited([
+      add('a', 'number', { at: { x: 0, y: 0 } }),
+      add('mid', 'number', { at: { x: 700, y: 0 } }),
+      add('b', 'operation.bitwise-not', { at: { x: 1400, y: 0 } }),
+      wire('a.output', 'b.input-a'),
+    ]);
+    const { a, b, mid } = reply.nodes as Record<string, string>;
+    expect(reply.behind).toEqual([{ from: `${a}.output`, to: `${b}.input-a`, nodes: [mid] }]);
+  });
+
+  it('gives the place and the size of each node added', () => {
+    const { reply, data } = edited([
+      add('a', 'switch', { at: { x: 40, y: 60 } }),
+      add('b', 'number'),
+    ]);
+    expect(Object.keys(reply.places ?? {})).toEqual(['a', 'b']);
+    expect(reply.places?.a).toMatchObject({ x: 40, y: 60 });
+    const [, b] = calculatorIn(data).nodes;
+    expect(reply.places?.b).toMatchObject({ x: b.x, y: b.y });
+    for (const { width, height } of Object.values(reply.places ?? {}))
+      expect(Math.min(width, height)).toBeGreaterThan(20);
+  });
+});
+
+it('nodes added with no place lie over nothing, and their wires behind nothing', () => {
+  const { reply } = edited(adders(1));
+  expect(reply.over).toBeUndefined();
+  expect(reply.behind).toBeUndefined();
+  expect(overlaps(Object.values(reply.places ?? {}))).toEqual([]);
+});
+
+describe('arrange_sheet on a calculator', () => {
+  const piled = edited(adders(4, { x: 0, y: 0 })).data;
+  const bytes = (data: DocumentData) =>
+    new Uint8Array(Buffer.from(serializeDocument(toDocument(data))));
+  const ask = async (data: DocumentData, rest: object) => {
+    const file = bytes(data);
+    const { reply, log } = await callTool<{ moved: number; behind?: object[] }>(
+      'arrange_sheet',
+      {
+        ...{ document: '/out/words.bineye', ...rest },
+        revision: createHash('sha256').update(file).digest('hex'),
+      },
+      { files: { '/out/words.bineye': file } }
+    );
+    return { reply, log };
+  };
+
+  it('leaves no node over another, and moves nothing the second time', () => {
+    const once = arrangeWords(piled, { sheet: undefined, nodes: undefined });
+    expect(once.moved).toBeGreaterThan(calculatorIn(piled).nodes.length / 2);
+    expect(overlaps(rectsIn(piled))).not.toEqual([]);
+    expect(overlaps(rectsIn(once.data))).toEqual([]);
+    const again = arrangeWords(once.data, { sheet: 'Calc', nodes: undefined });
+    expect(again.moved).toBe(0);
+    expect(again.data).toBe(once.data);
+    expect(again.behind).toEqual(once.behind);
+  });
+
+  it('moves the nodes given only, and those twice by nothing', () => {
+    const apart = arrangeWords(piled, { sheet: 'c', nodes: undefined }).data;
+    const some = calculatorIn(apart).nodes.slice(0, 5);
+    const pile = edited(
+      some.map(({ id }) => ({ do: 'move_node', node: `c/${id}`, x: -3000, y: 0 })),
+      apart
+    ).data;
+    const nodes = some.map(({ id }) => `c/${id}`);
+    const { data, moved } = arrangeWords(pile, { sheet: undefined, nodes });
+    expect(moved).toBeGreaterThan(0);
+    const rest = (from: DocumentData) =>
+      calculatorIn(from).nodes.filter(({ id }) => !some.some(node => node.id === id));
+    expect(rest(data)).toEqual(rest(pile));
+    expect(arrangeWords(data, { sheet: undefined, nodes }).moved).toBe(0);
+  });
+
+  it('works through the tool, and the description gives each node its size', async () => {
+    const { reply, log } = await ask(piled, {});
+    expect(reply.moved).toBeGreaterThan(0);
+    const file = log.written['/out/words.bineye'];
+    const { reply: described } = await callTool<{
+      sheets: { nodes?: Rect[] }[];
+    }>(
+      'describe_document',
+      { document: '/out/words.bineye', full: true },
+      { files: { '/out/words.bineye': file } }
+    );
+    const rects = described.sheets[0].nodes ?? [];
+    expect(rects).toHaveLength(32);
+    expect(rects.every(({ width, height }) => width > 0 && height > 0)).toBe(true);
+    expect(overlaps(rects)).toEqual([]);
+  });
+
+  it('refuses a number sheet, and says why', async () => {
+    const { reply } = await ask(piled, { sheet: 'Number' });
+    expect(reply.error?.key).toBe('mcp.edits.words.arrangeNumber');
+    expect(reply.error?.text).toContain('Number');
+  });
+
+  it('refuses a node the sheet has not', async () => {
+    const { reply } = await ask(piled, { nodes: ['c/nope'] });
+    expect(reply.error?.key).toContain('mcp.edits');
+  });
+});

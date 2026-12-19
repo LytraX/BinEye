@@ -15,6 +15,7 @@ import {
 } from '@/words/features/calculator/hooks/use-node-values';
 import { isKind, kindName, modelOf } from '@/words/features/calculator/node-types/models';
 import { nodeSettings, settingValues } from '@/words/features/calculator/node-types/node-settings';
+import { wordsDrawing } from '@/words/features/calculator/node-types/node-drawing';
 import { typeIdOf } from '@/words/features/calculator/node-types/type-ids';
 import { unnamedTitle } from '@/words/features/calculator/node-types/node-titles';
 import { isValueNumberNode } from '@/words/features/calculator/node-types/number/model';
@@ -123,11 +124,13 @@ class WordsDocument implements OpenDocument {
       sheets: this.sheets.map(sheet => {
         if (sheet.type === 'number')
           return { id: sheet.id, name: sheet.displayName, kind: 'number', nodes: [], wires: [] };
+        const all = this.nodesOf(sheet);
+        const drawing = wordsDrawing(all, sheet.edges, this.numbers);
         return {
           id: sheet.id,
           name: sheet.displayName,
           kind: 'calculator',
-          nodes: (sheet.nodes as CalculatorNode[]).map(node => {
+          nodes: all.map(node => {
             const name = givenName(node);
             const { id, x, y, ...value } = node;
             const type = typeIdOf(node);
@@ -144,6 +147,7 @@ class WordsDocument implements OpenDocument {
               ...(Object.keys(params).length ? { params } : {}),
               x,
               y,
+              ...drawing.size(node),
             };
           }),
           wires: sheet.edges.map(edge => ({

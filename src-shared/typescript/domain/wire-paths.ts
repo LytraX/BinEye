@@ -4,7 +4,7 @@
  * like is each tool's own to say (`NodeDrawing`)
  */
 import { textWidth } from '../utils/text-width';
-import type { Edge, EdgeSockets, PortRef } from './edges';
+import { withSockets, type Edge, type EdgeSockets, type PortRef } from './edges';
 import type { Rect } from './placement';
 import { spreadAroundTitle } from './twin-places';
 import {
@@ -199,6 +199,24 @@ export class WirePaths<N extends PlacedNode> {
     const wide = Math.min(textWidth(this.drawing.title(node), TITLE_FONT), width - 64);
     return spreadAroundTitle(count, width, (width - wide) / 2, wide, TWIN_HIT);
   }
+}
+
+/** The wires with the sides of those `given` has ends for, by where the nodes are; the same list when none changes */
+export function sidedEdges<N extends PlacedNode, E extends Edge>(
+  edges: readonly E[],
+  paths: WirePaths<N>,
+  given: (edge: E) => GivenEnds | null
+): readonly E[] {
+  let changed = false;
+  const next = edges.map(edge => {
+    const ends = given(edge);
+    const sockets = ends && paths.socketsAt(edge, ends);
+    if (!sockets || (sockets.fromTwin === edge.fromTwin && sockets.toTwin === edge.toTwin))
+      return edge;
+    changed = true;
+    return withSockets(edge, sockets);
+  });
+  return changed ? next : edges;
 }
 
 /** A wire, and the nodes it passes behind */

@@ -16,6 +16,7 @@ import {
   applyBmEdits,
   behindIn,
   BM_EDITS,
+  EditFailure,
   EditsRefused,
   nodesOfSheet,
   runErrors,
@@ -31,7 +32,8 @@ import { finishWrite, noteMade, startWrite, writeContainer, writeText } from '..
 import { revisionOf } from '../revision';
 import { ToolRefusal, type McpTool } from '../tool';
 import { DOCUMENT } from './documents';
-import { applyWordsEdits, WORDS_EDITS, type WordsApplied } from '../words-edits';
+import type { BehindWire } from '../placing';
+import { applyWordsEdits, arrangeWords, WORDS_EDITS, type WordsApplied } from '../words-edits';
 
 const OPEN = { type: 'object' } as const;
 
@@ -72,6 +74,17 @@ const idsIn = (room: Room, list: string, ids: Record<string, string> | undefined
         ),
       }
     : {};
+
+/** Where each node added is, and its size, by what `nodes` calls it */
+function placesIn(room: Room, places: BmApplied['places'] = {}) {
+  const fit = room.fill(
+    'places',
+    Object.entries(places),
+    ([as]) => ({ ref: as }),
+    ([as, at]) => sizeInReply(as) + sizeInReply(at) + 2
+  );
+  return fit.length ? { places: Object.fromEntries(fit) } : {};
+}
 
 const listIn = <T extends object>(
   room: Room,
@@ -189,6 +202,7 @@ export const editDocumentTool: McpTool = {
       rules: OPEN,
       converters: { type: 'array', items: OPEN },
       unwired: { type: 'array', items: OPEN },
+      places: OPEN,
       over: { type: 'array', items: OPEN },
       behind: { type: 'array', items: OPEN },
       errors: { type: 'array', items: OPEN },
@@ -227,7 +241,9 @@ export const editDocumentTool: McpTool = {
         ...idsIn(room, 'nodes', made.words.nodes),
         ...idsIn(room, 'sheets', made.words.sheets),
         ...listIn(room, 'unwired', made.words.unwired ?? [], one => one.to),
+        ...placesIn(room, made.words.places),
         ...listIn(room, 'over', made.words.over ?? [], one => one.node),
+        ...listIn(room, 'behind', made.words.behind ?? [], one => one.to),
       };
       return { value: { ...value, ...room.said('mcp.left.edit') } };
     }
@@ -248,6 +264,7 @@ export const editDocumentTool: McpTool = {
       ...idsIn(room, 'sheets', applied.sheets),
       ...idsIn(room, 'rules', applied.rules),
       ...listIn(room, 'converters', applied.converters, one => one.wire),
+      ...placesIn(room, applied.places),
       ...listIn(room, 'over', applied.over, one => one.node),
       ...listIn(room, 'behind', applied.behind, one => one.to),
       ...listIn(room, 'errors', errors, one => one.node),
@@ -268,6 +285,26 @@ function bitsMixerSheet(args: Record<string, unknown>, content: Content, name: s
     });
   const doc = edits.editDocument(content.manifest, true, content.drawn);
   return { doc, ...nodesOfSheet(doc, (args.nodes ?? []) as string[], args.sheet) };
+}
+
+/** A Words document with a calculator sheet arranged; `next` is null where nothing moved */
+function arrangedWords(
+  { sheet, nodes }: Record<string, unknown>,
+  { document, drawn }: Extract<Content, { kind: 'words' }>
+): Edited<{ moved: number; behind: BehindWire[] }> {
+  const before = fromDocument(document);
+  try {
+    const { data, ...made } = arrangeWords(
+      before,
+      { sheet, nodes: nodes as string[] | undefined },
+      drawn
+    );
+    return { next: data === before ? null : toDocument(data), value: made };
+  } catch (error) {
+    if (!(error instanceof EditFailure)) throw error;
+    const { key, values } = error;
+    throw new ToolRefusal({ key, text: say(key as 'mcp.edits.needsNode', values) });
+  }
 }
 
 export const arrangeSheetTool: McpTool = {
@@ -306,6 +343,7 @@ export const arrangeSheetTool: McpTool = {
   async call(args, call) {
     const target = call.document(String(args.document), true);
     const { revision, value: made } = await target.change(String(args.revision), content => {
+      if (content.kind === 'words') return arrangedWords(args, content);
       const { doc, sheet, ids } = bitsMixerSheet(args, content, target.path ?? target.name);
       const on = edits.sheetOf(doc, sheet);
       let moved = 0;
