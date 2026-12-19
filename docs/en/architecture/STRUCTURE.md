@@ -47,7 +47,8 @@ src-shared/typescript/
   shortcuts/          the app's shortcuts: one list, and whether a press is one of them ([below](#to-add-a-shortcut))
   docs/               the documentation's page model, its drawings and its plain text, without React
                       or DOM (DOCS.md)
-  headless/           the command-line program's script, which runs without a page ([below](#src-cli))
+  headless/           the script of the command-line program and the agents' server, which runs
+                      without a page ([below](#the-command-line-program-and-the-agents-server))
   services/ theme/ ui/ utils/    app-wide (ui/start-loader-html.ts: the start's loader, also VS
                       Code's page; utils/names.ts: a name's refusal; utils/letter-numbers.ts: A,
                       B, … AA as sheets are named)
@@ -97,7 +98,8 @@ src-app/
       bitsmixer/      BitsMixer: features/, stores/, engine/, oracle/, utils/
     history/          undo and redo, for every tool with steps
     docs/             the documentation's view, for every tool (DOCS.md)
-    node-canvas/ examples/ help/ index-controller/ settings/ side-bar/ welcome/    app-wide features
+    agents/ node-canvas/ examples/ help/ index-controller/ settings/ side-bar/ welcome/    app-wide
+                      features
   services/           app-wide: the VS Code host (vscode/host.ts, the route for both tools), the
                       desktop's open-file (both tools), the service worker, shortcuts
   domain/ ui/ utils/ i18n/ assets/ styles/    app-wide
@@ -111,23 +113,39 @@ src-app/
 - Aliases: `@/words/features`, `@/words/stores`, `@/words/ui` and BitsMixer's alike; the rest of a
   tool's folder through `@features/tools/<tool>/…`.
 
-## `src-cli`
+## The command-line program and the agents' server
 
-`bineye-cli` runs a document without a window. It is C++ (`bm_engine_session`, the engine the app
-uses) with QuickJS-ng in it, and QuickJS-ng runs BinEye's own TypeScript: the two document formats,
-BitsMixer's graph and Words' evaluator.
+`bineye-cli` runs a document without a window, and `BinEye --mcp` serves agents. Both are C++
+(`bm_engine_session`, the engine the app uses) with QuickJS-ng in it, and QuickJS-ng runs BinEye's own
+TypeScript: the two document formats, BitsMixer's graph and Words' evaluator. That part is a library
+both link, `src-shared/cpp/headless`.
 
 ```
-src-cli/
+src-cli/              bineye-cli
   CMakeLists.txt      a project of its own: the app's build doesn't know it
   CMakePresets.json   how it is built
   main.cpp            hands the script the arguments, and ends with the code it answers
+src-shared/cpp/headless/
+  CMakeLists.txt      the library, with the script, the reference pages and the guides built into it
+  run_script.*        a program's whole run of the script
   script_host.*       the JavaScript engine, and the C++ functions the script can call
   output_file.*       a file a result is written into, which has its name only once it's whole
   folders.*           the folders an agent's server may read and write, each path checked where it
                       really leads before a byte of it is read or written
+  launch.*            BinEye started by its own server, to outlive it
+src-shared/cpp/running/    the running BinEyes and how a server reaches them, without a document's or
+                           a page's types (HOST.md, "Agents")
+  entry.*             the file each running BinEye keeps, and who reads it
+  identity.*          which file a path leads to, whatever its spelling
+  channel.*           messages over a named pipe or a Unix socket
+  window.* links.*    a window's side, and the server's
+  settings.*          what the user set for agents
+  tests/              both sides against a simple model, seeded
+src-bin/agents/       the app's: McpMain.* (`BinEye --mcp`), AgentHost.* (a window's side and its page)
+src-app/features/agents/    the page's: what is open, the question, the icon and its popover
 src-shared/typescript/headless/
-  main.ts             the script's entry: the arguments in, the exit code out
+  main.ts             the script's entry: the arguments in, the exit code out; `serveApp` for
+                      `BinEye --mcp`
   commands/           a file for each command, and index.ts, the table of them. parse.ts reads a
                       command line and help.ts writes the help, both by what a command declares
   document.ts         a document of either tool as the commands see it: its inputs and its outputs
@@ -137,13 +155,15 @@ src-shared/typescript/headless/
   host.ts             those C++ functions, as one typed interface; a test gives its own
   globals.ts intl.ts  what a browser has and QuickJS doesn't (url.ts: the links a Report keeps)
   catalog.ts          the ops, the other kinds of node and the library's chains, found by words
-  mcp-stdio.ts        `bineye-cli mcp`: the MCP server over stdin and stdout
+  mcp-stdio.ts        both programs' MCP server over stdin and stdout
 src-shared/typescript/mcp/
   server.ts           the MCP server: JSON-RPC in and out, both generations of the protocol, one
                       call at a time, its deadline and its cancellation. It knows no transport:
                       transport.ts is what a host gives it (stdio here, a page's own later).
                       MCP.md has its rules
   tools/              a file for each group of tools, and index.ts, the list of them
+  app/                what only the app's server has: the user's leave, the tools for what is open,
+                      and the messages between the server and a window (MCP.md, "In the app")
   documents.ts        the documents a server keeps open between calls
   arguments.ts        a tool's arguments checked against its input schema
   replies.ts          a reply within its budget: long values summed up, each value once, what was
@@ -164,6 +184,7 @@ scripts/cli/          the script's bundle, the check of the ops' examples, check
 How to build it: [Development, The command-line program](../setup/development.md#the-command-line-program).
 
 - What both programs need is in `src-shared/cpp`, not in `src-bin` or `src-cli`.
+- What the app's own sources include of `running/` is C++17; its `.cpp` files are C++20.
 - The script imports what the app runs. Code it needs can't import React or a store: that part moves
   to a file of its own.
 - A view that works out its own answer (Check, Diff, Entropy) is read and put in words by the app's

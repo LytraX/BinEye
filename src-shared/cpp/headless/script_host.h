@@ -3,6 +3,7 @@
 // QuickJS beside BitsMixer's engine. The script has no I/O of its own: what it may call is the
 // object `bineyeHost` (headless/host.ts), and a value's bytes reach it only a window at a time.
 #include "folders.h"
+#include "links.h"
 #include "output_file.h"
 #include "session/session.h"
 
@@ -25,9 +26,9 @@
 #include <thread>
 #include <vector>
 
-namespace bineye::cli {
+namespace bineye::headless {
 
-// The stack of the thread a ScriptHost is made and used on (CMakeLists.txt, for Windows). Only what
+// The stack of the thread a ScriptHost is made and used on (run_script.cpp). Only what
 // is used of it takes memory; a level of script calls takes kilobytes of it, and the sheets' code
 // goes one or more levels deeper with every node on a path
 constexpr size_t kThreadStack = 64u << 20;
@@ -53,9 +54,9 @@ public:
     // Evaluates the bundle; throws std::runtime_error when it fails
     void load(std::string_view script);
 
-    // The bundle's `main`, with all the program's arguments: the exit code. Throws
+    // One of the bundle's functions, with the program's arguments: the exit code. Throws
     // std::runtime_error when the script does
-    int run(const std::vector<std::string>& arguments);
+    int run(const std::string& entry, const std::vector<std::string>& arguments);
 
     enum class Stream { Out, Error };
     // Whether everything written to stdout is out: a full disk or a closed pipe may show only here
@@ -98,12 +99,32 @@ public:
                       std::vector<std::filesystem::path> write);
     const FolderGuard& guard() const { return guard_; }
 
+    // `BinEye --mcp` only: the running windows (links.h), which know this program by the app's
+    // version it was built with
+    void linkWindows(const std::string& version);
+    bineye::running::Links& links();
+    // The BinEyes that run; with none, waits this long for the first
+    std::vector<std::string> windows(double seconds);
+    // Asks windows the same at once; messages that come meanwhile are heard, and a cancel, the
+    // call's deadline or *Stop* ends the wait
+    std::vector<bineye::running::Answer> askWindows(const std::string& request,
+                                                    const std::vector<std::string>& windows,
+                                                    double seconds, bool front);
+
 private:
     std::string addFile(const std::shared_ptr<const FileSource>& file, bool releasable = false);
     // All of a value, a window at a time; `sink` false stops it. The reply of the last window
     std::string eachWindow(const std::string& node, const std::string& port,
                            const std::function<bool(std::string_view)>& sink);
+    struct Output {
+        std::filesystem::path path;
+        OutputFile file;
+    };
     OutputFile& outputOf(const std::string& id);
+    // Ends the waits of the call under way, as its deadline does
+    void endWaits();
+    // Whether a wait of the call under way is over: its deadline, a cancel, *Stop*, the client gone
+    bool givenUp();
     bool pastDeadline() const;
     void startReading();
     // Gives the messages that came during a wait to the script's listener; true when it says stop
@@ -130,7 +151,7 @@ private:
     // Of these, the ones the session reads through a source that can let go of them
     std::map<std::string, std::shared_ptr<ReleasableFile>> releasable_;
     // The files results are written into, until they're whole or dropped
-    std::map<std::string, std::unique_ptr<OutputFile>> outputs_;
+    std::map<std::string, std::unique_ptr<Output>> outputs_;
     uint64_t nextOutput_ = 1;
     uint64_t nextFile_ = 1;
     uint64_t nextRequest_ = 1;
@@ -152,10 +173,14 @@ private:
     std::atomic<bool> inputEnded_{false};
     // A call was stopped because stdin ended: nothing more is served
     mutable std::atomic<bool> clientGone_{false};
+    // The user stopped the agent's session: the call under way ends
+    std::atomic<bool> userStopped_{false};
     JSValue listener_ = JS_UNDEFINED;
     FolderGuard guard_;
     // The last refusal of an output file's place, for its reply
     FolderGuard::Verdict refused_;
+    // Last: its threads signal the rest
+    std::unique_ptr<bineye::running::Links> links_;
 };
 
-} // namespace bineye::cli
+} // namespace bineye::headless

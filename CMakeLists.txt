@@ -31,7 +31,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "${BINEYE_MACOS_DEPLOYMENT_TARGET}" CACHE STRING
 # app builds without BitsMixer.
 option(BINEYE_ENGINE "Build BitsMixer's engine and its desktop host (needs Node at build time)" ON)
 if(BINEYE_ENGINE)
-  list(APPEND VCPKG_MANIFEST_FEATURES engine)
+  list(APPEND VCPKG_MANIFEST_FEATURES engine headless)
   # Parse YAML's ryml needs c4core, whose port leaves out Windows on ARM64 though it builds there.
   # Only there: on every other platform an unsupported port still stops the configure
   # (vcpkg caches the options: a second configure has it already)
@@ -136,6 +136,7 @@ find_package(argparse CONFIG REQUIRED)
 
 if(BINEYE_ENGINE)
   add_subdirectory(src-shared/cpp)
+  add_subdirectory(src-shared/cpp/headless)
 endif()
 
 include(FetchContent)
@@ -247,6 +248,7 @@ add_executable(BinEye
     src-bin/infrastructure/UpdateCheck.cpp
     src-bin/infrastructure/UpdateRequest.cpp
     src-bin/infrastructure/WindowClose.cpp
+    src-bin/infrastructure/WindowFront.cpp
     src-bin/infrastructure/WindowGeometry.cpp
     src-bin/infrastructure/WindowPlacement.cpp
 )
@@ -276,6 +278,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_D
 # C++20 doesn't reach the app's sources (std::filesystem::path::u8string changes type in C++20).
 if(BINEYE_ENGINE)
   target_sources(BinEye PRIVATE
+    src-bin/agents/AgentHost.cpp
     src-bin/bitsmixer/Bindings.cpp
     src-bin/bitsmixer/EngineHost.cpp
     src-bin/bitsmixer/Library.cpp
@@ -304,6 +307,20 @@ if(BINEYE_ENGINE)
     target_compile_options(bineye_bm_engine PRIVATE /utf-8 /permissive-)
   endif()
   target_link_libraries(BinEye PRIVATE bineye_bm_engine)
+
+  # The MCP server for agents (BinEye --mcp, MCP.md): its entry point is C++17, in a library that
+  # keeps the script host's C++20 to itself as the engine's does
+  add_library(bineye_agents STATIC src-bin/agents/McpMain.cpp)
+  target_compile_features(bineye_agents PRIVATE cxx_std_20)
+  target_include_directories(bineye_agents PRIVATE ${CMAKE_SOURCE_DIR}/src-bin)
+  target_link_libraries(bineye_agents PRIVATE bineye_headless)
+  if(WIN32)
+    target_compile_definitions(bineye_agents PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00)
+  endif()
+  if(MSVC)
+    target_compile_options(bineye_agents PRIVATE /utf-8 /permissive-)
+  endif()
+  target_link_libraries(BinEye PRIVATE bineye_agents bineye_running)
   # The chain library's JSON check (Library.cpp, bineye/record/json_check.h): a C++20 library
   # linked privately, as the engine's entry point is
   target_link_libraries(BinEye PRIVATE bineye_json_check)
@@ -350,6 +367,7 @@ if(APPLE)
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/SidebarWindow.cpp
     src-bin/infrastructure/WindowClose.cpp
+    src-bin/infrastructure/WindowFront.cpp
     src-bin/infrastructure/WindowGeometry.cpp
     PROPERTIES
     COMPILE_FLAGS "-x objective-c++"
@@ -598,16 +616,12 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
         message(FATAL_ERROR "BinEye.exe needs DLLs that weren't found: ${_u_deps}")
       endif()
       foreach(_file ${_r_deps})
-        get_filename_component(_filename "${_file}" NAME)
-        # Skip debug DLLs
-        if(NOT _filename MATCHES "d\\.dll$")
-          file(INSTALL
-            DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
-            TYPE SHARED_LIBRARY
-            FOLLOW_SYMLINK_CHAIN
-            FILES "${_file}"
-          )
-        endif()
+        file(INSTALL
+          DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
+          TYPE SHARED_LIBRARY
+          FOLLOW_SYMLINK_CHAIN
+          FILES "${_file}"
+        )
       endforeach()
     ]])
   endif()
@@ -757,6 +771,32 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     System::Call 'shell32.dll::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
   ")
 
+  # CPack's script uninstalls the old version as it starts, and has no place for a command before
+  # that. So its template, with two calls of ours put in: the version installed is looked at first,
+  # and the folder the user chose just before it is written to
+  if(WIN32)
+    set(_nsis_folder "${CMAKE_BINARY_DIR}/nsis")
+    # NSIS finds no file by a path with slashes
+    file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}/assets/installer-in-use.nsh" _nsis_in_use)
+    file(READ "${CMAKE_ROOT}/Modules/Internal/CPack/NSIS.template.in" _nsis)
+    string(REPLACE "\r" "" _nsis "${_nsis}")
+    set(_nsis_before "${_nsis}")
+    string(REPLACE "\nFunction .onInit\n"
+      "\n!include \"${_nsis_in_use}\"\nFunction .onInit\n  Call BinEyeCheckInstalled\n"
+      _nsis "${_nsis}")
+    string(LENGTH "${_nsis_before}" _before)
+    string(LENGTH "${_nsis}" _with_first)
+    string(REPLACE "\n  @CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS@\n"
+      "\n  @CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS@\n  Push $INSTDIR\n  Call BinEyeUntilFree\n"
+      _nsis "${_nsis}")
+    string(LENGTH "${_nsis}" _with_both)
+    if(_with_first EQUAL _before OR _with_both EQUAL _with_first)
+      message(FATAL_ERROR "CPack's NSIS template has changed: the installer's look at whether "
+        "BinEye runs (assets/installer-in-use.nsh) has no place in it")
+    endif()
+    file(WRITE "${_nsis_folder}/NSIS.template.in" "${_nsis}")
+    list(APPEND CMAKE_MODULE_PATH "${_nsis_folder}")
+  endif()
   include(CPack)
 
   # Configure AppxManifest.xml

@@ -6,6 +6,7 @@
 import { fileError } from '../headless/commands/run-writes';
 import { engineCommand, type OutputFailure, type Refused } from '../headless/host';
 import { say } from '../headless/texts';
+import { noteWritten } from '../headless/written';
 import { parentOf } from '../tools/bitsmixer/links/rules';
 import { ToolRefusal } from './tool';
 
@@ -48,6 +49,7 @@ export function finishWrite(output: string, path: string): void {
     const { error, ...refused } = done;
     throw refusal(error, path, refused);
   }
+  noteWritten(path, true);
 }
 
 export function writeText(output: string, path: string, text: string): void {

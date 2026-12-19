@@ -160,6 +160,7 @@ Set by the init scripts, in this order, on every document:
 | `readStorage` | `HostStorage.cpp` | a function `readStorage(since)`: `{ status: 'changed', storage, stamp }` (the file read again now, the same request as at load), `{ status: 'unchanged' }` when the file's stamp is still `since` (nothing read), or `{ status: 'none' }` when there is nothing to take in (no file, a file kept aside as unreadable, or a failed request); the desktop storage calls it when the window gets the focus and before each write ([Two windows](#the-storage-file)) |
 | `beforeClose` | the app (`before-close.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
 | `openFile` | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document) |
+| `agents` | the app (`features/agents/agent-connection.ts`) | called by the host with what an agent's server asks, and with the agents connected; see [Agents](#agents) |
 
 `storage`, `storageUnreadable` and `readStorage` are only set in the app's own top-level document (not in frames or
 the initial blank page).
@@ -197,10 +198,17 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `raiseSidebarWindow` | – | `{ success }`: the sidebar's window brought to the front; `false` while there's none; see [The sidebar's window](#the-sidebars-window) | – |
 | `sidebarWindowWasOpen` | – | `{ success, open }`: whether the page is to open the sidebar's window: it was open at the last quit, or before the page was loaded again | – |
 | `checkForUpdate` | – | `{ success, version?, status? }`: the newest released version. Only in a copy that checks for updates; see [Updates](UPDATES.md#the-request) | `offline`, `timeout`, `http` (with `status`), `invalid` |
+| `agentsReady` | – | `{ success, agents, questions }`: the page answers agents from now on: those connected, and the questions that wait. This and the other `agents…` bindings are there only in a build with the engine; see [Agents](#agents) | – |
+| `agentsFiles` | `paths` | `{ success }`: the files open in the window, after each open, save and close | – |
+| `agentsUsed` | – | `{ success }`: the user works in this window now | – |
+| `agentsAnswer` | `id`, `json` | `{ success }`: the page's answer to a question | – |
+| `agentsStop` | `session` | `{ success }`: ends an agent's session in every window | – |
+| `agentsSetup` | – | `{ success, program, translocated }`: [the program in an agent's setup](#the-program-in-an-agents-setup) | – |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
-`HostStorage.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp` and `WindowClose.cpp`.
+`HostStorage.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp`, `agents/AgentHost.cpp` and
+`WindowClose.cpp`.
 
 The app uses the file bindings through `FileSystemAdapter` (`src-app/utils/filesystem.ts`) and
 the storage through `hostStorage` (`src-app/utils/store/host-storage.ts`).
@@ -624,6 +632,98 @@ webview fork's `new_window_hook`).
   the engine stops its animation frames and slows its timers. So whatever the window needs is drawn
   with the window's own frames and timers (`ui/owner-window`), which go on. On Wayland GTK isn't told
   of a minimized window, and nothing slows down.
+
+### A running BinEye's entry
+
+Each running BinEye keeps a small file in its data folder, `running/<random>.json`, from its start to
+its end, **also while agents may not use it** (`src-shared/cpp/running/entry.*`). By it `bineye-cli`
+and `BinEye --mcp` know that a document is open in the app, and where the app listens.
+
+- **Its lock says that BinEye runs.** A byte far past the contents is locked, since on Windows a lock
+  keeps others from reading its range. A free lock means that BinEye is gone, however it ended: the
+  entry is passed over, and removed by whoever sees it in its own data folder. A process id would say
+  nothing: the system gives it again.
+- **It holds** the format (`kEntryFormat`), the app's version, the pipe's or the socket's address
+  while agents may use BinEye, a salt, and marks of the files open in it. Each is followed by a line
+  with its digest: the file is written in place, under its lock, and a reader that meets half of it
+  reads again. Of an entry of a newer format, what is understood is used.
+- **No document's name or path is in it.** A mark is a digest, with the entry's own salt, of what
+  tells a file apart: its id on the disk (volume and file id, device and inode), and its resolved path
+  for a disk without lasting ids (`identity.*`). Case, `..`, a link, a junction, a `subst` drive and a
+  share of this computer lead to the same id. A save exchanges the file and so its id: the page gives
+  its files again after each open, save, close and restore (`agentsFiles`), and the host looks at them
+  again when the window gets the focus. A thread that nobody waits for opens the files (`Marker` in
+  `window.cpp`): over one on a network drive that is gone, the system takes many seconds.
+
+**Data folders apart.** What a Microsoft Store app writes to `%APPDATA%` lands in its package's own
+folder, `%LOCALAPPDATA%\Packages\LytraX.BinEye_…\LocalCache\Roaming\BinEye`, and the snap has a home
+of its own, `~/snap/bineye/current`. `bineye-cli` runs outside both, so `dataFolders()` looks in those
+too. Inside the snap only its own folder can be seen: its server doesn't know of a document that
+another copy of BinEye, installed beside it, has open.
+
+### Agents
+
+What an agent may do, and what it is told, is in [MCP.md](MCP.md#in-the-app). This is how the server
+and the windows reach each other (`src-shared/cpp/running/`: `window.*` is a window's side, `links.*`
+the server's; `src-bin/agents/AgentHost.*` ties the window's side to its page).
+
+- **The way.** While *Let agents use BinEye* is on, each BinEye listens on a named pipe (Windows) or a
+  Unix socket, at a random name that its entry gives; with the switch off there's none. The host reads
+  the switch from the storage file once a second, so it counts in every running window.
+- **Only the same user.** The pipe's access list holds the user's own SID and it refuses clients from
+  other computers. A socket lies in a folder `bineye-<uid>` with mode 0700, under `$XDG_RUNTIME_DIR`,
+  `$TMPDIR` or `/tmp` (a socket's path holds about 100 bytes, too few for the data folder), and each
+  side checks the other's user.
+- **The messages.** A length of four bytes, then JSON, at most 8 MiB. Both sides first say the
+  messages' version (`kProtocol`) and the app's. Where the two versions differ, the agent is told
+  which side is older and what to restart, also when only such a window is there: an update leaves
+  the server of an agent that goes on running at the older one. A change that an older side would misread raises
+  `kProtocol`.
+- **The connection stays** from a server's first question to its end. So a window knows when a server
+  ended or was killed, and the server hears *Stop* at any moment. Once the user let the server in, it
+  connects to the windows opened later too.
+- **Who answers.** The page: which documents are open, and the user's answer (`open-documents.ts`,
+  `agent-connection.ts` in `src-app/features/agents/`). The host answers by itself when the window was
+  used last, and brings it to the front, since it can while the page is busy. Every question has a
+  time limit, and the windows are asked at once.
+- **To the front** (`infrastructure/WindowFront.*`): in front, never kept on top. Windows lets only some
+  programs do it, so the server passes on its right where it has one (`AllowSetForegroundWindow`). What
+  came of it is read from the system afterwards, and where the window isn't in front, it asks for
+  attention (its taskbar button flashes).
+- **Every window shows a connected agent**: an icon at the foot of the sidebar, with each agent's name
+  and *Stop* in its popover (`agent-notice.tsx`).
+- **`open_app` starts BinEye** as a program of the user's, not of the server's
+  (`src-shared/cpp/headless/launch.*`): a client ends its server with every process under it, and some
+  keep it in a job. On Windows the desktop's shell starts it, on macOS `open`, on Linux it gets a session
+  of its own. It gets neither the server's pipes nor the variables of the server's own start (a snap's,
+  an AppImage's). It starts in the user's home folder: in the server's, the agent's project, Windows
+  would let nobody rename or delete that folder while BinEye runs.
+
+### The program in an agent's setup
+
+Settings, Agents gives a setup to copy, with the program the agent's client starts (`agentsSetup`). It
+has to stay right after an update:
+
+| Copy | Program |
+| --- | --- |
+| Installer, portable, macOS, a build of your own | the running executable |
+| Microsoft Store | the execution alias, `%LOCALAPPDATA%\Microsoft\WindowsApps\BinEye.exe` (`assets/AppxManifest.xml.in`): another program can't start a package's executable by its own path |
+| AppImage | `$APPIMAGE`, the file itself and not the place it's mounted at |
+| snap | its command, `/snap/bin/bineye` |
+
+A copy that macOS runs from a temporary place (one opened where it was downloaded,
+`/AppTranslocation/`) gives no setup and asks to be moved to Applications. The app keeps the program of
+the setup copied last (`bineye.agents.setup`); when BinEye runs from elsewhere later, the section says
+that the setup has to be copied again. Claude Code refuses to add a server under a name it has and
+keeps the old path, so its command then removes the old one first.
+
+### An update while an agent is connected
+
+`BinEye --mcp` runs as long as its agent does, with no window, and holds the program's files. The
+Windows installer looks at the program before it touches anything (`assets/installer-in-use.nsh`, which
+`CMakeLists.txt` puts into CPack's script ahead of the old version's uninstaller): in use, it says to
+close BinEye and the agents that use it, and tries again. A silent install ends with exit code 2 and
+leaves the old version as it was.
 
 ## VS Code
 

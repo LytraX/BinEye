@@ -105,11 +105,14 @@ jobs:
           node-version: 24
 
       # The C++ build embeds dist/ (CMakeRC). A compile check needs no real app - one index.html
-      # gives the asset library a file to embed, so this stays fast.
-      - name: Give the asset library a file
+      # gives the asset library a file to embed, so this stays fast. The agents' script is the same:
+      # its bundle needs the npm packages, and only its embedding is compiled here.
+      - name: Give the asset libraries their files
         run: |
-          mkdir -p dist
+          mkdir -p dist dist-script
           printf '<!doctype html><title>compile check</title>\n' > dist/index.html
+          printf 'var bineyeCli = {};\n' > dist-script/cli.js
+          printf '[]\n' | tee dist-script/reference.json > dist-script/guides.json
 
       - name: Setup ccache
         if: runner.environment == 'self-hosted'
@@ -126,7 +129,8 @@ jobs:
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
             -DVCPKG_TARGET_TRIPLET=x64-linux \
-            -DWEBVIEW_SOURCE_DIR="$GITHUB_WORKSPACE/webview" "${launcher[@]}"
+            -DWEBVIEW_SOURCE_DIR="$GITHUB_WORKSPACE/webview" \
+            -DBINEYE_HEADLESS_SCRIPT="$GITHUB_WORKSPACE/dist-script/cli.js" "${launcher[@]}"
           cmake --build build
           if [ -n "${BINEYE_CCACHE:-}" ] && [ -s "${CCACHE_STATSLOG:-}" ]; then
             "$BINEYE_CCACHE" --show-log-stats

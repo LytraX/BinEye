@@ -14,7 +14,7 @@ import {
   createNumberSheet,
   nextSheetName,
 } from '@shared/tools/words/edit/sheets';
-import { DocumentFile, useViewStateStore } from './view-state-store';
+import { DocumentFile, isUntouched, useViewStateStore } from './view-state-store';
 import { useViewChangesStore } from './view-changes-store';
 import { useBitsStore } from './bits-store';
 import { useCalculatorStore } from './calculator-store';
@@ -34,6 +34,11 @@ import { runAsLoad } from './persistence';
 import { sheetFit } from './sheet-fit';
 
 const UNTITLED: DocumentFile = { name: 'Untitled.words.bineye' };
+
+let loads = 0;
+
+/** Changes with every document opened or closed, also when the same file is opened again */
+export const wordsDocumentLoad = (): number => loads;
 
 /**
  * Replace the document. The active sheet stays when the document has it, otherwise the first
@@ -63,6 +68,7 @@ export function openDocument(
       ? previous.activeSheetId
       : (ids[0] ?? null);
 
+  loads++;
   runAsLoad(() => {
     useViewChangesStore.getState().setViewChanged(false);
     useDocumentStore.getState().load(document);
@@ -110,10 +116,21 @@ function keepSeenAsNow(document: DocumentV2): DocumentV2 {
 /** Close the document: no sheets, no file */
 export function closeDocument(): void {
   forgetClosedViews();
+  loads++;
   runAsLoad(() => {
     useViewChangesStore.getState().setViewChanged(false);
     useDocumentStore.getState().reset();
     useViewStateStore.getState().reset();
+  });
+}
+
+/** The document New makes, with nothing in it and changed by nobody: it stands where none is open */
+export function isBlankDocument(): boolean {
+  const { sheets, sheetOrder } = useDocumentStore.getState();
+  if (!isUntouched(useViewStateStore.getState()) || sheetOrder.length > 1) return false;
+  return sheetOrder.every(id => {
+    const sheet = sheets[id];
+    return sheet.type === SheetTypes.Calculator ? !sheet.nodes.length : sheet.int === 0n;
   });
 }
 

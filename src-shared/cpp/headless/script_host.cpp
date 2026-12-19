@@ -1,10 +1,14 @@
 #include "script_host.h"
 
+#include "launch.h"
 #include "paths.h"
 
+#include "core/data_folder.h"
 #include "core/platform.h"
 #include "core/rope.h"
+#include "entry.h"
 #include "session/replies.h"
+#include "settings.h"
 #include "text/codec.h"
 
 #include <nlohmann/json.hpp>
@@ -30,7 +34,7 @@
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 
-namespace bineye::cli {
+namespace bineye::headless {
 
 namespace {
 
@@ -440,6 +444,87 @@ JSValue hostGuardFolders(JSContext* context, ScriptHost& host, JSValueConst* a) 
     return JS_UNDEFINED;
 }
 
+// Whether a file is open in a running BinEye. Nothing is told of one outside the allowed folders
+JSValue hostOpenInApp(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const fs::path path = pathOf(stringOf(context, a[0]));
+    return JS_NewBool(context, !outsideFolders(host, path) && running::openInBinEye(path));
+}
+
+// What Settings, Agents says now; with the settings file unreadable, as with the switch off
+JSValue hostAgentSettings(JSContext* context, ScriptHost&, JSValueConst*) {
+    const running::AgentSettings found =
+        running::agentSettings(dataFolder()).value_or(running::AgentSettings{});
+    const std::string text = json{{"on", found.on}, {"allowed", found.allowed}}.dump(
+        -1, ' ', false, json::error_handler_t::replace);
+    return JS_ParseJSON(context, text.c_str(), text.size(), "<agentSettings>");
+}
+
+JSValue hostLinkWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    host.linkWindows(stringOf(context, a[0]));
+    return JS_UNDEFINED;
+}
+
+JSValue hostWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    double seconds = 0;
+    if (JS_ToFloat64(context, &seconds, a[0]) < 0) return JS_EXCEPTION;
+    const std::string text = json(host.windows(seconds)).dump();
+    return JS_ParseJSON(context, text.c_str(), text.size(), "<windows>");
+}
+
+const char* outcomeName(running::Answer::Outcome outcome) {
+    switch (outcome) {
+    case running::Answer::Outcome::Answered:
+        return "answered";
+    case running::Answer::Outcome::Late:
+        return "late";
+    case running::Answer::Outcome::Version:
+        return "version";
+    case running::Answer::Outcome::Closed:
+        return "closed";
+    case running::Answer::Outcome::Gone:
+        break;
+    }
+    return "gone";
+}
+
+// (request, windows, seconds, front)
+JSValue hostAskWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    std::vector<std::string> windows;
+    for (const fs::path& one : pathsOf(context, a[1])) windows.push_back(utf8Path(one));
+    double seconds = 0;
+    if (JS_ToFloat64(context, &seconds, a[2]) < 0) return JS_EXCEPTION;
+    json answers = json::array();
+    for (const running::Answer& answer :
+         host.askWindows(stringOf(context, a[0]), windows, seconds, JS_ToBool(context, a[3]) > 0)) {
+        json one{{"window", answer.window}, {"outcome", outcomeName(answer.outcome)}};
+        if (!answer.app.empty()) one["app"] = answer.app;
+        if (answer.protocol) one["protocol"] = answer.protocol;
+        if (answer.outcome == running::Answer::Outcome::Answered)
+            one["result"] = json::parse(answer.result, nullptr, false);
+        answers.push_back(std::move(one));
+    }
+    const std::string text = answers.dump(-1, ' ', false, json::error_handler_t::replace);
+    return JS_ParseJSON(context, text.c_str(), text.size(), "<askWindows>");
+}
+
+JSValue hostNameAgent(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    host.links().setName(stringOf(context, a[0]));
+    return JS_UNDEFINED;
+}
+
+JSValue hostShowAgent(JSContext*, ScriptHost& host, JSValueConst*) {
+    host.links().connect();
+    return JS_UNDEFINED;
+}
+
+JSValue hostAgentStopped(JSContext* context, ScriptHost& host, JSValueConst*) {
+    return JS_NewBool(context, host.links().stopped());
+}
+
+JSValue hostStartApp(JSContext* context, ScriptHost&, JSValueConst*) {
+    return JS_NewBool(context, startApp());
+}
+
 JSValue hostEncodeUtf8(JSContext* context, ScriptHost&, JSValueConst* a) {
     return bytesValue(context, stringOf(context, a[0]));
 }
@@ -562,12 +647,22 @@ ScriptHost::ScriptHost() {
     add("fileStamp", hostFunction<hostFileStamp>, 1);
     add("libraryChains", hostFunction<hostLibraryChains>, 0);
     add("guardFolders", hostFunction<hostGuardFolders>, 2);
+    add("openInApp", hostFunction<hostOpenInApp>, 1);
+    add("agentSettings", hostFunction<hostAgentSettings>, 0);
+    add("linkWindows", hostFunction<hostLinkWindows>, 1);
+    add("windows", hostFunction<hostWindows>, 1);
+    add("askWindows", hostFunction<hostAskWindows>, 4);
+    add("nameAgent", hostFunction<hostNameAgent>, 1);
+    add("showAgent", hostFunction<hostShowAgent>, 0);
+    add("agentStopped", hostFunction<hostAgentStopped>, 0);
+    add("startApp", hostFunction<hostStartApp>, 0);
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);
     JS_SetPropertyStr(context_, global.get(), "bineyeHost", host);
 }
 
 ScriptHost::~ScriptHost() {
+    links_.reset();
     // Blocked in a read of stdin: the process's end ends it
     if (reader_.joinable()) reader_.detach();
     JS_FreeValue(context_, listener_);
@@ -585,11 +680,11 @@ void ScriptHost::load(std::string_view script) {
     if (JS_IsException(result.get())) throw std::runtime_error(takeException(context_));
 }
 
-int ScriptHost::run(const std::vector<std::string>& arguments) {
+int ScriptHost::run(const std::string& entry, const std::vector<std::string>& arguments) {
     // The bundle's name is a `var` of the script (scripts/cli/build-script.mjs)
     const Value global(context_, JS_GetGlobalObject(context_));
     const Value bundle = global.property("bineyeCli");
-    const Value function = bundle.property("main");
+    const Value function = bundle.property(entry.c_str());
     const Value list(context_, JS_NewArray(context_));
     for (uint32_t i = 0; i < arguments.size(); ++i) {
         JS_SetPropertyUint32(context_, list.get(), i, textValue(context_, arguments[i]));
@@ -831,12 +926,18 @@ static std::string failureText(const OutputFile& file, OutputFile::Failure failu
     return failureName(failure);
 }
 
+// A file that is open in a running BinEye is never written over
+static constexpr const char* kOpenInApp = R"({"error":"openInApp"})";
+
 std::string ScriptHost::createOutput(const std::string& path, bool replace) {
     if (const auto verdict = guard_.writing(pathOf(path));
         verdict.refusal != FolderGuard::Refusal::None) {
         return refusedReply(verdict);
     }
-    auto file = std::make_unique<OutputFile>();
+    if (running::openInBinEye(pathOf(path))) return kOpenInApp;
+    auto output = std::make_unique<Output>();
+    output->path = pathOf(path);
+    OutputFile& file = output->file;
     OutputFile::PlaceCheck allowed;
     if (guard_.active()) {
         allowed = [this](intptr_t handle, const std::string& at) {
@@ -844,19 +945,19 @@ std::string ScriptHost::createOutput(const std::string& path, bool replace) {
             return refused_.refusal == FolderGuard::Refusal::None;
         };
     }
-    const OutputFile::Failure failure = file->open(path, replace, std::move(allowed));
+    const OutputFile::Failure failure = file.open(path, replace, std::move(allowed));
     if (failure == OutputFile::Failure::Refused) return refusedReply(refused_);
     if (failure != OutputFile::Failure::None)
-        return json{{"error", failureText(*file, failure)}}.dump();
+        return json{{"error", failureText(file, failure)}}.dump();
     const std::string id = "output-" + std::to_string(nextOutput_++);
-    outputs_[id] = std::move(file);
+    outputs_[id] = std::move(output);
     return json{{"output", id}}.dump();
 }
 
 OutputFile& ScriptHost::outputOf(const std::string& id) {
     const auto found = outputs_.find(id);
     if (found == outputs_.end()) throw std::runtime_error("no such output file: " + id);
-    return *found->second;
+    return found->second->file;
 }
 
 std::string ScriptHost::writeOutput(const std::string& id, std::string_view bytes) {
@@ -883,6 +984,11 @@ std::string ScriptHost::writeOutputValue(const std::string& id, const std::strin
 
 std::string ScriptHost::finishOutput(const std::string& id) {
     OutputFile& file = outputOf(id);
+    // Opened in BinEye meanwhile, it would be changed behind the app's back
+    if (running::openInBinEye(outputs_.at(id)->path)) {
+        outputs_.erase(id);
+        return kOpenInApp;
+    }
     const OutputFile::Failure failure = file.finish();
     const uint64_t size = file.size();
     const std::string text = failureText(file, failure);
@@ -1029,7 +1135,64 @@ bool ScriptHost::heardStop() {
     return stop;
 }
 
+void ScriptHost::linkWindows(const std::string& version) {
+    links_ = std::make_unique<running::Links>(dataFolder(), version, [this] {
+        userStopped_ = true;
+        // Under the lock: between a wait's look and its sleep nothing may be missed
+        {
+            const std::lock_guard<std::mutex> lock(wakeMutex_);
+        }
+        wakeSignal_.notify_all();
+    });
+}
+
+running::Links& ScriptHost::links() {
+    if (!links_) throw std::runtime_error("no windows are linked");
+    return *links_;
+}
+
+void ScriptHost::endWaits() {
+    deadline_ = std::chrono::steady_clock::now();
+    scriptKnows_ = true;
+}
+
+bool ScriptHost::givenUp() {
+    if (pastDeadline()) {
+        scriptKnows_ = true;
+        return true;
+    }
+    bool heard = false;
+    {
+        const std::lock_guard<std::mutex> lock(wakeMutex_);
+        heard = messages_.size() > heard_;
+        if (inputEnded_ && !heard) clientGone_ = true;
+    }
+    if (!clientGone_ && !(heard && heardStop())) return false;
+    endWaits();
+    return true;
+}
+
+std::vector<std::string> ScriptHost::windows(double seconds) {
+    const auto until = std::chrono::steady_clock::now() +
+                       std::chrono::milliseconds(static_cast<int64_t>(seconds * 1000));
+    for (;;) {
+        std::vector<std::string> ids = links().windows();
+        if (!ids.empty() || std::chrono::steady_clock::now() >= until || givenUp()) return ids;
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+}
+
+std::vector<running::Answer> ScriptHost::askWindows(const std::string& request,
+                                                    const std::vector<std::string>& windows,
+                                                    double seconds, bool front) {
+    return links().ask(
+        windows, request, std::chrono::milliseconds(static_cast<int64_t>(seconds * 1000)),
+        [this] { return givenUp(); }, front);
+}
+
 bool ScriptHost::pastDeadline() const {
+    // Only a call has a deadline, and only a call is stopped
+    if (deadline_ && userStopped_) return true;
     return deadline_ && std::chrono::steady_clock::now() >= *deadline_;
 }
 
@@ -1100,7 +1263,7 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
                 const bool inCall = listening && deadline_.has_value();
                 const auto woken = [&] {
                     return woken_ || (listening && messages_.size() > heard_) ||
-                           (inCall && inputEnded_);
+                           (inCall && (inputEnded_ || userStopped_));
                 };
                 bool stop = false;
                 if (!deadline_) {
@@ -1108,6 +1271,7 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
                 } else if (!wakeSignal_.wait_until(lock, *deadline_, woken)) {
                     stop = true;
                 }
+                if (inCall && userStopped_) stop = true;
                 if (!stop && !woken_) {
                     const bool gone = inCall && inputEnded_ && messages_.size() <= heard_;
                     if (gone) clientGone_ = true;
@@ -1155,4 +1319,4 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
     return reply.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
-} // namespace bineye::cli
+} // namespace bineye::headless

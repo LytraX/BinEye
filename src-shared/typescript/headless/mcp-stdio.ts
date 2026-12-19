@@ -1,13 +1,16 @@
 /**
- * `bineye-cli mcp`: the MCP server over the program's stdin and stdout. The program reads stdin on
- * a thread of its own, so a message that comes while the engine works on a call is heard at once.
- * stdout carries the protocol's messages and nothing else; anything else goes to stderr
+ * `bineye-cli mcp` and `BinEye --mcp`: the MCP server over the program's stdin and stdout. The
+ * program reads stdin on a thread of its own, so a message that comes while the engine works on a
+ * call is heard at once. stdout carries the protocol's messages and nothing else; anything else goes
+ * to stderr
  */
+import { AppSession } from '../mcp/app/session';
+import { appTools } from '../mcp/app/tools';
 import { forgetDocuments, releaseDocuments } from '../mcp/documents';
 import { McpServer } from '../mcp/server';
 import { MCP_TOOLS } from '../mcp/tools';
 import { EXIT } from './commands/exit-codes';
-import { speakToAgents } from './texts';
+import { say, speakToAgents, type McpServerKind } from './texts';
 import { VERSION } from './version';
 
 let server: McpServer | undefined;
@@ -24,14 +27,23 @@ async function serving(running: McpServer): Promise<number> {
   return EXIT.done;
 }
 
+/** What a server of each kind is for, what its tools do, and which files they may use */
+const INSTRUCTIONS = {
+  app: ['about', 'app', 'tools', 'edits', 'appFolders'],
+  files: ['about', 'files', 'tools', 'edits', 'filesFolders'],
+} as const;
+
 /** Serves until stdin ends */
-export function serve(): Promise<number> {
-  speakToAgents();
+export function serve(kind: McpServerKind): Promise<number> {
+  speakToAgents(kind);
+  const session = kind === 'app' ? new AppSession() : undefined;
   const running = new McpServer(
     { send: message => bineyeHost.write('stdout', `${message}\n`) },
     { limit: seconds => bineyeHost.setDeadline(seconds) },
-    MCP_TOOLS,
-    { name: 'bineye', version: VERSION }
+    session ? [...MCP_TOOLS, ...appTools(session)] : MCP_TOOLS,
+    { name: 'bineye', version: VERSION },
+    () => INSTRUCTIONS[kind].map(part => say(`mcp.instructions.${part}`)).join('\n\n'),
+    session
   );
   server = running;
   forgetDocuments();

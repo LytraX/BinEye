@@ -805,7 +805,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   // Leaving (the node deleted, the tool left): what's waiting is committed. The document commits
   // it too before it writes (a fold, a save)
   useEffect(() => {
-    const off = onInputFlush(flush);
+    const off = onInputFlush(flush, () => timer.current !== null);
     return () => {
       off();
       flush();

@@ -31,6 +31,12 @@ export class ToolRefusal extends Error {
   }
 }
 
+/**
+ * A wait of the call was ended: its time is over, the client cancelled it, or the user stopped the
+ * agent. The server knows which, and says it
+ */
+export class CallEnded extends Error {}
+
 /** One call under way */
 export interface ToolCall {
   /** Runs when the call ends, however it ends: what it opened is let go */

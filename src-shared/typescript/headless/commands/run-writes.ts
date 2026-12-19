@@ -9,6 +9,7 @@ import { nameOf, placesCalled, quotedName, type PlaceName } from '../names';
 import type { RunError, RunOutput } from '../output';
 import { baseName } from '../../utils/path';
 import { say } from '../texts';
+import { noteWritten } from '../written';
 import type { Given } from './command';
 import { Refusal, UsageError } from './usage-error';
 
@@ -200,7 +201,7 @@ export function fileError(given: string, file: string, refused: Refused = {}): R
 }
 
 /**
- * Whether Windows can't have a file of this name (src-cli's reservedName). Given as typed: making a
+ * Whether Windows can't have a file of this name (folders.h's reservedName). Given as typed: making a
  * path whole drops a trailing dot or space
  */
 export function reservedName(path: string): boolean {
@@ -244,6 +245,7 @@ export async function writeResult(
   }
   const done = bineyeHost.finishOutput(output);
   if ('error' in done) return { error: fileError(done.error, given, done) };
+  noteWritten(path);
   return { written: { file: path, size: done.size } };
 }
 

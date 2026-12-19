@@ -42,6 +42,9 @@ Kind classify(const Facts& facts);
 /// This process's kind
 Kind detect();
 
+/// BinEye's own executable, as the system has it; empty when it can't be told
+std::filesystem::path executable();
+
 /// The page's name for it (`window.bineye.backend.installKind`); nullptr for Unknown
 const char* name(Kind kind);
 

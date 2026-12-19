@@ -4,7 +4,10 @@
 // the program did; the exit code is 1 when any differs.
 //
 // Usage: node scripts/cli/check-mcp.mjs --program <bineye-cli> --work <folder> [--also <folder>]…
-//        [--documents <json>]
+//        [--documents <json>] [--app <BinEye>]
+// With `--app`, the server is the app's own, `BinEye --mcp`: it takes no folders from its command
+// line, so each server's are put in the settings it reads while it runs. `--program` still does what
+// is the command line's own.
 // The cases' documents come from the documentation's examples, which need the repository's
 // node_modules. Elsewhere, give them as `--documents`: `--save-documents <json>` writes that file.
 // `--work` gets the folders and files of the cases, and the program's own data folder (APPDATA,
@@ -24,6 +27,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  unlinkSync,
   utimesSync,
   chmodSync,
   writeFileSync,
@@ -40,6 +44,7 @@ const { values: options } = parseArgs({
     also: { type: 'string', multiple: true },
     documents: { type: 'string' },
     'save-documents': { type: 'string' },
+    app: { type: 'string' },
   },
 });
 
@@ -103,14 +108,30 @@ const env = {
   HOME: home,
 };
 
-/** The folders Settings, Agents lists, as the app keeps them */
+/** The folders the app's own servers were started with, by server: their command line has none */
+const started = new Map();
+let listed = [];
+
+/** The folders Settings, Agents lists, as the app keeps them, with its switch on */
 function settings(folders) {
+  listed = folders;
   writeFileSync(
     join(data, 'storage.json'),
-    JSON.stringify({ 'bineye.agents.folders': JSON.stringify(folders) })
+    JSON.stringify({
+      'bineye.agents.on': 'true',
+      'bineye.agents.folders': JSON.stringify([...folders, ...[...started.values()].flat()]),
+    })
   );
 }
 settings([]);
+
+/** The folders of `--allow-read` and `--allow-write`, as the settings have them */
+function foldersIn(args) {
+  const folders = [];
+  for (let i = 0; i < args.length; i += 2)
+    folders.push({ path: args[i + 1], access: args[i] === '--allow-write' ? 'readWrite' : 'read' });
+  return folders;
+}
 
 /** A document whose input A is the file at `target`, linked */
 function linkedTo(target) {
@@ -151,7 +172,15 @@ writeFileSync(join(allowed, 'sha2.bitsmixer.bineye'), containerBytes(sha2));
 // ---- a client ---------------------------------------------------------------------------------
 
 function startServer(args) {
-  const child = spawn(program, ['mcp', ...args], { stdio: ['pipe', 'pipe', 'pipe'], env });
+  const own = Symbol('server');
+  if (options.app) {
+    started.set(own, foldersIn(args));
+    settings(listed);
+  }
+  const [served, command] = options.app
+    ? [resolve(options.app), ['--mcp']]
+    : [program, ['mcp', ...args]];
+  const child = spawn(served, command, { stdio: ['pipe', 'pipe', 'pipe'], env });
   const waiting = new Map();
   child.stderr.resume();
   createInterface({ input: child.stdout }).on('line', line => {
@@ -188,6 +217,7 @@ function startServer(args) {
     },
     stop: () => {
       child.stdin.end();
+      if (started.delete(own)) settings(listed);
       return exited;
     },
   };
@@ -721,7 +751,8 @@ expect(
   existsSync(join(written, 'swapped', 'digest.bin')) ? 'in the moved folder' : swapped,
   ['cli.write.outside', 'cli.write.outsideAllowed', 'in the moved folder']
 );
-rmSync(swap, { force: true, recursive: false });
+// Not rmSync: some versions of Node take the link for the folder it leads to
+unlinkSync(swap);
 await server.stop();
 
 // ---- other spellings of the data folder -------------------------------------------------------

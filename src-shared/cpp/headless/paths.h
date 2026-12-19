@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <string>
 
-namespace bineye::cli {
+namespace bineye::headless {
 
 inline std::filesystem::path pathOf(const std::string& utf8) {
     return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
@@ -15,4 +15,4 @@ inline std::string utf8Path(const std::filesystem::path& path) {
     return {text.begin(), text.end()};
 }
 
-} // namespace bineye::cli
+} // namespace bineye::headless

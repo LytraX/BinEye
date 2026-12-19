@@ -5,6 +5,7 @@
 #include "SidebarRules.h"
 #include "Console.h"
 #include "IconManager.h"
+#include "WindowFront.h"
 #include "WindowGeometry.h"
 #include "../utils/BindingGuard.h"
 
@@ -58,29 +59,7 @@ static bool raise() {
     if (!sidebarWindow) {
         return false;
     }
-#ifdef _WIN32
-    HWND window = static_cast<HWND>(sidebarWindow);
-    if (IsIconic(window)) {
-        ShowWindow(window, SW_RESTORE);
-    }
-    SetForegroundWindow(window);
-#elif defined(__APPLE__)
-    NSWindow* window = static_cast<NSWindow*>(sidebarWindow);
-    if (window.miniaturized) {
-        [window deminiaturize:nil];
-    }
-    [NSApp activateIgnoringOtherApps:YES];
-    [window makeKeyAndOrderFront:nil];
-#elif defined(__linux__)
-    // A window manager honours this only with a recent time, or it may only mark the window as wanting
-    // attention. The page's request has none: GTK asks an X11 server for it, and on Wayland it's the
-    // monotonic clock's, as the input events' times are
-    GtkWindow* window = GTK_WINDOW(sidebarWindow);
-    const bool wayland = g_strcmp0(G_OBJECT_TYPE_NAME(gtk_widget_get_display(GTK_WIDGET(window))),
-                                   "GdkWaylandDisplay") == 0;
-    gtk_window_present_with_time(
-        window, wayland ? static_cast<guint32>(g_get_monotonic_time() / 1000) : GDK_CURRENT_TIME);
-#endif
+    WindowFront::raise(sidebarWindow);
     return true;
 }
 

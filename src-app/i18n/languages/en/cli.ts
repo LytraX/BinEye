@@ -378,6 +378,7 @@ export default {
     failed: '{{file}} wasn’t written: the system gave the error {{code}}.',
     locked:
       '{{file}} is in use by another program, such as BinEye with the document open. Close it there, and try again.',
+    openInApp: '{{file}} is open in BinEye, so it wasn’t replaced. Close it there, and try again.',
     readOnlyFile:
       '{{file}} is read-only, so it wasn’t replaced. To replace it, take its read-only mark off first.',
     noSpace: 'There isn’t enough room for {{file}}, so none of it was kept.',

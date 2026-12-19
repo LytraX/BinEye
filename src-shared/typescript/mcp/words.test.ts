@@ -69,7 +69,7 @@ const COMMAND_LINE_ONLY = new Set([
 const OPTION = /--(?!allow-read\b|allow-write\b)[a-z]/;
 
 describe('a reply of the MCP server', () => {
-  beforeAll(() => speakToAgents());
+  beforeAll(() => speakToAgents('files'));
 
   it('lists keys of every kind it can carry', () => {
     expect(REPLY_KEYS).toEqual(

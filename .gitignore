@@ -7,6 +7,8 @@ node_modules/
 dist/
 # The documentation's static pages, for a web server (npm run build:pages)
 dist-pages/
+# The script the desktop app embeds, made by the web job for the jobs without npm packages
+dist-script/
 experiments/
 # design sources stay out of git, except the committed horizontal logo and its generator
 design/**

@@ -216,7 +216,12 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 
 import { docErrorText } from './document-errors';
-import { Documents } from './document';
+import { Documents, documents } from './document';
+import './open';
+import { startAgentConnection } from '@features/agents/agent-connection';
+import { openDocuments, tellsOpening } from '@features/agents/open-documents';
+import { useStartStore } from '@ui/start-loader/start-status';
+import { loadMarked, onLoadMark, resetLoadMarks } from '@utils/load-marks';
 import { BM_SESSION_KEY, bmSessionHasDocument, readBmSession } from './session-record';
 
 const DOC_ID = 'doc-0123456789abcdef0123456789abcdef';
@@ -821,5 +826,63 @@ describe('an Open refused because the file is held', () => {
       ['bitsmixer: the working copy of the file', expect.any(Error)],
     ]);
     warn.mockRestore();
+  });
+});
+
+// Last: the app's own document starts, and listens to the stores from then on
+describe('what the agents’ host is told', () => {
+  const told: string[][] = [];
+  const last = async () => {
+    await new Promise(resolve => setTimeout(resolve));
+    return told[told.length - 1];
+  };
+
+  it('follows the session’s document through its restore, and a reopen that fails', async () => {
+    Object.assign(window, {
+      bineye: {},
+      agentsReady: () => Promise.resolve({ success: true, agents: [], questions: [] }),
+      agentsFiles: (paths: string[]) => {
+        told.push(paths);
+        return Promise.resolve({ success: true });
+      },
+    });
+    resetLoadMarks();
+    useStartStore.setState({ tool: 'bitsmixer' });
+    disk.files.set(A, withInput('A saved'));
+    session(A, false);
+    startAgentConnection();
+    expect(await last()).toEqual([]);
+    expect(tellsOpening()).toBe(true);
+    const restored = new Promise<void>(resolve =>
+      onLoadMark(stage => stage === 'doc-restored' && resolve())
+    );
+    documents.start();
+    await restored;
+    expect(loadMarked('doc-restored')).toBe(true);
+    expect(await last()).toEqual([A]);
+    expect(tellsOpening()).toBe(false);
+
+    useDocStore.getState().set({ closing: true });
+    expect(await last()).toEqual([]);
+    useDocStore.getState().set({ closing: false });
+    expect(await last()).toEqual([A]);
+
+    disk.files.delete(A);
+    await documents.retryReopen();
+    expect(useDocStore.getState().reopen).not.toBeNull();
+    expect(await last()).toEqual([]);
+    disk.files.set(A, withInput('A saved'));
+    await documents.retryReopen();
+    expect(await last()).toEqual([A]);
+  });
+
+  it('is read without closing a step somebody is making', () => {
+    const flushed = jest.spyOn(documents, 'unsavedChanges');
+    const [{ unsaved }] = openDocuments();
+    expect(unsaved).toBe(false);
+    expect(flushed).not.toHaveBeenCalled();
+    useDocStore.getState().set({ dirty: true });
+    expect(openDocuments()[0].unsaved).toBe(true);
+    flushed.mockRestore();
   });
 });

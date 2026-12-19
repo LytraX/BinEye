@@ -204,14 +204,51 @@ export default {
       title: 'Agents',
       folders: 'Folders agents can use',
       about:
-        'An AI agent reads documents and files only in these folders, and writes only in those set to “Read and write”. Connecting an agent to the app comes in a later version; the command-line program’s server already follows this list.',
+        'An AI agent reads documents and files only in these folders, and writes only in those set to “Read and write”. It can’t change this list.',
       none: 'No folders yet: agents can read no file of yours.',
       add: 'Add folder',
       access: 'What agents may do in {{folder}}',
       read: 'Read',
       readWrite: 'Read and write',
       remove: 'Remove {{folder}}',
+      use: 'Let agents use BinEye',
+      useHint:
+        'An AI agent, such as Claude Code, can then work with your files through BinEye, see what is open in it, and bring a window to the front. BinEye asks you before it lets an agent see its windows.',
+      setup: {
+        title: 'Set up an agent',
+        about:
+          'Copy one of these into the agent. It starts BinEye’s server by itself when it needs it. Copying also turns on “Let agents use BinEye” above.',
+        claudeCode: 'Claude Code: run this in a terminal',
+        json: 'Other agents: add this to their MCP settings',
+        copy: 'Copy the setup for {{agent}}',
+        agentClaudeCode: 'Claude Code',
+        agentOther: 'other agents',
+        both: 'If the agent already has a “bineye” server, such as bineye-cli’s, this one takes its place: it does the same, and works with the open app too. In Claude Code, remove the old one first: {{command}}',
+        moved:
+          'BinEye was moved since you copied the setup, so agents can’t start it there any more. Copy it again: Claude Code’s now takes the old one away first, and in other agents, replace the “bineye” entry.',
+        translocated:
+          'macOS runs this copy of BinEye from a temporary place, so agents couldn’t find it later. Move BinEye to the Applications folder, open it from there, and the setup shows here.',
+      },
+      allowed: 'Allowed agents',
+      allowedAbout: 'You chose “Always allow” for these: BinEye doesn’t ask about them again.',
+      disallow: 'Remove {{name}}',
     },
+  },
+  agents: {
+    question: {
+      title: 'Let {{name}} use BinEye?',
+      titleUnnamed: 'Let an agent use BinEye?',
+      text: 'It will see which documents are open in BinEye’s windows, with the names of their sheets, and can bring a window to the front.\nFiles it reads and writes only in the folders you chose in Settings, Agents.',
+      once: 'Allow once',
+      always: 'Always allow',
+      no: 'Don’t allow',
+    },
+    /** The name the server gives for an agent that says none: the same text as mcp.app.agent */
+    unnamed: 'An agent',
+    connected_one: 'An agent is connected',
+    connected_other: '{{count}} agents are connected',
+    stop: 'Stop',
+    stopNamed: 'Stop {{name}}',
   },
   startScreen: {
     // The side bar's first link

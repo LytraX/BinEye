@@ -9,6 +9,7 @@ import cc from 'classcat';
 import { docAddress } from '@shared/docs/address';
 import { TOOL_ROUTES, toolOfPath, TOOLS, type Tool } from '@shared/domain/tools';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { AgentNotice } from '@features/agents/agent-notice';
 import { UpdateNotice, updates } from '@features/updates';
 import { SETTINGS_ROUTE, type SettingsLocationState } from '@features/settings/registry';
 
@@ -16,8 +17,8 @@ const TOOL_ICONS: Record<Tool, typeof WordsIcon> = { words: WordsIcon, bitsmixer
 
 /**
  * The app's sidebar (web, PWA, desktop): the index, the tools, and at its bottom the documentation
- * and the settings' gear, each selected while it shows, under the notice of a newer version when
- * there is one.
+ * and the settings' gear, each selected while it shows, under the notices: the agents connected, and
+ * a newer version when there is one.
  * Opening the settings remembers the page it was opened from, so Close comes back to it.
  */
 export function SideBar() {
@@ -89,6 +90,7 @@ export function SideBar() {
         })}
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <AgentNotice />
         {updates && <UpdateNotice updates={updates} />}
         <IconButton
           className={cc({ active: inHelp })}

@@ -49,12 +49,28 @@ cmake --build build-cli             # again after any change
 build-cli/bineye-cli --help
 ```
 
+A build folder from before 4.3.0 needs one `cmake --fresh -S src-cli --preset <its preset>`: its vcpkg
+feature has another name now.
+
 On Windows, use an x64 Visual Studio developer prompt. It sets `VCPKG_ROOT` to Visual Studio's own
 vcpkg: set it back to yours before the first command.
 
 The presets call `node` from the `PATH` of the terminal that builds. CMake by itself would keep the
 full path of the Node it finds first, and with a version manager such as fnm that path is gone in
 the next terminal. To build with another Node, add `-DBM_NODE=<its path>` to the first command.
+
+### The agents' server in the app
+
+`BinEye --mcp` runs the same script, so a build of the app with the engine makes it too, and needs
+`npm ci`. Where there is none, as on a machine that only compiles, give the script made elsewhere, with
+`reference.json` and `guides.json` beside it: `-DBINEYE_HEADLESS_SCRIPT=<cli.js>`.
+
+- `node scripts/cli/check-mcp.mjs --program <bineye-cli> --app <BinEye> --work <an empty folder>` checks the
+  server's folder rules, with a data folder of its own.
+- `cmake --build <build folder> --target running-tests`, then `running-tests <seed> <steps>`: windows and
+  servers that start, end and crash, against a model ([HOST.md, Agents](../architecture/HOST.md#agents)).
+- To try it by hand without touching your own BinEye's settings, start the app and the server with
+  `APPDATA` (Windows), `HOME` (macOS) or `XDG_DATA_HOME` (Linux) set to a folder for the test.
 
 ## Checks
 

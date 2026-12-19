@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { TextDecoder, TextEncoder } from 'node:util';
 import type { LinkPlatform, OpenFailure } from '../tools/bitsmixer/links/rules';
-import type { HeadlessHost, OutputFailure } from './host';
+import type { HeadlessHost, OutputFailure, WindowAnswer } from './host';
 import { BITSMIXER_MIMETYPE } from '../format/bitsmixer/schema';
 import { DETECT_BYTES } from '../format/common/detect';
 
@@ -95,11 +95,33 @@ export interface StandIn {
    * it: docOpen reads it, docCompact and docSave write one
    */
   containers?: boolean;
+  /** The files open in a running BinEye */
+  inApp?: readonly string[];
+  /** What Settings, Agents says; read at each call, so a test may change it */
+  agents?: { on: boolean; allowed: string[] };
+  /** The running BinEyes, by their ids: what each answers. A test may change it */
+  windows?: Record<string, StandInWindow>;
+  /** Told when the script starts BinEye: puts its window there, or says it can't be started */
+  startsApp?: () => boolean;
   /** Runs before the engine's command, as another program could do meanwhile */
   beforeCommand?: (command: Record<string, unknown>, log: StandInLog) => void;
 }
 
+/** A window's answer to a request; null for none in time */
+export type StandInWindow = (
+  request: { type: string },
+  log: StandInLog
+) => Omit<WindowAnswer, 'window'> | null;
+
 export interface StandInLog {
+  /** What the script asked of the windows, in order */
+  asked: { window: string; type: string; seconds: number; front: boolean }[];
+  /** The name the windows know the agent by, and whether they show it */
+  agent: { name?: string; shown: boolean };
+  /** The user pressed *Stop*: every wait of the call under way ends */
+  agentStopped: boolean;
+  /** The call's time is over: the same */
+  outOfTime: boolean;
   opened: string[];
   commands: Record<string, unknown>[];
   windows: { port: string; offset: number; length: number }[];
@@ -108,6 +130,8 @@ export interface StandInLog {
   /** The output whose bytes were written to stdout */
   raw?: string;
   deadline?: number;
+  /** Every deadline that was set, in order */
+  limits: number[];
   /** The files written, whole, by their paths */
   written: Record<string, Uint8Array>;
   /** The files written and dropped before they had a name */
@@ -139,6 +163,11 @@ export function installHost(given: StandIn): StandInLog {
     digests: [],
     change: (path, content) => files.set(path, encoder.encode(content)),
     scratch: [],
+    asked: [],
+    agent: { shown: false },
+    agentStopped: false,
+    outOfTime: false,
+    limits: [],
   };
   /** An engine input node's file, by the node's id */
   const fileInputs = new Map<string, string>();
@@ -259,6 +288,7 @@ export function installHost(given: StandIn): StandInLog {
       const refused = guarded(path, true);
       if (refused) return { error: refused.error };
       if (folders.has(path)) return { error: 'isFolder' };
+      if (given.inApp?.includes(path)) return { error: 'openInApp' };
       if (files.has(path) && !replace) return { error: 'exists' };
       if (!folders.has(folderOf(path))) return { error: 'noFolder' };
       const output = `output-${outputs.size + 1}-${path}`;
@@ -310,6 +340,7 @@ export function installHost(given: StandIn): StandInLog {
     },
     setDeadline(seconds) {
       log.deadline = seconds ?? undefined;
+      if (seconds !== null) log.limits.push(seconds);
       stopped = false;
     },
     nextMessage: () => {
@@ -403,7 +434,8 @@ export function installHost(given: StandIn): StandInLog {
         if (said === 'later') kept.push(line);
       }
       messages.unshift(...kept);
-      if (stopped)
+      // Only a call has a deadline, and only a call is stopped
+      if (stopped || (log.deadline !== undefined && (log.agentStopped || log.outOfTime)))
         return {
           reply: JSON.stringify({ ok: true, outcome: 'outOfTime' }),
           bytes: new ArrayBuffer(0),
@@ -444,6 +476,27 @@ export function installHost(given: StandIn): StandInLog {
         bytes: bufferOf(value.subarray(offset, offset + length)),
       };
     },
+    openInApp: path => given.inApp?.includes(path) ?? false,
+    agentSettings: () => given.agents ?? { on: false, allowed: [] },
+    linkWindows: () => undefined,
+    windows: () => Object.keys(given.windows ?? {}),
+    askWindows(text, windows, seconds, front) {
+      const request = JSON.parse(text) as { type: string };
+      return windows.map(window => {
+        log.asked.push({ window, type: request.type, seconds, front });
+        const answer = given.windows?.[window];
+        if (!answer) return { window, outcome: 'gone' };
+        return { window, ...(answer(request, log) ?? { outcome: 'late' }) };
+      });
+    },
+    nameAgent(name) {
+      log.agent.name = name;
+    },
+    showAgent() {
+      log.agent.shown = true;
+    },
+    agentStopped: () => log.agentStopped,
+    startApp: () => given.startsApp?.() ?? false,
     encodeUtf8: text => bufferOf(encoder.encode(text)),
     decodeText(encoding, bytes, offset, length, fatal, keepBom) {
       const decoder = new TextDecoder(encoding, { fatal, ignoreBOM: keepBom });

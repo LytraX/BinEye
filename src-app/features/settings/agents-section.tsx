@@ -1,5 +1,6 @@
 /**
- * Agents: the folders an AI agent may use (agent-folders.ts), each to be read, or read and written.
+ * Agents: the folders an AI agent may use (agent-folders.ts), each to be read, or read and written,
+ * and what concerns the open app (agents-use.tsx).
  * Desktop only: the folder dialog is the desktop host's, and only it has the agents' server
  */
 import { Fragment } from 'react';
@@ -20,6 +21,7 @@ import {
   useAgentFolders,
   type FolderAccess,
 } from './agent-folders';
+import { AllowedAgents, hasAgentsHost, SetUpAgent, UseSwitch } from './agents-use';
 import { registerSettingsSection } from './registry';
 
 /** A path that wraps after its separators, the folders' names kept whole */
@@ -46,6 +48,7 @@ export function AgentsSection() {
   return (
     <>
       <SectionTitle>{t('ui.settings.agents.title')}</SectionTitle>
+      {hasAgentsHost() && <UseSwitch />}
       <SettingGroup title={t('ui.settings.agents.folders')}>
         <QuietLine>{t('ui.settings.agents.about')}</QuietLine>
         <Box
@@ -121,6 +124,12 @@ export function AgentsSection() {
           {t('ui.settings.agents.add')}
         </Button>
       </SettingGroup>
+      {hasAgentsHost() && (
+        <>
+          <SetUpAgent />
+          <AllowedAgents />
+        </>
+      )}
     </>
   );
 }

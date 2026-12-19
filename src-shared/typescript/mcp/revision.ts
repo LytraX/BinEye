@@ -6,10 +6,11 @@
 import { openedFile } from '../headless/commands/run-inputs';
 import { engineCommand } from '../headless/host';
 import { say } from '../headless/texts';
+import { takeWritten } from '../headless/written';
 import { probePrefix } from '../tools/bitsmixer/projection/hidden-ids';
 import { specOf } from '../tools/bitsmixer/ops';
 import { bytesToHex } from '../utils/hex';
-import { ToolRefusal } from './tool';
+import { CallEnded, ToolRefusal } from './tool';
 
 const DIGEST_OP = 'hash.sha2.digest';
 let digests = 0;
@@ -35,6 +36,7 @@ export function fileDigest(file: string): string {
     });
     const { reply, bytes } = bineyeHost.window(digest, 'out', 0, 64);
     const read = JSON.parse(reply) as { ok?: boolean; outcome?: string };
+    if (read.ok && read.outcome === 'outOfTime') throw new CallEnded('the digest was ended');
     if (!read.ok || read.outcome !== 'value' || bytes.byteLength !== 32)
       throw new Error(`the engine gave no digest: ${reply}`);
     return bytesToHex(new Uint8Array(bytes));
@@ -51,6 +53,27 @@ export function revisionOf(path: string): string {
   } finally {
     bineyeHost.releaseFile(file);
   }
+}
+
+/**
+ * What a call that was ended wrote before that, as a sentence; null when it wrote nothing. Asked
+ * once the call's deadline is gone: a document's digest then takes the time it needs
+ */
+export function writtenBefore(): { text: string; revision?: string } | null {
+  const files = takeWritten();
+  if (!files.length) return null;
+  const [{ path, document }] = files;
+  if (document) {
+    try {
+      const revision = revisionOf(path);
+      return { text: say('mcp.write.before', { file: path, revision }), revision };
+    } catch {
+      // Gone again, or the engine can't: that it was written is still said
+    }
+  }
+  return {
+    text: say('mcp.write.beforeFiles', { files: files.map(file => file.path).join(', ') }),
+  };
 }
 
 /** Refuses the call when the file isn't the revision the agent read: nothing is written */
