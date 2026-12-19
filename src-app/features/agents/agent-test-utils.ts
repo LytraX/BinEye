@@ -57,6 +57,10 @@ export function askPage(request: AppRequest, session = 'test', name = 'Claude Co
   return answers.get(id) ?? null;
 }
 
+/** The number of the last question, and its answer once the page gave it */
+export const lastAsked = () => asked;
+export const answerTo = (id: number) => answers.get(id);
+
 const expected = new Map<number, (answer: PageAnswer) => void>();
 interface PageAnswer {
   result: unknown;

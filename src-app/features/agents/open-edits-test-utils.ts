@@ -10,12 +10,15 @@ import { documents } from '@/bitsmixer/features/document/document';
 import {
   applyHistoryStep,
   flushHistory,
+  historyDirty,
   historySnapshot,
   historyTyping,
   markHistorySaved,
+  onHistoryChange,
 } from '@/bitsmixer/stores/history';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { goTo, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { emptyInlineSource, useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -62,8 +65,12 @@ export interface Side {
     shown: string;
     selected?: string[];
     levels?: (string | null)[];
+    /** The nodes with a text that was refused */
+    refused?: string[];
     [more: string]: unknown;
   };
+  /** Types what the node's field refuses, where a tool keeps such a text */
+  refuse?(node: string): void;
   /** Opens or leaves a chain's definition, where there is one */
   definition(): void;
 }
@@ -94,6 +101,9 @@ function firstManifest(): ManifestDoc {
   return parsed({ ...base, sheets: [one, two] });
 }
 
+// As the document's start does, which a test of the stores alone has none of
+onHistoryChange(() => useDocStore.getState().set({ dirty: historyDirty() }));
+
 export const bitsMixerSide: Side = {
   tool: 'bitsmixer',
   apart: true,
@@ -101,7 +111,9 @@ export const bitsMixerSide: Side = {
   open(saved) {
     const opened = documents as unknown as { show(m: ManifestDoc, resolve: boolean): void };
     opened.show(saved === undefined ? firstManifest() : parsed(JSON.parse(saved)), false);
-    useDocStore.getState().set({ path: null, name: 'a.bitsmixer.bineye', isNew: false });
+    useDocStore
+      .getState()
+      .set({ path: null, name: 'a.bitsmixer.bineye', isNew: false, dirty: false });
   },
   parts(saved) {
     const { sheets, sources = [] } = JSON.parse(saved) as Json;
@@ -153,12 +165,20 @@ export const bitsMixerSide: Side = {
   },
   step: direction => void applyHistoryStep(direction),
   flush: flushHistory,
-  save: () => markHistorySaved(historySnapshot()),
+  save() {
+    markHistorySaved(historySnapshot());
+    useDocStore.getState().set({ dirty: false });
+  },
   view() {
     const { viewport, selected } = sheet();
     const levels = useOpenChain.getState().levels.map(level => level.instance);
-    return { shown: bitsMixerSide.shown(), viewport, selected: [...selected], levels };
+    const { texts } = useParamDrafts.getState();
+    // One that the user's own removal left shows nowhere
+    const { nodes } = sheet();
+    const refused = Object.keys(texts).filter(id => nodes.some(node => node.id === id));
+    return { shown: bitsMixerSide.shown(), viewport, selected: [...selected], levels, refused };
   },
+  refuse: node => useParamDrafts.getState().setDraft(node, 'width', 'no number', 'abc'),
   definition() {
     if (useOpenChain.getState().levels.length) goTo(0);
     else if (sheet().nodes.some(node => node.id === 'use')) openInstance('use');

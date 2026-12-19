@@ -1,15 +1,17 @@
 /**
  * A seeded model test of two agents who change the document the user works in, in BitsMixer and in
  * Words: the real server over the page's real stores. The model is a plain list of the document's
- * parts, with a rule of its own for what an edit collides with. After every event the document is
+ * parts, with a rule of its own for what an edit collides with. Edits and closes also wait for the
+ * user, and some are given up meanwhile. After every event the document is
  * the model's, and what the user sees is where it was. At the end all undone gives the first
  * document, and what was saved opens as the same one.
  */
 import '@i18n';
 import { TextDecoder, TextEncoder } from 'node:util';
 import { Rng } from '@/bitsmixer/stores/rng-test-utils';
+import type { AppRequest } from '@shared/mcp/app/messages';
 import { markLoad } from '@utils/load-marks';
-import { askPage, connectPage, TestAgent, type Reply } from './agent-test-utils';
+import { answerTo, askPage, connectPage, lastAsked, TestAgent, type Reply } from './agent-test-utils';
 import {
   bitsMixerSide,
   wordsSide,
@@ -27,6 +29,9 @@ const AGENTS = ['Claude Code', 'Other'];
 
 type At = readonly [x: number, y: number];
 type Edit = Record<string, unknown>;
+interface Placed {
+  sheets: { id: string; nodes?: { id: string }[] }[];
+}
 interface Step {
   before: Parts;
   after: Parts;
@@ -81,13 +86,23 @@ function changed(parts: Parts, ref: string, fields: Record<number, unknown>): vo
   parts.set(`node ${ref}`, text(now));
 }
 
+const nothingSeen = () => ({
+  ...{ made: 0, overOld: 0, collided: 0, busy: 0, undone: 0 },
+  /** Of those that waited: made once the user was done, refused, and called off */
+  ...{ late: 0, refused: 0, off: 0 },
+});
+
+/** Longer than any call waits for the user */
+const PAST_WAIT = 5000;
+const WAIT = 4000;
+
 class Run {
   now: Parts;
-  private readonly first: Parts;
+  private first: Parts;
   private past: Step[] = [];
   private future: Step[] = [];
   /** What each agent was given last: a revision, and what the document held then */
-  private readonly read: { who: number; revision: string; parts: Parts }[] = [];
+  private read: { who: number; revision: string; parts: Parts }[] = [];
   private typing = false;
   private pressed = false;
   /** The user did something between an agent's reading and its change */
@@ -96,7 +111,7 @@ class Run {
   private count = 0;
   private last = 0;
   private id = '';
-  readonly seen = { made: 0, overOld: 0, collided: 0, busy: 0, undone: 0 };
+  readonly seen = nothingSeen();
 
   constructor(
     private readonly rng: Rng,
@@ -108,12 +123,16 @@ class Run {
     this.first = this.now;
   }
 
+  private listed(): { id: string; unsaved?: boolean } {
+    const { documents } = askPage({ type: 'list' })?.result as {
+      documents: { id: string; tool: string; unsaved?: boolean }[];
+    };
+    return documents.find(one => one.tool === this.side.tool) ?? { id: '' };
+  }
+
   /** The document as it is now, as the page gives it */
   private document(): string {
-    const { documents } = askPage({ type: 'list' })?.result as {
-      documents: { id: string; tool: string }[];
-    };
-    this.id = documents.find(one => one.tool === this.side.tool)?.id ?? '';
+    this.id = this.listed().id;
     return (askPage({ type: 'document', id: this.id })?.result as { content: string }).content;
   }
 
@@ -188,6 +207,7 @@ class Run {
       ['undo', 2],
       ['redo', 1],
       ['definition', 1],
+      ['refuse', when(side.refuse && all.length, 1)],
       ['save', 1],
     ] as const);
     const at = this.at();
@@ -277,6 +297,8 @@ class Run {
       }
       case 'definition':
         return side.definition();
+      case 'refuse':
+        return side.refuse?.(local(rng.pick(all)));
       case 'save':
         side.save();
         this.saved = { content: this.document(), parts: this.now };
@@ -425,7 +447,9 @@ class Run {
       ['read', 2],
       ['edit', 6],
       ['undo', 1],
+      ['wait', 1],
     ] as const);
+    if (what === 'wait') return this.waits(AGENTS[who]);
     if (what === 'undo') {
       await this.undo(agent, AGENTS[who]);
       return this.sameView(before);
@@ -447,6 +471,72 @@ class Run {
       };
     await this.edit(agent, who, rng.int(2) ? known[known.length - 1] : rng.pick(known));
     this.sameView(before);
+  }
+
+  /** An edit or a close that comes while the user holds a press, and what becomes of it then */
+  private async waits(name: string): Promise<void> {
+    const { rng, side } = this;
+    this.settle();
+    document.dispatchEvent(new Event('pointerdown'));
+    const fate = rng.pick(['off', 'gone', 'done', 'changed', 'never'] as const);
+    const [ref] = refsOf(this.now, null);
+    const closes = ref === undefined || !rng.int(3);
+    const content = this.document();
+    const before = side.view();
+    const moved: Parts = new Map(this.now);
+    const [x, y] = this.at();
+    let request: AppRequest = { type: 'close', id: this.id, wait: WAIT };
+    if (!closes) {
+      changed(moved, ref, { 2: x, 3: y });
+      const at = splitRef(ref);
+      const next = JSON.parse(content) as Placed;
+      const on = next.sheets.find(one => one.id === at.sheet);
+      Object.assign(on?.nodes?.find(one => one.id === at.node) ?? {}, { x, y });
+      const { revision } = askPage({ type: 'document', id: this.id })?.result as Reply;
+      request = { ...request, type: 'apply', revision: revision ?? '', content: text(next) };
+    }
+    expect(askPage(request, name, name)).toBeNull();
+    const id = lastAsked();
+    if (fate === 'off' || fate === 'gone') window.bineye?.agents?.({ type: fate, id });
+    if (fate === 'changed') {
+      const sheet = side.addSheet();
+      side.flush();
+      this.took(new Map(this.now).set(`sheet ${sheet.id}`, sheet.name), null);
+    }
+    if (fate !== 'never') document.dispatchEvent(new Event('pointerup'));
+    const { unsaved } = this.listed();
+    await jest.advanceTimersByTimeAsync(PAST_WAIT);
+    document.dispatchEvent(new Event('pointerup'));
+    const answer = answerTo(id)?.result;
+    switch (fate) {
+      case 'off':
+      case 'gone':
+        expect(answer).toBeUndefined();
+        this.seen.off++;
+        return this.sameView(before);
+      case 'never':
+        expect(answer).toEqual({ busy: true });
+        this.seen.busy++;
+        return this.sameView(before);
+      case 'changed':
+        expect(answer).toEqual(closes ? { unsaved: true } : { changed: true });
+        this.seen.refused++;
+        return;
+    }
+    if (!closes) {
+      expect(answer).toHaveProperty('revision');
+      this.took(moved, name);
+      this.seen.late++;
+      return this.sameView(before);
+    }
+    expect(answer).toEqual(unsaved ? { unsaved: true } : { closed: true });
+    if (unsaved) return this.sameView(before);
+    expect(this.listed().id).not.toBe(this.id);
+    side.open(content);
+    this.document();
+    this.first = this.now;
+    [this.past, this.future, this.read] = [[], [], []];
+    this.seen.late++;
   }
 
   private async undo(agent: TestAgent, name: string): Promise<void> {
@@ -495,10 +585,14 @@ class Run {
   private sameView(was: ReturnType<Side['view']>): void {
     if (!this.now.has(`sheet ${was.shown}`)) return;
     const inDefinition = !!was.levels?.length;
-    const selected = was.selected?.filter(
-      id => inDefinition || this.now.has(`node ${was.shown}/${id}`) || id === 'use' || id === 'hex'
-    );
-    expect(this.side.view()).toEqual({ ...was, ...(selected ? { selected } : {}) });
+    const isThere = (id: string) =>
+      inDefinition || this.now.has(`node ${was.shown}/${id}`) || id === 'use' || id === 'hex';
+    const selected = was.selected?.filter(isThere);
+    const refused = was.refused?.filter(isThere);
+    expect(this.side.view()).toEqual({
+      ...{ ...was, ...(selected ? { selected } : {}) },
+      ...(refused ? { refused } : {}),
+    });
   }
 
   end(): void {
@@ -519,12 +613,15 @@ class Run {
 beforeAll(() => {
   markLoad('doc-restored');
   connectPage();
+  // A wait goes by at once; what a call is made of runs as ever
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
 });
+afterAll(() => void jest.useRealTimers());
 
 describe.each([bitsMixerSide, wordsSide])('two agents in the user’s $tool document', side => {
   it('make each change whole or not at all, and lose nothing of the user’s', async () => {
     const agents = AGENTS.map(name => new TestAgent({ otherValues: new Uint8Array(0) }, {}, name));
-    const total = { made: 0, overOld: 0, collided: 0, busy: 0, undone: 0 };
+    const total = nothingSeen();
     for (let seed = FIRST; seed < FIRST + SEEDS; seed++) {
       const rng = new Rng(seed);
       const run = new Run(rng, side, agents);
