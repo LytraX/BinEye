@@ -132,6 +132,9 @@ export default {
     unsaved:
       'The document “{{document}}” has changes that are in no file, so it stays open. Ask the user whether to save or to discard them, and call again with changes.',
     oneOf: 'Give window or document, one of them.',
+    showNeeds: 'sheet, nodes and monitor are of a document: give document too.',
+    notMonitor:
+      'The sidebar shows one monitor, a node with a value to read: give one such node of a BitsMixer document.',
     // The tools of both servers, where this one's does more
     tools: {
       create_document: {
@@ -504,9 +507,13 @@ export default {
     show: {
       title: 'Show a BinEye window',
       description:
-        'Brings a BinEye window to the front, out of the taskbar when it is minimized: by the window’s id, or by a document’s, as list_open gives them. front says whether it is in front now: a system may not allow it, and text then says what the user sees.',
+        'Brings a BinEye window to the front, out of the taskbar when it is minimized: by the window’s id, or by a document’s, as list_open gives them. With sheet or nodes, it shows that place of the document, for the user to look at. front says whether it is in front now: a system may not allow it, and text then says what the user sees.',
       window: 'The window’s id.',
-      document: 'The id of a document open in it.',
+      document: 'A document open in it: its id, or its file’s path with sheet or nodes.',
+      sheet: 'With document: the sheet to show, by name or id; without it, the nodes’.',
+      nodes:
+        'With document: nodes of one sheet, by name, id or SHEET/NODE. The view moves until they are seen, and BitsMixer selects them.',
+      monitor: 'With one node, a monitor of BitsMixer: true opens it in the sidebar too.',
       notFront: {
         windows:
           'Windows didn’t let BinEye come to the front: its taskbar button flashes, for the user to click.',

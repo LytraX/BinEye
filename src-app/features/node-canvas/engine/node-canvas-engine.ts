@@ -116,6 +116,8 @@ interface EdgeEntry {
 
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 5;
+/** A node's texts can be read from here on */
+const READABLE_ZOOM = 0.5;
 const VIEWPORT_COMMIT_DELAY = 200;
 /** Between the sheet's edge and a header that is panned into view (px) */
 const HEADER_MARGIN = 16;
@@ -205,9 +207,13 @@ export class NodeCanvasEngine {
     this.setViewport({ x: 0, y: 0, zoom: 1 });
   }
 
-  /** Fit all nodes inside the container */
-  fitToContent({ padding = 60, maxZoom = 2 }: { padding?: number; maxZoom?: number } = {}) {
-    const bounds = this.getContentBounds();
+  /** Fit all nodes inside the container, or those of `nodes` */
+  fitToContent({
+    padding = 60,
+    maxZoom = 2,
+    nodes,
+  }: { padding?: number; maxZoom?: number; nodes?: readonly string[] } = {}) {
+    const bounds = this.getContentBounds(nodes);
     const rect = this.container?.getBoundingClientRect();
     if (!bounds || !rect || rect.width === 0 || rect.height === 0) return;
 
@@ -226,6 +232,20 @@ export class NodeCanvasEngine {
       y: rect.height / 2 - centerY * zoom,
       zoom,
     });
+  }
+
+  /** The same for some nodes, where they aren't seen whole already and large enough to read */
+  fitToNodes(nodes: readonly string[], padding: number): void {
+    const bounds = this.getContentBounds(nodes);
+    const rect = this.getContainerRect();
+    if (!bounds || !rect) return;
+    const { x, y, zoom } = this.viewport;
+    const seen =
+      bounds.minX * zoom + x >= 0 &&
+      bounds.minY * zoom + y >= 0 &&
+      bounds.maxX * zoom + x <= rect.width &&
+      bounds.maxY * zoom + y <= rect.height;
+    if (!seen || zoom < READABLE_ZOOM) this.fitToContent({ padding, maxZoom: 1, nodes });
   }
 
   screenToWorld(clientX: number, clientY: number): { x: number; y: number } {
@@ -481,14 +501,16 @@ export class NodeCanvasEngine {
     else root.setAttribute(name, value);
   }
 
-  getContentBounds(): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  getContentBounds(
+    nodes?: readonly string[]
+  ): { minX: number; minY: number; maxX: number; maxY: number } | null {
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
 
     this.nodes.forEach(entry => {
-      if (!entry.root) return;
+      if (!entry.root || (nodes && !nodes.includes(entry.id))) return;
       const width = entry.layout?.width ?? 0;
       const height = entry.layout?.height ?? 0;
       minX = Math.min(minX, entry.x);

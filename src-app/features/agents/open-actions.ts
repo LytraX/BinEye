@@ -6,12 +6,12 @@
 import i18n from 'i18next';
 import { TOOL_ROUTES, type Tool } from '@shared/domain/tools';
 import { createEmptyDocument } from '@shared/format/words';
-import type { CloseAnswer, PlacedAnswer, SaveAnswer } from '@shared/mcp/app/messages';
+import type { CloseAnswer, PlacedAnswer, SaveAnswer, ShowAnswer } from '@shared/mcp/app/messages';
 import { baseName } from '@shared/utils/path';
 import { closeDocument, openDocument } from '@/words/stores';
 import { kindOfPath, requestBitsMixerOpen } from '@features/tools/bitsmixer/open-request';
 import { openFileFromPath } from '@services/host-open-file';
-import { pageNavigation } from './agent-navigation';
+import { goToPage, pageNavigation } from './agent-navigation';
 import { revisionOf } from './document-copy';
 import {
   claimNew,
@@ -150,6 +150,27 @@ export function saveOpen(
     wait,
     live => refusedFirst(live) ?? (() => save(live)),
     given => (typeof given === 'function' ? void given().then(answer) : answer(given))
+  );
+}
+
+/** Shows a sheet of a document, and nodes of it, in its tool */
+export function showOpen(
+  request: { id: string; sheet: string; nodes: string[]; monitor?: true; wait: number },
+  answer: (given: ShowAnswer) => void
+): () => void {
+  const { id, sheet, nodes, monitor, wait } = request;
+  return whenFree<ShowAnswer>(
+    id,
+    wait,
+    live => {
+      const tool = documentCalled(id)?.tool;
+      const failure = live.show(sheet, nodes, monitor === true);
+      if (failure === 'notMonitor') return { notMonitor: true };
+      if (failure !== null || !tool) return { changed: true };
+      goToPage(TOOL_ROUTES[tool]);
+      return { shown: true };
+    },
+    answer
   );
 }
 

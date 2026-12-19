@@ -46,6 +46,15 @@ export interface LiveDocument<Content = unknown> {
   /** The step an undo would take */
   lastStep: () => { id: number; name: string } | null;
   undo: (step: number) => void;
+  /**
+   * Shows a sheet, with the nodes given in view and selected, where the tool selects nodes;
+   * `monitor`: the one node in the sidebar. What it couldn't, changing nothing then
+   */
+  show: (
+    sheet: string,
+    nodes: readonly string[],
+    monitor: boolean
+  ) => 'missing' | 'notMonitor' | null;
   /** It has a file a save can go over */
   hasFile: () => boolean;
   /** Saves it over its file, or into another, with no dialog: why it couldn't, in the app's words */

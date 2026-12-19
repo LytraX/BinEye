@@ -21,8 +21,9 @@ import { documents } from './document';
 import { flushInputs, inputsWait } from './input-flush';
 import { useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
-import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
+import { heldActive, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { goTo, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import {
   applyHistoryStep,
   commitHistoryTyping,
@@ -33,6 +34,7 @@ import {
   useHistoryStore,
   type HistorySnapshot,
 } from '@/bitsmixer/stores/history';
+import { isSidebarMonitor, showInSidebar } from '@/bitsmixer/features/sidebar/sidebar';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { isClaimed, provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
 import { loadMarked, onLoadMark } from '@utils/load-marks';
@@ -89,6 +91,23 @@ const live: LiveDocument<HistorySnapshot> = {
     return undo ? { id: undo.id, name: historyActionLabel(undo.name) } : null;
   },
   undo: step => void applyHistoryStep('undo', step),
+  show(sheet, ids, monitor) {
+    const { tabs, activeId, held } = useSheetsStore.getState();
+    if (!tabs.some(tab => tab.id === sheet)) return 'missing';
+    const { nodes } = sheet === activeId ? heldActive() : held[sheet];
+    const found = ids.map(id => nodes.find(node => node.id === id));
+    if (found.includes(undefined)) return 'missing';
+    if (monitor && !(found.length === 1 && isSidebarMonitor(found[0]))) return 'notMonitor';
+    goTo(0);
+    useSheetsStore.getState().select(sheet);
+    ids.forEach((id, i) => {
+      useSheetStore.getState().bringToFront(id);
+      useSheetStore.getState().select(id, i > 0);
+    });
+    if (ids.length) sheetFit.showNodes(ids);
+    if (monitor) showInSidebar(ids[0]);
+    return null;
+  },
   hasFile: () => useDocStore.getState().hasFile,
   save: path =>
     documents.saveTo(path).then(

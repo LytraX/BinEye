@@ -73,6 +73,26 @@ export function nodeCalled(given: string, opened: OpenDocument): FoundNode {
   });
 }
 
+/** A sheet a call names, or the nodes' own, and the nodes' ids there */
+export function placeCalled(
+  given: readonly string[],
+  sheet: unknown,
+  opened: OpenDocument
+): { sheet: string; nodes: string[] } {
+  const named = typeof sheet === 'string' ? [...sheetsCalled([sheet], opened)][0] : undefined;
+  const found = given.map(one =>
+    nodeCalled(named === undefined || one.includes('/') ? one : `${named}/${one}`, opened)
+  );
+  const on = named ?? found[0].sheet.id;
+  const other = found.findIndex(one => one.sheet.id !== on);
+  if (other >= 0) {
+    const key = named === undefined ? 'mcp.edits.nodesOfTwo' : 'mcp.edits.nodeElsewhere';
+    const { name } = opened.graph().sheets.find(({ id }) => id === on) ?? found[0].sheet;
+    throw new ToolRefusal({ key, text: say(key, { node: given[other], sheet: name }) });
+  }
+  return { sheet: on, nodes: found.map(({ node }) => node.id) };
+}
+
 /** The most nodes a refusal names near one it doesn't know */
 const NEAR_MOST = 5;
 

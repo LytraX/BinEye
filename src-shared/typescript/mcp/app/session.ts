@@ -43,6 +43,7 @@ type Why =
   | 'busy'
   | 'notYourStep'
   | 'busyWindow'
+  | 'notMonitor'
   | 'saveWaiting'
   | 'saveRefused'
   | 'saveLater'

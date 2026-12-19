@@ -6,6 +6,7 @@ import { say } from '../../headless/texts';
 import { VERSION } from '../../headless/version';
 import type { JsonSchema } from '../arguments';
 import { isObject } from '../protocol';
+import { placeCalled } from '../nodes';
 import { Room } from '../replies';
 import { ToolRefusal, type McpTool, type ToolAnswer } from '../tool';
 import { MCP_TOOLS } from '../tools';
@@ -114,6 +115,9 @@ const listOpen = (session: AppSession): McpTool => ({
   },
 });
 
+/** The most nodes shown at once */
+const SHOWN_MOST = 200;
+
 const FRONT = (): JsonSchema => ({
   type: 'object',
   properties: {
@@ -185,6 +189,14 @@ const show = (session: AppSession): McpTool => ({
     properties: {
       window: { type: 'string', description: say('mcp.tools.show.window') },
       document: { type: 'string', description: say('mcp.tools.show.document') },
+      sheet: { type: 'string', description: say('mcp.tools.show.sheet') },
+      nodes: {
+        type: 'array',
+        items: { type: 'string' },
+        maxItems: SHOWN_MOST,
+        description: say('mcp.tools.show.nodes'),
+      },
+      monitor: { type: 'boolean', description: say('mcp.tools.show.monitor') },
     },
     additionalProperties: false,
   }),
@@ -192,9 +204,22 @@ const show = (session: AppSession): McpTool => ({
   call(args): Promise<ToolAnswer> {
     if ((args.window === undefined) === (args.document === undefined))
       throw new ToolRefusal({ key: 'mcp.app.oneOf', text: say('mcp.app.oneOf') });
+    const nodes = (args.nodes ?? []) as string[];
+    const inDocument = args.sheet !== undefined || nodes.length > 0 || args.monitor === true;
+    if (inDocument && args.document === undefined)
+      throw new ToolRefusal({ key: 'mcp.app.showNeeds', text: say('mcp.app.showNeeds') });
+    if (args.monitor === true && nodes.length !== 1) throw refusal('notMonitor');
     const windows = bineyeHost.windows(0);
     if (!windows.length) throw refusal('noWindow');
     session.enter(windows);
+    if (inDocument) {
+      const { live } = session;
+      const id = live.idOf(String(args.document));
+      const place = placeCalled(nodes, args.sheet, live.opened(id));
+      // First: a window the user is busy in stays as it is
+      live.show(id, place, args.monitor === true);
+      return Promise.resolve({ value: toFront(session, live.windowOf(id)) });
+    }
     const window =
       typeof args.document === 'string'
         ? windowOf(session, args.document, windows)

@@ -20,6 +20,7 @@ import type {
   PermitAnswer,
   PlacedAnswer,
   SaveAnswer,
+  ShowAnswer,
   UndoAnswer,
   UnknownAnswer,
 } from '@shared/mcp/app/messages';
@@ -36,6 +37,7 @@ import {
   leaveToSave,
   openFile,
   saveOpen,
+  showOpen,
 } from './open-actions';
 import { applyEdit, undoEdit } from './open-edits';
 import { followUser } from './user-busy';
@@ -74,6 +76,7 @@ type PageAnswer =
   | DocumentAnswer
   | ApplyAnswer
   | UndoAnswer
+  | ShowAnswer
   | UnknownAnswer;
 
 function reply(id: number, answer: PageAnswer, files: string[] = []): void {
@@ -219,6 +222,8 @@ function hear(question: AgentQuestion): void {
     }
     case 'close':
       return change(id, answer => closeOpen(request, answer));
+    case 'show':
+      return change(id, answer => showOpen(request, answer));
     // The host answers these itself
     case 'about':
     case 'front':

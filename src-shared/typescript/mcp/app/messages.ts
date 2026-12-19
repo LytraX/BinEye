@@ -66,6 +66,11 @@ export type AppRequest =
   /** Undoes the last step, where it is one this agent made: `UndoAnswer` */
   | { type: 'undo'; id: string; wait: number }
   /**
+   * Shows a sheet with the nodes given in view, selected where the tool selects nodes: `ShowAnswer`.
+   * `monitor`: the one node in the sidebar too
+   */
+  | { type: 'show'; id: string; sheet: string; nodes: string[]; monitor?: true; wait: number }
+  /**
    * A new document, where the window has none of the tool's: `PlacedAnswer`. `sheet`: its first
    * sheet's name
    */
@@ -116,6 +121,9 @@ export type ApplyAnswer = { revision: string } | { changed: true } | NotChanged;
 
 /** `not`: the last step isn't this agent's, or there is none */
 export type UndoAnswer = { revision: string; undone: string } | { not: true } | NotChanged;
+
+/** `changed`: a sheet or a node of it isn't there any more. `notMonitor`: no node for the sidebar */
+export type ShowAnswer = { shown: true } | { changed: true } | { notMonitor: true } | NotChanged;
 
 /** `taken`: the window has a document of that tool, which nothing takes the place of */
 export type PlacedAnswer = { id: string } | { taken: true } | { busy: true } | { refused: string };

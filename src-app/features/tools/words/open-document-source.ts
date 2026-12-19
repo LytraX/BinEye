@@ -16,12 +16,14 @@ import {
   historyContentNow,
   isBlankDocument,
   recordAgentStep,
+  setActiveSheet,
   useCalculatorStore,
   useDocumentStore,
   useHistoryStore,
   useViewStateStore,
   wordsDocumentLoad,
 } from '@/words/stores';
+import { sheetFit } from '@/words/stores/sheet-fit';
 import { sameDocument } from '@/words/stores/document/change';
 
 const same = <T>(now: T | undefined, next: T): T => (now && sameData(now, next) ? now : next);
@@ -69,6 +71,17 @@ const live: LiveDocument<DocumentData> = {
     return undo ? { id: undo.id, name: historyActionLabel(undo.name) } : null;
   },
   undo: step => void applyHistoryStep('undo', step),
+  show(id, ids, monitor) {
+    const sheet = useDocumentStore.getState().sheets[id];
+    if (!sheet) return 'missing';
+    const nodes = new Set(sheet.type === 'calculator' ? sheet.nodes.map(node => node.id) : []);
+    if (!ids.every(node => nodes.has(node))) return 'missing';
+    if (monitor) return 'notMonitor';
+    setActiveSheet(id);
+    for (const node of ids) useCalculatorStore.getState().bringNodeToFront(node);
+    if (ids.length) sheetFit.showNodes(ids);
+    return null;
+  },
   hasFile: () => useViewStateStore.getState().file?.path !== undefined,
   save: path => saveWordsDocument(path ?? undefined),
   close() {

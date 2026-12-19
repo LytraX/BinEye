@@ -5,7 +5,7 @@
  */
 import { fileKey } from '../../headless/commands/run-writes';
 import { CopyOutdated } from '../../headless/bitsmixer/embedded';
-import { openCopy } from '../../headless/document';
+import { openCopy, type OpenDocument } from '../../headless/document';
 import type { WindowAnswer } from '../../headless/host';
 import { say } from '../../headless/texts';
 import { parseManifest, serializeManifest } from '../../format/bitsmixer';
@@ -335,6 +335,22 @@ export class LiveDocuments {
     if (bineyeHost.agentStopped()) throw refusal('stopped');
     const late = { change: 'applyLate', save: 'saveLate', close: 'late' } as const;
     throw nobody([answer], answer.outcome === 'gone' ? 'applyGone' : late[does]);
+  }
+
+  /** An open document, as a tool reads one */
+  opened(id: string): OpenDocument {
+    return this.document(id).open();
+  }
+
+  /** Shows a place in an open document, in its window */
+  show(id: string, place: { sheet: string; nodes: string[] }, monitor: boolean): void {
+    const { result } = this.ask(id, {
+      ...{ type: 'show', id, ...place, wait: WAIT_MS },
+      ...(monitor ? { monitor: true } : {}),
+    });
+    const answer = isObject(result) ? result : {};
+    if (answer.notMonitor === true) throw refusal('notMonitor');
+    if (answer.shown !== true) throw notChanged(answer);
   }
 
   /** The window an open document is in */

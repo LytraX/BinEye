@@ -9,14 +9,16 @@ afterEach(() => jest.useRealTimers());
 function canvas(width = 800) {
   let layout: () => void = () => undefined;
   const fitToContent = jest.fn();
+  const fitToNodes = jest.fn();
   const size = { width, height: width };
   const engine = {
     getContainerRect: () => size,
     fitToContent,
+    fitToNodes,
     subscribeLayout: (fn: () => void) => ((layout = fn), () => undefined),
   } as unknown as NodeCanvasEngine;
   const frames = () => act(() => jest.advanceTimersByTime(50));
-  return { engine, fitToContent, size, frames, grow: () => (layout(), frames()) };
+  return { engine, fitToContent, fitToNodes, size, frames, grow: () => (layout(), frames()) };
 }
 
 it('fits as the sheet opens and while its nodes grow, until the user does anything', () => {
@@ -95,4 +97,24 @@ describe('a document’s other sheets', () => {
     fit.cancel();
     expect(tab('two')).toBe(0);
   });
+});
+
+it('nodes to show are followed while they grow, and not by the sheet’s later changes', () => {
+  const fit = new SheetFit();
+  fit.showNodes(['a']);
+  const { engine, fitToContent, fitToNodes, frames, grow } = canvas();
+  renderHook(() => useSheetFit(engine, fit));
+  frames();
+  grow();
+  expect(fitToNodes.mock.calls).toEqual([
+    [['a'], 40],
+    [['a'], 40],
+  ]);
+  act(() => jest.advanceTimersByTime(1000));
+  grow();
+  expect(fitToNodes).toHaveBeenCalledTimes(2);
+  fit.request();
+  frames();
+  expect(fitToNodes).toHaveBeenCalledTimes(2);
+  expect(fitToContent).toHaveBeenCalledTimes(1);
 });
