@@ -18,6 +18,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import { exactHoverText, floatClassTag } from '@ui/controls/compact-number/shared/float-text';
 import stylesMain from './number-input-main.module.scss';
 import stylesBase from './number-input-base.module.scss';
+import { useUncommitted } from '@ui/controls/uncommitted';
 
 type NumberUseCase = 'main' | 'converter';
 
@@ -106,6 +107,7 @@ function NumberInputComponent({
     displayText(type, intValue, bits, base, signed, floatShown)
   );
   const [isEditing, setIsEditing] = useState(false);
+  useUncommitted(isEditing);
   // The BF16 and E5M2 lines' ids name their format (the FLOAT line's id doesn't)
   const formatSuffix = floatLabel && floatLabel !== 'F' ? `-${floatLabel}` : '';
   const id = `${sheetId}-${type}-${index}-b${block}-${bits}-${base}${formatSuffix}`;

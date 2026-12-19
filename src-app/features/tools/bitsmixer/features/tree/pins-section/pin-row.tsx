@@ -245,7 +245,8 @@ function PinRowComponent({
           }}
           onBlur={e => {
             const v = e.target.value.trim();
-            if (v) useSheetStore.getState().updatePin(tree, pin.id, { name: v });
+            if (v && v !== e.target.defaultValue)
+              useSheetStore.getState().updatePin(tree, pin.id, { name: v });
             setRenaming(false);
           }}
         />

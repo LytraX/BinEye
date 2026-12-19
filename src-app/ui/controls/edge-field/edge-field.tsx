@@ -25,6 +25,7 @@ import cc from 'classcat';
 import { EdgeFrame, EdgePill, EdgeStrip, edgeClasses } from '../edge-frame/edge-frame';
 import { HoverHint } from '../hint-tooltip';
 import { isFieldReplacement } from '../field-replacement';
+import { useUncommitted } from '../uncommitted';
 import { breaksAtSpaces } from '@shared/utils/field-text';
 import styles from './edge-field.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';
@@ -182,6 +183,9 @@ export function EdgeField({
   const [editing, setEditing] = useState(false);
   const [multiline, setMultiline] = useState(false);
   const [typed, setTyped] = useState('');
+  /** The text editing began with, or the last one sent: the value may have changed since */
+  const [settled, setSettled] = useState('');
+  useUncommitted(editing && typed !== settled);
   /** A confirmed text with a problem: shown, red, not sent */
   const [draft, setDraft] = useState<string | null>(
     initialDraft !== null && initialDraft !== text ? initialDraft : null
@@ -223,6 +227,7 @@ export function EdgeField({
       } else {
         setDraft(ok || next === text ? null : next);
       }
+      if (ok) setSettled(next);
       if (ok && next !== text) onConfirm(next);
     },
     [check, editing, onConfirm, text]
@@ -233,11 +238,12 @@ export function EdgeField({
       shownRef.current = next;
       caretRef.current = next.length;
       leavingRef.current = false;
+      if (typed === settled && draft === null) setSettled(next);
       setDraft(null);
       setTyped(next);
       setEditing(true);
     },
-    [draft, editing]
+    [draft, editing, settled, typed]
   );
   useImperativeHandle(handleRef, () => ({ shown: () => shownRef.current, set: setText, rewrite }), [
     setText,
@@ -258,6 +264,7 @@ export function EdgeField({
       if (disabled) return;
       const start = draft ?? text;
       setTyped(start);
+      setSettled(start);
       setMultiline(lines && (inLines || start.includes('\n')));
       caretRef.current = caret ?? start.length;
       leavingRef.current = false;
@@ -274,7 +281,9 @@ export function EdgeField({
 
   const finish = useCallback(
     (how: 'confirm' | 'cancel') => {
-      if (how === 'cancel') {
+      // A refused text the user comes back to is theirs, though they change nothing in it
+      const isTyped = typed !== settled || typed === draft;
+      if (how === 'cancel' || !isTyped) {
         setDraft(null);
       } else if (check?.(typed)) {
         setDraft(typed === text ? null : typed);
@@ -285,7 +294,7 @@ export function EdgeField({
       setEditing(false);
       setMultiline(false);
     },
-    [check, onConfirm, text, typed]
+    [check, draft, onConfirm, settled, text, typed]
   );
 
   // The editor's height follows its text (in lines: from LINES_MIN rows to LINES_MAX, then it
@@ -391,8 +400,10 @@ export function EdgeField({
                   shownRef.current === next &&
                   next !== text &&
                   !check?.(next)
-                )
+                ) {
+                  setSettled(next);
                   onConfirm(next);
+                }
               });
             }}
             onKeyDown={onKeyDown}

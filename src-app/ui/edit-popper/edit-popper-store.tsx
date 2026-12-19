@@ -21,6 +21,8 @@ interface EditPopperState {
   open: boolean;
   anchorEl: AnchorElement;
   value: string;
+  /** The value it was opened with */
+  initial: string;
   placeholder?: string;
   popperProps?: AnyPopperProps;
   error?: string;
@@ -45,6 +47,7 @@ export const useEditPopperStore = create<EditPopperState>(set => ({
   open: false,
   anchorEl: null,
   value: '',
+  initial: '',
   popperProps: {},
   error: undefined,
   onConfirm: undefined,
@@ -63,6 +66,7 @@ export const useEditPopperStore = create<EditPopperState>(set => ({
       open: true,
       anchorEl,
       value: defaultValue ?? '',
+      initial: defaultValue ?? '',
       placeholder,
       popperProps,
       error: undefined,
@@ -75,6 +79,7 @@ export const useEditPopperStore = create<EditPopperState>(set => ({
       open: false,
       anchorEl: null,
       value: '',
+      initial: '',
       placeholder: undefined,
       popperProps: {},
       error: undefined,

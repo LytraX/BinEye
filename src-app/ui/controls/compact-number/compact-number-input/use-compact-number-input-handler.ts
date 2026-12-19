@@ -17,6 +17,7 @@ import {
 import { sizeHint } from '@shared/utils/size-units';
 import { readTypedInteger, type IntegerOptions, type IntegerProblem } from '../shared/read-integer';
 import { type CompactNumberInputProps, type TextProblemKind } from './types';
+import { useUncommitted } from '../../uncommitted';
 
 const displayExact = (n: bigint, radix: number) => n.toString(radix).toUpperCase();
 
@@ -107,6 +108,9 @@ export function useCompactNumberInputHandler({
           })
   );
   const [isEditing, setIsEditing] = useState(false);
+  /** The text editing began with, or the last one sent: the value may have changed since */
+  const [settled, setSettled] = useState('');
+  useUncommitted(isEditing && value !== settled);
   const [isValid, setIsValid] = useState(true);
   const [lastValidValue, setLastValidValue] = useState(value);
   const [hoveredBit, setHoveredBit] = useState<number | null>(null);
@@ -227,6 +231,7 @@ export function useCompactNumberInputHandler({
       capturedViewHeightRef.current = viewRef.current.offsetHeight;
     }
 
+    setSettled(displayValue);
     setIsEditing(true);
     // Select all and focus after state update
     setTimeout(() => {
@@ -235,7 +240,7 @@ export function useCompactNumberInputHandler({
         inputRef.current.focus();
       }
     }, 0);
-  }, [locked]);
+  }, [locked, displayValue]);
 
   const adjustTextareaHeight = useCallback(() => {
     if (inputRef.current) {
@@ -444,6 +449,7 @@ export function useCompactNumberInputHandler({
           const unsignedValue = validation.value & mask;
 
           setLastValidValue(finalDisplayValue);
+          setSettled(typed);
           setIsValid(true);
           if (!keepEditing) {
             setValue(finalDisplayValue);
@@ -495,6 +501,7 @@ export function useCompactNumberInputHandler({
 
           const displayValue = validation.value;
           setLastValidValue(displayValue);
+          setSettled(typed);
           setIsValid(true);
           if (!keepEditing) {
             setValue(displayValue);
@@ -550,6 +557,7 @@ export function useCompactNumberInputHandler({
         const text = printToBase({ value: big, base, signed, bits });
         setValue(text);
         setLastValidValue(text);
+        setSettled(text);
         setIsValid(true);
       }
       onChangeRef.current?.(big & ((1n << BigInt(bits)) - 1n), {
@@ -596,13 +604,13 @@ export function useCompactNumberInputHandler({
       setIsValid(true);
       setTextProblem(null);
       setTypedValue(null);
-    } else if (value !== lastValidValue) {
+    } else if (value !== lastValidValue && value !== settled) {
       // Only an edit is committed: focusing and leaving changes nothing (a commit would also
       // narrow an auto-adapting value's resolution)
       handleCommit();
     }
     setIsEditing(false);
-  }, [isValid, value, lastValidValue, handleCommit]);
+  }, [isValid, value, lastValidValue, settled, handleCommit]);
 
   const handleBitToggle = useCallback(
     (bitIndex: number) => {

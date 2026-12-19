@@ -1,9 +1,10 @@
 /**
  * Whether the user is in the middle of something an agent's change would disturb: a press held, a
- * drag, or a menu, a list or a dialog open. What a tool knows itself, such as a field being typed
- * in, it says itself (`LiveDocument.busy`)
+ * drag, a typed text that isn't committed, or a menu, a list or a dialog open. What a tool knows
+ * itself, such as the typing the history has open, it says itself (`LiveDocument.busy`)
  */
 import { useDialogStore } from '@shared/ui/dialog-system/store';
+import { holdsUncommitted } from '@ui/controls/uncommitted';
 import { everyWindow } from '@ui/owner-window';
 
 const OPEN =
@@ -13,16 +14,29 @@ const pressed = new Set<Window>();
 const documents = new Set<Document>();
 
 function follow(win: Window): () => void {
+  let dragging = false;
   const down = () => void pressed.add(win);
-  const up = () => void pressed.delete(win);
+  const drag = () => {
+    dragging = true;
+    down();
+  };
+  const up = () => {
+    dragging = false;
+    pressed.delete(win);
+  };
+  // A touch that scrolls ends so; a drag and drop that begins does too, and goes on
+  const cancel = () => {
+    if (!dragging) up();
+  };
   // Let go where the page doesn't hear it, such as outside the window
   const move = (event: PointerEvent | DragEvent) => {
     if (!event.buttons) up();
   };
   const heard = [
     ['pointerdown', down],
-    ['dragstart', down],
+    ['dragstart', drag],
     ['pointerup', up],
+    ['pointercancel', cancel],
     ['dragend', up],
     ['drop', up],
     ['pointermove', move],
@@ -56,4 +70,6 @@ const isOpen = (doc: Document): boolean =>
   );
 
 export const userIsBusy = (): boolean =>
-  pressed.size > 0 || useDialogStore.getState().open || [...documents].some(isOpen);
+  pressed.size > 0 ||
+  holdsUncommitted() ||
+  useDialogStore.getState().open || [...documents].some(isOpen);

@@ -75,6 +75,20 @@ it('highlights the slots and escapes, and marks a refusal where it is, with its 
   view.unmount();
 });
 
+it('writes a text it has sent no second time, over what another wrote since', () => {
+  const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
+  const view = render(field(id));
+  const a = area(view.container);
+  fireEvent.focus(a);
+  fireEvent.change(a, { target: { value: 'mine' } });
+  act(() => jest.advanceTimersByTime(600));
+  expect(node(id).params.template).toBe('mine');
+  act(() => void store().editTemplate(id, 'theirs'));
+  fireEvent.blur(a);
+  expect(node(id).params.template).toBe('theirs');
+  view.unmount();
+});
+
 it('sends the text at a pause, one undo step; one that drops a wired slot waits for leaving', () => {
   const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
   store().editTemplate(id, '${a} ${b}');

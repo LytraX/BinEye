@@ -30,6 +30,7 @@ import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import styles from './regex-field.module.scss';
 import { ownerDocumentOf } from '@ui/owner-window';
+import { useUncommitted } from '@ui/controls/uncommitted';
 
 /** How long after the last key the text becomes the parameter */
 const COMMIT_MS = 160;
@@ -123,11 +124,18 @@ export function RegexField({
   useEffect(() => {
     if (!edited) setText(value);
   }, [value, edited]);
+  // Written: from here on it follows again, also what another writes while the focus stays
+  useEffect(() => {
+    if (edited && text === value) setEdited(false);
+  }, [edited, text, value]);
 
+  const [committed, setCommitted] = useState<string | null>(null);
+  useUncommitted(focused && edited && text !== committed);
   const commit = (next: string) => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     if (disabled) return;
+    setCommitted(next);
     if (bind) {
       if (next !== value) bind.commit(next);
       return;
@@ -211,7 +219,8 @@ export function RegexField({
             onFocus={() => setFocused(true)}
             onBlur={() => {
               setFocused(false);
-              if (!escaping.current) commit(text);
+              // Only what was typed since: the value may have changed under the rest
+              if (!escaping.current && edited && text !== committed) commit(text);
               setEdited(false);
             }}
             onScroll={syncScroll}
@@ -219,6 +228,7 @@ export function RegexField({
               const next = e.target.value;
               setText(next);
               setEdited(true);
+              setCommitted(null);
               if (timer.current) clearTimeout(timer.current);
               timer.current = setTimeout(() => commit(next), COMMIT_MS);
             }}
@@ -234,7 +244,6 @@ export function RegexField({
                 escaping.current = false;
               } else if (e.key === 'Enter') {
                 e.preventDefault();
-                commit(text);
                 inputRef.current?.blur();
               }
             }}

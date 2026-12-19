@@ -48,6 +48,7 @@ import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { ChoiceChip } from '../check/choice-chip';
 import { PromoteMenu } from './promote-menu';
 import styles from './bm-node.module.scss';
+import { useUncommitted } from '@ui/controls/uncommitted';
 
 const K = 'tools.bitsmixer.nodes.template';
 
@@ -128,6 +129,8 @@ function TemplateFieldComponent({
   const { t } = useTranslation();
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const [editing, setEditing] = useState(false);
+  /** The text editing began with, or the last one sent: nothing to write for it */
+  const [settled, setSettled] = useState<string | null>(null);
   // The text typed in place of the value: while typing, and a refused text kept after
   const [draft, setDraftState] = useState<string | null>(
     () => useParamDrafts.getState().texts[nodeId]?.template ?? null
@@ -136,6 +139,7 @@ function TemplateFieldComponent({
   const loads = useSheetStore(s => s.loads);
   const text = draft ?? value;
   const problem = useMemo(() => problemWords(text, syntax), [text, syntax]);
+  useUncommitted(editing && draft !== null && draft !== value && draft !== settled);
   // The text as the area holds it (LF alone), and its line ends' kinds
   const split = useMemo(() => splitLineEnds(text), [text]);
   const editEnds = useLineEndsEdit(areaRef, split.text, split.ends);
@@ -165,6 +169,7 @@ function TemplateFieldComponent({
   const commit = useCallback(
     (next: string) => {
       if (problemWords(next, syntax)) return;
+      setSettled(next);
       useSheetStore.getState().editTemplate(nodeId, next);
     },
     [nodeId, syntax]
@@ -222,7 +227,7 @@ function TemplateFieldComponent({
   const leave = () => {
     const area = areaRef.current;
     if (draft !== null) {
-      commit(draft);
+      if (draft !== settled) commit(draft);
       if (!problemWords(draft, syntax)) setDraft(null);
     }
     if (area) finishHistoryTyping(area);
@@ -259,7 +264,10 @@ function TemplateFieldComponent({
             layer={<Highlight text={split.text} syntax={syntax} />}
             onChange={onChange}
             onEscape={() => areaRef.current?.blur()}
-            onFocus={() => setEditing(true)}
+            onFocus={() => {
+              setSettled(problem ? null : draft);
+              setEditing(true);
+            }}
             onBlur={leave}
             onContextMenu={promotable ? openMenu('template') : undefined}
           />

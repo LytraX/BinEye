@@ -7,6 +7,7 @@ import { SheetId } from '@shared/tools/words/domain/sheet';
 import { documentUndo } from '@/words/features/history-controls';
 import { useDocumentStore } from '@/words/stores/document-store';
 import styles from './color-input.module.scss';
+import { useUncommitted } from '@ui/controls/uncommitted';
 
 interface ColorInputProps {
   sheetId: SheetId;
@@ -19,6 +20,7 @@ function ColorInputComponent({ sheetId, index, value: inValue, hasAlpha }: Color
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(inValue);
   const [isEditing, setIsEditing] = useState(false);
+  useUncommitted(isEditing);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     switch (e.key) {

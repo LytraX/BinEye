@@ -54,6 +54,7 @@ import { ChainMark } from './chain-node';
 import { ResultStrip } from './result-strip';
 import { NumberConstant } from './chain-number-constant';
 import styles from './bm-node.module.scss';
+import { useUncommitted } from '@ui/controls/uncommitted';
 
 /** What a port may carry (bitsmixer-chains.md 1.1): no `any` */
 export const PORT_TYPES = [
@@ -187,6 +188,7 @@ function ListConstant({
   const refused = useOpenChain(s => s.flash);
   const [text, setText] = useState(stored);
   const [badLine, setBadLine] = useState<number | null>(null);
+  useUncommitted(text !== stored);
   useEffect(() => {
     setText(stored);
     setBadLine(null);

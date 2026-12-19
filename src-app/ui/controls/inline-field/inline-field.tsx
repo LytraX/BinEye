@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { EdgeFieldProps } from '../edge-field/edge-field';
+import { useUncommitted } from '../uncommitted';
 import styles from './inline-field.module.scss';
 
 interface InlineFieldProps {
@@ -35,9 +36,15 @@ export function InlineField({
   const editor = useRef<HTMLTextAreaElement>(null);
   const cancelled = useRef(false);
   const [focused, setFocused] = useState(false);
-  const [draft, setDraft] = useState<{ value: string; text: string } | null>(null);
+  const [draft, setDraft] = useState<{
+    value: string;
+    text: string;
+    /** The value the typing began over, or the text last sent: the value may have changed since */
+    settled: string;
+  } | null>(null);
   const shown = draft && (focused || draft.value === value) ? draft.text : value;
   const problem = check?.(shown) ?? null;
+  useUncommitted(focused && draft !== null && draft.text !== draft.settled);
   const lines = shown.split(/\r\n?|\n/);
 
   useEffect(() => onDraft?.(problem), [onDraft, problem]);
@@ -75,15 +82,18 @@ export function InlineField({
           const target = event.currentTarget;
           const text = target.value;
           if (!multiline && /[\r\n]/.test(text)) return;
-          setDraft({ value, text });
+          const settled = draft?.settled ?? value;
+          setDraft({ value, text, settled });
           onTyping?.(target, () => {
             if (
               document.activeElement === target &&
               text === target.value &&
               text !== value &&
               !check?.(text)
-            )
+            ) {
+              setDraft({ value, text, settled: text });
               onChange(text);
+            }
           });
         }}
         onPaste={event => {
@@ -106,9 +116,10 @@ export function InlineField({
           setFocused(false);
           if (cancelled.current || !problem) {
             setDraft(null);
-            if (!cancelled.current && shown !== value) onChange(shown);
+            if (!cancelled.current && draft && shown !== draft.settled && shown !== value)
+              onChange(shown);
           } else {
-            setDraft({ value, text: shown });
+            setDraft({ value, text: shown, settled: draft?.settled ?? value });
           }
         }}
       />

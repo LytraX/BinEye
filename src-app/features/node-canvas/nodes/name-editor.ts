@@ -36,6 +36,8 @@ export function openNameEditor(nodeId: string, { value, placeholder, onName }: N
     defaultValue: value,
     placeholder,
     onConfirm: text => {
+      // Confirmed as it was opened: the name may be another by now
+      if (text === value) return;
       const error = onName(text);
       return error === null ? { valid: true } : { valid: false, error };
     },

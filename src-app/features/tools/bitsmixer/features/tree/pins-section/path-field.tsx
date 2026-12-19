@@ -14,6 +14,7 @@ import type { TreePin } from '@shared/tools/bitsmixer/projection/sheet';
 import { listIndexOf } from '@shared/tools/bitsmixer/projection/list-index';
 import { usePathCheck } from '../use-path-check';
 import styles from '../pins.module.scss';
+import { useUncommitted } from '@ui/controls/uncommitted';
 
 /**
  * The path, edited in place; red with its bad character marked while the engine refuses it. A
@@ -26,6 +27,7 @@ export function PathField({ tree, pin, xml }: { tree: string; pin: TreePin; xml?
   const [editing, setEditing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const text = draft ?? pin.path;
+  useUncommitted(editing && draft !== null && draft !== pin.path);
 
   useEffect(() => {
     if (editing) input.current?.focus();
@@ -117,6 +119,7 @@ export function IndexField({ tree, pin }: { tree: string; pin: TreePin }) {
   const [editing, setEditing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const text = draft ?? pin.path;
+  useUncommitted(editing && draft !== null && draft !== pin.path);
   const invalid = listIndexOf(text) === null;
 
   useEffect(() => {

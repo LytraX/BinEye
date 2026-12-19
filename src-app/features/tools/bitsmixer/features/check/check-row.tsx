@@ -171,7 +171,7 @@ function CheckRowComponent({
           }}
           onBlur={e => {
             const v = e.target.value.trim();
-            update({ name: v || undefined });
+            if (v !== e.target.defaultValue) update({ name: v || undefined });
             setRenaming(false);
           }}
         />

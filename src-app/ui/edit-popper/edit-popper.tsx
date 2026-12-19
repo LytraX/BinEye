@@ -5,12 +5,14 @@ import { ControlSurface } from '@ui/control-surface';
 import { ownerWindowOf } from '@ui/owner-window';
 import { WindowStyles } from '@ui/window-portal/window-styles';
 import { useEditPopperStore } from './edit-popper-store';
+import { useUncommitted } from '@ui/controls/uncommitted';
 
 export function EditPopper() {
   const {
     open,
     anchorEl,
     value,
+    initial,
     placeholder,
     error,
     popperProps,
@@ -24,6 +26,7 @@ export function EditPopper() {
     open: state.open,
     anchorEl: state.anchorEl,
     value: state.value,
+    initial: state.initial,
     placeholder: state.placeholder,
     error: state.error,
     popperProps: state.popperProps,
@@ -34,6 +37,8 @@ export function EditPopper() {
     onConfirm: state.onConfirm,
     closePopper: state.closePopper,
   }));
+
+  useUncommitted(open && value !== initial);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setValue(event.target.value);
