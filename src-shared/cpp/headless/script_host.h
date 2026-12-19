@@ -65,6 +65,9 @@ public:
     // The functions of `bineyeHost`
     // `releasable`: a batch's file, which `releaseFile` closes though the engine has chunks of it
     std::string openFile(const std::string& path, bool releasable = false);
+    // One that a window said is its own document's (`askWindows`), by the name given here: the user
+    // let this server in, so no folder needs to allow it. Always releasable
+    std::string openShared(const std::string& name);
     void releaseFile(const std::string& id);
     bool readFile(const std::string& id, uint64_t offset, uint64_t length, std::string& bytes);
     std::string command(const std::string& text);
@@ -110,8 +113,11 @@ public:
     std::vector<bineye::running::Answer> askWindows(const std::string& request,
                                                     const std::vector<std::string>& windows,
                                                     double seconds, bool front);
+    // The name a window's file has here: no path an agent gives is ever one
+    std::string shareFile(const std::string& path);
 
 private:
+    std::string openedFile(const std::string& path, bool releasable, bool shared);
     std::string addFile(const std::shared_ptr<const FileSource>& file, bool releasable = false);
     // All of a value, a window at a time; `sink` false stops it. The reply of the last window
     std::string eachWindow(const std::string& node, const std::string& port,
@@ -179,6 +185,9 @@ private:
     FolderGuard guard_;
     // The last refusal of an output file's place, for its reply
     FolderGuard::Verdict refused_;
+    // The windows' own files this server was given: by path, and by the name it has here
+    std::map<std::string, std::string> shareNames_;
+    std::map<std::string, std::string> sharePaths_;
     // Last: its threads signal the rest
     std::unique_ptr<bineye::running::Links> links_;
 };

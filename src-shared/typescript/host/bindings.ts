@@ -250,8 +250,8 @@ export interface DesktopBindings {
   agentsFiles?(paths: string[]): Promise<{ success: boolean }>;
   /** The user works in this window now */
   agentsUsed?(): Promise<{ success: boolean }>;
-  /** Answers a question, as JSON */
-  agentsAnswer?(id: number, answer: string): Promise<{ success: boolean }>;
+  /** Answers a question, as JSON. `files`: the engine's files it names, which its server may read */
+  agentsAnswer?(id: number, answer: string, files?: string[]): Promise<{ success: boolean }>;
   /** Ends an agent's session in every window */
   agentsStop?(session: string): Promise<{ success: boolean }>;
   /**

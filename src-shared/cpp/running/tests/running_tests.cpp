@@ -1,6 +1,7 @@
 // The entries of running BinEyes and the agents' connection, without a page: first each rule by
 // itself, then a seeded run of windows and servers against a simple model. `running-tests [seed]
 // [steps]`: prints each failed check, exits 0 when all pass.
+#include "carried.h"
 #include "channel.h"
 #include "entry.h"
 #include "identity.h"
@@ -393,6 +394,64 @@ static void connectionRules(const fs::path& root) {
     }
 }
 
+// What is longer than a message goes by a file, which nothing leaves behind
+static void carriedRules(const fs::path& root) {
+    const fs::path data = root / "carried-data";
+    const fs::path folder = data / "carried";
+    const auto left = [&] {
+        std::error_code error;
+        size_t count = 0;
+        for (const auto& one : fs::directory_iterator(folder, error))
+            count += one.is_regular_file();
+        return count;
+    };
+    TestWindow window(data);
+    window.window->allow(true);
+    Links links(data, "1.0.0", [] {});
+    links.setName("Agent");
+    const std::string longText(3 * kMostMessage, 'x');
+    const auto answers =
+        links.ask(links.windows(), json{{"type", "x"}, {"content", longText}}.dump(), 20s, kNever);
+    check(answers[0].outcome == Answer::Outcome::Answered &&
+              json::parse(answers[0].result)["echo"]["content"] == longText,
+          "a question and an answer longer than a message arrive whole");
+    check(soon([&] { return left() == 0; }), "and nothing of them is left");
+
+    window.busy = true;
+    links.ask(links.windows(), R"({"type":"y"})", 200ms, kNever);
+    const uint64_t question = window.window->questions().front().id;
+    window.window->answer(question, R"({"n":1})", {{"f1", "/somewhere/a.bineye"}});
+    window.busy = false;
+    std::thread answering([&] {
+        soon([&] { return !window.window->questions().empty(); });
+        window.window->answer(window.window->questions().front().id, R"({"n":2})",
+                              {{"f2", "/somewhere/b.bineye"}});
+    });
+    window.busy = true;
+    const auto named = links.ask(links.windows(), R"({"type":"z"})", 10s, kNever);
+    answering.join();
+    check(named[0].result == R"({"n":2})" && named[0].files.size() == 1 &&
+              named[0].files.count("f2") == 1 && named[0].files.at("f2") == "/somewhere/b.bineye",
+          "an answer comes with the files it names, and never with another answer's");
+
+    const auto name = carry(data, "left by a crash");
+    check(name && left() == 1, "one is written");
+    check(!takeCarried(data, "../" + *name) && !takeCarried(data, "nobody"),
+          "only by the name it was given");
+    check(takeCarried(data, *name) == "left by a crash" && !takeCarried(data, *name),
+          "and read once");
+    carry(data, "another");
+    for (const auto& one : fs::directory_iterator(folder))
+        fs::last_write_time(one, fs::file_time_type::clock::now() - 1h);
+    const auto fresh = carry(data, "of one that runs");
+    sweepCarried(data);
+    check(left() == 1 && takeCarried(data, *fresh), "only what a crash left is swept");
+#ifndef _WIN32
+    check((fs::status(folder).permissions() & fs::perms::mask) == fs::perms::owner_all,
+          "nobody else can open the folder");
+#endif
+}
+
 // A system that takes long over a file, as over one on a network drive that is gone
 static void stalledFiles(const fs::path& root) {
     const fs::path data = root / "stalled";
@@ -620,6 +679,7 @@ int main(int argc, char** argv) {
     entryRules(root);
     channelRules();
     connectionRules(root);
+    carriedRules(root);
     stalledFiles(root);
     if (failures == 0) model(root, seed, steps);
     std::error_code error;

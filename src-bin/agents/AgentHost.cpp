@@ -5,6 +5,7 @@
 
 #include "AgentHost.h"
 
+#include "../bitsmixer/EngineHost.h"
 #include "../infrastructure/Console.h"
 #include "../infrastructure/SidebarWindow.h"
 #include "../infrastructure/WindowFront.h"
@@ -21,6 +22,7 @@
 #include <filesystem>
 #include <functional>
 #include <list>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -257,6 +259,19 @@ public:
         return {json_object_get_string(value),
                 static_cast<size_t>(json_object_get_string_len(value))};
     }
+    // A list's texts; none where the page gives no list
+    std::vector<std::string> textsAt(size_t index) const {
+        std::vector<std::string> texts;
+        if (index >= json_object_array_length(list_.value)) return texts;
+        json_object* list = json_object_array_get_idx(list_.value, index);
+        if (!json_object_is_type(list, json_type_array)) return texts;
+        for (size_t i = 0; i < json_object_array_length(list); ++i) {
+            json_object* one = json_object_array_get_idx(list, i);
+            if (json_object_is_type(one, json_type_string))
+                texts.emplace_back(json_object_get_string(one));
+        }
+        return texts;
+    }
 
 private:
     Json list_;
@@ -308,13 +323,8 @@ void bind(webview::webview& w, InstallKind::Kind kind) {
     });
     BindingGuard::bindGuarded(w, "agentsFiles", [](const std::string& request) -> std::string {
         const Arguments arguments(request);
-        json_object* list = arguments.at(0, json_type_array);
         std::vector<fs::path> files;
-        for (size_t i = 0; i < json_object_array_length(list); ++i) {
-            json_object* path = json_object_array_get_idx(list, i);
-            if (json_object_is_type(path, json_type_string))
-                files.push_back(fs::u8path(json_object_get_string(path)));
-        }
+        for (const std::string& path : arguments.textsAt(0)) files.push_back(fs::u8path(path));
         state().agents().holds(files);
         return done;
     });
@@ -326,7 +336,12 @@ void bind(webview::webview& w, InstallKind::Kind kind) {
     BindingGuard::bindGuarded(w, "agentsAnswer", [](const std::string& request) -> std::string {
         const Arguments arguments(request);
         const int64_t id = json_object_get_int64(arguments.at(0, json_type_int));
-        state().agents().answer(static_cast<uint64_t>(id), arguments.textAt(1));
+        std::map<std::string, std::string> files;
+        for (const std::string& file : arguments.textsAt(2)) {
+            const std::string path = bineye::bitsmixer::host::EngineHost::instance().pathOf(file);
+            if (!path.empty()) files[file] = path;
+        }
+        state().agents().answer(static_cast<uint64_t>(id), arguments.textAt(1), files);
         return done;
     });
     BindingGuard::bindGuarded(w, "agentsStop", [](const std::string& request) -> std::string {

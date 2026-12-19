@@ -1874,6 +1874,15 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     done(hostError("bad-command", "unknown document file operation: " + op));
 }
 
+std::string EngineHost::pathOf(const std::string& file) const {
+    auto* d = impl_.get();
+    std::lock_guard<std::mutex> l(d->mu);
+    for (const auto& [path, record] : d->files) {
+        if (record.id == file) return path;
+    }
+    return {};
+}
+
 std::string EngineHost::openFile(const std::string& utf8Path) {
     auto* d = impl_.get();
     {

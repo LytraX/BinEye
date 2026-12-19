@@ -1,5 +1,6 @@
 #include "window.h"
 
+#include "carried.h"
 #include "channel.h"
 #include "entry.h"
 #include "identity.h"
@@ -62,6 +63,8 @@ struct Connection {
     bool connected = false;
     // The window's numbers of its questions, with the server's own
     std::map<uint64_t, std::pair<int64_t, Question>> questions;
+    // The contents it was sent by files (carried.h): whatever it didn't read goes as it ends
+    std::vector<std::string> carried;
 };
 
 // Works out the marks of the open files, on a thread of its own that nobody waits for: the system
@@ -143,6 +146,7 @@ void Marker::work(const std::shared_ptr<Marker>& its) {
 struct Window::State {
     mutable std::mutex mutex;
     Events events;
+    fs::path dataFolder;
     std::string app;
     std::unique_ptr<Entry> entry;
     std::unique_ptr<Listener> listener;
@@ -219,16 +223,19 @@ void Window::State::serve(const std::shared_ptr<Connection>& its) {
     }
     channel->close();
     std::vector<uint64_t> left;
+    std::vector<std::string> carried;
     bool shown = false;
     {
         std::lock_guard<std::mutex> lock(mutex);
         for (const auto& [id, question] : its->questions) left.push_back(id);
         its->questions.clear();
+        carried.swap(its->carried);
         shown = std::exchange(its->connected, false);
         its->ended = true;
         its->channel.reset();
     }
     channel.reset();
+    for (const std::string& name : carried) dropCarried(dataFolder, name);
     for (const uint64_t id : left) events.gone(id);
     if (shown) events.agents();
 }
@@ -244,10 +251,16 @@ void Window::State::received(const std::shared_ptr<Connection>& its, Channel& ch
         return;
     }
     const auto ask = message.find("ask");
-    const auto request = message.find("request");
-    if (ask == message.end() || !ask->is_number_integer() || request == message.end() ||
-        !request->is_object())
-        return;
+    json sent = message.value("request", json());
+    if (const std::string name = textOf(message, "carried"); !name.empty()) {
+        if (const auto content = takeCarried(dataFolder, name))
+            sent = json::parse(*content, nullptr, false);
+        // Told, rather than left to wait
+        if (!sent.is_object() && ask != message.end())
+            channel.send(dumped({{"answer", *ask}, {"result", nullptr}}));
+    }
+    const json* request = &sent;
+    if (ask == message.end() || !ask->is_number_integer() || !request->is_object()) return;
     const auto number = ask->get<int64_t>();
     // What the window knows itself, whatever the page does
     if (textOf(*request, "type") == "about") {
@@ -272,6 +285,8 @@ void Window::State::received(const std::shared_ptr<Connection>& its, Channel& ch
 Window::Window(const fs::path& dataFolder, std::string app, Events events)
     : state_(std::make_shared<State>()) {
     state_->events = std::move(events);
+    state_->dataFolder = dataFolder;
+    sweepCarried(dataFolder);
     state_->app = std::move(app);
     state_->entry = Entry::make(dataFolder, state_->app);
     state_->marker->entry = state_->entry.get();
@@ -349,7 +364,9 @@ std::vector<Question> Window::questions() const {
     return all;
 }
 
-void Window::answer(uint64_t question, const std::string& text) {
+void Window::answer(uint64_t question, const std::string& text,
+                    const std::map<std::string, std::string>& files) {
+    std::shared_ptr<Connection> its;
     std::shared_ptr<Channel> asker;
     int64_t number = 0;
     {
@@ -357,6 +374,7 @@ void Window::answer(uint64_t question, const std::string& text) {
         for (const auto& one : state_->connections) {
             const auto found = one->questions.find(question);
             if (found == one->questions.end()) continue;
+            its = one;
             asker = one->channel;
             number = found->second.first;
             one->questions.erase(found);
@@ -366,10 +384,24 @@ void Window::answer(uint64_t question, const std::string& text) {
     if (!asker) return;
     json result = json::parse(text, nullptr, false);
     if (result.is_discarded()) result = nullptr;
-    std::string message = dumped({{"answer", number}, {"result", std::move(result)}});
-    // Past what a message may hold, the server is told rather than left to wait
-    if (message.size() > kMostMessage) message = dumped({{"answer", number}, {"result", nullptr}});
-    asker->send(message);
+    json message{{"answer", number}};
+    if (!files.empty()) message["files"] = files;
+    if (text.size() > kMostMessage / 2) {
+        // Past what a message may hold. One that can't be carried is told as none, rather than left
+        // to be waited for
+        const auto name = carry(state_->dataFolder, dumped(result));
+        if (name) {
+            message["carried"] = *name;
+            std::lock_guard<std::mutex> lock(state_->mutex);
+            if (its->carried.size() > 8) its->carried.erase(its->carried.begin());
+            its->carried.push_back(*name);
+        } else {
+            message["result"] = nullptr;
+        }
+    } else {
+        message["result"] = std::move(result);
+    }
+    asker->send(dumped(message));
 }
 
 void Window::stop(const std::string& session) {

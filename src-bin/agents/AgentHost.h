@@ -9,7 +9,8 @@
 // - `agentsReady()`: the page answers from now on; the agents connected and the questions that wait
 // - `agentsFiles(paths)`: the files open in this window, after each open, save and close
 // - `agentsUsed()`: the user works in this window
-// - `agentsAnswer(id, json)`, `agentsStop(session)`
+// - `agentsAnswer(id, json, files?)`, `agentsStop(session)`. `files`: those of the engine's, by their
+//   ids, that the answer names; the server may then read them
 // - `agentsSetup()`: how an agent starts this copy's server
 // The host calls `window.bineye.agents(event)`.
 

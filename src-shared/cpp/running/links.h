@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -33,6 +34,8 @@ struct Answer {
     int protocol = 0;
     // JSON
     std::string result;
+    // The window's own files that the result names, by their names there: this server may read them
+    std::map<std::string, std::string> files;
 };
 
 class Links {

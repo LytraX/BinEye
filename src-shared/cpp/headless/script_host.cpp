@@ -488,6 +488,11 @@ const char* outcomeName(running::Answer::Outcome outcome) {
 }
 
 // (request, windows, seconds, front)
+JSValue hostOpenShared(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string reply = host.openShared(stringOf(context, a[0]));
+    return JS_ParseJSON(context, reply.c_str(), reply.size(), "<openShared>");
+}
+
 JSValue hostAskWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
     std::vector<std::string> windows;
     for (const fs::path& one : pathsOf(context, a[1])) windows.push_back(utf8Path(one));
@@ -501,6 +506,7 @@ JSValue hostAskWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
         if (answer.protocol) one["protocol"] = answer.protocol;
         if (answer.outcome == running::Answer::Outcome::Answered)
             one["result"] = json::parse(answer.result, nullptr, false);
+        for (const auto& [id, path] : answer.files) one["files"][id] = host.shareFile(path);
         answers.push_back(std::move(one));
     }
     const std::string text = answers.dump(-1, ' ', false, json::error_handler_t::replace);
@@ -619,6 +625,7 @@ ScriptHost::ScriptHost() {
                           JS_NewCFunction(context_, function, name, arguments));
     };
     add("openFile", hostFunction<hostOpenFile>, 2);
+    add("openShared", hostFunction<hostOpenShared>, 1);
     add("releaseFile", hostFunction<hostReleaseFile>, 1);
     add("absolutePath", hostFunction<hostAbsolutePath>, 1);
     add("realPath", hostFunction<hostRealPath>, 1);
@@ -800,6 +807,25 @@ std::string ScriptHost::openFile(const std::string& path, bool releasable) {
         verdict.refusal != FolderGuard::Refusal::None) {
         return refusedReply(verdict);
     }
+    return openedFile(path, releasable, false);
+}
+
+std::string ScriptHost::shareFile(const std::string& path) {
+    auto& name = shareNames_[path];
+    if (name.empty()) {
+        name = "shared-" + std::to_string(shareNames_.size());
+        sharePaths_[name] = path;
+    }
+    return name;
+}
+
+std::string ScriptHost::openShared(const std::string& name) {
+    const auto path = sharePaths_.find(name);
+    if (path == sharePaths_.end()) return R"({"error":"missing"})";
+    return openedFile(path->second, true, true);
+}
+
+std::string ScriptHost::openedFile(const std::string& path, bool releasable, bool shared) {
     std::error_code error;
     const fs::file_status status = fs::status(pathOf(path), error);
     if (status.type() == fs::file_type::not_found) return R"({"error":"missing"})";
@@ -812,7 +838,8 @@ std::string ScriptHost::openFile(const std::string& path, bool releasable) {
     const plat::File opened = plat::openFile(path, plat::OpenMode::Read);
     if (!opened.ok()) return json{{"error", openFailure(opened.error)}}.dump();
     // What was opened, which a link changed since the check above may have moved
-    if (const auto verdict = guard_.opened(opened.handle, pathOf(path));
+    if (const auto verdict =
+            shared ? FolderGuard::Verdict{} : guard_.opened(opened.handle, pathOf(path));
         verdict.refusal != FolderGuard::Refusal::None) {
         plat::File own = opened;
         plat::closeFile(own);

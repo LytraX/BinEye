@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -66,7 +67,10 @@ public:
     std::vector<Agent> agents() const;
     // The questions the page hasn't answered, for one that has just loaded
     std::vector<Question> questions() const;
-    void answer(uint64_t question, const std::string& json);
+    // `files`: those of this window that the answer names, each by its name there with its path.
+    // The server may read them, whatever folders the user allowed
+    void answer(uint64_t question, const std::string& json,
+                const std::map<std::string, std::string>& files = {});
     // Ends an agent's session in every window: its server is told, and tells the others by leaving
     void stop(const std::string& session);
 
