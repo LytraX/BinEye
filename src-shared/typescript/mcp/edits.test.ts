@@ -1055,18 +1055,26 @@ describe('a wire that passes behind a node', () => {
     expect(moved.structuredContent).not.toHaveProperty('behind');
   });
 
-  it('isn’t made by the places BinEye picks: an op, its view, and its Check', async () => {
-    const { structuredContent } = await edit(twoSheets(), [
-      { ...ADD, type: 'hash.sha2.digest', as: 'h' },
-      { do: 'connect', sheet: 'Metadata', from: 'Meta', to: 'h' },
-      { ...ADD, type: 'monitor.hex', as: 'v' },
-      { do: 'connect', from: 'h', to: 'v' },
-      { ...ADD, type: 'monitor.check', as: 'c' },
-      { do: 'connect', from: 'h', to: 'c' },
+  it('isn’t made by the place BinEye picks: an op with a tall view, then its Check', async () => {
+    const before = twoSheets();
+    const main = sheetOf(before, 'Main');
+    const places = [
+      { x: 0, y: 0 },
+      { x: 680, y: 0 },
+      { x: 1060, y: 0, width: 400, height: 800 },
+    ];
+    main.nodes = main.nodes.map((n, i) => ({ ...n, ...places[i] }));
+    const { structuredContent, manifest } = await edit(before, [
+      // Over the view there is no room
+      { do: 'add_node', sheet: 'Main', type: 'monitor.hex', at: { x: 1060, y: -400 } },
+      { do: 'add_node', sheet: 'Main', type: 'monitor.check', as: 'c' },
+      { do: 'connect', sheet: 'Main', from: 'hex', to: 'c' },
     ]);
     expect(structuredContent.error).toBeUndefined();
     expect(structuredContent).not.toHaveProperty('behind');
     expect(structuredContent).not.toHaveProperty('over');
+    // The nearest free place is past the view, and the wire would pass behind all of it
+    expect(sheetOf(manifest, 'Main').nodes[4].x).toBeLessThan(1460);
   });
 });
 
