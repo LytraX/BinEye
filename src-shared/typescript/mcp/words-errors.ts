@@ -3,7 +3,7 @@
  * them, each with the sentence the app has for it. A node that only waits for another isn't one:
  * the other is named
  */
-import type { CalculatorSheetV2, SheetV2 } from '../format/words';
+import type { CalculatorSheetV2 } from '../format/words';
 import { portKey } from '../domain/edges';
 import { BitOperations } from '../domain/blocks';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
@@ -48,7 +48,7 @@ function missingInputs(node: CalculatorNode, inputs: Port[], ports: PortValues):
       : missing.filter(({ id }) => id === inputs.filter(p => p.id !== 'select')[picked]?.id);
   }
   const hasAmount = amountFamilyOf(operation) !== null && amount !== undefined;
-  return missing.filter(({ id }) => id !== 'carry-in' && !(hasAmount && id === 'input-b'));
+  return missing.filter(({ id }) => !(hasAmount && id === 'input-b'));
 }
 
 /** What is set so that there is no value: a width or a format nobody picked */

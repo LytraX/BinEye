@@ -177,6 +177,14 @@ describe('what a node lacks', () => {
 
   it.each([
     [
+      'the carry a full adder has to have',
+      [
+        add('it', 'operation.full-adder'),
+        ...['a', 'b'].map(port => wire('n.output', `it.input-${port}`)),
+      ],
+      'No input value: ',
+    ],
+    [
       'a missing input by its name',
       [add('it', 'operation.add'), wire('n.output', 'it.A')],
       'Calc/ADD: No input value: B',
