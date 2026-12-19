@@ -188,6 +188,7 @@ export const editDocumentTool: McpTool = {
       sheets: OPEN,
       rules: OPEN,
       converters: { type: 'array', items: OPEN },
+      unwired: { type: 'array', items: OPEN },
       over: { type: 'array', items: OPEN },
       behind: { type: 'array', items: OPEN },
       errors: { type: 'array', items: OPEN },
@@ -225,6 +226,7 @@ export const editDocumentTool: McpTool = {
         ...base,
         ...idsIn(room, 'nodes', made.words.nodes),
         ...idsIn(room, 'sheets', made.words.sheets),
+        ...listIn(room, 'unwired', made.words.unwired ?? [], one => one.to),
         ...listIn(room, 'over', made.words.over ?? [], one => one.node),
       };
       return { value: { ...value, ...room.said('mcp.left.edit') } };

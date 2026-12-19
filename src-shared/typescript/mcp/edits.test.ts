@@ -763,7 +763,7 @@ describe('a Words document', () => {
     };
     const signed = (of: boolean) =>
       expect.arrayContaining([
-        expect.objectContaining({ value: expect.objectContaining({ signed: of }) as unknown }),
+        expect.objectContaining({ params: expect.objectContaining({ signed: of }) as unknown }),
       ]) as unknown;
     expect(described('m')).toEqual(signed(true));
     expect(described('u')).toEqual(signed(false));

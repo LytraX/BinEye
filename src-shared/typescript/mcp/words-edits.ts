@@ -24,9 +24,13 @@ import type { CalculatorNode } from '../tools/words/domain/nodes';
 import { isNameable } from '../tools/words/domain/node-names';
 import { naming } from '../tools/words/edit/node-name';
 import { nameTaken, sameName } from '../utils/names';
-import { edgeTo, samePort, socketsOf } from '../domain/edges';
+import { edgeTo, samePort, socketsOf, type PortRef } from '../domain/edges';
 import { besideWired, findFreeNear, rectsOverlap, type Rect } from '../domain/placement';
 import { sameData } from '@utils/same-data';
+import { nearestOnes } from '../headless/nearest';
+import { catalogIds } from '../headless/catalog';
+import { givenSwitch } from '../headless/words/inputs';
+import { ValueProblem } from '../headless/document';
 import { estimatedSizes, type SizedNode } from '@/words/features/calculator/node-types/node-sizes';
 import type { DrawnSizes } from '../tools/bitsmixer/edit/document-edits';
 import { numberNodeEntry } from '@/words/features/calculator/node-types/number/entry';
@@ -40,10 +44,16 @@ import {
   getRequiredBitsForSigned,
   pickResolution,
 } from '@ui/controls/compact-number/shared/utils';
-import { isKind, NODE_MODELS } from '@/words/features/calculator/node-types/models';
+import { isKind } from '@/words/features/calculator/node-types/models';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import * as calculator from '@/words/stores/document/calculator-sheet';
 import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
+import {
+  LINK_TYPE,
+  newNodeOfType,
+  NODE_TYPE_IDS,
+} from '@/words/features/calculator/node-types/type-ids';
+import { numbersIn, withParam, withParams, wiresGone } from './words-params';
 import {
   addedName,
   EditFailure,
@@ -66,11 +76,12 @@ const WORDS_FIELDS: Readonly<Record<string, readonly string[]>> = {
   remove_sheet: ['sheet'],
   set_number: ['sheet', 'value'],
   set_width: ['sheet', 'bits'],
-  add_node: ['sheet', 'type', 'operation', 'link', 'as', 'name', 'at'],
+  add_node: ['sheet', 'type', 'operation', 'link', 'as', 'name', 'params', 'at'],
   remove_node: NODE,
   move_node: [...NODE, 'x', 'y'],
   name_node: [...NODE, 'name'],
-  set_value: [...NODE, 'value'],
+  set_param: [...NODE, 'param', 'value'],
+  set_value: [...NODE, 'value', 'bits'],
   set_sign: [...NODE, 'signed'],
   connect: ['sheet', 'from', 'to', 'fromSide', 'toSide'],
   disconnect: ['sheet', 'to'],
@@ -87,6 +98,12 @@ function bitsOf(int: bigint): number {
   const most = WIDTHS[WIDTHS.length - 1];
   if (bits > most) fail('mcp.edits.words.most', { most, bits });
   return bits;
+}
+
+function widthOf(given: unknown): Resolution {
+  const bits = number(given, 'bits');
+  if (!WIDTHS.includes(bits)) fail('mcp.edits.words.width', { widths: WIDTHS.join(', ') });
+  return bits as Resolution;
 }
 
 /** A whole number as text: decimal, or hex after 0x, binary after 0b; a minus before either */
@@ -115,6 +132,8 @@ export interface WordsApplied {
     nodes?: Record<string, string>;
     /** The nodes put where the edits say that lie over others */
     over?: { node: string; nodes: string[] }[];
+    /** The wires a setting took away with the ports it removed, by the edit's place */
+    unwired?: { edit: number; from: string; to: string }[];
   };
 }
 
@@ -179,6 +198,8 @@ class Calls {
     return fail(found.length ? 'mcp.edits.twoNodes' : 'mcp.edits.noNode', { given });
   }
 
+  readonly numberSheet = (given: unknown): string => this.sheetCalled(given, 'number').id;
+
   set(sheet: SheetV2): void {
     this.data = sheets.addSheet(this.data, sheet);
   }
@@ -210,6 +231,15 @@ function nameNode(calls: Calls, sheet: CalculatorSheetV2, id: string, given: str
   calls.set(calculator.setNodeName(sheet, id, named.name));
 }
 
+/** A port by its id, or by the label its dot has: a range's is its bits, “8–15” */
+function portNamed(ports: ReturnType<typeof getNodeConnectionDefinitions>, given: string) {
+  const plain = (label: string) => label.replace(/[‒–—−]/g, '-');
+  return (
+    ports.find(p => p.id === given) ??
+    ports.find(p => p.label !== undefined && sameName(plain(p.label), plain(given)))
+  );
+}
+
 /** A port of a calculator node: `NODE.PORT`, or the node alone for its first output or first free input */
 function portOf(
   calls: Calls,
@@ -234,14 +264,114 @@ function portOf(
   const free = (id: string) =>
     side === 'out' || !sheet.edges.some(e => e.to.node === node.id && e.to.port === id);
   const chosen =
-    port !== undefined ? ports.find(p => p.id === port) : (ports.find(p => free(p.id)) ?? ports[0]);
+    port !== undefined ? portNamed(ports, port) : (ports.find(p => free(p.id)) ?? ports[0]);
   if (!chosen)
     return fail('mcp.edits.noPort', {
       given: port ?? '',
-      node: raw,
+      node: port === undefined ? raw : raw.slice(0, -port.length - 1),
       ports: ports.map(p => p.id).join(', ') || '-',
     });
   return { node: node.id, port: chosen.id };
+}
+
+/** The id of the kind an `add_node` asks for: by its own id, or an operation beside its kind */
+function typeGiven(edit: Record<string, unknown>): string {
+  const given = text(edit.type, 'type');
+  if (given === 'operation') return `operation.${operationCalled(edit.operation)}`;
+  const type = given === 'number' && edit.link !== undefined ? LINK_TYPE : given;
+  if (NODE_TYPE_IDS.includes(type)) return type;
+  if (catalogIds('bitsmixer').includes(given))
+    return fail('mcp.edits.words.bitsMixerType', { type: given });
+  const near = nearestOnes(given, [...new Set([...NODE_TYPE_IDS, ...catalogIds()])], 5);
+  return fail(near.length ? 'mcp.edits.words.noKindNear' : 'mcp.edits.words.noKind', {
+    type: given,
+    nearest: near.join(', '),
+  });
+}
+
+function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void {
+  const sheet = calls.calculatorOf(edit.sheet);
+  const type = typeGiven(edit);
+  const { params = {} } = edit;
+  if (!params || typeof params !== 'object' || Array.isArray(params))
+    return fail('mcp.edits.needsObject', { name: 'params' });
+  const as = addedName(edit, at, calls.reply.nodes ?? {});
+  const place = placeGiven(edit.at, false);
+  const link = edit.link ?? (params as { link?: unknown }).link;
+  const node = newNodeOfType(
+    type,
+    place ?? { x: 0, y: 0 },
+    type === LINK_TYPE ? calls.sheetCalled(link, 'number').id : null
+  );
+  calls.set(calculator.addNode(sheet, node as never));
+  const found = { sheet: sheet.id, id: node.id };
+  calls.temp.set(as, found);
+  if (place) calls.placed.set(as, found);
+  else calls.unplaced.push(found);
+  calls.reply.nodes = { ...calls.reply.nodes, [as]: `${sheet.id}/${node.id}` };
+  calls.data = withParams(calls.data, found, params, calls.numberSheet);
+  if (edit.name !== undefined)
+    nameNode(calls, calls.calculatorOf(sheet.id), node.id, text(edit.name, 'name'));
+}
+
+/** A Number's value, or whether a Switch is on */
+function setValue(calls: Calls, edit: Record<string, unknown>): void {
+  const sheet = calls.calculatorOf(edit.sheet);
+  const node = calls.nodeCalled(sheet, edit.node);
+  if (isKind(node, 'switch')) {
+    const { on } = givenSwitch(node, { text: String(edit.value) });
+    calls.set(calculator.setSwitchNodeOn(sheet, node.id, on));
+    return;
+  }
+  if (!isKnownNode(node) || node.type !== 'number' || node.refId !== null)
+    return fail('mcp.edits.words.notNumberNode', { node: String(edit.node) });
+  const value = integerOf(edit.value);
+  const least = bitsOf(value);
+  const isPattern = /^\s*0[xb]/i.test(String(edit.value));
+  if (edit.bits !== undefined) {
+    const bits = widthOf(edit.bits);
+    const isSigned = value < 0n || (!isPattern && isTopSigned(node.signMap, node.intResolution));
+    const needs = isSigned ? getRequiredBitsForSigned(value) : least;
+    if (needs > bits) fail('mcp.edits.words.narrow', { bits, needs: pickResolution(needs) });
+    const signed = value < 0n || isTopSigned(node.signMap, node.intResolution);
+    const signMap = { [`0:${bits}`]: signed };
+    calls.set(
+      calculator.setNumberNodeValue(sheet, node.id, { int: value, intResolution: bits, signMap })
+    );
+    return;
+  }
+  // As the node's own rows take what is typed in them: the width follows the value
+  const { int, intResolution, signed } = numberNodeEntry(
+    {
+      int: node.int,
+      intResolution: node.intResolution,
+      signed: isTopSigned(node.signMap, node.intResolution),
+    },
+    { kind: isPattern ? 'pattern' : 'decimal', value }
+  );
+  calls.set(
+    calculator.setNumberNodeValue(sheet, node.id, {
+      int,
+      intResolution,
+      ...(signed === isTopSigned(node.signMap, intResolution)
+        ? {}
+        : { signMap: { [`0:${intResolution}`]: signed } }),
+    })
+  );
+}
+
+function setParam(calls: Calls, edit: Record<string, unknown>, at: number): void {
+  const { id: sheet } = calls.calculatorOf(edit.sheet);
+  const { id } = calls.nodeCalled(calls.calculatorOf(sheet), edit.node);
+  if (edit.value === undefined) fail('mcp.edits.needsValue');
+  const before = calls.data;
+  const param = text(edit.param, 'param');
+  calls.data = withParam(before, { sheet, id }, param, edit.value, calls.numberSheet);
+  const port = (ref: PortRef) => `${sheet}/${ref.node}.${ref.port}`;
+  const gone = wiresGone(before, calls.data, sheet).map(({ from, to }) => ({
+    ...{ edit: at, from: port(from), to: port(to) },
+  }));
+  if (gone.length) calls.reply.unwired = [...(calls.reply.unwired ?? []), ...gone];
 }
 
 function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void {
@@ -290,45 +420,11 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
     }
     case 'set_width': {
       const sheet = calls.sheetCalled(edit.sheet, 'number') as NumberSheetV2;
-      const bits = number(edit.bits, 'bits');
-      if (!WIDTHS.includes(bits)) fail('mcp.edits.words.width', { widths: WIDTHS.join(', ') });
-      calls.set(setNumberResolution(sheet, bits as Resolution));
+      calls.set(setNumberResolution(sheet, widthOf(edit.bits)));
       return;
     }
-    case 'add_node': {
-      const sheet = calls.calculatorOf(edit.sheet);
-      const kind = text(edit.type, 'type');
-      if (!Object.keys(NODE_MODELS).includes(kind))
-        return fail('mcp.edits.words.noKind', {
-          type: kind,
-          kinds: Object.keys(NODE_MODELS).join(', '),
-        });
-      const model = (NODE_MODELS as Record<string, { create(...args: unknown[]): CalculatorNode }>)[
-        kind
-      ];
-      const as = addedName(edit, at, calls.reply.nodes ?? {});
-      const place = placeGiven(edit.at, false);
-      const link =
-        kind === 'number' && edit.link !== undefined
-          ? calls.sheetCalled(edit.link, 'number').id
-          : null;
-      const options =
-        kind === 'number'
-          ? { refId: link }
-          : kind === 'operation'
-            ? { operation: operationCalled(edit.operation) }
-            : {};
-      const node = model.create(place ?? { x: 0, y: 0 }, options);
-      calls.set(calculator.addNode(sheet, node as never));
-      const found = { sheet: sheet.id, id: node.id };
-      calls.temp.set(as, found);
-      if (place) calls.placed.set(as, found);
-      else calls.unplaced.push(found);
-      calls.reply.nodes = { ...calls.reply.nodes, [as]: `${sheet.id}/${node.id}` };
-      if (edit.name !== undefined)
-        nameNode(calls, calls.calculatorOf(sheet.id), node.id, text(edit.name, 'name'));
-      return;
-    }
+    case 'add_node':
+      return addNode(calls, edit, at);
     case 'remove_node': {
       const sheet = calls.calculatorOf(edit.sheet);
       calls.set(calculator.removeNode(sheet, calls.nodeCalled(sheet, edit.node).id));
@@ -349,33 +445,10 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       nameNode(calls, sheet, calls.nodeCalled(sheet, edit.node).id, text(edit.name, 'name'));
       return;
     }
-    case 'set_value': {
-      const sheet = calls.calculatorOf(edit.sheet);
-      const node = calls.nodeCalled(sheet, edit.node);
-      if (!isKnownNode(node) || node.type !== 'number' || node.refId !== null)
-        return fail('mcp.edits.words.notNumberNode', { node: String(edit.node) });
-      const value = integerOf(edit.value);
-      bitsOf(value);
-      // As the node's own rows take what is typed in them: the width follows the value
-      const { int, intResolution, signed } = numberNodeEntry(
-        {
-          int: node.int,
-          intResolution: node.intResolution,
-          signed: isTopSigned(node.signMap, node.intResolution),
-        },
-        { kind: /^\s*0[xb]/i.test(String(edit.value)) ? 'pattern' : 'decimal', value }
-      );
-      calls.set(
-        calculator.setNumberNodeValue(sheet, node.id, {
-          int,
-          intResolution,
-          ...(signed === isTopSigned(node.signMap, intResolution)
-            ? {}
-            : { signMap: { [`0:${intResolution}`]: signed } }),
-        })
-      );
-      return;
-    }
+    case 'set_param':
+      return setParam(calls, edit, at);
+    case 'set_value':
+      return setValue(calls, edit);
     case 'set_sign': {
       const sheet = calls.calculatorOf(edit.sheet);
       const node = calls.nodeCalled(sheet, edit.node);
@@ -432,9 +505,6 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       fail('mcp.edits.unknownEdit', { given: String(edit.do), edits: WORDS_EDITS.join(', ') });
   }
 }
-
-const numbersIn = (data: sheets.DocumentData) =>
-  new Map(sheets.sheetList(data).flatMap(s => (s.type === 'number' ? [[s.id, s] as const] : [])));
 
 /** Where a calculator's nodes are, at the sizes a window draws them with or else will */
 function rectsOf(
@@ -529,6 +599,7 @@ export function applyWordsEdits(
     } catch (error) {
       if (error instanceof EditFailure)
         throw new EditsRefused(at, what, say(error.key as 'mcp.edits.needsNode', error.values));
+      if (error instanceof ValueProblem) throw new EditsRefused(at, what, error.message);
       throw error;
     }
   });
