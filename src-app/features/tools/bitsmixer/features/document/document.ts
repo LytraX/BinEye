@@ -143,6 +143,7 @@ import {
   VIEW_PERSIST_DELAY_MS,
 } from './document-limits';
 import { foldDue } from './patch-fold';
+import { PlaceTaken } from '@features/tools/bitsmixer/open-request';
 import { flushInputs, onInputFlush } from './input-flush';
 import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
@@ -1866,7 +1867,7 @@ export class Documents {
    * toolbar asked first about the open document's changes (Discard); a file handed over (the command
    * line, a double-click, Words' Open) wasn't, and the open document's working copy is kept
    */
-  openPath(path: string, asked = false, atStartup = false): Promise<void> {
+  openPath(path: string, asked = false, atStartup = false, isFree = () => true): Promise<void> {
     return this.run(async () => {
       // The command line can name the file the startup restore just opened.
       if (atStartup && this.base && useDocStore.getState().path === path) return;
@@ -1891,6 +1892,11 @@ export class Documents {
           throw new Error(readError(parsed.error));
         }
         await this.persistNow();
+        if (!isFree()) {
+          await client.docClose(doc);
+          await docFile(globalThis, { op: 'close', file: String(r.file) });
+          throw new PlaceTaken();
+        }
         await this.dropReopen(asked);
         await this.leaveWork(asked);
         await this.closeContainer(this.work, String(r.file));

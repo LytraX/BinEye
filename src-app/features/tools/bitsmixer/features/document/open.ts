@@ -10,6 +10,7 @@ import { showSnack } from '@shared/ui/snack';
 import {
   kindOfFile,
   kindOfPath,
+  PlaceTaken,
   provideUnsavedDocument,
   takeOpenRequests,
   type OpenRequest,
@@ -191,7 +192,7 @@ export async function openRequest(r: OpenRequest): Promise<void> {
   if ('example' in r) return documents.openExample(r.example, r.document);
   if ('path' in r) {
     if ((await kindOfPath(r.path)) === 'words') return refuseWords();
-    return documents.openPath(r.path, r.asked, r.atStartup);
+    return documents.openPath(r.path, r.asked, r.atStartup, r.isFree);
   }
   if ((await kindOfFile(r.file)) === 'words') return refuseWords();
   return documents.openFile(r.file, r.handle, r.asked);
@@ -245,6 +246,7 @@ export function listenForOpenRequests(): Promise<void> {
     openRequest(r).then(
       () => r.told?.(null),
       error => {
+        if (error instanceof PlaceTaken) return r.told?.({ replaced: true });
         const text = docErrorText(error);
         const message = r.told ? {} : { message: { kind: 'error' as const, text } };
         useDocStore.getState().set({ busy: null, ...message });

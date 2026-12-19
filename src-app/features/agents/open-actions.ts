@@ -73,7 +73,9 @@ function place(
 
 const openError = () => i18n.t('messages.file.open.error');
 
-const inBitsMixer = (request: { new: true; sheet?: string } | { path: string }): Opened =>
+const inBitsMixer = (
+  request: { new: true; sheet?: string } | { path: string; isFree: () => boolean }
+): Opened =>
   new Promise(told => {
     void requestBitsMixerOpen({ ...request, told });
     void pageNavigation()?.(TOOL_ROUTES.bitsmixer);
@@ -106,10 +108,10 @@ export function openFile(
     if (off) return;
     const tool = kind === 'bitsmixer' ? 'bitsmixer' : 'words';
     const open = async () => {
-      if (tool === 'bitsmixer') return inBitsMixer({ path });
+      const isFree = () => !off && !isPlaceTaken(tool);
+      if (tool === 'bitsmixer') return inBitsMixer({ path, isFree });
       const navigate = pageNavigation();
       if (!navigate) return openError();
-      const isFree = () => !off && !isPlaceTaken('words');
       const failure = await openFileFromPath(path, navigate, { isFree });
       if (failure === null) return null;
       if (failure.kind === 'taken') return { replaced: true as const };

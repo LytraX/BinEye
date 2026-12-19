@@ -21,6 +21,7 @@ import {
 import { hostStorage } from '@utils/store/host-storage';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { PlaceTaken } from '@features/tools/bitsmixer/open-request';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
@@ -805,6 +806,18 @@ describe('an Open refused because the file is held', () => {
     expect(useDocStore.getState().path).toBe(A);
     expect(warn.mock.calls).toEqual([['bitsmixer: the document', expect.any(Error)]]);
     warn.mockRestore();
+  });
+
+  it('a file whose place another document took meanwhile leaves that one', async () => {
+    disk.files.set(A, withInput('A saved'));
+    disk.files.set(B, withInput('B saved'));
+    session(A, false);
+    const d = await started();
+    await expect(d.openPath(B, false, false, () => false)).rejects.toBeInstanceOf(PlaceTaken);
+    expect(useDocStore.getState()).toMatchObject({ path: A, busy: null });
+    expect(shown()).toBe('A saved');
+    await d.openPath(B, true);
+    expect(shown()).toBe('B saved');
   });
 
   it.each([

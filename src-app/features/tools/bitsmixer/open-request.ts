@@ -15,10 +15,11 @@ import { bmSessionIsUnsaved, readBmSession } from './features/document/session-r
 /**
  * A document for BitsMixer: a file, a new one, or an example with its document. `asked`: whoever
  * requests it asked about the open document's changes first. A file handed over wasn't asked for,
- * and the desktop keeps the open document's working copy (its file's next open shows the changes)
+ * and the desktop keeps the open document's working copy (its file's next open shows the changes).
+ * `isFree`: asked again just before the file takes the open document's place
  */
 export type OpenRequest = (
-  | { path: string; atStartup?: boolean; asked?: boolean }
+  | { path: string; atStartup?: boolean; asked?: boolean; isFree?: () => boolean }
   | { file: File; handle: FileSystemFileHandle | null; asked?: boolean }
   /** `sheet`: the name of its first sheet */
   | { new: true; sheet?: string }
@@ -30,6 +31,9 @@ export type OpenRequest = (
 
 /** Why a document isn't open: in the app's words, or another was opened in its place */
 export type NotOpened = string | { replaced: true };
+
+/** Thrown where `isFree` says that another document stands there now */
+export class PlaceTaken extends Error {}
 
 let pending: OpenRequest | null = null;
 let handler: ((r: OpenRequest) => Promise<void>) | null = null;
