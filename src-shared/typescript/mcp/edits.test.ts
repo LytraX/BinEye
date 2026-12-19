@@ -731,7 +731,11 @@ describe('a calculator’s wire', () => {
       { ...WIRE, fromSide: 'bottom', toSide: 'top' },
       { ...WIRE, toSide: 'left' },
     ]);
-    const { structuredContent } = await ask('describe_document', { document: WORDS, full: true }, { files: { [WORDS]: written } });
+    const { structuredContent } = await ask(
+      'describe_document',
+      { document: WORDS, full: true },
+      { files: { [WORDS]: written } }
+    );
     const sheets = structuredContent.sheets as { wires?: object[] }[];
     const [wire] = sheets.flatMap(({ wires = [] }) => wires);
     expect(wire).toMatchObject({ fromSide: 'bottom' });
@@ -934,7 +938,12 @@ describe('the sides of a wire', () => {
       const twin = twinSockets.find(
         one => JSON.stringify([one.from, one.to]) === JSON.stringify([from, to])
       );
-      return [from.node, to.node, twin?.fromTwin ? 'bottom' : 'right', twin?.toTwin ? 'top' : 'left'];
+      return [
+        from.node,
+        to.node,
+        twin?.fromTwin ? 'bottom' : 'right',
+        twin?.toTwin ? 'top' : 'left',
+      ];
     });
   };
 

@@ -23,7 +23,12 @@ import {
 import { opTitle, specOf } from '../tools/bitsmixer/ops';
 import { givenName } from '../tools/bitsmixer/projection/node-names';
 import type { CheckRow } from '../tools/bitsmixer/projection/check';
-import type { BmEdge, BmSheet, BmUiNode, NumberInputNode } from '../tools/bitsmixer/projection/sheet';
+import type {
+  BmEdge,
+  BmSheet,
+  BmUiNode,
+  NumberInputNode,
+} from '../tools/bitsmixer/projection/sheet';
 import { hexToBytes, parseHexInput } from '../utils/hex';
 import { sameName } from '../utils/names';
 import { typedIntoNumber, typedText } from '../headless/bitsmixer/inputs';
@@ -626,7 +631,9 @@ export async function applyBmEdits(
   for (const { id: sheet } of doc.sheets) {
     if (!doc.touched.has(sheet)) continue;
     edits.sideWires(doc, sheet, edge => calls.endsOf(sheet, edge));
-    const placed = new Set([...calls.placed.values()].flatMap(p => (p.sheet === sheet ? p.id : [])));
+    const placed = new Set(
+      [...calls.placed.values()].flatMap(p => (p.sheet === sheet ? p.id : []))
+    );
     const made = (edge: BmEdge) => calls.madeEnds(sheet, edge) !== undefined;
     calls.applied.behind.push(...behindIn(doc, sheet, placed, made));
   }

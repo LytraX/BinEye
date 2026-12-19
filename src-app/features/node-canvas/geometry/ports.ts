@@ -1,8 +1,8 @@
 /**
  * Port geometry: what a node declares about each of its ports (where its dot sits, relative to the
  * node's body or anchored to an element inside it). The curve a line draws between two dots is
- * `@shared/domain/wire-curve.ts`. The engine measures the positions (`engine/node-canvas-engine.ts`); validity (which ports may
- * connect) is each tool's own.
+ * `@shared/domain/wire-curve.ts`. The engine measures the positions
+ * (`engine/node-canvas-engine.ts`); validity (which ports may connect) is each tool's own.
  */
 import type { Point } from '@shared/domain/geometry';
 import type { TranslationKey } from '@i18n';

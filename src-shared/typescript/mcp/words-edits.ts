@@ -315,9 +315,7 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       // side, or where the same wire has it already
       const there = edgeTo(sheet.edges, to);
       const was = there && samePort(there.from, wire.from) ? socketsOf(there) : {};
-      calls.set(
-        calculator.connect(sheet, wire.from, to, socketsGiven({ ...was, ...ends }))
-      );
+      calls.set(calculator.connect(sheet, wire.from, to, socketsGiven({ ...was, ...ends })));
       return;
     }
     case 'disconnect': {
