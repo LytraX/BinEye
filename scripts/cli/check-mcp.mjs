@@ -944,6 +944,8 @@ if (options.app) {
   const storage = join(data, 'storage.json');
   const kept = { ...JSON.parse(readFileSync(storage, 'utf8')) };
   kept['bineye.agents.allowed'] = JSON.stringify(['check-mcp']);
+  // The question of a first start would be a dialog that keeps the agent waiting
+  kept['app-settings'] = JSON.stringify({ version: 1, updates: { check: 'no' } });
   writeFileSync(storage, JSON.stringify(kept));
   await live.start();
   const made = await live.call('create_document', { document: file, sheet: 'Work' });
@@ -1021,7 +1023,7 @@ if (options.app) {
     expect('saved', `${(await change('save_document', {})).said}, ${onDisk()}`, 'ok, changed');
     expect(
       'a new file where one is',
-      (await change('save_document', { path: file })).said,
+      (await change('save_document', { path: join(written, 'made.bitsmixer.bineye') })).said,
       'mcp.tools.create_document.exists'
     );
     expect('closed', (await change('close_document', {})).said, 'ok');
@@ -1046,11 +1048,7 @@ if (options.app) {
       { output: 'A', offset: bytesIn.length - 4, length: 4 },
       opened?.openId
     );
-    expect(
-      'bytes its file holds',
-      tail.content.hex?.replaceAll(' ', '').toLowerCase() ?? tail.said,
-      '5a5a5a5a'
-    );
+    expect('bytes its file holds', tail.content.text ?? tail.said, 'ZZZZ');
   } finally {
     window.kill();
     await Promise.race([gone, new Promise(done => setTimeout(done, 5000))]);
