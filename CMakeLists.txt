@@ -616,16 +616,12 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
         message(FATAL_ERROR "BinEye.exe needs DLLs that weren't found: ${_u_deps}")
       endif()
       foreach(_file ${_r_deps})
-        get_filename_component(_filename "${_file}" NAME)
-        # Skip debug DLLs
-        if(NOT _filename MATCHES "d\\.dll$")
-          file(INSTALL
-            DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
-            TYPE SHARED_LIBRARY
-            FOLLOW_SYMLINK_CHAIN
-            FILES "${_file}"
-          )
-        endif()
+        file(INSTALL
+          DESTINATION "${CMAKE_INSTALL_PREFIX}/bin"
+          TYPE SHARED_LIBRARY
+          FOLLOW_SYMLINK_CHAIN
+          FILES "${_file}"
+        )
       endforeach()
     ]])
   endif()
