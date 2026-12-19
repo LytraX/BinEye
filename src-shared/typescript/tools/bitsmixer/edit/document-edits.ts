@@ -62,7 +62,7 @@ import {
 } from './sheet-edits';
 import { leastSizeOf, type SizeFacts } from './node-sizes';
 import { editedTemplate } from './template-edits';
-import { WirePaths, type GivenEnds } from './wire-paths';
+import { wirePaths, type GivenEnds } from './wire-paths';
 import { hasTwinSockets, neededConverter, wireRefusal, type DropRefusal } from './wires';
 
 /** Why an edit was refused: a reason the caller words, with its values */
@@ -430,7 +430,7 @@ export function sideWires(
   given: (edge: BmEdge) => GivenEnds | null
 ): void {
   const { nodes, edges } = sheetOf(doc, sheet);
-  const paths = new WirePaths(nodes, sourcesOf(doc));
+  const paths = wirePaths(nodes, sourcesOf(doc));
   let changed = false;
   const next = edges.map(edge => {
     const ends = given(edge);
