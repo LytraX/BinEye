@@ -22,7 +22,7 @@ import { defaultParams, isDefaultValue } from '@shared/tools/bitsmixer/projectio
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { textColumns } from '@shared/docs/text-format';
 import { wrappedRows } from '@shared/tools/bitsmixer/input-field-layout';
-import { SHOWN_BYTES, SHOWN_CHARS, shownText } from '@shared/utils/field-text';
+import { breaksAtSpaces, SHOWN_BYTES, SHOWN_CHARS, shownText } from '@shared/utils/field-text';
 import { textWidth } from '@shared/utils/text-width';
 
 /** The op node's narrowest width */
@@ -88,7 +88,7 @@ const linesAnywhere = (drawn: string, columns = TEXT_COLUMNS): number =>
 /** The lines of a text field this wide: broken between its words when it has spaces, else anywhere */
 function textLines(drawn: string, width: number): number {
   const columns = Math.floor((width - FIELD_SIDES) / FIELD_CHAR);
-  return drawn.includes(' ')
+  return breaksAtSpaces(drawn)
     ? wrappedRows(drawn, columns, Infinity)
     : linesAnywhere(drawn, columns);
 }

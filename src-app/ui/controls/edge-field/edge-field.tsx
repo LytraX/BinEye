@@ -25,6 +25,7 @@ import cc from 'classcat';
 import { EdgeFrame, EdgePill, EdgeStrip, edgeClasses } from '../edge-frame/edge-frame';
 import { HoverHint } from '../hint-tooltip';
 import { isFieldReplacement } from '../field-replacement';
+import { breaksAtSpaces } from '@shared/utils/field-text';
 import styles from './edge-field.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';
 
@@ -350,7 +351,7 @@ export function EdgeField({
   };
 
   // Without a space there is nowhere to break but anywhere: an alphabet keeps its full lines
-  const atSpaces = words && shown.includes(' ') && styles.words;
+  const atSpaces = words && breaksAtSpaces(shown) && styles.words;
   const drawn = view ? view(shown) : shown;
   const state: EdgeFieldState = { text: shown, problem, editing, multiline, editLines };
 

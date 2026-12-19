@@ -12,3 +12,9 @@ export function shownText(value: string): string {
     .map(c => (c === '\n' ? '⏎' : c === '\t' ? '→' : c === '\r' ? '' : c))
     .join('');
 }
+
+/**
+ * Whether a text field breaks a text between its words: not one whose only spaces are at its ends,
+ * such as an alphabet that begins with one, whose first line would hold that space alone
+ */
+export const breaksAtSpaces = (text: string): boolean => text.trim().includes(' ');
