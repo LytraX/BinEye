@@ -114,8 +114,8 @@ export function heldSource(
 export interface SourceStoreState {
   sources: Record<string, SourceRuntime>;
   nextId: number;
-  /** A new source id ("src-<n>"), unique in the document */
-  newId(): string;
+  /** A new source id ("src-<n>"), unique in the document; `own`: one of an open definition's */
+  newId(own?: boolean): string;
   put(id: string, s: SourceRuntime): void;
   patch(id: string, p: Partial<SourceRuntime>): void;
   remove(id: string): void;
@@ -134,14 +134,31 @@ export function setSourceIdNamed(fn: (id: string) => boolean): void {
   named = fn;
 }
 
+/**
+ * The ids of a definition's own sources while it is open. Never the document's form: the document
+ * gets sources from outside the page meanwhile (an agent's edit), whose ids can't know of these
+ */
+const OWN = /^own-(?=\d+$)/;
+
+/** The id an open definition's source has in the definition itself, where it has none yet */
+export const idInDefinition = (id: string): string => id.replace(OWN, 'src-');
+
+/** Whether a chain's definition is shown: what is added there is its own (open-chain.ts tells) */
+let inDefinition: () => boolean = () => false;
+
+export function setInDefinition(fn: () => boolean): void {
+  inDefinition = fn;
+}
+
 export const useSourceStore = create<SourceStoreState>()((set, get) => ({
   sources: {},
   nextId: 1,
-  newId() {
+  newId(own = inDefinition()) {
+    const form = own ? 'own-' : 'src-';
     let n = get().nextId;
-    while (get().sources[`src-${n}`] || named(`src-${n}`)) n++;
+    while (get().sources[`${form}${n}`] || named(`${form}${n}`)) n++;
     set({ nextId: n + 1 });
-    return `src-${n}`;
+    return `${form}${n}`;
   },
   put(id, s) {
     set(st => ({ sources: { ...st.sources, [id]: s } }));

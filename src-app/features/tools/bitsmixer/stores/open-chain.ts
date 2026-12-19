@@ -76,7 +76,13 @@ import {
   useSheetsStore,
   type HeldSheet,
 } from './sheets-store';
-import { sourceForChain, useSourceStore, type SourceRuntime } from './source-store';
+import {
+  idInDefinition,
+  setInDefinition,
+  sourceForChain,
+  useSourceStore,
+  type SourceRuntime,
+} from './source-store';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { portNames } from '@shared/tools/bitsmixer/projection/node-names';
 import { nameTaken, numberedName } from '@shared/utils/names';
@@ -207,7 +213,7 @@ const scratch = new Set<string>();
 
 /** A source for a Chain input's value editor: never the document's, gone with `dropScratch` */
 export function scratchSource(): string {
-  const id = useSourceStore.getState().newId();
+  const id = useSourceStore.getState().newId(true);
   scratch.add(id);
   return id;
 }
@@ -237,7 +243,7 @@ function putSources(definition: ChainDoc): Map<string, string> {
   const store = useSourceStore.getState();
   const ids = new Map<string, string>();
   for (const source of definition.sources) {
-    const id = store.newId();
+    const id = store.newId(true);
     const hex =
       source.form === 'hex' ? source.value : bytesToHex(inlineBytes(source) ?? new Uint8Array(0));
     store.put(id, {
@@ -273,8 +279,9 @@ function localIdsOf(level: OpenLevel, definition: ChainDoc): Map<string, string>
   const taken = new Set(definition.sources.map(s => s.id));
   for (const source of useSheetStore.getState().nodes.flatMap(nodeSources)) {
     if (local.has(source)) continue;
-    let id = source;
-    for (let k = 2; taken.has(id); k++) id = `${source}-${k}`;
+    const own = idInDefinition(source);
+    let id = own;
+    for (let k = 2; taken.has(id); k++) id = `${own}-${k}`;
     taken.add(id);
     local.set(source, id);
   }
@@ -501,6 +508,7 @@ export function bringVersions(version: ChainDoc, uses: readonly ChainDoc[]): boo
 }
 
 setChainBringer(bringVersions);
+setInDefinition(isOpen);
 
 /**
  * Why a chain can't leave the document now: it is built in, it is open, or it is used.

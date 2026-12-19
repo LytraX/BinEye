@@ -85,7 +85,9 @@ const field = document.createElement('textarea');
 document.body.append(field);
 
 function firstManifest(): ManifestDoc {
-  const chain = chainWith();
+  const data = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'constant' };
+  const own = { id: 'k', type: 'input', x: 0, y: 0, source: 'src-1' };
+  const chain = chainWith([own], { sources: [{ id: 'src-1', ...data }] } as never);
   const base = sheetWith([instanceOf(chain)], [], [chain]);
   const [one] = base.sheets;
   const two = { ...one, id: 'sheet-2', displayName: 'Two', nodes: [], edges: [] };
@@ -109,7 +111,8 @@ export const bitsMixerSide: Side = {
       for (const { id, type, name, x, y, source } of nodes) {
         const kind = type === 'input' ? 'source' : type === 'monitor' ? 'view' : 'other';
         parts.set(`node ${on}/${String(id)}`, text([kind, name ?? '', x, y]));
-        const value = sources.find(one => one.id === source)?.value ?? '';
+        const held = sources.find(one => one.id === source);
+        const value = source && !held ? '(lost)' : (held?.value ?? '');
         if (kind === 'source') parts.set(`value ${on}/${String(id)}`, value);
       }
       for (const { from, to } of edges) parts.set(`wire ${on}/${to.node}`, from.node);

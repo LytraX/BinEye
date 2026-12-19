@@ -19,7 +19,7 @@ import {
   rewriteHistorySource,
   useHistoryStore,
 } from '@/bitsmixer/stores/history';
-import { openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { goTo, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
@@ -153,6 +153,41 @@ describe('an agent’s change of the open document', () => {
     expect(sheet().nodes.find(node => node.id === 'view')).toMatchObject({ x: 900 });
     applyHistory('undo');
     expect(ask().content).toMatch(/"id":\s*"use"/);
+  });
+
+  it('gives an Input no id of a constant of the definition open', async () => {
+    const constant = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'own' };
+    const chain = chainWith([{ id: 'k', type: 'input', x: 0, y: 0, source: 'src-1' }], {
+      sources: [{ id: 'src-1', ...constant }],
+    } as never);
+    const manifest = sheetWith([instanceOf(chain)], [], [chain]);
+    open(manifest);
+    const { one, id, edit } = await reader();
+    const add = (text: string) => [
+      { do: 'add_node', type: 'input', as: 'a', sheet: 'sheet-1', name: text },
+      { do: 'set_value', node: 'a', text },
+    ];
+    openInstance('use');
+    const first = await edit(add('first'));
+    goTo(0);
+    expect(ask().content).toContain('"value": "first"');
+    openInstance('use');
+    const made = await edit(add('second'), first.revision);
+    const saved = await one.call('save_chain', {
+      ...{ document: id, revision: made.revision, sheet: 'sheet-1', nodes: ['hex'], name: 'H' },
+    });
+    expect(saved.error).toBeUndefined();
+    goTo(0);
+    const { sheets, sources } = JSON.parse(ask().content) as {
+      sheets: { nodes: { type: string; source?: string }[] }[];
+      sources: { id: string; value: string }[];
+    };
+    const read = sheets[0].nodes.flatMap(({ source }) => source ?? []);
+    expect(read.map(one => sources.find(({ id }) => id === one)?.value).sort()).toEqual([
+      'abc',
+      'first',
+      'second',
+    ]);
   });
 
   it('shows the sheet before the one it takes away', async () => {
