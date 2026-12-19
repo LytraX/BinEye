@@ -380,6 +380,9 @@ class Run {
         case 'value': {
           const ref = rng.pick(sources);
           const value = this.value();
+          // Set to what it was, it would change nothing, and collide with nothing
+          const was = JSON.parse(read.get(`node ${ref}`) ?? '[]') as unknown[];
+          if (!side.apart && was[4] === value) continue;
           const given = side.apart ? { text: value } : { value };
           list.push({ do: 'set_value', ...splitRef(ref), ...given });
           touched.push(() => [side.apart ? `value ${ref}` : `node ${ref}`]);
@@ -585,8 +588,8 @@ class Run {
   private sameView(was: ReturnType<Side['view']>): void {
     if (!this.now.has(`sheet ${was.shown}`)) return;
     const inDefinition = !!was.levels?.length;
-    const isThere = (id: string) =>
-      inDefinition || this.now.has(`node ${was.shown}/${id}`) || id === 'use' || id === 'hex';
+    // A new sheet, or a node, may have the id of one that went
+    const isThere = (id: string) => inDefinition || this.now.has(`node ${was.shown}/${id}`);
     const selected = was.selected?.filter(isThere);
     const refused = was.refused?.filter(isThere);
     expect(this.side.view()).toEqual({
