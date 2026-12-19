@@ -238,7 +238,7 @@ export default {
     question: {
       title: 'Let {{name}} use BinEye?',
       titleUnnamed: 'Let an agent use BinEye?',
-      text: 'It will see which documents are open in BinEye’s windows, with the names of their sheets, and can bring a window to the front. Files it reads and writes only in the folders you chose in Settings, Agents.',
+      text: 'It will see which documents are open in BinEye’s windows, with the names of their sheets, and can bring a window to the front.\nFiles it reads and writes only in the folders you chose in Settings, Agents.',
       once: 'Allow once',
       always: 'Always allow',
       no: 'Don’t allow',

@@ -69,7 +69,7 @@ function Setup({
           p: 1,
           pl: 1.5,
           borderRadius: 'sm',
-          bgcolor: 'background.level1',
+          bgcolor: 'background.surface',
         }}
       >
         <Typography
