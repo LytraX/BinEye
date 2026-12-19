@@ -57,7 +57,7 @@ export default {
       arguments: {
         words: {
           value: 'WORDS',
-          help: 'Words of a name, or of another name it’s found by, as in the app’s list of ops. Without them: every op, by category, then the other nodes and the library’s chains',
+          help: 'Words of a name, or of another name it’s found by, as in the app’s list of ops; the nodes of a Words calculator are found too. Without them: every op of BitsMixer, by category, then the other nodes and the library’s chains',
         },
       },
       options: {
@@ -434,6 +434,8 @@ export default {
     idAndWords: '--id shows one op’s page: give it without words.',
     nodes: 'Other nodes',
     chains: 'Chains of the library',
+    // A node of Words' calculator, among BitsMixer's
+    ofWords: '{{name}} (Words)',
   },
   batch: {
     needsEach: '--in-each needs --each PATTERN: the files to give the input.',

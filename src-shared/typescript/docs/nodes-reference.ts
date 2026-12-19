@@ -7,7 +7,15 @@ import type { Tool } from '../domain/tools';
 import { referenceAddress, type DocLanguage } from './address';
 import type { KeyNames } from './keys';
 import { shortcutNamed } from './shortcuts-page';
-import { fieldsPart, heading, opTextRun, type Block, type Field, type Inline } from './body';
+import {
+  fieldsPart,
+  heading,
+  opTextRun,
+  type Block,
+  type Field,
+  type FieldKey,
+  type Inline,
+} from './body';
 import type { DocComponentData, PageLink } from './components';
 import type { Drawing } from './drawing';
 import type { DocPage, DocSearchWords } from './page';
@@ -16,6 +24,8 @@ import { fill, type DocsPageTexts } from './texts';
 
 export interface DocNodePort {
   id: string;
+  /** What an edit calls it, where `id` isn't that: ports whose ids follow the node's settings */
+  key?: string;
   name: string;
   /** What it carries, in words */
   type: string;
@@ -34,6 +44,8 @@ export interface DocNodeSetting {
   /** The values it's chosen from, in words */
   values?: string[];
   default?: string;
+  /** What an edit calls it and its values; none for one that is a part of another */
+  key?: FieldKey;
 }
 
 export interface DocNodeExample {
@@ -176,9 +188,9 @@ function nodeBody(
   const run = (text: string) => nodeTextRun(text, texts.keyNames);
   const ports = (side: 'in' | 'out', list: readonly DocNodePort[]) =>
     list.map(
-      ({ id, name, type, text, when }): Field => ({
+      ({ id, key = id, name, type, text, when }): Field => ({
         id: `${side}-${id}`,
-        key: { id },
+        key: { id: key },
         name,
         type,
         text: run(text),
@@ -186,8 +198,9 @@ function nodeBody(
       })
     );
   const settings = node.settings.map(
-    ({ id, name, type, text, values, default: usual }): Field => ({
+    ({ id, name, type, text, values, default: usual, key }): Field => ({
       id: `setting-${id}`,
+      ...(key ? { key } : {}),
       name,
       type,
       text: run(text),

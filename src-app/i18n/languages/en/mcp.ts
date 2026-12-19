@@ -230,6 +230,10 @@ export default {
     badHex: 'hex must be pairs of hex digits.',
     noType:
       'BinEye has no op or kind of node “{{type}}”, and the document has no chain of that name. find_ops finds them.',
+    noTypeNear:
+      'BinEye has no op or kind of node “{{type}}”, and the document has no chain of that name. The nearest: {{nearest}}.',
+    wordsType:
+      '“{{type}}” is a node of Words’ calculator: a BitsMixer sheet has none. find_ops with tool bitsmixer finds its own.',
     asTwice: 'Another edit of the call has the as “{{as}}”.',
     asNumber:
       'as can’t be a number ({{as}}): the reply calls an edit without an as by its place in the list.',
@@ -306,10 +310,35 @@ export default {
       width: 'bits must be one of {{widths}}.',
       tooWide:
         'The value doesn’t fit {{sheet}}, which is {{width}} bits wide: set_width to {{bits}} first.',
-      noKind: 'A calculator sheet has no node “{{type}}”. Its kinds: {{kinds}}.',
+      narrow: 'The value needs {{needs}} bits: {{bits}} would cut it.',
+      noKind: 'A calculator sheet has no node “{{type}}”. find_ops with tool words finds them.',
+      bitsMixerType:
+        '“{{type}}” is BitsMixer’s: a calculator sheet has no such node. find_ops with tool words finds its own.',
+      noKindNear:
+        'A calculator sheet has no node “{{type}}”. The nearest: {{nearest}}. find_ops with tool words finds its nodes.',
+      linkExample: 'the number sheet’s name',
+      noParam: 'A node {{type}} has no setting {{param}} now. Its settings: {{params}}.',
+      noParams: 'A node {{type}} has no settings.',
+      wired: 'The wire into {{port}} gives the {{param}}: disconnect it, or change what it brings.',
+      takes: {
+        several: '{{param}} takes a list, which may be empty, of: {{options}}.',
+        formats:
+          '{{param}} takes a list, which may be empty, of A2 to A64 (the bases; A16 is hex) and FLOAT.',
+        words:
+          '{{param}} takes a list of words, each {"bits": 16, "index": 0}: bits is 8 to 1024, or 4 for an 8-bit input, and index counts from 0 at the low end.',
+        wordsOf:
+          '{{param}} takes a list of words, each {"bits": 8, "index": 0}, that are inside its input’s {{bits}} bits.',
+        bitRanges:
+          '{{param}} takes a list of ranges, each {"start": 0, "length": 8}, that end by bit {{end}}. id, beside them, is the range’s output port; one without it keeps the id of the range in its place.',
+        directions:
+          '{{param}} takes {"in": 180, "out": 0}: whole degrees clockwise from the right, at least {{apart}} apart.',
+        numberSheet:
+          '{{param}} takes a number sheet, by name or id, or null for a value of its own.',
+      },
       noOperation: 'There is no operation “{{operation}}”. The operations: {{operations}}.',
       sheetType: 'There is no sheet “{{type}}”: a Words sheet is a number or a calculator.',
-      notNumberNode: '“{{node}}” isn’t a Number of its own: only that has a value to set.',
+      notNumberNode:
+        '“{{node}}” isn’t a Number of its own or a Switch: only those have a value to set.',
       noSign: '“{{node}}” has no sign to set: a Number and a Number monitor have.',
       wire: 'A wire can’t go from {{from}} into {{to}}: the canvas wouldn’t take it.',
     },
@@ -392,18 +421,21 @@ export default {
     find_ops: {
       title: 'Find ops',
       description:
-        'Finds BitsMixer’s ops, other kinds of node (Input, the views, Check, Diff, Report…) and the chains of the library on this machine by what they do: by any of the words, those with the most first, by name before by description. Gives each one’s kind, id, name and what it does in a line; describe_op gives its page. The nodes of a Words calculator aren’t among them.',
+        'Finds what a sheet is built of, by any of the words, those with the most first: BitsMixer’s ops, its other nodes (Input, the views, Check, Report…) and the chains of the library on this machine, and the nodes of a Words calculator (numbers, gates, shifts, selectors, monitors…). Gives each one’s tool, kind, id, name and what it does in a line. The id is the type that add_node takes, and describe_op gives its page.',
       words:
         'Words of a name, or of what it does: “base64”, “sha-256”, “xor”. An op is found by any of them; one that has more of them comes first.',
       partial:
         'No op has every word: these have some of them, the most first, and matched says which.',
       limit: 'The most to give; without it, 20.',
+      tool: 'Only what this tool’s sheets have; without it, both tools’, in turn.',
     },
     describe_op: {
       title: 'Describe an op',
       description:
-        'One op’s page, or a kind of node’s, as data: its inputs and outputs with their types, its parameters with their choices and defaults, its errors and its examples. Each port, parameter and choice has its id beside its name: edits take the id.',
-      id: 'The op’s id, as find_ops gives it (hash.sha2.digest), or a kind of node (monitor.hex, input).',
+        'One op’s page, or a kind of node’s, as data: its inputs and outputs with their types, its parameters or settings with their choices and defaults, its errors and its examples. Each port, parameter and choice has its id beside its name: edits take the id. add_node is what that edit takes for it.',
+      id: 'The id find_ops gives: an op’s (hash.sha2.digest) or a kind of node’s (monitor.hex, operation.truncate).',
+      tool: 'For an id that both tools have, such as reroute; without it, BitsMixer’s.',
+      both: 'Words has a node {{id}} too: give tool words for its page.',
       unknown: 'No op and no kind of node has the id “{{id}}”.',
       nearest: 'The nearest: {{nearest}}.',
     },

@@ -119,8 +119,11 @@ if (options.reference || options.guides) {
   const { loadSite } = await importRepo('scripts/docs/site.ts');
   const { guideTexts, referenceData } = await importRepo('scripts/docs/reference.ts');
   const { pages } = await loadSite();
-  // The ops' pages, which `ops --id` finds by their ids, and the other nodes' pages
-  const reference = referenceData(pages).filter(page => page.id || page.kind === 'node');
+  // The ops' pages, which `ops --id` finds by their ids, the other nodes' pages, and those of the
+  // calculator's groups, whose lines find their nodes
+  const reference = referenceData(pages).filter(
+    page => page.id || page.kind === 'node' || page.address.includes('/reference/words/calculator/')
+  );
   if (options.reference) fs.writeFileSync(options.reference, JSON.stringify(reference));
   if (options.guides) fs.writeFileSync(options.guides, JSON.stringify(guideTexts(pages)));
 }

@@ -83,6 +83,9 @@ const sheet = (): CalculatorSheetV2 => ({
   edges: EDGES,
 });
 
+/** One of the selector's two, with other bits */
+const BIT_RANGE = { id: 'r1', start: 4, length: 2 };
+
 type Change = (sheet: CalculatorSheetV2) => CalculatorSheetV2;
 
 /** Every action of the sheet's model, and the receivers whose edges it removes */
@@ -116,6 +119,7 @@ const CHANGES: Record<
   addBitRange: [s => actions.addBitRange(s, 'r', 'r3')],
   setBitRange: [s => actions.setBitRange(s, 'r', 'r1', { length: 8 })],
   removeBitRange: [s => actions.removeBitRange(s, 'r', 'r2'), ['c input-2']],
+  setBitRanges: [s => actions.setBitRanges(s, 'r', [BIT_RANGE]), ['c input-2']],
   setComposerWords: [
     s => actions.setComposerWords(s, 'c', { wordCount: 2 }),
     ['c input-2', 'c input-3'],

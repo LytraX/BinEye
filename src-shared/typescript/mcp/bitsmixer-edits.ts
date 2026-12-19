@@ -36,11 +36,14 @@ import { runAnswers, wasRun } from '../headless/commands/run-result';
 import { ToolRefusal } from './tool';
 import { ValueProblem, type OpenDocument } from '../headless/document';
 import { say } from '../headless/texts';
+import { NODE_TYPE_IDS } from '@/words/features/calculator/node-types/type-ids';
+import { catalogIds } from '../headless/catalog';
+import { nearestOnes } from '../headless/nearest';
 import { ruleExample, ruleProblem } from './check-rules';
 import { isFloatText, toFloatText } from '../tools/bitsmixer/projection/number-input';
 
 /** The kinds of node an edit adds by `type`, besides an op's id */
-const KINDS: Record<string, NewNode> = {
+const KINDS: Readonly<Record<string, NewNode>> = {
   input: { kind: 'input' },
   'input.hex': { kind: 'input', mode: 'hex' },
   'input.number': { kind: 'input.number' },
@@ -57,6 +60,9 @@ const KINDS: Record<string, NewNode> = {
   'monitor.report': { kind: 'monitor.report' },
   'monitor.image': { kind: 'monitor.image' },
 };
+
+export const isBmKind = (type: string): boolean =>
+  Object.prototype.hasOwnProperty.call(KINDS, type);
 
 const NODE = ['node', 'sheet'];
 const REPEAT_FIELDS = ['until', 'max', 'maxSize', 'pass', 'text'] as const;
@@ -386,7 +392,14 @@ function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void 
     );
     if (chain) node = { kind: 'chain', version: chain, uses: doc.pool };
   }
-  if (!node) return fail('mcp.edits.noType', { type });
+  if (!node) {
+    if (NODE_TYPE_IDS.includes(type)) return fail('mcp.edits.wordsType', { type });
+    const near = nearestOnes(type, [...new Set([...Object.keys(KINDS), ...catalogIds()])], 5);
+    return fail(near.length ? 'mcp.edits.noTypeNear' : 'mcp.edits.noType', {
+      type,
+      nearest: near.join(', '),
+    });
+  }
   if (node.kind !== 'op' && edit.params !== undefined) fail('mcp.edits.noParams', { type });
   const place = placeGiven(edit.at, true);
   const size = sizeGiven(edit);

@@ -33,10 +33,10 @@ export interface WordsDocsTexts {
   outputs: Partial<Record<EntryKey, PortText & { id: string }>>;
   /** When a flag's output is there */
   flagOn: string;
-  settingTypes: Record<'choice' | 'switch' | 'number' | 'list', string>;
+  settingTypes: Record<'choice' | 'switch' | 'number' | 'list' | 'sheet' | 'angles', string>;
   settings: Record<SettingName, string>;
   settingNames: Record<OwnSettingName, string>;
-  settingValues: { on: string; off: string; none: string; signed: string; unsigned: string };
+  settingValues: Record<'on' | 'off' | 'none' | 'signed' | 'unsigned' | 'leftToRight', string>;
   /** What is known of a value besides its digits */
   value: { signed: string; unsigned: string; bit: string };
   captions: { [Key in EntryKey]: Record<ExampleId<Key>, string> };
@@ -73,7 +73,9 @@ export type OwnSettingName =
   | 'words'
   | 'rangeStart'
   | 'rangeLength'
-  | 'ranges';
+  | 'ranges'
+  | 'link'
+  | 'directions';
 
 export type SettingName =
   | OwnSettingName
@@ -198,6 +200,8 @@ const texts: WordsDocsTexts = {
     switch: 'on or off',
     number: 'whole number',
     list: 'one or more',
+    sheet: 'a number sheet',
+    angles: 'two directions',
   },
   settings: {
     inputs: 'The − and + at the node’s top left take an input away or add one, up to six.',
@@ -232,6 +236,9 @@ const texts: WordsDocsTexts = {
     rangeStart: 'The range’s first bit, from 0 at the low end.',
     rangeLength: 'How many bits it has.',
     ranges: 'Add range, under the last one, adds another with an output of its own.',
+    link: 'From the node’s menu, under Link Number: the number sheet whose value it shows. Unlinked, it keeps that value as its own.',
+    directions:
+      'Where the wire comes in and where it goes out. Drag either knob around the dot, or turn both a quarter from its menu.',
     wordCount: 'How many inputs there are.',
     wordBits: 'The width of each word. All of them together can have 1024 bits.',
     ledColor: 'The color of the light.',
@@ -246,6 +253,8 @@ const texts: WordsDocsTexts = {
     rangeStart: 'Start',
     rangeLength: 'Length',
     ranges: 'Ranges',
+    link: 'Number sheet',
+    directions: 'Directions',
   },
   settingValues: {
     on: 'On',
@@ -253,6 +262,7 @@ const texts: WordsDocsTexts = {
     none: 'None',
     signed: 'Signed',
     unsigned: 'Unsigned',
+    leftToRight: 'in at the left, out at the right',
   },
   value: { signed: '{{bits}} bits, signed', unsigned: '{{bits}} bits, unsigned', bit: '1 bit' },
   captions: {

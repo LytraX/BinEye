@@ -25,6 +25,14 @@ export type Inline =
   | { kind: 'break' }
   | ComponentUse<Inline[]>;
 
+/** What an edit calls a port, or a setting and its values, in their order */
+export interface FieldKey {
+  id: string;
+  /** The last of a run of ports */
+  to?: string;
+  values?: readonly (string | number | boolean)[];
+}
+
 /** A port or a parameter: its name, what it is, what it does, and its facts by name */
 export interface Field {
   /** Its anchor on the page */
@@ -35,8 +43,8 @@ export interface Field {
   facts: { name: string; text: Inline[] }[];
   /** The values it's chosen from, in words */
   values?: string[];
-  /** Its own id where the tool has one: a port's, a parameter's; `to` is the last of a run's */
-  key?: { id: string; to?: string; values?: readonly string[] };
+  /** Its own id where the tool has one: a port's, a parameter's */
+  key?: FieldKey;
 }
 
 /** A page another page lists */
