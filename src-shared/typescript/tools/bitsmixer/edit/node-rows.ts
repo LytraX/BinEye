@@ -4,7 +4,8 @@
  * and the widths are the canvas's (bm-node.module.scss and the controls' own), which
  * measured-node-sizes.test.ts holds them to for every op.
  *
- * A wired row is taken as one that isn't, whose control is as high or higher.
+ * A wired row is taken as one that isn't, though a long text wired into a text parameter is drawn up
+ * to two lines higher: what comes over a wire isn't known here.
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
@@ -20,6 +21,7 @@ import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { defaultParams, isDefaultValue } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { textColumns } from '@shared/docs/text-format';
+import { SHOWN_BYTES, shownText } from '@shared/utils/field-text';
 import { textWidth } from '@shared/utils/text-width';
 
 /** The op node's narrowest width */
@@ -49,8 +51,6 @@ const TALL_LABEL = 18;
 const FIELD_LINE = 17.3;
 const TEXT_COLUMNS = 32;
 const BYTES_PER_LINE = 16;
-/** The most bytes a bytes field draws */
-const SHOWN_BYTES = 64;
 
 interface Control {
   width: number;
@@ -70,12 +70,9 @@ export interface NodeRows {
   ports: ReadonlyMap<string, number>;
 }
 
-/** The lines of a one-line field's text, which wraps anywhere past its width */
-function textLines(text: string): number {
-  return text
-    .split('\n')
-    .reduce((lines, line) => lines + Math.max(1, Math.ceil(textColumns(line) / TEXT_COLUMNS)), 0);
-}
+/** The lines of a field's drawn text, which wraps anywhere past its width */
+const textLines = (drawn: string): number =>
+  Math.max(1, Math.ceil(textColumns(drawn) / TEXT_COLUMNS));
 
 function bytesLines(value: BmParam | undefined, form: string | undefined): number {
   const hex = typeof value === 'object' && value && 'hex' in value ? value.hex : '';
@@ -140,7 +137,10 @@ function controlOf(op: string, p: OpParam, value: BmParam | undefined, form?: st
     case 'text': {
       // Chips on the field's edge: Lines and the length, an alphabet's size, the action's button
       const chips = p.alphabet || p.lines !== false || p.action || p.offsetPresets;
-      return { width: 240, height: (chips ? 44 : 32) + (textLines(text) - 1) * FIELD_LINE };
+      return {
+        width: 240,
+        height: (chips ? 44 : 32) + (textLines(shownText(text)) - 1) * FIELD_LINE,
+      };
     }
     default:
       return { width: textWidth(JSON.stringify(value) ?? '', 13), height: ROW };

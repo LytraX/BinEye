@@ -13,6 +13,7 @@ import {
   lengthsText,
   parseTextInput,
 } from './bytes-value';
+import { SHOWN_BYTES } from '@shared/utils/field-text';
 import { parseHexInput } from '@shared/utils/hex';
 import styles from './bytes-field.module.scss';
 
@@ -41,9 +42,6 @@ export interface BytesFieldProps {
   onChange: (hex: string) => void;
   onFormChange: (form: BytesFieldForm) => void;
 }
-
-/** The most bytes the field draws; a longer value ends in an ellipsis (its chip has its length) */
-const SHOWN_BYTES = 64;
 
 /**
  * The bytes field (bitsmixer-nodes.md 4.2, `bytes`), edited in place in the edge (`EdgeField`):

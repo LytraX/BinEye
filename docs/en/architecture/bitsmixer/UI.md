@@ -2523,7 +2523,7 @@ stops it); the arrow keys, Page Up and Down, Home and End move it when it has th
 keeps the rows it drew last (`bmRows`), which the task's checks read.
 
 **16 bytes a row, or 8** (task 156 fix 1): the Input node's rule, one function for both
-(`fitHexLayout` in `hex-render.ts`; the Input's `editorLayout` calls it). A row is 16 bytes when the
+(`fitRowBytes` in `hex-layout.ts`). A row is 16 bytes when the
 16-byte layout (`hexLayout`: the offset, the bytes with the gap between their groups, the text,
 10 px each side) fits the canvas, else 8, and the header shows 8 columns. The width is measured from
 the font (`hexCharWidth`, `measureText`), so it follows the offsets' digits and the platform's font.

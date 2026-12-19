@@ -209,6 +209,12 @@ const CASES = {
   'op, a long text': {
     node: { kind: 'op', op: 'list.join.join', params: { separator: SENTENCE } },
   },
+  'op, a text longer than its field shows': {
+    node: { kind: 'op', op: 'list.join.join', params: { separator: SENTENCE.repeat(15) } },
+  },
+  'op, a text of many lines': {
+    node: { kind: 'op', op: 'list.join.join', params: { separator: 'a line\n'.repeat(20) } },
+  },
   'op, a long date pattern': {
     node: {
       kind: 'op',

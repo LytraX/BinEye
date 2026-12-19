@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { EdgeChip, EdgeValue } from '../edge-frame/edge-frame';
 import { EdgeField, type EdgeFieldHandle, type EdgeFieldProps } from '../edge-field/edge-field';
 import { HoverHint } from '../hint-tooltip';
+import { SHOWN_CHARS, shownText } from '@shared/utils/field-text';
 import styles from './text-field.module.scss';
 
 export interface TextFieldProps {
@@ -45,17 +46,6 @@ export interface TextFieldProps {
   compact?: boolean;
   /** An action in the field's edge pill */
   edgeAction?: (fill: (value: string) => void, text: string) => React.ReactNode;
-}
-
-/** The most characters the field draws at rest; a longer value ends in an ellipsis */
-const SHOWN = 80;
-
-/** A value as the field draws it at rest: line breaks and tabs visible */
-export function shownText(value: string): string {
-  return Array.from(value.slice(0, SHOWN * 2))
-    .slice(0, SHOWN)
-    .map(c => (c === '\n' ? '⏎' : c === '\t' ? '→' : c === '\r' ? '' : c))
-    .join('');
 }
 
 /** An offset in the drawn text (shownText's) as one in the value: a `\r` isn't drawn */
@@ -115,7 +105,7 @@ export const TextField: React.FC<TextFieldProps> = ({
       view={text => (
         <>
           {shownText(text)}
-          {Array.from(text).length > SHOWN && <span className={styles.more}>…</span>}
+          {Array.from(text).length > SHOWN_CHARS && <span className={styles.more}>…</span>}
         </>
       )}
       textOffset={valueOffset}

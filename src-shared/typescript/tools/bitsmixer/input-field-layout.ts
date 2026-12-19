@@ -84,8 +84,12 @@ function wrappedRows(text: string, columns: number, most: number): number {
 /** The text editor's height for a text not drawn yet, in a field this wide */
 export function textHeightIn(text: string, width: number, maxHeight: number): number {
   // Measured by the editor with its scrollbar there
-  const columns = (width - 2 * FIELD_TEXT_PAD_X - SCROLLBAR_WIDTH) / HEX_CHAR_WIDTH;
+  const columns = Math.max(
+    1,
+    Math.floor((width - 2 * FIELD_TEXT_PAD_X - SCROLLBAR_WIDTH) / HEX_CHAR_WIDTH)
+  );
   const most = Math.ceil(maxHeight / ROW_HEIGHT);
-  const rows = wrappedRows(text, Math.max(1, Math.floor(columns)), most);
+  // The text may be megabytes long. Twice what fills the field: spaces can hang past a row's end
+  const rows = wrappedRows(text.slice(0, 2 * columns * most), columns, most);
   return textFieldHeight(rows * ROW_HEIGHT + PAD_Y, maxHeight);
 }
