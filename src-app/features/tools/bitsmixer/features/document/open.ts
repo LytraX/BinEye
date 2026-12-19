@@ -15,11 +15,19 @@ import {
 } from '@features/tools/bitsmixer/open-request';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
-import { inputsWait } from './input-flush';
+import { flushInputs, inputsWait } from './input-flush';
 import { useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
-import { provideOpenDocument } from '@features/agents/open-documents';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import {
+  commitHistoryTyping,
+  historyContentNow,
+  sameHistoryContent,
+  type HistorySnapshot,
+} from '@/bitsmixer/stores/history';
+import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
 import { loadMarked, onLoadMark } from '@utils/load-marks';
 import { hasFilePickers } from './web-storage';
 
@@ -40,7 +48,28 @@ const READ = [
   'dirty',
 ] as const satisfies readonly (keyof DocState)[];
 
+const live: LiveDocument<HistorySnapshot> = {
+  content() {
+    flushInputs();
+    commitHistoryTyping();
+    return historyContentNow();
+  },
+  same: sameHistoryContent,
+  copy: () => documents.copyNow(),
+};
+
+/** The nodes selected on the tab shown; a definition open over it shows nodes of its own */
+function selectedNodes(): { id: string; name: string }[] {
+  if (useOpenChain.getState().levels.length) return [];
+  const { nodes, selected } = useSheetStore.getState();
+  const chosen = new Set(selected);
+  return nodes.flatMap(node =>
+    chosen.has(node.id) ? [{ id: node.id, name: nodeTitle(node) }] : []
+  );
+}
+
 provideOpenDocument('bitsmixer', {
+  live: live as LiveDocument,
   read() {
     const { name, path, dirty, isNew, closing, reopen } = useDocStore.getState();
     const { tabs, activeId, documentLoad } = useSheetsStore.getState();
@@ -55,6 +84,7 @@ provideOpenDocument('bitsmixer', {
       path,
       sheets: tabs.map(({ id, displayName }) => ({ id, name: displayName })),
       shown: activeId,
+      selected: selectedNodes(),
       // Not `unsavedChanges`, which closes the step of someone who is typing or dragging
       unsaved: dirty || inputsWait(),
     };

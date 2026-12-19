@@ -11,11 +11,17 @@ import type {
   ConnectedAgent,
   DesktopBindings,
 } from '@shared/host/bindings';
-import type { ListAnswer, PermitAnswer } from '@shared/mcp/app/messages';
+import type {
+  DocumentAnswer,
+  ListAnswer,
+  PermitAnswer,
+  UnknownAnswer,
+} from '@shared/mcp/app/messages';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { untilNothingAsks } from '@features/start-questions/nothing-asks';
 import { allowAgent, isAgentAllowed } from './agent-settings';
+import { documentCopy } from './document-copy';
 import { onOpenDocuments, openDocuments, openFiles, tellsOpening } from './open-documents';
 
 /** The agents the user let in, as the sidebar shows them */
@@ -37,8 +43,10 @@ let asking = false;
 
 const host = () => window as Partial<DesktopBindings>;
 
-function reply(id: number, answer: ListAnswer | PermitAnswer): void {
-  void host().agentsAnswer?.(id, JSON.stringify(answer));
+type PageAnswer = ListAnswer | PermitAnswer | DocumentAnswer | UnknownAnswer;
+
+function reply(id: number, answer: PageAnswer, files: string[] = []): void {
+  void host().agentsAnswer?.(id, JSON.stringify(answer), files);
 }
 
 function settle(session: string, answer: Answer): void {
@@ -107,7 +115,7 @@ function hear(question: AgentQuestion): void {
   switch (request?.type) {
     case 'list':
       return reply(id, {
-        documents: openDocuments(),
+        documents: openDocuments(request.paths),
         ...(tellsOpening() ? { opening: true as const } : {}),
       });
     case 'permit': {
@@ -117,7 +125,18 @@ function hear(question: AgentQuestion): void {
       one.ids.add(id);
       waiting.set(session, one);
       void askWaiting();
+      return;
     }
+    case 'document': {
+      const { answer, files } = documentCopy(request.id, request.have);
+      return reply(id, answer, files);
+    }
+    // The host answers these itself
+    case 'about':
+    case 'front':
+      return;
+    default:
+      return reply(id, { unknown: true });
   }
 }
 

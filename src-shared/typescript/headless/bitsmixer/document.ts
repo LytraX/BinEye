@@ -32,7 +32,7 @@ import {
 } from '../document';
 import { probePrefix } from '../../tools/bitsmixer/projection/hidden-ids';
 import { bytesToHex } from '../../utils/hex';
-import { EngineRefusal, engineCommand, refusedFile, runError, type EngineError } from '../host';
+import { EngineRefusal, engineCommand, runError, type EngineError } from '../host';
 import {
   DocumentError,
   type NamedNode,
@@ -43,6 +43,7 @@ import {
 import { fileError } from '../commands/run-writes';
 import { say } from '../texts';
 import { OUT_OF_TIME, settleValue, ValueError } from './engine-value';
+import { FileEmbedded, type Embedded } from './embedded';
 import { givenInput, isInput, savedValue, type InputNode } from './inputs';
 import { nodesBefore } from './nodes-before';
 import { ANSWERS, SheetRun, pageNodeBefore, type AnswerView } from './sheet-run';
@@ -79,30 +80,6 @@ const GIVES_VALUES: ReadonlySet<BmUiNode['kind']> = new Set([
   'tree',
   'monitor.tree',
 ]);
-
-interface OpenedManifest {
-  manifest: string;
-  entries: Set<string>;
-  /** The manifest and each entry's name, size and CRC: what the document holds */
-  contents: string;
-}
-
-function openManifest(file: string, doc: string): OpenedManifest {
-  try {
-    const reply = engineCommand({ cmd: 'docOpen', doc, file });
-    const entries = (reply.entries ?? []) as { name: string; size: number; crc: number }[];
-    const manifest = String(reply.manifest);
-    return {
-      manifest,
-      entries: new Set(entries.map(e => e.name)),
-      contents: JSON.stringify([manifest, entries.map(({ name, size, crc }) => [name, size, crc])]),
-    };
-  } catch (error) {
-    if (error instanceof EngineRefusal && error.error.code === 'document')
-      throw new DocumentError({ key: `${TEXTS}.container.${String(error.error.reason)}` });
-    throw error;
-  }
-}
 
 /** The key and values of the sentence the app shows */
 function manifestError(error: ManifestReadError): RunError {
@@ -160,11 +137,7 @@ class BitsMixerDocument implements OpenDocument {
     sheets: readonly ReadSheet[],
     refs: readonly SourceDoc[],
     private readonly chains: ChainRead,
-    private readonly path: string,
-    private readonly entries: ReadonlySet<string>,
-    private file: string | null,
-    private readonly doc: string,
-    private readonly contents: string
+    private readonly embedded: Embedded
   ) {
     this.refs = new Map(refs.map(ref => [ref.id, ref]));
     this.own = sheets;
@@ -188,46 +161,21 @@ class BitsMixerDocument implements OpenDocument {
       const ref = this.refs.get(id);
       return id.startsWith(GIVEN) || (ref !== undefined && !isEmbedded(ref) && ref.kind !== 'data');
     };
-    for (const id of [...this.sources.values.keys()]) if (found(id)) this.sources.values.delete(id);
+    for (const [id, value] of [...this.sources.values])
+      if (found(id) || 'file' in value) this.sources.values.delete(id);
     for (const id of [...this.sources.unread.keys()]) if (found(id)) this.sources.unread.delete(id);
     for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
     this.lists.length = 0;
     this.last = undefined;
   }
 
-  /**
-   * Its file again, under the engine's id it had, so the values worked out from its entries are
-   * the cache's still. That holds only while the manifest and every entry's size and CRC are the
-   * ones read first: a file's time and size can stay the same through an edit
-   */
   reopen(): boolean {
-    if (this.file !== null) return true;
-    const opened = bineyeHost.openFile(this.path);
-    if ('error' in opened) throw new DocumentError(refusedFile(this.path, opened));
-    let read: OpenedManifest;
-    try {
-      read = openManifest(opened.file, this.doc);
-    } catch (error) {
-      bineyeHost.releaseFile(opened.file);
-      throw error;
-    }
-    this.file = opened.file;
-    if (read.contents === this.contents) return true;
-    this.close();
-    return false;
+    return this.embedded.reopen();
   }
 
   release(): void {
     for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
-    const { file } = this;
-    if (file === null) return;
-    this.file = null;
-    // Let go of whatever the engine answers
-    try {
-      engineCommand({ cmd: 'docClose', doc: this.doc, keep: true });
-    } finally {
-      bineyeHost.releaseFile(file);
-    }
+    this.embedded.release();
   }
 
   graph(): DocumentGraph {
@@ -357,13 +305,8 @@ class BitsMixerDocument implements OpenDocument {
   }
 
   close(): void {
-    // Let go of first: the engine forgets an open document's id but keeps its file open for the
-    // values worked out from its entries, and nothing could close it after
-    try {
-      this.release();
-    } finally {
-      engineCommand({ cmd: 'docClose', doc: this.doc });
-    }
+    for (const file of this.opened.splice(0)) bineyeHost.releaseFile(file);
+    this.embedded.close();
   }
 
   private readonly reportSources = {
@@ -501,7 +444,7 @@ class BitsMixerDocument implements OpenDocument {
     for (const id of ids) {
       const ref = this.refs.get(id);
       if (!ref || values.has(ref.id) || unread.has(ref.id)) continue;
-      const value = await sourceValue(ref, this.path, this.entries, this.doc, this.opened);
+      const value = await sourceValue(ref, this.embedded, this.opened);
       if ('key' in value) unread.set(ref.id, value);
       else values.set(ref.id, value);
     }
@@ -718,15 +661,21 @@ function pageKind(
   };
 }
 
-/** Opens one that the host has open; throws a `DocumentError` when it can't be read */
-export function openBitsMixer(file: string, path: string, doc = DOC): OpenDocument {
+/** The document a manifest's text is, its embedded bytes read where `embedded` says */
+export function bitsMixerDocument(manifest: string, embedded: Embedded): OpenDocument {
   registerOpTexts();
-  const { manifest, entries, contents } = openManifest(file, doc);
   const parsed = parseManifest(manifest, { isEffectOp });
   if (!parsed.success) {
-    engineCommand({ cmd: 'docClose', doc });
+    embedded.close();
     throw new DocumentError(manifestError(parsed.error));
   }
   const { sheets, sources, chains } = fromManifest(parsed.manifest);
-  return new BitsMixerDocument(sheets, sources, chains, path, entries, file, doc, contents);
+  return new BitsMixerDocument(sheets, sources, chains, embedded);
+}
+
+/** Opens one that the host has open; throws a `DocumentError` when it can't be read */
+export function openBitsMixer(file: string, path: string, doc = DOC): OpenDocument {
+  registerOpTexts();
+  const embedded = new FileEmbedded(file, path, doc);
+  return bitsMixerDocument(embedded.manifest, embedded);
 }

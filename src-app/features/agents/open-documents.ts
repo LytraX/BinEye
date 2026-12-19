@@ -5,15 +5,29 @@
  */
 import { nanoid } from 'nanoid';
 import type { Tool } from '@shared/domain/tools';
-import type { OpenDocument } from '@shared/mcp/app/messages';
+import type { DocumentCopy, OpenDocument } from '@shared/mcp/app/messages';
 import { useStartStore } from '@ui/start-loader/start-status';
 
 /** A tool's open document, as it is now */
-export interface DocumentNow extends Omit<OpenDocument, 'id' | 'tool' | 'onScreen'> {
+export interface DocumentNow extends Omit<OpenDocument, 'id' | 'tool' | 'onScreen' | 'path'> {
   /** Changes when another document takes its place, also when the same file is opened again */
   load: number;
   /** The file it is in, where it has one */
   path: string | null;
+}
+
+/** A tool's document as an agent reads it: what its reader sees, saved or not */
+export interface LiveDocument<Content = unknown> {
+  /**
+   * What it holds now. What waits in its fields goes in first, with no step of the history closed:
+   * the user goes on typing or dragging
+   */
+  content: () => Content;
+  /** Whether nothing but the view differs */
+  same: (a: Content, b: Content) => boolean;
+  /** What Save would write now, and the engine's ids of the files its entries are in */
+  copy: () => Required<Pick<DocumentCopy, 'content' | 'entries'>> &
+    Pick<DocumentCopy, 'sizes'> & { files: string[] };
 }
 
 export interface DocumentSource {
@@ -23,6 +37,7 @@ export interface DocumentSource {
   opening?: () => boolean;
   /** `changed` whenever `read` may give something else, and after each save */
   subscribe: (changed: () => void) => void;
+  live?: LiveDocument;
 }
 
 const sources = new Map<Tool, DocumentSource>();
@@ -56,14 +71,27 @@ function idOf(tool: Tool, load: number): string {
   return id;
 }
 
-export function openDocuments(): OpenDocument[] {
+/** `paths`: each with its file's path too */
+export function openDocuments(paths = false): OpenDocument[] {
   return [...sources].flatMap(([tool, { read }]) => {
     const now = read();
     if (!now) return [];
-    const { load, path: _path, ...document } = now;
-    void _path;
-    return [{ id: idOf(tool, load), tool, onScreen: tool === toolShown, ...document }];
+    const { load, path, ...document } = now;
+    const id = idOf(tool, load);
+    const file = path === null || !paths ? {} : { path };
+    return [{ id, tool, onScreen: tool === toolShown, ...document, ...file }];
   });
+}
+
+/** The document an id is of, while it's open */
+export function documentCalled(
+  id: string
+): { tool: Tool; now: DocumentNow; source: DocumentSource } | null {
+  for (const [tool, source] of sources) {
+    const now = source.read();
+    if (now && idOf(tool, now.load) === id) return { tool, now, source };
+  }
+  return null;
 }
 
 /** Whether a document may be missing here: the start's tool isn't loaded, or its document isn't */

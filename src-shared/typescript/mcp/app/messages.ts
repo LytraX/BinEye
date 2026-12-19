@@ -15,18 +15,48 @@ export interface OpenDocument {
   sheets: { id: string; name: string }[];
   /** The id of the sheet shown in its tool */
   shown?: string;
+  /** The nodes selected on the sheet shown, by their ids there, and their names */
+  selected?: { id: string; name: string }[];
   unsaved: boolean;
+  /** Its file, where it has one and `list` asks for the paths */
+  path?: string;
+}
+
+/**
+ * Where the bytes of an embedded source are, which the copy of a document doesn't hold: an entry of
+ * a container the app has open, a file it copies from at the next write, or nowhere but here
+ */
+export type EntryPlace = { container: string } | { file: string } | { hex: string };
+
+/**
+ * A document as it is now, with what no file has yet. The files named (`container`, `file`) are
+ * the engine's ids of them: the host gives the server their paths beside the answer, and lets it
+ * read those files alone
+ */
+export interface DocumentCopy extends Pick<OpenDocument, 'name' | 'tool' | 'path'> {
+  /** Changes with the document's content, and is never one of another document */
+  revision: string;
+  /** Of `content`: other text can say the same document after a write */
+  stamp: string;
+  /** What Save would write, as text; left out when the server has it (`have`) */
+  content?: string;
+  /** The embedded entries the content names */
+  entries?: Record<string, EntryPlace>;
+  /** By sheet, the size of each node that was drawn: width and height */
+  sizes?: Record<string, Record<string, readonly [number, number]>>;
 }
 
 export type AppRequest =
   /** Answered by the window's host, whatever its page does: `AboutAnswer` */
   | { type: 'about' }
-  /** The documents open in it: `ListAnswer` */
-  | { type: 'list' }
+  /** The documents open in it: `ListAnswer`. `paths`: to find the one an agent names by its path */
+  | { type: 'list'; paths?: true }
   /** Asks the user to let the agent in: `PermitAnswer`, once they have answered */
   | { type: 'permit' }
   /** Comes to the front, by its host: `FrontAnswer` */
-  | { type: 'front' };
+  | { type: 'front' }
+  /** A document's copy: `DocumentAnswer`. `have`: the stamp of one the server has */
+  | { type: 'document'; id: string; have?: string };
 
 export interface AboutAnswer {
   /** When the user last worked in it, in milliseconds since 1970 */
@@ -47,4 +77,11 @@ export interface PermitAnswer {
 export interface FrontAnswer {
   /** It is in front now, as the system says after it was asked */
   front: boolean;
+}
+
+export type DocumentAnswer = DocumentCopy | { gone: true };
+
+/** What a page says to a question it doesn't know: its BinEye is the older one */
+export interface UnknownAnswer {
+  unknown: true;
 }

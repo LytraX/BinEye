@@ -317,6 +317,11 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     typingFlush = undefined;
   }
 
+  /** What the field typed in waits to write is written; its step stays open */
+  function commitTyping(): void {
+    if (!applying) typingFlush?.();
+  }
+
   function finishTyping(target: EventTarget): void {
     if (typing === target)
       queueMicrotask(() => {
@@ -469,6 +474,7 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     startTyping,
     discardTypingDraft,
     finishTyping,
+    commitTyping,
     /** The field whose typing is open */
     typingTarget: () => typing,
     changes,

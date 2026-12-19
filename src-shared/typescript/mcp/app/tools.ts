@@ -10,6 +10,7 @@ import { isObject } from '../protocol';
 import { Room } from '../replies';
 import { ToolRefusal, type McpTool, type ToolAnswer } from '../tool';
 import type { FrontAnswer, OpenDocument } from './messages';
+import { bounded, documentsOf, ID_MOST } from './open';
 import {
   ANSWER_SECONDS,
   latest,
@@ -26,10 +27,6 @@ const START_SECONDS = 30;
 const WORK_SECONDS = 35;
 const CALL_SECONDS = ANSWER_SECONDS + WORK_SECONDS;
 
-/** The most characters of a name a window gives, and of an id */
-const NAME_MOST = 200;
-const ID_MOST = 64;
-
 const OPEN = { type: 'object' } as const;
 
 const ERROR: JsonSchema = {
@@ -38,30 +35,6 @@ const ERROR: JsonSchema = {
 };
 
 const nothing = (): JsonSchema => ({ type: 'object', properties: {}, additionalProperties: false });
-
-const bounded = (value: unknown, most: number): string =>
-  typeof value === 'string'
-    ? Array.from(value.slice(0, 2 * most))
-        .slice(0, most)
-        .join('')
-    : '';
-
-/** The documents a window's page gave, as far as they are what the messages say */
-function documentsOf(result: unknown): OpenDocument[] {
-  const given = isObject(result) && Array.isArray(result.documents) ? result.documents : [];
-  return given.filter(isObject).map(one => ({
-    id: bounded(one.id, ID_MOST),
-    name: bounded(one.name, NAME_MOST),
-    tool: one.tool === 'words' ? 'words' : 'bitsmixer',
-    onScreen: one.onScreen === true,
-    sheets: (Array.isArray(one.sheets) ? one.sheets : []).filter(isObject).map(sheet => ({
-      id: bounded(sheet.id, ID_MOST),
-      name: bounded(sheet.name, NAME_MOST),
-    })),
-    ...(typeof one.shown === 'string' ? { shown: bounded(one.shown, ID_MOST) } : {}),
-    unsaved: one.unsaved === true,
-  }));
-}
 
 /** Why a window has nothing to say; undefined for one that answered, or closed meanwhile */
 function silence(answer: WindowAnswer): string | undefined {

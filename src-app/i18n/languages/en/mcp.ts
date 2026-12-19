@@ -97,6 +97,8 @@ export default {
       'There is no open document “{{document}}”: it was closed, or another took its place. Call list_open.',
     documentUnsure:
       'There is no open document “{{document}}” in the windows that answered, and not every one did. Call list_open.',
+    openTwice:
+      '{{path}} is open in two windows of BinEye, as {{ids}}. Name the one you mean by its id.',
     oneOf: 'Give window or document, one of them.',
   },
   // Beside what a tool read of a document's file

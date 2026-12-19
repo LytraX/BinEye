@@ -107,7 +107,7 @@ export interface StandIn {
   beforeCommand?: (command: Record<string, unknown>, log: StandInLog) => void;
 }
 
-/** A window's answer to a request; null for none in time */
+/** A window's answer to a request, the paths of the files it names; null for none in time */
 export type StandInWindow = (
   request: { type: string },
   log: StandInLog
@@ -232,6 +232,14 @@ export function installHost(given: StandIn): StandInLog {
       if (releasable) log.open.add(path);
       log.held.set(path, (log.held.get(path) ?? 0) + 1);
       log.mostOpen = Math.max(log.mostOpen, log.open.size);
+      return { file: path, size: file.length };
+    },
+    openShared(name) {
+      const path = /^shared:(.*)$/.exec(name)?.[1];
+      const file = path === undefined ? undefined : files.get(path);
+      if (path === undefined || !(file instanceof Uint8Array)) return { error: 'missing' };
+      log.open.add(path);
+      log.held.set(path, (log.held.get(path) ?? 0) + 1);
       return { file: path, size: file.length };
     },
     resource(name) {
@@ -486,7 +494,16 @@ export function installHost(given: StandIn): StandInLog {
         log.asked.push({ window, type: request.type, seconds, front });
         const answer = given.windows?.[window];
         if (!answer) return { window, outcome: 'gone' };
-        return { window, ...(answer(request, log) ?? { outcome: 'late' }) };
+        const given_ = answer(request, log) ?? { outcome: 'late' as const };
+        const shared = Object.entries(given_.files ?? {}).map(([id, path]) => [
+          id,
+          `shared:${path}`,
+        ]);
+        return {
+          window,
+          ...given_,
+          ...(given_.files ? { files: Object.fromEntries(shared) as Record<string, string> } : {}),
+        };
       });
     },
     nameAgent(name) {

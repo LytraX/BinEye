@@ -1,13 +1,32 @@
 /** The document open in Words, for the agents' server and the host (features/agents) */
-import { provideOpenDocument } from '@features/agents/open-documents';
+import { serializeDocument } from '@shared/format/words';
+import type { DocumentData } from '@shared/tools/words/edit/sheets';
+import { provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
 import {
+  commitHistoryTyping,
+  historyContentNow,
   isBlankDocument,
   useDocumentStore,
   useViewStateStore,
   wordsDocumentLoad,
 } from '@/words/stores';
+import { sameDocument } from '@/words/stores/document/change';
+
+const live: LiveDocument<DocumentData> = {
+  content() {
+    commitHistoryTyping();
+    return historyContentNow();
+  },
+  same: sameDocument,
+  copy: () => ({
+    content: serializeDocument(useDocumentStore.getState().getDocument()),
+    entries: {},
+    files: [],
+  }),
+};
 
 provideOpenDocument('words', {
+  live: live as LiveDocument,
   read() {
     const { file, isUnsaved, activeSheetId } = useViewStateStore.getState();
     const { sheets, sheetOrder } = useDocumentStore.getState();

@@ -1,6 +1,7 @@
 /** What a tool of the server declares, and what a call of it gets and gives */
 import type { TextKey } from '../headless/commands/command';
 import type { JsonSchema } from './arguments';
+import type { CalledDocument } from './called';
 
 /** An error a tool answers with: its key, and the sentence an agent can pass on as it is */
 export interface ToolError {
@@ -41,6 +42,8 @@ export class CallEnded extends Error {}
 export interface ToolCall {
   /** Runs when the call ends, however it ends: what it opened is let go */
   onEnd(release: () => void): void;
+  /** The document an argument names, by its file's path, or by its id where BinEye has it open */
+  document(given: string): CalledDocument;
 }
 
 export interface McpTool {

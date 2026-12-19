@@ -1,0 +1,224 @@
+/** Where the engine reads a document's embedded sources: the document's file, or the app's own */
+import type { EmbeddedSourceDoc } from '../../format/bitsmixer/schema';
+import type { DocumentCopy, EntryPlace } from '../../mcp/app/messages';
+import type { BmInputValue } from '../../tools/bitsmixer/client/types';
+import { embeddedValue, patchOfRef } from '../../tools/bitsmixer/projection/embedded-data';
+import { EngineRefusal, engineCommand, refusedFile } from '../host';
+import { DocumentError } from '../output';
+
+const TEXTS = 'tools.bitsmixer.document';
+
+export interface Embedded {
+  /** The document's own path, which its links start from; empty for one that has none */
+  readonly path: string;
+  /** The document as the engine and the links' approvals call it */
+  readonly doc: string;
+  /** An embedded source's value; null for an entry that isn't there */
+  value(ref: EmbeddedSourceDoc): BmInputValue | null;
+  release(): void;
+  reopen(): boolean;
+  close(): void;
+}
+
+interface Container {
+  manifest: string;
+  /** Each entry's size and CRC, by its name */
+  entries: Map<string, string>;
+  /** The manifest and each entry's name, size and CRC: what the document holds */
+  contents: string;
+}
+
+function openContainer(file: string, doc: string): Container {
+  try {
+    const reply = engineCommand({ cmd: 'docOpen', doc, file });
+    const entries = (reply.entries ?? []) as { name: string; size: number; crc: number }[];
+    const manifest = String(reply.manifest);
+    return {
+      manifest,
+      entries: new Map(entries.map(({ name, size, crc }) => [name, `${size}/${crc}`])),
+      contents: JSON.stringify([manifest, entries.map(({ name, size, crc }) => [name, size, crc])]),
+    };
+  } catch (error) {
+    if (error instanceof EngineRefusal && error.error.code === 'document')
+      throw new DocumentError({ key: `${TEXTS}.container.${String(error.error.reason)}` });
+    throw error;
+  }
+}
+
+/** Lets go of a container's file, whatever the engine answers */
+function letGo(doc: string, file: string): void {
+  try {
+    engineCommand({ cmd: 'docClose', doc, keep: true });
+  } finally {
+    bineyeHost.releaseFile(file);
+  }
+}
+
+/** A document's file, which the host has open */
+export class FileEmbedded implements Embedded {
+  private file: string | null;
+  private readonly container: Container;
+
+  constructor(
+    file: string,
+    readonly path: string,
+    readonly doc: string
+  ) {
+    this.container = openContainer(file, doc);
+    this.file = file;
+  }
+
+  get manifest(): string {
+    return this.container.manifest;
+  }
+
+  value(ref: EmbeddedSourceDoc): BmInputValue | null {
+    return this.container.entries.has(ref.entry) ? embeddedValue(ref, this.doc) : null;
+  }
+
+  /**
+   * Its file again, under the engine's id it had, so the values worked out from its entries are
+   * the cache's still. That holds only while the manifest and every entry's size and CRC are the
+   * ones read first: a file's time and size can stay the same through an edit
+   */
+  reopen(): boolean {
+    if (this.file !== null) return true;
+    const opened = bineyeHost.openFile(this.path);
+    if ('error' in opened) throw new DocumentError(refusedFile(this.path, opened));
+    let read: Container;
+    try {
+      read = openContainer(opened.file, this.doc);
+    } catch (error) {
+      bineyeHost.releaseFile(opened.file);
+      throw error;
+    }
+    this.file = opened.file;
+    if (read.contents === this.container.contents) return true;
+    this.close();
+    return false;
+  }
+
+  release(): void {
+    const { file } = this;
+    if (file === null) return;
+    this.file = null;
+    letGo(this.doc, file);
+  }
+
+  close(): void {
+    // Let go of first: the engine forgets an open document's id but keeps its file open for the
+    // values worked out from its entries, and nothing could close it after
+    try {
+      this.release();
+    } finally {
+      engineCommand({ cmd: 'docClose', doc: this.doc });
+    }
+  }
+}
+
+/** A file of the app's isn't what the copy says any more: the app wrote since, and is asked anew */
+export class CopyOutdated extends Error {}
+
+/**
+ * The containers the app has the document's entries in, read where they are: nothing of them is
+ * copied. The app may write beside: a container only grows, and one it replaces stays whole for
+ * whoever has it open. All are opened at once, so what the call reads later is there
+ */
+export class CopyEmbedded implements Embedded {
+  /** Each container by its shared name: as the engine calls it, and its file while it's open */
+  private readonly containers = new Map<string, { doc: string; file: string | null }>();
+  /** What each entry read first was: the engine keeps values by its name */
+  private readonly read = new Map<string, string>();
+  private readonly files = new Map<string, string>();
+
+  private readonly places: ReadonlyMap<string, EntryPlace>;
+
+  constructor(
+    entries: NonNullable<DocumentCopy['entries']>,
+    readonly path: string,
+    readonly doc: string
+  ) {
+    this.places = new Map(Object.entries(entries));
+    this.reopen();
+  }
+
+  value(ref: EmbeddedSourceDoc): BmInputValue | null {
+    const place = this.places.get(ref.entry);
+    if (!place) return null;
+    if ('container' in place) {
+      const container = this.containers.get(place.container);
+      return container ? embeddedValue(ref, container.doc) : null;
+    }
+    if ('hex' in place) return { hex: place.hex };
+    const file = this.files.get(place.file);
+    if (file === undefined) return null;
+    const patch = patchOfRef(ref);
+    return patch.length ? { file, patch } : { file };
+  }
+
+  reopen(): boolean {
+    const needed = new Map<string, string[]>();
+    for (const [entry, place] of this.places) {
+      if ('container' in place)
+        needed.set(place.container, [...(needed.get(place.container) ?? []), entry]);
+      else if ('file' in place && !this.files.has(place.file))
+        this.files.set(place.file, this.open(place.file));
+    }
+    for (const [name, entries] of needed) {
+      const known = this.containers.get(name) ?? {
+        doc: `${this.doc}-${this.containers.size + 1}`,
+        file: null,
+      };
+      if (known.file !== null) continue;
+      const file = this.open(name);
+      let read: Container;
+      try {
+        read = openContainer(file, known.doc);
+      } catch (error) {
+        bineyeHost.releaseFile(file);
+        this.release();
+        if (error instanceof DocumentError) throw new CopyOutdated();
+        throw error;
+      }
+      known.file = file;
+      this.containers.set(name, known);
+      for (const entry of entries) {
+        const now = read.entries.get(entry);
+        const was = this.read.get(entry) ?? now;
+        if (now !== undefined && now === was) {
+          this.read.set(entry, now);
+          continue;
+        }
+        this.release();
+        throw new CopyOutdated();
+      }
+    }
+    return true;
+  }
+
+  private open(name: string): string {
+    const opened = bineyeHost.openShared(name);
+    if ('file' in opened) return opened.file;
+    this.release();
+    throw new CopyOutdated();
+  }
+
+  release(): void {
+    for (const file of this.files.values()) bineyeHost.releaseFile(file);
+    this.files.clear();
+    for (const container of this.containers.values()) {
+      const { doc, file } = container;
+      if (file === null) continue;
+      container.file = null;
+      letGo(doc, file);
+    }
+  }
+
+  close(): void {
+    try {
+      this.release();
+    } finally {
+      for (const { doc } of this.containers.values()) engineCommand({ cmd: 'docClose', doc });
+    }
+  }
+}

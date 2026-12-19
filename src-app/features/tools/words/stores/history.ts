@@ -111,6 +111,9 @@ export const flushHistory = core.flush;
 export const holdHistory = core.hold;
 export const historyTyping = core.startTyping;
 export const finishHistoryTyping = core.finishTyping;
+export const commitHistoryTyping = core.commitTyping;
+/** The document as it is now, with no step closed or made */
+export const historyContentNow = (): DocumentData => capture().content;
 export const historyTypingTarget = core.typingTarget;
 export const historyChanges = core.changes;
 export const applyHistory = core.apply;

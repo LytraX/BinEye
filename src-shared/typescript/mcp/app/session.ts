@@ -6,8 +6,10 @@
 import type { WindowAnswer } from '../../headless/host';
 import { say } from '../../headless/texts';
 import { VERSION } from '../../headless/version';
+import type { CalledDocument } from '../called';
 import type { ServerSession } from '../server';
 import { ToolRefusal, type ToolError } from '../tool';
+import { LiveDocuments } from './live';
 import type { AboutAnswer, AppRequest, PermitAnswer } from './messages';
 
 /** The tools that need nothing of the user's: what BinEye has, and its guides */
@@ -36,6 +38,7 @@ type Why =
   | 'later'
   | 'noWindow'
   | 'noAnswer'
+  | 'late'
   | 'notStarted'
   | 'notOpened';
 
@@ -46,6 +49,12 @@ export const refusal = (why: Why): ToolRefusal =>
 export function otherVersion({ outcome, app = '', protocol = 0 }: WindowAnswer): ToolError | null {
   if (outcome !== 'version') return null;
   const key = protocol < PROTOCOL ? 'mcp.app.windowOlder' : 'mcp.app.serverOlder';
+  return { key, text: say(key, { app: app.slice(0, VERSION_MOST), ours: VERSION }) };
+}
+
+/** A window whose page doesn't know a request: it is of an older BinEye */
+export function olderWindow({ app = '' }: WindowAnswer): ToolError {
+  const key = 'mcp.app.windowOlder';
   return { key, text: say(key, { app: app.slice(0, VERSION_MOST), ours: VERSION }) };
 }
 
@@ -80,6 +89,7 @@ export class AppSession implements ServerSession {
   private refused = false;
   /** The window that shows the question, while it waits for the user */
   private asked: string | null = null;
+  readonly live = new LiveDocuments(this);
 
   client(name: string): void {
     const own = nameOf(name);
@@ -98,6 +108,10 @@ export class AppSession implements ServerSession {
 
   stopped(): ToolError | null {
     return bineyeHost.agentStopped() ? refusal('stopped').error : null;
+  }
+
+  document(given: string): CalledDocument | null {
+    return this.live.called(given);
   }
 
   /** What each window given answers; a session the user stopped meanwhile ends the call */
@@ -134,7 +148,8 @@ export class AppSession implements ServerSession {
     return last;
   }
 
-  private hasLeave(): boolean {
+  /** Whether the user let the agent in, with no question asked now */
+  letIn(): boolean {
     // Before it's looked for on the list: *Always allow* kept the name the question was asked with
     if (!this.name) this.client(say('mcp.app.agent'));
     const listed = bineyeHost.agentSettings().allowed.includes(this.name);
@@ -145,7 +160,7 @@ export class AppSession implements ServerSession {
 
   /** Refuses an agent the user said no to, before anything is done for it */
   notRefused(): void {
-    if (this.refused && !this.hasLeave()) throw refusal('refused');
+    if (this.refused && !this.letIn()) throw refusal('refused');
   }
 
   /**
@@ -153,7 +168,7 @@ export class AppSession implements ServerSession {
    * already or the one used last. Throws the refusal that says why there is none
    */
   enter(windows: readonly string[]): void {
-    if (!this.hasLeave()) this.askUser(windows);
+    if (!this.letIn()) this.askUser(windows);
     bineyeHost.showAgent();
   }
 

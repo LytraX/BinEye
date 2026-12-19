@@ -84,6 +84,8 @@ export interface WindowAnswer {
   app?: string;
   protocol?: number;
   result?: unknown;
+  /** The window's own files that the result names, by their names there: each as `openShared` takes it */
+  files?: Record<string, string>;
 }
 
 export interface HeadlessHost {
@@ -93,6 +95,11 @@ export interface HeadlessHost {
   /** Opens a file to read; `path` is absolute, or relative to the program's folder */
   /** `releasable`: a batch's file, which `releaseFile` closes though the engine keeps parts of it */
   openFile(path: string, releasable?: boolean): HostFile;
+  /**
+   * Opens a file that a window said is its own document's, by the name `WindowAnswer.files` has for
+   * it: the one way past the allowed folders. Releasable
+   */
+  openShared(name: string): HostFile;
   /** Lets go of a file `openFile` opened releasable: nothing reads it after */
   releaseFile(file: string): void;
   /** A folder's entries, each as what it leads to; `link` for one reached through a link or junction. Null when it can't be read */

@@ -39,7 +39,8 @@ import { bytesToHex, hexToBytes } from '../../utils/hex';
 import { baseName } from '../../utils/path';
 import { wholeCharacters } from '../../utils/utf8';
 import type { JsonSchema } from '../arguments';
-import { documentAt, fullPath } from '../documents';
+import type { CalledDocument } from '../called';
+import { fullPath } from '../documents';
 import { listPiece } from '../lists';
 import { isTextMedia, mediaOf } from '../media';
 import { chainOf, describeNode, nodeCalled, nodeOutputs, nodesNear, sheetsCalled } from '../nodes';
@@ -57,7 +58,6 @@ import {
   type Preview,
 } from '../replies';
 import { ToolRefusal, type McpTool, type ToolAnswer, type ToolCall } from '../tool';
-import { revisionOf } from '../revision';
 
 /** The longest a `run_document` call may be given */
 const LONGEST = 3600;
@@ -119,10 +119,6 @@ const PREVIEW = (): JsonSchema => ({
 const NODE = (): JsonSchema => ({ type: 'string', description: say('mcp.arguments.node') });
 
 const OPEN = { type: 'object' } as const;
-
-/** What a reply says beside what it read of a document that is open in BinEye: only its file */
-const openNote = (path: string): { open?: string } =>
-  bineyeHost.openInApp(bineyeHost.absolutePath(path)) ? { open: say('mcp.openInApp') } : {};
 
 /** The errors and the sentences of a call: the result's own words, not the command line's */
 function forServer(result: RunResult, seconds: number): RunResult {
@@ -514,6 +510,7 @@ export const describeDocumentTool: McpTool = {
       version: { type: 'integer' },
       document: { type: 'string' },
       revision: { type: 'string' },
+      openId: { type: 'string' },
       open: { type: 'string' },
       inputs: { type: 'array', items: OPEN },
       outputs: { type: 'array', items: OPEN },
@@ -533,19 +530,16 @@ export const describeDocumentTool: McpTool = {
       error: OPEN,
     },
   }),
-  call(args) {
-    const path = String(args.document);
-    // Before it is read: a change meanwhile makes an edit over this revision refused, never lost
-    const revision = revisionOf(bineyeHost.absolutePath(fullPath(path)));
-    return Promise.resolve(describeCall(args, path, revision));
+  call(args, call) {
+    return Promise.resolve(describeCall(args, call.document(String(args.document))));
   },
 };
 
-function describeCall(args: Record<string, unknown>, path: string, revision: string): ToolAnswer {
+function describeCall(args: Record<string, unknown>, called: CalledDocument): ToolAnswer {
   {
-    const opened = documentAt(path);
-    const document = baseName(path);
-    const note = openNote(path);
+    const revision = called.revision();
+    const opened = called.open();
+    const { name: document, note } = called;
     const preview = previewOf(args.preview);
     const from = typeof args.from === 'number' ? args.from : 0;
     if (typeof args.node === 'string') {
@@ -689,6 +683,7 @@ export const runDocumentTool: McpTool = {
       version: { type: 'integer' },
       document: { type: 'string' },
       revision: { type: 'string' },
+      openId: { type: 'string' },
       open: { type: 'string' },
       ok: { type: 'boolean' },
       inputs: OPEN,
@@ -702,13 +697,13 @@ export const runDocumentTool: McpTool = {
   }),
   seconds: args => (typeof args.seconds === 'number' ? args.seconds : undefined),
   async call(args, call) {
-    const path = String(args.document);
-    const revision = revisionOf(bineyeHost.absolutePath(fullPath(path)));
-    const opened = documentAt(path);
+    const called = call.document(String(args.document));
+    const revision = called.revision();
+    const opened = called.open();
     const asked = askedOutputs(args, opened);
     const { set, values } = givenValues(args, opened, call);
     const read = new Set([
-      fileKey(bineyeHost.absolutePath(path)),
+      ...(called.path === null ? [] : [fileKey(called.path)]),
       ...set.flatMap(({ wanted }) => ('path' in wanted ? [fileKey(wanted.path)] : [])),
     ]);
     const files = intoFiles(args, opened, read);
@@ -728,7 +723,7 @@ export const runDocumentTool: McpTool = {
       [...files.values()].flatMap(file => (file.folder ? [] : [fileKey(file.path)]))
     );
     const done = await runResult({
-      document: baseName(path),
+      document: called.name,
       opened,
       values,
       set,
@@ -745,7 +740,7 @@ export const runDocumentTool: McpTool = {
       if (wasRun(answer) && answer.written) made.add(fileKey(answer.written.file));
     let result = forServer(done.result, typeof args.seconds === 'number' ? args.seconds : 60);
     if (args.html === true) result = withPages(result, done.answers);
-    return fitRun(result, { revision, ...openNote(path) }, done.answers, facts, preview, images);
+    return fitRun(result, { revision, ...called.note }, done.answers, facts, preview, images);
   },
 };
 
@@ -753,7 +748,7 @@ export const runDocumentTool: McpTool = {
 function fitRun(
   result: RunResult,
   /** The document's revision, which the tools that change it take, and whether it's open */
-  own: { revision: string; open?: string },
+  own: { revision: string } & CalledDocument['note'],
   answers: readonly Answer[],
   facts: ValueFacts,
   preview: Preview,
@@ -877,6 +872,7 @@ export const readValueTool: McpTool = {
       name: { type: 'string' },
       port: { type: 'string' },
       input: { type: 'boolean' },
+      openId: { type: 'string' },
       open: { type: 'string' },
       type: { type: 'string' },
       media: OPEN,
@@ -892,7 +888,8 @@ export const readValueTool: McpTool = {
     },
   }),
   async call(args, call) {
-    const opened = documentAt(String(args.document));
+    const called = call.document(String(args.document));
+    const opened = called.open();
     const { output, input } = valueCalled(String(args.output), opened);
     const { values } = givenValues(args, opened, call);
     const offset = typeof args.offset === 'number' ? args.offset : 0;
@@ -904,7 +901,7 @@ export const readValueTool: McpTool = {
       ...(input?.name === undefined ? {} : { name: input.name }),
       ...(output?.port === undefined || input ? {} : { port: output.port }),
       ...(input ? { input: true } : {}),
-      ...openNote(String(args.document)),
+      ...called.note,
     };
     // An input saved as text is read as describe_document gives it, in its characters
     const saved = input?.saved();

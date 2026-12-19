@@ -149,6 +149,7 @@ import {
 } from './document-limits';
 import { foldDue } from './patch-fold';
 import { flushInputs, onInputFlush } from './input-flush';
+import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
 import { baseName } from '@shared/utils/path';
 import { webFileStamp } from './file-stamp';
@@ -1032,6 +1033,43 @@ export class Documents {
     if (chains) manifest.chains = chains;
     else delete manifest.chains;
     return { manifest, add };
+  }
+
+  /**
+   * What a save made now would hold, for a reader outside the page (an agent's server): nothing is
+   * written, folded or made for it. The entries are read where they are, in the containers open
+   * here or in the file one is still to be copied from; `files`: the engine's ids of those
+   */
+  copyNow(): { content: string; entries: Record<string, EntryPlace>; files: string[] } {
+    const containers = new Map(
+      [this.base, this.work, this.historyArchive?.container].flatMap(one =>
+        one ? [[one.doc, one.file] as const] : []
+      )
+    );
+    const entries: Record<string, EntryPlace> = {};
+    const refs: SourceDoc[] = [];
+    for (const [id, { ref, value }] of Object.entries(useSourceStore.getState().sources)) {
+      if (isScopedSource(id)) continue;
+      refs.push(ref);
+      if (!isEmbedded(ref)) continue;
+      const container = containers.get(this.homes.get(ref.entry) ?? '');
+      if (container) entries[ref.entry] = { container };
+      else if (value && 'file' in value) entries[ref.entry] = { file: value.file };
+      else if (value && 'hex' in value) entries[ref.entry] = { hex: value.hex };
+    }
+    const manifest = toManifest(
+      this.manifest,
+      allSheets(),
+      useSheetsStore.getState().activeId,
+      refs
+    );
+    const chains = chainsForManifest(this.openedChains);
+    if (chains) manifest.chains = chains;
+    else delete manifest.chains;
+    const files = Object.values(entries).flatMap(place =>
+      'container' in place ? [place.container] : 'file' in place ? [place.file] : []
+    );
+    return { content: serializeManifest(manifest), entries, files: [...new Set(files)] };
   }
 
   /**

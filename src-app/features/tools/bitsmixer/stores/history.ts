@@ -133,6 +133,7 @@ export const historyTypingTarget = core.typingTarget;
 /** Drop the draft's scheduled write while keeping the edit open for its replacement. */
 export const discardHistoryTypingDraft = core.discardTypingDraft;
 export const finishHistoryTyping = core.finishTyping;
+export const commitHistoryTyping = core.commitTyping;
 /** Where the history stands now: the step it stands on and the next one a redo would make */
 export const historyStanding = core.standing;
 export const historySnapshot = core.snapshot;

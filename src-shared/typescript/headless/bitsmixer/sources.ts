@@ -21,12 +21,11 @@ import {
   unreadSourceLine,
   type UnreadSource,
 } from '../../tools/bitsmixer/links/unread-source';
-import { embeddedValue } from '../../tools/bitsmixer/projection/embedded-data';
 import { inlineBytes } from '../../tools/bitsmixer/projection/inline-data';
 import { bytesToHex } from '../../utils/hex';
 import { isGuardFailure, refusedFile } from '../host';
 import type { RunError } from '../output';
-import { DOC } from './specs';
+import type { Embedded } from './embedded';
 
 const SOURCE_TEXTS = 'tools.bitsmixer.sources';
 
@@ -130,22 +129,14 @@ async function linkedValue(
   }
 }
 
-/**
- * A source's value for the engine, or why it has none. `doc` is the document as the engine calls
- * it; `opened` gets each file opened for it
- */
+/** A source's value for the engine, or why it has none. `opened` gets each file opened for it */
 export async function sourceValue(
   ref: SourceDoc,
-  document: string,
-  entries: ReadonlySet<string>,
-  doc = DOC,
-  opened: string[] = []
+  embedded: Embedded,
+  opened: string[]
 ): Promise<BmInputValue | RunError> {
   if (!isKnownSourceDoc(ref)) return unreadError({ ref, state: 'unsupported-here', why: 'newer' });
-  if (isEmbedded(ref))
-    return entries.has(ref.entry)
-      ? embeddedValue(ref, doc)
-      : unreadError({ ref, state: 'entryMissing' });
+  if (isEmbedded(ref)) return embedded.value(ref) ?? unreadError({ ref, state: 'entryMissing' });
   if (ref.kind === 'data') {
     if (ref.form === 'text' && encodingOf(ref.encoding)) await loadEncoding(ref.encoding);
     const bytes = inlineBytes(ref);
@@ -153,7 +144,7 @@ export async function sourceValue(
       ? { hex: bytesToHex(bytes) }
       : unreadError({ ref, state: 'unsupported-here', why: unreadDataReason(ref) });
   }
-  return linkedValue(ref, document, doc, opened);
+  return linkedValue(ref, embedded.path, embedded.doc, opened);
 }
 
 /** The document's sources: the values of those that have one, and why the others have none */
