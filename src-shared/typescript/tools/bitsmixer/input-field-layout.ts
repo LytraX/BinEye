@@ -54,7 +54,7 @@ export function textFieldHeight(content: number, maxHeight: number): number {
  * The rows a text takes wrapped between words, a longer word anywhere, counted up to `most`. A
  * browser also breaks after some marks, so a text may take a row less than this
  */
-function wrappedRows(text: string, columns: number, most: number): number {
+export function wrappedRows(text: string, columns: number, most: number): number {
   let rows = 0;
   for (const line of text.split(/\r\n?|\n/)) {
     let at = 0;

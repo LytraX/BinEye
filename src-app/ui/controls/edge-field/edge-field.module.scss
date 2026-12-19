@@ -82,7 +82,22 @@
 }
 
 // Several lines: read from the left, as a text is
-.lines {
+.lines,
+.editor[data-from-left] {
+  text-align: left;
+}
+
+// Broken between words, a word longer than the line anywhere
+.words {
+  word-break: normal;
+}
+
+// As wide as its text up to the whole line: one line stands at the right, and more than one fill the
+// field and are read from the left
+.block {
+  display: block;
+  width: fit-content;
+  margin-left: auto;
   text-align: left;
 }
 

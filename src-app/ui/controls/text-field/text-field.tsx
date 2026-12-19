@@ -114,6 +114,7 @@ export const TextField: React.FC<TextFieldProps> = ({
       placeholder={placeholder ?? t('controls.textField.empty')}
       label={label}
       disabled={disabled}
+      words={!compact}
       className={cc([styles.text, compact && styles.compact])}
       onTyping={onTyping}
       onConfirm={onChange}

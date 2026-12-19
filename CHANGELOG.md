@@ -344,6 +344,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - BitsMixer: the picker groups parsers under Parse, record builders and editors under Records,
   and text formatters under Format. A Tree in a chain detects bytes per value until you pick a rule.
+- BitsMixer: a text in an operation's field that takes more than one line is read from the left and
+  breaks between words, not in the middle of them. One line stays at the right.
 - BitsMixer: one-line fields (names, numbers, paths) no longer show the Lines chip and the length.
 - BitsMixer: an error quotes at most 256 characters of a name, a path or a value, then says how
   long it is ("…(52,428,800 characters)"), so a huge name is refused at once.

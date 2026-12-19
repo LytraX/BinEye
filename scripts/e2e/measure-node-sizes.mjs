@@ -206,15 +206,20 @@ const CASES = {
       params: { key: { hex: '0123456789abcdef'.repeat(5) } },
     },
   },
-  'op, a long text': {
-    node: { kind: 'op', op: 'list.join.join', params: { separator: SENTENCE } },
-  },
-  'op, a text longer than its field shows': {
-    node: { kind: 'op', op: 'list.join.join', params: { separator: SENTENCE.repeat(15) } },
-  },
-  'op, a text of many lines': {
-    node: { kind: 'op', op: 'list.join.join', params: { separator: 'a line\n'.repeat(20) } },
-  },
+  ...Object.fromEntries(
+    Object.entries({
+      'a long text': SENTENCE,
+      'a text of one line': 'two words, then',
+      'words that break early': 'internationalization internationalisation uncharacteristically',
+      'a word longer than a line': `a key: ${'0123456789abcdef'.repeat(4)} end`,
+      'a text without spaces': 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+      'a text longer than its field shows': SENTENCE.repeat(15),
+      'a text of many lines': 'a line\n'.repeat(20),
+    }).map(([name, find]) => [
+      `op, ${name}`,
+      { node: { kind: 'op', op: 'text.replace.literal', params: { find } } },
+    ])
+  ),
   'op, a long date pattern': {
     node: {
       kind: 'op',

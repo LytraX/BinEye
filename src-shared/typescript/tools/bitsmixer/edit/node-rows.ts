@@ -21,7 +21,8 @@ import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { defaultParams, isDefaultValue } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { textColumns } from '@shared/docs/text-format';
-import { SHOWN_BYTES, shownText } from '@shared/utils/field-text';
+import { wrappedRows } from '@shared/tools/bitsmixer/input-field-layout';
+import { SHOWN_BYTES, SHOWN_CHARS, shownText } from '@shared/utils/field-text';
 import { textWidth } from '@shared/utils/text-width';
 
 /** The op node's narrowest width */
@@ -52,9 +53,16 @@ const FIELD_LINE = 17.3;
 const TEXT_COLUMNS = 32;
 const BYTES_PER_LINE = 16;
 
+/** A text field's character, and its frame with its padding, both sides */
+const FIELD_CHAR = 7.04;
+const FIELD_SIDES = 14;
+
 interface Control {
+  /** The least it is drawn with: it takes the rest of its row */
   width: number;
   height: number;
+  /** Its height once its width is known, where its text wraps in it */
+  heightIn?: (width: number) => number;
 }
 
 interface Row extends Control {
@@ -63,6 +71,9 @@ interface Row extends Control {
   port: number;
 }
 
+/** A row's height in a node this wide */
+const rowHeight = (row: Row, width: number): number => row.heightIn?.(width) ?? row.height;
+
 export interface NodeRows {
   width: number;
   height: number;
@@ -70,9 +81,17 @@ export interface NodeRows {
   ports: ReadonlyMap<string, number>;
 }
 
-/** The lines of a field's drawn text, which wraps anywhere past its width */
-const textLines = (drawn: string): number =>
-  Math.max(1, Math.ceil(textColumns(drawn) / TEXT_COLUMNS));
+/** The lines of a drawn text that wraps anywhere past its width */
+const linesAnywhere = (drawn: string, columns = TEXT_COLUMNS): number =>
+  Math.max(1, Math.ceil(textColumns(drawn) / columns));
+
+/** The lines of a text field this wide: broken between its words when it has spaces, else anywhere */
+function textLines(drawn: string, width: number): number {
+  const columns = Math.floor((width - FIELD_SIDES) / FIELD_CHAR);
+  return drawn.includes(' ')
+    ? wrappedRows(drawn, columns, Infinity)
+    : linesAnywhere(drawn, columns);
+}
 
 function bytesLines(value: BmParam | undefined, form: string | undefined): number {
   const hex = typeof value === 'object' && value && 'hex' in value ? value.hex : '';
@@ -85,7 +104,7 @@ function datePattern(text: string): Control {
   const width = 280;
   /** The legend's line: the field without its border and its padding */
   const line = 270.4;
-  const field = 44 + (textLines(text) - 1) * FIELD_LINE;
+  const field = 44 + (linesAnywhere(text) - 1) * FIELD_LINE;
   const { fields, warnings } = legend(text);
   if (!fields.length && !warnings.length) return { width, height: field };
   let rows = 1;
@@ -137,10 +156,10 @@ function controlOf(op: string, p: OpParam, value: BmParam | undefined, form?: st
     case 'text': {
       // Chips on the field's edge: Lines and the length, an alphabet's size, the action's button
       const chips = p.alphabet || p.lines !== false || p.action || p.offsetPresets;
-      return {
-        width: 240,
-        height: (chips ? 44 : 32) + (textLines(shownText(text)) - 1) * FIELD_LINE,
-      };
+      const drawn = shownText(text) + (Array.from(text).length > SHOWN_CHARS ? '…' : '');
+      const heightIn = (width: number) =>
+        (chips ? 44 : 32) + (textLines(drawn, width) - 1) * FIELD_LINE;
+      return { width: 240, height: heightIn(240), heightIn };
     }
     default:
       return { width: textWidth(JSON.stringify(value) ?? '', 13), height: ROW };
@@ -157,11 +176,13 @@ function paramRow(
   value: BmParam | undefined,
   form?: string
 ): Row {
-  const control = controlOf(op, p, value, form);
+  const { heightIn, ...control } = controlOf(op, p, value, form);
+  const beside = FRAME + ROW_SIDES + textWidth(label, 14) + ROW_GAP;
   return {
     id,
     height: control.height,
-    width: FRAME + ROW_SIDES + textWidth(label, 14) + ROW_GAP + control.width,
+    width: beside + control.width,
+    ...(heightIn ? { heightIn: node => heightIn(node - beside) } : {}),
     port: TALL.has(p.control) ? TALL_LABEL : control.height / 2,
   };
 }
@@ -177,13 +198,16 @@ function nodeOf(
   strips: readonly { id: string; height: number }[],
   fold?: { after: number; width: number }
 ): NodeRows {
+  const width = Math.ceil(
+    Math.max(OP_NODE_MIN_WIDTH, fold?.width ?? 0, ...rows.map(row => row.width))
+  );
   const ports = new Map<string, number>();
   let height = NODE_HEADER;
   if (rows.length || fold) height += BODY_TOP;
   rows.forEach((row, i) => {
     if (fold?.after === i) height += FOLD;
     ports.set(row.id, height + row.port);
-    height += row.height;
+    height += rowHeight(row, width);
   });
   if (fold && fold.after >= rows.length) height += FOLD;
   if (rows.length || fold) height += BODY_BOTTOM;
@@ -191,8 +215,7 @@ function nodeOf(
     ports.set(strip.id, height + strip.height / 2);
     height += strip.height;
   }
-  const width = Math.max(OP_NODE_MIN_WIDTH, fold?.width ?? 0, ...rows.map(row => row.width));
-  return { width: Math.ceil(width), height: Math.ceil(height), ports };
+  return { width, height: Math.ceil(height), ports };
 }
 
 /** An op's node with these parameters, the advanced ones' rows shown when `open` */

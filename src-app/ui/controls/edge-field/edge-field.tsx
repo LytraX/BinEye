@@ -63,6 +63,11 @@ export interface EdgeFieldProps {
   disabled?: boolean;
   /** The text's look (font, weight, width), on the view and the editor alike */
   className?: string;
+  /**
+   * The value is read as words: one that takes more than a line is read from the left and breaks at
+   * its spaces. Without it every line stands at the right and breaks anywhere, as hex is read
+   */
+  words?: boolean;
   /** The chips on the edge */
   chips?: (state: EdgeFieldState) => React.ReactNode;
   /** Details of the text currently shown, below the edge's pill */
@@ -159,6 +164,7 @@ export function EdgeField({
   label,
   disabled = false,
   className,
+  words = false,
   chips,
   details,
   onConfirm,
@@ -300,13 +306,14 @@ export function EdgeField({
     );
     el.style.height = `${shown * lineHeight + pad + (el.offsetHeight - el.clientHeight)}px`;
     el.style.overflowY = rows > shown ? 'auto' : 'hidden';
+    el.toggleAttribute('data-from-left', words && rows > 1);
     if (caretRef.current !== null) {
       el.focus({ preventScroll: true });
       const at = Math.min(caretRef.current, el.value.length);
       el.setSelectionRange(at, at);
       caretRef.current = null;
     }
-  }, [editing, multiline, typed]);
+  }, [editing, multiline, typed, words]);
 
   const editLines = useCallback(() => {
     if (!lines) return;
@@ -342,6 +349,9 @@ export function EdgeField({
     }
   };
 
+  // Without a space there is nowhere to break but anywhere: an alphabet keeps its full lines
+  const atSpaces = words && shown.includes(' ') && styles.words;
+  const drawn = view ? view(shown) : shown;
   const state: EdgeFieldState = { text: shown, problem, editing, multiline, editLines };
 
   return (
@@ -356,7 +366,13 @@ export function EdgeField({
         {editing ? (
           <textarea
             ref={editorRef}
-            className={cc([styles.value, styles.editor, multiline && styles.lines, className])}
+            className={cc([
+              styles.value,
+              styles.editor,
+              multiline && styles.lines,
+              atSpaces,
+              className,
+            ])}
             value={typed}
             placeholder={placeholder}
             aria-label={label}
@@ -398,7 +414,13 @@ export function EdgeField({
             aria-label={label}
             aria-disabled={disabled}
             aria-invalid={problem !== null}
-            className={cc([styles.value, styles.view, disabled && styles.disabled, className])}
+            className={cc([
+              styles.value,
+              styles.view,
+              disabled && styles.disabled,
+              atSpaces,
+              className,
+            ])}
             onClick={onViewClick}
             onKeyDown={e => {
               if (stepKey(e)) return;
@@ -411,10 +433,10 @@ export function EdgeField({
           >
             {shown.length === 0 ? (
               <span className={styles.placeholder}>{placeholder}</span>
-            ) : view ? (
-              view(shown)
+            ) : words ? (
+              <span className={styles.block}>{drawn}</span>
             ) : (
-              shown
+              drawn
             )}
           </div>
         )}
