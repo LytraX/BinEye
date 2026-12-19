@@ -771,6 +771,32 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT BUILD_PORTABLE)
     System::Call 'shell32.dll::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
   ")
 
+  # CPack's script uninstalls the old version as it starts, and has no place for a command before
+  # that. So its template, with two calls of ours put in: the version installed is looked at first,
+  # and the folder the user chose just before it is written to
+  if(WIN32)
+    set(_nsis_folder "${CMAKE_BINARY_DIR}/nsis")
+    # NSIS finds no file by a path with slashes
+    file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}/assets/installer-in-use.nsh" _nsis_in_use)
+    file(READ "${CMAKE_ROOT}/Modules/Internal/CPack/NSIS.template.in" _nsis)
+    string(REPLACE "\r" "" _nsis "${_nsis}")
+    set(_nsis_before "${_nsis}")
+    string(REPLACE "\nFunction .onInit\n"
+      "\n!include \"${_nsis_in_use}\"\nFunction .onInit\n  Call BinEyeCheckInstalled\n"
+      _nsis "${_nsis}")
+    string(LENGTH "${_nsis_before}" _before)
+    string(LENGTH "${_nsis}" _with_first)
+    string(REPLACE "\n  @CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS@\n"
+      "\n  @CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS@\n  Push $INSTDIR\n  Call BinEyeUntilFree\n"
+      _nsis "${_nsis}")
+    string(LENGTH "${_nsis}" _with_both)
+    if(_with_first EQUAL _before OR _with_both EQUAL _with_first)
+      message(FATAL_ERROR "CPack's NSIS template has changed: the installer's look at whether "
+        "BinEye runs (assets/installer-in-use.nsh) has no place in it")
+    endif()
+    file(WRITE "${_nsis_folder}/NSIS.template.in" "${_nsis}")
+    list(APPEND CMAKE_MODULE_PATH "${_nsis_folder}")
+  endif()
   include(CPack)
 
   # Configure AppxManifest.xml

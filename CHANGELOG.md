@@ -20,6 +20,8 @@ own; their changes are listed under the release they lead to. Versions follow
   see what is open in BinEye's windows, start BinEye and bring a window to the front, once you allow it.
   Every window shows a connected agent, with *Stop*. A document that is open in BinEye isn't changed in
   its file. In the desktop app.
+- The Windows installer says when BinEye is in use, also by an agent, and waits until you close it,
+  instead of replacing a part of it.
 - Documentation inside BinEye, from the book in the side bar or the start screen: every BitsMixer
   operation with its inputs, parameters and errors, every node and operation of Words' calculator
   with its inputs, outputs and settings, and the bits sheet's operations and formats. The examples
