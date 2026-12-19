@@ -92,7 +92,8 @@ export function DialogSystem() {
       >
         <ModalClose />
 
-        <Typography id="dialog-title" level="h2">
+        {/* The close button lies over the dialog's corner: a title that gives it its width ends before */}
+        <Typography id="dialog-title" level="h2" sx={{ pr: 4 }}>
           {title}
         </Typography>
 
