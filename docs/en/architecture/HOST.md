@@ -153,11 +153,12 @@ Set by the init scripts, in this order, on every document:
 | --- | --- | --- |
 | `os` | `AcknowledgeBackend.h` | `{ platform: 'windows' \| 'macos' \| 'linux' \| 'unknown', arch: 'x64' \| 'x86' \| 'arm64' \| 'arm' \| 'riscv64' \| 'riscv32' \| 'unknown' }` (compile-time) |
 | `backend` | `AcknowledgeBackend.h` | `{ implementation: 'cpp', msPackageName: string \| null, installKind: string \| null }`: the MSIX package's full name, or null when the app isn't packaged; how this copy was installed ([Updates](UPDATES.md#who-checks)) |
-| `args` | `InitializeFrontend.h` | `{ error: string \| null, filePath: string \| null }`: the command line. `filePath` is the absolute path of the file argument (it must exist); `error` is the reason the arguments were refused, with the usage text |
+| `args` | `InitializeFrontend.h` | `{ error: string \| null, filePath: string \| null, fresh: string \| null }`: the command line. `fresh` is the window's id when an agent's server started it (`--fresh`). `filePath` is the absolute path of the file argument (it must exist); `error` is the reason the arguments were refused, with the usage text |
 | `storage` | `HostStorage.cpp` | the storage file's content, `Record<string, string>`, read when the document is created; `null` when the host couldn't read it |
 | `storageUnreadable` | `HostStorage.cpp` | the name of the unreadable storage file the host kept aside for this load, or `null` |
 | `storageStamp` | `HostStorage.cpp` | the storage file's change stamp at load (`"<size>-<last write time>"`, `"0"` with no file) |
 | `readStorage` | `HostStorage.cpp` | a function `readStorage(since)`: `{ status: 'changed', storage, stamp }` (the file read again now, the same request as at load), `{ status: 'unchanged' }` when the file's stamp is still `since` (nothing read), or `{ status: 'none' }` when there is nothing to take in (no file, a file kept aside as unreadable, or a failed request); the desktop storage calls it when the window gets the focus and before each write ([Two windows](#the-storage-file)) |
+| `otherWindows` | `HostStorage.cpp` | a function: the ids of the other BinEyes that run now, or `null` when that isn't known |
 | `beforeClose` | the app (`before-close.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
 | `openFile` | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document) |
 | `agents` | the app (`features/agents/agent-connection.ts`) | called by the host with what an agent's server asks, and with the agents connected; see [Agents](#agents) |
@@ -205,6 +206,7 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `agentsStop` | `session` | `{ success }`: ends an agent's session in every window | – |
 | `agentsSetup` | – | `{ success, program, translocated }`: [the program in an agent's setup](#the-program-in-an-agents-setup) | – |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
+| `closeAsks` | – | `null`. The page asks the user about the close; see [Closing](#closing) | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
 `HostStorage.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp`, `agents/AgentHost.cpp` and
@@ -413,9 +415,17 @@ a change closed 2 ms later was lost every time (task 38). So the host asks first
    pending viewport before writing its session and settings. BitsMixer commits the pending viewport
    and input edits, writes any pending working copy changes and flushes the session record to storage.
    A failed flusher is logged while the others finish.
-3. When the promise settles, the page calls `readyToClose`, and the host closes the window.
+3. When the promise settles, the page calls `readyToClose`, and the host closes the window. A promise that
+   gives `false` keeps the window open.
 4. If the page doesn't answer within 2 s (it hangs, or it is still loading), the window closes
    anyway. A second close request while waiting doesn't close it sooner.
+
+**A page that asks first.** Only a window started for an agent has something to ask
+([STATE_MANAGEMENT.md](STATE_MANAGEMENT.md), "A window started for an agent's document"): any other leaves
+its unsaved work to the session. The page calls `closeAsks` before it asks. The host then brings the window
+to the front and waits for the answer with no time limit. Asked to close again, the host calls
+`beforeClose` again, which answers with `closeAsks` while the question is open; a page that doesn't within
+2 s hangs, and is closed. ⌘Q goes the same way, and *Cancel* ends the quit.
 
 **The entry points.** **Windows:** the first `WM_CLOSE` (the X button, Alt+F4, the taskbar) - a
 change closed 2–3 ms after it was made was kept every time; the window closes ~120 ms after the

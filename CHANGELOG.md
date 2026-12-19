@@ -20,7 +20,8 @@ own; their changes are listed under the release they lead to. Versions follow
   it, it also works in BinEye's windows, with you: it reads a document as you have it, unsaved changes
   included, and each of its changes shows at once and is one step you can undo. It can make a new
   document, open and close one, and show you a sheet or a node. It saves over a file of yours only after
-  you say so. Every window shows a connected agent, with *Stop*. In the desktop app.
+  you say so. A window that BinEye opened for an agent asks before it closes when work in it would be
+  lost. Every window shows a connected agent, with *Stop*. In the desktop app.
 - The Windows installer says when BinEye is in use, also by an agent, and waits until you close it,
   instead of replacing a part of it.
 - Documentation inside BinEye, from the book in the side bar or the start screen: every BitsMixer

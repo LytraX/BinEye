@@ -144,8 +144,11 @@ step of someone typing or dragging. The server runs it, describes it and edits i
 for files, in its own engine. So a run with other inputs never touches the user's document, and the page
 has no second set of rules. The bytes of embedded files aren't in the copy: it says where each is (an
 entry of a container the app has open, or a file), the host gives the paths of those files alone, and the
-server's engine reads them in place. A save may exchange such a file meanwhile. The server then sees that
-its reader is of another file, and asks for the copy again (`CopyOutdated`).
+server's engine reads them in place. The copy has each entry's size and checksum from the file the window
+has open, and the server takes no entry that differs. A save may exchange such a file meanwhile. The server
+then sees that its reader is of another file, and asks for the copy again (`CopyOutdated`). When the file was
+moved, deleted or replaced by another program, everything that needs no embedded bytes works on, and what
+needs them says that the file isn't where BinEye opened it, and what helps.
 
 **The revision** is the document's id and a number, which an agent only passes back. It changes with
 every change but the view's: not with a pan, a zoom, a selection or a save. The server keeps the
@@ -168,10 +171,17 @@ name), a node, an input's value, a Check's rule, the wires of one input, a chain
 
 **While the user is in the middle of something** (a button held, a drag, a field being typed in, a menu
 or a dialog open) an edit waits up to 4 seconds, then says so and changes nothing. It never ends a
-drag, closes a field or takes the focus.
+drag, closes a field or takes the focus. A field that only has the focus holds nothing up: it's a text the
+user changed, and that isn't in the document yet, that does (`useUncommitted`). A field left as it was
+opened writes nothing, so it never puts an old value over the agent's. A text the check refused stays
+while the value it was typed over is the same.
+
+**A call given up** (cancelled, out of time, or its server ended) while it waits for the user isn't made
+later: the window hears of it (`off`), also between the parts of a close.
 
 **Undo.** `undo` takes back the last step, only where this server's process made it. After a step of the
-user's it is refused.
+user's it is refused. It leaves the sheet shown, the view, the selection and refused texts as an edit does;
+only the user's own undo goes to where the step was.
 
 **New, opened, saved, closed.**
 
@@ -181,11 +191,14 @@ user's it is refused.
 - `save_document` is the app's Save. Over the document's own file BinEye asks the user, once for each
   document and agent, unless the agent made the file in this session. With `path` it's a new file in a folder the
   agent may write in.
-- `close_document` leaves a document with unsaved changes open until `changes` says what to do with them.
+- `save_document` and `open_app` take whole paths only (`mcp.path.relative`).
+- `close_document` leaves a document with unsaved changes open until `changes` says what to do with them. It
+  looks again once the window has left the tool: what the user did meanwhile keeps the document open.
 
 **Stopped in the middle.** An edit, a save or a close is one message to the window, so it is made whole or not
 at all. The reply says which when the window said so, also after *Stop*. When it didn't (it closed, or took too
-long), the reply says that this isn't known and what to look at.
+long), the reply says that this isn't known and what to look at. A change that was made is always told, with
+the revision that is known, also when the window is gone before it gave its new copy.
 
 ## Adding a tool
 
@@ -372,7 +385,9 @@ document is written and has 10 seconds of its own (`RUN_SECONDS`); past them its
 (`setDeadline` with `waitsOnly`), and `notRun` says that `run_document` finds the rest. Even a large
 sheet mostly runs in under a second, and its values are in the engine's cache for the next call.
 `over` names the nodes the call added or moved that now lie over others, by the sizes they will be
-drawn at ("Layout", below): a note, since BinEye lets nodes lie over each other. `behind` is the same for
+drawn at ("Layout", below; Words': `node-sizes.ts`, or as the window draws them): a note, since BinEye lets
+nodes lie over each other. A node added without `at` goes beside the one that feeds it, or else to a free
+place, in both tools (`besideWired`, `domain/placement.ts`). `behind` is the same for
 wires: each one the call made, or of a node it added, moved or resized, with the nodes it passes behind and
 isn't wired to, and any other wire that one of those nodes now covers. The lists share one reply's budget, the ids before the errors, and `left` counts what had no room.
 
@@ -386,6 +401,9 @@ and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`
 
 - A name is an Input's or a view's, as on the canvas; an op isn't named. A sheet's new name can't be
   another sheet's.
+- `set_sign` does what the sign chip does: a Number or a Number monitor reads the same bits as signed or
+  not. A linked Number sets its sheet's sign. `describe_document` gives `signed` for each of them and beside a
+  saved value, and a run gives a monitor's number by the sign it shows.
 - A File node keeps no file: `run_document` gives it one. Parameters go to an op only.
 - `save_chain` makes a chain of the document. The user's library is never written: the user adds
   the chain to it in the app.
