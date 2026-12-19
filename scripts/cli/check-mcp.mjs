@@ -27,6 +27,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  unlinkSync,
   utimesSync,
   chmodSync,
   writeFileSync,
@@ -750,7 +751,8 @@ expect(
   existsSync(join(written, 'swapped', 'digest.bin')) ? 'in the moved folder' : swapped,
   ['cli.write.outside', 'cli.write.outsideAllowed', 'in the moved folder']
 );
-rmSync(swap, { force: true, recursive: false });
+// Not rmSync: some versions of Node take the link for the folder it leads to
+unlinkSync(swap);
 await server.stop();
 
 // ---- other spellings of the data folder -------------------------------------------------------
