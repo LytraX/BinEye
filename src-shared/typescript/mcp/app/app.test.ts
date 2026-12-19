@@ -17,6 +17,7 @@ const document = (id: string, more: Partial<OpenDocument> = {}): OpenDocument =>
   id,
   name: `${id}.bineye`,
   tool: 'bitsmixer',
+  onScreen: true,
   sheets: [{ id: 's1', name: 'Sheet' }],
   shown: 's1',
   unsaved: false,
@@ -324,10 +325,22 @@ describe('list_open', () => {
     ]);
     expect(replies[0].windows?.[1].documents).toEqual([
       {
-        ...{ id: 'd1', name: 'd1.bineye', tool: 'bitsmixer', unsaved: true },
+        ...{ id: 'd1', name: 'd1.bineye', tool: 'bitsmixer', onScreen: true, unsaved: true },
         ...{ shown: { id: 's1', name: 'Sheet' }, sheetCount: 1 },
         sheets: [{ id: 's1', name: 'Sheet' }],
       },
+    ]);
+  });
+
+  it('puts the document on screen before the one its other tool keeps', async () => {
+    const kept = document('d1', { tool: 'words', onScreen: false });
+    const { replies } = await calls(
+      { agents: allowed, windows: { a: shown({ documents: [kept, document('d2')] }) } },
+      [{ tool: 'list_open' }]
+    );
+    expect(replies[0].windows?.[0].documents).toEqual([
+      expect.objectContaining({ id: 'd2', onScreen: true }),
+      expect.objectContaining({ id: 'd1', onScreen: false }),
     ]);
   });
 

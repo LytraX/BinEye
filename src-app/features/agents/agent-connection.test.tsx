@@ -10,7 +10,7 @@ import { useStartStore } from '@ui/start-loader/start-status';
 import { startAgentConnection } from './agent-connection';
 import { AgentNotice } from './agent-notice';
 import { allowAgent, isAgentAllowed, removeAllowedAgent } from './agent-settings';
-import { openFiles, provideOpenDocument, type DocumentNow } from './open-documents';
+import { openFiles, provideOpenDocument, showsTool, type DocumentNow } from './open-documents';
 
 // The start is drawn already, and nothing but a dialog is in the way
 jest.mock('@features/start-questions/nothing-asks', () => ({
@@ -173,7 +173,7 @@ describe('the documents open in the window', () => {
   };
   const listed = () => {
     question(9, 'list', { type: 'list' });
-    return (answers.get(9) as { documents: { id: string }[] }).documents;
+    return (answers.get(9) as { documents: { id: string; onScreen: boolean }[] }).documents;
   };
 
   it('have an id until another document takes their place', () => {
@@ -181,7 +181,7 @@ describe('the documents open in the window', () => {
     words = its;
     const [{ id, ...rest }] = listed();
     expect(rest).toEqual({
-      ...{ tool: 'words', name: 'a.bineye', shown: 's', unsaved: false },
+      ...{ tool: 'words', onScreen: false, name: 'a.bineye', shown: 's', unsaved: false },
       sheets: [{ id: 's', name: 'S' }],
     });
     // A save as: the same document
@@ -190,6 +190,14 @@ describe('the documents open in the window', () => {
     // The same file opened again: another
     words = { ...its, load: 2 };
     expect(listed()[0].id).not.toBe(id);
+  });
+
+  it('are on screen while the window shows their tool', () => {
+    words = its;
+    showsTool('words');
+    expect(listed()[0].onScreen).toBe(true);
+    showsTool('bitsmixer');
+    expect(listed()[0].onScreen).toBe(false);
   });
 
   it('say it while the tool of the start isn’t loaded, or has its document on the way', () => {

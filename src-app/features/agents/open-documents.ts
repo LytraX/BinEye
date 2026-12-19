@@ -9,7 +9,7 @@ import type { OpenDocument } from '@shared/mcp/app/messages';
 import { useStartStore } from '@ui/start-loader/start-status';
 
 /** A tool's open document, as it is now */
-export interface DocumentNow extends Omit<OpenDocument, 'id' | 'tool'> {
+export interface DocumentNow extends Omit<OpenDocument, 'id' | 'tool' | 'onScreen'> {
   /** Changes when another document takes its place, also when the same file is opened again */
   load: number;
   /** The file it is in, where it has one */
@@ -28,6 +28,12 @@ export interface DocumentSource {
 const sources = new Map<Tool, DocumentSource>();
 const ids = new Map<Tool, { load: number; id: string }>();
 const listeners = new Set<() => void>();
+let toolShown: Tool | null = null;
+
+/** The tool this window shows, or shows again when Settings or Help close; null on the start screen */
+export function showsTool(tool: Tool | null): void {
+  toolShown = tool;
+}
 
 export function provideOpenDocument(tool: Tool, source: DocumentSource): void {
   sources.set(tool, source);
@@ -56,7 +62,7 @@ export function openDocuments(): OpenDocument[] {
     if (!now) return [];
     const { load, path: _path, ...document } = now;
     void _path;
-    return [{ id: idOf(tool, load), tool, ...document }];
+    return [{ id: idOf(tool, load), tool, onScreen: tool === toolShown, ...document }];
   });
 }
 

@@ -414,13 +414,13 @@ export default {
     list_open: {
       title: 'List what is open in BinEye',
       description:
-        'What is open in BinEye now, asked of every window each time: for each window its id, when the user last used it, and its documents, each with its id, name, tool, sheets, the sheet shown, and whether it has changes that aren’t saved. last is the window used last. A window that didn’t answer says so. A document’s id stops working once the document is closed or another takes its place. The first call asks the user, in BinEye, to let you in.',
+        'What is open in BinEye now, asked of every window each time: for each window its id, when the user last used it, and its documents, each with its id, name, tool, sheets, the sheet shown, and whether it has changes that aren’t saved. A window keeps one document in each tool, BitsMixer and Words, and shows one of them: that one has onScreen true. The other is kept in the background, often unsaved work from before: when the user asks what is open, answer with those on screen, and tell the others apart. last is the window used last. A window that didn’t answer says so. A document’s id stops working once the document is closed or another takes its place. It works once “Let agents use BinEye” is on in BinEye, Settings, Agents, which only the user can turn on; the first call then asks them, in BinEye, to let you in.',
       more: 'Left out, for a reply’s size: {{documents}} documents and {{sheets}} sheet names.',
     },
     open_app: {
       title: 'Open BinEye',
       description:
-        'Starts BinEye when it isn’t running, and waits until it answers; when it runs, brings the window used last to the front. BinEye stays open after you end. The first call asks the user, in BinEye, to let you in.',
+        'Starts BinEye when it isn’t running, and waits until it answers; when it runs, brings the window used last to the front. BinEye stays open after you end. It works once “Let agents use BinEye” is on in BinEye, Settings, Agents, which only the user can turn on; the first call then asks them, in BinEye, to let you in.',
     },
     show: {
       title: 'Show a BinEye window',

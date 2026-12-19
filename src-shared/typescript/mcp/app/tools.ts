@@ -53,6 +53,7 @@ function documentsOf(result: unknown): OpenDocument[] {
     id: bounded(one.id, ID_MOST),
     name: bounded(one.name, NAME_MOST),
     tool: one.tool === 'words' ? 'words' : 'bitsmixer',
+    onScreen: one.onScreen === true,
     sheets: (Array.isArray(one.sheets) ? one.sheets : []).filter(isObject).map(sheet => ({
       id: bounded(sheet.id, ID_MOST),
       name: bounded(sheet.name, NAME_MOST),
@@ -106,7 +107,11 @@ function listed(session: AppSession, windows: readonly string[]): Record<string,
     room.take(window);
     list.push(window);
     if (why !== undefined) continue;
-    for (const { sheets, shown, ...own } of documentsOf(answer.result)) {
+    const open = documentsOf(answer.result);
+    for (const { sheets, shown, ...own } of [
+      ...open.filter(({ onScreen }) => onScreen),
+      ...open.filter(({ onScreen }) => !onScreen),
+    ]) {
       const front = sheets.find(({ id }) => id === shown);
       const drawn: Record<string, unknown> = {
         ...own,

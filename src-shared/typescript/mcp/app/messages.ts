@@ -10,8 +10,10 @@ export interface OpenDocument {
   id: string;
   name: string;
   tool: 'bitsmixer' | 'words';
+  /** Its tool is the one the window shows: the other tool keeps its document meanwhile */
+  onScreen: boolean;
   sheets: { id: string; name: string }[];
-  /** The id of the sheet shown */
+  /** The id of the sheet shown in its tool */
   shown?: string;
   unsaved: boolean;
 }

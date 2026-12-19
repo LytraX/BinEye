@@ -104,8 +104,9 @@ written by then, and a document's new revision (`headless/written.ts`). A new se
 
 - `list_open` asks every window at once, each within a time of its own: one that doesn't answer, or
   speaks another version of the messages, has a line that says so, and the others are there. So has one
-  that is still opening, beside the documents it has. A new document nobody touched isn't listed. A
-  document's id is for one document in one window: a save keeps it, and it stops working when the
+  that is still opening, beside the documents it has. A new document nobody touched isn't listed.
+  A window keeps a document in each tool: `onScreen` is true for that of the tool it shows, also while
+  Settings or Help is over it, and it comes first. A document's id is for one document in one window: a save keeps it, and it stops working when the
   document is closed or another takes its place.
 - `open_app` starts BinEye when none runs, unless the user said no to this agent, and waits for its
   window; otherwise it brings the window
