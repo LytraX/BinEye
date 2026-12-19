@@ -1,0 +1,19 @@
+.agents {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+}
+
+// The client's own words: however long, they keep to the popover
+.name {
+  max-width: 280px;
+  overflow-wrap: anywhere;
+  color: var(--joy-palette-text-secondary);
+}

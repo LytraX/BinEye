@@ -28,6 +28,7 @@ type Why =
   | 'stopped'
   | 'refused'
   | 'waiting'
+  | 'later'
   | 'noWindow'
   | 'noAnswer'
   | 'notStarted'
@@ -138,6 +139,8 @@ export class AppSession implements ServerSession {
       case 'no':
         this.refused = true;
         throw refusal('refused');
+      case 'later':
+        throw refusal('later');
       default:
         // The window closed with the question, or agents were turned off meanwhile
         throw refusal(bineyeHost.agentSettings().on ? 'noAnswer' : 'off');

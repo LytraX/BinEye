@@ -84,7 +84,10 @@ async function calls(
     .filter(Boolean)
     .map(
       line =>
-        JSON.parse(line) as { id: unknown; result: { structuredContent: { error?: Reply } & Reply } }
+        JSON.parse(line) as {
+          id: unknown;
+          result: { structuredContent: { error?: Reply } & Reply };
+        }
     )
     .filter(({ id }) => id !== 'init')
     .map(({ result: { structuredContent } }) => structuredContent.error ?? structuredContent);
@@ -97,16 +100,13 @@ describe('the switch', () => {
   it('answers the catalog and the guides while it is off, and says where to turn it on', async () => {
     const agents = { on: false, allowed: [] as string[] };
     const windows = { w1: shown({ answers: ['once'] }) };
-    const { replies, log } = await calls(
-      { agents, windows, resources: { 'guides.json': '[]' } },
-      [
-        { tool: 'read_guide' },
-        { tool: 'list_open' },
-        { tool: 'describe_document', args: { document: '/work/a.bineye' } },
-        // Read at each call: nothing is restarted
-        { tool: 'list_open', before: () => (agents.on = true) },
-      ]
-    );
+    const { replies, log } = await calls({ agents, windows, resources: { 'guides.json': '[]' } }, [
+      { tool: 'read_guide' },
+      { tool: 'list_open' },
+      { tool: 'describe_document', args: { document: '/work/a.bineye' } },
+      // Read at each call: nothing is restarted
+      { tool: 'list_open', before: () => (agents.on = true) },
+    ]);
     expect(replies[0].key).toBeUndefined();
     expect(replies[1].key).toBe('mcp.app.off');
     expect(replies[1].text).toContain('Settings, Agents');

@@ -17,7 +17,9 @@ import { markLoad } from '@utils/load-marks';
 import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
 import { appTheme } from '@ui/app-theme';
 import { StartQuestions } from '@features/start-questions/start-questions';
+import { startAgentConnection } from '@features/agents/agent-connection';
 import { updates } from '@features/updates';
+import '@features/tools/words/open-document-source';
 import { AppRoutes } from './app-routes';
 import '@i18n';
 import '@styles/snackbar.scss';
@@ -40,6 +42,7 @@ export function App() {
   useEffect(showSessionRestoreNotice, []);
   useEffect(() => markLoad('react-commit'), []);
   useEffect(() => updates?.start(), []);
+  useEffect(startAgentConnection, []);
 
   return (
     <CssVarsProvider defaultMode="dark" theme={appTheme}>

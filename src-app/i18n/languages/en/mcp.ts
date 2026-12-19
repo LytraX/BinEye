@@ -78,6 +78,8 @@ export default {
       'The user was asked in BinEye, and said no to this agent. BinEye doesn’t ask again until they connect again from the agent.',
     waiting:
       'BinEye is waiting for the user’s answer: it asks in its window whether this agent may use it. Tell the user, and call again once they have answered.',
+    later:
+      'The user closed BinEye’s question without an answer, so this agent isn’t let in yet. Ask them, then call again: BinEye asks anew.',
     noWindow: 'BinEye isn’t open. open_app starts it.',
     noAnswer:
       'No BinEye window answered: it may still be starting, or be busy. Call again in a moment.',

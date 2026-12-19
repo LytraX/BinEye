@@ -35,6 +35,11 @@ import { sheetFit } from './sheet-fit';
 
 const UNTITLED: DocumentFile = { name: 'Untitled.words.bineye' };
 
+let loads = 0;
+
+/** Changes with every document opened or closed, also when the same file is opened again */
+export const wordsDocumentLoad = (): number => loads;
+
 /**
  * Replace the document. The active sheet stays when the document has it, otherwise the first
  * sheet is active. With `keepViewState`, number sheets that were already open keep their focus,
@@ -63,6 +68,7 @@ export function openDocument(
       ? previous.activeSheetId
       : (ids[0] ?? null);
 
+  loads++;
   runAsLoad(() => {
     useViewChangesStore.getState().setViewChanged(false);
     useDocumentStore.getState().load(document);
@@ -110,6 +116,7 @@ function keepSeenAsNow(document: DocumentV2): DocumentV2 {
 /** Close the document: no sheets, no file */
 export function closeDocument(): void {
   forgetClosedViews();
+  loads++;
   runAsLoad(() => {
     useViewChangesStore.getState().setViewChanged(false);
     useDocumentStore.getState().reset();

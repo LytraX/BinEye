@@ -36,7 +36,8 @@ export interface ListAnswer {
 }
 
 export interface PermitAnswer {
-  answer: 'once' | 'always' | 'no';
+  /** `later`: they closed the question without an answer, and may be asked again */
+  answer: 'once' | 'always' | 'no' | 'later';
 }
 
 export interface FrontAnswer {

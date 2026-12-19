@@ -8,6 +8,8 @@
  * (`FileSystemBindings.h`); a test checks that the two lists match.
  */
 
+import type { AppRequest } from '../mcp/app/messages';
+
 /** Error codes of the desktop bindings: the only values of a result's `error` */
 export const HostErrorCodes = {
   UserCancelled: 'user-cancelled',
@@ -105,6 +107,27 @@ export type HostStorageRead =
 /** A write of the storage file: when it succeeded, `data` is the file's new change stamp */
 export type StorageWriteResult = WriteResult & { data?: string };
 
+/** An agent's server that the user let in, by its session */
+export interface ConnectedAgent {
+  session: string;
+  /** What the client calls itself: plain text, bounded */
+  name: string;
+}
+
+/** What an agent's server asks this window (src-shared/typescript/mcp/app/messages.ts) */
+export interface AgentQuestion extends ConnectedAgent {
+  /** The host's number of it, for `agentsAnswer` */
+  id: number;
+  request: AppRequest | null;
+}
+
+export type AgentsEvent =
+  | { type: 'question'; question: AgentQuestion }
+  /** Nobody waits for that question's answer any more */
+  | { type: 'gone'; id: number }
+  /** The agents connected now, when they change */
+  | { type: 'agents'; agents: ConnectedAgent[] };
+
 /**
  * `window.bineye`, set by the desktop host's init scripts before the page's scripts run. In the
  * browser, the PWA and VS Code it is absent.
@@ -150,6 +173,8 @@ export interface BinEyeHostGlobals {
    * (macOS); the app asks about unsaved changes first, like the toolbar's Open does.
    */
   openFile?: (path: string) => void;
+  /** Set by the app: what the agents' servers ask, and which are connected (HOST.md, "Agents") */
+  agents?: (event: AgentsEvent) => void;
 }
 
 /** The desktop bindings: functions on `window`, only in the desktop app */
@@ -211,6 +236,29 @@ export interface DesktopBindings {
    * its own: there's no such function in the Store's and the snap's
    */
   checkForUpdate?(): Promise<UpdateCheckResult>;
+  /**
+   * The agents connected and the questions not answered yet, for a page that has just loaded: the
+   * host tells what comes later through `window.bineye.agents`. This and the other `agents…`
+   * functions are there only in a build with the engine (HOST.md, "Agents")
+   */
+  agentsReady?(): Promise<{
+    success: boolean;
+    agents: ConnectedAgent[];
+    questions: AgentQuestion[];
+  }>;
+  /** The files open in this window: their marks in its entry are made anew */
+  agentsFiles?(paths: string[]): Promise<{ success: boolean }>;
+  /** The user works in this window now */
+  agentsUsed?(): Promise<{ success: boolean }>;
+  /** Answers a question, as JSON */
+  agentsAnswer?(id: number, answer: string): Promise<{ success: boolean }>;
+  /** Ends an agent's session in every window */
+  agentsStop?(session: string): Promise<{ success: boolean }>;
+  /**
+   * The program an agent's client starts with `--mcp`. `translocated`: macOS runs this copy from a
+   * place that changes at each start, so no setup with its path would keep working
+   */
+  agentsSetup?(): Promise<{ success: boolean; program: string; translocated: boolean }>;
   /** Internal: the page's answer to the host's close request (`beforeClose`) */
   readyToClose(): Promise<null>;
 }

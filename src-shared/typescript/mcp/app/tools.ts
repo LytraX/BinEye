@@ -248,9 +248,9 @@ const show = (session: AppSession): McpTool => ({
     if (!windows.length) throw refusal('noWindow');
     session.enter(windows);
     const window =
-      args.document === undefined
-        ? String(args.window)
-        : windowOf(session, String(args.document), windows);
+      typeof args.document === 'string'
+        ? windowOf(session, args.document, windows)
+        : String(args.window);
     if (!windows.includes(window)) throw windowGone(window);
     return Promise.resolve({ value: toFront(session, window) });
   },

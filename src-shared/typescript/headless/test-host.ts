@@ -470,7 +470,7 @@ export function installHost(given: StandIn): StandInLog {
     },
     openInApp: path => given.inApp?.includes(path) ?? false,
     agentSettings: () => given.agents ?? { on: false, allowed: [] },
-    linkWindows() {},
+    linkWindows: () => undefined,
     windows: () => Object.keys(given.windows ?? {}),
     askWindows(text, windows, seconds, front) {
       const request = JSON.parse(text) as { type: string };

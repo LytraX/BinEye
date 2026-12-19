@@ -16,6 +16,9 @@ import {
 import { docErrorText } from './document-errors';
 import { documents } from './document';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { provideOpenDocument } from '@features/agents/open-documents';
 import { loadMarked } from '@utils/load-marks';
 import { hasFilePickers } from './web-storage';
 
@@ -23,6 +26,31 @@ provideUnsavedDocument(() => {
   if (!loadMarked('doc-restored') || documents.restoreFailed) return undefined;
   if (useDocStore.getState().closing) return null;
   return documents.unsavedChanges() ? useDocStore.getState().name : null;
+});
+
+provideOpenDocument('bitsmixer', {
+  read() {
+    const { name, path, dirty, isNew, closing, reopen } = useDocStore.getState();
+    const { tabs, activeId, documentLoad } = useSheetsStore.getState();
+    // While the last session's document is on its way, or stays away, the sheet shown isn't one
+    if (!loadMarked('doc-restored') || documents.restoreFailed || closing || reopen) return null;
+    // A new document nobody touched is what stands where none is open
+    const blank = tabs.length === 1 && !useSheetStore.getState().nodes.length;
+    if (isNew && !dirty && blank) return null;
+    return {
+      load: documentLoad,
+      name,
+      path,
+      sheets: tabs.map(({ id, displayName }) => ({ id, name: displayName })),
+      shown: activeId,
+      unsaved: documents.unsavedChanges(),
+    };
+  },
+  subscribe(changed) {
+    useDocStore.subscribe((now, before) => {
+      if (now.path !== before.path || now.lastWrite !== before.lastWrite) changed();
+    });
+  },
 });
 
 function refuseWords(): void {
