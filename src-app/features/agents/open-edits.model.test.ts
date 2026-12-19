@@ -11,7 +11,14 @@ import { TextDecoder, TextEncoder } from 'node:util';
 import { Rng } from '@/bitsmixer/stores/rng-test-utils';
 import type { AppRequest } from '@shared/mcp/app/messages';
 import { markLoad } from '@utils/load-marks';
-import { answerTo, askPage, connectPage, lastAsked, TestAgent, type Reply } from './agent-test-utils';
+import {
+  answerTo,
+  askPage,
+  connectPage,
+  lastAsked,
+  TestAgent,
+  type Reply,
+} from './agent-test-utils';
 import {
   bitsMixerSide,
   wordsSide,

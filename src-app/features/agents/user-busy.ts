@@ -72,4 +72,5 @@ const isOpen = (doc: Document): boolean =>
 export const userIsBusy = (): boolean =>
   pressed.size > 0 ||
   holdsUncommitted() ||
-  useDialogStore.getState().open || [...documents].some(isOpen);
+  useDialogStore.getState().open ||
+  [...documents].some(isOpen);

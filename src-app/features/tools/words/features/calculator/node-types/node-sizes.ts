@@ -102,10 +102,8 @@ const KIND_SIZES: Record<Exclude<NodeKind, 'operation'>, (bits: number) => NodeS
     bits
       ? { width: bits < 32 ? 202 : 346, height: at(MONITOR_HEIGHTS, bits) }
       : { width: 202, height: 108 },
-  'monitor.color': bits =>
-    bits < 32 ? { width: 202, height: 108 } : { width: 376, height: 247 },
-  'monitor.bits': bits =>
-    bits ? KIND_SIZES['mapper.bits'](bits) : { width: 202, height: 108 },
+  'monitor.color': bits => (bits < 32 ? { width: 202, height: 108 } : { width: 376, height: 247 }),
+  'monitor.bits': bits => (bits ? KIND_SIZES['mapper.bits'](bits) : { width: 202, height: 108 }),
   'monitor.led': bits => ({ width: at(LED_WIDTHS, bits), height: 171 }),
   switch: () => ({ width: 200, height: 86 }),
   reroute: () => ({ width: 32, height: 32 }),
@@ -135,7 +133,10 @@ export function estimatedSizes(
       const bits = shownBits(node, ports.get(node.id));
       if (kind !== 'operation')
         // One this version doesn't know is a title and a line
-        return [node.id, { bits, ...(kind ? KIND_SIZES[kind](bits) : { width: 360, height: PLAIN }) }];
+        return [
+          node.id,
+          { bits, ...(kind ? KIND_SIZES[kind](bits) : { width: 360, height: PLAIN }) },
+        ];
       const { operation } = node as { operation: BitOperation };
       const isFloat = !!getNodeValue(node, ports.get(node.id))?.float;
       return [node.id, { bits, ...operationSize(operation, bits, isFloat) }];

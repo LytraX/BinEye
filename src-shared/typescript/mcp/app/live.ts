@@ -125,8 +125,7 @@ function entriesOf(given: unknown, files: Record<string, string>): Record<string
     // Only what the window's host knows as a file of its own has a name here
     const shared = (id: unknown) => (typeof id === 'string' ? files[id] : undefined);
     const marked = typeof mark === 'string' && /^\d+\/\d+$/.test(mark) ? { mark } : {};
-    if (shared(container))
-      places.set(entry, { container: shared(container) as string, ...marked });
+    if (shared(container)) places.set(entry, { container: shared(container) as string, ...marked });
     else if (shared(file)) places.set(entry, { file: shared(file) as string });
     else if (typeof hex === 'string' && /^([0-9a-f]{2})*$/i.test(hex)) places.set(entry, { hex });
   }

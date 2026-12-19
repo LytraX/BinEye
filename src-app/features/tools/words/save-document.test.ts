@@ -9,7 +9,7 @@ const open = (name: string) =>
   openDocument(createEmptyDocument(), { name, path: `C:/${name}` }, { unsaved: true });
 
 function slowWrite() {
-  let end = () => undefined as void;
+  let end: () => void = () => undefined;
   jest
     .spyOn(fileSystem, 'writeSaveFile')
     .mockReturnValue(new Promise(resolve => (end = () => resolve({ success: true }))));

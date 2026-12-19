@@ -781,15 +781,15 @@ describe('a Words document', () => {
     const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
     const most = 2n ** 1024n - 1n;
     const of = (value: string): object[][] => [
-        [
-          { do: 'set_width', sheet: 'Number A', bits: 1024 },
-          { do: 'set_number', sheet: 'Number A', value },
-        ],
-        [
-          { do: 'add_sheet', type: 'calculator', as: 'c', name: 'Calc' },
-          { do: 'add_node', sheet: 'c', type: 'number', as: 'a' },
-          { do: 'set_value', sheet: 'c', node: 'a', value },
-        ],
+      [
+        { do: 'set_width', sheet: 'Number A', bits: 1024 },
+        { do: 'set_number', sheet: 'Number A', value },
+      ],
+      [
+        { do: 'add_sheet', type: 'calculator', as: 'c', name: 'Calc' },
+        { do: 'add_node', sheet: 'c', type: 'number', as: 'a' },
+        { do: 'set_value', sheet: 'c', node: 'a', value },
+      ],
     ];
     const make = (edits: object[]) =>
       ask(

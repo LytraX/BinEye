@@ -227,12 +227,11 @@ describe('a file', () => {
 
   it('never takes the place of one the user opened while it was read', async () => {
     const before = window.readFile;
-    let read = () => undefined as void;
+    let read: () => void = () => undefined;
     window.readFile = () =>
       new Promise(
         resolve =>
-          (read = () =>
-            resolve({ success: true, data: serializeDocument(createEmptyDocument()) }))
+          (read = () => resolve({ success: true, data: serializeDocument(createEmptyDocument()) }))
       );
     const answer = jest.fn();
     const other = jest.fn();

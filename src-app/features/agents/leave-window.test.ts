@@ -96,7 +96,7 @@ describe('a document that would be lost', () => {
     await asked(app);
   });
 
-  it('asks, and says so to the host again when it’s asked to close again', async () => {
+  it('asks, and says so to the host again when it’s asked to close again', () => {
     expect(closeAsks).toHaveBeenCalledTimes(1);
     expect(app.dialog().title).toContain('agent.words.bineye');
     void close();
@@ -113,7 +113,7 @@ describe('a document that would be lost', () => {
   });
 
   it('closes after Don’t save, and leaves nothing of it', async () => {
-    app.dialog().actions?.[0].onAction?.();
+    void app.dialog().actions?.[0].onAction?.();
     expect(await closing).toBe(true);
     expect(stored()).toBeNull();
     expect(ownKeys()).toEqual([]);
@@ -143,7 +143,7 @@ it('asks where another document waits to be saved, and leaves that one', async (
   open(app);
   const closing = close();
   await asked(app);
-  app.dialog().actions?.[0].onAction?.();
+  void app.dialog().actions?.[0].onAction?.();
   expect(await closing).toBe(true);
   expect(stored()).toBe('mine');
   expect(file['bineye.bitsmixer.session']).toBe(MINE);

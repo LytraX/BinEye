@@ -1,10 +1,5 @@
 import { useNavigate } from 'react-router';
-import {
-  closeDocument,
-  newDocument,
-  useDocumentFile,
-  useIsUnsaved,
-} from '@/words/stores';
+import { closeDocument, newDocument, useDocumentFile, useIsUnsaved } from '@/words/stores';
 import { saveWordsAsUser, wordsSavesEnd } from '@features/tools/words/save-document';
 import { openPickedDocument } from '@features/tools/open-document';
 import { useCloseDocument } from '@features/tools/use-close-document';

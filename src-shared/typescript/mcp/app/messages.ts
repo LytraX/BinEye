@@ -134,7 +134,10 @@ export type ShowAnswer = { shown: true } | { changed: true } | { notMonitor: tru
 
 /** `taken`: the window has a document of that tool, which nothing takes the place of */
 export type PlacedAnswer =
-  | { id: string; name: string; revision: string } | { taken: true } | { busy: true } | { refused: string };
+  | { id: string; name: string; revision: string }
+  | { taken: true }
+  | { busy: true }
+  | { refused: string };
 
 /**
  * `ask`: the user is asked first (`saveLeave`). `no`: they said no. `noFile`: it has none that can

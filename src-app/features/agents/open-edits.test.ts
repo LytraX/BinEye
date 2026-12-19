@@ -479,7 +479,7 @@ describe('what the user sees under an agent’s change and its undo', () => {
 describe('a change that was made is told, whatever the window does after it', () => {
   it('an edit', async () => {
     const { edit, revision } = await reader();
-    closesAfter( 'apply');
+    closesAfter('apply');
     const made = await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 900, y: 1 }]);
     expect(made.error).toBeUndefined();
     expect(made.revision).not.toBe(revision);

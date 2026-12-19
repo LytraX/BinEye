@@ -1,7 +1,7 @@
 import { createNumberSheet, type CalculatorSheetV2 } from '../format/words';
 import { rectsOverlap } from '../domain/placement';
 import { createCalculatorSheet, type DocumentData } from '../tools/words/edit/sheets';
-import { estimatedSizes } from '@/words/features/calculator/node-types/node-sizes';
+import { estimatedSizes, type SizedNode } from '@/words/features/calculator/node-types/node-sizes';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
 import type { DrawnSizes } from '../tools/bitsmixer/edit/document-edits';
 import { applyWordsEdits } from './words-edits';
@@ -26,8 +26,8 @@ function edited(list: object[], data = START, drawn?: DrawnSizes) {
   const sizes = estimatedSizes(nodes, sheet.edges, new Map([['n', NUMBER]]));
   const ids = made.reply.nodes ?? {};
   const box = (called: string) => {
-    const node = nodes.find(n => n.id === (ids[called]?.split('/')[1] ?? called))!;
-    const { width, height } = sizes.get(node.id)!;
+    const node = nodes.find(n => n.id === (ids[called]?.split('/')[1] ?? called)) as CalculatorNode;
+    const { width, height } = sizes.get(node.id) as SizedNode;
     return { x: node.x, y: node.y, width, height };
   };
   return { ...made, ids, box, boxes: nodes.map(n => box(n.id)) };
@@ -118,9 +118,7 @@ describe('set_sign', () => {
     signed,
   });
   const nodeOf = (made: ReturnType<typeof edited>, called: string) =>
-    (made.data.sheets.c as CalculatorSheetV2).nodes.find(
-      n => made.ids[called] === `c/${n.id}`
-    );
+    (made.data.sheets.c as CalculatorSheetV2).nodes.find(n => made.ids[called] === `c/${n.id}`);
 
   it('does what the sign chip does on a Number and on a monitor: the same bits, read another way', () => {
     const list = [

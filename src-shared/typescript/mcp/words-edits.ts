@@ -15,7 +15,11 @@ import {
 import { say } from '../headless/texts';
 import { createNumberSheet } from '../format/words';
 import * as sheets from '../tools/words/edit/sheets';
-import { setNumberResolution, setNumberSigns, setNumberValue } from '../tools/words/edit/number-sheet';
+import {
+  setNumberResolution,
+  setNumberSigns,
+  setNumberValue,
+} from '../tools/words/edit/number-sheet';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
 import { isNameable } from '../tools/words/domain/node-names';
 import { naming } from '../tools/words/edit/node-name';
@@ -23,7 +27,7 @@ import { nameTaken, sameName } from '../utils/names';
 import { edgeTo, samePort, socketsOf } from '../domain/edges';
 import { besideWired, findFreeNear, rectsOverlap, type Rect } from '../domain/placement';
 import { sameData } from '@utils/same-data';
-import { estimatedSizes } from '@/words/features/calculator/node-types/node-sizes';
+import { estimatedSizes, type SizedNode } from '@/words/features/calculator/node-types/node-sizes';
 import type { DrawnSizes } from '../tools/bitsmixer/edit/document-edits';
 import { numberNodeEntry } from '@/words/features/calculator/node-types/number/entry';
 import {
@@ -442,7 +446,7 @@ function rectsOf(
   const sizes = estimatedSizes(nodes, sheet.edges, numbersIn(data));
   return new Map(
     nodes.map(node => {
-      const { bits, ...size } = sizes.get(node.id)!;
+      const { bits, ...size } = sizes.get(node.id) as SizedNode;
       const [width, height] = drawn(node, bits) ?? [size.width, size.height];
       return [node.id, { x: node.x, y: node.y, width, height }];
     })
@@ -463,7 +467,7 @@ function drawnIn(data: sheets.DocumentData, drawn: DrawnSizes) {
     const was = estimatedSizes(nodes, sheet.edges, numbers);
     for (const node of nodes) {
       const size = sizes[node.id];
-      if (size) known.set(node.id, { node, bits: was.get(node.id)!.bits, size });
+      if (size) known.set(node.id, { node, bits: was.get(node.id)?.bits ?? 0, size });
     }
   }
   return (node: CalculatorNode, bits: number) => {
@@ -498,9 +502,7 @@ function settlePlaces(calls: Calls, drawn: ReturnType<typeof drawnIn>): void {
     const own = rects.get(id);
     if (!own) return [];
     const under = [...rects].filter(([other, rect]) => other !== id && rectsOverlap(own, rect));
-    return under.length
-      ? [{ node: called, nodes: under.map(([other]) => `${on}/${other}`) }]
-      : [];
+    return under.length ? [{ node: called, nodes: under.map(([other]) => `${on}/${other}`) }] : [];
   });
   if (over.length) calls.reply.over = over;
 }

@@ -177,7 +177,7 @@ export interface BinEyeHostGlobals {
    * the returned promise settles, or after a timeout, unless the page says that it asks the user
    * (`closeAsks`). It stays open when the promise gives false.
    */
-  beforeClose?: () => Promise<boolean | void> | void;
+  beforeClose?: () => Promise<boolean | undefined> | undefined;
   /**
    * Set by the app: called by the host to open a document the OS handed to the running app
    * (macOS); the app asks about unsaved changes first, like the toolbar's Open does.

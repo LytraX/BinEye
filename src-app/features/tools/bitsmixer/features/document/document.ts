@@ -699,16 +699,22 @@ export class Documents {
 
   // ---- loading a document into the sheet --------------------------------------------------------
 
-  private noteMarks(entries: readonly Pick<BmDocEntry, 'name' | 'size' | 'crc'>[], doc: string): void {
+  private noteMarks(
+    entries: readonly Pick<BmDocEntry, 'name' | 'size' | 'crc'>[],
+    doc: string
+  ): void {
     const marks = this.marks.get(doc) ?? new Map<string, string>();
     for (const { name, size, crc } of entries) marks.set(name, `${size}/${crc}`);
     this.marks.set(doc, marks);
   }
 
   /** The entries are read from this container now; `over`: also those read from another */
-  private homed(entries: readonly Pick<BmDocEntry, 'name' | 'size' | 'crc'>[], doc: string, over = true): void {
-    for (const { name } of entries)
-      if (over || !this.homes.has(name)) this.homes.set(name, doc);
+  private homed(
+    entries: readonly Pick<BmDocEntry, 'name' | 'size' | 'crc'>[],
+    doc: string,
+    over = true
+  ): void {
+    for (const { name } of entries) if (over || !this.homes.has(name)) this.homes.set(name, doc);
     this.noteMarks(entries, doc);
   }
 

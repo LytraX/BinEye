@@ -21,10 +21,10 @@ interface Field {
 let pause: (() => void) | null = null;
 const onTyping = (_field: HTMLElement, confirm: () => void) => void (pause = confirm);
 const editor = (root: HTMLElement) =>
-  root.querySelector<HTMLInputElement | HTMLTextAreaElement>('textarea, input')!;
+  root.querySelector('textarea, input') as HTMLInputElement | HTMLTextAreaElement;
 
 const opened = (root: HTMLElement) => {
-  fireEvent.click(root.querySelector('[role="button"]')!);
+  fireEvent.click(root.querySelector('[role="button"]') as Element);
   return editor(root);
 };
 const focused = (root: HTMLElement) => {
@@ -87,7 +87,7 @@ const FIELDS: Record<string, Field> = {
       />
     ),
     begin: root => {
-      fireEvent.click(root.firstElementChild!.firstElementChild!);
+      fireEvent.click(root.firstElementChild?.firstElementChild as Element);
       return editor(root);
     },
     pauses: true,

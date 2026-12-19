@@ -401,10 +401,7 @@ export class McpServer {
         !stopped && thrown instanceof CallEnded ? this.outOfTime(seconds) : refusalOf(thrown);
       if (!stopped && !refused) {
         this.end(under);
-        if (!under.cancelled)
-          this.send(
-            failure(id, ERRORS.internal, internalText(thrown))
-          );
+        if (!under.cancelled) this.send(failure(id, ERRORS.internal, internalText(thrown)));
         return;
       }
       // The stop is said below, whatever it made the call throw

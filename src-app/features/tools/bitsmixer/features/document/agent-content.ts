@@ -89,11 +89,7 @@ function sourcesIn(
 }
 
 /** Whether a field's parameter holds in both what its text was typed over */
-function hasSameParam(
-  was: BmUiNode | undefined,
-  is: BmUiNode | undefined,
-  param: string
-): boolean {
+function hasSameParam(was: BmUiNode | undefined, is: BmUiNode | undefined, param: string): boolean {
   if (!was || !is || was.kind !== is.kind) return false;
   const valueIn = (node: BmUiNode) => ('params' in node ? node.params[param] : undefined);
   return sameValue(valueIn(was) ?? null, valueIn(is) ?? null);
@@ -101,7 +97,9 @@ function hasSameParam(
 
 /** A sheet of the content, held as the one there now is, where there is one */
 function sheetIn(
-  sheet: Pick<ReadSheet, 'nodes' | 'edges' | 'hideSpeedNotes'> & { viewport?: HeldSheet['viewport'] },
+  sheet: Pick<ReadSheet, 'nodes' | 'edges' | 'hideSpeedNotes'> & {
+    viewport?: HeldSheet['viewport'];
+  },
   now: HeldSheet | undefined,
   chains: SheetChains | undefined
 ): HeldSheet {
