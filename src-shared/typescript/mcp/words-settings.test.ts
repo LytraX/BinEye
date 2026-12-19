@@ -290,6 +290,15 @@ async function made(edits: object[]): Promise<Uint8Array> {
   return log.written[FILE];
 }
 
+it('refuses a name where a node has none, and says which have one', () => {
+  for (const type of NODE_TYPE_IDS) {
+    const node = newNodeOfType(type, { x: 0, y: 0 }, type === 'number.link' ? 'n' : null);
+    const naming = () => edited([add(type, { name: 'Mine' })]);
+    if (isNameable(node)) expect(naming).not.toThrow();
+    else expect(naming).toThrow(`A node ${type} has no name of its own: a number, a switch and`);
+  }
+});
+
 it('gives every node with every setting in a form that makes it again', async () => {
   const calc = { do: 'add_sheet', type: 'calculator', name: 'Calc', as: 'c' };
   const settings = new Map<string, Record<string, unknown>>();

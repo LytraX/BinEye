@@ -54,6 +54,7 @@ import {
   LINK_TYPE,
   newNodeOfType,
   NODE_TYPE_IDS,
+  typeIdOf,
 } from '@/words/features/calculator/node-types/type-ids';
 import {
   behindOn,
@@ -231,7 +232,8 @@ function sheetName(calls: Calls, given: unknown, but?: string): string {
 function nameNode(calls: Calls, sheet: CalculatorSheetV2, id: string, given: string): void {
   const nodes = sheet.nodes as CalculatorNode[];
   const node = nodes.find(n => n.id === id);
-  if (given.trim() && !(node && isNameable(node))) fail('mcp.edits.refusals.cantName');
+  if (given.trim() && node && !isNameable(node))
+    fail('mcp.edits.words.cantName', { type: typeIdOf(node) ?? node.type });
   const named = naming(nodes, id, given);
   if (named === null) return;
   if ('refused' in named) return fail(named.refused.key, named.refused.values);
