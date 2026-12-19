@@ -30,6 +30,7 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import '@features/tools/words/open-document-source';
 import { markLoad } from '@utils/load-marks';
+import { MCP_TOOLS } from '@shared/mcp/tools';
 import { askPage, closesAfter, connectPage, TestAgent, type Reply } from './agent-test-utils';
 
 Object.assign(globalThis, { TextDecoder, TextEncoder });
@@ -544,6 +545,14 @@ describe('embedded bytes that aren’t where the app has them', () => {
     one.log.change(PATH, CONTAINER);
     expect(lost(await run(one, id))).toBe(false);
   });
+});
+
+it('each tool that takes a document says that it may be an open one', () => {
+  agent();
+  for (const name of ['describe_document', 'run_document', 'read_value', 'edit_document']) {
+    const tool = MCP_TOOLS.find(one => one.name === name);
+    expect(tool?.inputSchema().properties?.document.description).toContain('the id list_open');
+  }
 });
 
 describe('the same edits on a file and on the open document', () => {

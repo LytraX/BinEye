@@ -32,7 +32,7 @@ import {
   type RunResult,
 } from '../../headless/output';
 import type { HostEncoding } from '../../headless/host';
-import { say } from '../../headless/texts';
+import { isAppServer, say } from '../../headless/texts';
 import { join } from '../../tools/bitsmixer/links/rules';
 import { extensionOf, safeBaseName } from '../../tools/bitsmixer/save-name';
 import { bytesToHex, hexToBytes } from '../../utils/hex';
@@ -72,7 +72,7 @@ const made = new Set<string>();
 
 export const DOCUMENT = (): JsonSchema => ({
   type: 'string',
-  description: say('mcp.arguments.document'),
+  description: say(isAppServer() ? 'mcp.app.document' : 'mcp.arguments.document'),
 });
 
 const ENTRY: JsonSchema = {
