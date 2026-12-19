@@ -217,7 +217,7 @@ export default {
       setup: {
         title: 'Set up an agent',
         about:
-          'Copy one of these into the agent. It starts BinEye’s server by itself when it needs it.',
+          'Copy one of these into the agent. It starts BinEye’s server by itself when it needs it. Copying also turns on “Let agents use BinEye” above.',
         claudeCode: 'Claude Code: run this in a terminal',
         json: 'Other agents: add this to their MCP settings',
         copy: 'Copy the setup for {{agent}}',

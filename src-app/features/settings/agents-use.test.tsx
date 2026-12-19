@@ -54,6 +54,7 @@ describe('Settings, Agents, in an app that serves agents', () => {
       mcpServers: { bineye: { command: PROGRAM, args: ['--mcp'] } },
     });
     expect(screen.queryByText(/was moved/)).toBeNull();
+    expect(screen.getByRole('switch')).toBeChecked();
     unmount();
     const elsewhere = 'D:\\Elsewhere\\BinEye.exe';
     await shown({ program: elsewhere });

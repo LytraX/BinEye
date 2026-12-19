@@ -161,7 +161,7 @@ own `SettingsSync`), and checks each page against a plain model.
   who updates BinEye. Then *About*.
 - **Agents** (the desktop app only: the web and VS Code have no server for agents):
   - *Let agents use BinEye*, off at first; *Set up an agent* (Claude Code's command, and the JSON other
-    clients take, each with a copy button); and the *Allowed agents*, the names the user answered
+    clients take, each with a copy button, which also turns the switch on); and the *Allowed agents*, the names the user answered
     *Always allow* for, each with a × ([MCP.md, In the app](MCP.md#in-the-app)). A build
     without the engine has none of these (`features/settings/agents-use.tsx`).
   - The folders an AI agent may use, each to be read, or read and written, with *Add folder* (the

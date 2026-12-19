@@ -122,7 +122,11 @@ export function SetUpAgent() {
   }, []);
   if (!setup?.success) return null;
   const { program, translocated } = setup;
-  const keep = () => keepCopiedProgram(program);
+  const keep = () => {
+    keepCopiedProgram(program);
+    // An agent set up with the switch off would be refused, with nothing here that says why
+    setAgentsOn(true);
+  };
   const moved = copiedBefore !== '' && copiedBefore !== program;
   const add = claudeCodeCommand(program, isWindows);
   return (
