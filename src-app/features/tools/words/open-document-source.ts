@@ -8,7 +8,6 @@ import { sameData } from '@utils/same-data';
 import { isClaimed, provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
 import { saveWordsAsUser, saveWordsDocument } from '@features/tools/words/save-document';
 import {
-  applyHistoryStep,
   closeDocument,
   commitHistoryTyping,
   historyActionLabel,
@@ -17,6 +16,7 @@ import {
   isBlankDocument,
   recordAgentStep,
   setActiveSheet,
+  undoAgentStep,
   useCalculatorStore,
   useDocumentStore,
   useHistoryStore,
@@ -70,7 +70,7 @@ const live: LiveDocument<DocumentData> = {
     const { undo } = useHistoryStore.getState();
     return undo ? { id: undo.id, name: historyActionLabel(undo.name) } : null;
   },
-  undo: step => void applyHistoryStep('undo', step),
+  undo: undoAgentStep,
   show(id, ids, monitor) {
     const sheet = useDocumentStore.getState().sheets[id];
     if (!sheet) return 'missing';

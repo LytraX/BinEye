@@ -15,7 +15,7 @@ import {
   type OpenRequest,
 } from '@features/tools/bitsmixer/open-request';
 import type { DocumentCopy } from '@shared/mcp/app/messages';
-import { noteGivenSources, putAgentContent } from './agent-content';
+import { noteGivenSources, putAgentContent, undoAgentStep } from './agent-content';
 import { docErrorText } from './document-errors';
 import { closeDocument } from './close-document';
 import { documents } from './document';
@@ -26,7 +26,6 @@ import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 import { heldActive, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { goTo, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import {
-  applyHistoryStep,
   commitHistoryTyping,
   historyActionLabel,
   historyBusy,
@@ -101,7 +100,7 @@ const live: LiveDocument<HistorySnapshot> = {
     const { undo } = useHistoryStore.getState();
     return undo ? { id: undo.id, name: historyActionLabel(undo.name) } : null;
   },
-  undo: step => void applyHistoryStep('undo', step),
+  undo: undoAgentStep,
   show(sheet, ids, monitor) {
     const { tabs, activeId, held } = useSheetsStore.getState();
     if (!tabs.some(tab => tab.id === sheet)) return 'missing';

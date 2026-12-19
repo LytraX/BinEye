@@ -187,6 +187,12 @@ export function recordAgentStep(
   return step?.id ?? null;
 }
 
+/** An agent's undo of its own step: the sheet shown stays, where the document still has it */
+export function undoAgentStep(id: number): void {
+  const { activeSheetId } = useViewStateStore.getState();
+  core.applyStep('undo', id, ({ before }) => void restore(before, activeSheetId, []));
+}
+
 /** The sheet as the step holds it, seen as it is now, or as it was when it was closed */
 export function seenAsNow(sheet: SheetV2, live: SheetV2 | undefined): SheetV2 {
   if (sheet.type !== 'calculator') return sheet;

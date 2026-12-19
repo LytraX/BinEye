@@ -23,6 +23,7 @@ import { goTo, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain'
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { openDocument } from '@/words/stores';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
@@ -434,6 +435,46 @@ const withIds = (text: string, { nodes = {} }: Reply) =>
     (all, [as, id]) => all.split(id.split('/')[1]).join(as),
     text
   );
+
+describe('what the user sees under an agent’s change and its undo', () => {
+  const draftOf = (node: string) => useParamDrafts.getState().texts[node]?.width;
+  /** A hex encode whose width the user typed something refused in, and the second sheet shown */
+  async function withDraft() {
+    const ready = await reader();
+    useParamDrafts.getState().setDraft('hex', 'width', 'no number', 'abc');
+    return ready;
+  }
+
+  it('a refused text stays over the value it was typed over, and goes with it', async () => {
+    const { edit, one, id } = await withDraft();
+    const moved = await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'hex', x: 900, y: 1 }]);
+    expect(moved.error).toBeUndefined();
+    expect(draftOf('hex')).toBe('abc');
+    const undone = await one.call('undo', { document: id });
+    expect(undone.error).toBeUndefined();
+    expect(draftOf('hex')).toBe('abc');
+    await edit([{ do: 'remove_node', sheet: 'sheet-1', node: 'hex' }], undone.revision);
+    expect(draftOf('hex')).toBeUndefined();
+  });
+
+  it('the sheet shown, its pan and its selection stay under an undo', async () => {
+    const { edit, one, id } = await withDraft();
+    await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 900, y: 1 }]);
+    useSheetsStore.getState().select('sheet-2');
+    sheet().setViewport({ x: 7, y: 8, zoom: 2 });
+    sheet().select('big', false);
+    expect((await one.call('undo', { document: id })).error).toBeUndefined();
+    expect(useSheetsStore.getState().activeId).toBe('sheet-2');
+    expect(sheet()).toMatchObject({ viewport: { x: 7, y: 8, zoom: 2 }, selected: ['big'] });
+    useSheetsStore.getState().select('sheet-1');
+    expect(sheet().nodes.find(node => node.id === 'view')).not.toMatchObject({ x: 900 });
+    expect(draftOf('hex')).toBe('abc');
+    // The user's own redo goes to where it happened, as ever
+    useSheetsStore.getState().select('sheet-2');
+    applyHistory('redo');
+    expect(sheet().nodes.find(node => node.id === 'view')).toMatchObject({ x: 900 });
+  });
+});
 
 describe('a change that was made is told, whatever the window does after it', () => {
   it('an edit', async () => {

@@ -464,8 +464,15 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     return step;
   }
 
-  /** Undoes or redoes the top step, which must be step `id` when given */
-  function applyStep(direction: HistoryDirection, id?: number): HistoryOutcome {
+  /**
+   * Undoes or redoes the top step, which must be step `id` when given. `put` puts its content back
+   * in the place of `restore`, and shows nothing: for one who isn't the user
+   */
+  function applyStep(
+    direction: HistoryDirection,
+    id?: number,
+    put?: (step: Step) => void
+  ): HistoryOutcome {
     flush();
     if (id !== undefined && skipped.has(id)) return 'skipped';
     const stack = direction === 'undo' ? past : future;
@@ -474,8 +481,11 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     if (id !== undefined && step.id !== id) return 'mismatch';
     applying++;
     try {
-      const shown = tool.restore(step, direction);
-      for (const fn of restoreListeners) fn(shown);
+      if (put) put(step);
+      else {
+        const shown = tool.restore(step, direction);
+        for (const fn of restoreListeners) fn(shown);
+      }
       observed = tool.capture();
       stack.pop();
       (direction === 'undo' ? future : past).push(step);

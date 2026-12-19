@@ -426,7 +426,10 @@ class Run {
       ['edit', 6],
       ['undo', 1],
     ] as const);
-    if (what === 'undo') return this.undo(agent, AGENTS[who]);
+    if (what === 'undo') {
+      await this.undo(agent, AGENTS[who]);
+      return this.sameView(before);
+    }
     const known = this.read.filter(one => one.who === who).slice(-5);
     if (what === 'read' || !known.length || rng.int(3) === 0) {
       const told = await agent.call('describe_document', { document: this.id });

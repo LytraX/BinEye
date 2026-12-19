@@ -14,14 +14,21 @@ import type { ReadSheet } from '@shared/tools/bitsmixer/projection/read-manifest
 import type { BmUiNode, SheetChains } from '@shared/tools/bitsmixer/projection/sheet';
 import { agentStepName } from '@features/agents/step-name';
 import { catalogueOf, useChainsStore } from '@/bitsmixer/stores/chains';
-import { recordAgentStep, rewrittenRef, sameValue } from '@/bitsmixer/stores/history';
+import {
+  applyHistoryStep,
+  recordAgentStep,
+  restoreChains,
+  restoredSources,
+  rewrittenRef,
+  sameValue,
+} from '@/bitsmixer/stores/history';
 import {
   isScopedSource,
   restoreHistoryLevels,
   updateRoot,
   useOpenChain,
 } from '@/bitsmixer/stores/open-chain';
-import { EMPTY_DRAFTS, useParamDrafts } from '@/bitsmixer/stores/param-drafts';
+import { EMPTY_DRAFTS, useParamDrafts, type DraftsSnapshot } from '@/bitsmixer/stores/param-drafts';
 import { flushShownSheet, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import {
   heldActive,
@@ -81,9 +88,20 @@ function sourcesIn(
   return sources;
 }
 
+/** Whether a field's parameter holds in both what its text was typed over */
+function hasSameParam(
+  was: BmUiNode | undefined,
+  is: BmUiNode | undefined,
+  param: string
+): boolean {
+  if (!was || !is || was.kind !== is.kind) return false;
+  const valueIn = (node: BmUiNode) => ('params' in node ? node.params[param] : undefined);
+  return sameValue(valueIn(was) ?? null, valueIn(is) ?? null);
+}
+
 /** A sheet of the content, held as the one there now is, where there is one */
 function sheetIn(
-  sheet: ReadSheet,
+  sheet: Pick<ReadSheet, 'nodes' | 'edges' | 'hideSpeedNotes'> & { viewport?: HeldSheet['viewport'] },
   now: HeldSheet | undefined,
   chains: SheetChains | undefined
 ): HeldSheet {
@@ -99,16 +117,23 @@ function sheetIn(
   const there = new Set(nodes.map(node => node.id));
   const order = now?.zStack.filter(id => there.has(id)) ?? [];
   const ordered = new Set(order);
+  const after = new Map(nodes.map(node => [node.id, node]));
   // A draft is a text of its field: gone with the value it was typed over
-  const stays = (id: string) => nodes.includes(before.get(id) as BmUiNode);
+  const keptDrafts = (of: DraftsSnapshot['drafts']): DraftsSnapshot['drafts'] =>
+    Object.fromEntries(
+      Object.entries(of).flatMap(([id, fields]) => {
+        const [was, is] = [before.get(id), after.get(id)];
+        if (was === is) return [[id, fields]];
+        const kept = Object.entries(fields).filter(([param]) => hasSameParam(was, is, param));
+        return kept.length ? [[id, Object.fromEntries(kept)]] : [];
+      })
+    );
   const drafts = now?.drafts ?? EMPTY_DRAFTS;
-  const keptDrafts = <T>(of: Record<string, T>) =>
-    Object.fromEntries(Object.entries(of).filter(([id]) => stays(id)));
   return {
     chains,
     nodes: whole(now?.nodes, nodes),
     edges: whole(now?.edges, edges),
-    viewport: now?.viewport ?? sheet.viewport,
+    viewport: now?.viewport ?? sheet.viewport ?? { x: 0, y: 0, zoom: 1 },
     hideSpeedNotes: sheet.hideSpeedNotes,
     zStack: [...order, ...nodes.map(node => node.id).filter(id => !ordered.has(id))],
     nextId: Math.max(now?.nextId ?? 1, nextNodeId(nodes)),
@@ -139,13 +164,18 @@ function putIn(
     if (sources[id]?.ref !== before[id].ref && !isEmbedded(sources[id]?.ref ?? {})) forget(id);
   useSourceStore.setState({ sources });
 
+  putSheets(read.sheets);
+}
+
+/** Puts the document's sheets in, with the view left where it is */
+function putSheets(sheets: readonly (SheetTab & Parameters<typeof sheetIn>[0])[]): void {
   const { tabs, activeId, held } = useSheetsStore.getState();
   const root = heldActive();
   const catalogue = catalogueOf(useChainsStore.getState().versions);
   const all: Record<string, HeldSheet> = {};
-  for (const sheet of read.sheets)
+  for (const sheet of sheets)
     all[sheet.id] = sheetIn(sheet, sheet.id === activeId ? root : held[sheet.id], catalogue);
-  const nextTabs = read.sheets.map(({ id, displayName }): SheetTab => {
+  const nextTabs = sheets.map(({ id, displayName }): SheetTab => {
     const tab = tabs.find(one => one.id === id);
     return tab?.displayName === displayName ? tab : { id, displayName };
   });
@@ -190,6 +220,22 @@ function putIn(
       : { selected: selected.filter(id => there.has(id)) }),
     hoveredPortKey: null,
     hoveredTwin: false,
+  });
+}
+
+/** An agent's undo of its own step: what the user sees stays where it is, as under its edits */
+export function undoAgentStep(id: number): void {
+  applyHistoryStep('undo', id, ({ before }) => {
+    flushShownSheet();
+    restoreChains(before);
+    const now = Object.entries(useSourceStore.getState().sources);
+    useSourceStore.setState({
+      sources: {
+        ...restoredSources(before),
+        ...Object.fromEntries(now.filter(([source]) => isScopedSource(source))),
+      },
+    });
+    putSheets(before.tabs.map(tab => ({ ...tab, ...before.sheets[tab.id] })));
   });
 }
 
