@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import '@i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { DesktopBindings } from '@shared/host/bindings';
-import { allowAgent } from '@features/agents/agent-settings';
+import { allowAgent, keepCopiedProgram } from '@features/agents/agent-settings';
 import { claudeCodeCommand, clientJson } from '@features/agents/setup-text';
 import { settingsStorage } from '@utils/store/host-storage';
 import { AgentsSection } from './agents-section';
@@ -55,11 +55,25 @@ describe('Settings, Agents, in an app that serves agents', () => {
     });
     expect(screen.queryByText(/was moved/)).toBeNull();
     unmount();
-    await shown({ program: 'D:\\Elsewhere\\BinEye.exe' });
+    const elsewhere = 'D:\\Elsewhere\\BinEye.exe';
+    await shown({ program: elsewhere });
     expect(screen.getByText(/was moved/)).toBeInTheDocument();
+    expect(screen.getByText(/replace the “bineye” entry/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Copy the setup for Claude Code' }));
     expect(screen.queryByText(/was moved/)).toBeNull();
     await act(() => Promise.resolve());
+    // Claude Code refuses a name it has, and keeps the old path
+    expect(copied[copied.length - 1].split('\n')).toEqual([
+      'claude mcp remove --scope user bineye',
+      // The tests' page isn't on Windows
+      `claude mcp add --scope user bineye "--" '${elsewhere}' --mcp`,
+    ]);
+  });
+
+  it('says how to take the place of another “bineye”, such as bineye-cli’s', async () => {
+    keepCopiedProgram(PROGRAM);
+    await shown({ program: PROGRAM });
+    expect(screen.getByText(/claude mcp remove --scope user bineye/)).toBeInTheDocument();
   });
 
   it('gives no setup for a copy macOS translocated', async () => {

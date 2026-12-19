@@ -18,7 +18,7 @@ import {
   useAllowedAgents,
   useCopiedProgram,
 } from '@features/agents/agent-settings';
-import { claudeCodeCommand, clientJson } from '@features/agents/setup-text';
+import { CLAUDE_CODE_REMOVE, claudeCodeCommand, clientJson } from '@features/agents/setup-text';
 import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
 import { QuietLine, SettingGroup, SettingRow, SettingSwitch } from '@ui/settings-page';
 import { isWindows } from '@utils/system';
@@ -115,12 +115,16 @@ export function SetUpAgent() {
   const { t } = useTranslation();
   const [setup, setSetup] = useState<SetupProgram | null>(null);
   const copied = useCopiedProgram();
+  // For as long as the page is open: copying one of the two leaves the other to copy
+  const [copiedBefore] = useState(copied);
   useEffect(() => {
     void (window as Partial<DesktopBindings>).agentsSetup?.().then(setSetup);
   }, []);
   if (!setup?.success) return null;
   const { program, translocated } = setup;
   const keep = () => keepCopiedProgram(program);
+  const moved = copiedBefore !== '' && copiedBefore !== program;
+  const add = claudeCodeCommand(program, isWindows);
   return (
     <SettingGroup title={t('ui.settings.agents.setup.title')}>
       {translocated ? (
@@ -138,7 +142,7 @@ export function SetUpAgent() {
           <Setup
             title={t('ui.settings.agents.setup.claudeCode')}
             agent={t('ui.settings.agents.setup.agentClaudeCode')}
-            text={claudeCodeCommand(program, isWindows)}
+            text={moved ? `${CLAUDE_CODE_REMOVE}\n${add}` : add}
             onCopy={keep}
           />
           <Setup
@@ -148,7 +152,9 @@ export function SetUpAgent() {
             onCopy={keep}
           />
           <Box sx={{ mt: 2 }}>
-            <QuietLine>{t('ui.settings.agents.setup.both')}</QuietLine>
+            <QuietLine>
+              {t('ui.settings.agents.setup.both', { command: CLAUDE_CODE_REMOVE })}
+            </QuietLine>
           </Box>
         </>
       )}
