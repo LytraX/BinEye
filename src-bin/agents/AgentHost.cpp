@@ -1,4 +1,6 @@
-// On Linux GTK, through webview.h, brings X11's macros: the library's headers first
+// On Linux GTK, through webview.h, brings X11's macros: the library's headers and httplib.h, by
+// HostStorage.h, first
+#include "../infrastructure/HostStorage.h"
 #include "entry.h"
 #include "settings.h"
 #include "window.h"
@@ -7,7 +9,6 @@
 
 #include "../bitsmixer/EngineHost.h"
 #include "../infrastructure/Console.h"
-#include "../infrastructure/HostStorage.h"
 #include "../infrastructure/SidebarWindow.h"
 #include "../infrastructure/WindowFront.h"
 #include "../utils/BindingGuard.h"

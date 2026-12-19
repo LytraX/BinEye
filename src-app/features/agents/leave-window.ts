@@ -1,6 +1,6 @@
 /**
  * A window an agent's server started closes: what is unsaved in it and wouldn't come back with
- * the next start is asked about first (docs/en/architecture/HOST.md, "Closing the window"). The
+ * the next start is asked about first (docs/en/architecture/HOST.md, "Closing"). The
  * user's own windows ask nothing: their session brings everything back
  */
 import i18n from 'i18next';
