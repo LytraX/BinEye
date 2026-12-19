@@ -7,10 +7,10 @@ import '@shared/headless/texts';
 import type { SourceDoc } from '@shared/format/bitsmixer/schema';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
-import { portHeight } from './arrange';
 import measured from './measured-node-sizes.json';
 import { newNodeOf, type NewNode } from './new-node';
 import { estimatedSize } from './node-sizes';
+import { portHeight } from './port-places';
 import { portsOf } from './wires';
 
 interface Measured {

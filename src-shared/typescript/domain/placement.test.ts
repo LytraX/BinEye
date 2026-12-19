@@ -127,4 +127,10 @@ describe('findFreeNear', () => {
     expect(at.x >= within.left && at.y >= within.top).toBe(true);
     expect(at.x + SIZE.width <= within.right && at.y + SIZE.height <= within.bottom).toBe(true);
   });
+
+  it('takes the nearest free spot that suits, and any free one where none near does', () => {
+    const right = (x: number) => x >= 100;
+    expect(findFreeNear(SIZE, [], { x: 0, y: 0 }, { suits: right })).toEqual({ x: 120, y: 0 });
+    expect(findFreeNear(SIZE, [], { x: 0, y: 0 }, { suits: () => false })).toEqual({ x: 0, y: 0 });
+  });
 });

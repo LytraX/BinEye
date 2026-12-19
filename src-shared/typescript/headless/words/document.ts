@@ -1,4 +1,5 @@
 /** A Words document as the commands see it */
+import { sidesOf } from '../../domain/wire-sides';
 import {
   parseDocument,
   type CalculatorSheetV2,
@@ -146,9 +147,10 @@ class WordsDocument implements OpenDocument {
               y,
             };
           }),
-          wires: sheet.edges.map(({ from, to }) => ({
-            from: { node: from.node, port: from.port },
-            to: { node: to.node, port: to.port },
+          wires: sheet.edges.map(edge => ({
+            from: { node: edge.from.node, port: edge.from.port },
+            to: { node: edge.to.node, port: edge.to.port },
+            ...sidesOf(edge),
           })),
         };
       }),

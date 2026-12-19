@@ -35,7 +35,8 @@ export function paramValue(param: OpParam, given: unknown): { value: BmParam } |
         : { problem: 'range', min: String(range.min), max: String(range.max) };
     }
     case 'bytes': {
-      const text = given && typeof given === 'object' ? (given as { hex?: unknown }).hex : null;
+      const { hex: text = null, ...more } = (given ?? {}) as { hex?: unknown };
+      if (Object.keys(more).length) return { problem: 'hex' };
       const hex = typeof text === 'string' ? parseHexInput(text) : null;
       return hex === null ? { problem: 'hex' } : { value: { hex } };
     }

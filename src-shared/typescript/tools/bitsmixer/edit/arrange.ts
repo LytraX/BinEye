@@ -4,73 +4,18 @@
  * first and the views last; the parts not wired to each other stacked, in the order their nodes
  * were made. A node added goes beside what it is wired to, on a free spot; nothing else moves.
  */
-import type { PortRef } from '@shared/domain/edges';
+import { withSockets, type PortRef } from '@shared/domain/edges';
 import { findFreeNear, type Rect } from '@shared/domain/placement';
 import { layoutGraph, type NodeSize } from '@shared/docs/drawing-layout';
-import type { BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import { NODE_HEADER } from './node-rows';
-import { estimatedSize, rowsOf, type SizeFacts } from './node-sizes';
-import { portsOf } from './wires';
+import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { estimatedSize, type SizeFacts } from './node-sizes';
+import { portHeight, VIEWS } from './port-places';
+import { WirePaths, type GivenEnds } from './wire-paths';
 
 /** The room between columns, and between nodes one over the other */
 export const ARRANGE_GAP = { x: 80, y: 40 };
 /** The room between two parts not wired to each other */
 const PART_GAP = 80;
-/**
- * Where a node's ports are, as measured-node-sizes.json has them: the inputs under the title, a
- * row each; the outputs at the foot. The Diff's ports and the Report's output are under its
- * header; an op's and a chain's are in its rows (node-rows.ts)
- */
-const IN_TOP = 45;
-/** A view's inputs, under its header */
-const VIEW_IN_TOP = 40;
-const IN_ROW = 31;
-const OUT_FOOT = 22;
-const OUT_ROW = 24;
-/** A Tree view's pins, a port each */
-const PIN_ROW = 28;
-const HEADER_PORTS: Partial<Record<BmUiNode['kind'], { top: number; row: number }>> = {
-  'monitor.diff': { top: 69, row: 22 },
-  'monitor.report': { top: 41, row: 24 },
-};
-
-const VIEWS: ReadonlySet<BmUiNode['kind']> = new Set([
-  'monitor.hex',
-  'monitor.text',
-  'monitor.tree',
-  'monitor.check',
-  'monitor.entropy',
-  'monitor.diff',
-  'monitor.report',
-  'monitor.image',
-  'monitor.save',
-]);
-
-/** How far down a node of `height` its port is */
-export function portHeight(node: BmUiNode, height: number): NodeSize['portY'] {
-  const ports = portsOf(node);
-  const rowOf = (port: string, side: 'in' | 'out') => {
-    const row = ports.filter(p => p.direction === side).findIndex(p => p.id === port);
-    return row < 0 ? 0 : row;
-  };
-  if (node.kind === 'reroute') return () => height / 2;
-  const rows = rowsOf(node);
-  // A parameter folded away under More options: the middle of the body, where the canvas has it
-  if (rows) return port => rows.ports.get(port) ?? (NODE_HEADER + height) / 2;
-  const header = HEADER_PORTS[node.kind];
-  const outs = ports.filter(p => p.direction === 'out').length;
-  return (port, side) => {
-    const row = rowOf(port, side);
-    if (header) return header.top + row * header.row;
-    if (side === 'in')
-      return (
-        (VIEWS.has(node.kind) && node.kind !== 'monitor.save' ? VIEW_IN_TOP : IN_TOP) + row * IN_ROW
-      );
-    const below = outs - 1 - row;
-    return height - OUT_FOOT - below * (node.kind === 'monitor.tree' ? PIN_ROW : OUT_ROW);
-  };
-}
-
 /** A node's size and where its ports are, before it is drawn */
 function sizeWithPorts(node: BmUiNode, sourceOf: SizeFacts['sourceOf']): NodeSize {
   const size = estimatedSize(node, { sourceOf });
@@ -156,14 +101,16 @@ export function arrangedAmong(
 
 /**
  * Where a node added to a sheet goes: right of the node that feeds it, or left of the one it feeds,
- * on the first free spot near there; with neither, right of everything. `others` are the sheet's
- * nodes that stay where they are
+ * on the first free spot near there; with neither, right of everything. A spot where its wires pass
+ * behind no node, and it lies over no wire, comes first. `others` are the sheet's nodes that stay
+ * where they are; `given` says which wires follow where their nodes are, and their chosen ends
  */
 export function placeNear(
   node: BmUiNode,
   others: readonly BmUiNode[],
   edges: BmSheet['edges'],
-  sourceOf: SizeFacts['sourceOf']
+  sourceOf: SizeFacts['sourceOf'],
+  given: (edge: BmEdge) => GivenEnds | null = () => null
 ): { x: number; y: number } {
   const size = estimatedSize(node, { sourceOf });
   const rects = others.filter(n => n.id !== node.id).map(n => rectOf(n, sourceOf));
@@ -182,5 +129,16 @@ export function placeNear(
     const top = rects.length ? Math.min(...rects.map(r => r.y)) : 0;
     preferred = { x: rects.length ? right + ARRANGE_GAP.x : 0, y: top };
   }
-  return findFreeNear(size, rects, preferred);
+  const paths = new WirePaths([...byId.values(), node], sourceOf);
+  const wires = edges.map(edge => ({ edge, given: given(edge) }));
+  const itself = new Set([node.id]);
+  const suits = (x: number, y: number) => {
+    paths.put(node.id, { x, y });
+    return wires.every(({ edge, given }) => {
+      const its = edge.from.node === node.id || edge.to.node === node.id;
+      const drawn = given ? withSockets(edge, paths.socketsAt(edge, given)) : edge;
+      return !paths.behind(drawn, its ? undefined : itself).length;
+    });
+  };
+  return findFreeNear(size, rects, preferred, { suits });
 }

@@ -84,6 +84,26 @@ export const TEMPLATE_MIN_SIZE = { width: 340, height: 56 };
  */
 const TEMPLATE_PARTS_HEIGHT = 95;
 
+const LEAST_SIZES: Partial<Record<BmUiNode['kind'], { width: number; height: number }>> = {
+  'monitor.hex': HEX_MONITOR_MIN_SIZE,
+  'monitor.text': TEXT_MONITOR_MIN_SIZE,
+  'monitor.tree': TREE_MONITOR_MIN_SIZE,
+  'monitor.check': CHECK_MONITOR_MIN_SIZE,
+  'monitor.entropy': ENTROPY_MONITOR_MIN_SIZE,
+  'monitor.diff': DIFF_MONITOR_MIN_SIZE,
+  'monitor.report': DIFF_MONITOR_MIN_SIZE,
+  'monitor.image': IMAGE_MONITOR_MIN_SIZE,
+  tree: TREE_NODE_MIN_SIZE,
+  input: INPUT_MIN_SIZE,
+  'input.list': LIST_INPUT_MIN_SIZE,
+};
+
+/** The least a node may be resized to; null for one that has no size of its own */
+export function leastSizeOf(node: BmUiNode): { width: number; height: number } | null {
+  if (node.kind === 'op') return node.op === TEMPLATE_OP ? TEMPLATE_MIN_SIZE : null;
+  return LEAST_SIZES[node.kind] ?? null;
+}
+
 /** A field's text as its lines, whichever line breaks it uses */
 export function splitLines(text: string): string[] {
   return text.split(/\r\n|\r|\n/);

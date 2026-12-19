@@ -110,6 +110,11 @@ export default {
     oneValue: 'It needs one of text, hex and number, and only one.',
     notTemplate: '“{{node}}” isn’t a Template.',
     unknownEdit: 'There is no edit “{{given}}”. The edits: {{edits}}.',
+    needsPlace: 'at must be an object with x and y.',
+    sizeInAt:
+      'at is only a place: x and y. {{field}} goes beside at, as add_node’s own field, and not inside it.',
+    needsSize: 'It needs width, height or both.',
+    side: '{{field}} is one of: {{sides}}.',
     strayField: '{{edit}} has no field “{{field}}”. Its fields: {{fields}}.',
     noParams:
       'A {{type}} node has no parameters: only an op has. A File node’s file is given when the document runs (run_document’s inputs).',
@@ -151,6 +156,10 @@ export default {
         'A value set here is at most {{most}} bytes: give a longer one to run_document as an input.',
       treeCells: 'A Tree record’s cells are wired in BinEye, not here.',
       wireRefused: 'This wire isn’t allowed.',
+      noSide: 'This node has no ports at its {{side}}: wire it at its {{usual}}.',
+      cantResize:
+        'This kind of node has no size to set: BinEye sizes it by what it holds. An Input, a List, a Template, a Tree record and a view have one.',
+      tooSmall: '{{side}} is at least {{least}} for this node.',
       noPorts: 'One of these isn’t a port on that side of its node.',
       noWire: 'No wire goes into that input.',
       cantRepeat: 'This node can’t repeat. {{why}}',
@@ -272,7 +281,7 @@ export default {
     describe_document: {
       title: 'Describe a document',
       description:
-        'What a document takes and gives: its sheets, with how many nodes, inputs and outputs each has, and its Checks first; then its inputs and outputs, the named ones first, and what only the app can work out. With full, each sheet’s nodes and wires too, with ids, names, places and sizes, a Check’s rules, and what each chain of the document holds, once, as room allows. sheets gives only those sheets; one sheet too large for a reply comes in parts (from). node gives one node: what it is, where it lies, its wires in and out, every way up from it to the inputs, a line each, a Check’s rules and what a chain holds. A reply stays under its budget and says what it left out.',
+        'What a document takes and gives: its sheets, with how many nodes, inputs and outputs each has, and its Checks first; then its inputs and outputs, the named ones first, and what only the app can work out. With full, each sheet’s nodes and wires too, with ids, names, places and sizes, a Check’s rules, and fromSide: bottom or toSide: top for a wire that leaves or enters there, and what each chain of the document holds, once, as room allows. sheets gives only those sheets; one sheet too large for a reply comes in parts (from). node gives one node: what it is, where it lies, its wires in and out, every way up from it to the inputs, a line each, a Check’s rules and what a chain holds. A reply stays under its budget and says what it left out.',
       sheets: 'Only these sheets, by name or id.',
       full: 'Also every sheet, node, wire and parameter, the Checks’ rules and the chains.',
       values: 'Also the values the inputs are saved with. One may be a key.',
@@ -307,14 +316,14 @@ export default {
     edit_document: {
       title: 'Edit a document',
       description:
-        'Changes a document with BinEye’s own rules, all the edits or none: the first that can’t be made says which and why, and nothing is written. A wire that BinEye can’t make is refused with its words; one that needs a converter gets it, and the reply says so. Nodes added without at go beside what they are wired to; nothing else moves. Gives the new revision and the ids of what was added. over names the nodes it added or moved that now lie over another: place them by the x, y, width and height that describe_document gives. Then the edited sheets are run, for 10 seconds at most: errors has what fails in them, such as an input that nothing reaches. notRun says that they weren’t run to the end, so more may fail than errors has. It gives no values: run_document does.',
+        'Changes a document with BinEye’s own rules, all the edits or none: the first that can’t be made says which and why, and nothing is written. A wire that BinEye can’t make is refused with its words; one that needs a converter gets it, and the reply says so. Nodes added without at go beside what they are wired to; nothing else moves. A node may go to the right of the one that feeds it, or under it: the wire then goes from bottom to top by itself. Gives the new revision and the ids of what was added. over names the nodes it added or moved that now lie over another: place them by the x, y, width and height that describe_document gives. behind names each wire made or moved that passes behind a node it isn’t wired to: move a node, or give the wire other sides. Then the edited sheets are run, for 10 seconds at most: errors has what fails in them, such as an input that nothing reaches. notRun says that they weren’t run to the end, so more may fail than errors has. It gives no values: run_document does.',
       edits:
-        'The edits, in order, each an object with do. BitsMixer: add_node {type (an op id, input, input.hex, input.number, monitor.hex, monitor.text, monitor.check, monitor.report…, or a chain of the document), sheet?, as?, name? (an input’s or a view’s), params? (an op’s), at? {x, y}}, remove_node {node}, move_node {node, x, y}, name_node {node, name}, set_param {node, param, value}, set_value {node, text | hex | number}, connect {from, to}, disconnect {to, from?}, repeat {node, on, until? (fails, same or count), max?, maxSize? (bytes), pass? (last or a number), text? (stop at readable text)}, bypass {node, on}, report_text {node, text}, template_text {node, text}, add_check_rule {node, rule}, remove_check_rule {node, rule}, add_sheet {name?, as?}, rename_sheet {sheet, name}, remove_sheet {sheet}. Words: add_sheet {type: number | calculator, name?, as?}, rename_sheet, remove_sheet, set_number {sheet, value}, set_width {sheet, bits}, add_node {sheet, type, operation?, link?, as?, at?}, remove_node, move_node, name_node, set_value {sheet, node, value}, connect {sheet, from, to}, disconnect {sheet, to}. A rule whole, for a Check whose a must equal its b: {{rule}}; against can be {"kind": "typed", "text"} for a value instead, and describe_document gives a Check’s rules in this form. A node is its name, its id, SHEET/NODE, or the as of an earlier edit; a port is NODE.PORT, or NODE alone for its first output or its first free input. A File node keeps no file the tools can set: run_document gives it one.',
+        'The edits, in order, each an object with do. BitsMixer: add_node {type (an op id, input, input.hex, input.number, monitor.hex, monitor.text, monitor.check, monitor.report…, or a chain of the document), sheet?, as?, name? (an input’s or a view’s), params? (an op’s), at? {x, y}, width?, height?}, remove_node {node}, move_node {node, x, y}, resize_node {node, width?, height?} (an Input, a List, a Template, a Tree record or a view; height is its content’s, without its header), name_node {node, name}, set_param {node, param, value}, set_value {node, text | hex | number}, connect {from, to, fromSide? (right or bottom), toSide? (left or top)} (without them, by where the nodes are), disconnect {to, from?}, repeat {node, on, until? (fails, same or count), max?, maxSize? (bytes), pass? (last or a number), text? (stop at readable text)}, bypass {node, on}, report_text {node, text}, template_text {node, text}, add_check_rule {node, rule}, remove_check_rule {node, rule}, add_sheet {name?, as?}, rename_sheet {sheet, name}, remove_sheet {sheet}. Words: add_sheet {type: number | calculator, name?, as?}, rename_sheet, remove_sheet, set_number {sheet, value}, set_width {sheet, bits}, add_node {sheet, type, operation?, link?, as?, at?}, remove_node, move_node, name_node, set_value {sheet, node, value}, connect {sheet, from, to, fromSide?, toSide?} (without them, right and left), disconnect {sheet, to}. A rule whole, for a Check whose a must equal its b: {{rule}}; against can be {"kind": "typed", "text"} for a value instead, and describe_document gives a Check’s rules in this form. A node is its name, its id, SHEET/NODE, or the as of an earlier edit; a port is NODE.PORT, or NODE alone for its first output or its first free input. A File node keeps no file the tools can set: run_document gives it one.',
     },
     arrange_sheet: {
       title: 'Arrange a sheet',
       description:
-        'Lays out a BitsMixer sheet’s nodes in columns from left to right along the wires: the inputs first, the views last, the parts not wired to each other one under the other. With nodes, only those, beside the others, which stay. Changes only where the nodes are.',
+        'Lays out a BitsMixer sheet’s nodes in columns from left to right along the wires: the inputs first, the views last, the parts not wired to each other one under the other. With nodes, only those, beside the others, which stay. Changes only where the nodes are, and at which sides their wires leave and enter. behind names the wires that still pass behind a node they aren’t wired to.',
       sheet: 'The sheet, by name or id; without it, the nodes’, or the only one.',
       nodes: 'Only these nodes of one sheet, by name, id or SHEET/NODE; without it, all of them.',
     },

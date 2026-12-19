@@ -20,12 +20,14 @@ import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { canBypass } from '@shared/tools/bitsmixer/edit/bypass';
 import { canRepeat, defaultChainRepeat, defaultRepeat } from '@shared/tools/bitsmixer/edit/repeat';
 import { arrangedAmong, arrangedPlaces } from '@shared/tools/bitsmixer/edit/arrange';
+import type { EdgeSockets } from '@shared/domain/edges';
 import { paramValue } from '@shared/tools/bitsmixer/edit/param-value';
 import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import type { RepeatMode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import { saveChain } from '@shared/mcp/chain-save';
-import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
+import { leastSizeOf } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { hasTwinSockets, portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import { bytesToHex } from '@shared/utils/hex';
 import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import {
@@ -117,7 +119,9 @@ type Edit =
       sheet: string;
       from: { node: string; port: string };
       to: { node: string; port: string };
+      sockets: EdgeSockets;
     }
+  | { do: 'resize'; sheet: string; id: string; width: number; height: number }
   | { do: 'disconnect'; sheet: string; to: { node: string; port: string } }
   | { do: 'repeat'; sheet: string; id: string; on: boolean; mode: Partial<RepeatMode> }
   | { do: 'instance'; sheet: string; at: { x: number; y: number } }
@@ -143,6 +147,7 @@ function randomEdit(rng: Rng, doc: edits.EditedDocument): Edit {
     ['connect', 8],
     ['remove', 1],
     ['move', 1],
+    ['resize', 2],
     ['name', 2],
     ['param', 2],
     ['value', 2],
@@ -174,6 +179,11 @@ function randomEdit(rng: Rng, doc: edits.EditedDocument): Edit {
       return kind === 'remove'
         ? { do: 'remove', sheet: sheet.id, id: node.id }
         : { do: 'move', sheet: sheet.id, id: node.id, ...at };
+    case 'resize':
+      // Some under the least a node may have
+      return node
+        ? { do: 'resize', sheet: sheet.id, id: node.id, width: rng.int(1200), height: rng.int(900) }
+        : add;
     case 'name':
       return node ? { do: 'name', sheet: sheet.id, id: node.id, text: rng.pick(NAMES) } : add;
     case 'param': {
@@ -224,6 +234,12 @@ function randomEdit(rng: Rng, doc: edits.EditedDocument): Edit {
         sheet: sheet.id,
         from: { node: a.id, port: rng.pick(outs).id },
         to: { node: b.id, port: rng.pick(ins).id },
+        sockets: rng.pick<EdgeSockets>([
+          {},
+          { fromTwin: true },
+          { toTwin: true },
+          { fromTwin: true, toTwin: true },
+        ]),
       };
     }
     case 'disconnect':
@@ -301,6 +317,9 @@ function byTool(doc: edits.EditedDocument, edit: Edit): boolean | string {
       case 'move':
         edits.moveNode(doc, edit.sheet, edit.id, edit.x, edit.y);
         break;
+      case 'resize':
+        edits.resizeNode(doc, edit.sheet, edit.id, { width: edit.width, height: edit.height });
+        break;
       case 'name':
         edits.nameNode(doc, edit.sheet, edit.id, edit.text);
         break;
@@ -320,7 +339,7 @@ function byTool(doc: edits.EditedDocument, edit: Edit): boolean | string {
         edits.setNumberInput(doc, edit.sheet, edit.id, { text: edit.text });
         break;
       case 'connect':
-        edits.connect(doc, edit.sheet, edit.from, edit.to);
+        edits.connect(doc, edit.sheet, edit.from, edit.to, edit.sockets);
         break;
       case 'disconnect':
         edits.disconnect(doc, edit.sheet, edit.to);
@@ -422,6 +441,13 @@ function byApp(edit: Edit): boolean | string {
     case 'move':
       store.moveNode(edit.id, edit.x, edit.y);
       return true;
+    case 'resize': {
+      // The canvas stops the pointer at the least, and gives a node without a size no corner
+      const least = node && leastSizeOf(node);
+      if (!least || edit.width < least.width || edit.height < least.height) return false;
+      store.resizeNode(edit.id, edit.width, edit.height);
+      return true;
+    }
     case 'name': {
       const before = store.nodes;
       const refused = nameNode(edit.id, edit.text);
@@ -453,8 +479,13 @@ function byApp(edit: Edit): boolean | string {
       if (node?.kind !== 'input.number') return false;
       store.setInputFields(edit.id, { text: edit.text });
       return true;
-    case 'connect':
-      return store.connect(edit.from, edit.to);
+    case 'connect': {
+      const kindOf = (id: string) => store.nodes.find(n => n.id === id)?.kind ?? 'reroute';
+      // No such port is drawn there
+      if (edit.sockets.fromTwin && !hasTwinSockets(kindOf(edit.from.node))) return false;
+      if (edit.sockets.toTwin && !hasTwinSockets(kindOf(edit.to.node))) return false;
+      return store.connect(edit.from, edit.to, edit.sockets);
+    }
     case 'disconnect':
       if (!store.edges.some(e => e.to.node === edit.to.node && e.to.port === edit.to.port))
         return false;
@@ -559,7 +590,16 @@ describe('an agent edits a document as the canvas does', () => {
     // Each kind of edit was made, not only refused
     for (const kind of ['add', 'remove', 'move', 'name', 'param', 'value', 'number', 'connect'])
       expect(accepted[kind]).toBeGreaterThan(5);
-    for (const kind of ['disconnect', 'repeat', 'bypass', 'report', 'addSheet', 'removeSheet'])
+    for (const kind of [
+      'resize',
+      'connect twin',
+      'disconnect',
+      'repeat',
+      'bypass',
+      'report',
+      'addSheet',
+      'removeSheet',
+    ])
       expect(accepted[kind]).toBeGreaterThan(5);
     for (const kind of ['instance', 'addRow', 'changeRow', 'removeRow', 'reportSyntax'])
       expect(accepted[kind]).toBeGreaterThan(5);
@@ -599,6 +639,8 @@ describe('an agent edits a document as the canvas does', () => {
       const app = byApp(edit);
       if (tool !== false) {
         count(edit.do);
+        if (edit.do === 'connect' && (edit.sockets.fromTwin || edit.sockets.toTwin))
+          count('connect twin');
         if (edit.do === 'value' && edit.mode === 'hex') count('value hex');
         if ((edit.do === 'repeat' || edit.do === 'bypass') && edit.on)
           if (edits.nodeOf(doc, edit.sheet, edit.id).kind === 'chain') count(`${edit.do} chain`);

@@ -40,7 +40,8 @@ src-shared/typescript/
                       schema
   domain/             app-wide types: blocks.ts (widths, block types, bit operations), colors.ts,
                       tools.ts (the tools' identifiers and routes); a node graph's edges.ts,
-                      junction-edges.ts and placement.ts (a free place near a point), which the
+                      junction-edges.ts, placement.ts (a free place near a point), and where a
+                      wire runs: wire-curve.ts, wire-sides.ts and twin-places.ts, which the
                       canvas and the edits share
   host/               the desktop host's bindings
   shortcuts/          the app's shortcuts: one list, and whether a press is one of them ([below](#to-add-a-shortcut))

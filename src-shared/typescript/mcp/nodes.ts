@@ -181,13 +181,18 @@ export function describeNode(found: FoundNode, opened: OpenDocument) {
     results,
     wiresIn: sheet.wires
       .filter(({ to }) => to.node === node.id)
-      .map(({ from, to }) => ({
+      .map(({ from, to, ...sides }) => ({
         port: to.port,
         from: end(byId.get(from.node), from.node, from.port),
+        ...sides,
       })),
     wiresOut: sheet.wires
       .filter(({ from }) => from.node === node.id)
-      .map(({ from, to }) => ({ port: from.port, to: end(byId.get(to.node), to.node, to.port) })),
+      .map(({ from, to, ...sides }) => ({
+        port: from.port,
+        to: end(byId.get(to.node), to.node, to.port),
+        ...sides,
+      })),
     upstream: lines,
     ...(more ? { upstreamMore: say('mcp.node.paths', { count: PATHS_MOST }) } : {}),
   };

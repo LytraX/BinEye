@@ -16,6 +16,7 @@ import { DECODE_TEXT } from '@shared/tools/bitsmixer/projection/converters';
 import { TREE_ROOT, type TreeRow } from '@shared/tools/bitsmixer/projection/tree-rows';
 import { arrangedAmong, arrangedPlaces } from './arrange';
 import * as edits from './document-edits';
+import { wiresBehind } from './wire-paths';
 import { canWire, wireRefusal } from './wires';
 
 registerOpTexts();
@@ -373,5 +374,125 @@ describe('arranging a sheet', () => {
     const [first] = ids.map(id => places.get(id) as { x: number; y: number });
     // Drawn 300 by 162 at 0, 0
     expect(first.x >= 300 || first.y >= 162 || first.x <= -600 || first.y <= -121).toBe(true);
+  });
+});
+
+describe('the sides of a wire', () => {
+  const edge = (doc: edits.EditedDocument, i = 0) => edits.sheetOf(doc, SHEET).edges[i];
+  const PLAIN = { from: { node: 'n1', port: 'out' }, to: { node: 'n2', port: 'in' } };
+  /** Hex encode, drawn 300 by 170 at 0, 0, wired into a view at `to` */
+  function pair(to: { x: number; y: number }) {
+    const doc = opened();
+    const ids = [op(doc, 'encode.hex.encode'), view(doc)];
+    edits.moveNode(doc, SHEET, ids[1], to.x, to.y);
+    wired(doc, ids[0], ids[1]);
+    return { doc, ids };
+  }
+  const ANY = () => ({});
+
+  it('follow the places where nobody chose: under it, bottom to top; beside it, the usual', () => {
+    const { doc, ids } = pair({ x: 0, y: 250 });
+    edits.sideWires(doc, SHEET, ANY);
+    expect(edge(doc)).toMatchObject({ ...PLAIN, fromTwin: true, toTwin: true });
+    edits.moveNode(doc, SHEET, ids[1], 380, 0);
+    edits.sideWires(doc, SHEET, ANY);
+    expect(edge(doc)).toEqual(PLAIN);
+  });
+
+  it('given, stay as given, each end on its own', () => {
+    const { doc } = pair({ x: 0, y: 250 });
+    edits.sideWires(doc, SHEET, () => ({ fromTwin: false }));
+    expect(edge(doc)).toEqual({ ...PLAIN, toTwin: true });
+  });
+
+  it('of a wire nobody asked about stay', () => {
+    const { doc } = pair({ x: 0, y: 250 });
+    edits.sideWires(doc, SHEET, () => null);
+    expect(edge(doc)).toEqual(PLAIN);
+  });
+
+  it('change when the same wire is made again, and its converter stays', () => {
+    const doc = opened();
+    const from = input(doc);
+    const to = op(doc, 'text.encoding.fix-mojibake');
+    wired(doc, from, to);
+    const sheet = edits.sheetOf(doc, SHEET);
+    const converter = { op: DECODE_TEXT, params: { encoding: 'windows-1252' } };
+    sheet.edges = sheet.edges.map(e => ({ ...e, converter }));
+    edits.connect(doc, SHEET, PLAIN.from, PLAIN.to, { toTwin: true });
+    expect(edits.sheetOf(doc, SHEET).edges).toEqual([{ ...PLAIN, converter, toTwin: true }]);
+  });
+
+  it('a node without ports there is wired at its sides', () => {
+    const doc = opened();
+    const from = op(doc, 'encode.hex.encode');
+    const bend = edits.addNode(doc, SHEET, { kind: 'reroute' }, { x: 100, y: 400 });
+    const ends = [PLAIN.from, { node: bend, port: 'in' }] as const;
+    expect(refused(() => edits.connect(doc, SHEET, ...ends, { toTwin: true }))).toBe('noSide');
+    edits.connect(doc, SHEET, ...ends);
+    edits.sideWires(doc, SHEET, ANY);
+    expect(from).toBe('n1');
+    expect(edge(doc)).toEqual({ from: PLAIN.from, to: ends[1], fromTwin: true });
+  });
+});
+
+describe('a node’s size', () => {
+  const sizeOf = (doc: edits.EditedDocument, id: string) => {
+    const { width, height } = edits.nodeOf(doc, SHEET, id) as { width?: number; height?: number };
+    return { width, height };
+  };
+
+  it('is set whole, or one side of it', () => {
+    const doc = opened();
+    const id = view(doc);
+    edits.resizeNode(doc, SHEET, id, { width: 700, height: 400 });
+    expect(sizeOf(doc, id)).toEqual({ width: 700, height: 400 });
+    edits.resizeNode(doc, SHEET, id, { height: 300 });
+    expect(sizeOf(doc, id)).toEqual({ width: 700, height: 300 });
+  });
+
+  it('under the least is refused with the least, and an op has none to set', () => {
+    const doc = opened();
+    const id = input(doc);
+    const was = sizeOf(doc, id);
+    try {
+      edits.resizeNode(doc, SHEET, id, { width: 100 });
+      throw new Error('made');
+    } catch (error) {
+      expect(error).toMatchObject({ reason: 'tooSmall', values: { side: 'width', least: 360 } });
+    }
+    expect(sizeOf(doc, id)).toEqual(was);
+    const hash = op(doc, 'hash.sha2.digest');
+    expect(refused(() => edits.resizeNode(doc, SHEET, hash, { width: 500 }))).toBe('cantResize');
+  });
+});
+
+describe('a wire behind a node', () => {
+  /** Hex encode at 0, 0 (300 by 170) into a view at 1000, 0, and an op of 300 at `x`, `y` */
+  function three(x: number, y: number) {
+    const doc = opened();
+    const ids = [op(doc, 'encode.hex.encode'), view(doc), op(doc, 'encode.hex.encode')];
+    edits.moveNode(doc, SHEET, ids[1], 1000, 0);
+    edits.moveNode(doc, SHEET, ids[2], x, y);
+    wired(doc, ids[0], ids[1]);
+    return { ids, sheet: edits.sheetOf(doc, SHEET), sourceOf: edits.sourcesOf(doc) };
+  }
+
+  it('is named with the node, whichever of the three was put there', () => {
+    const { ids, sheet, sourceOf } = three(500, 0);
+    for (const id of ids)
+      expect(wiresBehind(sheet, sourceOf, new Set([id]))).toEqual([
+        { edge: sheet.edges[0], nodes: [ids[2]] },
+      ]);
+    expect(wiresBehind(sheet, sourceOf, new Set())).toEqual([]);
+    expect(wiresBehind(sheet, sourceOf, new Set(), () => true)).toHaveLength(1);
+  });
+
+  it('isn’t where the wire passes beside it, or its edge by less than 16 px', () => {
+    // The wire runs between 80 and 150 px down
+    for (const y of [-300, 200]) {
+      const { ids, sheet, sourceOf } = three(500, y);
+      expect(wiresBehind(sheet, sourceOf, new Set(ids))).toEqual([]);
+    }
   });
 });

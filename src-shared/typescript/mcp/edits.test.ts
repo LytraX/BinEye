@@ -709,6 +709,59 @@ describe('a Words document', () => {
   });
 });
 
+describe('a calculator’s wire', () => {
+  const START = [
+    { do: 'add_sheet', type: 'calculator', as: 'c' },
+    { do: 'add_node', sheet: 'c', type: 'number', as: 'a' },
+    { do: 'add_node', sheet: 'c', type: 'monitor.number', as: 'm', at: { x: 0, y: 400 } },
+  ];
+  const WIRE = { do: 'connect', sheet: 'c', from: 'a', to: 'm' };
+  async function calculatorWith(edits: object[]) {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const { structuredContent, log } = await ask(
+      'edit_document',
+      { document: WORDS, revision: sha256(bytes), edits: [...START, ...edits] },
+      { files: { [WORDS]: bytes } }
+    );
+    return { error: structuredContent.error?.text, written: log.written[WORDS] };
+  }
+
+  it('goes at the sides given, and keeps them when it is made again', async () => {
+    const { written } = await calculatorWith([
+      { ...WIRE, fromSide: 'bottom', toSide: 'top' },
+      { ...WIRE, toSide: 'left' },
+    ]);
+    const { structuredContent } = await ask('describe_document', { document: WORDS, full: true }, { files: { [WORDS]: written } });
+    const sheets = structuredContent.sheets as { wires?: object[] }[];
+    const [wire] = sheets.flatMap(({ wires = [] }) => wires);
+    expect(wire).toMatchObject({ fromSide: 'bottom' });
+    expect(wire).not.toHaveProperty('toSide');
+  });
+
+  it('goes at the usual sides without them, and not where a bend has no port', async () => {
+    const { written } = await calculatorWith([WIRE]);
+    const read = parseDocument(new TextDecoder().decode(written));
+    if (!read.success) throw new Error('not read');
+    const calc = read.document.sheets[1] as { edges: object[] };
+    expect(calc.edges).toHaveLength(1);
+    expect(calc).not.toHaveProperty('twinSockets');
+    for (const edge of calc.edges) expect(edge).not.toHaveProperty('fromTwin');
+    const bent = await calculatorWith([
+      { do: 'add_node', sheet: 'c', type: 'reroute', as: 'bend' },
+      { ...WIRE, to: 'bend', toSide: 'top' },
+    ]);
+    expect(bent.error).toContain('no ports at its top');
+  });
+
+  it('and its nodes have a place, not a size', async () => {
+    const { error, written } = await calculatorWith([
+      { do: 'add_node', sheet: 'c', type: 'number', at: { x: 0, y: 0, width: 90 } },
+    ]);
+    expect(error).toContain('at has no field “width”. Its fields: x, y.');
+    expect(written).toBeUndefined();
+  });
+});
+
 describe('a Words document’s edits the app couldn’t make', () => {
   const calc = { do: 'add_sheet', type: 'calculator', name: 'Calc', as: 'c' };
   const node = (as: string, more: object = {}) => ({
@@ -867,6 +920,190 @@ describe('where nodes lie', () => {
   });
 });
 
+describe('the sides of a wire', () => {
+  const at = (x: number, y: number) => ({ at: { x, y } });
+  const HASH = { do: 'add_node', sheet: 'Metadata', type: 'hash.sha2.digest' };
+  const VIEW = { do: 'add_node', sheet: 'Metadata', type: 'monitor.hex' };
+  const CONNECT = { do: 'connect', sheet: 'Metadata' };
+  const wires = (manifest: ManifestDoc, name = 'Metadata') => {
+    const { edges, twinSockets = [] } = sheetOf(manifest, name) as {
+      edges: { from: { node: string }; to: { node: string } }[];
+      twinSockets?: { from: object; to: object; fromTwin?: true; toTwin?: true }[];
+    };
+    return edges.map(({ from, to }) => {
+      const twin = twinSockets.find(
+        one => JSON.stringify([one.from, one.to]) === JSON.stringify([from, to])
+      );
+      return [from.node, to.node, twin?.fromTwin ? 'bottom' : 'right', twin?.toTwin ? 'top' : 'left'];
+    });
+  };
+
+  it('follow the places when the call has made them all: under is bottom to top', async () => {
+    const { manifest, written } = await edit(twoSheets(), [
+      { ...HASH, as: 'under', ...at(0, 300) },
+      { ...HASH, as: 'right', ...at(700, 0) },
+      { ...CONNECT, from: 'Meta', to: 'under' },
+      { ...CONNECT, from: 'Meta', to: 'right' },
+      { ...VIEW, as: 'moved', ...at(900, 900) },
+      { ...CONNECT, from: 'under', to: 'moved' },
+      { do: 'move_node', node: 'moved', x: 0, y: 600 },
+    ]);
+    expect(wires(manifest)).toEqual([
+      ['meta', 'n1', 'bottom', 'top'],
+      ['meta', 'n2', 'right', 'left'],
+      ['n1', 'n3', 'bottom', 'top'],
+    ]);
+    const whole = await askOf(written, 'describe_document', { full: true, sheets: ['Metadata'] });
+    const [sheet] = whole.structuredContent.sheets as { wires: object[] }[];
+    expect(sheet.wires[0]).toMatchObject({ fromSide: 'bottom', toSide: 'top' });
+    expect(sheet.wires[1]).not.toHaveProperty('fromSide');
+    const one = await askOf(written, 'describe_document', { node: 'Metadata/n1' });
+    const { wiresIn, wiresOut } = one.structuredContent as Record<string, object[]>;
+    for (const wire of [...wiresIn, ...wiresOut])
+      expect(wire).toMatchObject({ fromSide: 'bottom', toSide: 'top' });
+  });
+
+  it('stay as the call gives them, each on its own, and change when a node moves', async () => {
+    const first = await edit(twoSheets(), [
+      { ...HASH, as: 'h', ...at(0, 300) },
+      { ...CONNECT, from: 'Meta', to: 'h', fromSide: 'right' },
+      { ...VIEW, as: 'v', ...at(400, 300) },
+      { ...CONNECT, from: 'h', to: 'v', toSide: 'top' },
+    ]);
+    expect(wires(first.manifest)).toEqual([
+      ['meta', 'n1', 'right', 'top'],
+      ['n1', 'n2', 'right', 'top'],
+    ]);
+    // The view's wire follows it; the other one's nodes stay, and so does it
+    const second = await edit(first.manifest, [
+      { do: 'move_node', node: 'Metadata/n2', x: 400, y: 310 },
+    ]);
+    expect(wires(second.manifest)).toEqual([
+      ['meta', 'n1', 'right', 'top'],
+      ['n1', 'n2', 'right', 'left'],
+    ]);
+    // The same wire made again at other sides
+    const third = await edit(second.manifest, [
+      { ...CONNECT, from: 'n1', to: 'n2', fromSide: 'bottom' },
+    ]);
+    expect(wires(third.manifest)[1]).toEqual(['n1', 'n2', 'bottom', 'left']);
+  });
+
+  it.each([
+    [{ ...CONNECT, from: 'Meta', to: 'h', toSide: 'up' }, 'toSide is one of: left, top.'],
+    [{ ...CONNECT, from: 'Meta', to: 'h', fromSide: 'top' }, 'fromSide is one of: right, bottom.'],
+    [
+      { ...CONNECT, from: 'h', to: 'bend', toSide: 'top' },
+      'This node has no ports at its top: wire it at its left.',
+    ],
+  ])('that aren’t there are refused: %j', async (wire, sentence) => {
+    const { structuredContent, written } = await edit(twoSheets(), [
+      { ...HASH, as: 'h' },
+      { do: 'add_node', sheet: 'Metadata', type: 'reroute', as: 'bend' },
+      wire,
+    ]);
+    expect(structuredContent.error?.text).toContain(sentence);
+    expect(written).toBeUndefined();
+  });
+
+  it('follow arrange_sheet, though no node has to move', async () => {
+    const { manifest } = await edit(twoSheets(), [
+      { ...HASH, as: 'h', ...at(0, 300) },
+      { ...CONNECT, from: 'Meta', to: 'h' },
+    ]);
+    const arrange = async (given: ManifestDoc) => {
+      const bytes = container(given);
+      const { structuredContent, log } = await ask(
+        'arrange_sheet',
+        { document: DOC, revision: sha256(bytes), sheet: 'Metadata' },
+        { files: { [DOC]: bytes } }
+      );
+      return { reply: structuredContent, manifest: manifestOf(log.written[DOC]) };
+    };
+    expect(wires(manifest)).toEqual([['meta', 'n1', 'bottom', 'top']]);
+    const once = await arrange(manifest);
+    expect(wires(once.manifest)).toEqual([['meta', 'n1', 'right', 'left']]);
+    const wired = await edit(once.manifest, [
+      { ...CONNECT, from: 'Meta', to: 'n1', fromSide: 'bottom', toSide: 'top' },
+    ]);
+    const again = await arrange(wired.manifest);
+    expect(again.reply).toMatchObject({ moved: 0 });
+    expect(again.reply).not.toHaveProperty('behind');
+    expect(wires(again.manifest)).toEqual([['meta', 'n1', 'right', 'left']]);
+  });
+});
+
+describe('a wire that passes behind a node', () => {
+  const ADD = { do: 'add_node', sheet: 'Metadata' };
+
+  it('is named with its ends and the node, and not once the node is out of its way', async () => {
+    const made = await edit(twoSheets(), [
+      { ...ADD, type: 'encode.hex.encode', as: 'a', at: { x: 0, y: 1000 } },
+      { ...ADD, type: 'monitor.hex', as: 'v', at: { x: 1000, y: 1000 } },
+      { do: 'connect', from: 'a', to: 'v' },
+      { ...ADD, type: 'hash.sha2.digest', as: 'between', at: { x: 500, y: 1000 } },
+    ]);
+    expect(made.structuredContent.behind).toEqual([
+      { from: 'sheet-2/n1.out', to: 'sheet-2/n2.in', nodes: ['sheet-2/n3'] },
+    ]);
+    // Nothing the call put has to do with it
+    const other = await edit(made.manifest, [{ ...ADD, type: 'input', at: { x: 0, y: 3000 } }]);
+    expect(other.structuredContent).not.toHaveProperty('behind');
+    const moved = await edit(made.manifest, [
+      { do: 'move_node', node: 'Metadata/n3', x: 500, y: 2000 },
+    ]);
+    expect(moved.structuredContent).not.toHaveProperty('behind');
+  });
+
+  it('isn’t made by the places BinEye picks: an op, its view, and its Check', async () => {
+    const { structuredContent } = await edit(twoSheets(), [
+      { ...ADD, type: 'hash.sha2.digest', as: 'h' },
+      { do: 'connect', sheet: 'Metadata', from: 'Meta', to: 'h' },
+      { ...ADD, type: 'monitor.hex', as: 'v' },
+      { do: 'connect', from: 'h', to: 'v' },
+      { ...ADD, type: 'monitor.check', as: 'c' },
+      { do: 'connect', from: 'h', to: 'c' },
+    ]);
+    expect(structuredContent.error).toBeUndefined();
+    expect(structuredContent).not.toHaveProperty('behind');
+    expect(structuredContent).not.toHaveProperty('over');
+  });
+});
+
+describe('a node’s size', () => {
+  const VIEW = { do: 'add_node', sheet: 'Metadata', type: 'monitor.hex', as: 'v' };
+
+  it('is given where the node is added, and later, one side on its own too', async () => {
+    const { manifest, structuredContent } = await edit(twoSheets(), [
+      { ...VIEW, at: { x: 700, y: 0 }, width: 900, height: 500 },
+      { do: 'resize_node', node: 'v', height: 640 },
+      { do: 'resize_node', node: 'Metadata/Meta', width: 800 },
+    ]);
+    const [meta, view] = sheetOf(manifest, 'Metadata').nodes;
+    expect(view).toMatchObject({ width: 900, height: 640 });
+    expect(meta).toMatchObject({ width: 800 });
+    // The Input is wider than the 700 the view stands at now
+    expect(structuredContent.over).toEqual([
+      { node: 'sheet-2/n1', nodes: ['sheet-2/meta'] },
+      { node: 'sheet-2/meta', nodes: ['sheet-2/n1'] },
+    ]);
+  });
+
+  it.each([
+    [[{ ...VIEW, at: { x: 0, y: 0, width: 600 } }], ['at is only a place', 'width goes beside at']],
+    [[{ ...VIEW, at: { x: 0, y: 0, z: 1 } }], ['at has no field “z”. Its fields: x, y.']],
+    [[{ ...VIEW, at: '0, 0' }], ['at must be an object with x and y.']],
+    [[{ ...VIEW, width: 20 }], ['width is at least']],
+    [[{ ...VIEW, type: 'hash.sha2.digest', width: 500 }], ['has no size to set']],
+    [[VIEW, { do: 'resize_node', node: 'v' }], ['It needs width, height or both.']],
+    [[VIEW, { do: 'resize_node', node: 'v', height: 'tall' }], ['height must be a number.']],
+  ])('is refused where it can’t be: %j', async (edits, sentences) => {
+    const { structuredContent, written } = await edit(twoSheets(), edits);
+    for (const sentence of sentences) expect(structuredContent.error?.text).toContain(sentence);
+    expect(written).toBeUndefined();
+  });
+});
+
 describe('a Check’s rules', () => {
   it('are given with their ids, whole and for one node, and a rule read can be given back', async () => {
     const made = await edit(twoSheets(), [
@@ -903,6 +1140,26 @@ describe('a Check’s rules', () => {
     expect(again.structuredContent.rules).toEqual({ again: 'r3' });
     const check = sheetOf(again.manifest, 'Main').nodes.find(n => n.id === 'n1');
     expect((check as { rows?: Nodes }).rows?.map(({ id }) => id)).toEqual(['r1', 'r2', 'r3']);
+  });
+
+  it.each([
+    [{ ...RULE, note: 'x' }, 'rule has no field “note”.'],
+    [{ ...RULE, what: { input: 'a', prop: 'value', of: 'b' } }, 'rule.what has no field “of”.'],
+    [
+      { ...RULE, against: { kind: 'typed', text: 'x', value: 1 } },
+      'rule.against has no field “value”.',
+    ],
+    [
+      { ...RULE, against: { kind: 'input', operand: { input: 'b', prop: 'value', at: 1 } } },
+      'rule.against.operand has no field “at”.',
+    ],
+  ])('are refused with a field a rule hasn’t: %j', async (rule, sentence) => {
+    const { structuredContent, written } = await edit(twoSheets(), [
+      ...WITH_CHECK,
+      { do: 'add_check_rule', node: 'c', rule },
+    ]);
+    expect(structuredContent.error?.text).toContain(sentence);
+    expect(written).toBeUndefined();
   });
 
   it('are made from every example the texts give', async () => {

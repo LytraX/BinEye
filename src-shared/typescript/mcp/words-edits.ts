@@ -20,6 +20,7 @@ import type { CalculatorNode } from '../tools/words/domain/nodes';
 import { isNameable } from '../tools/words/domain/node-names';
 import { naming } from '../tools/words/edit/node-name';
 import { nameTaken, sameName } from '../utils/names';
+import { edgeTo, samePort, socketsOf } from '../domain/edges';
 import { NODE_MODELS } from '@/words/features/calculator/node-types/models';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import * as calculator from '@/words/stores/document/calculator-sheet';
@@ -28,8 +29,11 @@ import {
   addedName,
   EditFailure,
   EditsRefused,
+  endsGiven,
   fail,
   number,
+  placeGiven,
+  socketsGiven,
   strayField,
   text,
 } from './bitsmixer-edits';
@@ -48,7 +52,7 @@ const WORDS_FIELDS: Readonly<Record<string, readonly string[]>> = {
   move_node: [...NODE, 'x', 'y'],
   name_node: [...NODE, 'name'],
   set_value: [...NODE, 'value'],
-  connect: ['sheet', 'from', 'to'],
+  connect: ['sheet', 'from', 'to', 'fromSide', 'toSide'],
   disconnect: ['sheet', 'to'],
 };
 
@@ -249,17 +253,8 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
         kind
       ];
       const as = addedName(edit, at, calls.reply.nodes ?? {});
-      const place =
-        edit.at && typeof edit.at === 'object'
-          ? {
-              x: number((edit.at as { x?: unknown }).x, 'at.x'),
-              y: number((edit.at as { y?: unknown }).y, 'at.y'),
-            }
-          : { x: 0, y: 0 };
-      if (!(edit.at && typeof edit.at === 'object')) {
-        const right = Math.max(0, ...(sheet.nodes as CalculatorNode[]).map(n => n.x + 240));
-        place.x = sheet.nodes.length ? right + 40 : 0;
-      }
+      const right = Math.max(0, ...(sheet.nodes as CalculatorNode[]).map(n => n.x + 240));
+      const place = placeGiven(edit.at, false) ?? { x: sheet.nodes.length ? right + 40 : 0, y: 0 };
       const link =
         kind === 'number' && edit.link !== undefined
           ? calls.sheetCalled(edit.link, 'number').id
@@ -308,7 +303,21 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       const to = portOf(calls, sheet, edit.to, 'in');
       const sender = droppedWire(sheet.nodes as CalculatorNode[], sheet.edges, from, to, null);
       if (!sender) fail('mcp.edits.words.wire', { from: String(edit.from), to: String(edit.to) });
-      calls.set(calculator.connect(sheet, sender as typeof from, to));
+      const wire = { from: sender as typeof from, to };
+      const ends = endsGiven(edit);
+      const nodes = sheet.nodes as CalculatorNode[];
+      const bend = (id: string) => nodes.find(n => n.id === id)?.type === 'reroute';
+      if (ends.fromTwin && bend(wire.from.node))
+        fail('mcp.edits.refusals.noSide', { side: 'bottom', usual: 'right' });
+      if (ends.toTwin && bend(to.node))
+        fail('mcp.edits.refusals.noSide', { side: 'top', usual: 'left' });
+      // A calculator's nodes have no size before they are drawn: an end nobody chose stays at the
+      // side, or where the same wire has it already
+      const there = edgeTo(sheet.edges, to);
+      const was = there && samePort(there.from, wire.from) ? socketsOf(there) : {};
+      calls.set(
+        calculator.connect(sheet, wire.from, to, socketsGiven({ ...was, ...ends }))
+      );
       return;
     }
     case 'disconnect': {

@@ -15,7 +15,7 @@ import {
   type SheetDoc,
   type SourceDoc,
 } from '@shared/format/bitsmixer/schema';
-import type { PortRef } from '@shared/domain/edges';
+import { withSockets, type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { nameTaken } from '@shared/utils/names';
 import { repeatReason, bypassReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
@@ -26,6 +26,7 @@ import { slotSyntaxOf } from '@shared/tools/bitsmixer/projection/text-slots';
 import { tidyTreeWires } from '@shared/tools/bitsmixer/projection/tree-wires';
 import type { CheckRow } from '@shared/tools/bitsmixer/projection/check';
 import type {
+  BmEdge,
   BmSheet,
   BmUiNode,
   NumberInputNode,
@@ -50,6 +51,7 @@ import {
   mapNode,
   nodeNamed,
   nodeRemoved,
+  nodeResized,
   nodesBypassed,
   nodesRepeated,
   paramSet,
@@ -57,8 +59,10 @@ import {
   tidiedConverters,
   type SheetGraph,
 } from './sheet-edits';
+import { leastSizeOf } from './node-sizes';
 import { editedTemplate } from './template-edits';
-import { neededConverter, wireRefusal, type DropRefusal } from './wires';
+import { WirePaths, type GivenEnds } from './wire-paths';
+import { hasTwinSockets, neededConverter, wireRefusal, type DropRefusal } from './wires';
 
 /** Why an edit was refused: a reason the caller words, with its values */
 export class EditRefusal extends Error {
@@ -214,6 +218,24 @@ export function moveNode(doc: EditedDocument, sheet: string, id: string, x: numb
   change(doc, sheet, { nodes: mapNode(sheetOf(doc, sheet).nodes, id, n => ({ ...n, x, y })) });
 }
 
+/** A node's own size, or one side of it: refused under its least, and for a node that has none */
+export function resizeNode(
+  doc: EditedDocument,
+  sheet: string,
+  id: string,
+  size: { width?: number; height?: number }
+): void {
+  const node = nodeOf(doc, sheet, id);
+  const least = leastSizeOf(node);
+  if (!least) throw new EditRefusal('cantResize');
+  for (const side of ['width', 'height'] as const) {
+    const given = size[side];
+    if (given !== undefined && Math.round(given) < least[side])
+      throw new EditRefusal('tooSmall', { side, least: least[side] });
+  }
+  change(doc, sheet, { nodes: nodeResized(sheetOf(doc, sheet).nodes, id, size) });
+}
+
 /** A node's name, as its title's editor takes it: an empty one removes it */
 export function nameNode(doc: EditedDocument, sheet: string, id: string, text: string): void {
   const node = nodeOf(doc, sheet, id);
@@ -323,14 +345,24 @@ export function setNumberInput(
 
 /**
  * A wire from `from` into `to`, the one there replaced; refused for what the canvas refuses (the
- * types, a loop). Gives whether a converter went between them
+ * types, a loop), and for a twin its node doesn't draw. Gives whether a converter went between them
  */
-export function connect(doc: EditedDocument, sheet: string, from: PortRef, to: PortRef): boolean {
+export function connect(
+  doc: EditedDocument,
+  sheet: string,
+  from: PortRef,
+  to: PortRef,
+  sockets: EdgeSockets = {}
+): boolean {
   const on = sheetOf(doc, sheet);
-  nodeOf(doc, sheet, from.node);
+  const sender = nodeOf(doc, sheet, from.node);
   const receiver = nodeOf(doc, sheet, to.node);
   if (receiver.kind === 'tree') throw new EditRefusal('treeCells');
-  const wired = connected(on, from, to, doc.insertConverters);
+  if (sockets.fromTwin && !hasTwinSockets(sender.kind))
+    throw new EditRefusal('noSide', { side: 'bottom', usual: 'right' });
+  if (sockets.toTwin && !hasTwinSockets(receiver.kind))
+    throw new EditRefusal('noSide', { side: 'top', usual: 'left' });
+  const wired = connected(on, from, to, doc.insertConverters, sockets);
   if (!wired) {
     const refusal = wireRefusal(on as BmSheet, from, to, doc.insertConverters);
     throw new EditRefusal(refusal ? 'wireRefused' : 'noPorts', { from, to }, refusal ?? undefined);
@@ -340,6 +372,29 @@ export function connect(doc: EditedDocument, sheet: string, from: PortRef, to: P
     e => e.to.node === to.node && e.to.port === to.port && e.from.node === from.node
   );
   return !!edge && neededConverter(sheetOf(doc, sheet), edge) !== null;
+}
+
+/**
+ * The sides of a sheet's wires worked out from where their nodes are now, for those `given` gives
+ * the chosen ends of; null leaves a wire as it is
+ */
+export function sideWires(
+  doc: EditedDocument,
+  sheet: string,
+  given: (edge: BmEdge) => GivenEnds | null
+): void {
+  const { nodes, edges } = sheetOf(doc, sheet);
+  const paths = new WirePaths(nodes, sourcesOf(doc));
+  let changed = false;
+  const next = edges.map(edge => {
+    const ends = given(edge);
+    const sockets = ends && paths.socketsAt(edge, ends);
+    if (!sockets || (sockets.fromTwin === edge.fromTwin && sockets.toTwin === edge.toTwin))
+      return edge;
+    changed = true;
+    return withSockets(edge, sockets);
+  });
+  if (changed) change(doc, sheet, { edges: next });
 }
 
 export function disconnect(doc: EditedDocument, sheet: string, to: PortRef, from?: PortRef): void {

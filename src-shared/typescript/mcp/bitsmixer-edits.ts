@@ -4,13 +4,14 @@
  * canvas's rules (tools/bitsmixer/edit/document-edits.ts). All of them or none: the first that is
  * refused stops the call, and says which it was and why
  */
-import type { PortRef } from '../domain/edges';
+import { portKey, samePort, type EdgeSockets, type PortRef } from '../domain/edges';
 import { rectsOverlap } from '../domain/placement';
 import type { BmParam } from '../tools/bitsmixer/client/types';
 import * as edits from '../tools/bitsmixer/edit/document-edits';
 import { placeNear, rectOf } from '../tools/bitsmixer/edit/arrange';
 import { brokenBypass } from '../tools/bitsmixer/edit/bypass';
 import { brokenRepeat } from '../tools/bitsmixer/edit/repeat';
+import { wiresBehind, type GivenEnds } from '../tools/bitsmixer/edit/wire-paths';
 import type { NewNode } from '../tools/bitsmixer/edit/new-node';
 import { dropHintText } from '../tools/bitsmixer/edit/wire-words';
 import {
@@ -22,7 +23,7 @@ import {
 import { opTitle, specOf } from '../tools/bitsmixer/ops';
 import { givenName } from '../tools/bitsmixer/projection/node-names';
 import type { CheckRow } from '../tools/bitsmixer/projection/check';
-import type { BmSheet, BmUiNode, NumberInputNode } from '../tools/bitsmixer/projection/sheet';
+import type { BmEdge, BmSheet, BmUiNode, NumberInputNode } from '../tools/bitsmixer/projection/sheet';
 import { hexToBytes, parseHexInput } from '../utils/hex';
 import { sameName } from '../utils/names';
 import { typedIntoNumber, typedText } from '../headless/bitsmixer/inputs';
@@ -57,13 +58,14 @@ const REPEAT_FIELDS = ['until', 'max', 'maxSize', 'pass', 'text'] as const;
 
 /** Each edit and the fields it takes besides `do`: another is refused, not passed over */
 const BM_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  add_node: ['type', 'sheet', 'as', 'name', 'params', 'at'],
+  add_node: ['type', 'sheet', 'as', 'name', 'params', 'at', 'width', 'height'],
   remove_node: NODE,
   move_node: [...NODE, 'x', 'y'],
+  resize_node: [...NODE, 'width', 'height'],
   name_node: [...NODE, 'name'],
   set_param: [...NODE, 'param', 'value'],
   set_value: [...NODE, 'text', 'hex', 'number'],
-  connect: ['sheet', 'from', 'to'],
+  connect: ['sheet', 'from', 'to', 'fromSide', 'toSide'],
   disconnect: ['sheet', 'from', 'to'],
   repeat: [...NODE, 'on', ...REPEAT_FIELDS],
   bypass: [...NODE, 'on'],
@@ -111,6 +113,31 @@ export interface BmApplied {
   converters: { edit: number; wire: string; converter: string }[];
   /** The nodes added or moved that lie over others now: SHEET/NODE, and those others' */
   over: { node: string; nodes: string[] }[];
+  behind: BehindWire[];
+}
+
+/** A wire that passes behind nodes it isn't wired to, its ends as `connect` takes them */
+export interface BehindWire {
+  from: string;
+  to: string;
+  nodes: string[];
+}
+
+/** The wires of a sheet that pass behind nodes, as `wiresBehind` finds them (wire-paths.ts) */
+export function behindIn(
+  doc: edits.EditedDocument,
+  sheet: string,
+  placed: ReadonlySet<string>,
+  made?: (edge: BmEdge) => boolean
+): BehindWire[] {
+  const on = doc.sheets.find(s => s.id === sheet);
+  if (!on) return [];
+  const port = ({ node, port }: PortRef) => `${sheet}/${node}.${port}`;
+  return wiresBehind(on, edits.sourcesOf(doc), placed, made).map(({ edge, nodes }) => ({
+    from: port(edge.from),
+    to: port(edge.to),
+    nodes: nodes.map(id => `${sheet}/${id}`),
+  }));
 }
 
 interface Found {
@@ -137,11 +164,44 @@ class Calls {
   readonly tempSheets = new Map<string, string>();
   /** The nodes added without a place: they go beside what they're wired to, once all are made */
   readonly unplaced: Found[] = [];
-  /** The nodes added or moved, by SHEET/NODE */
+  /** The nodes added, moved or resized, by SHEET/NODE */
   readonly placed = new Map<string, Found>();
-  readonly applied: BmApplied = { nodes: {}, sheets: {}, rules: {}, converters: [], over: [] };
+  /** Those added or moved: their wires follow where they are */
+  private readonly moved = new Set<string>();
+  /** The wires the call made, by the sheet and the port they go into, with the ends it chose */
+  private readonly wired = new Map<string, { from: PortRef; ends: GivenEnds }>();
+  readonly applied: BmApplied = {
+    nodes: {},
+    sheets: {},
+    rules: {},
+    converters: [],
+    over: [],
+    behind: [],
+  };
 
   constructor(readonly doc: edits.EditedDocument) {}
+
+  put(found: Found): void {
+    const called = `${found.sheet}/${found.id}`;
+    this.placed.set(called, found);
+    this.moved.add(called);
+  }
+
+  made(sheet: string, from: PortRef, to: PortRef, ends: GivenEnds): void {
+    this.wired.set(`${sheet}/${portKey(to)}`, { from, ends });
+  }
+
+  /** The ends the call chose of a wire it made; undefined for another wire */
+  madeEnds(sheet: string, edge: BmEdge): GivenEnds | undefined {
+    const made = this.wired.get(`${sheet}/${portKey(edge.to)}`);
+    return made && samePort(made.from, edge.from) ? made.ends : undefined;
+  }
+
+  /** The chosen ends of a wire whose sides follow the places: one made, or of a node put */
+  endsOf(sheet: string, edge: BmEdge): GivenEnds | null {
+    const put = [edge.from, edge.to].some(({ node }) => this.moved.has(`${sheet}/${node}`));
+    return this.madeEnds(sheet, edge) ?? (put ? {} : null);
+  }
 
   sheetCalled(text: unknown): string {
     if (typeof text !== 'string' || !text) {
@@ -239,6 +299,63 @@ export const number = (value: unknown, name: string): number =>
     ? value
     : fail('mcp.edits.needsNumber', { name });
 
+/** The first field of an object inside an edit that isn't one of `fields` is refused by its name */
+function onlyFields(name: string, given: object, fields: readonly string[]): void {
+  const field = Object.keys(given).find(one => !fields.includes(one));
+  if (field !== undefined)
+    fail('mcp.edits.strayField', { edit: name, field, fields: fields.join(', ') });
+}
+
+/** An `at`: where a node added goes, or null without one. Only a place: `sized` says where a size goes */
+export function placeGiven(at: unknown, sized: boolean): { x: number; y: number } | null {
+  if (at === undefined || at === null) return null;
+  if (typeof at !== 'object' || Array.isArray(at)) return fail('mcp.edits.needsPlace');
+  const { width, height } = at as { width?: unknown; height?: unknown };
+  if (sized && (width !== undefined || height !== undefined))
+    fail('mcp.edits.sizeInAt', { field: width === undefined ? 'height' : 'width' });
+  onlyFields('at', at, ['x', 'y']);
+  const { x, y } = at as { x?: unknown; y?: unknown };
+  return { x: number(x, 'at.x'), y: number(y, 'at.y') };
+}
+
+const SIDES = {
+  fromSide: ['right', 'bottom'],
+  toSide: ['left', 'top'],
+} as const;
+
+/** The ends of a wire that `connect` chooses, by its `fromSide` and `toSide` */
+export function endsGiven(edit: Record<string, unknown>): GivenEnds {
+  const twin = (field: keyof typeof SIDES): boolean | undefined => {
+    const given = edit[field];
+    if (given === undefined || given === null) return undefined;
+    const [usual, other] = SIDES[field];
+    if (given !== usual && given !== other)
+      return fail('mcp.edits.side', { field, sides: `${usual}, ${other}` });
+    return given === other;
+  };
+  const [fromTwin, toTwin] = [twin('fromSide'), twin('toSide')];
+  return {
+    ...(fromTwin === undefined ? {} : { fromTwin }),
+    ...(toTwin === undefined ? {} : { toTwin }),
+  };
+}
+
+/** The sockets of the ends chosen, the others at the sides */
+export const socketsGiven = ({ fromTwin, toTwin }: GivenEnds): EdgeSockets => ({
+  ...(fromTwin ? { fromTwin } : {}),
+  ...(toTwin ? { toTwin } : {}),
+});
+
+/** A width and a height given beside each other, either alone too */
+function sizeGiven(edit: Record<string, unknown>): { width?: number; height?: number } | null {
+  const size = Object.fromEntries(
+    ['width', 'height'].flatMap(side =>
+      edit[side] === undefined ? [] : [[side, number(edit[side], side)]]
+    )
+  );
+  return Object.keys(size).length ? size : null;
+}
+
 /** Where a node is, in its sheet's words: “Name” or its id, and the sheet's name */
 function nodeWords(doc: edits.EditedDocument, { sheet, id }: Found): string {
   const node = edits.nodeOf(doc, sheet, id);
@@ -266,13 +383,8 @@ function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void 
   }
   if (!node) return fail('mcp.edits.noType', { type });
   if (node.kind !== 'op' && edit.params !== undefined) fail('mcp.edits.noParams', { type });
-  const place =
-    edit.at && typeof edit.at === 'object'
-      ? {
-          x: number((edit.at as { x?: unknown }).x, 'at.x'),
-          y: number((edit.at as { y?: unknown }).y, 'at.y'),
-        }
-      : null;
+  const place = placeGiven(edit.at, true);
+  const size = sizeGiven(edit);
   const id = edits.addNode(
     doc,
     sheet,
@@ -281,7 +393,8 @@ function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void 
   );
   const found = { sheet, id };
   if (!place) calls.unplaced.push(found);
-  calls.placed.set(`${sheet}/${id}`, found);
+  calls.put(found);
+  if (size) edits.resizeNode(doc, sheet, id, size);
   const as = addedName(edit, at, calls.applied.nodes);
   if (edit.as) calls.temp.set(as, found);
   calls.applied.nodes[as] = `${sheet}/${id}`;
@@ -330,7 +443,9 @@ function connect(calls: Calls, edit: Record<string, unknown>, at: number): void 
   if (from.sheet !== to.sheet) fail('mcp.edits.twoSheets');
   const fromRef: PortRef = { node: from.id, port: from.port };
   const toRef: PortRef = { node: to.id, port: to.port };
-  const converted = edits.connect(calls.doc, from.sheet, fromRef, toRef);
+  const ends = endsGiven(edit);
+  const converted = edits.connect(calls.doc, from.sheet, fromRef, toRef, socketsGiven(ends));
+  calls.made(from.sheet, fromRef, toRef, ends);
   if (converted) {
     const sheet = edits.sheetOf(calls.doc, from.sheet);
     const edge = sheet.edges.find(e => e.to.node === to.id && e.to.port === to.port);
@@ -360,8 +475,15 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       // Put where the edit says: not placed again once all are made
       const unplaced = calls.unplaced.findIndex(u => u.sheet === sheet && u.id === id);
       if (unplaced >= 0) calls.unplaced.splice(unplaced, 1);
-      calls.placed.set(`${sheet}/${id}`, { sheet, id });
+      calls.put({ sheet, id });
       return edits.moveNode(doc, sheet, id, number(edit.x, 'x'), number(edit.y, 'y'));
+    }
+    case 'resize_node': {
+      const { sheet, id } = node();
+      const size = sizeGiven(edit) ?? fail('mcp.edits.needsSize');
+      edits.resizeNode(doc, sheet, id, size);
+      calls.placed.set(`${sheet}/${id}`, { sheet, id });
+      return;
     }
     case 'name_node': {
       const { sheet, id } = node();
@@ -498,8 +620,15 @@ export async function applyBmEdits(
     const node = on?.nodes.find(n => n.id === id);
     if (!on || !node) continue;
     const others = on.nodes.filter(n => n.id !== id && !waiting.has(`${sheet}/${n.id}`));
-    const at = placeNear(node, others, on.edges, sourceOf);
+    const at = placeNear(node, others, on.edges, sourceOf, edge => calls.endsOf(sheet, edge));
     edits.moveNode(doc, sheet, id, at.x, at.y);
+  }
+  for (const { id: sheet } of doc.sheets) {
+    if (!doc.touched.has(sheet)) continue;
+    edits.sideWires(doc, sheet, edge => calls.endsOf(sheet, edge));
+    const placed = new Set([...calls.placed.values()].flatMap(p => (p.sheet === sheet ? p.id : [])));
+    const made = (edge: BmEdge) => calls.madeEnds(sheet, edge) !== undefined;
+    calls.applied.behind.push(...behindIn(doc, sheet, placed, made));
   }
   calls.applied.over = overOthers(doc, calls.placed);
   return calls.applied;

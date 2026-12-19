@@ -31,6 +31,7 @@ import type {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { withKeptConverter, withReadConverter } from './converters';
 import { withParam } from './custom-alphabet';
+import { leastSizeOf } from './node-sizes';
 import { templateWired } from './template-edits';
 import { canWire, neededConverter, outputTypeOf, portOf, typeKnown, unknownEnd } from './wires';
 
@@ -171,6 +172,23 @@ export function paramSet(nodes: BmUiNode[], id: string, param: string, value: Bm
         ? { ...n, params: { ...n.params, [param]: value } }
         : n
   );
+}
+
+/** A node's own size, its width or its height alone where only one is given, never under its least */
+export function nodeResized(
+  nodes: BmUiNode[],
+  id: string,
+  { width, height }: { width?: number; height?: number }
+): BmUiNode[] {
+  return mapNode(nodes, id, n => {
+    const least = leastSizeOf(n);
+    if (!least) return n;
+    return {
+      ...n,
+      ...(width === undefined ? {} : { width: Math.max(least.width, Math.round(width)) }),
+      ...(height === undefined ? {} : { height: Math.max(least.height, Math.round(height)) }),
+    } as BmUiNode;
+  });
 }
 
 /** A node's name; none removes it */

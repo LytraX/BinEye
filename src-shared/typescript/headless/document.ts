@@ -1,5 +1,6 @@
 /** A document as the commands see it: what it takes and what it gives, the same for both tools */
 import { detectFileKind, DETECT_BYTES } from '../format/common/detect';
+import type { WireSides } from '../domain/wire-sides';
 import { openBitsMixer } from './bitsmixer/document';
 import { refusedFile } from './host';
 import {
@@ -131,7 +132,8 @@ export interface GraphNode {
   height?: number;
 }
 
-export interface GraphWire {
+/** A wire, and its sides where it leaves by the bottom or enters by the top */
+export interface GraphWire extends WireSides {
   from: { node: string; port: string };
   to: { node: string; port: string };
 }

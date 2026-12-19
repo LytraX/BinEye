@@ -2,6 +2,7 @@
  * A Check's rule as an agent gives it: the one whole example the texts show, and for a rule that
  * isn't one, the field that is wrong and what it takes, from the format's own lists
  */
+import { safeParse, type core } from 'zod/mini';
 import { CheckRowSchema } from '../format/bitsmixer/schema';
 import { issueText } from '../format/bitsmixer/chains';
 import { say } from '../headless/texts';
@@ -84,6 +85,31 @@ function listFor(
   return list;
 }
 
+/**
+ * The first field, in a value its schema takes, that the schema doesn't have: the format keeps one a
+ * later BinEye wrote, and one an agent gives would be kept and do nothing
+ */
+function strayIn(
+  schema: core.$ZodType,
+  value: unknown,
+  edit: string
+): { edit: string; field: string; fields: string } | null {
+  const { def } = schema._zod as { def: core.$ZodTypes['_zod']['def'] };
+  if (def.type === 'optional') return strayIn(def.innerType, value, edit);
+  if (def.type === 'union') {
+    const taken = def.options.find(one => safeParse(one, value).success);
+    return taken ? strayIn(taken, value, edit) : null;
+  }
+  if (def.type !== 'object' || typeof value !== 'object' || value === null) return null;
+  for (const [field, one] of Object.entries(value)) {
+    const known = def.shape[field];
+    if (!known) return { edit, field, fields: Object.keys(def.shape).join(', ') };
+    const stray = strayIn(known, one, `${edit}.${field}`);
+    if (stray) return stray;
+  }
+  return null;
+}
+
 /** Why a rule isn't one a Check has, in a sentence for the agent; null for a rule */
 export function ruleProblem(
   rule: Record<string, unknown>,
@@ -91,7 +117,10 @@ export function ruleProblem(
   check: string
 ): string | null {
   const checked = CheckRowSchema.safeParse({ ...rule, id: 'r1' });
-  if (checked.success) return null;
+  if (checked.success) {
+    const stray = strayIn(CheckRowSchema, rule, 'rule');
+    return stray && say('mcp.edits.strayField', stray);
+  }
   const wrong = wrongField(checked.error.issues[0], rule);
   const list = listFor(wrong, rule, sheet, check);
   const field = `rule.${wrong.path.map(String).join('.')}`;

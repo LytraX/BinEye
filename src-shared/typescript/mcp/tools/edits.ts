@@ -24,6 +24,7 @@ import { baseName } from '../../utils/path';
 import type { JsonSchema } from '../arguments';
 import {
   applyBmEdits,
+  behindIn,
   BM_EDITS,
   EditsRefused,
   nodesOfSheet,
@@ -335,6 +336,7 @@ export const editDocumentTool: McpTool = {
       rules: OPEN,
       converters: { type: 'array', items: OPEN },
       over: { type: 'array', items: OPEN },
+      behind: { type: 'array', items: OPEN },
       errors: { type: 'array', items: OPEN },
       notRun: { type: 'string' },
       left: OPEN,
@@ -398,6 +400,7 @@ export const editDocumentTool: McpTool = {
         ...idsIn(room, 'rules', applied.rules),
         ...listIn(room, 'converters', applied.converters, one => one.wire),
         ...listIn(room, 'over', applied.over, one => one.node),
+        ...listIn(room, 'behind', applied.behind, one => one.to),
         ...listIn(room, 'errors', errors, one => one.node),
       };
       return { value: { ...value, ...room.said('mcp.left.edit') } };
@@ -456,6 +459,8 @@ export const arrangeSheetTool: McpTool = {
       document: { type: 'string' },
       revision: { type: 'string' },
       moved: { type: 'integer' },
+      behind: { type: 'array', items: OPEN },
+      left: OPEN,
     },
   }),
   call(args) {
@@ -474,8 +479,17 @@ export const arrangeSheetTool: McpTool = {
         edits.moveNode(doc, sheet, id, at.x, at.y);
         moved++;
       }
-      const revision = moved ? writeOver(path, read, edits.editedManifest(doc)) : read.revision;
-      return Promise.resolve({ value: { document: baseName(path), revision, moved } });
+      const placed = new Set(places.keys());
+      edits.sideWires(doc, sheet, ({ from, to }) =>
+        placed.has(from.node) || placed.has(to.node) ? {} : null
+      );
+      const revision = doc.touched.size
+        ? writeOver(path, read, edits.editedManifest(doc))
+        : read.revision;
+      const base = { document: baseName(path), revision, moved };
+      const room = new Room(base);
+      const behind = listIn(room, 'behind', behindIn(doc, sheet, placed), one => one.to);
+      return Promise.resolve({ value: { ...base, ...behind, ...room.said('mcp.left.edit') } });
     } finally {
       close(read);
     }

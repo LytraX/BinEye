@@ -1,4 +1,5 @@
 /** A BitsMixer document as the commands see it */
+import { sidesOf } from '../../domain/wire-sides';
 import { parseManifest, type ManifestReadError } from '../../format/bitsmixer';
 import type { ChainRead } from '../../format/bitsmixer/chains';
 import { isEmbedded, type ChainDoc, type SourceDoc } from '../../format/bitsmixer/schema';
@@ -116,9 +117,10 @@ function viewOf(id: string): TextMonitorNode {
 }
 
 const wiresOf = (edges: readonly BmEdge[]): GraphWire[] =>
-  edges.map(({ from, to }) => ({
-    from: { node: from.node, port: from.port },
-    to: { node: to.node, port: to.port },
+  edges.map(edge => ({
+    from: { node: edge.from.node, port: edge.from.port },
+    to: { node: edge.to.node, port: edge.to.port },
+    ...sidesOf(edge),
   }));
 
 const withNode = (sheet: ReadSheet, node: BmUiNode): ReadSheet => ({

@@ -195,12 +195,19 @@ They make each change with the rules the canvas uses, from the same code:
   and the calculator's own model (`NODE_MODELS`, `calculator-sheet`), with the wire's rule from
   `helpers/wire-rules.ts`.
 - `mcp/bitsmixer-edits.ts` and `mcp/words-edits.ts` read the list. Each edit has the fields it
-  takes (`BM_FIELDS`, `WORDS_FIELDS`), and one it doesn't take is refused, not passed over. A node is
+  takes (`BM_FIELDS`, `WORDS_FIELDS`), and one it doesn't take is refused, not passed over. So is one
+  inside a field that is an object: `at` (a place, `x` and `y` alone), a Check's `rule` and each part
+  of it (`strayIn` in `check-rules.ts`), and a bytes parameter's `{"hex"}`. A node is
   named by its name, its id, `SHEET/NODE`, or the `as` an earlier edit gave it; a port by
   `NODE.PORT`, or the node alone.
 - The edits are made all or none: the first that can't be made is refused with its place in the
   list and why, and nothing is written. A node added without a place goes beside what feeds it or
-  what it feeds (`edit/arrange.ts`, `placeNear`), where nothing else is; nothing else moves.
+  what it feeds (`edit/arrange.ts`, `placeNear`), where nothing else is, and where its
+  wires pass behind no node and none passes behind it, if such a place is near; nothing else moves.
+- `add_node` takes a `width` and a `height`, and `resize_node` changes them, each on its own too, for
+  the nodes the canvas lets a user resize (`leastSizeOf` in `edit/node-sizes.ts`). Under the least the
+  canvas goes to is refused with that least, and so is a size for a node that has none. `height` is the
+  one the document keeps, the content's without the header; `describe_document` gives the whole node's.
 - A sheet no edit touched is written as the file had it, byte for byte (`manifestText` in
   `tools/edits.ts`): the manifest's reader puts keys in its own order, and an edit of one sheet
   doesn't rewrite the others. The container's other entries are copied (`docCompact`), and those
@@ -232,9 +239,11 @@ document is written and has 10 seconds of its own (`RUN_SECONDS`); past them its
 (`setDeadline` with `waitsOnly`), and `notRun` says that `run_document` finds the rest. Even a large
 sheet mostly runs in under a second, and its values are in the engine's cache for the next call.
 `over` names the nodes the call added or moved that now lie over others, by the sizes they will be
-drawn at ("Layout", below): a note, since BinEye lets nodes lie over each other. The lists share one reply's budget, the ids before the errors, and `left` counts what had no room.
+drawn at ("Layout", below): a note, since BinEye lets nodes lie over each other. `behind` is the same for
+wires: each one the call made, or of a node it added, moved or resized, with the nodes it passes behind and
+isn't wired to, and any other wire that one of those nodes now covers. The lists share one reply's budget, the ids before the errors, and `left` counts what had no room.
 
-**The edits.** BitsMixer: `add_node`, `remove_node`, `move_node`, `name_node`, `set_param`,
+**The edits.** BitsMixer: `add_node`, `remove_node`, `move_node`, `resize_node`, `name_node`, `set_param`,
 `set_value` (an Input's text, hex or number), `connect`, `disconnect`, `repeat` (with its popover's
 `until`, `max`, `maxSize`, `pass` and `text`), `bypass`,
 `report_text`, `template_text`, `add_check_rule`, `remove_check_rule`, `add_sheet`,
@@ -247,6 +256,19 @@ and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`
 - A File node keeps no file: `run_document` gives it one. Parameters go to an op only.
 - `save_chain` makes a chain of the document. The user's library is never written: the user adds
   the chain to it in the app.
+
+**A wire's sides.** A port is at its node's side, an output at the right and an input at the left, and
+most nodes have each port a second time at the bottom or the top
+([UI.md, Twin sockets](bitsmixer/UI.md#twin-sockets-task-165)). `connect` takes `fromSide` (`right` or `bottom`) and `toSide` (`left` or `top`), each on its own, and
+the same wire connected again moves to the sides given. A side left out follows the places: from bottom to top
+where the receiver is whole under the sender and begins no further right than the sender's right edge
+(`goesDown` in `domain/wire-sides.ts`), else the usual ones. It is worked out once every node of the call
+has its place, for the wires the call made and those of the nodes it added or moved; a wire of neither
+keeps its sides. `arrange_sheet` does it for the wires of the nodes it places. A Reroute and a Tree
+record have no second ports, so `bottom` and `top` are refused there.
+`describe_document` gives a wire `fromSide: "bottom"` and `toSide: "top"`, and nothing for the usual sides. In
+Words' calculator a side left out is the usual one, or the one the wire already has: the size of its nodes
+isn't known before they are drawn.
 
 **The revision.** `describe_document` and `run_document` give a document's revision: the SHA-256 of
 its file's bytes, worked out by the engine's own digest (`mcp/revision.ts`). The tools that change a
@@ -275,7 +297,13 @@ that says a row can be pinned only while it has a value, and is given its room a
 says on the node why it isn't read, which isn't known before it is tried: it is given the room of those
 words, so one that is read is drawn shorter, by more than 60 px where its name or path is long. Run
 the script again when a node's drawing changes. With `nodes`, only those are laid out, by the wires
-between them, on the free place nearest to where they were; the others stay.
+between them, on the free place nearest to where they were; the others stay. The wires of the nodes it
+places get the sides their places ask for, and `behind` names those that still pass behind a node.
+
+Where a wire runs is worked out before it is drawn (`edit/wire-paths.ts`): the canvas's own curve
+(`domain/wire-curve.ts`), from the ports' heights (`edit/port-places.ts`) and, for the second ports, the
+canvas's own spread along the edge with the title's width estimated. A node counts as in the way from
+16 px inside its edge, so a wire that only brushes one isn't named.
 
 ## The folder check
 

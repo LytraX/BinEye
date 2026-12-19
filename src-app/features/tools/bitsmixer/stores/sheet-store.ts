@@ -37,6 +37,7 @@ import {
   mapNode,
   nodeNamed,
   nodeRemoved,
+  nodeResized,
   nodesBypassed,
   nodesRepeated,
   paramSet,
@@ -90,18 +91,6 @@ import {
   type ReportNode,
   type TreePin,
 } from '@shared/tools/bitsmixer/projection/sheet';
-import {
-  ENTROPY_MONITOR_MIN_SIZE,
-  DIFF_MONITOR_MIN_SIZE,
-  IMAGE_MONITOR_MIN_SIZE,
-  HEX_MONITOR_MIN_SIZE,
-  TEXT_MONITOR_MIN_SIZE,
-  TREE_MONITOR_MIN_SIZE,
-  CHECK_MONITOR_MIN_SIZE,
-  INPUT_MIN_SIZE,
-  LIST_INPUT_MIN_SIZE,
-  TEMPLATE_MIN_SIZE,
-} from '@shared/tools/bitsmixer/edit/node-sizes';
 import { normalizeAngle } from '@shared/format/common/junction';
 import {
   DEFAULT_JUNCTION_DIRECTIONS,
@@ -393,71 +382,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
 
   resizeNode(id, width, height) {
     if (!editable('resizeNode', id)) return;
-    set(s => ({
-      nodes: mapNode(s.nodes, id, n =>
-        n.kind === 'monitor.hex'
-          ? {
-              ...n,
-              width: Math.max(HEX_MONITOR_MIN_SIZE.width, Math.round(width)),
-              height: Math.max(HEX_MONITOR_MIN_SIZE.height, Math.round(height)),
-            }
-          : n.kind === 'monitor.text'
-            ? {
-                ...n,
-                width: Math.max(TEXT_MONITOR_MIN_SIZE.width, Math.round(width)),
-                height: Math.max(TEXT_MONITOR_MIN_SIZE.height, Math.round(height)),
-              }
-            : n.kind === 'monitor.tree'
-              ? {
-                  ...n,
-                  width: Math.max(TREE_MONITOR_MIN_SIZE.width, Math.round(width)),
-                  height: Math.max(TREE_MONITOR_MIN_SIZE.height, Math.round(height)),
-                }
-              : n.kind === 'monitor.check' || n.kind === 'tree'
-                ? {
-                    ...n,
-                    width: Math.max(CHECK_MONITOR_MIN_SIZE.width, Math.round(width)),
-                    height: Math.max(CHECK_MONITOR_MIN_SIZE.height, Math.round(height)),
-                  }
-                : n.kind === 'monitor.entropy'
-                  ? {
-                      ...n,
-                      width: Math.max(ENTROPY_MONITOR_MIN_SIZE.width, Math.round(width)),
-                      height: Math.max(ENTROPY_MONITOR_MIN_SIZE.height, Math.round(height)),
-                    }
-                  : n.kind === 'monitor.diff' || n.kind === 'monitor.report'
-                    ? {
-                        ...n,
-                        width: Math.max(DIFF_MONITOR_MIN_SIZE.width, Math.round(width)),
-                        height: Math.max(DIFF_MONITOR_MIN_SIZE.height, Math.round(height)),
-                      }
-                    : n.kind === 'monitor.image'
-                      ? {
-                          ...n,
-                          width: Math.max(IMAGE_MONITOR_MIN_SIZE.width, Math.round(width)),
-                          height: Math.max(IMAGE_MONITOR_MIN_SIZE.height, Math.round(height)),
-                        }
-                      : n.kind === 'input'
-                        ? {
-                            ...n,
-                            width: Math.max(INPUT_MIN_SIZE.width, Math.round(width)),
-                            height: Math.max(INPUT_MIN_SIZE.height, Math.round(height)),
-                          }
-                        : n.kind === 'input.list'
-                          ? {
-                              ...n,
-                              width: Math.max(LIST_INPUT_MIN_SIZE.width, Math.round(width)),
-                              height: Math.max(LIST_INPUT_MIN_SIZE.height, Math.round(height)),
-                            }
-                          : n.kind === 'op' && n.op === TEMPLATE_OP
-                            ? {
-                                ...n,
-                                width: Math.max(TEMPLATE_MIN_SIZE.width, Math.round(width)),
-                                height: Math.max(TEMPLATE_MIN_SIZE.height, Math.round(height)),
-                              }
-                            : n
-      ),
-    }));
+    set(s => ({ nodes: nodeResized(s.nodes, id, { width, height }) }));
   },
 
   bringToFront(id) {
