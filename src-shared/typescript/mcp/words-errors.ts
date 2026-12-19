@@ -123,7 +123,7 @@ export function wordsErrors(before: DocumentData, now: DocumentData): NodeError[
   const changed = (id: string) => now.sheets[id] !== before.sheets[id];
   const numbers = numbersIn(now);
   return now.sheetOrder.flatMap(id => {
-    const sheet = now.sheets[id] as SheetV2;
+    const sheet = now.sheets[id];
     if (sheet.type !== 'calculator') return [];
     const reads = (sheet.nodes as CalculatorNode[]).some(
       node => isKind(node, 'number') && node.refId !== null && changed(node.refId)
