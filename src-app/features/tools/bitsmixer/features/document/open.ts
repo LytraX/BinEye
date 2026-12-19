@@ -14,7 +14,7 @@ import {
   takeOpenRequests,
   type OpenRequest,
 } from '@features/tools/bitsmixer/open-request';
-import type { DocumentCopy } from '@shared/mcp/app/messages';
+import { drawnSizes } from '@features/agents/drawn-sizes';
 import { noteGivenSources, putAgentContent, undoAgentStep } from './agent-content';
 import { docErrorText } from './document-errors';
 import { closeDocument } from './close-document';
@@ -76,7 +76,10 @@ const live: LiveDocument<HistorySnapshot> = {
   same: sameHistoryContent,
   copy() {
     noteGivenSources();
-    const sizes = drawnSizes();
+    // With a definition open over it, the tab's own nodes aren't drawn
+    const sizes = useOpenChain.getState().levels.length
+      ? null
+      : drawnSizes(useSheetsStore.getState().activeId, useSheetStore.getState().nodes);
     return { ...documents.copyNow(), ...(sizes ? { sizes } : {}) };
   },
   busy: () =>
@@ -127,18 +130,6 @@ const live: LiveDocument<HistorySnapshot> = {
   },
   close: closeDocument,
 };
-
-/** The sizes of the nodes drawn now: those of the tab shown, with no definition open over it */
-function drawnSizes(): DocumentCopy['sizes'] | null {
-  if (useOpenChain.getState().levels.length) return null;
-  const sizes: Record<string, [number, number]> = {};
-  for (const { id } of useSheetStore.getState().nodes) {
-    const drawn = document.getElementById(`calc-node-${id}`);
-    if (drawn?.offsetWidth && drawn.offsetHeight)
-      sizes[id] = [drawn.offsetWidth, drawn.offsetHeight];
-  }
-  return Object.keys(sizes).length ? { [useSheetsStore.getState().activeId]: sizes } : null;
-}
 
 /** The nodes selected on the tab shown; a definition open over it shows nodes of its own */
 function selectedNodes(): { id: string; name: string }[] {

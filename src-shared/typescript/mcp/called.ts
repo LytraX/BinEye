@@ -12,7 +12,7 @@ export type Content =
       /** The sizes of the nodes a window has drawn */
       drawn?: DrawnSizes;
     }
-  | { kind: 'words'; document: DocumentV2 };
+  | { kind: 'words'; document: DocumentV2; drawn?: DrawnSizes };
 
 /** What an edit made of it: null when it changed nothing; `value` is for the tool's reply */
 export interface Edited<T> {

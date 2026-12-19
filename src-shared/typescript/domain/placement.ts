@@ -174,3 +174,34 @@ export function findFreeNear(
   const bottom = Math.max(preferred.y, ...existing.map(rect => rect.y + rect.height + margin));
   return { x: preferred.x, y: bottom };
 }
+
+/** The room an agent's node is given beside the node it is wired to */
+export const BESIDE_GAP = 80;
+
+/**
+ * Where a node would go for its wires: right of the node that feeds it, or left of the one it
+ * feeds; with neither, right of everything
+ */
+export function besideWired(
+  id: string,
+  size: { width: number; height: number },
+  others: ReadonlyMap<string, Rect>,
+  edges: readonly { from: { node: string }; to: { node: string } }[]
+): { x: number; y: number } {
+  const feeder = edges.find(e => e.to.node === id && others.has(e.from.node));
+  if (feeder) {
+    const from = others.get(feeder.from.node) as Rect;
+    return { x: from.x + from.width + BESIDE_GAP, y: from.y };
+  }
+  const fed = edges.find(e => e.from.node === id && others.has(e.to.node));
+  if (fed) {
+    const to = others.get(fed.to.node) as Rect;
+    return { x: to.x - size.width - BESIDE_GAP, y: to.y };
+  }
+  const rects = [...others.values()];
+  if (!rects.length) return { x: 0, y: 0 };
+  return {
+    x: Math.max(0, ...rects.map(r => r.x + r.width)) + BESIDE_GAP,
+    y: Math.min(...rects.map(r => r.y)),
+  };
+}

@@ -203,7 +203,11 @@ export const editDocumentTool: McpTool = {
       async (content): Promise<Edited<EditsMade>> => {
         try {
           if (content.kind === 'words') {
-            const { data, reply } = applyWordsEdits(fromDocument(content.document), list);
+            const { data, reply } = applyWordsEdits(
+              fromDocument(content.document),
+              list,
+              content.drawn
+            );
             return { next: toDocument(data), value: { words: reply } };
           }
           const doc = edits.editDocument(content.manifest, true, content.drawn);
@@ -221,6 +225,7 @@ export const editDocumentTool: McpTool = {
         ...base,
         ...idsIn(room, 'nodes', made.words.nodes),
         ...idsIn(room, 'sheets', made.words.sheets),
+        ...listIn(room, 'over', made.words.over ?? [], one => one.node),
       };
       return { value: { ...value, ...room.said('mcp.left.edit') } };
     }

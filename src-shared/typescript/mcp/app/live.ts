@@ -60,9 +60,10 @@ export interface Copy extends DocumentCopy {
 function contentIn(tool: Copy['tool'], text: string, drawn?: Copy['sizes']): Content {
   const read = tool === 'words' ? parseDocument(text) : parseManifest(text);
   if (!read.success) throw unreadable(read.error);
+  const sizes = drawn ? { drawn } : {};
   return 'manifest' in read
-    ? { kind: 'bitsmixer', manifest: read.manifest, ...(drawn ? { drawn } : {}) }
-    : { kind: 'words', document: read.document };
+    ? { kind: 'bitsmixer', manifest: read.manifest, ...sizes }
+    : { kind: 'words', document: read.document, ...sizes };
 }
 
 /** An edited document as the window takes it: one that can't be read again never goes there */

@@ -5,6 +5,7 @@ import { portKey } from '@shared/domain/edges';
 import { fromDocument, type DocumentData } from '@shared/tools/words/edit/sheets';
 import { agentStepName } from '@features/agents/step-name';
 import { sameData } from '@utils/same-data';
+import { drawnSizes } from '@features/agents/drawn-sizes';
 import { isClaimed, provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
 import { saveWordsAsUser, saveWordsDocument } from '@features/tools/words/save-document';
 import {
@@ -46,11 +47,14 @@ const live: LiveDocument<DocumentData> = {
     return historyContentNow();
   },
   same: sameDocument,
-  copy: () => ({
-    content: serializeDocument(useDocumentStore.getState().getDocument()),
-    entries: {},
-    files: [],
-  }),
+  copy() {
+    const store = useDocumentStore.getState();
+    const { activeSheetId } = useViewStateStore.getState();
+    const shown = activeSheetId === null ? undefined : store.sheets[activeSheetId];
+    const sizes = shown?.type === 'calculator' ? drawnSizes(shown.id, shown.nodes) : null;
+    const content = serializeDocument(store.getDocument());
+    return { content, entries: {}, files: [], ...(sizes ? { sizes } : {}) };
+  },
   busy: () => historyBusy() || useCalculatorStore.getState().connectionState !== null,
   refuses: () => null,
   apply(content, agent) {
