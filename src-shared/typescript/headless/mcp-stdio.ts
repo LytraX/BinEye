@@ -5,7 +5,7 @@
  * to stderr
  */
 import { AppSession } from '../mcp/app/session';
-import { appTools } from '../mcp/app/tools';
+import { appServerTools } from '../mcp/app/tools';
 import { forgetDocuments, releaseDocuments } from '../mcp/documents';
 import { McpServer } from '../mcp/server';
 import { MCP_TOOLS } from '../mcp/tools';
@@ -40,7 +40,7 @@ export function serve(kind: McpServerKind): Promise<number> {
   const running = new McpServer(
     { send: message => bineyeHost.write('stdout', `${message}\n`) },
     { limit: seconds => bineyeHost.setDeadline(seconds) },
-    session ? [...MCP_TOOLS, ...appTools(session)] : MCP_TOOLS,
+    session ? appServerTools(session) : MCP_TOOLS,
     { name: 'bineye', version: VERSION },
     () => INSTRUCTIONS[kind].map(part => say(`mcp.instructions.${part}`)).join('\n\n'),
     session

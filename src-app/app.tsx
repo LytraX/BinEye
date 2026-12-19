@@ -17,7 +17,9 @@ import { markLoad } from '@utils/load-marks';
 import { StartLoaderHost } from '@ui/start-loader/start-loader-host';
 import { appTheme } from '@ui/app-theme';
 import { StartQuestions } from '@features/start-questions/start-questions';
+import { AgentNavigation } from '@features/agents/agent-navigation';
 import { startAgentConnection } from '@features/agents/agent-connection';
+import { askBeforeLeaving } from '@features/agents/leave-window';
 import { updates } from '@features/updates';
 import '@features/tools/words/open-document-source';
 import { AppRoutes } from './app-routes';
@@ -43,6 +45,7 @@ export function App() {
   useEffect(() => markLoad('react-commit'), []);
   useEffect(() => updates?.start(), []);
   useEffect(startAgentConnection, []);
+  useEffect(askBeforeLeaving, []);
 
   return (
     <CssVarsProvider defaultMode="dark" theme={appTheme}>
@@ -61,6 +64,7 @@ export function App() {
         {/* The start's loader: index.html's first stage, taken over in the same place */}
         <StartLoaderHost />
         <AppWindows />
+        <AgentNavigation />
       </Router>
       <EditPopper />
       <DialogSystem />

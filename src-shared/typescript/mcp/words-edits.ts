@@ -15,13 +15,32 @@ import {
 import { say } from '../headless/texts';
 import { createNumberSheet } from '../format/words';
 import * as sheets from '../tools/words/edit/sheets';
-import { setNumberResolution, setNumberValue } from '../tools/words/edit/number-sheet';
+import {
+  setNumberResolution,
+  setNumberSigns,
+  setNumberValue,
+} from '../tools/words/edit/number-sheet';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
 import { isNameable } from '../tools/words/domain/node-names';
 import { naming } from '../tools/words/edit/node-name';
 import { nameTaken, sameName } from '../utils/names';
 import { edgeTo, samePort, socketsOf } from '../domain/edges';
-import { NODE_MODELS } from '@/words/features/calculator/node-types/models';
+import { besideWired, findFreeNear, rectsOverlap, type Rect } from '../domain/placement';
+import { sameData } from '@utils/same-data';
+import { estimatedSizes, type SizedNode } from '@/words/features/calculator/node-types/node-sizes';
+import type { DrawnSizes } from '../tools/bitsmixer/edit/document-edits';
+import { numberNodeEntry } from '@/words/features/calculator/node-types/number/entry';
+import {
+  isReferencedNumberNode,
+  isTopSigned,
+  isValueNumberNode,
+} from '@/words/features/calculator/node-types/number/model';
+import {
+  getBitLength,
+  getRequiredBitsForSigned,
+  pickResolution,
+} from '@ui/controls/compact-number/shared/utils';
+import { isKind, NODE_MODELS } from '@/words/features/calculator/node-types/models';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import * as calculator from '@/words/stores/document/calculator-sheet';
 import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
@@ -52,6 +71,7 @@ const WORDS_FIELDS: Readonly<Record<string, readonly string[]>> = {
   move_node: [...NODE, 'x', 'y'],
   name_node: [...NODE, 'name'],
   set_value: [...NODE, 'value'],
+  set_sign: [...NODE, 'signed'],
   connect: ['sheet', 'from', 'to', 'fromSide', 'toSide'],
   disconnect: ['sheet', 'to'],
 };
@@ -60,6 +80,14 @@ export const WORDS_EDITS = Object.keys(WORDS_FIELDS);
 
 /** The widths a number sheet may have */
 const WIDTHS: readonly number[] = [8, 16, 32, 64, 128, 256, 512, 1024];
+
+/** The bits an integer needs; refused past the most a number here holds */
+function bitsOf(int: bigint): number {
+  const bits = int < 0n ? getRequiredBitsForSigned(int) : getBitLength(int);
+  const most = WIDTHS[WIDTHS.length - 1];
+  if (bits > most) fail('mcp.edits.words.most', { most, bits });
+  return bits;
+}
 
 /** A whole number as text: decimal, or hex after 0x, binary after 0b; a minus before either */
 function integerOf(value: unknown): bigint {
@@ -82,13 +110,27 @@ function operationCalled(given: unknown): string {
 
 export interface WordsApplied {
   data: sheets.DocumentData;
-  reply: { sheets?: Record<string, string>; nodes?: Record<string, string> };
+  reply: {
+    sheets?: Record<string, string>;
+    nodes?: Record<string, string>;
+    /** The nodes put where the edits say that lie over others */
+    over?: { node: string; nodes: string[] }[];
+  };
+}
+
+interface Found {
+  sheet: string;
+  id: string;
 }
 
 class Calls {
   readonly tempSheets = new Map<string, string>();
   readonly temp = new Map<string, { sheet: string; id: string }>();
   readonly reply: WordsApplied['reply'] = {};
+  /** The nodes added with no place, in the order they were added */
+  readonly unplaced: Found[] = [];
+  /** The nodes the edits put somewhere, as they call them */
+  readonly placed = new Map<string, Found>();
 
   constructor(public data: sheets.DocumentData) {}
 
@@ -124,10 +166,14 @@ class Calls {
     if (typeof given !== 'string' || !given) return fail('mcp.edits.needsNode');
     const temp = this.temp.get(given);
     const nodes = sheet.nodes as CalculatorNode[];
+    // SHEET/NODE, as a reply names the nodes it made
+    const own = [sheet.id, sheet.displayName].find(name => given.startsWith(`${name}/`));
+    const called = own === undefined ? given : given.slice(own.length + 1);
     const found = temp
       ? nodes.filter(n => n.id === temp.id)
       : nodes.filter(
-          n => n.id === given || (isKnownNode(n) && n.name !== undefined && sameName(n.name, given))
+          n =>
+            n.id === called || (isKnownNode(n) && n.name !== undefined && sameName(n.name, called))
         );
     if (found.length === 1) return found[0];
     return fail(found.length ? 'mcp.edits.twoNodes' : 'mcp.edits.noNode', { given });
@@ -231,7 +277,15 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
     }
     case 'set_number': {
       const sheet = calls.sheetCalled(edit.sheet, 'number') as NumberSheetV2;
-      calls.set(setNumberValue(sheet, integerOf(edit.value)));
+      const int = integerOf(edit.value);
+      const bits = bitsOf(int);
+      if (bits > sheet.intResolution)
+        fail('mcp.edits.words.tooWide', {
+          sheet: sheet.displayName,
+          width: sheet.intResolution,
+          bits: pickResolution(bits),
+        });
+      calls.set(setNumberValue(sheet, int));
       return;
     }
     case 'set_width': {
@@ -253,8 +307,7 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
         kind
       ];
       const as = addedName(edit, at, calls.reply.nodes ?? {});
-      const right = Math.max(0, ...(sheet.nodes as CalculatorNode[]).map(n => n.x + 240));
-      const place = placeGiven(edit.at, false) ?? { x: sheet.nodes.length ? right + 40 : 0, y: 0 };
+      const place = placeGiven(edit.at, false);
       const link =
         kind === 'number' && edit.link !== undefined
           ? calls.sheetCalled(edit.link, 'number').id
@@ -265,9 +318,12 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
           : kind === 'operation'
             ? { operation: operationCalled(edit.operation) }
             : {};
-      const node = model.create(place, options);
+      const node = model.create(place ?? { x: 0, y: 0 }, options);
       calls.set(calculator.addNode(sheet, node as never));
-      calls.temp.set(as, { sheet: sheet.id, id: node.id });
+      const found = { sheet: sheet.id, id: node.id };
+      calls.temp.set(as, found);
+      if (place) calls.placed.set(as, found);
+      else calls.unplaced.push(found);
       calls.reply.nodes = { ...calls.reply.nodes, [as]: `${sheet.id}/${node.id}` };
       if (edit.name !== undefined)
         nameNode(calls, calls.calculatorOf(sheet.id), node.id, text(edit.name, 'name'));
@@ -282,6 +338,10 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       const sheet = calls.calculatorOf(edit.sheet);
       const node = calls.nodeCalled(sheet, edit.node);
       calls.set(calculator.moveNode(sheet, node.id, number(edit.x, 'x'), number(edit.y, 'y')));
+      // Put where the edit says: not placed again once all are made
+      const waiting = calls.unplaced.findIndex(u => u.sheet === sheet.id && u.id === node.id);
+      if (waiting >= 0) calls.unplaced.splice(waiting, 1);
+      calls.placed.set(`${sheet.id}/${node.id}`, { sheet: sheet.id, id: node.id });
       return;
     }
     case 'name_node': {
@@ -293,8 +353,50 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       const sheet = calls.calculatorOf(edit.sheet);
       const node = calls.nodeCalled(sheet, edit.node);
       if (!isKnownNode(node) || node.type !== 'number' || node.refId !== null)
-        fail('mcp.edits.words.notNumberNode', { node: String(edit.node) });
-      calls.set(calculator.setNumberNodeValue(sheet, node.id, { int: integerOf(edit.value) }));
+        return fail('mcp.edits.words.notNumberNode', { node: String(edit.node) });
+      const value = integerOf(edit.value);
+      bitsOf(value);
+      // As the node's own rows take what is typed in them: the width follows the value
+      const { int, intResolution, signed } = numberNodeEntry(
+        {
+          int: node.int,
+          intResolution: node.intResolution,
+          signed: isTopSigned(node.signMap, node.intResolution),
+        },
+        { kind: /^\s*0[xb]/i.test(String(edit.value)) ? 'pattern' : 'decimal', value }
+      );
+      calls.set(
+        calculator.setNumberNodeValue(sheet, node.id, {
+          int,
+          intResolution,
+          ...(signed === isTopSigned(node.signMap, intResolution)
+            ? {}
+            : { signMap: { [`0:${intResolution}`]: signed } }),
+        })
+      );
+      return;
+    }
+    case 'set_sign': {
+      const sheet = calls.calculatorOf(edit.sheet);
+      const node = calls.nodeCalled(sheet, edit.node);
+      const { signed } = edit;
+      if (typeof signed !== 'boolean')
+        return fail('mcp.edits.refusals.param.bool', { param: 'signed' });
+      if (isKind(node, 'monitor.number')) {
+        calls.set(calculator.setMonitorSigned(sheet, node.id, signed));
+        return;
+      }
+      if (isValueNumberNode(node)) {
+        const signMap = { [`0:${node.intResolution}`]: signed };
+        calls.set(calculator.setNumberNodeValue(sheet, node.id, { signMap }));
+        return;
+      }
+      if (!isReferencedNumberNode(node))
+        return fail('mcp.edits.words.noSign', { node: String(edit.node) });
+      // A Number Link shows its sheet's number, so its sign is the sheet's
+      const linked = calls.sheetCalled(node.refId, 'number') as NumberSheetV2;
+      const signMap = { ...linked.signMap, [`0:${linked.intResolution}`]: signed };
+      calls.set(setNumberSigns(linked, signMap));
       return;
     }
     case 'connect': {
@@ -331,8 +433,89 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
   }
 }
 
-/** Makes every edit, in order, or throws `EditsRefused` for the first that can't be */
-export function applyWordsEdits(data: sheets.DocumentData, list: readonly unknown[]): WordsApplied {
+const numbersIn = (data: sheets.DocumentData) =>
+  new Map(sheets.sheetList(data).flatMap(s => (s.type === 'number' ? [[s.id, s] as const] : [])));
+
+/** Where a calculator's nodes are, at the sizes a window draws them with or else will */
+function rectsOf(
+  sheet: CalculatorSheetV2,
+  data: sheets.DocumentData,
+  drawn: (node: CalculatorNode, bits: number) => readonly [number, number] | undefined
+): Map<string, Rect> {
+  const nodes = sheet.nodes as CalculatorNode[];
+  const sizes = estimatedSizes(nodes, sheet.edges, numbersIn(data));
+  return new Map(
+    nodes.map(node => {
+      const { bits, ...size } = sizes.get(node.id) as SizedNode;
+      const [width, height] = drawn(node, bits) ?? [size.width, size.height];
+      return [node.id, { x: node.x, y: node.y, width, height }];
+    })
+  );
+}
+
+/** The sizes a window draws nodes with, while they are still drawn so */
+function drawnIn(data: sheets.DocumentData, drawn: DrawnSizes) {
+  const known = new Map<
+    string,
+    { node: CalculatorNode; bits: number; size: readonly [number, number] }
+  >();
+  const numbers = numbersIn(data);
+  for (const [id, sizes] of Object.entries(drawn)) {
+    const sheet = data.sheets[id] as SheetV2 | undefined;
+    if (sheet?.type !== 'calculator') continue;
+    const nodes = sheet.nodes as CalculatorNode[];
+    const was = estimatedSizes(nodes, sheet.edges, numbers);
+    for (const node of nodes) {
+      const size = sizes[node.id];
+      if (size) known.set(node.id, { node, bits: was.get(node.id)?.bits ?? 0, size });
+    }
+  }
+  return (node: CalculatorNode, bits: number) => {
+    const one = known.get(node.id);
+    if (one?.bits !== bits) return undefined;
+    return sameData({ ...one.node, x: node.x, y: node.y }, node) ? one.size : undefined;
+  };
+}
+
+/** Puts the nodes added with no place beside what they are wired to, and says which lie over others */
+function settlePlaces(calls: Calls, drawn: ReturnType<typeof drawnIn>): void {
+  const waiting = new Set(calls.unplaced.map(({ id }) => id));
+  for (const { sheet: on, id } of calls.unplaced) {
+    const sheet = calls.data.sheets[on] as SheetV2 | undefined;
+    if (sheet?.type !== 'calculator') continue;
+    const rects = rectsOf(sheet, calls.data, drawn);
+    const size = rects.get(id);
+    if (!size) continue;
+    for (const other of waiting) rects.delete(other);
+    waiting.delete(id);
+    const { x, y } = findFreeNear(
+      size,
+      [...rects.values()],
+      besideWired(id, size, rects, sheet.edges)
+    );
+    calls.set(calculator.moveNode(sheet, id, x, y));
+  }
+  const over = [...calls.placed].flatMap(([called, { sheet: on, id }]) => {
+    const sheet = calls.data.sheets[on] as SheetV2 | undefined;
+    if (sheet?.type !== 'calculator') return [];
+    const rects = rectsOf(sheet, calls.data, drawn);
+    const own = rects.get(id);
+    if (!own) return [];
+    const under = [...rects].filter(([other, rect]) => other !== id && rectsOverlap(own, rect));
+    return under.length ? [{ node: called, nodes: under.map(([other]) => `${on}/${other}`) }] : [];
+  });
+  if (over.length) calls.reply.over = over;
+}
+
+/**
+ * Makes every edit, in order, or throws `EditsRefused` for the first that can't be. `drawn`: the
+ * sizes a window draws the nodes with
+ */
+export function applyWordsEdits(
+  data: sheets.DocumentData,
+  list: readonly unknown[],
+  drawn: DrawnSizes = {}
+): WordsApplied {
   const calls = new Calls(data);
   list.forEach((edit, at) => {
     const what =
@@ -349,5 +532,6 @@ export function applyWordsEdits(data: sheets.DocumentData, list: readonly unknow
       throw error;
     }
   });
+  settlePlaces(calls, drawnIn(data, drawn));
   return { data: calls.data, reply: calls.reply };
 }

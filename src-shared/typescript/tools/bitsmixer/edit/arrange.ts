@@ -5,7 +5,7 @@
  * were made. A node added goes beside what it is wired to, on a free spot; nothing else moves.
  */
 import { withSockets, type PortRef } from '@shared/domain/edges';
-import { findFreeNear, type Rect } from '@shared/domain/placement';
+import { BESIDE_GAP, besideWired, findFreeNear, type Rect } from '@shared/domain/placement';
 import { layoutGraph, type NodeSize } from '@shared/docs/drawing-layout';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { estimatedSize, type SizeFacts } from './node-sizes';
@@ -13,7 +13,7 @@ import { portHeight, VIEWS } from './port-places';
 import { WirePaths, type GivenEnds } from './wire-paths';
 
 /** The room between columns, and between nodes one over the other */
-export const ARRANGE_GAP = { x: 80, y: 40 };
+export const ARRANGE_GAP = { x: BESIDE_GAP, y: 40 };
 /** The room between two parts not wired to each other */
 const PART_GAP = 80;
 /** A node's size and where its ports are, before it is drawn */
@@ -114,22 +114,12 @@ export function placeNear(
   given: (edge: BmEdge) => GivenEnds | null = () => null
 ): { x: number; y: number } {
   const size = estimatedSize(node, { sourceOf });
-  const rects = others.filter(n => n.id !== node.id).map(n => rectOf(n, sourceOf));
   const byId = new Map(others.map(n => [n.id, n]));
-  const feeder = edges.find(e => e.to.node === node.id && byId.has(e.from.node));
-  const fed = edges.find(e => e.from.node === node.id && byId.has(e.to.node));
-  let preferred: { x: number; y: number };
-  if (feeder) {
-    const from = byId.get(feeder.from.node) as BmUiNode;
-    preferred = { x: from.x + estimatedSize(from, { sourceOf }).width + ARRANGE_GAP.x, y: from.y };
-  } else if (fed) {
-    const to = byId.get(fed.to.node) as BmUiNode;
-    preferred = { x: to.x - size.width - ARRANGE_GAP.x, y: to.y };
-  } else {
-    const right = Math.max(0, ...rects.map(r => r.x + r.width));
-    const top = rects.length ? Math.min(...rects.map(r => r.y)) : 0;
-    preferred = { x: rects.length ? right + ARRANGE_GAP.x : 0, y: top };
-  }
+  const rectOfId = new Map(
+    others.filter(n => n.id !== node.id).map(n => [n.id, rectOf(n, sourceOf)])
+  );
+  const rects = [...rectOfId.values()];
+  const preferred = besideWired(node.id, size, rectOfId, edges);
   const paths = new WirePaths([...byId.values(), node], sourceOf);
   const drawn = (edge: BmEdge) => {
     const ends = given(edge);

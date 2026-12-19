@@ -8,7 +8,9 @@
 #include "../utils/JsUtils.h"
 
 namespace InitializeFrontend {
-    inline void initialize(webview::webview& w, const CliArgs::ParseResult& cliResult) {
+    // `windowId`: this window's among the BinEyes that run (agents/AgentHost.h)
+    inline void initialize(webview::webview& w, const CliArgs::ParseResult& cliResult,
+                           const std::string& windowId) {
         // Add error property
         std::optional<std::string> error = cliResult.success
             ? std::nullopt
@@ -18,11 +20,14 @@ namespace InitializeFrontend {
         std::string jsCode = fmt::format(R"(
             window.bineye.args = {{
                 error: {},
-                filePath: {}
+                filePath: {},
+                fresh: {}
             }};
         )",
             JsUtils::formatJsValue(error),
-            JsUtils::formatJsValue(cliResult.filePath)
+            JsUtils::formatJsValue(cliResult.filePath),
+            JsUtils::formatJsValue(cliResult.fresh ? std::optional<std::string>(windowId)
+                                                   : std::nullopt)
         );
 
         w.init(jsCode);

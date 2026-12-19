@@ -34,6 +34,7 @@ static std::mutex fileMutex;
 static std::optional<std::string> pendingUnreadable;
 // Set when an unreadable file couldn't be put aside: nothing is written over it
 static bool writesBlocked = false;
+static std::function<std::vector<std::string>()> otherWindows;
 // Asked by the init script, so that only this process's page can read the file over HTTP
 static std::string token;
 
@@ -244,6 +245,10 @@ std::string writeStorage(const std::string& json) {
     return FileSystemBindings::createJsonResponse(true, fileStamp(filePath()), "");
 }
 
+void otherWindowsBy(std::function<std::vector<std::string>()> others) {
+    otherWindows = std::move(others);
+}
+
 void registerRoutes(httplib::Server& svr) {
     if (token.empty()) {
         token = createToken();
@@ -258,6 +263,19 @@ void registerRoutes(httplib::Server& svr) {
         if (req.get_param_value("token") != token) {
             res.status = 403;
             res.set_content("Forbidden", "text/plain");
+            return;
+        }
+
+        if (req.has_param("windows")) {
+            json_object* ids = json_object_new_array();
+            if (otherWindows) {
+                for (const std::string& id : otherWindows()) {
+                    json_object_array_add(ids, json_object_new_string(id.c_str()));
+                }
+            }
+            res.set_content(otherWindows ? json_object_to_json_string(ids) : "null",
+                            "application/json");
+            json_object_put(ids);
             return;
         }
 
@@ -338,10 +356,10 @@ void registerBindings(webview::webview& w, int serverPort) {
     std::string jsCode = fmt::format(R"(
         (function () {{
             if (window !== window.top || location.origin !== '{}') return;
-            function read(since) {{
+            function read(query) {{
                 try {{
                     var xhr = new XMLHttpRequest();
-                    xhr.open('GET', '{}' + (since ? '&since=' + encodeURIComponent(since) : ''), false);
+                    xhr.open('GET', '{}' + (query || ''), false);
                     xhr.send();
                     if (xhr.status === 200) return JSON.parse(xhr.responseText);
                     console.error('BinEye: the storage file could not be read (' + xhr.status + ')');
@@ -359,11 +377,14 @@ void registerBindings(webview::webview& w, int serverPort) {
             // `since`: 'unchanged'; 'none' when there is nothing to take in (no file, an unreadable
             // one kept aside, a failed read: this window's values stay); else the content
             window.bineye.readStorage = function (since) {{
-                var again = read(since);
+                var again = read(since ? '&since=' + encodeURIComponent(since) : '');
                 if (!again) return {{ status: 'none' }};
                 if (again.unchanged) return {{ status: 'unchanged' }};
                 if (again.empty || again.unreadable) return {{ status: 'none' }};
                 return {{ status: 'changed', storage: again.storage, stamp: again.stamp }};
+            }};
+            window.bineye.otherWindows = function () {{
+                return read('&windows=1');
             }};
         }})();
     )",

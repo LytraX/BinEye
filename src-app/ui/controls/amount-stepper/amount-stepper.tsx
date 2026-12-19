@@ -6,6 +6,7 @@ import IconButton from '@mui/joy/IconButton';
 import Tooltip from '@mui/joy/Tooltip';
 import { CgMathMinus, CgMathPlus } from 'react-icons/cg';
 import styles from './amount-stepper.module.scss';
+import { useUncommitted } from '../uncommitted';
 
 /** What the stepper shows (Words: an amount operation's `AmountControlState`) */
 export interface AmountStepperState {
@@ -79,6 +80,9 @@ export const AmountStepper: React.FC<{
   // The text being typed (null: not editing), and a typed amount refused for its range
   const [draft, setDraft] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
+  /** What the field was given, or a step made of it: not typed, so nothing to write */
+  const [settled, setSettled] = useState('');
+  useUncommitted(draft !== null && draft !== settled);
   const cancelled = useRef(false);
   useEffect(() => setRefused(null), [shown]);
 
@@ -87,7 +91,10 @@ export const AmountStepper: React.FC<{
     if (next === null) return;
     setRefused(null);
     onAmount(next);
-    if (draft !== null) setDraft(String(next));
+    if (draft !== null) {
+      setDraft(String(next));
+      setSettled(String(next));
+    }
   };
 
   const commit = (text: string) => {
@@ -143,7 +150,9 @@ export const AmountStepper: React.FC<{
       onFocus={e => {
         cancelled.current = false;
         // A refused amount stays to be corrected
-        setDraft(refused ?? (shown === null ? '' : String(shown)));
+        const start = refused ?? (shown === null ? '' : String(shown));
+        setDraft(start);
+        setSettled(start);
         const input = e.currentTarget;
         requestAnimationFrame(() => input.select());
       }}
@@ -167,7 +176,7 @@ export const AmountStepper: React.FC<{
       onBlur={() => {
         const text = draft;
         setDraft(null);
-        if (!cancelled.current && text !== null) commit(text);
+        if (!cancelled.current && text !== null && text !== settled) commit(text);
         cancelled.current = false;
       }}
     />

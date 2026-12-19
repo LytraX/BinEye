@@ -27,6 +27,8 @@ export function speakToAgents(kind: McpServerKind): void {
 }
 
 export const speaksToAgents = (): boolean => server !== null;
+/** Whether it is the app's own server, where an open document is called by its id too */
+export const isAppServer = (): boolean => server === 'app';
 
 /**
  * The command line's sentences that name its options have their own for an agent, under `mcp.cli`,

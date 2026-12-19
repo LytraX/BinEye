@@ -24,6 +24,12 @@ export const isWindows = window.bineye?.os?.platform === 'windows';
 export const isMacOS = window.bineye?.os?.platform === 'macos';
 export const isLinux = window.bineye?.os?.platform === 'linux';
 export const isCppBackend = window.bineye?.backend?.implementation === 'cpp';
+
+/**
+ * This window's id when an agent's server started it (`--fresh`), also after a reload: it has a
+ * session of its own (`store/session-place.ts`). Null for the user's windows
+ */
+export const freshWindow: string | null = window.bineye?.args?.fresh ?? null;
 export const isPWA = isPWAInstalled();
 export const isMsStorePackage = isMsPackage();
 export const supportsExternalUrlOpening = typeof window.openExternalUrl === 'function';

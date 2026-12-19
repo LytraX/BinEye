@@ -103,10 +103,10 @@ bool startApart(std::wstring command, void* variables, PROCESS_INFORMATION& star
 
 } // namespace
 
-bool startApp() {
+bool startApp(bool fresh) {
     const std::wstring program = ownProgram();
     if (program.empty()) return false;
-    const std::wstring command = L"\"" + program + L"\"";
+    const std::wstring command = L"\"" + program + (fresh ? L"\" --fresh" : L"\"");
     // This process's own: the client may have given it another data folder
     wchar_t* variables = GetEnvironmentStringsW();
     PROCESS_INFORMATION started{};
@@ -124,7 +124,7 @@ bool startApp() {
 
 #elif defined(__APPLE__)
 
-bool startApp() {
+bool startApp(bool fresh) {
     uint32_t size = 0;
     _NSGetExecutablePath(nullptr, &size);
     std::vector<char> buffer(size);
@@ -139,6 +139,11 @@ bool startApp() {
     std::vector<std::string> words{"/usr/bin/open", "-a", bundle.string()};
     if (const char* home = std::getenv("HOME"))
         words.insert(words.begin() + 1, {"--env", std::string("HOME=") + home});
+    if (fresh) {
+        // Beside the BinEye that runs already, which `open` would bring to the front instead
+        words.insert(words.begin() + 1, "-n");
+        words.insert(words.end(), {"--args", "--fresh"});
+    }
     std::vector<char*> arguments;
     for (std::string& word : words) arguments.push_back(word.data());
     arguments.push_back(nullptr);
@@ -160,7 +165,7 @@ bool startApp() {
 
 #else
 
-bool startApp() {
+bool startApp(bool fresh) {
     // An AppImage's program lies in a mount that ends with the server; its file is what starts it
     const char* image = std::getenv("APPIMAGE");
     const char* mount = std::getenv("APPDIR");
@@ -182,7 +187,8 @@ bool startApp() {
     std::vector<char*> environment;
     for (std::string& variable : variables) environment.push_back(variable.data());
     environment.push_back(nullptr);
-    char* const arguments[] = {program.data(), nullptr};
+    std::string option = "--fresh";
+    char* const arguments[] = {program.data(), fresh ? option.data() : nullptr, nullptr};
     // Not the agent's project folder, which is this process's
     const char* home = std::getenv("HOME");
     const char* const folder = home && *home ? home : "/";

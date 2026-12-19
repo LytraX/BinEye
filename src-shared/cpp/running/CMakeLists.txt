@@ -5,7 +5,7 @@ find_package(nlohmann_json CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_package(Threads)
 
-add_library(bineye_running STATIC channel.cpp channel.h entry.cpp entry.h identity.cpp identity.h
+add_library(bineye_running STATIC carried.cpp carried.h channel.cpp channel.h entry.cpp entry.h identity.cpp identity.h
   links.cpp links.h settings.cpp settings.h window.cpp window.h)
 # Not bineye_cpp_settings: its C++20 is public, and would reach the app's own sources
 target_compile_features(bineye_running PRIVATE cxx_std_20)

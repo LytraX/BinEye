@@ -34,7 +34,7 @@ import { useViewStateStore } from './view-state-store';
 import { useViewChangesStore } from './view-changes-store';
 import { flushHistory, onStepClosed, resetHistory } from './history';
 import { flushPendingViews, onBeforeSessionFlush } from './pending-views';
-import { keepCrashedSession, restoreSession, writeSession } from './session-storage';
+import { keepCrashedSession, restoreSession, wordsPlace, writeSession } from './session-storage';
 import { restoreVscodeView, writeVscodeView } from './vscode-view-storage';
 
 export const SESSION_WRITE_DELAY = 250;
@@ -122,6 +122,7 @@ export function isViewOnlyChange(state: DocumentData, previous: DocumentData): b
 if (isVSCode) {
   restoreVscodeView();
 } else {
+  wordsPlace.takeLeft();
   restoreSession();
 }
 

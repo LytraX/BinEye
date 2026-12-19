@@ -16,10 +16,12 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - AI agents can work with BinEye: turn on *Let agents use BinEye* in Settings > Agents, copy the setup
   for Claude Code or another agent that takes MCP servers, and choose the folders it may use. The agent
-  then finds operations, reads the guides, runs your documents, and makes and edits them. It can also
-  see what is open in BinEye's windows, start BinEye and bring a window to the front, once you allow it.
-  Every window shows a connected agent, with *Stop*. A document that is open in BinEye isn't changed in
-  its file. In the desktop app.
+  then finds operations, reads the guides, runs your documents, and makes and edits them. Once you allow
+  it, it also works in BinEye's windows, with you: it reads a document as you have it, unsaved changes
+  included, and each of its changes shows at once and is one step you can undo. It can make a new
+  document, open and close one, and show you a sheet or a node. It saves over a file of yours only after
+  you say so. A window that BinEye opened for an agent asks before it closes when work in it would be
+  lost. Every window shows a connected agent, with *Stop*. In the desktop app.
 - The Windows installer says when BinEye is in use, also by an agent, and waits until you close it,
   instead of replacing a part of it.
 - Documentation inside BinEye, from the book in the side bar or the start screen: every BitsMixer

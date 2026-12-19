@@ -39,6 +39,7 @@ import { useQueryCount, type QueryCount } from './use-query-count';
 import { useQueryMatches } from './use-query-matches';
 import styles from './query-field.module.scss';
 import { ownerWindowOf } from '@ui/owner-window';
+import { useUncommitted } from '@ui/controls/uncommitted';
 
 /** How long after the last key a valid text becomes the parameter */
 export const COMMIT_MS = 120;
@@ -212,6 +213,10 @@ export function QueryField({
       ownerWindowOf(el).requestAnimationFrame(() => el.select());
     }
   }, [value, focused, edited]);
+  // Written: from here on it follows again, also what another writes while the focus stays
+  useEffect(() => {
+    if (edited && text === value) setEdited(false);
+  }, [edited, text, value]);
   const edit = (next: string) => {
     setText(next);
     setEdited(true);
@@ -256,6 +261,8 @@ export function QueryField({
     // setExpression: the binding's own
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [validDraft, edited, text, nodeId, locked]);
+
+  useUncommitted(focused && edited && !locked && text !== value && !isDefaultText(text));
 
   /** Enter or a blur: what an edit changed becomes the parameter now (nothing they didn't) */
   const commitNow = () => {

@@ -128,11 +128,14 @@ export const historyTyping = core.startTyping;
 export const historyStepIds = core.stepIds;
 /** Whether a field's typing still fills in this step */
 export const isHistoryStepOpen = core.isOpen;
+/** A field is typed in: the step under way is the user's */
+export const historyBusy = core.busy;
 /** The field whose typing is open */
 export const historyTypingTarget = core.typingTarget;
 /** Drop the draft's scheduled write while keeping the edit open for its replacement. */
 export const discardHistoryTypingDraft = core.discardTypingDraft;
 export const finishHistoryTyping = core.finishTyping;
+export const commitHistoryTyping = core.commitTyping;
 /** Where the history stands now: the step it stands on and the next one a redo would make */
 export const historyStanding = core.standing;
 export const historySnapshot = core.snapshot;
@@ -184,7 +187,7 @@ function capture(): Observed {
   };
 }
 
-function sameValue(a: unknown, b: unknown): boolean {
+export function sameValue(a: unknown, b: unknown): boolean {
   return a === b || canonicalJson(a) === canonicalJson(b);
 }
 
@@ -374,6 +377,8 @@ function nameWithSubject(name: EditName | undefined, nodes: BmUiNode[]): EditNam
 }
 
 export function historyActionLabel({ action, subject }: EditName): string {
+  // An agent's step says all of it in its subject
+  if (action === 'agent') return subject ?? '';
   return i18n.t('tools.bitsmixer.history.action', {
     action: i18n.t('tools.bitsmixer.history.actions.' + action, {
       defaultValue: i18n.t('tools.bitsmixer.history.actions.edit'),
@@ -589,6 +594,23 @@ export function recordRestoreStep(fileContent: HistorySnapshot): HistoryStep {
   }));
 }
 
+/**
+ * A change an agent made, as a step of its own, with the nodes of the sheet shown it's about. Gives
+ * the step's number, or null when nothing differed
+ */
+export function recordAgentStep(
+  change: () => void,
+  name: (before: HistorySnapshot, after: HistorySnapshot) => string
+): number | null {
+  const step = core.record(change, (before, after) => ({
+    ...describe(before, after, undefined),
+    from: outsideBuiltIns(before.place),
+    to: outsideBuiltIns(after.place),
+    name: { action: 'agent', subject: name(before.content, after.content) },
+  }));
+  return step?.id ?? null;
+}
+
 function heldContent(
   content: Content,
   view: HeldSheet | undefined,
@@ -607,6 +629,32 @@ function heldContent(
   };
 }
 
+/** The chains a step holds, with their views as they are now; gives their versions */
+export function restoreChains({ chains }: HistorySnapshot): Chains['versions'] {
+  const store = useChainsStore.getState();
+  const views = new Map(store.versions.map(v => [v.id + ' ' + v.hash, v.view]));
+  const versions = chains.versions.map(version => {
+    const view = views.get(version.id + ' ' + version.hash);
+    return view && view !== version.view ? { ...version, view } : version;
+  });
+  const kept = versions.every((version, i) => version === chains.versions[i])
+    ? chains.versions
+    : versions;
+  useChainsStore.setState({ ...chains, versions: kept, revision: store.revision + 1 });
+  return kept;
+}
+
+/** The sources a step holds: those that are still the document's stay the same objects */
+export function restoredSources(snapshot: HistorySnapshot): Record<string, SourceRuntime> {
+  const live = useSourceStore.getState().sources;
+  return Object.fromEntries(
+    Object.entries(snapshot.sources).map(([id, source]) => {
+      const current = sourceNow(source);
+      return [id, live[id]?.ref === current.ref ? live[id] : current];
+    })
+  );
+}
+
 /** Puts a step's content back; gives the step's nodes the sheet then shows */
 function restore(snapshot: HistorySnapshot, place: Place, ids: string[]): string[] {
   flushShownSheet();
@@ -614,30 +662,11 @@ function restore(snapshot: HistorySnapshot, place: Place, ids: string[]): string
   const root = heldActive();
   const tab = snapshot.sheets[place.tab] ? place.tab : snapshot.tabs[0].id;
   const load = activeId !== tab || useOpenChain.getState().levels.length > 0;
-  const liveSources = useSourceStore.getState().sources;
-  const views = new Map(useChainsStore.getState().versions.map(v => [v.id + ' ' + v.hash, v.view]));
-  const oldVersions = snapshot.chains.versions;
-  const versions = oldVersions.map(version => {
-    const view = views.get(version.id + ' ' + version.hash);
-    return view && view !== version.view ? { ...version, view } : version;
-  });
-  const retainedVersions = versions.every((version, i) => version === oldVersions[i])
-    ? oldVersions
-    : versions;
+  const sources = restoredSources(snapshot);
   restoreHistoryLevels(place.levels, () => {
-    useChainsStore.setState({
-      ...snapshot.chains,
-      versions: retainedVersions,
-      revision: useChainsStore.getState().revision + 1,
-    });
-    const sources: Record<string, SourceRuntime> = {};
-    for (const [id, source] of Object.entries(snapshot.sources)) {
-      const current = sourceNow(source);
-      sources[id] = liveSources[id]?.ref === current.ref ? liveSources[id] : current;
-    }
+    const catalogue = catalogueOf(restoreChains(snapshot));
     useSourceStore.setState({ sources });
     const all: Record<string, HeldSheet> = {};
-    const catalogue = catalogueOf(retainedVersions);
     for (const { id } of snapshot.tabs) {
       all[id] = heldContent(snapshot.sheets[id], id === activeId ? root : held[id], catalogue);
     }

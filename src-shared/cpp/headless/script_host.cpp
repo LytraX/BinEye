@@ -467,7 +467,10 @@ JSValue hostLinkWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
 JSValue hostWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
     double seconds = 0;
     if (JS_ToFloat64(context, &seconds, a[0]) < 0) return JS_EXCEPTION;
-    const std::string text = json(host.windows(seconds)).dump();
+    std::vector<std::string> besides;
+    if (!JS_IsUndefined(a[1]))
+        for (const fs::path& one : pathsOf(context, a[1])) besides.push_back(utf8Path(one));
+    const std::string text = json(host.windows(seconds, besides)).dump();
     return JS_ParseJSON(context, text.c_str(), text.size(), "<windows>");
 }
 
@@ -488,6 +491,12 @@ const char* outcomeName(running::Answer::Outcome outcome) {
 }
 
 // (request, windows, seconds, front)
+JSValue hostOpenShared(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string reply =
+        host.openShared(stringOf(context, a[0]), JS_ToBool(context, a[1]) > 0);
+    return JS_ParseJSON(context, reply.c_str(), reply.size(), "<openShared>");
+}
+
 JSValue hostAskWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
     std::vector<std::string> windows;
     for (const fs::path& one : pathsOf(context, a[1])) windows.push_back(utf8Path(one));
@@ -501,6 +510,7 @@ JSValue hostAskWindows(JSContext* context, ScriptHost& host, JSValueConst* a) {
         if (answer.protocol) one["protocol"] = answer.protocol;
         if (answer.outcome == running::Answer::Outcome::Answered)
             one["result"] = json::parse(answer.result, nullptr, false);
+        for (const auto& [id, path] : answer.files) one["files"][id] = host.shareFile(path);
         answers.push_back(std::move(one));
     }
     const std::string text = answers.dump(-1, ' ', false, json::error_handler_t::replace);
@@ -521,8 +531,8 @@ JSValue hostAgentStopped(JSContext* context, ScriptHost& host, JSValueConst*) {
     return JS_NewBool(context, host.links().stopped());
 }
 
-JSValue hostStartApp(JSContext* context, ScriptHost&, JSValueConst*) {
-    return JS_NewBool(context, startApp());
+JSValue hostStartApp(JSContext* context, ScriptHost&, JSValueConst* a) {
+    return JS_NewBool(context, startApp(JS_ToBool(context, a[0]) > 0));
 }
 
 JSValue hostEncodeUtf8(JSContext* context, ScriptHost&, JSValueConst* a) {
@@ -619,6 +629,7 @@ ScriptHost::ScriptHost() {
                           JS_NewCFunction(context_, function, name, arguments));
     };
     add("openFile", hostFunction<hostOpenFile>, 2);
+    add("openShared", hostFunction<hostOpenShared>, 2);
     add("releaseFile", hostFunction<hostReleaseFile>, 1);
     add("absolutePath", hostFunction<hostAbsolutePath>, 1);
     add("realPath", hostFunction<hostRealPath>, 1);
@@ -650,12 +661,12 @@ ScriptHost::ScriptHost() {
     add("openInApp", hostFunction<hostOpenInApp>, 1);
     add("agentSettings", hostFunction<hostAgentSettings>, 0);
     add("linkWindows", hostFunction<hostLinkWindows>, 1);
-    add("windows", hostFunction<hostWindows>, 1);
+    add("windows", hostFunction<hostWindows>, 2);
     add("askWindows", hostFunction<hostAskWindows>, 4);
     add("nameAgent", hostFunction<hostNameAgent>, 1);
     add("showAgent", hostFunction<hostShowAgent>, 0);
     add("agentStopped", hostFunction<hostAgentStopped>, 0);
-    add("startApp", hostFunction<hostStartApp>, 0);
+    add("startApp", hostFunction<hostStartApp>, 1);
     add("encodeUtf8", hostFunction<hostEncodeUtf8>, 1);
     add("decodeText", hostFunction<hostDecodeText>, 6);
     JS_SetPropertyStr(context_, global.get(), "bineyeHost", host);
@@ -800,6 +811,25 @@ std::string ScriptHost::openFile(const std::string& path, bool releasable) {
         verdict.refusal != FolderGuard::Refusal::None) {
         return refusedReply(verdict);
     }
+    return openedFile(path, releasable, false);
+}
+
+std::string ScriptHost::shareFile(const std::string& path) {
+    auto& name = shareNames_[path];
+    if (name.empty()) {
+        name = "shared-" + std::to_string(shareNames_.size());
+        sharePaths_[name] = path;
+    }
+    return name;
+}
+
+std::string ScriptHost::openShared(const std::string& name, bool releasable) {
+    const auto path = sharePaths_.find(name);
+    if (path == sharePaths_.end()) return R"({"error":"missing"})";
+    return openedFile(path->second, releasable, true);
+}
+
+std::string ScriptHost::openedFile(const std::string& path, bool releasable, bool shared) {
     std::error_code error;
     const fs::file_status status = fs::status(pathOf(path), error);
     if (status.type() == fs::file_type::not_found) return R"({"error":"missing"})";
@@ -812,7 +842,8 @@ std::string ScriptHost::openFile(const std::string& path, bool releasable) {
     const plat::File opened = plat::openFile(path, plat::OpenMode::Read);
     if (!opened.ok()) return json{{"error", openFailure(opened.error)}}.dump();
     // What was opened, which a link changed since the check above may have moved
-    if (const auto verdict = guard_.opened(opened.handle, pathOf(path));
+    if (const auto verdict =
+            shared ? FolderGuard::Verdict{} : guard_.opened(opened.handle, pathOf(path));
         verdict.refusal != FolderGuard::Refusal::None) {
         plat::File own = opened;
         plat::closeFile(own);
@@ -1172,12 +1203,16 @@ bool ScriptHost::givenUp() {
     return true;
 }
 
-std::vector<std::string> ScriptHost::windows(double seconds) {
+std::vector<std::string> ScriptHost::windows(double seconds,
+                                             const std::vector<std::string>& besides) {
     const auto until = std::chrono::steady_clock::now() +
                        std::chrono::milliseconds(static_cast<int64_t>(seconds * 1000));
     for (;;) {
         std::vector<std::string> ids = links().windows();
-        if (!ids.empty() || std::chrono::steady_clock::now() >= until || givenUp()) return ids;
+        const bool another = std::any_of(ids.begin(), ids.end(), [&](const std::string& id) {
+            return std::find(besides.begin(), besides.end(), id) == besides.end();
+        });
+        if (another || std::chrono::steady_clock::now() >= until || givenUp()) return ids;
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 }

@@ -3,7 +3,7 @@
  * (the host's createOutput, finishOutput), so a failure leaves the file as it was. The folders'
  * guard refuses a folder the user didn't allow for writing before anything is made
  */
-import { fileError } from '../headless/commands/run-writes';
+import { fileError, fileKey } from '../headless/commands/run-writes';
 import { engineCommand, type OutputFailure, type Refused } from '../headless/host';
 import { say } from '../headless/texts';
 import { noteWritten } from '../headless/written';
@@ -12,10 +12,21 @@ import { ToolRefusal } from './tool';
 
 let writes = 0;
 
+/** The files this server's agent made, by their keys: it may save over them with no question */
+const made = new Set<string>();
+export const noteMade = (path: string): void => void made.add(fileKey(path));
+export const madeHere = (path: string): boolean => made.has(fileKey(path));
+
 function refusal(failure: OutputFailure, path: string, refused: Refused = {}): ToolRefusal {
   const { key, text } = fileError(failure, path, refused);
   return new ToolRefusal({ key, text: text ?? key, values: { file: path } });
 }
+
+export const existsAlready = (path: string): ToolRefusal =>
+  new ToolRefusal({
+    key: 'mcp.tools.create_document.exists',
+    text: say('mcp.tools.create_document.exists', { path }),
+  });
 
 /**
  * A file to write at `path`: refused for a folder the user didn't allow for writing, and, without
@@ -25,11 +36,7 @@ export function startWrite(path: string, replace: boolean): string {
   const made = bineyeHost.createOutput(path, replace);
   if ('error' in made) {
     const { error, ...refused } = made;
-    if (error === 'exists')
-      throw new ToolRefusal({
-        key: 'mcp.tools.create_document.exists',
-        text: say('mcp.tools.create_document.exists', { path }),
-      });
+    if (error === 'exists') throw existsAlready(path);
     if (error === 'noFolder')
       throw new ToolRefusal({
         key: 'mcp.write.noFolder',

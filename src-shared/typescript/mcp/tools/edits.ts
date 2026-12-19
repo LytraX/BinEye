@@ -4,21 +4,11 @@
  * named once it is whole; the three that change a document are given the revision the agent read,
  * and write nothing when the file changed since
  */
-import { detectFileKind, DETECT_BYTES } from '../../format/common/detect';
-import {
-  createManifest,
-  parseManifest,
-  serializeManifest,
-  unreferencedEntries,
-} from '../../format/bitsmixer';
-import type { ManifestDoc } from '../../format/bitsmixer/schema';
-import { createEmptyDocument, parseDocument, serializeDocument } from '../../format/words';
-import type { DocumentV2 } from '../../format/words';
-import { engineCommand, EngineRefusal } from '../../headless/host';
+import { createManifest, serializeManifest } from '../../format/bitsmixer';
+import { createEmptyDocument, serializeDocument } from '../../format/words';
 import { say } from '../../headless/texts';
 import { arrangedAmong, arrangedPlaces } from '../../tools/bitsmixer/edit/arrange';
 import * as edits from '../../tools/bitsmixer/edit/document-edits';
-import { registerOpTexts } from '../../tools/bitsmixer/ops';
 import { fromDocument, toDocument } from '../../tools/words/edit/sheets';
 import { baseName } from '../../utils/path';
 import type { JsonSchema } from '../arguments';
@@ -30,169 +20,22 @@ import {
   nodesOfSheet,
   runErrors,
   sheetErrors,
+  type BmApplied,
 } from '../bitsmixer-edits';
+import type { CalledDocument, Content, Edited } from '../called';
 import { saveChain } from '../chain-save';
 import { ruleExample } from '../check-rules';
-import { documentAt, fullPath } from '../documents';
+import { fullPath } from '../documents';
 import { Room, sizeInReply } from '../replies';
-import { finishWrite, startWrite, writeContainer, writeText } from '../document-writes';
-import { openedFile } from '../../headless/commands/run-inputs';
-import { fileDigest, revisionOf, sameRevision } from '../revision';
+import { finishWrite, noteMade, startWrite, writeContainer, writeText } from '../document-writes';
+import { revisionOf } from '../revision';
 import { ToolRefusal, type McpTool } from '../tool';
 import { DOCUMENT } from './documents';
-import { applyWordsEdits, WORDS_EDITS } from '../words-edits';
-
-/** The most bytes of a Words document: its JSON is read whole */
-const WORDS_MOST = 64 * 1024 * 1024;
-
-let opening = 0;
+import { applyWordsEdits, WORDS_EDITS, type WordsApplied } from '../words-edits';
 
 const OPEN = { type: 'object' } as const;
 
 const REVISION = (): JsonSchema => ({ type: 'string', description: say('mcp.arguments.revision') });
-
-/** A document read to be changed: its revision as read, and what it holds */
-type Read =
-  | {
-      kind: 'bitsmixer';
-      revision: string;
-      manifest: ManifestDoc;
-      /** Each sheet's object as the file has it, before the reader put its keys in order */
-      sheetsRead: Map<string, unknown>;
-      /** The document open in the engine, whose entries a write copies */
-      doc: string;
-      entries: string[];
-      file: string;
-      open: boolean;
-    }
-  | { kind: 'words'; revision: string; document: DocumentV2 };
-
-/** Why a document can't be read to be changed: what describe_document says of it */
-function unreadable(path: string): ToolRefusal {
-  try {
-    documentAt(path);
-  } catch (error) {
-    if (error instanceof ToolRefusal) return error;
-    throw error;
-  }
-  return new ToolRefusal({
-    key: 'mcp.edits.notDocument',
-    text: say('mcp.edits.notDocument', { path }),
-  });
-}
-
-/** The document at a full path, read for a change; refused when it isn't the revision given */
-function readForEdit(path: string, revision: string): Read {
-  const { file, size } = openedFile(path);
-  let kept = false;
-  try {
-    const now = fileDigest(file);
-    sameRevision(path, revision, now);
-    const head = size
-      ? new Uint8Array(bineyeHost.readFile(file, 0, DETECT_BYTES))
-      : new Uint8Array();
-    const kind = detectFileKind(head);
-    if (kind === 'bitsmixer') {
-      registerOpTexts();
-      const doc = `edit-${++opening}`;
-      let reply: Record<string, unknown>;
-      try {
-        reply = engineCommand({ cmd: 'docOpen', doc, file });
-      } catch (error) {
-        if (error instanceof EngineRefusal) throw unreadable(path);
-        throw error;
-      }
-      const read = parseManifest(String(reply.manifest));
-      if (!read.success) {
-        engineCommand({ cmd: 'docClose', doc });
-        throw unreadable(path);
-      }
-      const entries = ((reply.entries ?? []) as { name: string }[]).map(e => e.name);
-      const raw = JSON.parse(String(reply.manifest)) as { sheets: { id: string }[] };
-      kept = true;
-      return {
-        kind: 'bitsmixer',
-        revision: now,
-        manifest: read.manifest,
-        sheetsRead: new Map(raw.sheets.map(sheet => [sheet.id, sheet])),
-        doc,
-        entries,
-        file,
-        open: true,
-      };
-    }
-    if (kind === 'unknown' || size > WORDS_MOST) throw unreadable(path);
-    const text = new TextDecoder().decode(bineyeHost.readFile(file, 0, size));
-    const parsed = parseDocument(text);
-    if (!parsed.success) throw unreadable(path);
-    return { kind: 'words', revision: now, document: parsed.document };
-  } finally {
-    if (!kept) bineyeHost.releaseFile(file);
-  }
-}
-
-/** Lets go of what a read holds */
-function close(read: Read): void {
-  if (read.kind !== 'bitsmixer' || !read.open) return;
-  read.open = false;
-  try {
-    engineCommand({ cmd: 'docClose', doc: read.doc });
-  } finally {
-    bineyeHost.releaseFile(read.file);
-  }
-}
-
-/**
- * The manifest's text with each sheet the edits didn't touch as the file has it: the reader puts a
- * node's keys in its own order, and a sheet no edit touched is then written byte for byte as read
- */
-function manifestText(read: Extract<Read, { kind: 'bitsmixer' }>, manifest: ManifestDoc): string {
-  const text = serializeManifest(manifest);
-  const untouched = new Set(
-    manifest.sheets.filter(s => read.manifest.sheets.includes(s)).map(s => s.id)
-  );
-  if (!untouched.size) return text;
-  const written = JSON.parse(text) as { sheets: { id: string }[] };
-  written.sheets = written.sheets.map(sheet =>
-    untouched.has(sheet.id) ? ((read.sheetsRead.get(sheet.id) as { id: string }) ?? sheet) : sheet
-  );
-  return JSON.stringify(written, null, 2);
-}
-
-/**
- * Writes the document changed over the one read: the file is checked again just before it is
- * replaced, and nothing is written when it changed meanwhile. Gives its new revision
- */
-function writeOver(path: string, read: Read, next: ManifestDoc | DocumentV2): string {
-  const text =
-    read.kind === 'bitsmixer'
-      ? manifestText(read, next as ManifestDoc)
-      : serializeDocument(next as DocumentV2);
-  // What is written must open again: a document BinEye can't read is never written
-  const again = read.kind === 'bitsmixer' ? parseManifest(text) : parseDocument(text);
-  if (!again.success)
-    throw new ToolRefusal({
-      key: 'mcp.edits.unreadable',
-      text: say('mcp.edits.unreadable', { error: JSON.stringify(again.error) }),
-    });
-  const output = startWrite(path, true);
-  let named = false;
-  try {
-    if (read.kind === 'bitsmixer') {
-      writeContainer(output, path, text, {
-        doc: read.doc,
-        drop: unreferencedEntries(read.entries, next as ManifestDoc),
-      });
-    } else writeText(output, path, text);
-    close(read);
-    sameRevision(path, read.revision);
-    finishWrite(output, path);
-    named = true;
-  } finally {
-    if (!named) bineyeHost.dropOutput(output);
-  }
-  return revisionOf(path);
-}
 
 const EDIT_ITEM: JsonSchema = {
   type: 'object',
@@ -290,6 +133,7 @@ export const createDocumentTool: McpTool = {
         writeText(output, path, serializeDocument(document));
       }
       finishWrite(output, path);
+      noteMade(path);
       named = true;
     } finally {
       if (!named) bineyeHost.dropOutput(output);
@@ -304,6 +148,14 @@ export const createDocumentTool: McpTool = {
     });
   },
 };
+
+/** The id to work on it by, for a document changed in a window */
+const openIn = ({ note: { openId } }: CalledDocument) => (openId === undefined ? {} : { openId });
+
+/** What one run of the edits made, for the reply */
+type EditsMade =
+  | { words: WordsApplied['reply'] }
+  | { doc: edits.EditedDocument; applied: BmApplied };
 
 export const editDocumentTool: McpTool = {
   name: 'edit_document',
@@ -330,6 +182,7 @@ export const editDocumentTool: McpTool = {
     type: 'object',
     properties: {
       document: { type: 'string' },
+      openId: { type: 'string' },
       revision: { type: 'string' },
       nodes: OPEN,
       sheets: OPEN,
@@ -342,71 +195,62 @@ export const editDocumentTool: McpTool = {
       left: OPEN,
     },
   }),
-  async call(args) {
-    const path = bineyeHost.absolutePath(fullPath(String(args.document)));
+  async call(args, call) {
+    const target = call.document(String(args.document), true);
     const list = args.edits as unknown[];
-    // The folder's permission before the file is read
-    bineyeHost.dropOutput(startWrite(path, true));
-    const read = readForEdit(path, String(args.revision));
-    try {
-      if (read.kind === 'words') {
-        const data = fromDocument(read.document);
-        let applied;
+    const { revision, value: made } = await target.change(
+      String(args.revision),
+      async (content): Promise<Edited<EditsMade>> => {
         try {
-          applied = applyWordsEdits(data, list);
+          if (content.kind === 'words') {
+            const { data, reply } = applyWordsEdits(
+              fromDocument(content.document),
+              list,
+              content.drawn
+            );
+            return { next: toDocument(data), value: { words: reply } };
+          }
+          const doc = edits.editDocument(content.manifest, true, content.drawn);
+          const applied = await applyBmEdits(doc, list);
+          return { next: edits.editedManifest(doc), value: { doc, applied } };
         } catch (error) {
-          if (error instanceof EditsRefused) throw refusedEdit(error);
-          throw error;
+          throw error instanceof EditsRefused ? refusedEdit(error) : error;
         }
-        const base = {
-          document: baseName(path),
-          revision: writeOver(path, read, toDocument(applied.data)),
-        };
-        const room = new Room(base);
-        const value = {
-          ...base,
-          ...idsIn(room, 'nodes', applied.reply.nodes),
-          ...idsIn(room, 'sheets', applied.reply.sheets),
-        };
-        return { value: { ...value, ...room.said('mcp.left.edit') } };
       }
-      const doc = edits.editDocument(read.manifest, true);
-      let applied;
-      try {
-        applied = await applyBmEdits(doc, list);
-      } catch (error) {
-        if (error instanceof EditsRefused) throw refusedEdit(error);
-        throw error;
-      }
-      const lacking = sheetErrors(doc);
-      const revision = writeOver(path, read, edits.editedManifest(doc));
-      // The document is written: whatever its run does, the answer gives its new revision
-      const ran = await runErrors(doc, () => documentAt(path), lacking).catch(() => ({
-        errors: [],
-        whole: false,
-      }));
-      const errors = [...lacking, ...ran.errors];
-      const base = {
-        document: baseName(path),
-        revision,
-        ...(ran.whole ? {} : { notRun: say('mcp.edits.errors.notRun') }),
-      };
-      // An id can't be found again by what the agent called it, and an error can
+    );
+    const base = { document: target.name, ...openIn(target), revision };
+    if ('words' in made) {
       const room = new Room(base);
       const value = {
         ...base,
-        ...idsIn(room, 'nodes', applied.nodes),
-        ...idsIn(room, 'sheets', applied.sheets),
-        ...idsIn(room, 'rules', applied.rules),
-        ...listIn(room, 'converters', applied.converters, one => one.wire),
-        ...listIn(room, 'over', applied.over, one => one.node),
-        ...listIn(room, 'behind', applied.behind, one => one.to),
-        ...listIn(room, 'errors', errors, one => one.node),
+        ...idsIn(room, 'nodes', made.words.nodes),
+        ...idsIn(room, 'sheets', made.words.sheets),
+        ...listIn(room, 'over', made.words.over ?? [], one => one.node),
       };
       return { value: { ...value, ...room.said('mcp.left.edit') } };
-    } finally {
-      close(read);
     }
+    const { doc, applied } = made;
+    const lacking = sheetErrors(doc);
+    // The change is made: whatever its run does, the answer gives its new revision
+    const ran = await runErrors(doc, () => target.open(), lacking).catch(() => ({
+      errors: [],
+      whole: false,
+    }));
+    const errors = [...lacking, ...ran.errors];
+    const whole = { ...base, ...(ran.whole ? {} : { notRun: say('mcp.edits.errors.notRun') }) };
+    // An id can't be found again by what the agent called it, and an error can
+    const room = new Room(whole);
+    const value = {
+      ...whole,
+      ...idsIn(room, 'nodes', applied.nodes),
+      ...idsIn(room, 'sheets', applied.sheets),
+      ...idsIn(room, 'rules', applied.rules),
+      ...listIn(room, 'converters', applied.converters, one => one.wire),
+      ...listIn(room, 'over', applied.over, one => one.node),
+      ...listIn(room, 'behind', applied.behind, one => one.to),
+      ...listIn(room, 'errors', errors, one => one.node),
+    };
+    return { value: { ...value, ...room.said('mcp.left.edit') } };
   },
 };
 
@@ -414,21 +258,14 @@ export const editDocumentTool: McpTool = {
  * A BitsMixer document read for a change of one of its sheets, that sheet's id and the ids of the
  * nodes named
  */
-function bitsMixerSheet(args: Record<string, unknown>, path: string) {
-  const read = readForEdit(path, String(args.revision));
-  try {
-    if (read.kind !== 'bitsmixer')
-      throw new ToolRefusal({
-        key: 'mcp.edits.notBitsMixer',
-        text: say('mcp.edits.notBitsMixer', { path }),
-      });
-    const doc = edits.editDocument(read.manifest, true);
-    const { sheet, ids } = nodesOfSheet(doc, (args.nodes ?? []) as string[], args.sheet);
-    return { read, doc, sheet, ids };
-  } catch (error) {
-    close(read);
-    throw error;
-  }
+function bitsMixerSheet(args: Record<string, unknown>, content: Content, name: string) {
+  if (content.kind !== 'bitsmixer')
+    throw new ToolRefusal({
+      key: 'mcp.edits.notBitsMixer',
+      text: say('mcp.edits.notBitsMixer', { path: name }),
+    });
+  const doc = edits.editDocument(content.manifest, true, content.drawn);
+  return { doc, ...nodesOfSheet(doc, (args.nodes ?? []) as string[], args.sheet) };
 }
 
 export const arrangeSheetTool: McpTool = {
@@ -457,17 +294,17 @@ export const arrangeSheetTool: McpTool = {
     type: 'object',
     properties: {
       document: { type: 'string' },
+      openId: { type: 'string' },
       revision: { type: 'string' },
       moved: { type: 'integer' },
       behind: { type: 'array', items: OPEN },
       left: OPEN,
     },
   }),
-  call(args) {
-    const path = bineyeHost.absolutePath(fullPath(String(args.document)));
-    bineyeHost.dropOutput(startWrite(path, true));
-    const { read, doc, sheet, ids } = bitsMixerSheet(args, path);
-    try {
+  async call(args, call) {
+    const target = call.document(String(args.document), true);
+    const { revision, value: made } = await target.change(String(args.revision), content => {
+      const { doc, sheet, ids } = bitsMixerSheet(args, content, target.path ?? target.name);
       const on = edits.sheetOf(doc, sheet);
       let moved = 0;
       const places = args.nodes
@@ -483,16 +320,15 @@ export const arrangeSheetTool: McpTool = {
       edits.sideWires(doc, sheet, ({ from, to }) =>
         placed.has(from.node) || placed.has(to.node) ? {} : null
       );
-      const revision = doc.touched.size
-        ? writeOver(path, read, edits.editedManifest(doc))
-        : read.revision;
-      const base = { document: baseName(path), revision, moved };
-      const room = new Room(base);
-      const behind = listIn(room, 'behind', behindIn(doc, sheet, placed), one => one.to);
-      return Promise.resolve({ value: { ...base, ...behind, ...room.said('mcp.left.edit') } });
-    } finally {
-      close(read);
-    }
+      return {
+        next: doc.touched.size ? edits.editedManifest(doc) : null,
+        value: { moved, behind: behindIn(doc, sheet, placed) },
+      };
+    });
+    const base = { document: target.name, ...openIn(target), revision, moved: made.moved };
+    const room = new Room(base);
+    const behind = listIn(room, 'behind', made.behind, one => one.to);
+    return { value: { ...base, ...behind, ...room.said('mcp.left.edit') } };
   },
 };
 
@@ -523,32 +359,32 @@ export const saveChainTool: McpTool = {
     type: 'object',
     properties: {
       document: { type: 'string' },
+      openId: { type: 'string' },
       revision: { type: 'string' },
       chain: { type: 'string' },
       instance: { type: 'string' },
       omitted: { type: 'array', items: { type: 'string' } },
     },
   }),
-  call(args) {
-    const path = bineyeHost.absolutePath(fullPath(String(args.document)));
-    bineyeHost.dropOutput(startWrite(path, true));
-    const { read, doc, sheet, ids } = bitsMixerSheet(args, path);
-    try {
-      const saved = saveChain(doc, sheet, ids, String(args.name).trim());
-      if ('refused' in saved)
-        throw new ToolRefusal({ key: 'mcp.tools.save_chain.refused', text: saved.refused });
-      const revision = writeOver(path, read, saved.manifest);
-      return Promise.resolve({
-        value: {
-          document: baseName(path),
-          revision,
-          chain: saved.chain,
-          instance: `${sheet}/${saved.instance}`,
-          ...(saved.omitted.length ? { omitted: saved.omitted } : {}),
-        },
-      });
-    } finally {
-      close(read);
-    }
+  async call(args, call) {
+    const target = call.document(String(args.document), true);
+    const { revision, value: saved } = await target.change(String(args.revision), content => {
+      const { doc, sheet, ids } = bitsMixerSheet(args, content, target.path ?? target.name);
+      const made = saveChain(doc, sheet, ids, String(args.name).trim());
+      if ('refused' in made)
+        throw new ToolRefusal({ key: 'mcp.tools.save_chain.refused', text: made.refused });
+      const { manifest, chain, instance, omitted } = made;
+      return { next: manifest, value: { chain, instance: `${sheet}/${instance}`, omitted } };
+    });
+    return {
+      value: {
+        document: target.name,
+        ...openIn(target),
+        revision,
+        chain: saved.chain,
+        instance: saved.instance,
+        ...(saved.omitted.length ? { omitted: saved.omitted } : {}),
+      },
+    };
   },
 };

@@ -1,32 +1,16 @@
-import { useRef } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { fileSystem, FileSystemAdapter } from '@utils/filesystem';
-import { serializeDocument } from '@shared/format/words';
-import { showSnack } from '@shared/ui/snack';
-import {
-  closeDocument,
-  historySnapshot,
-  markSaved,
-  newDocument,
-  useDocumentFile,
-  useDocumentStore,
-  useIsUnsaved,
-  useViewStateStore,
-} from '@/words/stores';
-import { BINEYE_FILE_FILTER, openPickedDocument } from '@features/tools/open-document';
+import { closeDocument, newDocument, useDocumentFile, useIsUnsaved } from '@/words/stores';
+import { saveWordsAsUser, wordsSavesEnd } from '@features/tools/words/save-document';
+import { openPickedDocument } from '@features/tools/open-document';
 import { useCloseDocument } from '@features/tools/use-close-document';
 import { useConfirmReplace } from '@features/tools/use-confirm-replace';
 import type { SheetType } from '@shared/tools/words/domain/sheet';
 
 export function useMainToolbarHandler() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const isUnsaved = useIsUnsaved();
   const documentFile = useDocumentFile();
   const confirmReplace = useConfirmReplace();
-  /** The save under way, its dialog included */
-  const saving = useRef<Promise<void>>(Promise.resolve());
 
   const confirmLeave = () => confirmReplace('words');
 
@@ -38,48 +22,13 @@ export function useMainToolbarHandler() {
     await openPickedDocument(navigate, confirmReplace);
   };
 
-  const doSaveFile = async (askForFile = false) => {
-    try {
-      const documentFile = useViewStateStore.getState().file;
-      const content = historySnapshot();
-      const fileData = serializeDocument(useDocumentStore.getState().getDocument());
-      const file = await fileSystem.saveFile(
-        fileData,
-        askForFile ? undefined : (documentFile ?? undefined),
-        documentFile?.name,
-        BINEYE_FILE_FILTER
-      );
+  const handleSavePress = () => void saveWordsAsUser();
 
-      // The desktop app reports a cancelled dialog or a failed write in the result (it doesn't
-      // throw): the document isn't saved then
-      if (!file.success) {
-        if (file.error !== 'user-cancelled') {
-          showSnack(t('messages.file.save.error'), { variant: 'error' });
-        }
-        return;
-      }
-
-      markSaved(file.fileHandle ?? documentFile, content);
-    } catch (error) {
-      if (FileSystemAdapter.isDialogAbortError(error)) {
-        return;
-      }
-
-      showSnack(t('messages.file.save.error'), { variant: 'error' });
-    }
-  };
-
-  const handleSavePress = () => {
-    saving.current = doSaveFile(false);
-  };
-
-  const handleSaveAsPress = () => {
-    saving.current = doSaveFile(true);
-  };
+  const handleSaveAsPress = () => void saveWordsAsUser(true);
 
   // A save that ended after the document went would name its file for the next one
   const handleClosePress = useCloseDocument({
-    settled: () => saving.current,
+    settled: wordsSavesEnd,
     confirm: confirmLeave,
     close: closeDocument,
   });

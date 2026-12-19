@@ -1,10 +1,13 @@
-// On Linux GTK, through webview.h, brings X11's macros: the library's headers first
+// On Linux GTK, through webview.h, brings X11's macros: the library's headers and httplib.h, by
+// HostStorage.h, first
+#include "../infrastructure/HostStorage.h"
 #include "entry.h"
 #include "settings.h"
 #include "window.h"
 
 #include "AgentHost.h"
 
+#include "../bitsmixer/EngineHost.h"
 #include "../infrastructure/Console.h"
 #include "../infrastructure/SidebarWindow.h"
 #include "../infrastructure/WindowFront.h"
@@ -21,6 +24,7 @@
 #include <filesystem>
 #include <functional>
 #include <list>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -172,15 +176,36 @@ void asksUser() {
     });
 }
 
+// A path the page may open or save to from now on: the server has checked the folders the user
+// allowed, and this window takes one for a new file only where nothing is
+bool takesPath(const std::string& type, json_object* request) {
+    const std::string path = textAt(request, "path");
+    if (path.empty()) return true;
+    auto& engine = bineye::bitsmixer::host::EngineHost::instance();
+    if (type == "open") engine.approvePath(path);
+    if (type != "save") return true;
+    std::error_code error;
+    if (fs::symlink_status(fs::u8path(path), error).type() != fs::file_type::not_found)
+        return false;
+    engine.approveSavePath(path);
+    return true;
+}
+
 void asked(const running::Question& question) {
     const Json request(json_tokener_parse(question.request.c_str()));
     const std::string type = textAt(request.value, "type");
     if (type == "front") return front(question.id);
-    if (type == "permit") asksUser();
+    if (type == "permit" || type == "saveLeave") asksUser();
+    if (!takesPath(type, request.value))
+        return state().agents().answer(question.id, R"({"exists":true})");
     const Json event(json_object_new_object());
     json_object_object_add(event.value, "type", text("question"));
     json_object_object_add(event.value, "question", questionJson(question));
     tellPage(dumped(event.value));
+}
+
+void off(uint64_t question) {
+    tellPage(R"({"type":"off","id":)" + std::to_string(question) + "}");
 }
 
 void gone(uint64_t question) {
@@ -257,6 +282,19 @@ public:
         return {json_object_get_string(value),
                 static_cast<size_t>(json_object_get_string_len(value))};
     }
+    // A list's texts; none where the page gives no list
+    std::vector<std::string> textsAt(size_t index) const {
+        std::vector<std::string> texts;
+        if (index >= json_object_array_length(list_.value)) return texts;
+        json_object* list = json_object_array_get_idx(list_.value, index);
+        if (!json_object_is_type(list, json_type_array)) return texts;
+        for (size_t i = 0; i < json_object_array_length(list); ++i) {
+            json_object* one = json_object_array_get_idx(list, i);
+            if (json_object_is_type(one, json_type_string))
+                texts.emplace_back(json_object_get_string(one));
+        }
+        return texts;
+    }
 
 private:
     Json list_;
@@ -308,13 +346,8 @@ void bind(webview::webview& w, InstallKind::Kind kind) {
     });
     BindingGuard::bindGuarded(w, "agentsFiles", [](const std::string& request) -> std::string {
         const Arguments arguments(request);
-        json_object* list = arguments.at(0, json_type_array);
         std::vector<fs::path> files;
-        for (size_t i = 0; i < json_object_array_length(list); ++i) {
-            json_object* path = json_object_array_get_idx(list, i);
-            if (json_object_is_type(path, json_type_string))
-                files.push_back(fs::u8path(json_object_get_string(path)));
-        }
+        for (const std::string& path : arguments.textsAt(0)) files.push_back(fs::u8path(path));
         state().agents().holds(files);
         return done;
     });
@@ -326,7 +359,12 @@ void bind(webview::webview& w, InstallKind::Kind kind) {
     BindingGuard::bindGuarded(w, "agentsAnswer", [](const std::string& request) -> std::string {
         const Arguments arguments(request);
         const int64_t id = json_object_get_int64(arguments.at(0, json_type_int));
-        state().agents().answer(static_cast<uint64_t>(id), arguments.textAt(1));
+        std::map<std::string, std::string> files;
+        for (const std::string& file : arguments.textsAt(2)) {
+            const std::string path = bineye::bitsmixer::host::EngineHost::instance().pathOf(file);
+            if (!path.empty()) files[file] = path;
+        }
+        state().agents().answer(static_cast<uint64_t>(id), arguments.textAt(1), files);
         return done;
     });
     BindingGuard::bindGuarded(w, "agentsStop", [](const std::string& request) -> std::string {
@@ -352,13 +390,23 @@ void start(webview::webview& w, InstallKind::Kind kind, const std::string& versi
     State& its = state();
     its.view = &w;
     its.window = std::make_unique<running::Window>(
-        bineye::dataFolder(), version, running::Window::Events{asked, gone, agentsChanged});
+        bineye::dataFolder(), version, running::Window::Events{asked, off, gone, agentsChanged});
     if (its.window->id().empty())
         fmtprint("[Agents] No entry could be made: agents can't find this window\n");
+    HostStorage::otherWindowsBy([own = its.window->id()] {
+        std::vector<std::string> ids;
+        for (const running::Running& entry : running::runningIn(bineye::dataFolder(), false))
+            if (entry.id != own) ids.push_back(entry.id);
+        return ids;
+    });
     bind(w, kind);
     // macOS ends the app inside exit(), where main never reaches its own shutdown()
     std::atexit(shutdown);
     its.thread = std::thread(look);
+}
+
+std::string windowId() {
+    return state().window ? state().window->id() : std::string();
 }
 
 void shutdown() {

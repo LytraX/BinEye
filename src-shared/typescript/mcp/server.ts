@@ -7,8 +7,10 @@
  */
 import { Refusal, UsageError } from '../headless/commands/usage-error';
 import { say } from '../headless/texts';
-import { takeWritten } from '../headless/written';
+import { takeChanged, takeWritten } from '../headless/written';
 import { argumentProblem } from './arguments';
+import type { CalledDocument } from './called';
+import { calledFile } from './called-file';
 import {
   answer,
   ERRORS,
@@ -55,6 +57,8 @@ export interface ServerSession {
   refusal(tool: string): ToolError | null;
   /** Why the call under way was stopped, when its time didn't end it */
   stopped(): ToolError | null;
+  /** The document open in the app that an argument names; null for one that is read as a file */
+  document(given: string, toChange?: boolean): CalledDocument | null;
 }
 
 /** The call under way */
@@ -102,6 +106,11 @@ function refusalOf(thrown: unknown): ToolError | null {
   if (thrown instanceof Refusal) return { key: thrown.key, text: thrown.message };
   return null;
 }
+
+/** An error nobody expected: never an empty message, which tells the agent nothing */
+const internalText = (thrown: unknown): string =>
+  (thrown instanceof Error ? thrown.message || thrown.name : String(thrown)) ||
+  say('mcp.protocol.internal');
 
 export class McpServer {
   /** The version an `initialize` agreed on: the older generation, for the rest of the process */
@@ -377,20 +386,22 @@ export class McpServer {
     const under: Under = { id, seconds, modern, cancelled: false, releases: [] };
     this.under = under;
     takeWritten();
+    takeChanged();
     this.clock.limit(seconds);
     let given_: ToolAnswer;
     try {
-      given_ = await tool.call(given, { onEnd: release => under.releases.push(release) });
+      given_ = await tool.call(given, {
+        onEnd: release => under.releases.push(release),
+        document: (called, toChange = false) =>
+          this.session?.document(called, toChange) ?? calledFile(called),
+      });
     } catch (thrown) {
       const stopped = this.session?.stopped();
       const refused =
         !stopped && thrown instanceof CallEnded ? this.outOfTime(seconds) : refusalOf(thrown);
       if (!stopped && !refused) {
         this.end(under);
-        if (!under.cancelled)
-          this.send(
-            failure(id, ERRORS.internal, thrown instanceof Error ? thrown.message : String(thrown))
-          );
+        if (!under.cancelled) this.send(failure(id, ERRORS.internal, internalText(thrown)));
         return;
       }
       // The stop is said below, whatever it made the call throw

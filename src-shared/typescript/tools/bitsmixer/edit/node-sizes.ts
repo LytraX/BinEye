@@ -122,7 +122,10 @@ export function listFieldHeight(text: string): number {
 /** What a node's own fields don't say of its size */
 export interface SizeFacts {
   /** A source of the sheet by its id: an Input's field is as high as its value takes */
-  sourceOf?: (id: string) => SourceDoc | undefined;
+  sourceOf?: ((id: string) => SourceDoc | undefined) & {
+    /** The size a node has on the screen, where it is known: it goes before any estimate */
+    drawn?: (node: BmUiNode) => { width: number; height: number } | undefined;
+  };
   /** A Chain input with its values unfolded */
   valuesOpen?: boolean;
 }
@@ -239,6 +242,8 @@ export function estimatedSize(
   node: BmUiNode | NewNode,
   { sourceOf, valuesOpen = false }: SizeFacts = {}
 ): { width: number; height: number } {
+  const drawn = 'id' in node ? sourceOf?.drawn?.(node) : undefined;
+  if (drawn) return drawn;
   // A width or a height of the node's own
   const own = (side: 'width' | 'height', usual: number): number =>
     (side in node && (node as Partial<Record<'width' | 'height', number>>)[side]) || usual;

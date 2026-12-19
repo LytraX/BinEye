@@ -1135,6 +1135,9 @@ flush this record synchronously through `pagehide`.
   copy, unless it's a new document with no changes: the record says which is new (`isNew`: no file
   yet). An [example](../START_SCREEN.md#the-examples) is new too. Until something is written for it
   the record names it (`example`), and a reload reads it from the app again ([State management: The last tool](../STATE_MANAGEMENT.md)).
+- **A window started for an agent** keeps its record under a key of its own, with the working copy it names
+  ([State management](../STATE_MANAGEMENT.md), "A window started for an agent's document"), so neither it
+  nor a reload touches what the user's own session holds.
 - **A file that doesn't reopen forgets nothing** (the desktop, task 112 fix 1). When the
   session's file can't be opened at start (gone, held by another program, denied, damaged, or
   another document), the sheet says why in words and waits

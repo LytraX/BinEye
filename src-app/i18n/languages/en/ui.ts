@@ -213,7 +213,7 @@ export default {
       remove: 'Remove {{folder}}',
       use: 'Let agents use BinEye',
       useHint:
-        'An AI agent, such as Claude Code, can then work with your files through BinEye, see what is open in it, and bring a window to the front. BinEye asks you before it lets an agent see its windows.',
+        'An AI agent, such as Claude Code, can then work with your files through BinEye, and with the documents open in it: read, run and change them, a step at a time that you can undo. BinEye asks you before it lets an agent at its windows.',
       setup: {
         title: 'Set up an agent',
         about:
@@ -238,13 +238,47 @@ export default {
     question: {
       title: 'Let {{name}} use BinEye?',
       titleUnnamed: 'Let an agent use BinEye?',
-      text: 'It will see which documents are open in BinEye’s windows, with the names of their sheets, and can bring a window to the front.\nFiles it reads and writes only in the folders you chose in Settings, Agents.',
+      text: 'It can read, run and change the documents open in BinEye, and open and close documents. You see its changes at once, and can undo them. It asks you before it saves over a file of yours.\nFiles it reads and writes only in the folders you chose in Settings, Agents.',
       once: 'Allow once',
       always: 'Always allow',
       no: 'Don’t allow',
     },
     /** The name the server gives for an agent that says none: the same text as mcp.app.agent */
     unnamed: 'An agent',
+    /** Once for each document it would save over; `no` leaves the file as it is */
+    save: {
+      title: 'Let {{name}} save to {{file}}?',
+      save: 'Save',
+      no: 'Don’t save',
+    },
+    /** A window an agent started closes, and what is unsaved in it wouldn't come back */
+    leave: {
+      title: 'Save the changes to {{name}}?',
+      text: 'An agent opened this window. The changes are lost when it closes without saving.',
+      save: 'Save',
+      no: 'Don’t save',
+    },
+    /** An agent's step in the undo of the document it changed */
+    step: {
+      name: '{{name}}: {{what}}',
+      nodesAdded_one: '{{count}} node added',
+      nodesAdded_other: '{{count}} nodes added',
+      sheetsAdded_one: '{{count}} sheet added',
+      sheetsAdded_other: '{{count}} sheets added',
+      nodesRemoved_one: '{{count}} node removed',
+      nodesRemoved_other: '{{count}} nodes removed',
+      sheetsRemoved_one: '{{count}} sheet removed',
+      sheetsRemoved_other: '{{count}} sheets removed',
+      nodesMoved_one: '{{count}} node moved',
+      nodesMoved_other: '{{count}} nodes moved',
+      nodesChanged_one: '{{count}} node changed',
+      nodesChanged_other: '{{count}} nodes changed',
+      wiresAdded_one: '{{count}} wire added',
+      wiresAdded_other: '{{count}} wires added',
+      wiresRemoved_one: '{{count}} wire removed',
+      wiresRemoved_other: '{{count}} wires removed',
+      edited: 'edited',
+    },
     connected_one: 'An agent is connected',
     connected_other: '{{count}} agents are connected',
     stop: 'Stop',

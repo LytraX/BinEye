@@ -4,8 +4,9 @@
 
 namespace bineye::headless {
 
-// Starts another process of this executable, with no arguments. False when it couldn't be; whether
-// its window opens is seen by its entry (entry.h)
-bool startApp();
+// Starts another process of this executable: as the user does, or `fresh`, with none of the last
+// session's documents. False when it couldn't be; whether its window opens is seen by its entry
+// (entry.h)
+bool startApp(bool fresh);
 
 } // namespace bineye::headless

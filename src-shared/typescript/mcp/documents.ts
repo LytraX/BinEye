@@ -46,13 +46,16 @@ export function fullPath(path: string): string {
 }
 
 /**
- * The document at a path, with its own values: the one an earlier call opened, unless its file
- * changed since. Throws a `ToolRefusal` for one that can't be read
+ * The document kept under a key, with its own values, or the one `open` gives for the engine's id:
+ * a new one where its stamp changed. Throws a `ToolRefusal` that names it `called`, for one that
+ * can't be read
  */
-export function documentAt(path: string): OpenDocument {
-  const full = bineyeHost.absolutePath(fullPath(path));
-  const key = fileKey(full);
-  const stamp = bineyeHost.fileStamp(full);
+export function keptDocument(
+  key: string,
+  stamp: string | null,
+  called: string,
+  open: (engineId: string) => OpenDocument
+): OpenDocument {
   const at = kept.findIndex(one => one.key === key);
   if (at >= 0) {
     const [one] = kept.splice(at, 1);
@@ -63,7 +66,7 @@ export function documentAt(path: string): OpenDocument {
         same = one.opened.reopen();
       } catch (error) {
         one.opened.close();
-        if (error instanceof DocumentError) throw refusal(error, path);
+        if (error instanceof DocumentError) throw refusal(error, called);
         throw error;
       }
     } else one.opened.close();
@@ -75,14 +78,25 @@ export function documentAt(path: string): OpenDocument {
   }
   let opened: OpenDocument;
   try {
-    opened = openDocument(full, `mcp-${++opening}`);
+    opened = open(`mcp-${++opening}`);
   } catch (error) {
-    if (error instanceof DocumentError) throw refusal(error, path);
+    if (error instanceof DocumentError) throw refusal(error, called);
     throw error;
   }
   kept.push({ key, stamp, opened });
   while (kept.length > MOST_OPEN) kept.shift()?.opened.close();
   return opened;
+}
+
+/**
+ * The document at a path, with its own values: the one an earlier call opened, unless its file
+ * changed since. Throws a `ToolRefusal` for one that can't be read
+ */
+export function documentAt(path: string): OpenDocument {
+  const full = bineyeHost.absolutePath(fullPath(path));
+  return keptDocument(fileKey(full), bineyeHost.fileStamp(full), path, id =>
+    openDocument(full, id)
+  );
 }
 
 /**

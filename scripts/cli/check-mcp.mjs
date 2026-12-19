@@ -822,6 +822,20 @@ if (windows) {
 
 // ---- the edits --------------------------------------------------------------------------------
 
+/** The edits that make a document of the SHA-256 of a text, and two texts' digests */
+const add = [
+  { do: 'add_node', sheet: 'Work', type: 'input', as: 'text' },
+  { do: 'name_node', node: 'text', name: 'Text' },
+  { do: 'set_value', node: 'text', text: 'abc' },
+  { do: 'add_node', sheet: 'Work', type: 'hash.sha2.digest', as: 'hash' },
+  { do: 'connect', from: 'text', to: 'hash' },
+  { do: 'add_node', sheet: 'Work', type: 'monitor.hex', as: 'digest' },
+  { do: 'name_node', node: 'digest', name: 'Digest' },
+  { do: 'connect', from: 'hash', to: 'digest' },
+];
+const DIGEST = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+const OTHER_DIGEST = '88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589';
+
 console.log('# a document made and changed');
 {
   const editing = startServer(['--allow-read', allowed, '--allow-write', written]);
@@ -846,19 +860,8 @@ console.log('# a document made and changed');
     'mcp.tools.create_document.exists'
   );
 
-  const add = [
-    { do: 'add_node', sheet: 'Work', type: 'input', as: 'text' },
-    { do: 'name_node', node: 'text', name: 'Text' },
-    { do: 'set_value', node: 'text', text: 'abc' },
-    { do: 'add_node', sheet: 'Work', type: 'hash.sha2.digest', as: 'hash' },
-    { do: 'connect', from: 'text', to: 'hash' },
-    { do: 'add_node', sheet: 'Work', type: 'monitor.hex', as: 'digest' },
-    { do: 'name_node', node: 'digest', name: 'Digest' },
-    { do: 'connect', from: 'hash', to: 'digest' },
-  ];
   const edited = await after(made, 'edit_document', { revision: first, edits: add });
   expect('edits', `${edited.said}, ${edited.file}`, 'ok, changed');
-  const DIGEST = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
   const digest = async () =>
     (await editing.call('run_document', { document: made })).structuredContent?.outputs?.[0]?.hex;
   expect('what it computes', await digest(), DIGEST);
@@ -888,11 +891,7 @@ console.log('# a document made and changed');
     revision,
     edits: [{ do: 'set_value', node: 'Text', text: 'abcd' }],
   });
-  expect(
-    'the digest of another value',
-    await digest(),
-    '88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589'
-  );
+  expect('the digest of another value', await digest(), OTHER_DIGEST);
   const back = await after(made, 'edit_document', {
     revision: other.content.revision,
     edits: [{ do: 'set_value', node: 'Text', text: 'abc' }],
@@ -933,6 +932,128 @@ console.log('# a document made and changed');
     'cli.write.readOnly, none'
   );
   await editing.stop();
+}
+
+// ---- a document open in BinEye -----------------------------------------------------------------
+
+if (options.app) {
+  console.log('# a document open in BinEye');
+  const file = join(written, 'open.bitsmixer.bineye');
+  const live = startServer(['--allow-write', written]);
+  // Asked for nothing here: the user said "Always allow" to it
+  const storage = join(data, 'storage.json');
+  const kept = { ...JSON.parse(readFileSync(storage, 'utf8')) };
+  kept['bineye.agents.allowed'] = JSON.stringify(['check-mcp']);
+  // The question of a first start would be a dialog that keeps the agent waiting
+  kept['app-settings'] = JSON.stringify({ version: 1, updates: { check: 'no' } });
+  writeFileSync(storage, JSON.stringify(kept));
+  await live.start();
+  const made = await live.call('create_document', { document: file, sheet: 'Work' });
+  expect('a document made in a file', outcome(made), 'ok');
+  const window = spawn(resolve(options.app), [file], {
+    env: { ...env, WEBVIEW2_USER_DATA_FOLDER: at('webview') },
+    stdio: 'ignore',
+  });
+  const gone = new Promise(done => window.on('exit', done));
+  let failed = null;
+  window.on('error', error => (failed = error));
+  try {
+    let id;
+    let listed;
+    for (const until = Date.now() + 60_000; !id && !failed && Date.now() < until; ) {
+      listed = (await live.call('list_open', {})).structuredContent;
+      id = listed?.windows?.flatMap(one => one.documents ?? [])[0]?.id;
+      if (!id) await new Promise(done => setTimeout(done, 250));
+    }
+    expect('open in a window', id ? 'listed' : String(failed ?? JSON.stringify(listed)), 'listed');
+    const bytes = readFileSync(file);
+    const onDisk = () => (readFileSync(file).equals(bytes) ? 'as it was' : 'changed');
+    const change = async (tool, args, document = id) => {
+      const result = await live.call(tool, { document, ...args });
+      return { said: outcome(result), content: result.structuredContent ?? {} };
+    };
+    const digest = async (document = id) =>
+      (await live.call('run_document', { document })).structuredContent?.outputs?.[0]?.hex;
+    const read = await change('describe_document', {});
+    const built = await change('edit_document', { revision: read.content.revision, edits: add });
+    expect('edits', `${built.said}, ${onDisk()}`, 'ok, as it was');
+    expect('what it computes', await digest(), DIGEST);
+    expect('by its path, the same', await digest(file), DIGEST);
+    const { revision } = built.content;
+    const set = text => ({ revision, edits: [{ do: 'set_value', node: 'Text', text }] });
+    expect(
+      'a list whose second edit is refused',
+      (
+        await change('edit_document', {
+          revision,
+          edits: [...set('abcd').edits, { do: 'remove_node', node: 'Nothing has this name' }],
+        })
+      ).said,
+      'mcp.edits.refused'
+    );
+    expect('and what it computes then', await digest(), DIGEST);
+    expect('another value', (await change('edit_document', set('abcd'))).said, 'ok');
+    expect('its digest', await digest(), OTHER_DIGEST);
+    expect(
+      'the same value over the revision before',
+      (await change('edit_document', set('abc'))).said,
+      'mcp.app.collided'
+    );
+    expect('taken back', (await change('undo', {})).said, 'ok');
+    expect('the first digest again', await digest(), DIGEST);
+    const now = (await change('describe_document', {})).content.revision;
+    const arranged = await change('arrange_sheet', { revision: now });
+    expect('the sheet arranged', arranged.said, 'ok');
+    const chained = await change('save_chain', {
+      revision: arranged.content.revision ?? now,
+      nodes: [built.content.nodes?.hash.split('/').pop()],
+      name: 'Hashing',
+    });
+    expect('a chain saved', chained.said, 'ok');
+    expect(
+      'the digest through the chain',
+      `${await digest()}, ${onDisk()}`,
+      `${DIGEST}, as it was`
+    );
+    expect(
+      'not closed while unsaved',
+      (await change('close_document', {})).said,
+      'mcp.app.unsaved'
+    );
+    expect('saved', `${(await change('save_document', {})).said}, ${onDisk()}`, 'ok, changed');
+    expect(
+      'a new file where one is',
+      (await change('save_document', { path: join(written, 'made.bitsmixer.bineye') })).said,
+      'mcp.tools.create_document.exists'
+    );
+    expect('closed', (await change('close_document', {})).said, 'ok');
+    expect('its id then', (await change('describe_document', {})).said, 'mcp.app.documentGone');
+    expect('the digest from its file', await digest(file), DIGEST);
+    const held = join(written, 'held.bitsmixer.bineye');
+    const entry = 'sources/src-a/1.bin';
+    const bytesIn = Buffer.alloc(100_000, 0x5a);
+    const manifest = structuredClone(distance);
+    manifest.sources = manifest.sources.map(source =>
+      source.id === 'src-a'
+        ? {
+            ...{ id: 'src-a', kind: 'data', kindVersion: 1, mode: 'embedded', form: 'hex' },
+            ...{ size: bytesIn.length, entry, masking: null },
+          }
+        : source
+    );
+    writeFileSync(held, containerBytes(manifest, { [entry]: bytesIn }));
+    const opened = (await live.call('open_app', { document: held })).structuredContent;
+    const tail = await change(
+      'read_value',
+      { output: 'A', offset: bytesIn.length - 4, length: 4 },
+      opened?.openId
+    );
+    expect('bytes its file holds', tail.content.text ?? tail.said, 'ZZZZ');
+  } finally {
+    window.kill();
+    await Promise.race([gone, new Promise(done => setTimeout(done, 5000))]);
+  }
+  await live.stop();
 }
 
 // ---- a client that goes away -------------------------------------------------------------------

@@ -112,6 +112,10 @@ void mainCloseAsked() {
     sidebar.mainCloseAsked = std::chrono::steady_clock::now();
 }
 
+void mainStays() {
+    sidebar.mainCloseAsked.reset();
+}
+
 void sidebarCloseAsked() {
     sidebar.closeAsked = std::chrono::steady_clock::now();
 }

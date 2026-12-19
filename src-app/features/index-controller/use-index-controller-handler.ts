@@ -52,9 +52,9 @@ async function decideLaunch(navigate: NavigateFunction): Promise<LaunchOutcome> 
   if (args?.filePath) {
     // Read → parse → open → navigate, the same code the running app uses when the host asks it
     // to open a document (`services/host-open-file`)
-    const failure = await openFileFromPath(args.filePath, navigate, true);
+    const failure = await openFileFromPath(args.filePath, navigate, { atStartup: true });
 
-    if (failure) {
+    if (failure && failure.kind !== 'taken') {
       return {
         kind: 'error',
         message:

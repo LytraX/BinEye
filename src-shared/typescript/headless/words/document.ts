@@ -16,6 +16,7 @@ import {
 import { isKind, kindName, modelOf } from '@/words/features/calculator/node-types/models';
 import { unnamedTitle } from '@/words/features/calculator/node-types/node-titles';
 import {
+  isReferencedNumberNode,
   isTopSigned,
   isValueNumberNode,
 } from '@/words/features/calculator/node-types/number/model';
@@ -33,7 +34,7 @@ import {
   type RunOutput,
 } from '../output';
 import { say } from '../texts';
-import { givenNumber, givenSheet, givenSwitch, savedInteger } from './inputs';
+import { givenNumber, givenSheet, givenSwitch, savedNumber } from './inputs';
 
 /** What a monitor with nothing on its input says */
 const NO_INPUT = 'tools.words.nodes.monitorEmpty.noValue';
@@ -137,12 +138,13 @@ class WordsDocument implements OpenDocument {
               int?: bigint;
             };
             void int;
+            const signed = this.signOf(node);
             return {
               id,
               kind: kindName(node),
               title: unnamedTitle(node),
               ...(name === undefined ? {} : { name }),
-              value,
+              value: signed === undefined ? value : { ...value, signed },
               x,
               y,
             };
@@ -156,6 +158,17 @@ class WordsDocument implements OpenDocument {
       }),
       chains: [],
     };
+  }
+
+  /** Whether a Number or a Number monitor shows its value as signed, as its sign chip says */
+  private signOf(node: CalculatorNode): boolean | undefined {
+    if (isKind(node, 'monitor.number')) return node.signed ?? true;
+    const number = isReferencedNumberNode(node)
+      ? this.numbers.get(node.refId)
+      : isValueNumberNode(node)
+        ? node
+        : undefined;
+    return number && isTopSigned(number.signMap, number.intResolution);
   }
 
   private nodesOf(sheet: CalculatorSheetV2): CalculatorNode[] {
@@ -174,13 +187,7 @@ class WordsDocument implements OpenDocument {
       isSheet: true,
       title: say('cli.describe.numberSheet'),
       type: 'number',
-      saved: () => ({
-        text: savedInteger(
-          sheet.int,
-          sheet.intResolution,
-          isTopSigned(sheet.signMap, sheet.intResolution)
-        ),
-      }),
+      saved: () => savedNumber(sheet),
       give: given => {
         this.numbers.set(id, givenSheet(sheet, given));
         return Promise.resolve();
@@ -198,11 +205,10 @@ class WordsDocument implements OpenDocument {
     };
     const place = { ...placeOf(sheet, node), title: unnamedTitle(node) };
     if (isValueNumberNode(node)) {
-      const { int, intResolution: bits, signMap } = node;
       return {
         ...place,
         type: 'number',
-        saved: () => ({ text: savedInteger(int, bits, isTopSigned(signMap, bits)) }),
+        saved: () => savedNumber(node),
         give: given => set(givenNumber(node, given)),
       };
     }
@@ -267,7 +273,10 @@ class WordsDocument implements OpenDocument {
       if (notRun) return [{ ...at, ...notRun }];
       const ports = portsOf(sheet).get(id);
       const value = port === undefined ? getNodeValue(node, ports) : (ports?.get(port) ?? null);
-      if (value) return [{ ...at, ...valueFields(value) }];
+      // A Number monitor shows the bits by its own sign, whatever the wire's is
+      const signed = isKind(node, 'monitor.number') ? this.signOf(node) : undefined;
+      if (value)
+        return [{ ...at, ...valueFields(signed === undefined ? value : { ...value, signed }) }];
       const error = { key: NO_INPUT, text: say(NO_INPUT), node: id, nodeTitle: output.title };
       return [{ ...at, error }];
     };

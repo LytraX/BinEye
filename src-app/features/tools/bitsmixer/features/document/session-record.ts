@@ -5,6 +5,7 @@
  * the document's code.
  */
 import { hostStorage, type KeyValueStorage } from '@utils/store/host-storage';
+import { makeSessionPlace } from '@utils/store/session-place';
 
 export const BM_SESSION_KEY = 'bineye.bitsmixer.session';
 export const BM_SESSION_VIEW_KEY = 'bineye.bitsmixer.sessionView';
@@ -32,14 +33,27 @@ export interface BmSessionRecord {
   slot?: string;
 }
 
-export function readBmSession(storage: KeyValueStorage = hostStorage): BmSessionRecord | null {
+function parseRecord(stored: string | null): BmSessionRecord | null {
   try {
-    const s = JSON.parse(storage.getItem(BM_SESSION_KEY) ?? 'null') as BmSessionRecord | null;
+    const s = JSON.parse(stored ?? 'null') as BmSessionRecord | null;
     return s && typeof s.docId === 'string' ? s : null;
   } catch {
     return null;
   }
 }
+
+export const bmPlace = makeSessionPlace({
+  tool: 'bitsmixer',
+  key: BM_SESSION_KEY,
+  beside: BM_SESSION_VIEW_KEY,
+  hasDocument: stored => bmSessionHasDocument(parseRecord(stored)),
+  isUnsaved: stored => bmSessionIsUnsaved(parseRecord(stored)),
+});
+// Before the launch's decision reads the record
+bmPlace.takeLeft();
+
+export const readBmSession = (storage: KeyValueStorage = hostStorage): BmSessionRecord | null =>
+  parseRecord(bmPlace.read(storage));
 
 /**
  * The record names a document to reopen: a file (the desktop's) or a working copy.

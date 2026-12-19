@@ -1,5 +1,6 @@
 #include "links.h"
 
+#include "carried.h"
 #include "channel.h"
 #include "entry.h"
 
@@ -41,6 +42,12 @@ std::string dumped(const json& message) {
 
 } // namespace
 
+// What a window answered: JSON, and the files it names
+struct Told {
+    std::string result;
+    std::map<std::string, std::string> files;
+};
+
 // The connection to one window, served by a thread of its own
 struct Link {
     enum class State { Connecting, Ready, Version, Over };
@@ -55,7 +62,7 @@ struct Link {
     int protocol = 0;
     bool shown = false;
     // By the question's number: none until it's there
-    std::map<int64_t, std::optional<std::string>> answers;
+    std::map<int64_t, std::optional<Told>> answers;
 };
 
 struct Links::State {
@@ -142,12 +149,26 @@ void Links::State::serve(const std::shared_ptr<Link>& link) {
             }
             const auto answer = message.find("answer");
             if (answer == message.end() || !answer->is_number_integer()) continue;
+            Told told;
+            if (const auto name = message.find("carried");
+                name != message.end() && name->is_string()) {
+                const auto content = takeCarried(dataFolder, name->get<std::string>());
+                told.result = content ? *content : "null";
+            } else {
+                told.result = dumped(message.value("result", json()));
+            }
+            if (const auto files = message.find("files");
+                files != message.end() && files->is_object()) {
+                for (const auto& [id, path] : files->items()) {
+                    if (path.is_string()) told.files[id] = path.get<std::string>();
+                }
+            }
             {
                 std::lock_guard<std::mutex> lock(mutex);
                 // Nobody waits for one that came late
                 const auto waiting = link->answers.find(answer->get<int64_t>());
                 if (waiting == link->answers.end()) continue;
-                waiting->second = dumped(message.value("result", json()));
+                waiting->second = std::move(told);
             }
             changed.notify_all();
         }
@@ -218,6 +239,7 @@ Links::Links(fs::path dataFolder, std::string app, std::function<void()> stopped
     : state_(std::make_shared<State>()) {
     state_->dataFolder = std::move(dataFolder);
     state_->app = std::move(app);
+    sweepCarried(state_->dataFolder);
     state_->onStopped = std::move(stopped);
 }
 
@@ -274,6 +296,8 @@ std::vector<Answer> Links::ask(const std::vector<std::string>& windows, const st
         std::shared_ptr<Link> link;
         int64_t number = 0;
         bool done = false;
+        // The request's file, when it went by one
+        std::string carried;
     };
     std::vector<Asked> all;
     for (const std::string& window : windows) {
@@ -281,12 +305,23 @@ std::vector<Answer> Links::ask(const std::vector<std::string>& windows, const st
         asked.answer.window = window;
         all.push_back(std::move(asked));
     }
-    const json body = json::parse(request);
+    const bool isLong = request.size() > kMostMessage / 2;
+    const json body = isLong ? json() : json::parse(request);
     const auto finish = [](Asked& asked, Answer::Outcome outcome) {
         asked.answer.outcome = outcome;
         asked.done = true;
     };
+    // With the mutex held: takes the answer, when it's there
+    const auto answered = [&finish](Asked& asked) {
+        if (!asked.number) return;
+        const auto found = asked.link->answers.find(asked.number);
+        if (found == asked.link->answers.end() || !found->second) return;
+        asked.answer.result = std::move(found->second->result);
+        asked.answer.files = std::move(found->second->files);
+        finish(asked, Answer::Outcome::Answered);
+    };
     for (;;) {
+        if (givenUp && givenUp()) break;
         // Those that aren't linked yet: they may have opened their pipe only now
         const bool unlinked = std::any_of(
             all.begin(), all.end(), [](const Asked& asked) { return !asked.done && !asked.link; });
@@ -317,13 +352,7 @@ std::vector<Answer> Links::ask(const std::vector<std::string>& windows, const st
                 Link& link = *asked.link;
                 asked.answer.app = link.app;
                 asked.answer.protocol = link.protocol;
-                if (asked.number) {
-                    const auto found = link.answers.find(asked.number);
-                    if (found->second) {
-                        asked.answer.result = std::move(*found->second);
-                        finish(asked, Answer::Outcome::Answered);
-                    }
-                }
+                answered(asked);
                 if (asked.done) continue;
                 if (link.state == Link::State::Version) {
                     finish(asked, Answer::Outcome::Version);
@@ -332,8 +361,15 @@ std::vector<Answer> Links::ask(const std::vector<std::string>& windows, const st
                 } else if (link.state == Link::State::Ready && !asked.number) {
                     asked.number = state.nextQuestion++;
                     link.answers[asked.number] = std::nullopt;
-                    sends.emplace_back(link.channel,
-                                       dumped({{"ask", asked.number}, {"request", body}}));
+                    json message{{"ask", asked.number}};
+                    if (isLong) {
+                        asked.carried = carry(state.dataFolder, request).value_or(std::string());
+                        // Without a file, the window answers that it got nothing
+                        message["carried"] = asked.carried.empty() ? "none" : asked.carried;
+                    } else {
+                        message["request"] = body;
+                    }
+                    sends.emplace_back(link.channel, dumped(message));
                 }
             }
         }
@@ -349,20 +385,29 @@ std::vector<Answer> Links::ask(const std::vector<std::string>& windows, const st
         }
         const bool waiting =
             std::any_of(all.begin(), all.end(), [](const Asked& asked) { return !asked.done; });
-        if (!waiting || Clock::now() - started >= time || (givenUp && givenUp())) break;
+        if (!waiting || Clock::now() - started >= time) break;
         if (!sends.empty()) continue;
         std::unique_lock<std::mutex> lock(state.mutex);
         state.changed.wait_for(lock, 50ms);
     }
     std::vector<Answer> answers;
+    std::vector<std::pair<std::shared_ptr<Channel>, int64_t>> off;
     {
         std::lock_guard<std::mutex> lock(state.mutex);
         for (Asked& asked : all) {
-            if (!asked.done) asked.answer.outcome = Answer::Outcome::Late;
+            // One that came since the last look counts: what it tells of may be done
+            if (!asked.done) answered(asked);
+            if (!asked.done) {
+                asked.answer.outcome = Answer::Outcome::Late;
+                if (asked.number && asked.link->channel)
+                    off.emplace_back(asked.link->channel, asked.number);
+            }
             if (asked.link && asked.number) asked.link->answers.erase(asked.number);
             answers.push_back(std::move(asked.answer));
         }
     }
+    for (const auto& [channel, number] : off) channel->send(dumped({{"off", number}}));
+    for (const Asked& asked : all) dropCarried(state.dataFolder, asked.carried);
     return answers;
 }
 

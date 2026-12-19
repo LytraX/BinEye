@@ -317,6 +317,11 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     typingFlush = undefined;
   }
 
+  /** What the field typed in waits to write is written; its step stays open */
+  function commitTyping(): void {
+    if (!applying) typingFlush?.();
+  }
+
   function finishTyping(target: EventTarget): void {
     if (typing === target)
       queueMicrotask(() => {
@@ -423,8 +428,51 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     return true;
   }
 
-  /** Undoes or redoes the top step, which must be step `id` when given */
-  function applyStep(direction: HistoryDirection, id?: number): HistoryOutcome {
+  /** A field's typing is open, a press is held, or a change is being put in: not now */
+  const busy = (): boolean => typing !== undefined || holds.size > 0 || applying > 0;
+
+  /**
+   * A change that isn't the user's: it is a step of its own at once, and joins nothing they do.
+   * Null when nothing differs after it. Not while `busy`
+   */
+  function record(
+    change: () => void,
+    describe: (before: Now, after: Now) => Described<Name, Where>
+  ): Step | null {
+    flush();
+    const before = seen();
+    applying++;
+    try {
+      change();
+      tool.settle?.();
+    } finally {
+      applying--;
+    }
+    const after = tool.capture();
+    observed = after;
+    if (tool.same(before.content, after.content)) return null;
+    const step: Step = {
+      ...describe(before, after),
+      id: ++sequence,
+      before: before.content,
+      after: after.content,
+    };
+    push(step);
+    dropExcess();
+    publishChange(step);
+    tool.closed?.(true);
+    return step;
+  }
+
+  /**
+   * Undoes or redoes the top step, which must be step `id` when given. `put` puts its content back
+   * in the place of `restore`, and shows nothing: for one who isn't the user
+   */
+  function applyStep(
+    direction: HistoryDirection,
+    id?: number,
+    put?: (step: Step) => void
+  ): HistoryOutcome {
     flush();
     if (id !== undefined && skipped.has(id)) return 'skipped';
     const stack = direction === 'undo' ? past : future;
@@ -433,8 +481,11 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     if (id !== undefined && step.id !== id) return 'mismatch';
     applying++;
     try {
-      const shown = tool.restore(step, direction);
-      for (const fn of restoreListeners) fn(shown);
+      if (put) put(step);
+      else {
+        const shown = tool.restore(step, direction);
+        for (const fn of restoreListeners) fn(shown);
+      }
       observed = tool.capture();
       stack.pop();
       (direction === 'undo' ? future : past).push(step);
@@ -469,6 +520,7 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     startTyping,
     discardTypingDraft,
     finishTyping,
+    commitTyping,
     /** The field whose typing is open */
     typingTarget: () => typing,
     changes,
@@ -478,6 +530,8 @@ export function createHistory<Now extends Seen<Content>, Content, Name, Where ex
     startWith,
     rewrite,
     amend,
+    record,
+    busy,
     applyStep,
     apply,
     onChange: (fn: (step: Step | undefined, restored: boolean) => void) => listen(listeners, fn),

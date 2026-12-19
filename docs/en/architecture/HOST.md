@@ -153,11 +153,12 @@ Set by the init scripts, in this order, on every document:
 | --- | --- | --- |
 | `os` | `AcknowledgeBackend.h` | `{ platform: 'windows' \| 'macos' \| 'linux' \| 'unknown', arch: 'x64' \| 'x86' \| 'arm64' \| 'arm' \| 'riscv64' \| 'riscv32' \| 'unknown' }` (compile-time) |
 | `backend` | `AcknowledgeBackend.h` | `{ implementation: 'cpp', msPackageName: string \| null, installKind: string \| null }`: the MSIX package's full name, or null when the app isn't packaged; how this copy was installed ([Updates](UPDATES.md#who-checks)) |
-| `args` | `InitializeFrontend.h` | `{ error: string \| null, filePath: string \| null }`: the command line. `filePath` is the absolute path of the file argument (it must exist); `error` is the reason the arguments were refused, with the usage text |
+| `args` | `InitializeFrontend.h` | `{ error: string \| null, filePath: string \| null, fresh: string \| null }`: the command line. `fresh` is the window's id when an agent's server started it (`--fresh`). `filePath` is the absolute path of the file argument (it must exist); `error` is the reason the arguments were refused, with the usage text |
 | `storage` | `HostStorage.cpp` | the storage file's content, `Record<string, string>`, read when the document is created; `null` when the host couldn't read it |
 | `storageUnreadable` | `HostStorage.cpp` | the name of the unreadable storage file the host kept aside for this load, or `null` |
 | `storageStamp` | `HostStorage.cpp` | the storage file's change stamp at load (`"<size>-<last write time>"`, `"0"` with no file) |
 | `readStorage` | `HostStorage.cpp` | a function `readStorage(since)`: `{ status: 'changed', storage, stamp }` (the file read again now, the same request as at load), `{ status: 'unchanged' }` when the file's stamp is still `since` (nothing read), or `{ status: 'none' }` when there is nothing to take in (no file, a file kept aside as unreadable, or a failed request); the desktop storage calls it when the window gets the focus and before each write ([Two windows](#the-storage-file)) |
+| `otherWindows` | `HostStorage.cpp` | a function: the ids of the other BinEyes that run now, or `null` when that isn't known |
 | `beforeClose` | the app (`before-close.ts`) | called by the host when the window is asked to close; see [Closing](#closing) |
 | `openFile` | the app (`services/host-open-file.tsx`) | called by the host to open a document the OS handed over on macOS; see [Opening a document](#opening-a-document) |
 | `agents` | the app (`features/agents/agent-connection.ts`) | called by the host with what an agent's server asks, and with the agents connected; see [Agents](#agents) |
@@ -201,10 +202,11 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `agentsReady` | – | `{ success, agents, questions }`: the page answers agents from now on: those connected, and the questions that wait. This and the other `agents…` bindings are there only in a build with the engine; see [Agents](#agents) | – |
 | `agentsFiles` | `paths` | `{ success }`: the files open in the window, after each open, save and close | – |
 | `agentsUsed` | – | `{ success }`: the user works in this window now | – |
-| `agentsAnswer` | `id`, `json` | `{ success }`: the page's answer to a question | – |
+| `agentsAnswer` | `id`, `json`, `files?` | `{ success }`: the page's answer to a question. `files`: the engine's ids of the files the answer names, whose paths the host adds for the server | – |
 | `agentsStop` | `session` | `{ success }`: ends an agent's session in every window | – |
 | `agentsSetup` | – | `{ success, program, translocated }`: [the program in an agent's setup](#the-program-in-an-agents-setup) | – |
 | `readyToClose` | – | `null`. Internal: the page's answer to the close request | – |
+| `closeAsks` | – | `null`. The page asks the user about the close; see [Closing](#closing) | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
 `HostStorage.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp`, `agents/AgentHost.cpp` and
@@ -413,9 +415,17 @@ a change closed 2 ms later was lost every time (task 38). So the host asks first
    pending viewport before writing its session and settings. BitsMixer commits the pending viewport
    and input edits, writes any pending working copy changes and flushes the session record to storage.
    A failed flusher is logged while the others finish.
-3. When the promise settles, the page calls `readyToClose`, and the host closes the window.
+3. When the promise settles, the page calls `readyToClose`, and the host closes the window. A promise that
+   gives `false` keeps the window open.
 4. If the page doesn't answer within 2 s (it hangs, or it is still loading), the window closes
    anyway. A second close request while waiting doesn't close it sooner.
+
+**A page that asks first.** Only a window started for an agent has something to ask
+([STATE_MANAGEMENT.md](STATE_MANAGEMENT.md), "A window started for an agent's document"): any other leaves
+its unsaved work to the session. The page calls `closeAsks` before it asks. The host then brings the window
+to the front and waits for the answer with no time limit. Asked to close again, the host calls
+`beforeClose` again, which answers with `closeAsks` while the question is open; a page that doesn't within
+2 s hangs, and is closed. ⌘Q goes the same way, and *Cancel* ends the quit.
 
 **The entry points.** **Windows:** the first `WM_CLOSE` (the X button, Alt+F4, the taskbar) - a
 change closed 2–3 ms after it was made was kept every time; the window closes ~120 ms after the
@@ -678,14 +688,22 @@ the server's; `src-bin/agents/AgentHost.*` ties the window's side to its page).
   messages' version (`kProtocol`) and the app's. Where the two versions differ, the agent is told
   which side is older and what to restart, also when only such a window is there: an update leaves
   the server of an agent that goes on running at the older one. A change that an older side would misread raises
-  `kProtocol`.
+  `kProtocol`. A question of a type the page doesn't know is answered with `{"unknown":true}`, and the
+  server says that the window is the older one.
+- **What is longer than a message** (a document's content) goes by a file in `carried/` of the data folder,
+  which only this user can open (`carried.*`). The message has its name, and the side that reads it removes it
+  at once. What a crash left is removed with the next one.
+- **The paths in the page's hands.** The page gets a path from an agent only for opening a file and for saving
+  into a new one, and can read or write it as one the user chose in a dialog: the server has checked it against
+  the allowed folders. The host answers that a new file is there already before the page hears of it.
 - **The connection stays** from a server's first question to its end. So a window knows when a server
   ended or was killed, and the server hears *Stop* at any moment. Once the user let the server in, it
   connects to the windows opened later too.
 - **Who answers.** The page: which documents are open, and the user's answer (`open-documents.ts`,
   `agent-connection.ts` in `src-app/features/agents/`). The host answers by itself when the window was
   used last, and brings it to the front, since it can while the page is busy. Every question has a
-  time limit, and the windows are asked at once.
+  time limit, and the windows are asked at once. The questions and their answers are the types in
+  `src-shared/typescript/mcp/app/messages.ts`.
 - **To the front** (`infrastructure/WindowFront.*`): in front, never kept on top. Windows lets only some
   programs do it, so the server passes on its right where it has one (`AllowSetForegroundWindow`). What
   came of it is read from the system afterwards, and where the window isn't in front, it asks for
@@ -695,7 +713,8 @@ the server's; `src-bin/agents/AgentHost.*` ties the window's side to its page).
 - **`open_app` starts BinEye** as a program of the user's, not of the server's
   (`src-shared/cpp/headless/launch.*`): a client ends its server with every process under it, and some
   keep it in a job. On Windows the desktop's shell starts it, on macOS `open`, on Linux it gets a session
-  of its own. It gets neither the server's pipes nor the variables of the server's own start (a snap's,
+  of its own. A window that is to take a document is started with `--fresh`: it leaves the last session's
+  documents where they are. It gets neither the server's pipes nor the variables of the server's own start (a snap's,
   an AppImage's). It starts in the user's home folder: in the server's, the agent's project, Windows
   would let nobody rename or delete that folder while BinEye runs.
 

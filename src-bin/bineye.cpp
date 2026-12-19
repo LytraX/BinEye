@@ -303,7 +303,11 @@ int main(int argc, char* argv[]) {
 #endif
 
     // Initialize frontend with CLI data
-    InitializeFrontend::initialize(w, cliResult);
+    std::string windowId;
+#ifdef BINEYE_HAS_ENGINE
+    windowId = AgentHost::windowId();
+#endif
+    InitializeFrontend::initialize(w, cliResult, windowId);
 
     // The storage file (after window.bineye exists), and closing without losing its last write
     HostStorage::registerBindings(w, Server::serverPort);

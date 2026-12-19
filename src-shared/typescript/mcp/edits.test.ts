@@ -684,6 +684,157 @@ describe('a Words document', () => {
     expect(refused.structuredContent.error?.key).toBe('mcp.edits.refused');
     expect(refused.log.written).toEqual({});
   });
+  it('gives a Number the width its value needs, as typing it does, and cuts no sheet’s number', async () => {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const numbers = { wide: '48879', hex: '0x1000', low: '-200', small: 7 };
+    const set = Object.entries(numbers).flatMap(([as, value]) => [
+      { do: 'add_node', sheet: 'c', type: 'number', as },
+      { do: 'set_value', sheet: 'c', node: as, value },
+    ]);
+    const edits = [{ do: 'add_sheet', type: 'calculator', as: 'c', name: 'Calc' }, ...set];
+    const document = { document: WORDS, revision: sha256(bytes) };
+    const { log } = await ask(
+      'edit_document',
+      { ...document, edits },
+      { files: { [WORDS]: bytes } }
+    );
+    const read = parseDocument(new TextDecoder().decode(log.written[WORDS]));
+    const calc = read.success ? read.document.sheets[1] : undefined;
+    expect(calc).toMatchObject({
+      nodes: [
+        { int: 48879n, intResolution: 16 },
+        { int: 0x1000n, intResolution: 16 },
+        { int: 0xff38n, intResolution: 16, signMap: { '0:16': true } },
+        { int: 7n, intResolution: 8 },
+      ],
+    });
+
+    const cut = await ask(
+      'edit_document',
+      {
+        ...document,
+        edits: [
+          { do: 'set_width', sheet: 'Number A', bits: 8 },
+          { do: 'set_number', sheet: 'Number A', value: 256 },
+        ],
+      },
+      { files: { [WORDS]: bytes } }
+    );
+    expect(cut.structuredContent.error?.text).toContain('set_width to 16');
+    expect(cut.log.written).toEqual({});
+  });
+
+  it('has the sign of its Numbers and monitors described with their values', async () => {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const edits = [
+      { do: 'add_sheet', type: 'calculator', as: 'c', name: 'Calc' },
+      { do: 'add_node', sheet: 'c', type: 'number', as: 'a', name: 'In' },
+      { do: 'set_value', sheet: 'c', node: 'a', value: 52975 },
+      { do: 'add_node', sheet: 'c', type: 'number', as: 'l', link: 'Number A' },
+      ...['m', 'u'].flatMap(as => [
+        { do: 'add_node', sheet: 'c', type: 'monitor.number', as, name: as },
+        { do: 'connect', sheet: 'c', from: 'a', to: as },
+      ]),
+      { do: 'set_sign', sheet: 'c', node: 'u', signed: false },
+      { do: 'set_sign', sheet: 'c', node: 'l', signed: true },
+    ];
+    const made = await ask(
+      'edit_document',
+      { document: WORDS, revision: sha256(bytes), edits },
+      { files: { [WORDS]: bytes } }
+    );
+    const files = { [WORDS]: made.log.written[WORDS] };
+    const ids = made.structuredContent.nodes as Record<string, string>;
+    const read = await ask(
+      'describe_document',
+      { document: WORDS, full: true, values: true },
+      { files }
+    );
+    const text = JSON.stringify(read.structuredContent);
+    const described = (called: string) => {
+      const id = ids[called].split('/')[1];
+      const found: Record<string, unknown>[] = [];
+      JSON.parse(text, (_key, value: Record<string, unknown>) => {
+        if (value && typeof value === 'object' && (value.id === id || value.id === ids[called]))
+          found.push(value);
+        return value;
+      });
+      return found;
+    };
+    const signed = (of: boolean) =>
+      expect.arrayContaining([
+        expect.objectContaining({ value: expect.objectContaining({ signed: of }) as unknown }),
+      ]) as unknown;
+    expect(described('m')).toEqual(signed(true));
+    expect(described('u')).toEqual(signed(false));
+    expect(described('l')).toEqual(signed(true));
+    expect(described('a')).toEqual(signed(false));
+    expect(text).toContain('"text":"52975","bits":16,"signed":false');
+
+    const run = await ask('run_document', { document: WORDS, outputs: ['m', 'u'] }, { files });
+    const given = JSON.stringify(run.structuredContent);
+    expect(given).toContain('"number":-12561');
+    expect(given).toContain('"number":52975');
+  });
+
+  it('holds no number past 1024 bits, in a sheet or a calculator', async () => {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const most = 2n ** 1024n - 1n;
+    const of = (value: string): object[][] => [
+      [
+        { do: 'set_width', sheet: 'Number A', bits: 1024 },
+        { do: 'set_number', sheet: 'Number A', value },
+      ],
+      [
+        { do: 'add_sheet', type: 'calculator', as: 'c', name: 'Calc' },
+        { do: 'add_node', sheet: 'c', type: 'number', as: 'a' },
+        { do: 'set_value', sheet: 'c', node: 'a', value },
+      ],
+    ];
+    const make = (edits: object[]) =>
+      ask(
+        'edit_document',
+        { document: WORDS, revision: sha256(bytes), edits },
+        { files: { [WORDS]: bytes } }
+      );
+    for (const value of [`0x${(most + 1n).toString(16)}`, `-${most}`])
+      for (const edits of of(value)) {
+        const { structuredContent, log } = await make(edits);
+        expect(structuredContent.error?.text).toContain('1024 bits');
+        expect(log.written).toEqual({});
+      }
+    for (const edits of of(`${most}`))
+      expect((await make(edits)).structuredContent.error).toBeUndefined();
+  });
+
+  it('takes a calculator’s node as its reply names it', async () => {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const first = await ask(
+      'edit_document',
+      {
+        document: WORDS,
+        revision: sha256(bytes),
+        edits: [
+          { do: 'add_sheet', type: 'calculator', as: 'c', name: 'Calc' },
+          { do: 'add_node', sheet: 'c', type: 'number', as: 'a' },
+        ],
+      },
+      { files: { [WORDS]: bytes } }
+    );
+    const now = first.log.written[WORDS];
+    const { a } = first.structuredContent.nodes as Record<string, string>;
+    const { structuredContent } = await ask(
+      'edit_document',
+      {
+        document: WORDS,
+        revision: sha256(now),
+        edits: [{ do: 'set_value', sheet: 'Calc', node: a, value: 5 }],
+      },
+      { files: { [WORDS]: now } }
+    );
+    expect(structuredContent.error).toBeUndefined();
+  });
+
   it('wires a calculator node named alone into its first free input', async () => {
     const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
     const edits = [

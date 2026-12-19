@@ -84,6 +84,8 @@ export interface WindowAnswer {
   app?: string;
   protocol?: number;
   result?: unknown;
+  /** The window's own files that the result names, by their names there: each as `openShared` takes it */
+  files?: Record<string, string>;
 }
 
 export interface HeadlessHost {
@@ -93,6 +95,12 @@ export interface HeadlessHost {
   /** Opens a file to read; `path` is absolute, or relative to the program's folder */
   /** `releasable`: a batch's file, which `releaseFile` closes though the engine keeps parts of it */
   openFile(path: string, releasable?: boolean): HostFile;
+  /**
+   * Opens a file that a window said is its own document's, by the name `WindowAnswer.files` has for
+   * it: the one way past the allowed folders. `releasable` as in `openFile`; a releasable file
+   * can't be opened as a container
+   */
+  openShared(name: string, releasable?: boolean): HostFile;
   /** Lets go of a file `openFile` opened releasable: nothing reads it after */
   releaseFile(file: string): void;
   /** A folder's entries, each as what it leads to; `link` for one reached through a link or junction. Null when it can't be read */
@@ -187,8 +195,8 @@ export interface HeadlessHost {
   agentSettings(): { on: boolean; allowed: string[] };
   /** `BinEye --mcp` only, once, before the rest of what follows; `version`, the app's own */
   linkWindows(version: string): void;
-  /** The ids of the BinEyes that run; with none, waits this long for the first */
-  windows(seconds: number): string[];
+  /** The ids of the BinEyes that run; with none beside `besides`, waits this long for another */
+  windows(seconds: number, besides?: readonly string[]): string[];
   /**
    * Asks windows the same, all at once, and gives what came of each within `seconds`. The call's
    * deadline, a cancel and the user's *Stop* end the wait. With `front`, each may come to the front
@@ -205,8 +213,11 @@ export interface HeadlessHost {
   showAgent(): void;
   /** The user stopped this server's session */
   agentStopped(): boolean;
-  /** Starts BinEye as a program of its own, which outlives this one; false when it can't */
-  startApp(): boolean;
+  /**
+   * Starts BinEye as a program of its own, which outlives this one; false when it can't. `fresh`:
+   * another one, with none of the last session's documents
+   */
+  startApp(fresh?: boolean): boolean;
   /** A string as UTF-8, half a surrogate pair as U+FFFD */
   encodeUtf8(text: string): ArrayBuffer;
   /**

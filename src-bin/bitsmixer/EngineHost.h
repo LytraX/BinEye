@@ -88,6 +88,8 @@ public:
                                  const std::string& node, const std::string& dialogPath);
     // Opens an approved file for the engine: { ok, file, size } or an error
     std::string openFile(const std::string& utf8Path);
+    // The path of a file the host has open for the engine, by its id there; empty for none
+    std::string pathOf(const std::string& file) const;
 
     // The engine's state: { running, pid, starts, protocol, route limits }
     std::string info();

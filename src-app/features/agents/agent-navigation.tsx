@@ -1,0 +1,24 @@
+/** Takes the window to a page for an agent's server, whose questions come outside of React */
+import { useEffect } from 'react';
+import { useLocation, useNavigate, type NavigateFunction } from 'react-router';
+
+let navigate: NavigateFunction | null = null;
+let shown = '';
+
+/** Null where the app shows no pages, as in the tests of the stores alone */
+export const pageNavigation = (): NavigateFunction | null => navigate;
+
+/** Takes the window to a page, where it isn't there already */
+export function goToPage(path: string): void {
+  if (shown !== path) void navigate?.(path);
+}
+
+export function AgentNavigation() {
+  const own = useNavigate();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    navigate = own;
+    shown = pathname;
+  });
+  return null;
+}

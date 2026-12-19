@@ -1,7 +1,8 @@
 /**
- * Showing a whole sheet as it opens, whatever the window's size (an example). A tool has one
- * `SheetFit`: what opens the document asks for it, before or while the canvas is on the screen. A
- * document's other sheets are fitted the first time each is shown, and keep their view after that.
+ * Showing a whole sheet as it opens, whatever the window's size (an example), or some nodes of the
+ * sheet shown (an agent's `show`). A tool has one `SheetFit`: what opens the document asks for it,
+ * before or while the canvas is on the screen. A document's other sheets are fitted the first time
+ * each is shown, and keep their view after that.
  */
 import { useEffect } from 'react';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
@@ -9,10 +10,15 @@ import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 /** The room around the nodes, in world px: the minimap and the rows over the canvas stay clear */
 const PADDING = 40;
 
+/** How long nodes that were shown are followed while they grow, in milliseconds */
+const NODES_GROW = 1000;
+
 const USER_EVENTS = ['pointerdown', 'wheel', 'keydown'] as const;
 
 export class SheetFit {
   private wanted = false;
+  /** The nodes to show; null for the whole sheet */
+  nodes: readonly string[] | null = null;
   /** The sheets not shown yet, each to be fitted when it is */
   private later = new Set<string>();
   private listener: (() => void) | null = null;
@@ -28,6 +34,11 @@ export class SheetFit {
     this.want(this.later.delete(sheet));
   }
 
+  /** Nodes of the sheet shown now are brought into view */
+  showNodes(nodes: readonly string[]): void {
+    this.want(true, nodes);
+  }
+
   /** The view of the sheet shown is the user's from now on */
   release(): void {
     this.wanted = false;
@@ -39,7 +50,8 @@ export class SheetFit {
     this.later.clear();
   }
 
-  private want(wanted: boolean): void {
+  private want(wanted: boolean, nodes: readonly string[] | null = null): void {
+    this.nodes = nodes;
     this.wanted = wanted;
     if (wanted) this.listener?.();
   }
@@ -64,11 +76,32 @@ export class SheetFit {
 export function useSheetFit(engine: NodeCanvasEngine, fit: SheetFit): void {
   useEffect(() => {
     let frame: number | null = null;
+    let grown: ReturnType<typeof setTimeout> | undefined;
+    let resized: ResizeObserver | undefined;
+    const settle = () => {
+      clearTimeout(grown);
+      resized?.disconnect();
+      resized = undefined;
+    };
     const run = () => {
       frame = null;
       const rect = engine.getContainerRect();
-      if (fit.pending && rect?.width && rect.height)
-        engine.fitToContent({ padding: PADDING, maxZoom: 1 });
+      if (!fit.pending || !rect?.width || !rect.height) return;
+      const { nodes } = fit;
+      if (!nodes) return engine.fitToContent({ padding: PADDING, maxZoom: 1 });
+      engine.fitToNodes(nodes, PADDING);
+      // A panel may open beside the sheet for the same nodes, and take of its width
+      const container = engine.getContainer();
+      if (container && !resized) {
+        resized = new ResizeObserver(schedule);
+        resized.observe(container);
+      }
+      // The sheet's later changes don't move a view that was shown
+      clearTimeout(grown);
+      grown = setTimeout(() => {
+        settle();
+        if (fit.nodes === nodes) fit.release();
+      }, NODES_GROW);
     };
     const schedule = () => {
       if (fit.pending) frame ??= requestAnimationFrame(run);
@@ -79,6 +112,7 @@ export function useSheetFit(engine: NodeCanvasEngine, fit: SheetFit): void {
     for (const type of USER_EVENTS) window.addEventListener(type, stop, true);
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);
+      settle();
       offFit();
       offLayout();
       for (const type of USER_EVENTS) window.removeEventListener(type, stop, true);

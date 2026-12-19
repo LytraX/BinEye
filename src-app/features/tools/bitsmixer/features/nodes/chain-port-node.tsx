@@ -54,6 +54,7 @@ import { ChainMark } from './chain-node';
 import { ResultStrip } from './result-strip';
 import { NumberConstant } from './chain-number-constant';
 import styles from './bm-node.module.scss';
+import { useUncommitted } from '@ui/controls/uncommitted';
 
 /** What a port may carry (bitsmixer-chains.md 1.1): no `any` */
 export const PORT_TYPES = [
@@ -187,6 +188,8 @@ function ListConstant({
   const refused = useOpenChain(s => s.flash);
   const [text, setText] = useState(stored);
   const [badLine, setBadLine] = useState<number | null>(null);
+  const [focused, setFocused] = useState(false);
+  useUncommitted(focused && text !== stored);
   useEffect(() => {
     setText(stored);
     setBadLine(null);
@@ -198,7 +201,9 @@ function ListConstant({
       label={label}
       maxRows={LIST_FIELD_ROWS}
       onChange={setText}
+      onFocus={() => setFocused(true)}
       onBlur={() => {
+        setFocused(false);
         if (text === stored) return;
         const bad = badListLine(type, text, value.listReading);
         setBadLine(bad);

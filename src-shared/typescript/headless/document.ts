@@ -1,7 +1,9 @@
 /** A document as the commands see it: what it takes and what it gives, the same for both tools */
 import { detectFileKind, DETECT_BYTES } from '../format/common/detect';
 import type { WireSides } from '../domain/wire-sides';
-import { openBitsMixer } from './bitsmixer/document';
+import type { DocumentCopy, OpenDocument as OpenInApp } from '../mcp/app/messages';
+import { bitsMixerDocument, openBitsMixer } from './bitsmixer/document';
+import { CopyEmbedded } from './bitsmixer/embedded';
 import { refusedFile } from './host';
 import {
   DocumentError,
@@ -31,6 +33,9 @@ export interface SavedValue {
   text?: string;
   /** How `text` is written, where the input itself reads typing in another form */
   form?: string;
+  /** A whole number's width, and whether `text` is its signed reading */
+  bits?: number;
+  signed?: boolean;
   /** The file it's read from */
   file?: string;
   size?: number;
@@ -202,6 +207,19 @@ export function openDocument(path: string, engineId?: string): OpenDocument {
     bineyeHost.releaseFile(file);
     throw error;
   }
+}
+
+/** A copy the app gave of a document that is open in it; its `entries` by their shared names */
+export function openCopy(
+  { tool, path = '' }: Pick<OpenInApp, 'tool' | 'path'>,
+  { content, entries = {} }: { content: string } & Pick<DocumentCopy, 'entries'>,
+  engineId: string,
+  /** Without the embedded bytes that aren't where the app has them */
+  without = false
+): OpenDocument {
+  return tool === 'words'
+    ? openWords(content, () => content)
+    : bitsMixerDocument(content, new CopyEmbedded(entries, path, engineId, without));
 }
 
 /** The text a Words document's file holds now, or null for one too large to be one */

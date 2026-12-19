@@ -229,7 +229,11 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
             lineUnder={absent || Boolean(reason)}
             data={{ 'data-bm-list-field': node.id }}
             onFocus={() => (typing.current = true)}
-            onBlur={() => (typing.current = false)}
+            onBlur={() => {
+              typing.current = false;
+              // Another may have written it meanwhile
+              setText(stored);
+            }}
             onChange={value => {
               setText(value);
               let source = node.source;

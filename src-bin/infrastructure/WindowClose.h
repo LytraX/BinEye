@@ -7,6 +7,8 @@
 // first: Windows the first WM_CLOSE; macOS the window's close button and ⌘Q (the app quits then,
 // not before); Linux the window's delete-event. A second request while waiting doesn't close
 // sooner.
+// A page that asks the user first says so (`closeAsks`): the window comes to the front and has no
+// timeout until it's asked to close again. The promise gives false for a window that stays open.
 
 #include <webview.h>
 

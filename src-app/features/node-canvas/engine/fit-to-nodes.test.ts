@@ -1,0 +1,74 @@
+import { NodeCanvasEngine } from './node-canvas-engine';
+
+beforeAll(() => {
+  Object.assign(globalThis, {
+    ResizeObserver: class {
+      observe = () => undefined;
+      unobserve = () => undefined;
+      disconnect = () => undefined;
+    },
+  });
+});
+
+/** A canvas of 800×600 with nodes of 100×100 at these places */
+function canvas(places: Record<string, [number, number]>) {
+  const engine = new NodeCanvasEngine();
+  const container = document.createElement('div');
+  container.getBoundingClientRect = () => new DOMRect(0, 0, 800, 600);
+  engine.attachContainer(container);
+  for (const [id, [x, y]] of Object.entries(places)) {
+    const root = document.createElement('div');
+    const size = { value: 100, configurable: true };
+    Object.defineProperties(root, { offsetWidth: size, offsetHeight: size });
+    root.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
+    document.body.append(root);
+    engine.setNodePosition(id, x, y);
+    engine.attachNode(id, root);
+    engine.attachNodeBody(id, root, []);
+    engine.measureNode(id);
+  }
+  return engine;
+}
+
+if (!('DOMRect' in globalThis))
+  Object.assign(globalThis, {
+    DOMRect: class {
+      constructor(
+        readonly left: number,
+        readonly top: number,
+        readonly width: number,
+        readonly height: number
+      ) {}
+      get right() {
+        return this.left + this.width;
+      }
+      get bottom() {
+        return this.top + this.height;
+      }
+    },
+  });
+
+it('moves the view to nodes out of it, all of them and no others', () => {
+  const engine = canvas({ a: [5000, 0], b: [5300, 0], far: [-9000, 0] });
+  engine.fitToNodes(['a', 'b'], 40);
+  expect(engine.getViewport()).toEqual({ x: 400 - 5200, y: 300 - 50, zoom: 1 });
+});
+
+it('zooms out for nodes that are far apart, and in from where nothing can be read', () => {
+  const engine = canvas({ a: [0, 0], b: [1900, 0] });
+  engine.fitToNodes(['a', 'b'], 40);
+  expect(engine.getViewport().zoom).toBeCloseTo(800 / 2080);
+  engine.fitToNodes(['a'], 40);
+  expect(engine.getViewport().zoom).toBe(1);
+});
+
+it('leaves a view that shows them', () => {
+  const engine = canvas({ a: [10, 10], half: [750, 10] });
+  engine.fitToNodes(['a'], 40);
+  expect(engine.getViewport()).toEqual({ x: 0, y: 0, zoom: 1 });
+  engine.fitToNodes(['half'], 40);
+  expect(engine.getViewport().x).not.toBe(0);
+  const now = engine.getViewport();
+  engine.fitToNodes(['gone'], 40);
+  expect(engine.getViewport()).toEqual(now);
+});
