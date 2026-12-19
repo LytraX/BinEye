@@ -261,7 +261,7 @@ describe('Words', () => {
     async bits => {
       const given = words(
         signedSheet('n', 'Word', bits),
-        calculator('c', 'Calc', [link, wordsMonitor('m', 'Out')], [wordsEdge('l', 'm')])
+        calculator('c', 'Calc', [link, wordsMonitor('m', 'Out', true)], [wordsEdge('l', 'm')])
       );
       // -2 is every bit but the lowest
       const pattern = (1n << BigInt(bits)) - 2n;
@@ -290,7 +290,8 @@ describe('Words', () => {
     ['-1', { number: -1, bits: 8, signed: true }],
     ['0x1_0000', { number: 65536, bits: 32, signed: false }],
   ])('a Number takes the width of %s', async (typed, value) => {
-    const nodes = [{ ...number('n', '0x0', 8), name: 'N' }, wordsMonitor('m', 'Out')];
+    const monitor = wordsMonitor('m', 'Out', value.signed);
+    const nodes = [{ ...number('n', '0x0', 8), name: 'N' }, monitor];
     const given = words(calculator('c', 'Calc', nodes, [wordsEdge('n', 'm')]));
     const { result } = await runDocument(given, DOC, '--in', `N=${typed}`);
     expect(result.outputs[0]).toMatchObject(value);
@@ -298,6 +299,20 @@ describe('Words', () => {
       set: [{ sheet: 'Calc', sheetId: 'c', name: 'N', id: 'n' }],
       saved: [],
     });
+  });
+
+  it('a Number monitor reads the bits by its own sign, as it shows them', async () => {
+    const nodes = [
+      { ...number('n', '0xceef', 16), name: 'N' },
+      wordsMonitor('s', 'Signed', true),
+      wordsMonitor('u', 'Unsigned'),
+    ];
+    const wires = [wordsEdge('n', 's'), wordsEdge('n', 'u')];
+    const { result } = await runDocument(words(calculator('c', 'Calc', nodes, wires)), DOC);
+    expect(result.outputs).toMatchObject([
+      { number: -12561, signed: true, hex: 'ceef' },
+      { number: 52975, signed: false, hex: 'ceef' },
+    ]);
   });
 
   it('a Switch is on or off', async () => {

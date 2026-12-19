@@ -33,6 +33,9 @@ export interface SavedValue {
   text?: string;
   /** How `text` is written, where the input itself reads typing in another form */
   form?: string;
+  /** A whole number's width, and whether `text` is its signed reading */
+  bits?: number;
+  signed?: boolean;
   /** The file it's read from */
   file?: string;
   size?: number;

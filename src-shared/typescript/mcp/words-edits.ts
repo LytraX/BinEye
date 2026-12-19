@@ -15,7 +15,7 @@ import {
 import { say } from '../headless/texts';
 import { createNumberSheet } from '../format/words';
 import * as sheets from '../tools/words/edit/sheets';
-import { setNumberResolution, setNumberValue } from '../tools/words/edit/number-sheet';
+import { setNumberResolution, setNumberSigns, setNumberValue } from '../tools/words/edit/number-sheet';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
 import { isNameable } from '../tools/words/domain/node-names';
 import { naming } from '../tools/words/edit/node-name';
@@ -26,13 +26,17 @@ import { sameData } from '@utils/same-data';
 import { estimatedSizes } from '@/words/features/calculator/node-types/node-sizes';
 import type { DrawnSizes } from '../tools/bitsmixer/edit/document-edits';
 import { numberNodeEntry } from '@/words/features/calculator/node-types/number/entry';
-import { isTopSigned } from '@/words/features/calculator/node-types/number/model';
+import {
+  isReferencedNumberNode,
+  isTopSigned,
+  isValueNumberNode,
+} from '@/words/features/calculator/node-types/number/model';
 import {
   getBitLength,
   getRequiredBitsForSigned,
   pickResolution,
 } from '@ui/controls/compact-number/shared/utils';
-import { NODE_MODELS } from '@/words/features/calculator/node-types/models';
+import { isKind, NODE_MODELS } from '@/words/features/calculator/node-types/models';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import * as calculator from '@/words/stores/document/calculator-sheet';
 import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
@@ -63,6 +67,7 @@ const WORDS_FIELDS: Readonly<Record<string, readonly string[]>> = {
   move_node: [...NODE, 'x', 'y'],
   name_node: [...NODE, 'name'],
   set_value: [...NODE, 'value'],
+  set_sign: [...NODE, 'signed'],
   connect: ['sheet', 'from', 'to', 'fromSide', 'toSide'],
   disconnect: ['sheet', 'to'],
 };
@@ -365,6 +370,29 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
             : { signMap: { [`0:${intResolution}`]: signed } }),
         })
       );
+      return;
+    }
+    case 'set_sign': {
+      const sheet = calls.calculatorOf(edit.sheet);
+      const node = calls.nodeCalled(sheet, edit.node);
+      const { signed } = edit;
+      if (typeof signed !== 'boolean')
+        return fail('mcp.edits.refusals.param.bool', { param: 'signed' });
+      if (isKind(node, 'monitor.number')) {
+        calls.set(calculator.setMonitorSigned(sheet, node.id, signed));
+        return;
+      }
+      if (isValueNumberNode(node)) {
+        const signMap = { [`0:${node.intResolution}`]: signed };
+        calls.set(calculator.setNumberNodeValue(sheet, node.id, { signMap }));
+        return;
+      }
+      if (!isReferencedNumberNode(node))
+        return fail('mcp.edits.words.noSign', { node: String(edit.node) });
+      // A Number Link shows its sheet's number, so its sign is the sheet's
+      const linked = calls.sheetCalled(node.refId, 'number') as NumberSheetV2;
+      const signMap = { ...linked.signMap, [`0:${linked.intResolution}`]: signed };
+      calls.set(setNumberSigns(linked, signMap));
       return;
     }
     case 'connect': {

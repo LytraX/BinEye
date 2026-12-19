@@ -382,7 +382,7 @@ isn't wired to, and any other wire that one of those nodes now covers. The lists
 `report_text`, `template_text`, `add_check_rule`, `remove_check_rule`, `add_sheet`,
 `rename_sheet`, `remove_sheet`. Words: `add_sheet`, `rename_sheet`, `remove_sheet`, `set_number`
 and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`, `move_node`,
-`name_node`, `set_value`, `connect`, `disconnect`. What they leave to the app:
+`name_node`, `set_value`, `set_sign`, `connect`, `disconnect`. What they leave to the app:
 
 - A name is an Input's or a view's, as on the canvas; an op isn't named. A sheet's new name can't be
   another sheet's.

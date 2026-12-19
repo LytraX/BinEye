@@ -724,6 +724,59 @@ describe('a Words document', () => {
     expect(cut.log.written).toEqual({});
   });
 
+  it('has the sign of its Numbers and monitors described with their values', async () => {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const edits = [
+      { do: 'add_sheet', type: 'calculator', as: 'c', name: 'Calc' },
+      { do: 'add_node', sheet: 'c', type: 'number', as: 'a', name: 'In' },
+      { do: 'set_value', sheet: 'c', node: 'a', value: 52975 },
+      { do: 'add_node', sheet: 'c', type: 'number', as: 'l', link: 'Number A' },
+      ...['m', 'u'].flatMap(as => [
+        { do: 'add_node', sheet: 'c', type: 'monitor.number', as, name: as },
+        { do: 'connect', sheet: 'c', from: 'a', to: as },
+      ]),
+      { do: 'set_sign', sheet: 'c', node: 'u', signed: false },
+      { do: 'set_sign', sheet: 'c', node: 'l', signed: true },
+    ];
+    const made = await ask(
+      'edit_document',
+      { document: WORDS, revision: sha256(bytes), edits },
+      { files: { [WORDS]: bytes } }
+    );
+    const files = { [WORDS]: made.log.written[WORDS] };
+    const ids = made.structuredContent.nodes as Record<string, string>;
+    const read = await ask(
+      'describe_document',
+      { document: WORDS, full: true, values: true },
+      { files }
+    );
+    const text = JSON.stringify(read.structuredContent);
+    const described = (called: string) => {
+      const id = ids[called].split('/')[1];
+      const found: Record<string, unknown>[] = [];
+      JSON.parse(text, (_key, value: Record<string, unknown>) => {
+        if (value && typeof value === 'object' && (value.id === id || value.id === ids[called]))
+          found.push(value);
+        return value;
+      });
+      return found;
+    };
+    const signed = (of: boolean) =>
+      expect.arrayContaining([
+        expect.objectContaining({ value: expect.objectContaining({ signed: of }) as unknown }),
+      ]) as unknown;
+    expect(described('m')).toEqual(signed(true));
+    expect(described('u')).toEqual(signed(false));
+    expect(described('l')).toEqual(signed(true));
+    expect(described('a')).toEqual(signed(false));
+    expect(text).toContain('"text":"52975","bits":16,"signed":false');
+
+    const run = await ask('run_document', { document: WORDS, outputs: ['m', 'u'] }, { files });
+    const given = JSON.stringify(run.structuredContent);
+    expect(given).toContain('"number":-12561');
+    expect(given).toContain('"number":52975');
+  });
+
   it('holds no number past 1024 bits, in a sheet or a calculator', async () => {
     const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
     const most = 2n ** 1024n - 1n;

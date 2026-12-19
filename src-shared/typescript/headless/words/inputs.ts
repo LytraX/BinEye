@@ -7,17 +7,20 @@ import {
   type ValueNumberNode,
 } from '@/words/features/calculator/node-types/number/model';
 import type { SwitchNode } from '@/words/features/calculator/node-types/switch/model';
-import { ValueProblem, type GivenValue } from '../document';
+import { ValueProblem, type GivenValue, type SavedValue } from '../document';
 import { readInteger } from '../integer';
 import { typedNumber } from '../number-text';
 import { say } from '../texts';
 
-const signedOrNot = (value: bigint, bits: number, signed: boolean) =>
-  signed ? BigInt.asIntN(bits, value) : BigInt.asUintN(bits, value);
-
-/** A number as its decimal line shows it */
-export function savedInteger(value: bigint, bits: BitIntResolution, signed: boolean): string {
-  return signedOrNot(value, bits, signed).toString();
+/** A number as its decimal line shows it, with the width and the sign it's read by */
+export function savedNumber({
+  int,
+  intResolution: bits,
+  signMap,
+}: Pick<NumberSheetV2, 'int' | 'signMap'> & { intResolution: BitIntResolution }): SavedValue {
+  const signed = isTopSigned(signMap, bits);
+  const value = signed ? BigInt.asIntN(bits, int) : BigInt.asUintN(bits, int);
+  return { text: value.toString(), bits, signed };
 }
 
 /** A number sheet keeps its width and sign. A prefixed number is typed in that base's line: its bits */

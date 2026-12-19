@@ -111,3 +111,46 @@ describe('a calculator’s node put over another', () => {
     ]);
   });
 });
+
+describe('set_sign', () => {
+  const sign = (node: string, signed: unknown) => ({
+    ...{ do: 'set_sign', sheet: 'Calc', node },
+    signed,
+  });
+  const nodeOf = (made: ReturnType<typeof edited>, called: string) =>
+    (made.data.sheets.c as CalculatorSheetV2).nodes.find(
+      n => made.ids[called] === `c/${n.id}`
+    );
+
+  it('does what the sign chip does on a Number and on a monitor: the same bits, read another way', () => {
+    const list = [
+      add('a', 'number'),
+      { do: 'set_value', sheet: 'Calc', node: 'a', value: 52975 },
+      add('m', 'monitor.number'),
+      wire('a', 'm'),
+    ];
+    const made = edited([...list, sign('m', false), sign('a', true)]);
+    expect(nodeOf(made, 'm')).toMatchObject({ signed: false });
+    expect(nodeOf(made, 'a')).toMatchObject({
+      ...{ int: 52975n, intResolution: 16 },
+      signMap: { '0:16': true },
+    });
+    const back = edited([...list, sign('m', false), sign('m', true)]);
+    expect(nodeOf(back, 'm')).toMatchObject({ signed: true });
+  });
+
+  it('sets the sheet’s sign from a Number linked to it, and keeps its other signs', () => {
+    const signMap = { '1:8': true };
+    const data = { ...START, sheets: { ...START.sheets, n: { ...NUMBER, signMap } } };
+    const made = edited([add('l', 'number', { link: 'Num' }), sign('l', true)], data);
+    expect(made.data.sheets.n).toMatchObject({
+      signMap: { ...signMap, [`0:${NUMBER.intResolution}`]: true },
+    });
+  });
+
+  it('is refused on a node without the chip, and for anything but true or false', () => {
+    expect(() => edited([add('s', 'switch'), sign('s', true)])).toThrow('has no sign to set');
+    expect(() => edited([add('k', 'monitor.bits'), sign('k', true)])).toThrow('no sign to set');
+    expect(() => edited([add('a', 'number'), sign('a', 'yes')])).toThrow('true or false');
+  });
+});
