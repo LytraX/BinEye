@@ -56,8 +56,8 @@ static std::chrono::steady_clock::time_point requestedAt;
 // Calls `timedOut` after the timeout, in place of a call that still waits
 static void startTimer();
 static void stopTimer();
-// The window, or the app when that was asked for, goes: posted, since the page's answer comes in the
-// webview's message handler, where the window can't be destroyed
+// The window, or the app when that was asked for, goes: posted, since the page's answer comes in
+// the webview's message handler, where the window can't be destroyed
 static void closeSoon();
 static void* nativeWindow();
 // The page asks the user: what waits for this close in the system is let go
