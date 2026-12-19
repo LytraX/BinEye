@@ -25,7 +25,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { openDocument } from '@/words/stores';
+import { applyHistoryStep as applyWordsHistory, openDocument } from '@/words/stores';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import '@features/tools/words/open-document-source';
@@ -613,7 +613,15 @@ describe('the same edits on a file and on the open document', () => {
       { do: 'add_node', sheet: 'calc', type: 'number', as: 'n' },
       { do: 'add_node', sheet: 'calc', type: 'monitor.number', as: 'm' },
       { do: 'connect', sheet: 'calc', from: 'n', to: 'm' },
+      { do: 'add_node', sheet: 'calc', type: 'switch', as: 's' },
+      { do: 'set_value', sheet: 'calc', node: 's', value: 'on' },
+      { do: 'add_node', sheet: 'calc', type: 'operation.truncate', as: 't' },
+      { do: 'set_param', sheet: 'calc', node: 't', param: 'targetBits', value: 16 },
+      { do: 'connect', sheet: 'calc', from: 'n', to: 't' },
+      { do: 'add_node', sheet: 'calc', type: 'operation.add', as: 'waits', at: { x: 0, y: 900 } },
+      { do: 'connect', sheet: 'calc', from: 's', to: 'waits.A' },
     ];
+    const replies = [];
     const texts = [];
     for (const document of [id, file]) {
       const { revision } = await one.call('describe_document', { document });
@@ -622,9 +630,29 @@ describe('the same edits on a file and on the open document', () => {
       const copy = askPage({ type: 'document', id })?.result as { content: string };
       const text = document === id ? copy.content : new TextDecoder().decode(one.log.written[file]);
       const calc = (made.sheets as Record<string, string>).calc;
-      texts.push(JSON.parse(withIds(text, made).split(calc).join('calc')) as unknown);
+      const plain = (given: string) => given.split(calc).join('calc');
+      texts.push(JSON.parse(plain(withIds(text, made))) as unknown);
+      const { places, errors, unsaved, shown } = made;
+      replies.push({
+        ...(JSON.parse(plain(withIds(JSON.stringify({ places, errors }), made))) as object),
+      });
+      expect([unsaved, shown]).toEqual(
+        document === id
+          ? [true, { id: first.sheets[0].id, name: expect.any(String) as string }]
+          : [undefined, undefined]
+      );
     }
     expect(texts[0]).toEqual(texts[1]);
+    expect(replies[0]).toEqual(replies[1]);
+    expect(replies[0]).toMatchObject({
+      places: { waits: { x: 0, y: 900 } },
+      errors: [
+        { node: 'calc/waits', text: expect.stringContaining('No input value: B') as string },
+      ],
+    });
+    applyWordsHistory('undo');
+    const back = askPage({ type: 'document', id })?.result as { content: string };
+    expect(JSON.parse(back.content)).toEqual(JSON.parse(serializeDocument(first)));
   });
 });
 

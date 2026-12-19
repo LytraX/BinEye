@@ -13,6 +13,7 @@ import type { CalculatorNode } from '../tools/words/domain/nodes';
 import { wordsDrawing } from '@/words/features/calculator/node-types/node-drawing';
 import { callTool } from './test-calls';
 import { applyWordsEdits, arrangeWords } from './words-edits';
+import { wordsErrors } from './words-errors';
 
 const START = {
   sheets: { c: createCalculatorSheet('c', 'Calc'), n: createNumberSheet('n', 'Number') },
@@ -153,6 +154,83 @@ it('nodes added with no place lie over nothing, and their wires behind nothing',
   expect(reply.over).toBeUndefined();
   expect(reply.behind).toBeUndefined();
   expect(overlaps(Object.values(reply.places ?? {}))).toEqual([]);
+});
+
+describe('what a node lacks', () => {
+  const said = (edits: object[], data = START) => {
+    const made = edited(edits, data);
+    const { nodes = {} } = made.reply;
+    const called = new Map(Object.entries(nodes).map(([as, ref]) => [ref, as]));
+    return Object.fromEntries(
+      wordsErrors(data, made.data).map(({ node, text }) => [called.get(node) ?? node, text])
+    );
+  };
+
+  it('is told in the app’s words, of the first node only, not of those that wait for it', () => {
+    const edits = [
+      add('cut', 'operation.truncate'),
+      add('led', 'monitor.led'),
+      wire('cut.output', 'led.input'),
+    ];
+    expect(said(edits)).toEqual({ cut: 'Calc/TRUNC: No input value' });
+  });
+
+  it.each([
+    [
+      'a missing input by its name',
+      [add('it', 'operation.add'), wire('n.output', 'it.A')],
+      'Calc/ADD: No input value: B',
+    ],
+    [
+      'a rule of the operation',
+      [add('it', 'operation.div'), wire('n.output', 'it.input-a'), wire('n.output', 'it.input-b')],
+      ': Division by zero',
+    ],
+    [
+      'a range past its input',
+      [
+        add('it', 'selector.bit-range', {
+          params: { ranges: [{ id: 'r', start: 40, length: 4 }] },
+        }),
+        wire('n.output', 'it.input'),
+      ],
+      'Ends past the 8-bit input',
+    ],
+    [
+      'a colour that is too narrow',
+      [add('it', 'monitor.color'), wire('n.output', 'it.input')],
+      'No color data',
+    ],
+  ])('is %s', (_name, edits, text) => {
+    const { it: told, ...others } = said([add('n', 'number'), ...edits]);
+    expect(told).toContain(text);
+    expect(others).toEqual({});
+  });
+
+  it('is nothing for an input the node does without', () => {
+    const edits = [
+      add('n', 'number'),
+      add('shift', 'operation.shift-left'),
+      add('mux', 'operation.mux'),
+      add('zero', 'switch'),
+      wire('n.output', 'shift.input-a'),
+      wire('zero.output', 'mux.select'),
+      wire('n.output', 'mux.input-a'),
+    ];
+    expect(said(edits)).toEqual({});
+  });
+
+  it('is told of a calculator whose number sheet alone was edited', () => {
+    const { data } = edited([
+      { do: 'set_width', sheet: 'n', bits: 32 },
+      add('link', 'number.link', { link: 'Number' }),
+      add('colour', 'monitor.color'),
+      wire('link.output', 'colour.input'),
+    ]);
+    expect(said([], data)).toEqual({});
+    const told = Object.values(said([{ do: 'set_width', sheet: 'n', bits: 8 }], data));
+    expect(told).toEqual([expect.stringContaining('No color data')]);
+  });
 });
 
 describe('arrange_sheet on a calculator', () => {

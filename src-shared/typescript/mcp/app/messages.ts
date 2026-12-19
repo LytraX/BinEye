@@ -41,6 +41,9 @@ export type EntryPlace =
  * read those files alone
  */
 export interface DocumentCopy extends Pick<OpenDocument, 'name' | 'tool' | 'path'> {
+  unsaved?: boolean;
+  /** The sheet shown in its tool */
+  shown?: OpenDocument['sheets'][number];
   /** Changes with the document's content, and is never one of another document */
   revision: string;
   /** Of `content`: other text can say the same document after a write */

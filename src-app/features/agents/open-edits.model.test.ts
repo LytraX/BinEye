@@ -86,7 +86,8 @@ function kindOf(parts: Parts, key: string): unknown {
   return key.startsWith('node ') ? (JSON.parse(value) as unknown[])[0] : 'sheet';
 }
 
-/** Some of a node's fields changed: its name at 1, its place at 2 and 3, a Words value at 4 */
+/** Some of a node's fields changed: its name at 1, its place at 2 and 3, in Words its value at 4 and
+ * whether a view of it is signed at 5 */
 function changed(parts: Parts, ref: string, fields: Record<number, unknown>): void {
   const now = JSON.parse(parts.get(`node ${ref}`) ?? '[]') as unknown[];
   for (const [at, value] of Object.entries(fields)) now[Number(at)] = value;
@@ -163,7 +164,10 @@ class Run {
 
   private added(parts: Parts, ref: string, kind: Kind, at: At): void {
     const value = kind === 'source' ? '0' : '';
-    parts.set(`node ${ref}`, text([kind, '', ...at, ...(this.side.apart ? [] : [value])]));
+    parts.set(
+      `node ${ref}`,
+      text([kind, '', ...at, ...(this.side.apart ? [] : [value, kind === 'view'])])
+    );
     if (this.side.apart && kind === 'source') parts.set(`value ${ref}`, '');
   }
 
@@ -350,6 +354,7 @@ class Run {
         ['name', all.length ? 2 : 0],
         ['remove', all.length ? 1 : 0],
         ['value', sources.length ? 3 : 0],
+        ['setting', !side.apart && views.length ? 2 : 0],
         ['connect', sources.length && views.length ? 3 : 0],
         ['disconnect', wired.length ? 1 : 0],
         ['addSheet', 1],
@@ -395,6 +400,15 @@ class Run {
           touched.push(() => [side.apart ? `value ${ref}` : `node ${ref}`]);
           needs.push(`node ${ref}`);
           makes.push(on => this.valued(on, ref, value));
+          break;
+        }
+        case 'setting': {
+          const ref = rng.pick(views);
+          const signed = !(JSON.parse(read.get(`node ${ref}`) ?? '[]') as unknown[])[5];
+          list.push({ do: 'set_param', ...splitRef(ref), param: 'signed', value: signed });
+          touched.push(() => [`node ${ref}`]);
+          needs.push(`node ${ref}`);
+          makes.push(on => changed(on, ref, { 5: signed }));
           break;
         }
         case 'connect': {
@@ -458,8 +472,13 @@ class Run {
       ['edit', 6],
       ['undo', 1],
       ['wait', 1],
+      ['arrange', side.tool === 'words' ? 1 : 0],
     ] as const);
     if (what === 'wait') return this.waits(AGENTS[who]);
+    if (what === 'arrange') {
+      await this.arrange(agent, AGENTS[who]);
+      return this.sameView(before);
+    }
     if (what === 'undo') {
       await this.undo(agent, AGENTS[who]);
       return this.sameView(before);
@@ -547,6 +566,31 @@ class Run {
     this.first = this.now;
     [this.past, this.future, this.read] = [[], [], []];
     this.seen.late++;
+  }
+
+  /** Where the nodes go is the layout's own to say: the model has that nothing else changes */
+  private async arrange(agent: TestAgent, name: string): Promise<void> {
+    const sheet = this.rng.pick(sheetsOf(this.now).filter(id => id !== 'na'));
+    const document = this.id;
+    const { revision } = await agent.call('describe_document', { document });
+    const reply = await agent.call('arrange_sheet', { document, revision, sheet });
+    if (reply.error) {
+      expect([reply.error.key, this.typing || this.pressed]).toEqual(['mcp.app.busy', true]);
+      return;
+    }
+    const after = this.side.parts(this.document());
+    const unplaced = (parts: Parts): Parts => {
+      const bare: Parts = new Map(parts);
+      for (const key of parts.keys())
+        if (key.startsWith(`node ${sheet}/`)) changed(bare, key.slice(5), { 2: 0, 3: 0 });
+      return bare;
+    };
+    expect(sorted(unplaced(after))).toEqual(sorted(unplaced(this.now)));
+    // Also where only the sides of its wires changed, which the model doesn't have
+    if (reply.revision === revision) return;
+    this.past.push({ before: this.now, after, by: name });
+    this.future = [];
+    this.now = after;
   }
 
   private async undo(agent: TestAgent, name: string): Promise<void> {

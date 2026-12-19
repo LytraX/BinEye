@@ -172,6 +172,7 @@ export function calledFile(given: string): CalledDocument {
   return {
     name: baseName(path),
     path,
+    inWindow: () => ({}),
     note: bineyeHost.openInApp(path) ? { open: say('mcp.openInApp') } : {},
     revision: () => revisionOf(path),
     open: () => documentAt(given),

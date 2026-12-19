@@ -27,6 +27,8 @@ export interface CalledDocument {
   path: string | null;
   /** What a reply says of it beside what it read */
   note: { openId?: string; open?: string };
+  /** How it stands in its window now, after a change too; nothing of a file */
+  inWindow(): { unsaved?: boolean; shown?: { id: string; name: string } };
   /** Read before the document: a change meanwhile makes an edit over it refused, never lost */
   revision(): string;
   open(): OpenDocument;

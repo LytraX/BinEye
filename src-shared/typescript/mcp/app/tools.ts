@@ -20,15 +20,19 @@ import {
   toFront,
   windowGone,
 } from './windows';
+import { documentGone } from './live';
 import type { OpenDocument } from './messages';
 import { bounded, documentsOf, ID_MOST } from './open';
 import { latest, PAGE_SECONDS, refusal, type AppSession } from './session';
 
 const OPEN = { type: 'object' } as const;
 
-const nothing = (): JsonSchema => ({ type: 'object', properties: {}, additionalProperties: false });
-
-function listed(session: AppSession, windows: readonly string[]): Record<string, unknown> {
+/** `only`: the id of the one document asked for; without it all, in short where not on screen */
+function listed(
+  session: AppSession,
+  windows: readonly string[],
+  only?: string
+): Record<string, unknown> {
   const used = session.used(windows);
   const last = latest(used);
   const answers = session.ask({ type: 'list' }, windows, PAGE_SECONDS);
@@ -55,10 +59,11 @@ function listed(session: AppSession, windows: readonly string[]): Record<string,
         ? { text: say('mcp.app.opening') }
         : {}),
     };
+    const open = documentsOf(answer.result).filter(({ id }) => only === undefined || id === only);
+    if (only !== undefined && !open.length) continue;
     room.take(window);
     list.push(window);
     if (why !== undefined) continue;
-    const open = documentsOf(answer.result);
     for (const { sheets, shown, ...own } of [
       ...open.filter(({ onScreen }) => onScreen),
       ...open.filter(({ onScreen }) => !onScreen),
@@ -68,11 +73,11 @@ function listed(session: AppSession, windows: readonly string[]): Record<string,
         ...own,
         ...(front ? { shown: front } : {}),
         sheetCount: sheets.length,
-        sheets: [],
       };
+      const isWhole = own.onScreen || only !== undefined;
       if (room.take(drawn)) {
         documents.push(drawn);
-        given.push({ drawn, sheets });
+        if (isWhole) given.push({ drawn, sheets });
       } else left.documents++;
     }
   }
@@ -96,7 +101,11 @@ const listOpen = (session: AppSession): McpTool => ({
   readOnly: true,
   destructive: false,
   seconds: () => CALL_SECONDS,
-  inputSchema: nothing,
+  inputSchema: () => ({
+    type: 'object',
+    properties: { document: { type: 'string', description: say('mcp.tools.list_open.document') } },
+    additionalProperties: false,
+  }),
   outputSchema: () => ({
     type: 'object',
     properties: {
@@ -106,12 +115,16 @@ const listOpen = (session: AppSession): McpTool => ({
       error: ERROR,
     },
   }),
-  call() {
+  call(args) {
+    const only = typeof args.document === 'string' ? session.live.idOf(args.document) : undefined;
     const windows = bineyeHost.windows(0);
     if (!windows.length)
       return Promise.resolve({ value: { version: 1, windows: [], text: say('mcp.app.noWindow') } });
     session.enter(windows);
-    return Promise.resolve({ value: listed(session, windows) });
+    const value = listed(session, windows, only);
+    if (only !== undefined && !(value.windows as object[]).length)
+      throw documentGone(String(args.document));
+    return Promise.resolve({ value });
   },
 });
 

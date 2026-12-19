@@ -22,6 +22,7 @@ import {
   runErrors,
   sheetErrors,
   type BmApplied,
+  type NodeError,
 } from '../bitsmixer-edits';
 import type { CalledDocument, Content, Edited } from '../called';
 import { saveChain } from '../chain-save';
@@ -33,6 +34,7 @@ import { revisionOf } from '../revision';
 import { ToolRefusal, type McpTool } from '../tool';
 import { DOCUMENT } from './documents';
 import type { BehindWire } from '../placing';
+import { wordsErrors } from '../words-errors';
 import { applyWordsEdits, arrangeWords, WORDS_EDITS, type WordsApplied } from '../words-edits';
 
 const OPEN = { type: 'object' } as const;
@@ -167,7 +169,7 @@ const openIn = ({ note: { openId } }: CalledDocument) => (openId === undefined ?
 
 /** What one run of the edits made, for the reply */
 type EditsMade =
-  | { words: WordsApplied['reply'] }
+  | { words: WordsApplied['reply']; errors: NodeError[] }
   | { doc: edits.EditedDocument; applied: BmApplied };
 
 export const editDocumentTool: McpTool = {
@@ -197,6 +199,8 @@ export const editDocumentTool: McpTool = {
       document: { type: 'string' },
       openId: { type: 'string' },
       revision: { type: 'string' },
+      unsaved: { type: 'boolean' },
+      shown: OPEN,
       nodes: OPEN,
       sheets: OPEN,
       rules: OPEN,
@@ -218,12 +222,12 @@ export const editDocumentTool: McpTool = {
       async (content): Promise<Edited<EditsMade>> => {
         try {
           if (content.kind === 'words') {
-            const { data, reply } = applyWordsEdits(
-              fromDocument(content.document),
-              list,
-              content.drawn
-            );
-            return { next: toDocument(data), value: { words: reply } };
+            const before = fromDocument(content.document);
+            const { data, reply } = applyWordsEdits(before, list, content.drawn);
+            return {
+              next: toDocument(data),
+              value: { words: reply, errors: wordsErrors(before, data) },
+            };
           }
           const doc = edits.editDocument(content.manifest, true, content.drawn);
           const applied = await applyBmEdits(doc, list);
@@ -233,7 +237,7 @@ export const editDocumentTool: McpTool = {
         }
       }
     );
-    const base = { document: target.name, ...openIn(target), revision };
+    const base = { document: target.name, ...openIn(target), revision, ...target.inWindow() };
     if ('words' in made) {
       const room = new Room(base);
       const value = {
@@ -244,6 +248,7 @@ export const editDocumentTool: McpTool = {
         ...placesIn(room, made.words.places),
         ...listIn(room, 'over', made.words.over ?? [], one => one.node),
         ...listIn(room, 'behind', made.words.behind ?? [], one => one.to),
+        ...listIn(room, 'errors', made.errors, one => one.node),
       };
       return { value: { ...value, ...room.said('mcp.left.edit') } };
     }
