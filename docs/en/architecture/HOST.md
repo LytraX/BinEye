@@ -651,7 +651,9 @@ and `BinEye --mcp` know that a document is open in the app, and where the app li
   tells a file apart: its id on the disk (volume and file id, device and inode), and its resolved path
   for a disk without lasting ids (`identity.*`). Case, `..`, a link, a junction, a `subst` drive and a
   share of this computer lead to the same id. A save exchanges the file and so its id: the page gives
-  its files again after each open, save and close (`agentsFiles`), and when the window gets the focus.
+  its files again after each open, save, close and restore (`agentsFiles`), and the host looks at them
+  again when the window gets the focus. A thread that nobody waits for opens the files (`Marker` in
+  `window.cpp`): over one on a network drive that is gone, the system takes many seconds.
 
 **Data folders apart.** What a Microsoft Store app writes to `%APPDATA%` lands in its package's own
 folder, `%LOCALAPPDATA%\Packages\LytraX.BinEye_…\LocalCache\Roaming\BinEye`, and the snap has a home
@@ -674,7 +676,8 @@ the server's; `src-bin/agents/AgentHost.*` ties the window's side to its page).
   side checks the other's user.
 - **The messages.** A length of four bytes, then JSON, at most 8 MiB. Both sides first say the
   messages' version (`kProtocol`) and the app's. Where the two versions differ, the agent is told
-  which side is older and what to restart. A change that an older side would misread raises
+  which side is older and what to restart, also when only such a window is there: an update leaves
+  the server of an agent that goes on running at the older one. A change that an older side would misread raises
   `kProtocol`.
 - **The connection stays** from a server's first question to its end. So a window knows when a server
   ended or was killed, and the server hears *Stop* at any moment. Once the user let the server in, it
@@ -693,7 +696,8 @@ the server's; `src-bin/agents/AgentHost.*` ties the window's side to its page).
   (`src-shared/cpp/headless/launch.*`): a client ends its server with every process under it, and some
   keep it in a job. On Windows the desktop's shell starts it, on macOS `open`, on Linux it gets a session
   of its own. It gets neither the server's pipes nor the variables of the server's own start (a snap's,
-  an AppImage's).
+  an AppImage's). It starts in the user's home folder: in the server's, the agent's project, Windows
+  would let nobody rename or delete that folder while BinEye runs.
 
 ### The program in an agent's setup
 
@@ -710,7 +714,16 @@ has to stay right after an update:
 A copy that macOS runs from a temporary place (one opened where it was downloaded,
 `/AppTranslocation/`) gives no setup and asks to be moved to Applications. The app keeps the program of
 the setup copied last (`bineye.agents.setup`); when BinEye runs from elsewhere later, the section says
-that the setup has to be copied again.
+that the setup has to be copied again. Claude Code refuses to add a server under a name it has and
+keeps the old path, so its command then removes the old one first.
+
+### An update while an agent is connected
+
+`BinEye --mcp` runs as long as its agent does, with no window, and holds the program's files. The
+Windows installer looks at the program before it touches anything (`assets/installer-in-use.nsh`, which
+`CMakeLists.txt` puts into CPack's script ahead of the old version's uninstaller): in use, it says to
+close BinEye and the agents that use it, and tries again. A silent install ends with exit code 2 and
+leaves the old version as it was.
 
 ## VS Code
 

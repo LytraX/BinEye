@@ -97,23 +97,26 @@ bytes, on one line, without characters that aren't seen.
 
 **Connected.** From then on every window shows the agent, with *Stop* (HOST.md). *Stop* ends the
 session in all windows, and the call under way; the server goes on running, and each later call says
-that the user stopped it. A new server process is a new session.
+that the user stopped it. A call that was ended, by *Stop* or by its time, says which file it had
+written by then, and a document's new revision (`headless/written.ts`). A new server process is a new session.
 
 **The tools** only this server has (`tools/index.ts` leaves them out of `bineye-cli`'s):
 
 - `list_open` asks every window at once, each within a time of its own: one that doesn't answer, or
-  speaks another version of the messages, has a line that says so, and the others are there. A
+  speaks another version of the messages, has a line that says so, and the others are there. So has one
+  that is still opening, beside the documents it has. A new document nobody touched isn't listed. A
   document's id is for one document in one window: a save keeps it, and it stops working when the
   document is closed or another takes its place.
-- `open_app` starts BinEye when none runs, and waits for its window; otherwise it brings the window
+- `open_app` starts BinEye when none runs, unless the user said no to this agent, and waits for its
+  window; otherwise it brings the window
   used last to the front. The BinEye it starts isn't the server's child, so it stays when a client
   ends the server with everything under it.
 - `show` brings a window to the front, by its id or a document's. `front` in the reply is what the
   system says after it was asked, since a system may refuse: the window then asks for attention, and
   the reply says what the user sees.
 
-**A document that is open in the app.** Its file is as it was last saved, so both servers, and the
-command line, say so beside what they read of it (`open`), and refuse to write over it
+**A document that is open in the app.** Its file is as it was last saved, so both servers say so beside
+what they read of it (`open`). They and the command line refuse to write over it
 (`write.openInApp`), also with the switch off. It's looked at before a write and again just before
 the file is exchanged. They know it by the marks in the entries
 ([HOST.md](HOST.md#a-running-bineyes-entry)), by whatever path leads to the file.
