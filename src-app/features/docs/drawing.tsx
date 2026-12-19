@@ -25,7 +25,7 @@ import {
   stripsOf,
 } from '@shared/docs/drawing-size';
 import { wrapWords } from '@shared/docs/text-format';
-import { getCurvedPath } from '@features/node-canvas/geometry/ports';
+import { getCurvedPath } from '@shared/domain/wire-curve';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
 import { categoryStyle } from './category-style';
 import { drawingScale } from './drawing-scale';

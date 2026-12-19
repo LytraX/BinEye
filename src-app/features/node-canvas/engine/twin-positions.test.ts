@@ -1,4 +1,4 @@
-import { spreadAroundTitle } from './node-canvas-engine';
+import { spreadAroundTitle } from '@shared/domain/twin-places';
 
 const HIT = 18;
 const GLYPH = 12;
