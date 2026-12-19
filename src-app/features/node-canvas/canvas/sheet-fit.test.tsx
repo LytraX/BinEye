@@ -13,6 +13,7 @@ function canvas(width = 800) {
   const size = { width, height: width };
   const engine = {
     getContainerRect: () => size,
+    getContainer: () => document.body,
     fitToContent,
     fitToNodes,
     subscribeLayout: (fn: () => void) => ((layout = fn), () => undefined),
@@ -99,6 +100,19 @@ describe('a document’s other sheets', () => {
   });
 });
 
+let resize: (() => void) | null = null;
+beforeAll(() => {
+  Object.assign(globalThis, {
+    ResizeObserver: class {
+      constructor(run: () => void) {
+        resize = run;
+      }
+      observe = () => undefined;
+      disconnect = () => (resize = null);
+    },
+  });
+});
+
 it('nodes to show are followed while they grow, and not by the sheet’s later changes', () => {
   const fit = new SheetFit();
   fit.showNodes(['a']);
@@ -110,11 +124,17 @@ it('nodes to show are followed while they grow, and not by the sheet’s later c
     [['a'], 40],
     [['a'], 40],
   ]);
+  // A panel opened beside the sheet
+  resize?.();
+  frames();
+  expect(fitToNodes).toHaveBeenCalledTimes(3);
+  fitToNodes.mockClear();
   act(() => jest.advanceTimersByTime(1000));
+  expect(resize).toBeNull();
   grow();
-  expect(fitToNodes).toHaveBeenCalledTimes(2);
+  expect(fitToNodes).not.toHaveBeenCalled();
   fit.request();
   frames();
-  expect(fitToNodes).toHaveBeenCalledTimes(2);
+  expect(fitToNodes).not.toHaveBeenCalled();
   expect(fitToContent).toHaveBeenCalledTimes(1);
 });

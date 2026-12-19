@@ -77,6 +77,12 @@ export function useSheetFit(engine: NodeCanvasEngine, fit: SheetFit): void {
   useEffect(() => {
     let frame: number | null = null;
     let grown: ReturnType<typeof setTimeout> | undefined;
+    let resized: ResizeObserver | undefined;
+    const settle = () => {
+      clearTimeout(grown);
+      resized?.disconnect();
+      resized = undefined;
+    };
     const run = () => {
       frame = null;
       const rect = engine.getContainerRect();
@@ -84,9 +90,18 @@ export function useSheetFit(engine: NodeCanvasEngine, fit: SheetFit): void {
       const { nodes } = fit;
       if (!nodes) return engine.fitToContent({ padding: PADDING, maxZoom: 1 });
       engine.fitToNodes(nodes, PADDING);
+      // A panel may open beside the sheet for the same nodes, and take of its width
+      const container = engine.getContainer();
+      if (container && !resized) {
+        resized = new ResizeObserver(schedule);
+        resized.observe(container);
+      }
       // The sheet's later changes don't move a view that was shown
       clearTimeout(grown);
-      grown = setTimeout(() => fit.nodes === nodes && fit.release(), NODES_GROW);
+      grown = setTimeout(() => {
+        settle();
+        if (fit.nodes === nodes) fit.release();
+      }, NODES_GROW);
     };
     const schedule = () => {
       if (fit.pending) frame ??= requestAnimationFrame(run);
@@ -97,7 +112,7 @@ export function useSheetFit(engine: NodeCanvasEngine, fit: SheetFit): void {
     for (const type of USER_EVENTS) window.addEventListener(type, stop, true);
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);
-      clearTimeout(grown);
+      settle();
       offFit();
       offLayout();
       for (const type of USER_EVENTS) window.removeEventListener(type, stop, true);
