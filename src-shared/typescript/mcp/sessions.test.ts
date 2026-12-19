@@ -205,6 +205,26 @@ describe('the documents a server keeps', () => {
     expect(opened).toBe(2);
   });
 
+  // Closed while open, its file stays open in the engine for the values its entries gave
+  it('lets go of the file it finds changed before it forgets the document', async () => {
+    const given = standIn();
+    const manifest = given.manifest as Record<string, unknown>;
+    const log = installHost({
+      ...given,
+      stamps: { '/work/doc.bineye': 'a' },
+      messages: [call(1, '/work/doc.bineye'), call(2, '/work/doc.bineye')],
+      onMessage: () => {
+        manifest.edited = !manifest.edited;
+      },
+    });
+    expect(await main(['mcp', '--allow-read', '/work'])).toBe(0);
+    const first = log.commands.find(({ cmd }) => cmd === 'docOpen')?.doc;
+    const steps = log.commands
+      .filter(({ cmd, doc }) => doc === first && (cmd === 'docOpen' || cmd === 'docClose'))
+      .map(({ cmd, keep }) => (keep ? 'let go' : cmd));
+    expect(steps).toEqual(['docOpen', 'let go', 'docOpen', 'let go', 'docClose']);
+  });
+
   it('reads a Words document again once its text changed, its stamp the same', async () => {
     const text = (int: string) =>
       wordsDocument(

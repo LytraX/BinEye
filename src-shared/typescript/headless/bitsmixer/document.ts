@@ -355,12 +355,12 @@ class BitsMixerDocument implements OpenDocument {
   }
 
   close(): void {
-    const files = [this.file ?? [], ...this.opened.splice(0)].flat();
-    this.file = null;
+    // Let go of first: the engine forgets an open document's id but keeps its file open for the
+    // values worked out from its entries, and nothing could close it after
     try {
-      engineCommand({ cmd: 'docClose', doc: this.doc });
+      this.release();
     } finally {
-      for (const file of files) bineyeHost.releaseFile(file);
+      engineCommand({ cmd: 'docClose', doc: this.doc });
     }
   }
 
