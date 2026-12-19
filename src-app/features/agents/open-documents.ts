@@ -120,9 +120,16 @@ export function placeFor(tool: Tool): 'free' | 'taken' | 'opening' {
 /** The user is in the middle of something in a document here */
 export const inDocuments = (): boolean => [...sources.values()].some(({ live }) => live?.busy());
 
+/**
+ * A tool's document once all of it is here: while another opens, its name and path are the new
+ * one's already, and its sheets still the old one's
+ */
+const whole = (source: DocumentSource | undefined): DocumentNow | null =>
+  source && !source.opening?.() ? source.read() : null;
+
 /** The id of the document a tool has open */
 export function idIn(tool: Tool): string | null {
-  const now = sources.get(tool)?.read();
+  const now = whole(sources.get(tool));
   return now ? idOf(tool, now.load) : null;
 }
 
@@ -142,8 +149,8 @@ function idOf(tool: Tool, load: number): string {
 
 /** `paths`: each with its file's path too */
 export function openDocuments(paths = false): OpenDocument[] {
-  return [...sources].flatMap(([tool, { read }]) => {
-    const now = read();
+  return [...sources].flatMap(([tool, source]) => {
+    const now = whole(source);
     if (!now) return [];
     const { load, path, ...document } = now;
     const id = idOf(tool, load);
@@ -157,7 +164,7 @@ export function documentCalled(
   id: string
 ): { tool: Tool; now: DocumentNow; source: DocumentSource } | null {
   for (const [tool, source] of sources) {
-    const now = source.read();
+    const now = whole(source);
     if (now && idOf(tool, now.load) === id) return { tool, now, source };
   }
   return null;

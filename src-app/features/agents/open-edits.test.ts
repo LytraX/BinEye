@@ -464,3 +464,15 @@ describe('the same edits on a file and on the open document', () => {
     expect(texts[0]).toEqual(texts[1]);
   });
 });
+
+it('a document that is still opening has no id yet: its name comes before its sheets', async () => {
+  const agent = new TestAgent();
+  open();
+  const id = await agent.idOf('bitsmixer');
+  useDocStore.getState().set({ busy: 'opening', name: 'next.bitsmixer.bineye' });
+  const { windows = [] } = await agent.call('list_open');
+  expect(windows[0].documents.filter(({ tool }) => tool === 'bitsmixer')).toEqual([]);
+  expect(windows[0]).toHaveProperty('text');
+  useDocStore.getState().set({ busy: null });
+  expect(await agent.idOf('bitsmixer')).toBe(id);
+});
