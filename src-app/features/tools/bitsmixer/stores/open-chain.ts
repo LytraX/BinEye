@@ -917,6 +917,9 @@ export function positionCommitInProgress(): boolean {
   return committingPositions;
 }
 
+/** Whether typing in the definition shown has yet to be committed */
+export const typingWaits = (): boolean => typingTimer !== null;
+
 export function commitPendingTyping(): void {
   if (!typingTimer) return;
   clearTimeout(typingTimer);

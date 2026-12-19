@@ -1,7 +1,7 @@
 /**
  * Asks the open start questions (questions.ts), one after another, over what the app opened with.
- * A question waits until nothing else asks (nothing-asks.ts). Escape, the close button and a press outside are no
- * answer: the question is asked at the next start.
+ * A question waits until nothing else asks (nothing-asks.ts). Escape, the close button and a press
+ * outside are no answer: the question is asked at the next start.
  */
 import { useEffect } from 'react';
 import i18n from 'i18next';

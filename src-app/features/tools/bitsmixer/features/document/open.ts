@@ -15,11 +15,12 @@ import {
 } from '@features/tools/bitsmixer/open-request';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
-import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { inputsWait } from './input-flush';
+import { useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { provideOpenDocument } from '@features/agents/open-documents';
-import { loadMarked } from '@utils/load-marks';
+import { loadMarked, onLoadMark } from '@utils/load-marks';
 import { hasFilePickers } from './web-storage';
 
 provideUnsavedDocument(() => {
@@ -27,6 +28,17 @@ provideUnsavedDocument(() => {
   if (useDocStore.getState().closing) return null;
   return documents.unsavedChanges() ? useDocStore.getState().name : null;
 });
+
+/** What `read` goes by, and each save */
+const READ = [
+  'path',
+  'lastWrite',
+  'closing',
+  'reopen',
+  'busy',
+  'isNew',
+  'dirty',
+] as const satisfies readonly (keyof DocState)[];
 
 provideOpenDocument('bitsmixer', {
   read() {
@@ -43,13 +55,19 @@ provideOpenDocument('bitsmixer', {
       path,
       sheets: tabs.map(({ id, displayName }) => ({ id, name: displayName })),
       shown: activeId,
-      unsaved: documents.unsavedChanges(),
+      // Not `unsavedChanges`, which closes the step of someone who is typing or dragging
+      unsaved: dirty || inputsWait(),
     };
   },
+  opening: () =>
+    (!loadMarked('doc-restored') && useDocStore.getState().hostMatch === 'same') ||
+    useDocStore.getState().busy === 'opening',
   subscribe(changed) {
     useDocStore.subscribe((now, before) => {
-      if (now.path !== before.path || now.lastWrite !== before.lastWrite) changed();
+      if (READ.some(field => now[field] !== before[field])) changed();
     });
+    // The restore sets the path first, and is over only with this
+    onLoadMark(stage => stage === 'doc-restored' && changed());
   },
 });
 

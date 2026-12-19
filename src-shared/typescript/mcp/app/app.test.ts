@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { createHash } from 'node:crypto';
 import { serveApp } from '../../headless/main';
 import {
   installHost,
@@ -9,6 +10,7 @@ import {
   type StandInWindow,
 } from '../../headless/test-host';
 import { VERSION } from '../../headless/version';
+import { createEmptyDocument, serializeDocument } from '../../format/words';
 import type { OpenDocument } from './messages';
 
 const document = (id: string, more: Partial<OpenDocument> = {}): OpenDocument => ({
@@ -29,6 +31,8 @@ interface Shown {
   front?: boolean;
   /** The page never answers */
   busy?: boolean;
+  /** Its start isn't over */
+  opening?: boolean;
 }
 
 /** A window as the host and its page answer for it */
@@ -39,7 +43,11 @@ const shown =
     if (type === 'about') return answered({ used: its.used ?? 1 });
     if (type === 'front') return answered({ front: its.front ?? true });
     if (its.busy) return null;
-    if (type === 'list') return answered({ documents: its.documents ?? [] });
+    if (type === 'list')
+      return answered({
+        documents: its.documents ?? [],
+        ...(its.opening ? { opening: true } : {}),
+      });
     const answer = its.answers?.shift() ?? null;
     return answer === null ? null : answered({ answer });
   };
@@ -184,6 +192,13 @@ describe('the question', () => {
       {}
     );
     expect(nameless.agent.name).toBe('An agent');
+    // The name it is asked for is the one *Always allow* kept
+    const { log: known } = await calls(
+      { windows: windows([]), agents: { on: true, allowed: ['An agent'] } },
+      [{ tool: 'list_open' }],
+      {}
+    );
+    expect(permits(known)).toEqual([]);
   });
 
   it('isn’t asked for work on files', async () => {
@@ -210,6 +225,82 @@ describe('Stop', () => {
     ]);
     expect(replies.map(({ key }) => key)).toEqual(['mcp.app.stopped', 'mcp.app.stopped']);
     expect(replies[0].text).toContain('connect again from the agent');
+  });
+
+  describe('during work on a file', () => {
+    const words = serializeDocument(createEmptyDocument());
+    const revision = createHash('sha256').update(words).digest('hex');
+    const digest = (command: Record<string, unknown>) =>
+      (command.edit as { addNode?: { op?: string } } | undefined)?.addNode?.op ===
+      'hash.sha2.digest';
+    const files = (
+      tool: string,
+      args: object,
+      beforeCommand: NonNullable<StandIn['beforeCommand']>
+    ) =>
+      calls(
+        {
+          allowed: { write: ['/work'] },
+          files: { '/work/a.bineye': words },
+          beforeCommand,
+        },
+        [{ tool, args }]
+      );
+    const create = (end: (log: StandInLog) => void) =>
+      files('create_document', { document: '/work/new.bineye' }, (command, log) => {
+        if (digest(command) && log.written['/work/new.bineye']) end(log);
+      });
+    const made = ({ written }: StandInLog) =>
+      createHash('sha256').update(written['/work/new.bineye']).digest('hex');
+
+    it('isn’t told as a time that ran out, and nothing is written after it', async () => {
+      const { replies, log } = await files(
+        'edit_document',
+        {
+          document: '/work/a.bineye',
+          revision,
+          edits: [{ do: 'add_sheet', type: 'number', as: 's' }],
+        },
+        (command, its) => {
+          if (digest(command)) its.agentStopped = true;
+        }
+      );
+      expect(replies[0].key).toBe('mcp.app.stopped');
+      expect(log.written).toEqual({});
+    });
+
+    it('is said too when the call still ended by itself', async () => {
+      const { replies } = await files(
+        'describe_document',
+        { document: '/work/a.bineye' },
+        (command, log) => {
+          if ((command.edit as { removeNode?: string } | undefined)?.removeNode)
+            log.agentStopped = true;
+        }
+      );
+      expect(replies[0].key).toBe('mcp.app.stopped');
+    });
+
+    it('says that a file was written before it, with its revision', async () => {
+      const { replies, log } = await create(its => (its.agentStopped = true));
+      expect(replies[0].key).toBe('mcp.app.stopped');
+      expect(replies[0].text).toContain('new.bineye was written');
+      expect(replies[0].text).toContain(made(log));
+    });
+
+    it('a time that runs out in the digest is told as any other', async () => {
+      const { replies } = await files(
+        'describe_document',
+        { document: '/work/a.bineye' },
+        (command, log) => {
+          if (digest(command)) log.outOfTime = true;
+        }
+      );
+      expect(replies[0].key).toBe('mcp.errors.outOfTime');
+      const { replies: late, log } = await create(its => (its.outOfTime = true));
+      expect(late[0].key).toBe('mcp.errors.outOfTime');
+      expect(late[0].text).toContain(made(log));
+    });
   });
 });
 
@@ -275,6 +366,18 @@ describe('list_open', () => {
     expect(by.older.text).toContain('open BinEye again');
   });
 
+  it('says it of a window that is still opening, beside what it has', async () => {
+    const { replies } = await calls(
+      {
+        agents: allowed,
+        windows: { a: shown({ opening: true, documents: [document('d1', { tool: 'words' })] }) },
+      },
+      [{ tool: 'list_open' }]
+    );
+    expect(replies[0].windows?.[0].documents).toHaveLength(1);
+    expect(replies[0].windows?.[0].text).toContain('still opening');
+  });
+
   it('keeps a reply within its budget, every document before the sheets’ names', async () => {
     const sheets = Array.from({ length: 2000 }, (_, i) => ({ id: `s${i}`, name: `Sheet ${i}` }));
     const { replies } = await calls(
@@ -305,6 +408,50 @@ describe('list_open', () => {
     expect(replies[0].windows?.[0].documents).toEqual([
       expect.objectContaining({ id: '', name: '', sheets: [] }),
     ]);
+  });
+});
+
+describe('a window of another version', () => {
+  const only = (protocol: number): StandIn => ({
+    windows: { other: () => ({ outcome: 'version', app: '9.9.9', protocol }) },
+  });
+  const sides = [
+    { side: 'older', protocol: 0, key: 'mcp.app.windowOlder', says: 'open BinEye again' },
+    { side: 'newer', protocol: 2, key: 'mcp.app.serverOlder', says: 'restart the agent' },
+  ];
+
+  it.each(sides)('that is $side is never called busy', async ({ protocol, key, says }) => {
+    for (const allowed of [[], ['test-client']]) {
+      const { replies } = await calls({ ...only(protocol), agents: { on: true, allowed } }, [
+        { tool: 'list_open' },
+        { tool: 'open_app' },
+        { tool: 'show', args: { window: 'other' } },
+      ]);
+      for (const reply of replies) {
+        const text = reply.text ?? reply.windows?.[0].text;
+        expect(text).toContain('9.9.9');
+        expect(text).toContain(says);
+      }
+      expect(replies[1].key).toBe(key);
+    }
+  });
+
+  it('is told of the BinEye that was started too: an update took the place of the program', async () => {
+    const windows: Record<string, StandInWindow> = {};
+    const { replies } = await calls(
+      { windows, startsApp: () => Boolean(Object.assign(windows, only(2).windows)) },
+      [{ tool: 'open_app' }]
+    );
+    expect(replies[0].key).toBe('mcp.app.serverOlder');
+  });
+
+  it('leaves the question to one of this version', async () => {
+    const { replies, log } = await calls(
+      { windows: { ...only(0).windows, good: shown({ answers: ['once'] }) } },
+      [{ tool: 'list_open' }]
+    );
+    expect(permits(log).map(({ window }) => window)).toEqual(['good']);
+    expect(replies[0].windows).toHaveLength(2);
   });
 });
 
@@ -368,6 +515,41 @@ describe('show and open_app', () => {
     expect(replies[0]).toEqual({ version: 1, window: 'fresh', front: true, started: true });
     expect(replies[1]).toEqual({ version: 1, window: 'fresh', front: true });
     expect(permits(log)).toHaveLength(1);
+  });
+
+  it('starts nothing for an agent the user said no to', async () => {
+    const windows: Record<string, StandInWindow> = { w: shown({ answers: ['no'] }) };
+    const startsApp = jest.fn(() => true);
+    const { replies } = await calls({ windows, startsApp }, [
+      { tool: 'list_open' },
+      { tool: 'open_app', before: () => delete windows.w },
+    ]);
+    expect(replies[1].key).toBe('mcp.app.refused');
+    expect(startsApp).not.toHaveBeenCalled();
+  });
+
+  it('waits no longer than the call may take, whatever each step takes', async () => {
+    const windows: Record<string, StandInWindow> = {};
+    let now = 0;
+    const clock = jest.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      const { log } = await calls(
+        {
+          windows,
+          startsApp: () => {
+            // Its window is found only as the time for that ends
+            now += 29_000;
+            windows.fresh = shown({ answers: ['once'] });
+            return true;
+          },
+        },
+        [{ tool: 'open_app' }]
+      );
+      const waits = log.asked.reduce((sum, { seconds }) => sum + seconds, 29);
+      expect(waits).toBeLessThanOrEqual(log.limits[0]);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('says that BinEye couldn’t be started, or didn’t answer', async () => {

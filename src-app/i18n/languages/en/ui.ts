@@ -223,9 +223,9 @@ export default {
         copy: 'Copy the setup for {{agent}}',
         agentClaudeCode: 'Claude Code',
         agentOther: 'other agents',
-        both: 'If the agent has a server that starts bineye-cli, remove that one: this one does the same, and works with the open app too.',
+        both: 'If the agent already has a “bineye” server, such as bineye-cli’s, this one takes its place: it does the same, and works with the open app too. In Claude Code, remove the old one first: {{command}}',
         moved:
-          'BinEye was moved since you copied the setup, so agents can’t start it there any more. Copy it again into each agent.',
+          'BinEye was moved since you copied the setup, so agents can’t start it there any more. Copy it again: Claude Code’s now takes the old one away first, and in other agents, replace the “bineye” entry.',
         translocated:
           'macOS runs this copy of BinEye from a temporary place, so agents couldn’t find it later. Move BinEye to the Applications folder, open it from there, and the setup shows here.',
       },
@@ -237,11 +237,14 @@ export default {
   agents: {
     question: {
       title: 'Let {{name}} use BinEye?',
+      titleUnnamed: 'Let an agent use BinEye?',
       text: 'It will see which documents are open in BinEye’s windows, with the names of their sheets, and can bring a window to the front. Files it reads and writes only in the folders you chose in Settings, Agents.',
       once: 'Allow once',
       always: 'Always allow',
       no: 'Don’t allow',
     },
+    /** The name the server gives for an agent that says none: the same text as mcp.app.agent */
+    unnamed: 'An agent',
     connected_one: 'An agent is connected',
     connected_other: '{{count}} agents are connected',
     stop: 'Stop',

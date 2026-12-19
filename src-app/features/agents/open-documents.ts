@@ -6,6 +6,7 @@
 import { nanoid } from 'nanoid';
 import type { Tool } from '@shared/domain/tools';
 import type { OpenDocument } from '@shared/mcp/app/messages';
+import { useStartStore } from '@ui/start-loader/start-status';
 
 /** A tool's open document, as it is now */
 export interface DocumentNow extends Omit<OpenDocument, 'id' | 'tool'> {
@@ -18,6 +19,8 @@ export interface DocumentNow extends Omit<OpenDocument, 'id' | 'tool'> {
 export interface DocumentSource {
   /** Null when the tool has none open */
   read: () => DocumentNow | null;
+  /** Its document is on its way, so `read` doesn't give it yet */
+  opening?: () => boolean;
   /** `changed` whenever `read` may give something else, and after each save */
   subscribe: (changed: () => void) => void;
 }
@@ -55,6 +58,15 @@ export function openDocuments(): OpenDocument[] {
     void _path;
     return [{ id: idOf(tool, load), tool, ...document }];
   });
+}
+
+/** Whether a document may be missing here: the start's tool isn't loaded, or its document isn't */
+export function tellsOpening(): boolean {
+  const { tool, marks, failure } = useStartStore.getState();
+  if (failure) return false;
+  const starts =
+    tool === null ? !marks.has('react-commit') : tool !== 'index' && !sources.has(tool);
+  return starts || [...sources.values()].some(({ opening }) => opening?.());
 }
 
 /** The files of the documents open here */

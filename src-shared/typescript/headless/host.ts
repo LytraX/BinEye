@@ -1,6 +1,6 @@
 /**
- * What the program that runs this script gives it (src-shared/cpp/headless/script_host.cpp puts it there as
- * `bineyeHost`). A value's bytes stay in the program: the script asks for a window of one.
+ * What the program that runs this script gives it (src-shared/cpp/headless/script_host.cpp puts it
+ * there as `bineyeHost`). A value's bytes stay in the program: the script asks for a window of one.
  */
 import type { BmPieceReply } from '../tools/bitsmixer/client/types';
 import { hiddenOwner, isHiddenNode } from '../tools/bitsmixer/projection/hidden-ids';
@@ -278,8 +278,8 @@ export class EngineRefusal extends Error {
 
 /**
  * What the engine or the program's own functions throw when they fail: an engine's refusal, or the
- * `InternalError` a host function throws (src-shared/cpp/headless/script_host.cpp). Anything else is a mistake of
- * the script's
+ * `InternalError` a host function throws (src-shared/cpp/headless/script_host.cpp). Anything else is
+ * a mistake of the script's
  */
 export const isHostFailure = (error: unknown): boolean =>
   error instanceof EngineRefusal || (error instanceof Error && error.name === 'InternalError');

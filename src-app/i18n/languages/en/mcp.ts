@@ -90,6 +90,8 @@ export default {
       'This window is BinEye {{app}}, older than this server ({{ours}}): what is open in it can’t be told. Ask the user to close it and open BinEye again.',
     serverOlder:
       'This window is BinEye {{app}}, newer than this server ({{ours}}): what is open in it can’t be told. Ask the user to restart the agent, or BinEye’s server in it.',
+    opening:
+      'This window is still opening, so a document may be missing here. Call again in a moment.',
     windowGone: 'There is no BinEye window “{{window}}”: it was closed. Call list_open.',
     documentGone:
       'There is no open document “{{document}}”: it was closed, or another took its place. Call list_open.',
@@ -299,6 +301,9 @@ export default {
       'The document has no output with a name. Ask for outputs by their ids (describe_document lists them), or for all.',
   },
   write: {
+    // After the sentence that says why the call ended
+    before: '{{file}} was written before that: its revision is now {{revision}}.',
+    beforeFiles: 'Written before that: {{files}}.',
     noFolder:
       'There is no folder {{folder}} to write {{file}} in, and this server doesn’t make folders. Make it first, or name another.',
     type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file.',

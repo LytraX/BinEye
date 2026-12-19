@@ -1,7 +1,8 @@
 /**
  * The folders agents may use (Settings, Agents), kept in the desktop's storage file under one key,
- * as JSON: the agents' servers read it there at each path they are asked for (src-shared/cpp/headless/folders.cpp,
- * kFoldersKey) and never write it. Desktop only: the web and VS Code have no agents' server.
+ * as JSON: the agents' servers read it there at each path they are asked for
+ * (src-shared/cpp/headless/folders.cpp, kFoldersKey) and never write it. Desktop only: the web and
+ * VS Code have no agents' server.
  */
 import { parseList, storedValue } from '@utils/store/stored-value';
 

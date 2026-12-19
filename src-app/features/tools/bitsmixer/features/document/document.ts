@@ -112,6 +112,7 @@ import {
   isOpen,
   isScopedSource,
   onChainViewChanged,
+  typingWaits,
 } from '@/bitsmixer/stores/open-chain';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { LostValueError, lostChainValues, lostValues, sourcesNamed } from './lost-values';
@@ -434,7 +435,7 @@ export class Documents {
       if (state.activeId !== previous.activeId) this.viewChanged();
     });
     onBeforeSwitch(flushInputs);
-    onInputFlush(commitPendingTyping);
+    onInputFlush(commitPendingTyping, typingWaits);
     onChainViewChanged(() => this.viewChanged());
     onHistoryChange((step, restored) => {
       if (this.retired || this.loading || this.reopenSession || this.hostOff) return;

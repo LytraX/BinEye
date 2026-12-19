@@ -33,6 +33,8 @@ export interface AboutAnswer {
 
 export interface ListAnswer {
   documents: OpenDocument[];
+  /** The window is still opening: a document may be on its way */
+  opening?: true;
 }
 
 export interface PermitAnswer {

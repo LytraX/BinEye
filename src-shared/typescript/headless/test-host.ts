@@ -118,8 +118,10 @@ export interface StandInLog {
   asked: { window: string; type: string; seconds: number; front: boolean }[];
   /** The name the windows know the agent by, and whether they show it */
   agent: { name?: string; shown: boolean };
-  /** The user pressed *Stop* */
+  /** The user pressed *Stop*: every wait of the call under way ends */
   agentStopped: boolean;
+  /** The call's time is over: the same */
+  outOfTime: boolean;
   opened: string[];
   commands: Record<string, unknown>[];
   windows: { port: string; offset: number; length: number }[];
@@ -128,6 +130,8 @@ export interface StandInLog {
   /** The output whose bytes were written to stdout */
   raw?: string;
   deadline?: number;
+  /** Every deadline that was set, in order */
+  limits: number[];
   /** The files written, whole, by their paths */
   written: Record<string, Uint8Array>;
   /** The files written and dropped before they had a name */
@@ -162,6 +166,8 @@ export function installHost(given: StandIn): StandInLog {
     asked: [],
     agent: { shown: false },
     agentStopped: false,
+    outOfTime: false,
+    limits: [],
   };
   /** An engine input node's file, by the node's id */
   const fileInputs = new Map<string, string>();
@@ -334,6 +340,7 @@ export function installHost(given: StandIn): StandInLog {
     },
     setDeadline(seconds) {
       log.deadline = seconds ?? undefined;
+      if (seconds !== null) log.limits.push(seconds);
       stopped = false;
     },
     nextMessage: () => {
@@ -427,7 +434,8 @@ export function installHost(given: StandIn): StandInLog {
         if (said === 'later') kept.push(line);
       }
       messages.unshift(...kept);
-      if (stopped)
+      // Only a call has a deadline, and only a call is stopped
+      if (stopped || (log.deadline !== undefined && (log.agentStopped || log.outOfTime)))
         return {
           reply: JSON.stringify({ ok: true, outcome: 'outOfTime' }),
           bytes: new ArrayBuffer(0),

@@ -10,10 +10,15 @@ import { isObject } from '../protocol';
 import { Room } from '../replies';
 import { ToolRefusal, type McpTool, type ToolAnswer } from '../tool';
 import type { FrontAnswer, OpenDocument } from './messages';
-import { ANSWER_SECONDS, latest, PAGE_SECONDS, refusal, type AppSession } from './session';
-
-/** The version of the messages, as window.h has it: a window of another isn't asked anything */
-const PROTOCOL = 1;
+import {
+  ANSWER_SECONDS,
+  latest,
+  nobody,
+  otherVersion,
+  PAGE_SECONDS,
+  refusal,
+  type AppSession,
+} from './session';
 
 /** How long BinEye may take from its start to its page */
 const START_SECONDS = 30;
@@ -58,13 +63,10 @@ function documentsOf(result: unknown): OpenDocument[] {
 }
 
 /** Why a window has nothing to say; undefined for one that answered, or closed meanwhile */
-function silence({ outcome, app, protocol = 0 }: WindowAnswer): string | undefined {
-  switch (outcome) {
+function silence(answer: WindowAnswer): string | undefined {
+  switch (answer.outcome) {
     case 'version':
-      return say(protocol < PROTOCOL ? 'mcp.app.windowOlder' : 'mcp.app.serverOlder', {
-        app: bounded(app, ID_MOST),
-        ours: VERSION,
-      });
+      return otherVersion(answer)?.text;
     case 'closed':
       return say('mcp.app.off');
     case 'late':
@@ -97,6 +99,9 @@ function listed(session: AppSession, windows: readonly string[]): Record<string,
       // Only where it isn't this server's: after an update, one of them may be the older
       ...(answer.app && answer.app !== VERSION ? { app: bounded(answer.app, ID_MOST) } : {}),
       ...(why === undefined ? { documents } : { text: why }),
+      ...(isObject(answer.result) && answer.result.opening === true
+        ? { text: say('mcp.app.opening') }
+        : {}),
     };
     room.take(window);
     list.push(window);
@@ -201,15 +206,19 @@ const openApp = (session: AppSession): McpTool => ({
     let windows = bineyeHost.windows(0);
     const started = !windows.length;
     if (started) {
+      session.notRefused();
+      const until = Date.now() + START_SECONDS * 1000;
       if (!bineyeHost.startApp()) throw refusal('notStarted');
       windows = bineyeHost.windows(START_SECONDS);
-      // Its page answers once it has loaded, and shows the question only then
-      const answers = session.ask({ type: 'list' }, windows, START_SECONDS);
-      if (!answers.some(({ outcome }) => outcome === 'answered')) throw refusal('notOpened');
+      // Its page answers once it has loaded, and shows the question only then. Both waits are of
+      // one time, so that the call's own leaves room for the user's answer
+      const left = Math.max(1, (until - Date.now()) / 1000);
+      const answers = session.ask({ type: 'list' }, windows, left);
+      if (!answers.some(({ outcome }) => outcome === 'answered'))
+        throw nobody(answers, 'notOpened');
     }
     session.enter(windows);
     const window = session.last(windows);
-    if (window === null) throw refusal('noAnswer');
     const front = toFront(session, window);
     return Promise.resolve({ value: { ...front, ...(started ? { started } : {}) } });
   },

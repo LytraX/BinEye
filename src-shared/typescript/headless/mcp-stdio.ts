@@ -1,7 +1,8 @@
 /**
- * `bineye-cli mcp` and `BinEye --mcp`: the MCP server over the program's stdin and stdout. The program reads stdin on
- * a thread of its own, so a message that comes while the engine works on a call is heard at once.
- * stdout carries the protocol's messages and nothing else; anything else goes to stderr
+ * `bineye-cli mcp` and `BinEye --mcp`: the MCP server over the program's stdin and stdout. The
+ * program reads stdin on a thread of its own, so a message that comes while the engine works on a
+ * call is heard at once. stdout carries the protocol's messages and nothing else; anything else goes
+ * to stderr
  */
 import { AppSession } from '../mcp/app/session';
 import { appTools } from '../mcp/app/tools';

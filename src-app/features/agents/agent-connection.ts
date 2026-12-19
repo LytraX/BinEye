@@ -16,7 +16,7 @@ import { ask } from '@shared/ui/dialog-system/ask';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { untilNothingAsks } from '@features/start-questions/nothing-asks';
 import { allowAgent, isAgentAllowed } from './agent-settings';
-import { onOpenDocuments, openDocuments, openFiles } from './open-documents';
+import { onOpenDocuments, openDocuments, openFiles, tellsOpening } from './open-documents';
 
 /** The agents the user let in, as the sidebar shows them */
 export const useConnectedAgents = create<{ agents: ConnectedAgent[] }>(() => ({ agents: [] }));
@@ -56,7 +56,10 @@ function earlierAnswer({ session, name }: AgentQuestion): Answer | undefined {
 /** Asks one agent's question; it goes away with its agent's server */
 async function askUser(session: string, name: string): Promise<void> {
   const answer = ask<Answer>({
-    title: i18n.t('ui.agents.question.title', { name }),
+    title:
+      name === i18n.t('ui.agents.unnamed')
+        ? i18n.t('ui.agents.question.titleUnnamed')
+        : i18n.t('ui.agents.question.title', { name }),
     content: i18n.t('ui.agents.question.text'),
     buttons: (['once', 'always', 'no'] as const).map(value => ({
       label: i18n.t(`ui.agents.question.${value}`),
@@ -103,7 +106,10 @@ function hear(question: AgentQuestion): void {
   const { id, session, name, request } = question;
   switch (request?.type) {
     case 'list':
-      return reply(id, { documents: openDocuments() });
+      return reply(id, {
+        documents: openDocuments(),
+        ...(tellsOpening() ? { opening: true as const } : {}),
+      });
     case 'permit': {
       const earlier = earlierAnswer(question);
       if (earlier) return reply(id, { answer: earlier });

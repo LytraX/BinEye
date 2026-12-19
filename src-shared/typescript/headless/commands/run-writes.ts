@@ -9,6 +9,7 @@ import { nameOf, placesCalled, quotedName, type PlaceName } from '../names';
 import type { RunError, RunOutput } from '../output';
 import { baseName } from '../../utils/path';
 import { say } from '../texts';
+import { noteWritten } from '../written';
 import type { Given } from './command';
 import { Refusal, UsageError } from './usage-error';
 
@@ -244,6 +245,7 @@ export async function writeResult(
   }
   const done = bineyeHost.finishOutput(output);
   if ('error' in done) return { error: fileError(done.error, given, done) };
+  noteWritten(path);
   return { written: { file: path, size: done.size } };
 }
 

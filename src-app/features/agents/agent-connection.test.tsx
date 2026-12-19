@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom';
-import '@i18n';
+import { i18n } from '@i18n';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { AgentsEvent, DesktopBindings } from '@shared/host/bindings';
 import type { AppRequest } from '@shared/mcp/app/messages';
 import { DialogSystem } from '@shared/ui/dialog-system';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
+import { useStartStore } from '@ui/start-loader/start-status';
 import { startAgentConnection } from './agent-connection';
 import { AgentNotice } from './agent-notice';
 import { allowAgent, isAgentAllowed, removeAllowedAgent } from './agent-settings';
@@ -145,6 +146,14 @@ describe('the question', () => {
     await waitFor(() => expect(answers.get(1)).toEqual({ answer: 'once' }));
   });
 
+  it('reads right for an agent that gives no name', async () => {
+    expect(i18n.t('ui.agents.unnamed')).toBe(i18n.t('mcp.app.agent'));
+    question(1, 'n', { type: 'permit' }, i18n.t('mcp.app.agent'));
+    await screen.findByText('Let an agent use BinEye?');
+    press('Don’t allow');
+    await waitFor(() => expect(answers.size).toBe(1));
+  });
+
   it('shows a name as plain text', async () => {
     question(1, 'h', { type: 'permit' }, '<b>{{x}}</b>$t(ui.agents.stop)');
     await asksFor('<b>{{x}}</b>$t(ui.agents.stop)');
@@ -181,6 +190,24 @@ describe('the documents open in the window', () => {
     // The same file opened again: another
     words = { ...its, load: 2 };
     expect(listed()[0].id).not.toBe(id);
+  });
+
+  it('say it while the tool of the start isn’t loaded, or has its document on the way', () => {
+    const list = () => {
+      question(9, 'list', { type: 'list' });
+      return answers.get(9) as { opening?: boolean };
+    };
+    useStartStore.getState().setTool('bitsmixer');
+    expect(list().opening).toBe(true);
+    let opening = true;
+    provideOpenDocument('bitsmixer', {
+      read: () => null,
+      opening: () => opening,
+      subscribe: () => undefined,
+    });
+    expect(list().opening).toBe(true);
+    opening = false;
+    expect(list().opening).toBeUndefined();
   });
 
   it('tell the host their files whenever they change', async () => {

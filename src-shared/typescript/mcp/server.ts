@@ -7,6 +7,7 @@
  */
 import { Refusal, UsageError } from '../headless/commands/usage-error';
 import { say } from '../headless/texts';
+import { takeWritten } from '../headless/written';
 import { argumentProblem } from './arguments';
 import {
   answer,
@@ -22,7 +23,9 @@ import {
   type JsonObject,
   type RequestId,
 } from './protocol';
+import { writtenBefore } from './revision';
 import {
+  CallEnded,
   ToolRefusal,
   type McpTool,
   type ToolAnswer,
@@ -33,6 +36,8 @@ import type { McpClock, McpTransport } from './transport';
 
 /** How long a call may take when its tool says nothing else */
 export const DEFAULT_SECONDS = 60;
+
+const OUT_OF_TIME = 'mcp.errors.outOfTime';
 
 /** How long a client may keep the server's description and its tools: they change with BinEye */
 const KEEP_MS = 60 * 60 * 1000;
@@ -205,15 +210,30 @@ export class McpServer {
       this.send(
         answer(
           under.id,
-          errorResult(this.session?.stopped() ?? this.outOfTime(under.seconds), under.modern)
+          errorResult(
+            this.ended(this.session?.stopped() ?? this.outOfTime(under.seconds)),
+            under.modern
+          )
         )
       );
+  }
+
+  /** Why a call was ended, with what it had written by then; after `end` */
+  private ended(why: ToolError): ToolError {
+    const written = writtenBefore();
+    if (!written) return why;
+    const { text, revision } = written;
+    return {
+      ...why,
+      ...(revision ? { values: { ...why.values, revision } } : {}),
+      text: `${why.text} ${text}`,
+    };
   }
 
   /** The sentence of a call that ran out of time */
   private outOfTime(seconds: number): ToolError {
     return {
-      key: 'mcp.errors.outOfTime',
+      key: OUT_OF_TIME,
       values: { seconds: String(seconds) },
       text: say('mcp.errors.outOfTime', { count: seconds }),
     };
@@ -356,13 +376,16 @@ export class McpServer {
     const seconds = tool.seconds?.(given) ?? DEFAULT_SECONDS;
     const under: Under = { id, seconds, modern, cancelled: false, releases: [] };
     this.under = under;
+    takeWritten();
     this.clock.limit(seconds);
     let given_: ToolAnswer;
     try {
       given_ = await tool.call(given, { onEnd: release => under.releases.push(release) });
     } catch (thrown) {
-      const refused = refusalOf(thrown);
-      if (!refused) {
+      const stopped = this.session?.stopped();
+      const refused =
+        !stopped && thrown instanceof CallEnded ? this.outOfTime(seconds) : refusalOf(thrown);
+      if (!stopped && !refused) {
         this.end(under);
         if (!under.cancelled)
           this.send(
@@ -370,10 +393,16 @@ export class McpServer {
           );
         return;
       }
-      given_ = { error: refused };
+      // The stop is said below, whatever it made the call throw
+      given_ = { error: refused ?? this.outOfTime(seconds) };
     }
     this.end(under);
     if (under.cancelled) return;
+    // What a stopped call gives is of waits that were cut short
+    const stopped = this.session?.stopped();
+    if (stopped) given_ = { error: this.ended(stopped) };
+    else if ('error' in given_ && given_.error.key === OUT_OF_TIME)
+      given_ = { error: this.ended(given_.error) };
     this.send(
       answer(
         id,

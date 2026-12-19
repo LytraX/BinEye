@@ -14,7 +14,7 @@ import {
   createNumberSheet,
   nextSheetName,
 } from '@shared/tools/words/edit/sheets';
-import { DocumentFile, useViewStateStore } from './view-state-store';
+import { DocumentFile, isUntouched, useViewStateStore } from './view-state-store';
 import { useViewChangesStore } from './view-changes-store';
 import { useBitsStore } from './bits-store';
 import { useCalculatorStore } from './calculator-store';
@@ -121,6 +121,16 @@ export function closeDocument(): void {
     useViewChangesStore.getState().setViewChanged(false);
     useDocumentStore.getState().reset();
     useViewStateStore.getState().reset();
+  });
+}
+
+/** The document New makes, with nothing in it and changed by nobody: it stands where none is open */
+export function isBlankDocument(): boolean {
+  const { sheets, sheetOrder } = useDocumentStore.getState();
+  if (!isUntouched(useViewStateStore.getState()) || sheetOrder.length > 1) return false;
+  return sheetOrder.every(id => {
+    const sheet = sheets[id];
+    return sheet.type === SheetTypes.Calculator ? !sheet.nodes.length : sheet.int === 0n;
   });
 }
 
