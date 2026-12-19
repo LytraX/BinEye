@@ -295,6 +295,8 @@ export default {
       notCalculator: '{{sheet}} isn’t a calculator sheet.',
       linked: '{{count}} Number Links show {{sheet}}: remove them first.',
       width: 'bits must be one of {{widths}}.',
+      tooWide:
+        'The value doesn’t fit {{sheet}}, which is {{width}} bits wide: set_width to {{bits}} first.',
       noKind: 'A calculator sheet has no node “{{type}}”. Its kinds: {{kinds}}.',
       noOperation: 'There is no operation “{{operation}}”. The operations: {{operations}}.',
       sheetType: 'There is no sheet “{{type}}”: a Words sheet is a number or a calculator.',

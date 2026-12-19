@@ -21,6 +21,13 @@ import { isNameable } from '../tools/words/domain/node-names';
 import { naming } from '../tools/words/edit/node-name';
 import { nameTaken, sameName } from '../utils/names';
 import { edgeTo, samePort, socketsOf } from '../domain/edges';
+import { numberNodeEntry } from '@/words/features/calculator/node-types/number/entry';
+import { isTopSigned } from '@/words/features/calculator/node-types/number/model';
+import {
+  getBitLength,
+  getRequiredBitsForSigned,
+  pickResolution,
+} from '@ui/controls/compact-number/shared/utils';
 import { NODE_MODELS } from '@/words/features/calculator/node-types/models';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import * as calculator from '@/words/stores/document/calculator-sheet';
@@ -124,10 +131,14 @@ class Calls {
     if (typeof given !== 'string' || !given) return fail('mcp.edits.needsNode');
     const temp = this.temp.get(given);
     const nodes = sheet.nodes as CalculatorNode[];
+    // SHEET/NODE, as a reply names the nodes it made
+    const own = [sheet.id, sheet.displayName].find(name => given.startsWith(`${name}/`));
+    const called = own === undefined ? given : given.slice(own.length + 1);
     const found = temp
       ? nodes.filter(n => n.id === temp.id)
       : nodes.filter(
-          n => n.id === given || (isKnownNode(n) && n.name !== undefined && sameName(n.name, given))
+          n =>
+            n.id === called || (isKnownNode(n) && n.name !== undefined && sameName(n.name, called))
         );
     if (found.length === 1) return found[0];
     return fail(found.length ? 'mcp.edits.twoNodes' : 'mcp.edits.noNode', { given });
@@ -231,7 +242,15 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
     }
     case 'set_number': {
       const sheet = calls.sheetCalled(edit.sheet, 'number') as NumberSheetV2;
-      calls.set(setNumberValue(sheet, integerOf(edit.value)));
+      const int = integerOf(edit.value);
+      const bits = int < 0n ? getRequiredBitsForSigned(int) : getBitLength(int);
+      if (bits > sheet.intResolution)
+        fail('mcp.edits.words.tooWide', {
+          sheet: sheet.displayName,
+          width: sheet.intResolution,
+          bits: pickResolution(bits),
+        });
+      calls.set(setNumberValue(sheet, int));
       return;
     }
     case 'set_width': {
@@ -293,8 +312,26 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       const sheet = calls.calculatorOf(edit.sheet);
       const node = calls.nodeCalled(sheet, edit.node);
       if (!isKnownNode(node) || node.type !== 'number' || node.refId !== null)
-        fail('mcp.edits.words.notNumberNode', { node: String(edit.node) });
-      calls.set(calculator.setNumberNodeValue(sheet, node.id, { int: integerOf(edit.value) }));
+        return fail('mcp.edits.words.notNumberNode', { node: String(edit.node) });
+      const value = integerOf(edit.value);
+      // As the node's own rows take what is typed in them: the width follows the value
+      const { int, intResolution, signed } = numberNodeEntry(
+        {
+          int: node.int,
+          intResolution: node.intResolution,
+          signed: isTopSigned(node.signMap, node.intResolution),
+        },
+        { kind: /^\s*0[xb]/i.test(String(edit.value)) ? 'pattern' : 'decimal', value }
+      );
+      calls.set(
+        calculator.setNumberNodeValue(sheet, node.id, {
+          int,
+          intResolution,
+          ...(signed === isTopSigned(node.signMap, intResolution)
+            ? {}
+            : { signMap: { [`0:${intResolution}`]: signed } }),
+        })
+      );
       return;
     }
     case 'connect': {
