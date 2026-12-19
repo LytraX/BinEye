@@ -39,7 +39,7 @@
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>
-        <!-- What an agent's client starts with --mcp (HOST.md, "Agents"): other programs can't start
+        <!-- What an agent's client starts (HOST.md, "Agents"): other programs can't start
              an executable of a package by its own path -->
         <uap3:Extension Category="windows.appExecutionAlias" Executable="BinEye.exe"
                         EntryPoint="Windows.FullTrustApplication">
