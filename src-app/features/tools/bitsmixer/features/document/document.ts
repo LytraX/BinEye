@@ -1055,10 +1055,14 @@ export class Documents {
       if (isScopedSource(id)) continue;
       refs.push(ref);
       if (!isEmbedded(ref)) continue;
-      const container = containers.get(this.homes.get(ref.entry) ?? '');
+      const home = this.homes.get(ref.entry);
+      const container = containers.get(home ?? '');
       if (container) entries[ref.entry] = { container };
       else if (value && 'file' in value) entries[ref.entry] = { file: value.file };
       else if (value && 'hex' in value) entries[ref.entry] = { hex: value.hex };
+      // Between two containers, as in a save: named by its old one, which the host knows no file of,
+      // so the copy is asked for again rather than read without the entry
+      else if (home) entries[ref.entry] = { container: home };
     }
     const manifest = toManifest(
       this.manifest,

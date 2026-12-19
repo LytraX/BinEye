@@ -66,8 +66,9 @@ public:
     // `releasable`: a batch's file, which `releaseFile` closes though the engine has chunks of it
     std::string openFile(const std::string& path, bool releasable = false);
     // One that a window said is its own document's (`askWindows`), by the name given here: the user
-    // let this server in, so no folder needs to allow it. Always releasable
-    std::string openShared(const std::string& name);
+    // let this server in, so no folder needs to allow it. One that holds a document isn't
+    // releasable: the engine opens only a plain file as a container
+    std::string openShared(const std::string& name, bool releasable = false);
     void releaseFile(const std::string& id);
     bool readFile(const std::string& id, uint64_t offset, uint64_t length, std::string& bytes);
     std::string command(const std::string& text);

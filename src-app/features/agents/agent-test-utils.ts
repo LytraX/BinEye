@@ -75,6 +75,8 @@ export class TestAgent {
   wait = 0;
   /** Runs once, between this agent's reading of the document and its change reaching the page */
   between: (() => void) | null = null;
+  /** Runs before each question to the page */
+  beforeAsk: ((type: string) => void) | null = null;
   /** The page's answers to a call that is made again until it has them all (`finish`) */
   private heard: PageAnswer[] | null = null;
   private asks = 0;
@@ -101,6 +103,7 @@ export class TestAgent {
             this.between = null;
             between?.();
           }
+          this.beforeAsk?.(request.type);
           const asking = 'wait' in request ? { ...request, wait: this.wait } : request;
           const known = this.heard?.[this.asks++];
           const answer = known ?? askPage(asking as AppRequest, name, name);
@@ -110,7 +113,7 @@ export class TestAgent {
           }
           if (!known) this.heard?.push(answer);
           const files = Object.fromEntries(
-            answer.files.map(id => [id, this.paths[id] ?? ''] as const)
+            answer.files.flatMap(id => (id in this.paths ? [[id, this.paths[id]]] : []))
           );
           return { outcome: 'answered', app: VERSION, result: answer.result, files };
         },

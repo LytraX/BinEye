@@ -234,11 +234,11 @@ export function installHost(given: StandIn): StandInLog {
       log.mostOpen = Math.max(log.mostOpen, log.open.size);
       return { file: path, size: file.length };
     },
-    openShared(name) {
+    openShared(name, releasable) {
       const path = /^shared:(.*)$/.exec(name)?.[1];
       const file = path === undefined ? undefined : files.get(path);
       if (path === undefined || !(file instanceof Uint8Array)) return { error: 'missing' };
-      log.open.add(path);
+      if (releasable) log.open.add(path);
       log.held.set(path, (log.held.get(path) ?? 0) + 1);
       return { file: path, size: file.length };
     },
@@ -393,6 +393,11 @@ export function installHost(given: StandIn): StandInLog {
       }
       if (given.failsCommand?.(command))
         return JSON.stringify({ ok: false, error: { code: 'internal', message: 'failed' } });
+      if (command.cmd === 'docOpen' && log.open.has(String(command.file)))
+        return JSON.stringify({
+          ok: false,
+          error: { code: 'bad-command', message: "this file can't hold a document" },
+        });
       if (given.containers && typeof command.cmd === 'string' && command.cmd.startsWith('doc')) {
         const doc = String(command.doc);
         if (command.cmd === 'docOpen' || command.cmd === 'docCreate')

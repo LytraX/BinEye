@@ -97,9 +97,10 @@ export interface HeadlessHost {
   openFile(path: string, releasable?: boolean): HostFile;
   /**
    * Opens a file that a window said is its own document's, by the name `WindowAnswer.files` has for
-   * it: the one way past the allowed folders. Releasable
+   * it: the one way past the allowed folders. `releasable` as in `openFile`; a releasable file
+   * can't be opened as a container
    */
-  openShared(name: string): HostFile;
+  openShared(name: string, releasable?: boolean): HostFile;
   /** Lets go of a file `openFile` opened releasable: nothing reads it after */
   releaseFile(file: string): void;
   /** A folder's entries, each as what it leads to; `link` for one reached through a link or junction. Null when it can't be read */

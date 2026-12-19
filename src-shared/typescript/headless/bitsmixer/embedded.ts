@@ -162,7 +162,7 @@ export class CopyEmbedded implements Embedded {
       if ('container' in place)
         needed.set(place.container, [...(needed.get(place.container) ?? []), entry]);
       else if ('file' in place && !this.files.has(place.file))
-        this.files.set(place.file, this.open(place.file));
+        this.files.set(place.file, this.open(place.file, true));
     }
     for (const [name, entries] of needed) {
       const known = this.containers.get(name) ?? {
@@ -170,7 +170,7 @@ export class CopyEmbedded implements Embedded {
         file: null,
       };
       if (known.file !== null) continue;
-      const file = this.open(name);
+      const file = this.open(name, false);
       let read: Container;
       try {
         read = openContainer(file, known.doc);
@@ -196,8 +196,8 @@ export class CopyEmbedded implements Embedded {
     return true;
   }
 
-  private open(name: string): string {
-    const opened = bineyeHost.openShared(name);
+  private open(name: string, releasable: boolean): string {
+    const opened = bineyeHost.openShared(name, releasable);
     if ('file' in opened) return opened.file;
     this.release();
     throw new CopyOutdated();

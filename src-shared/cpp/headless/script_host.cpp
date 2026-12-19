@@ -492,7 +492,8 @@ const char* outcomeName(running::Answer::Outcome outcome) {
 
 // (request, windows, seconds, front)
 JSValue hostOpenShared(JSContext* context, ScriptHost& host, JSValueConst* a) {
-    const std::string reply = host.openShared(stringOf(context, a[0]));
+    const std::string reply =
+        host.openShared(stringOf(context, a[0]), JS_ToBool(context, a[1]) > 0);
     return JS_ParseJSON(context, reply.c_str(), reply.size(), "<openShared>");
 }
 
@@ -628,7 +629,7 @@ ScriptHost::ScriptHost() {
                           JS_NewCFunction(context_, function, name, arguments));
     };
     add("openFile", hostFunction<hostOpenFile>, 2);
-    add("openShared", hostFunction<hostOpenShared>, 1);
+    add("openShared", hostFunction<hostOpenShared>, 2);
     add("releaseFile", hostFunction<hostReleaseFile>, 1);
     add("absolutePath", hostFunction<hostAbsolutePath>, 1);
     add("realPath", hostFunction<hostRealPath>, 1);
@@ -822,10 +823,10 @@ std::string ScriptHost::shareFile(const std::string& path) {
     return name;
 }
 
-std::string ScriptHost::openShared(const std::string& name) {
+std::string ScriptHost::openShared(const std::string& name, bool releasable) {
     const auto path = sharePaths_.find(name);
     if (path == sharePaths_.end()) return R"({"error":"missing"})";
-    return openedFile(path->second, true, true);
+    return openedFile(path->second, releasable, true);
 }
 
 std::string ScriptHost::openedFile(const std::string& path, bool releasable, bool shared) {

@@ -109,6 +109,13 @@ function notChanged(
   return refusal(answer.busy === true || answer.changed === true ? 'busy' : 'late');
 }
 
+/** Whether the host has no file for one the page named: a save is putting another in its place */
+const placeUnknown = (given: unknown, files: Record<string, string>): boolean =>
+  Object.values(isObject(given) ? given : {}).some(place => {
+    const id = isObject(place) ? (place.container ?? place.file) : undefined;
+    return typeof id === 'string' && files[id] === undefined;
+  });
+
 function entriesOf(given: unknown, files: Record<string, string>): Record<string, EntryPlace> {
   const places = new Map<string, EntryPlace>();
   for (const [entry, place] of Object.entries(isObject(given) ? given : {})) {
@@ -467,13 +474,23 @@ export class LiveDocuments {
 
   /** The document as it is now */
   copy(id: string): Copy {
+    for (let tries = 1; ; tries++) {
+      const had = this.last.get(id);
+      const { result, files = {} } = this.ask(id, {
+        type: 'document',
+        id,
+        ...(had ? { have: had.stamp } : {}),
+      });
+      const given = isObject(result) ? result : {};
+      if (tries === TRIES || !placeUnknown(given.entries, files))
+        return this.copyIn(id, given, files);
+      // A moment for the window's save: the host has no other wait, and no new window ends it
+      bineyeHost.windows(0.1, bineyeHost.windows(0));
+    }
+  }
+
+  private copyIn(id: string, given: Record<string, unknown>, files: Record<string, string>): Copy {
     const had = this.last.get(id);
-    const { result, files = {} } = this.ask(id, {
-      type: 'document',
-      id,
-      ...(had ? { have: had.stamp } : {}),
-    });
-    const given = isObject(result) ? result : {};
     const stamp = bounded(given.stamp, ID_MOST);
     const revision = bounded(given.revision, ID_MOST * 2);
     const content =

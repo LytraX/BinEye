@@ -107,6 +107,23 @@ describe('the copy of an open document', () => {
     expect([...one.log.held]).toEqual([]);
   });
 
+  it('is asked for again while a save has its entries between two files', async () => {
+    const one = agent();
+    const id = await one.idOf('bitsmixer');
+    const opened = documents as unknown as Opened;
+    const { base } = opened;
+    opened.base = { doc: 'base-2', file: 'f2', writable: true };
+    let asked = 0;
+    one.beforeAsk = type => {
+      if (type === 'document' && ++asked === 2) opened.base = base;
+    };
+    const told = await one.call('describe_document', { document: id });
+    expect(told.error).toBeUndefined();
+    expect(asked).toBe(2);
+    // With its entry: its container was opened
+    expect(one.log.commands.some(({ cmd }) => cmd === 'docOpen')).toBe(true);
+  });
+
   it('is found by the document’s path too, for an agent that was let in', async () => {
     const one = agent();
     const id = await one.idOf('bitsmixer');
