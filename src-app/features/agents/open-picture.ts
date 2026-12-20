@@ -212,9 +212,7 @@ export function pictureOf(
     const taken =
       isOnScreen && drawing.isShown(request.sheet)
         ? await takeShown(await exports, request, drawing, ended, callOff => (off = callOff))
-        : await underWay(async () =>
-            takeAway(await exports, request, drawing, isOnScreen, ended)
-          );
+        : await underWay(async () => takeAway(await exports, request, drawing, isOnScreen, ended));
     return 'measured' in taken ? draw(await exports, taken, request) : taken;
   };
   let off = whenFree<PictureAnswer | (() => Promise<PictureAnswer>)>(

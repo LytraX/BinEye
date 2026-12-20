@@ -108,10 +108,11 @@ function nodesOnPage(side: Side): () => void {
   const offs = [useSheetsStore.subscribe(later), useViewStateStore.subscribe(later)];
   return () => offs.forEach(off => off());
 }
-const fields = () => [
-  container.querySelector('.text') as HTMLTextAreaElement,
-  container.querySelector('.rows') as HTMLElement,
-] as const;
+const fields = () =>
+  [
+    container.querySelector('.text') as HTMLTextAreaElement,
+    container.querySelector('.rows') as HTMLElement,
+  ] as const;
 
 const textOf = (bytes?: Uint8Array) => bytes && new TextDecoder().decode(bytes);
 
