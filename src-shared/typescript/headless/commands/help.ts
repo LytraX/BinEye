@@ -48,28 +48,33 @@ function optionHelp(option: OptionSpec): string {
     .join(' ');
 }
 
-function optionRows(options: readonly OptionSpec[]): string[] {
-  return rows(
-    options.map(option => [
-      `--${option.name}${option.value ? ` ${say(option.value)}` : ''}`,
-      optionHelp(option),
-    ])
-  );
-}
+export const optionEntries = (options: readonly OptionSpec[]): [string, string][] =>
+  options.map(option => [
+    `--${option.name}${option.value ? ` ${say(option.value)}` : ''}`,
+    optionHelp(option),
+  ]);
+
+export const argumentEntries = (command: Command): [string, string][] =>
+  command.arguments.map(spec => [argumentWritten(spec), `${say(spec.help)}.`]);
+
+export const exitEntries = (command: Command): [string, string][] =>
+  command.exitCodes.map(name => [String(EXIT[name]), `${say(`cli.exitCodes.${name}`)}.`]);
+
+export const usage = (command?: Command): string =>
+  `${usageLine(command)} ${say('cli.help.options')}`;
 
 /** One command's help */
 export function commandHelp(command: Command): string {
   const program = say('cli.program');
   const sections = [
     [`${say(command.summary)}.`],
-    [say('cli.help.usage', { line: `${usageLine(command)} ${say('cli.help.options')}` })],
-    [
-      say('cli.help.argumentsTitle'),
-      ...rows(command.arguments.map(spec => [argumentWritten(spec), `${say(spec.help)}.`])),
-    ],
+    [say('cli.help.usage', { line: usage(command) })],
+    [say('cli.help.argumentsTitle'), ...rows(argumentEntries(command))],
     [
       say('cli.help.optionsTitle'),
-      ...optionRows([...command.options, ...COMMON_OPTIONS.filter(({ name }) => name === 'help')]),
+      ...rows(
+        optionEntries([...command.options, ...COMMON_OPTIONS.filter(({ name }) => name === 'help')])
+      ),
     ],
     ...command.notes.map(note => wrapped(say(note), WIDTH)),
     [
@@ -79,12 +84,7 @@ export function commandHelp(command: Command): string {
         `${INDENT}${INDENT}${program} ${line}`,
       ]),
     ],
-    [
-      say('cli.help.exitCodesTitle'),
-      ...rows(
-        command.exitCodes.map(name => [String(EXIT[name]), `${say(`cli.exitCodes.${name}`)}.`])
-      ),
-    ],
+    [say('cli.help.exitCodesTitle'), ...rows(exitEntries(command))],
   ];
   return `${sections.map(lines => lines.join('\n')).join('\n\n')}\n`;
 }
@@ -93,12 +93,12 @@ export function commandHelp(command: Command): string {
 export function programHelp(commands: readonly Command[]): string {
   const sections = [
     [say('cli.summary')],
-    [say('cli.help.usage', { line: `${usageLine(undefined)} ${say('cli.help.options')}` })],
+    [say('cli.help.usage', { line: usage() })],
     [
       say('cli.help.commandsTitle'),
       ...rows(commands.map(({ name, summary }) => [name, `${say(summary)}.`])),
     ],
-    [say('cli.help.optionsTitle'), ...optionRows(COMMON_OPTIONS)],
+    [say('cli.help.optionsTitle'), ...rows(optionEntries(COMMON_OPTIONS))],
     [say('cli.help.more')],
   ];
   return `${sections.map(lines => lines.join('\n')).join('\n\n')}\n`;

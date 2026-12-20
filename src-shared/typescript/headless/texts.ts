@@ -22,7 +22,7 @@ export type McpServerKind = 'app' | 'files';
  */
 let server: McpServerKind | null = null;
 
-export function speakToAgents(kind: McpServerKind): void {
+export function speakToAgents(kind: McpServerKind | null): void {
   server = kind;
 }
 

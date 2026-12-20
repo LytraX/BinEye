@@ -1,0 +1,97 @@
+---
+title: Batches and build checks
+description: Run the Checks in your documents in a build, and give one document a folder of inputs.
+order: 10
+words: bineye-cli, ci, batch, checks, shell script, workflow
+---
+
+## Use a Check as a test
+
+Open the example on the [Check reference page](/help/en/reference/bitsmixer/nodes/check#examples)
+and save it as `verdict.bitsmixer.bineye`. The Check tests the length and start of the input text.
+Run it from the folder where you saved it.
+
+```bash failing-check
+bineye-cli run verdict.bitsmixer.bineye --checks
+```
+
+```text failed-check-output
+1 Check: 0 passed, 1 failed
+  Check, node: a starts with “Hello”: starts with 68 65 6C 6C 6F, not “Hello”
+```
+
+The run exits with `1`. Change the input from `hello world` to `Hello world` and save. Run the same
+command again. It exits with `0` and writes this to stderr.
+
+```text stderr-after-save
+1 Check: 1 passed, 0 failed
+```
+
+`--checks` runs every Check in the document. Add `--out`, `--sheet` or `--all` if you also want
+results. With `--format json`, the Check results are in the `checks` field on stdout.
+
+## Check a document in CI
+
+Commit the passing document. On a self-hosted GitHub Actions runner with
+[bineye-cli on PATH](/help/en/install/cli), save this as `.github/workflows/check-document.yml`.
+A push runs the Check. Any nonzero exit code fails the step and the Check’s message appears in its log.
+
+```yaml workflow
+name: Document checks
+on: push
+jobs:
+  check:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - run: bineye-cli run verdict.bitsmixer.bineye --checks
+```
+
+## Check several documents
+
+Save this as `check-documents.sh` and pass the document names as arguments to Bash. It prints each
+document it checks and stops with the first nonzero exit code.
+
+```bash check-documents
+#!/usr/bin/env bash
+for document in "$@"; do
+  printf '%s\n' "$document"
+  bineye-cli run "$document" --checks || exit "$?"
+done
+```
+
+For example, after saving a second copy of the passing document as `second.bitsmixer.bineye`:
+
+```bash call-script
+bash check-documents.sh verdict.bitsmixer.bineye second.bitsmixer.bineye
+```
+
+```text script-stdout
+verdict.bitsmixer.bineye
+second.bitsmixer.bineye
+```
+
+```text script-stderr
+1 Check: 1 passed, 0 failed
+1 Check: 1 passed, 0 failed
+```
+
+## Give one document many input files
+
+In the folder with `base64.bitsmixer.bineye` from [the first guide](/help/en/guides/app/run-a-document),
+make a folder `packets`. Save `eyJub3RlIjoiYUdWc2JHOD0ifQ==` as `one.b64` in it, and
+`eyJub3RlIjoiZDI5eWJHUT0ifQ==` as `two.b64`. Keep the pattern in quotes so BinEye expands it.
+
+```bash batch
+bineye-cli run base64.bitsmixer.bineye --each "packets/*.b64" --in-each "Base64 text" --out Note
+```
+
+```text batch-output
+packets/one.b64: Note = hello
+packets/two.b64: Note = world
+2 files: 2 done, 0 not done, 0 left.
+```
+
+BinEye prints one result per input file and a final count. With `--format json` each is a JSON line.
+A failure makes the command exit with `1`. It still tries later files unless you add `--stop`.
+For a separate output per input, use a name like `Note={name}.txt` with `--out` and `--allow-writes`.

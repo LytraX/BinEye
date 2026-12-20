@@ -18,6 +18,8 @@ install note from the file GitHub shows.
 | A node or an operation | `/help/en/reference/words/calculator/<group>/<name>` | its entry in the sidebar, its model, and its example ([Words' reference](#words-reference)) |
 | Every shortcut | `/help/en/reference/shortcuts` | `SHORTCUTS` and `CONTROL_KEYS` (`src-shared/typescript/shortcuts/`), with what each does in `docs-shortcuts.ts` |
 | Every setting | `/help/en/reference/settings` | the settings screen's own texts and the settings' defaults (`settings-page.ts`) |
+| Every command | `/help/en/reference/cli` | the command, option, example and exit code declarations used by `bineye-cli --help` (`headless-pages.ts`) |
+| Every agent tool | `/help/en/reference/mcp` | the tool registries and each tool's descriptions and JSON schemas (`headless-pages.ts`) |
 | The bits sheet | `/help/en/reference/words/bits-sheet` | the list its toolbar is made from (`bits-sheet-items.ts`) |
 
 `/help/whats-new`, `/help/license` and `/help/third-party` are pages of the app with their own
@@ -263,6 +265,8 @@ builder in `REFERENCES` (`src-shared/typescript/docs/site.ts`).
 | Every example of Words gives what it says, computed by the app's evaluator | `examples.test.ts` in `words/features/docs/` |
 | Every example of BitsMixer's other nodes has a valid document with the nodes drawn | `docs-pages.test.tsx` |
 | Every setting on the settings screen is on the page, with its name, and the other way round | `settings-docs.test.tsx` |
+| Every command and tool has a reference entry found by name | `headless-pages.test.ts` |
+| The command-line and agent guides' examples give the results shown | `node scripts/cli/check-guides.mjs --program <bineye-cli> --work <new folder>` |
 | *Documentation* in a node's menu opens a page that exists, for every op, node kind and calculator entry | `node-menu-pages.test.ts` |
 | The addresses, the contents, the search | `docs-view.test.tsx`, `search.test.ts`, `address.test.ts` |
 | Every example of BitsMixer, opened from its page, gives the results it says; a view in a node's example shows what is drawn | `node scripts/docs/check-examples.mjs`: in Chrome Beta, by hand, with the dev server up |
