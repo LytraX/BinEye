@@ -195,7 +195,9 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `writeFile` | `path`, `content` | `{ success }`: the string's bytes, binary mode (no newline translation) | `invalid-arguments`, `file-write-failed` |
 | `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success }` | `invalid-arguments` (also invalid base64), `file-write-failed` |
 | `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null` | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
-| `writeStorage` | `json`: the whole storage object as a string | `{ success }`; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed` |
+| `writeStorage` | `json`: the whole storage object as a string, `since?`: the change stamp the file must still have | `{ success, data }`: the new stamp; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed`, `file-changed` (another stamp than `since`: nothing is written) |
+| `lookForFile` | `path` | `{ success, path? }`: the file is there, and where its path leads in the file system's own spelling. On a thread of its own: a network folder that sleeps holds up nothing | `file-not-found` (the system says that nothing is there), `file-read-failed` (it can't tell), `invalid-arguments` |
+| `approveRecent` | `path` | `{ success }`: BitsMixer may open this file, which the user chose in an earlier session (one of the [recent documents](START_SCREEN.md#recent-documents)) | `invalid-arguments` |
 | `raiseSidebarWindow` | – | `{ success }`: the sidebar's window brought to the front; `false` while there's none; see [The sidebar's window](#the-sidebars-window) | – |
 | `sidebarWindowWasOpen` | – | `{ success, open }`: whether the page is to open the sidebar's window: it was open at the last quit, or before the page was loaded again | – |
 | `checkForUpdate` | – | `{ success, version?, status? }`: the newest released version. Only in a copy that checks for updates; see [Updates](UPDATES.md#the-request) | `offline`, `timeout`, `http` (with `status`), `invalid` |
@@ -209,7 +211,7 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `closeAsks` | – | `null`. The page asks the user about the close; see [Closing](#closing) | – |
 
 Defined in `FileSystemBindings.cpp` (dialogs and files), `ExternalUrlBindings.cpp`,
-`HostStorage.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp`, `agents/AgentHost.cpp` and
+`HostStorage.cpp`, `RecentFiles.cpp`, `SidebarWindow.cpp`, `UpdateCheck.cpp`, `agents/AgentHost.cpp` and
 `WindowClose.cpp`.
 
 The app uses the file bindings through `FileSystemAdapter` (`src-app/utils/filesystem.ts`) and
@@ -261,6 +263,7 @@ the two lists differ.
 | `file-not-found` | the file couldn't be opened for reading |
 | `file-read-failed` | reading failed after the file was opened |
 | `file-write-failed` | the file couldn't be written (or replaced) |
+| `file-changed` | another window wrote the storage file since this one read it |
 | `unsupported-platform` | no dialog on this platform |
 | `offline`, `timeout`, `http`, `invalid` | why the update check has no version ([Updates](UPDATES.md#the-request)) |
 
@@ -338,8 +341,7 @@ object through `writeStorage` after a change (`src-app/utils/store/desktop-stora
 - the session's own debounce (250 ms) and the settings' (100 ms) limit how often this happens.
   A 33 KB write takes ~40 ms, a 5 MB one ~160 ms (debug build, UI thread).
 
-**Two windows.** Each window reads the file when it loads and then writes its whole object: the
-last write wins, for the whole file (not per key, unlike browser tabs sharing localStorage). The
+**Two windows.** Each window reads the file when it loads and then writes its whole object. The
 file is never corrupted: writes are atomic, and the temp files are per process. Two windows writing
 as fast as they can, while the file was read in a loop, gave no unreadable read (task 38).
 
@@ -353,9 +355,15 @@ every key whose value in the file differs from its own, whether or not this wind
 itself and hasn't written yet: those keep its value. The stores of the keys taken in update, and
 nothing is written for them. So a window writes the file whole but never puts back an old copy of a
 key another window changed, a tool's settings included when this window never opened the tool. A
-setting changed in one window shows in the other when the user comes back to it. What is left: two
-windows changing the same key within one write's time (a few milliseconds), where the last write
-wins.
+setting changed in one window shows in the other when the user comes back to it. The write names the
+stamp it was made on: when another window's write came between, the host refuses it, and the window
+takes that one in and writes again.
+
+What is left: two windows changing the same key before either is written, where the last write wins.
+A key both are meant to change, the [recent documents](formats/OTHER_PERSISTED_DATA.md#recent-documents-bineyerecent),
+is changed by a function (`DesktopStorage.update`): it is made again on what the other window wrote,
+so two documents opened at once are both in the list, and a list cleared in one window isn't brought
+back by the other.
 
 ### Opening a document
 

@@ -210,6 +210,74 @@ describe('desktop storage', () => {
     expect(taken).toEqual([['bm']]);
   });
 
+  describe('a value other windows change too (update)', () => {
+    const also = (word: string) => (value: string | null) => (value ? `${value} ${word}` : word);
+
+    it('gets its change again on what another window wrote, each change once', async () => {
+      const binding = fakeBinding();
+      const file = diskFile({ list: 'a' });
+      const storage = createDesktopStorage(file.content(), binding.write, file.options());
+      const taken: string[][] = [];
+      storage.onTakenIn(keys => taken.push(keys));
+
+      storage.update('list', also('mine'));
+      file.set({ list: 'a theirs' });
+      jest.advanceTimersByTime(0);
+      await settle();
+      expect(binding.values(0)).toEqual({ list: 'a theirs mine' });
+      expect(taken).toEqual([['list']]);
+
+      // Changed again while the write runs: only that change is still to be written
+      storage.update('list', also('later'));
+      binding.writes[0].finish({ success: true, data: file.write(binding.values(0)) } as never);
+      await settle();
+      file.set({ list: 'cleared' });
+      storage.refresh();
+      expect(storage.getItem('list')).toBe('cleared later');
+    });
+
+    it('is this window’s once it is set whole', () => {
+      const binding = fakeBinding();
+      const file = diskFile({ list: 'a' });
+      const storage = createDesktopStorage(file.content(), binding.write, file.options());
+      storage.update('list', also('b'));
+      storage.setItem('list', 'set');
+      storage.update('list', also('c'));
+      file.set({ list: 'theirs' });
+      storage.refresh();
+      expect(storage.getItem('list')).toBe('set c');
+    });
+
+    it('and one that changes nothing writes nothing', () => {
+      const binding = fakeBinding();
+      const storage = createDesktopStorage({ list: 'a' }, binding.write);
+      storage.update('list', value => value);
+      jest.advanceTimersByTime(10);
+      expect(binding.write).not.toHaveBeenCalled();
+    });
+  });
+
+  it('a write another window’s came before is made again on what that one wrote', async () => {
+    const file = diskFile({ words: 'w1', bm: 'b1' });
+    let between: (() => void) | null = () => file.set({ words: 'w1', bm: 'b2' });
+    const onError = jest.fn();
+    const storage = createDesktopStorage(
+      file.content(),
+      (json, since) => {
+        between?.();
+        between = null;
+        if (since !== file.options().stamp)
+          return Promise.resolve({ success: false, error: 'file-changed' });
+        return Promise.resolve({ success: true, data: file.write(JSON.parse(json)) });
+      },
+      { ...file.options(), onError }
+    );
+    storage.setItem('words', 'w2');
+    await storage.flush();
+    expect(file.content()).toEqual({ words: 'w2', bm: 'b2' });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('a file gone (deleted, or unreadable and kept aside) takes in nothing; the next write puts all back', async () => {
     const binding = fakeBinding();
     const file = diskFile({ session: 'the session', 'tool-bitsmixer-settings': '{"version":1}' });

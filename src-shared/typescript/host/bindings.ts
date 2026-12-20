@@ -17,6 +17,7 @@ export const HostErrorCodes = {
   FileNotFound: 'file-not-found',
   FileReadFailed: 'file-read-failed',
   FileWriteFailed: 'file-write-failed',
+  FileChanged: 'file-changed',
   UnsupportedPlatform: 'unsupported-platform',
   Offline: 'offline',
   Timeout: 'timeout',
@@ -34,6 +35,12 @@ export interface HostResult<E extends HostErrorCode = HostErrorCode> {
 
 export interface DialogResult extends HostResult<'user-cancelled' | 'unsupported-platform'> {
   /** The chosen file (UTF-8), when `success` */
+  path?: string;
+}
+
+export interface LookedForFile
+  extends HostResult<'file-not-found' | 'file-read-failed' | 'invalid-arguments'> {
+  /** Where the path leads, when `success` */
   path?: string;
 }
 
@@ -105,7 +112,9 @@ export type HostStorageRead =
   | { status: 'none' };
 
 /** A write of the storage file: when it succeeded, `data` is the file's new change stamp */
-export type StorageWriteResult = WriteResult & { data?: string };
+export type StorageWriteResult = HostResult<
+  'file-write-failed' | 'invalid-arguments' | 'file-changed'
+> & { data?: string };
 
 /** An agent's server that the user let in, by its session */
 export interface ConnectedAgent {
@@ -227,9 +236,18 @@ export interface DesktopBindings {
   openExternalUrl(url: string): Promise<null>;
   /**
    * Replaces the storage file with `json` (a JSON object of string values; anything else is
-   * `invalid-arguments`), atomically.
+   * `invalid-arguments`), atomically. With `since`, only while the file has that change stamp:
+   * `file-changed` when another window wrote it since
    */
-  writeStorage(json: string): Promise<StorageWriteResult>;
+  writeStorage(json: string, since?: string): Promise<StorageWriteResult>;
+  /**
+   * Whether a file is there, and where its path leads in the file system's own spelling (`path`).
+   * `file-not-found` only when the system says so; `file-read-failed` when it can't tell. It may
+   * take as long as a network folder that sleeps
+   */
+  lookForFile?(path: string): Promise<LookedForFile>;
+  /** Lets BitsMixer open a file the user chose in an earlier session: one of the recent documents */
+  approveRecent?(path: string): Promise<HostResult<'invalid-arguments'>>;
   /**
    * The page asks the user about the close that `beforeClose` was called for: the window is brought
    * to the front and waits for the answer. Asked to close again, the host calls `beforeClose` again,

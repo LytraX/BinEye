@@ -1,8 +1,18 @@
 import type { HostStorageRead, HostStorageValues, StorageWriteResult } from '@shared/host/bindings';
 import type { KeyValueStorage } from './host-storage';
 
+export type ValueChange = (value: string | null) => string | null;
+
+/** How often a write starts again because another window's came between */
+const WRITES_MOST = 5;
+
 /** The desktop's storage file as a `KeyValueStorage`, with a way to wait for its writes */
 export interface DesktopStorage extends KeyValueStorage {
+  /**
+   * Change a value that other windows change too. `change` is made again on what another window
+   * wrote before this one's write, so neither is lost. It gives null to remove the value
+   */
+  update(key: string, change: ValueChange): void;
   /** Write a pending change now; resolves when every write asked so far is done (or failed) */
   flush(): Promise<void>;
   /**
@@ -28,13 +38,14 @@ export interface DesktopStorage extends KeyValueStorage {
  * - other windows write the same file, each the whole of it: `read` (the `readStorage` binding)
  *   gives the file as it is now, and before each write, and at each `refresh`, the keys another
  *   window changed are taken in, so a write never puts back a value this window only held an old
- *   copy of. A key changed here and not written yet keeps this window's value. The file's change
- *   stamp (from the load, each read and each write) lets a read skip the file while no other
- *   window wrote it.
+ *   copy of. A key changed here and not written yet keeps this window's value, and one changed by
+ *   `update` gets the same change on the other window's value. The file's change stamp (from the
+ *   load, each read and each write) lets a read skip the file while no other window wrote it, and
+ *   the host refuse a write of what was read before another window's.
  */
 export function createDesktopStorage(
   initial: HostStorageValues,
-  write: (json: string) => Promise<StorageWriteResult>,
+  write: (json: string, since?: string) => Promise<StorageWriteResult>,
   {
     onError = error => console.error('BinEye: the storage file could not be written', error),
     read = () => ({ status: 'none' }),
@@ -52,6 +63,8 @@ export function createDesktopStorage(
   // The keys changed here and not written yet, each with the count of its last change
   const unsaved = new Map<string, number>();
   let changes = 0;
+  // Those of them changed by `update` alone, to be made again on another window's value
+  const updates = new Map<string, { change: ValueChange; n: number }[]>();
   const listeners = new Set<(keys: string[]) => void>();
   let dirty = false;
   // A write is queued on `chain` and hasn't started yet: it will write the latest values
@@ -65,9 +78,13 @@ export function createDesktopStorage(
     stamp = result.stamp;
     const fresh = result.storage;
     const taken: string[] = [];
-    for (const key of new Set([...values.keys(), ...Object.keys(fresh)])) {
-      if (unsaved.has(key)) continue;
-      const value = fresh[key] ?? null;
+    for (const key of new Set([...values.keys(), ...Object.keys(fresh), ...updates.keys()])) {
+      const again = updates.get(key);
+      if (unsaved.has(key) && !again) continue;
+      const value = (again ?? []).reduce<string | null>(
+        (last, { change }) => change(last),
+        fresh[key] ?? null
+      );
       if (value === (values.get(key) ?? null)) continue;
       if (value === null) values.delete(key);
       else values.set(key, value);
@@ -82,13 +99,25 @@ export function createDesktopStorage(
     if (!dirty) return;
     dirty = false;
 
-    refresh();
-    // The changes this write carries: written once it succeeds, unless changed again meanwhile
-    const writing = new Map(unsaved);
+    let writing = new Map<string, number>();
+    const attempt = (last: boolean) => {
+      refresh();
+      // The changes this write carries: written once it succeeds, unless changed again meanwhile
+      writing = new Map(unsaved);
+      const json = JSON.stringify(Object.fromEntries(values));
+      return last || stamp === null ? write(json) : write(json, stamp);
+    };
     try {
-      const result = await write(JSON.stringify(Object.fromEntries(values)));
+      let result = await attempt(false);
+      for (let i = 2; i <= WRITES_MOST && result.error === 'file-changed'; i++)
+        result = await attempt(i === WRITES_MOST);
       if (result.success) {
-        for (const [key, n] of writing) if (unsaved.get(key) === n) unsaved.delete(key);
+        for (const [key, n] of writing) {
+          if (unsaved.get(key) === n) unsaved.delete(key);
+          const later = updates.get(key)?.filter(one => one.n > n);
+          if (later?.length) updates.set(key, later);
+          else updates.delete(key);
+        }
         stamp = result.data ?? null;
       } else {
         dirty = true;
@@ -112,8 +141,12 @@ export function createDesktopStorage(
     return chain;
   };
 
-  const changed = (key: string) => {
-    unsaved.set(key, ++changes);
+  const changed = (key: string, change?: ValueChange) => {
+    const n = ++changes;
+    if (!change) updates.delete(key);
+    else if (updates.has(key) || !unsaved.has(key))
+      updates.set(key, [...(updates.get(key) ?? []), { change, n }]);
+    unsaved.set(key, n);
     dirty = true;
     timer ??= setTimeout(() => void flush(), 0);
   };
@@ -127,6 +160,14 @@ export function createDesktopStorage(
     },
     removeItem: key => {
       if (values.delete(key)) changed(key);
+    },
+    update: (key, change) => {
+      const before = values.get(key) ?? null;
+      const value = change(before);
+      if (value === before) return;
+      if (value === null) values.delete(key);
+      else values.set(key, value);
+      changed(key, change);
     },
     keys: () => [...values.keys()],
     flush,

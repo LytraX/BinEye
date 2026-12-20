@@ -8,6 +8,7 @@
 #include <webview.h>
 
 #include "infrastructure/IconManager.h"
+#include "infrastructure/RecentFiles.h"
 #include "infrastructure/Server.h"
 #include "infrastructure/Console.h"
 #include "infrastructure/FrontPackageInfo.h"
@@ -286,6 +287,8 @@ int main(int argc, char* argv[]) {
 
     UpdateCheck::registerBindings(w, installKind, pkg.version());
 
+    RecentFiles::registerBindings(w);
+
 #ifdef BINEYE_HAS_ENGINE
     // BitsMixer's bindings (src-bin/bitsmixer/Bindings.h)
     BitsMixerBindings::registerBindings(w, bmOptions);
@@ -329,6 +332,7 @@ int main(int argc, char* argv[]) {
     w.run();
 
     UpdateCheck::shutdown();
+    RecentFiles::shutdown();
 #ifdef BINEYE_HAS_ENGINE
     AgentHost::shutdown();
     // Nothing of BitsMixer's may reach the window once it starts to go; the engine ends with it

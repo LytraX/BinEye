@@ -54,7 +54,7 @@ function desktopStorage(): DesktopStorage | null {
     console.error('BinEye: no storage file content from the host; nothing will be stored');
     return createDesktopStorage({}, () => Promise.resolve({ success: true }));
   }
-  return createDesktopStorage(initial, json => write(json), {
+  return createDesktopStorage(initial, (json, since) => write(json, since), {
     read: since => window.bineye.readStorage?.(since) ?? { status: 'none' },
     stamp: window.bineye.storageStamp ?? null,
   });

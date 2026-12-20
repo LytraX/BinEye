@@ -241,6 +241,7 @@ add_executable(BinEye
     src-bin/infrastructure/HostStorage.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/InstallKind.cpp
+    src-bin/infrastructure/RecentFiles.cpp
     src-bin/infrastructure/Server.cpp
     src-bin/infrastructure/SessionEnd.cpp
     src-bin/infrastructure/SidebarRules.cpp

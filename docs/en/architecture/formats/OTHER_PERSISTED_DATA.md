@@ -37,6 +37,7 @@ the key is left as it is until the next change.
 | `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
 | `app-settings` | not kept | storage file, in a copy that checks for updates | not kept |
 | `bineye.updates` | not kept | storage file, in a copy that checks for updates | not kept |
+| `bineye.recent` | not kept | storage file: the documents opened or saved last ([below](#recent-documents-bineyerecent)) | not kept |
 | `bineye.agents.folders` | not kept | storage file: the folders agents may use (Settings, Agents), a JSON list of `{ path, access }`, `access` being `read` or `readWrite`. The agents' servers (`BinEye --mcp`, `bineye-cli mcp`) read it at each path and never write it; an entry they can't read is passed over | not kept |
 | `bineye.agents.on` | not kept | storage file: *Let agents use BinEye*, `true` or `false`. The servers read it at each call, and each running window once a second | not kept |
 | `bineye.agents.allowed` | not kept | storage file: the agents the user always allows, a JSON list of names | not kept |
@@ -84,6 +85,42 @@ the extension's `globalState`:
 - `failedAt`: the last check that reached no server, `0` after one that did.
 - `latest`, `latestAt`: the newest version the server named, and when.
 - `skipped`: *Skip this version*.
+
+### Recent documents: `bineye.recent`
+
+`src-app/features/recent/recent-list.ts`, for the lists of [the start
+screen](../START_SCREEN.md#recent-documents) and the toolbars:
+
+```json
+{
+  "version": 1,
+  "keep": true,
+  "cleared": 0,
+  "documents": [
+    {
+      "id": "lT78bkCifI36QTLi4rDH1",
+      "path": "c:\\work\\header.bitsmixer.bineye",
+      "file": "C:\\Work\\Header.bitsmixer.bineye",
+      "tool": "bitsmixer",
+      "at": 1797282428910
+    }
+  ]
+}
+```
+
+- `keep`: Settings' *Keep a list of recent documents*, `true` by default. At `false` there are no
+  documents, and none is added.
+- `cleared`: when the list was last emptied, or the switch turned, in milliseconds since 1970, `0`
+  for never. A document another window opened before that doesn't come into the list after it.
+- `documents`: at most 20, the newest first, each file once. `id` is random, and stays the file's as
+  long as it's in the list; an agent names a document by it. `path` is the file as it was opened or
+  saved last. `file` is where that path leads, in the file system's own spelling, and is left out
+  when it's the same: two paths are one file when these are equal. `tool` is `words` or `bitsmixer`,
+  `at` when it was last opened or saved.
+- Nothing of a document's content is in it.
+- A value that can't be read, and one with a greater `version`, is an empty list; entries that can't
+  be read are passed over. A newer version's value is left as it is until the user clears the list
+  or turns the switch.
 
 ### Words settings: `tool-words-settings`
 

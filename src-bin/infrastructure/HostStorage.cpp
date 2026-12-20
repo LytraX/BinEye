@@ -225,7 +225,7 @@ static std::optional<StorageRead> readStorage() {
     return StorageRead{"{}", true, "0"};
 }
 
-std::string writeStorage(const std::string& json) {
+std::string writeStorage(const std::string& json, const std::string& since) {
     if (!isStorageObject(json)) {
         return writeResponse(false, FileSystemBindings::FSB_ERROR_INVALID_ARGUMENTS);
     }
@@ -233,6 +233,13 @@ std::string writeStorage(const std::string& json) {
     std::lock_guard<std::mutex> lock(fileMutex);
     if (writesBlocked) {
         return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_WRITE_FAILED);
+    }
+
+    // Another window's write since the page read the file: the page takes it in and writes again
+    if (!since.empty()) {
+        const std::string now = fileStamp(filePath());
+        if (now != since && now != "0")
+            return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_CHANGED);
     }
 
     std::error_code ec;
@@ -327,7 +334,8 @@ void registerBindings(webview::webview& w, int serverPort) {
     }
 
     // Write the storage file
-    // Args: [json]: the whole object, as a string
+    // Args: [json, since]: the whole object, as a string, and the change stamp the file must still
+    // have, if any
     BindingGuard::bindGuarded(w, "writeStorage", [](const std::string& args) -> std::string {
         json_object* jarr = json_tokener_parse(args.c_str());
         if (!jarr || json_object_get_type(jarr) != json_type_array ||
@@ -344,9 +352,14 @@ void registerBindings(webview::webview& w, int serverPort) {
 
         std::string json(json_object_get_string(jjson),
                          static_cast<size_t>(json_object_get_string_len(jjson)));
+        json_object* jsince =
+            json_object_array_length(jarr) > 1 ? json_object_array_get_idx(jarr, 1) : nullptr;
+        const std::string since = jsince && json_object_get_type(jsince) == json_type_string
+            ? json_object_get_string(jsince)
+            : "";
         json_object_put(jarr);
 
-        return writeStorage(json);
+        return writeStorage(json, since);
     });
 
     // Synchronous, before the page's scripts. Only in the app's own top-level document: another
