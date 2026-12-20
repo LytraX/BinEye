@@ -34,9 +34,9 @@ namespace InitializeFrontend {
 
         // Log to console
         if (!cliResult.success) {
-            fmtprint("[Backend Error] {}\n", cliResult.errorMessage);
+            fmtprintln("[Backend Error] {}", cliResult.errorMessage);
         } else if (cliResult.filePath.has_value()) {
-            fmtprint("[Backend] Opening file: {}\n", *cliResult.filePath);
+            fmtprintln("[Backend] Opening file: {}", *cliResult.filePath);
         }
     }
 }

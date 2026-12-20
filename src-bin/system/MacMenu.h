@@ -128,7 +128,7 @@ inline void install(const std::string& appName) {
 
         [NSApp setMainMenu:mainMenu];
     }
-    fmtprint("[Mac] Installed the main menu: {}, Edit, Window\n", appName);
+    fmtprintln("[Mac] Installed the main menu: {}, Edit, Window", appName);
 }
 
 inline void bindHistory(webview::webview& w) {

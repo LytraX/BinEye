@@ -106,6 +106,18 @@ bool initialize(const std::filesystem::path& logFile) {
         freopen_s(&dummy, "CONOUT$", "w", stdout);
         freopen_s(&dummy, "CONOUT$", "w", stderr);
 
+        // While text is selected in a console, Windows holds whoever writes to it: one click there
+        // would stop the local server at its next line, and the page with it
+        HANDLE input = CreateFileW(L"CONIN$", GENERIC_READ | GENERIC_WRITE,
+                                   FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+                                   0, nullptr);
+        DWORD mode = 0;
+        if (input != INVALID_HANDLE_VALUE) {
+            if (GetConsoleMode(input, &mode))
+                SetConsoleMode(input, (mode & ~ENABLE_QUICK_EDIT_MODE) | ENABLE_EXTENDED_FLAGS);
+            CloseHandle(input);
+        }
+
         consoleWindow = GetConsoleWindow();
         SetConsoleTitle("Debug Console");
     }

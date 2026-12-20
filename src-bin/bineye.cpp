@@ -192,9 +192,9 @@ int main(int argc, char* argv[]) {
 
     std::string url = Server::getUrl();
 
-    fmtprint("Application: {} v{}\n", pkg.name(), pkg.version());
-    fmtprint("Executable path: {}\n", exe.u8string());
-    fmtprint("Server URL: {}\n", url);
+    fmtprintln("Application: {} v{}", pkg.name(), pkg.version());
+    fmtprintln("Executable path: {}", exe.u8string());
+    fmtprintln("Server URL: {}", url);
 
     // macOS: the standard main menu, so the Cmd editing keys and Cmd+Q reach the web view. The
     // other platforms keep the menu-less window; these calls do nothing there.
@@ -254,8 +254,8 @@ int main(int argc, char* argv[]) {
         // first, so no empty window is left behind
         const bool closed = e.error().code() == WEBVIEW_ERROR_CANCELED;
         if (!closed) {
-            fmtprint("WebView failed to start: {} ({})\n", e.error().message(),
-                     static_cast<int>(e.error().code()));
+            fmtprintln("WebView failed to start: {} ({})", e.error().message(),
+                       static_cast<int>(e.error().code()));
             showStartupError(
                 e.error().code() == WEBVIEW_ERROR_MISSING_DEPENDENCY
                     ? "BinEye needs the Microsoft Edge WebView2 Runtime, which isn't installed on "

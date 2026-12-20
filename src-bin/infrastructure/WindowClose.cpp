@@ -70,12 +70,12 @@ static void closeNow() {
     WindowGeometry::quitting();
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - requestedAt);
-    fmtprint("[Window] Closing {} ms after the request\n", elapsed.count());
+    fmtprintln("[Window] Closing {} ms after the request", elapsed.count());
     closeSoon();
 }
 
 static void timedOut() {
-    fmtprint("[Window] The page didn't answer the close request in time\n");
+    fmtprintln("[Window] The page didn't answer the close request in time");
     closeNow();
 }
 

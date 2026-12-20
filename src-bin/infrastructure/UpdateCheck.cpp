@@ -36,7 +36,7 @@ void run(const std::string& userAgent, const std::shared_ptr<Cancellation>& canc
         waiters.swap(waiting);
         if (ended) return;
     }
-    fmtprint("[Update] {}\n", result);
+    fmtprintln("[Update] {}", result);
     for (const auto& done : waiters) done(result);
 }
 

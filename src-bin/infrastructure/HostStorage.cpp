@@ -123,10 +123,10 @@ static std::optional<std::string> keepAside(const fs::path& path) {
     std::error_code ec;
     fs::rename(path, path.parent_path() / name, ec);
     if (ec) {
-        fmtprint("[Storage] Could not keep the unreadable file aside: {}\n", ec.message());
+        fmtprintln("[Storage] Could not keep the unreadable file aside: {}", ec.message());
         return std::nullopt;
     }
-    fmtprint("[Storage] The file could not be read; kept as {}\n", name);
+    fmtprintln("[Storage] The file could not be read; kept as {}", name);
     return name;
 }
 
@@ -172,7 +172,7 @@ static std::optional<StorageRead> readStorage() {
     case FileRead::Missing:
         return StorageRead{"{}", true, "0"};
     case FileRead::Failed:
-        fmtprint("[Storage] Could not read {}\n", path.u8string());
+        fmtprintln("[Storage] Could not read {}", path.u8string());
         return std::nullopt;
     case FileRead::Ok:
         break;
@@ -215,7 +215,7 @@ std::string writeStorage(const std::string& json, const std::string& since) {
     }
 
     if (!AtomicFile::write(filePath(), json)) {
-        fmtprint("[Storage] Could not write {}\n", filePath().u8string());
+        fmtprintln("[Storage] Could not write {}", filePath().u8string());
         return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_WRITE_FAILED);
     }
     // The stamp of the file as written: the page's next read can skip it while it stays
@@ -376,7 +376,7 @@ void registerBindings(webview::webview& w, int serverPort) {
     );
 
     w.init(jsCode);
-    fmtprint("[Storage] File: {}\n", filePath().u8string());
+    fmtprintln("[Storage] File: {}", filePath().u8string());
 }
 
 } // namespace HostStorage

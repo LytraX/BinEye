@@ -72,7 +72,7 @@ static void write(const char* role, const Saved& saved) {
     fs::create_directories(HostStorage::directory(), error);
     std::string reason;
     if (!AtomicFile::write(filePath(), text, &reason)) {
-        fmtprint("[Window] The {} window's place couldn't be saved: {}\n", role, reason);
+        fmtprintln("[Window] The {} window's place couldn't be saved: {}", role, reason);
     }
 }
 
@@ -140,8 +140,8 @@ void quitting() {
     sidebar.recorded = SidebarRules::openAtQuit(sidebar.reopen, sidebar.closeAsked, mainAsked);
     if (sidebar.closeAsked) {
         const std::chrono::duration<double, std::milli> apart = mainAsked - *sidebar.closeAsked;
-        fmtprint("[Window] The sidebar's window was asked to close {:.1f} ms before the app: {}\n",
-                 apart.count(), sidebar.recorded ? "with it" : "on its own");
+        fmtprintln("[Window] The sidebar's window was asked to close {:.1f} ms before the app: {}",
+                   apart.count(), sidebar.recorded ? "with it" : "on its own");
     }
     // The place in the file is the last one kept; an open window's is written again as it goes
     if (auto saved = readSaved(SIDEBAR_ROLE)) {
@@ -160,12 +160,12 @@ static Saved withOpen(const std::string& role, Saved saved) {
 
 static void logPlacement(const char* role, const std::optional<Saved>& saved,
                          const WindowPlacement::Placement& placement) {
-    fmtprint("[Window] {}: {} at {:.2f},{:.2f} {:.2f}x{:.2f}{} (monitor {})\n", role,
-             !saved               ? "Default place"
-             : placement.restored ? "Restored"
-                                  : "Moved into reach",
-             placement.bounds.x, placement.bounds.y, placement.bounds.width,
-             placement.bounds.height, placement.maximized ? ", maximized" : "", placement.monitor);
+    fmtprintln("[Window] {}: {} at {:.2f},{:.2f} {:.2f}x{:.2f}{} (monitor {})", role,
+               !saved               ? "Default place"
+               : placement.restored ? "Restored"
+                                    : "Moved into reach",
+               placement.bounds.x, placement.bounds.y, placement.bounds.width,
+               placement.bounds.height, placement.maximized ? ", maximized" : "", placement.monitor);
 }
 
 // Where the sidebar's window opens: its record checked against the monitors, or beside the main
@@ -293,9 +293,9 @@ void prepare(int defaultWidth, int defaultHeight) {
     const Desk now = desk();
     for (size_t i = 0; i < now.found.size(); ++i) {
         const auto& m = now.logical[i];
-        fmtprint("[Window] Monitor {}: work area {:.2f},{:.2f} {:.2f}x{:.2f}, scale {:.2f}{}\n", i,
-                 m.work.x, m.work.y, m.work.width, m.work.height, m.scale,
-                 now.found[i].primary ? " (primary)" : "");
+        fmtprintln("[Window] Monitor {}: work area {:.2f},{:.2f} {:.2f}x{:.2f}, scale {:.2f}{}", i,
+                   m.work.x, m.work.y, m.work.width, m.work.height, m.scale,
+                   now.found[i].primary ? " (primary)" : "");
     }
 
     const auto saved = readSaved(MAIN_ROLE);
@@ -538,8 +538,8 @@ void prepare(int defaultWidth, int defaultHeight) {
     const auto logical = monitors(height);
     for (size_t i = 0; i < logical.size(); ++i) {
         const auto& m = logical[i];
-        fmtprint("[Window] Monitor {}: work area {:.2f},{:.2f} {:.2f}x{:.2f}, scale {:.2f}\n", i,
-                 m.work.x, m.work.y, m.work.width, m.work.height, m.scale);
+        fmtprintln("[Window] Monitor {}: work area {:.2f},{:.2f} {:.2f}x{:.2f}, scale {:.2f}", i,
+                   m.work.x, m.work.y, m.work.width, m.work.height, m.scale);
     }
     const auto saved = readSaved(MAIN_ROLE);
     // The default is the frame's size (as the webview's set_size gives it)
@@ -755,11 +755,11 @@ void prepare(int defaultWidth, int defaultHeight) {
     const auto logical = monitors(display, primary);
     for (size_t i = 0; i < logical.size(); ++i) {
         const auto& m = logical[i];
-        fmtprint("[Window] Monitor {}: work area {:.2f},{:.2f} {:.2f}x{:.2f}, scale {:.2f}{}\n", i,
-                 m.work.x, m.work.y, m.work.width, m.work.height, m.scale,
-                 static_cast<int>(i) == primary ? " (primary)" : "");
+        fmtprintln("[Window] Monitor {}: work area {:.2f},{:.2f} {:.2f}x{:.2f}, scale {:.2f}{}", i,
+                   m.work.x, m.work.y, m.work.width, m.work.height, m.scale,
+                   static_cast<int>(i) == primary ? " (primary)" : "");
     }
-    fmtprint("[Window] Session: {}\n", wayland ? "Wayland (size only)" : "X11");
+    fmtprintln("[Window] Session: {}", wayland ? "Wayland (size only)" : "X11");
 
     const auto saved = readSaved(MAIN_ROLE);
     const auto placement = WindowPlacement::placeWindow(
