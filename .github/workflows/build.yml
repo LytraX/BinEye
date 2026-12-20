@@ -2,7 +2,8 @@ name: Build
 
 # Every artifact of a release, built from one commit: the web app, the VS Code extension (.vsix),
 # Windows (x64 and arm64: NSIS installer, portable exe, MSIX for the Store), macOS (arm64 and x64
-# zips, ad-hoc signed), the Linux AppImage and the Linux snap (packed from the AppImage's binary).
+# zips, ad-hoc signed), the Linux AppImage and the Linux snap (packed from the AppImage's binary),
+# and beside the app, bineye-cli for the same systems (scripts/cli/package.mjs).
 # Runs on a v* tag (the release), by hand on any branch with platform toggles (the web app and the
 # .vsix are always built), and once a week on the default branch with every platform: the pull
 # requests' checks don't build the packages. Nothing is deployed or published here: deploy and
@@ -155,11 +156,13 @@ jobs:
           retention-days: 7
 
       # The script of BinEye's server for agents (BinEye --mcp), which the desktop jobs embed beside
-      # the page: made here, since it needs the npm packages, and from the same commit's ops
+      # the page, and bineye-cli's: made here, since it needs the npm packages, and from the same
+      # commit's ops. The documents are for bineye-cli's checks
       - name: Build the agents' script
         run: >
           node scripts/cli/build-script.mjs --out dist-script/cli.js
           --reference dist-script/reference.json --guides dist-script/guides.json
+          --documents dist-script/documents.json
 
       - name: Upload the agents' script
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -397,6 +400,51 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        timeout-minutes: 2
+        shell: bash
+        run: bash scripts/ci/setup-ccache.sh
+
+      # The portable app's libraries are the same ones, at the same triplet
+      - name: Build bineye-cli
+        timeout-minutes: ${{ runner.environment == 'self-hosted' && 10 || 40 }}
+        run: |
+          $launcher = if ($env:BINEYE_CCACHE) {
+            "-DCMAKE_C_COMPILER_LAUNCHER=$env:BINEYE_CCACHE", "-DCMAKE_CXX_COMPILER_LAUNCHER=$env:BINEYE_CCACHE"
+          }
+          cmake -S src-cli -B build-cli -G Ninja -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET="$env:STATIC_TRIPLET" `
+            -DVCPKG_INSTALLED_DIR="$env:GITHUB_WORKSPACE/build-portable/vcpkg_installed" `
+            -DBINEYE_HEADLESS_SCRIPT="$env:GITHUB_WORKSPACE/dist-script/cli.js" $launcher
+          if ($LASTEXITCODE -ne 0) { throw "cmake failed ($LASTEXITCODE)" }
+          cmake --build build-cli
+
+      - name: Pack bineye-cli
+        timeout-minutes: 3
+        run: >
+          node scripts/cli/package.mjs --program build-cli/bineye-cli.exe
+          --platform "$env:FILE_ARCH" --out out-cli
+
+      - name: Check bineye-cli
+        timeout-minutes: 8
+        run: |
+          # The arm64 program can't run on this machine
+          $run = if ($env:ARCH -eq 'x64') { '--run' }
+          node scripts/cli/check-package.mjs --work "$env:RUNNER_TEMP/bineye-cli" `
+            --package "out-cli/bineye-cli-$env:VERSION-$env:FILE_ARCH.zip" `
+            --documents dist-script/documents.json $run
+
+      - name: Upload bineye-cli
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bineye-cli-${{ env.VERSION }}-${{ matrix.arch == 'x64' && 'windows' || 'windows-arm64' }}
+          path: out-cli/
+          if-no-files-found: error
+          retention-days: 7
+
   macos:
     name: macos
     needs: [version, web]
@@ -505,6 +553,65 @@ jobs:
         with:
           name: BinEye-${{ env.VERSION }}-macos
           path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        timeout-minutes: 2
+        run: bash scripts/ci/setup-ccache.sh
+
+      # With the app's libraries, deployment target and checks of it
+      - name: Build bineye-cli
+        timeout-minutes: ${{ runner.environment == 'self-hosted' && 10 || 40 }}
+        run: |
+          set -o pipefail
+          launcher=()
+          if [ -n "${BINEYE_CCACHE:-}" ]; then
+            launcher+=("-DCMAKE_C_COMPILER_LAUNCHER=$BINEYE_CCACHE"
+                       "-DCMAKE_CXX_COMPILER_LAUNCHER=$BINEYE_CCACHE")
+          fi
+          for arch in arm64 x64; do
+            if [ $arch = arm64 ]; then osx=arm64; else osx=x86_64; fi
+            cmake -S src-cli -B build-cli-$arch -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+              -DVCPKG_TARGET_TRIPLET=$arch-osx -DCMAKE_OSX_ARCHITECTURES=$osx \
+              -DVCPKG_INSTALLED_DIR="$GITHUB_WORKSPACE/build-$arch/vcpkg_installed" \
+              -DBINEYE_HEADLESS_SCRIPT="$GITHUB_WORKSPACE/dist-script/cli.js" "${launcher[@]}"
+            cmake --build build-cli-$arch 2>&1 | tee build-cli-$arch.log
+          done
+          if grep -E 'built for newer macOS|unguarded-availability|is only available on macOS' build-cli-*.log; then
+            echo "::error::Code or a library needs a newer macOS than the deployment target"
+            exit 1
+          fi
+
+      - name: Pack bineye-cli
+        timeout-minutes: 3
+        run: |
+          for arch in arm64 x64; do
+            node scripts/cli/package.mjs --program build-cli-$arch/bineye-cli --platform macos-$arch --out out-cli
+          done
+
+      - name: Check bineye-cli
+        timeout-minutes: 12
+        run: |
+          for arch in arm64 x64; do
+            run=--run
+            # The x64 program runs here only under Rosetta, which a Mac may not have
+            if [ $arch = x64 ] && ! arch -x86_64 /usr/bin/true 2> /dev/null; then
+              echo "No Rosetta: the x64 program isn't run"
+              run=
+            fi
+            node scripts/cli/check-package.mjs --package "out-cli/bineye-cli-$VERSION-macos-$arch.tar.gz" \
+              --work "$RUNNER_TEMP/bineye-cli-$arch" --documents dist-script/documents.json $run
+          done
+
+      - name: Upload bineye-cli
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bineye-cli-${{ env.VERSION }}-macos
+          path: out-cli/
           if-no-files-found: error
           retention-days: 7
 
@@ -654,6 +761,60 @@ jobs:
         with:
           name: BinEye-${{ env.VERSION }}-snap-app
           path: snap/app/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        timeout-minutes: 2
+        run: bash scripts/ci/setup-ccache.sh
+
+      - name: Build bineye-cli
+        timeout-minutes: ${{ runner.environment == 'self-hosted' && 10 || 40 }}
+        run: |
+          launcher=()
+          if [ -n "${BINEYE_CCACHE:-}" ]; then
+            launcher+=("-DCMAKE_C_COMPILER_LAUNCHER=$BINEYE_CCACHE"
+                       "-DCMAKE_CXX_COMPILER_LAUNCHER=$BINEYE_CCACHE")
+          fi
+          cmake -S src-cli -B build-cli -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=x64-linux \
+            -DVCPKG_INSTALLED_DIR="$GITHUB_WORKSPACE/build/vcpkg_installed" \
+            -DBINEYE_HEADLESS_SCRIPT="$GITHUB_WORKSPACE/dist-script/cli.js" "${launcher[@]}"
+          cmake --build build-cli
+
+      - name: Pack bineye-cli
+        timeout-minutes: 3
+        run: node scripts/cli/package.mjs --program build-cli/bineye-cli --platform linux-x64 --out out-cli
+
+      - name: Check bineye-cli
+        timeout-minutes: 8
+        run: >
+          node scripts/cli/check-package.mjs --package "out-cli/bineye-cli-$VERSION-linux-x64.tar.gz"
+          --work "$RUNNER_TEMP/bineye-cli" --documents dist-script/documents.json --run
+
+      - name: Cache the clean systems' images
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 3
+        with:
+          path: ${{ runner.temp }}/cli-images
+          key: cli-images-${{ hashFiles('scripts/cli/check-containers.mjs') }}
+
+      # It must start on a server or in a container, where none of this machine's packages are
+      - name: Run bineye-cli on clean systems
+        timeout-minutes: 6
+        run: |
+          command -v bwrap > /dev/null || bash scripts/ci/install-linux-packages.sh bubblewrap
+          node scripts/cli/check-containers.mjs --package "out-cli/bineye-cli-$VERSION-linux-x64.tar.gz" \
+            --images "$RUNNER_TEMP/cli-images" --documents dist-script/documents.json
+
+      - name: Upload bineye-cli
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bineye-cli-${{ env.VERSION }}-linux
+          path: out-cli/
           if-no-files-found: error
           retention-days: 7
 

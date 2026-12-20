@@ -9,7 +9,7 @@ still going for the older commit.
 | Workflow | When | What |
 | --- | --- | --- |
 | **Checks** (`checks.yml`) | every pull request | the checks below; 15 minutes at most |
-| **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, or the engine and its ops | the desktop app compiled on Ubuntu 22.04 |
+| **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, the engine and its ops, `bineye-cli` (`src-cli`, `scripts/cli`) or the TypeScript it runs (`src-shared/typescript`, the texts) | the desktop app compiled on Ubuntu 22.04; `bineye-cli` built there and its three checks run: the ops' examples, results written into files, and the agents' server |
 | **BitsMixer engine** (`bitsmixer-engine.yml`) | a change to the engine, the ops, their scripts or the formats they read | the ops' schema, the code's format and the libraries' licenses; the engine and its vectors natively (Linux, Windows) and as WebAssembly; AddressSanitizer and ThreadSanitizer; a short fuzz run. Every op is fuzzed longer once a week |
 | **Float full** (`float-full.yml`) | a change under `src-shared/typescript/utils/float` | every case of the float core's sample plan (below) |
 

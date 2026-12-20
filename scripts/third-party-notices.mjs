@@ -32,6 +32,7 @@ import {
   ALLOWED,
   ALLOWED_BY_PERMISSION,
   ALLOWED_FONTS,
+  ALLOWED_RUNTIME,
   ALLOWED_SEPARATE,
   allowed,
   sourceLibraries,
@@ -60,10 +61,11 @@ const SHIPS = {
   app: 'In the app, in every form of BinEye',
   everywhere: 'Data in the app and the engine',
   offline: "In the web app's offline worker",
-  engine: "In BitsMixer's engine (desktop, web and VS Code)",
+  engine: "In BitsMixer's engine (desktop, command line, web and VS Code)",
   wasm: "In the engine's WebAssembly build (web and VS Code)",
   desktop: 'In the desktop app',
   headless: 'In the desktop app and the command-line program',
+  'cli-linux': 'In the command-line program on Linux',
   windows: 'In the desktop app on Windows',
   'windows-packages': 'Beside the desktop app, in the Windows installer and the MSIX package',
   installer: "The Windows installer's own program (separate from BinEye)",
@@ -265,12 +267,13 @@ function update(data, vcpkg, installed) {
   const own = names(manifest.dependencies);
   const engine = names(manifest.features.engine.dependencies);
   const headless = names(manifest.features.headless.dependencies);
+  // The app has the headless library too: what that library needs is in both programs
   const ships = name =>
     engine.has(name) || !(own.has(name) || headless.has(name))
       ? 'engine'
-      : own.has(name)
-        ? 'desktop'
-        : 'headless';
+      : headless.has(name)
+        ? 'headless'
+        : 'desktop';
   const packages = new Map();
   for (const p of vcpkgPackages(vcpkg).filter(q => q.name === q.what)) {
     const old = data.vcpkg.packages.find(q => q.name === p.name);
@@ -383,13 +386,18 @@ const licenseName = c =>
 function verify(components) {
   for (const c of components) {
     const list =
-      { font: ALLOWED_FONTS, separate: ALLOWED_SEPARATE, permitted: ALLOWED_BY_PERMISSION }[
-        c.kind
-      ] ?? ALLOWED;
+      {
+        font: ALLOWED_FONTS,
+        separate: ALLOWED_SEPARATE,
+        permitted: ALLOWED_BY_PERMISSION,
+        runtime: ALLOWED_RUNTIME,
+      }[c.kind] ?? ALLOWED;
     const name = `${c.name} ${c.version}`;
     if (!c.license) errors.push(`${name} names no license`);
     else if (!allowed(c.license, list) || (c.take && !allowed(c.take, list)))
       errors.push(`${name}: ${c.license} isn't on check-licenses.mjs's list`);
+    else if (c.kind === 'runtime' && !/ WITH GCC-exception-3\.1$/.test(c.license))
+      errors.push(`${name}: a runtime is allowed only with its exception`);
     const free = /^(CC0-1\.0|LicenseRef-Public-Domain)$/.test(c.license ?? '');
     if (!c.body?.trim() && !free) errors.push(`${name} has no license text`);
     if (!SHIPS[c.ships]) errors.push(`${name}: where it ships (${c.ships}) isn't a known place`);

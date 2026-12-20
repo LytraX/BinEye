@@ -11,7 +11,7 @@ export type DocLanguage = (typeof DOC_LANGUAGES)[number];
 export const HELP_ROOT = '/help';
 
 /** The install notes, by the last part of their address; each is docs/en/setup/<name>-install.md */
-export const INSTALL_PAGES = ['windows', 'macos', 'linux', 'pwa', 'vscode'] as const;
+export const INSTALL_PAGES = ['windows', 'macos', 'linux', 'pwa', 'vscode', 'cli'] as const;
 export type InstallPage = (typeof INSTALL_PAGES)[number];
 
 /** The pages that aren't the documentation's and stay at `/help/<name>` */

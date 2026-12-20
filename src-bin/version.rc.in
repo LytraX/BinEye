@@ -1,7 +1,14 @@
-// VERSIONINFO of BinEye.exe, configured by CMakeLists.txt from the version in package.json. The
-// numeric fields hold X.Y.Z.0 (a release candidate has the numbers of its release, flagged
-// VS_FF_PRERELEASE); the strings hold the full version (2.0.0-rc.1).
+// VERSIONINFO of BinEye.exe, and of bineye-cli.exe under its own names (src-cli/bineye-cli.rc),
+// configured from the version in package.json. The numeric fields hold X.Y.Z.0 (a release candidate
+// has the numbers of its release, flagged VS_FF_PRERELEASE); the strings hold the full version
+// (2.0.0-rc.1).
 #include <winver.h>
+
+#ifndef BINEYE_FILE_NAME
+#define BINEYE_FILE_NAME "BinEye"
+#define BINEYE_FILE_ORIGINAL_NAME "BinEye.exe"
+#define BINEYE_FILE_DESCRIPTION "BinEye"
+#endif
 
 #if @BINEYE_VERSION_PRERELEASE@
 #define BINEYE_FILEFLAGS VS_FF_PRERELEASE
@@ -23,11 +30,11 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName", "Lytrax"
-            VALUE "FileDescription", "BinEye"
+            VALUE "FileDescription", BINEYE_FILE_DESCRIPTION
             VALUE "FileVersion", "@BINEYE_VERSION@"
-            VALUE "InternalName", "BinEye"
+            VALUE "InternalName", BINEYE_FILE_NAME
             VALUE "LegalCopyright", "Copyright (c) 2007-2026 Christos Lytras"
-            VALUE "OriginalFilename", "BinEye.exe"
+            VALUE "OriginalFilename", BINEYE_FILE_ORIGINAL_NAME
             VALUE "ProductName", "BinEye"
             VALUE "ProductVersion", "@BINEYE_VERSION@"
         END

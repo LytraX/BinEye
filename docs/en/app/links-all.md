@@ -22,6 +22,7 @@
 
 - [BinEye Online](https://bineye.lytrax.io) - use it in your browser or install it as an app ([how](/help/pwa-install))
 - [VSCode Extension](https://marketplace.visualstudio.com/items?itemName=lytrax.bineye) ([other ways](/help/vscode-install))
+- [Command line (bineye-cli)](/help/cli-install) - for scripts, servers and CI, on Windows, macOS and Linux
 
 ## Resources
 

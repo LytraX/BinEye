@@ -54,6 +54,13 @@ export const ALLOWED_BY_PERMISSION = new Set([
   'LicenseRef-Microsoft-Distributable-Code',
 ]);
 
+/**
+ * For a compiler's runtime linked into a program, under the compiler's exception that lets the
+ * program keep its own license: GCC's libstdc++ and libgcc in bineye-cli on Linux. The exception
+ * itself is required where the list is used, since `allowed` passes any WITH
+ */
+export const ALLOWED_RUNTIME = new Set([...ALLOWED, 'GPL-3.0-or-later']);
+
 /** Whether an SPDX expression is allowed: OR needs one side, AND both, WITH an allowed base */
 export function allowed(expr, list = ALLOWED) {
   const tokens = expr.match(/\(|\)|[^\s()]+/g) ?? [];

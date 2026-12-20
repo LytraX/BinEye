@@ -35,6 +35,7 @@ const page: DocsPageTexts = {
     linux: { title: 'Linux', line: 'A snap from the Snap Store, or an AppImage, on x64' },
     pwa: { title: 'Browser', line: 'On the web, or installed as an app from the browser' },
     vscode: { title: 'VS Code', line: 'Words documents inside the editor' },
+    cli: { title: 'Command line', line: 'bineye-cli, for scripts, servers and CI' },
   },
   appPages: {
     'whats-new': { title: 'What’s new', line: 'The changes of every released version' },

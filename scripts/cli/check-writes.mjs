@@ -3,23 +3,22 @@
 // Markdown and in HTML. The documents are the documentation's examples.
 //
 // Usage: node scripts/cli/check-writes.mjs --program <bineye-cli> --work <folder>
-//   [--documents <json>] [--save-documents <json>]
-// `--work` gets the documents and the files written; give it on each volume to check. The examples
-// need the repository's node_modules: elsewhere, give the file `--save-documents` writes as
-// `--documents`.
+//   [--documents <json>]
+// `--work` gets the documents and the files written; give it on each volume to check.
+// `--documents`: documents.mjs says when it's needed.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { containerBytes } from './container.mjs';
+import { exampleDocuments } from './documents.mjs';
 
 const { values: options } = parseArgs({
   options: {
     program: { type: 'string' },
     work: { type: 'string' },
     documents: { type: 'string' },
-    'save-documents': { type: 'string' },
   },
 });
 
@@ -53,21 +52,10 @@ const CASES = [
   },
 ];
 
-async function examples() {
-  if (options.documents) return JSON.parse(readFileSync(options.documents, 'utf8'));
-  const { importRepo } = await import('../bitsmixer/lib/ts-hooks.mjs');
-  const { loadSite } = await importRepo('scripts/docs/site.ts');
-  const { documents } = await loadSite();
-  return Object.fromEntries(CASES.map(({ example }) => [example, documents[example]]));
-}
-if (options['save-documents']) {
-  writeFileSync(options['save-documents'], JSON.stringify(await examples()));
-  process.exit(0);
-}
 if (!options.program || !options.work) throw new Error('--program and --work are needed');
 const program = resolve(options.program);
 const work = resolve(options.work);
-const documents = await examples();
+const documents = await exampleDocuments(options.documents);
 
 /** No run takes longer: one that does is stuck */
 const TIMEOUT_MS = 60_000;

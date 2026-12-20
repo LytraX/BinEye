@@ -67,8 +67,9 @@ Worked with `2.0.0`; substitute the version.
    gh run watch <run id>
    ```
 
-   All seven artifacts must exist: `BinEye-2.0.0-{web,windows,windows-arm64,macos,linux,snap}`,
-   `bineye-2.0.0-vsix` (and `BinEye-2.0.0-snap-app`, the intermediate app dir the snap packs).
+   All eleven artifacts must exist: `BinEye-2.0.0-{web,windows,windows-arm64,macos,linux,snap}`,
+   `bineye-2.0.0-vsix`, `bineye-cli-2.0.0-{windows,windows-arm64,macos,linux}` (and
+   `BinEye-2.0.0-snap-app`, the intermediate app dir the snap packs).
    The tag's run uses the self-hosted runners when the repository variable `RUNNERS` is `self`
    (the machines must be on, or its jobs wait in the queue): see [Self-hosted runners](self-hosted-runners.md).
 7. [ ] Test the artifacts on these machines: a Windows x64 PC (the portable exe); a clean Windows 10
@@ -83,6 +84,10 @@ Worked with `2.0.0`; substitute the version.
    gh run download <run id> --dir <folder>
    npm run smoke:vscode -- --vsix <folder>/bineye-2.0.0.vsix    # the extension: 18 checks
    ```
+
+   On the same machines, `bineye-cli` from its artifact, unpacked: `--version` and `run` of a
+   document. The build runs neither the Windows ARM64 program nor, on a Mac without Rosetta, the
+   macOS x64 one.
 
 8. [ ] Deploy the run to `next` and test the web there - the app, a download, `SHA256SUMS`, the
    `/downloads/` redirects (on `next` they point at `next`), and the in-app help pages: the
@@ -120,9 +125,10 @@ Worked with `2.0.0`; substitute the version.
 12. [ ] **The first 2.x deploy only**: purge `https://bineye.lytrax.io/sw.js` in Cloudflare. The
     1.5.x site served it `immutable` and Cloudflare keeps that copy; until it is purged, 1.5.x
     browsers keep the old service worker.
-13. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the seven stable
+13. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the twelve stable
     Windows/macOS/Linux links (`win64-installer`, `win64-portable`, `win-arm64-installer`,
-    `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`) redirect to 2.0.0,
+    `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, and `bineye-cli`'s
+    `cli-win64`, `cli-win-arm64`, `cli-macos-arm64`, `cli-macos-x64`, `cli-linux-x64`) redirect to 2.0.0,
     `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones, and
     `/help/whats-new` starts with 2.0.0. From here on, copies of BinEye that check for
     updates tell their users.

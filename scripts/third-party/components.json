@@ -49,7 +49,7 @@
         "name": "cmakerc",
         "version": "2023-07-24",
         "license": "MIT",
-        "ships": "desktop",
+        "ships": "headless",
         "home": "https://github.com/vector-of-bool/cmrc",
         "text": "vcpkg/cmakerc.txt"
       },
@@ -377,6 +377,20 @@
         "text": "**Microsoft Visual C++ runtime.** As an additional permission under section 7"
       },
       "note": "distributed under the additional permission in NOTICE.md (term 4)"
+    },
+    {
+      "name": "libstdc++ and libgcc",
+      "version": "(of the GCC that builds bineye-cli on Linux)",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "kind": "runtime",
+      "ships": "cli-linux",
+      "home": "https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html",
+      "text": "gcc-runtime.txt",
+      "pin": {
+        "file": "src-cli/CMakeLists.txt",
+        "text": "-static-libstdc++ -static-libgcc"
+      },
+      "note": "linked into the program, under the GCC Runtime Library Exception, which lets it keep its own license"
     },
     {
       "name": "NSIS",
