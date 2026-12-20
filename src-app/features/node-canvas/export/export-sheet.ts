@@ -139,7 +139,10 @@ export async function drawSheet(
   // The SVG's own size: the scene's bounds plus the watermark's band
   const { width, height } = exportBounds(scene);
   if (format === 'svg') {
-    return { blob: new Blob([svg], { type: 'image/svg+xml' }), scale: null, width, height };
+    return {
+      ...{ blob: new Blob([svg], { type: 'image/svg+xml' }), scale: null },
+      ...{ width: Math.round(width), height: Math.round(height) },
+    };
   }
 
   const draw = async (at: number) => {

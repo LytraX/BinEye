@@ -1142,7 +1142,10 @@ if (options.app) {
       .sheets ?? [])
       expect(`a picture of ${sheet}`, await picture(reopenedId, { sheet }), 'a PNG of its size');
     const svg = join(written, 'sheet.svg');
-    await live.call('export_sheet', { document: reopenedId, file: svg });
+    const drawn = (await live.call('export_sheet', { document: reopenedId, file: svg }))
+      .structuredContent;
+    const isWhole = Number.isInteger(drawn?.width) && Number.isInteger(drawn?.height);
+    expect('its size in whole pixels, as its schema says', isWhole, true);
     expect('an SVG file', readFileSync(svg, 'utf8').slice(0, 4), '<svg');
     expect('the document then', onDisk(), 'changed');
     const kind = (await change('close_document', {}, reopenedId)).said;

@@ -169,6 +169,17 @@ it('gives the chosen file back when the picture cannot be made, and tells a fail
   await expect(saveSheetExport(sheet(), 'svg', 2, full)).rejects.toThrow('disk full');
 });
 
+it('gives an SVG’s size in whole pixels', async () => {
+  jest.mocked(measureScene).mockReturnValueOnce({
+    bounds: { x: 0, y: 0, width: 800.4, height: 600.7 },
+    background: { color: '#101418', opacity: 1 },
+    lines: [],
+    nodes: [],
+  } as never);
+  const { width, height } = await exportSheet(sheet(), 'svg');
+  expect([width, height].every(Number.isInteger)).toBe(true);
+});
+
 it('makes a PNG fit: its side at once, its bytes by drawing it smaller', async () => {
   jest.mocked(rasterizeSvg).mockImplementation((_svg, _width, _height, scale) => {
     const bytes = new Uint8Array(Math.round(10_000 * scale * scale));
