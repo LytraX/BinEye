@@ -69,8 +69,11 @@ export function arrangedPlaces<N extends PlacedNode>(
     const laid = layoutGraph(ids, wires, size, ARRANGE_GAP, id =>
       drawing.isView(byId.get(id) as N)
     );
-    for (const [id, at] of laid.places) places.set(id, { x: left + at.x, y: top + at.y });
-    top += laid.height + PART_GAP;
+    // A wire that passes over the nodes is the highest thing of its part: counted from there, the
+    // nodes would go lower each time the sheet is arranged
+    const highest = Math.min(...[...laid.places.values()].map(({ y }) => y));
+    for (const [id, at] of laid.places) places.set(id, { x: left + at.x, y: top + at.y - highest });
+    top += laid.height - highest + PART_GAP;
   }
   return places;
 }
