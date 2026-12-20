@@ -60,7 +60,7 @@ const SHIPS = {
   app: 'In the app, in every form of BinEye',
   everywhere: 'Data in the app and the engine',
   offline: "In the web app's offline worker",
-  engine: "In BitsMixer's engine (desktop, web and VS Code)",
+  engine: "In BitsMixer's engine (desktop, command line, web and VS Code)",
   wasm: "In the engine's WebAssembly build (web and VS Code)",
   desktop: 'In the desktop app',
   headless: 'In the desktop app and the command-line program',
@@ -265,12 +265,13 @@ function update(data, vcpkg, installed) {
   const own = names(manifest.dependencies);
   const engine = names(manifest.features.engine.dependencies);
   const headless = names(manifest.features.headless.dependencies);
+  // The app has the headless library too: what that library needs is in both programs
   const ships = name =>
     engine.has(name) || !(own.has(name) || headless.has(name))
       ? 'engine'
-      : own.has(name)
-        ? 'desktop'
-        : 'headless';
+      : headless.has(name)
+        ? 'headless'
+        : 'desktop';
   const packages = new Map();
   for (const p of vcpkgPackages(vcpkg).filter(q => q.name === q.what)) {
     const old = data.vcpkg.packages.find(q => q.name === p.name);

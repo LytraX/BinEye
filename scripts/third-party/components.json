@@ -49,7 +49,7 @@
         "name": "cmakerc",
         "version": "2023-07-24",
         "license": "MIT",
-        "ships": "desktop",
+        "ships": "headless",
         "home": "https://github.com/vector-of-bool/cmrc",
         "text": "vcpkg/cmakerc.txt"
       },
