@@ -103,7 +103,7 @@ export default {
     openTwice:
       '{{path}} is open in two windows of BinEye, as {{ids}}. Name the one you mean by its id.',
     revisionUnknown:
-      'This isn’t a revision of this open document that BinEye remembers. Nothing was changed. Call describe_document for its revision and what it holds now, and make the edit over that.',
+      'This isn’t a revision of this open document that this server knows: one from before the agent or its server was started again isn’t. Nothing was changed. Call describe_document for its revision and what it holds now, and make the edit over that.',
     collided:
       'Changed in BinEye since you read it: {{changes}}. Your edit changes the same, so nothing was changed. Call describe_document for what the document holds now, and make the edit over that.',
     busy: 'The user is in the middle of something in this document, so nothing was changed. Call again in a moment.',

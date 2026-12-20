@@ -353,3 +353,27 @@ describe('a wire named again', () => {
     expect(sides([again, again], data)).toEqual({ fromTwin: true, toTwin: false });
   });
 });
+
+describe('the errors of a Reroute', () => {
+  const errors = (edits: object[]) =>
+    wordsErrors(
+      START,
+      edited([
+        add('r', 'reroute'),
+        add('m', 'monitor.number', { name: 'm' }),
+        wire('r', 'm'),
+        ...edits,
+      ]).data
+    ).map(({ text }) => text);
+
+  it('are none while a value goes through it', () => {
+    expect(errors([add('a', 'number'), wire('a', 'r')])).toEqual([]);
+  });
+
+  it('name it where nothing is wired to it, and not where its source has no value', () => {
+    expect(errors([]).join()).toContain('Reroute');
+    const unfed = errors([add('not', 'operation.bitwise-not'), wire('not', 'r')]);
+    expect(unfed.join()).not.toContain('Reroute');
+    expect(unfed).not.toEqual([]);
+  });
+});

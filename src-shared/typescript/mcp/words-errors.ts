@@ -4,6 +4,7 @@
  * the other is named
  */
 import type { CalculatorSheetV2 } from '../format/words';
+import { JUNCTION_OUT } from '../format/common/junction';
 import { portKey } from '../domain/edges';
 import { BitOperations } from '../domain/blocks';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
@@ -66,7 +67,8 @@ function unset(node: CalculatorNode): string | null {
 /** Why a node that no wrong port explains has no value; null where it has one, or waits for one */
 function lacking(node: CalculatorNode, ports: PortValues): string | null {
   const own = getNodeConnectionDefinitions(node);
-  const value = getNodeValue(node, ports);
+  // A Reroute shows no value of its own: what it has is what it sends on
+  const value = isKind(node, 'reroute') ? ports.get(JUNCTION_OUT) : getNodeValue(node, ports);
   if (isKind(node, 'monitor.color') && value) {
     const empty = monitorEmptyState('monitor.color', value);
     return empty && say(`tools.words.nodes.monitorEmpty.${empty}`);
