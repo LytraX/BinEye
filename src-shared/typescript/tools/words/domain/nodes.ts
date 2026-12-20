@@ -89,8 +89,7 @@ export interface CalculatorConnection {
  * docs/en/architecture/formats/DOCUMENT_V2.md), as the document store holds it, written as a
  * union discriminated by type and subtype. A Number's value is plain data (`int: bigint`,
  * `intResolution`, `signMap` record). A node of an unknown kind is an `OpaqueNodeV2` (D7).
- * Connections are not on the nodes: the sheet keeps them as one edge list (`Edge[]`, see
- * src-app/.../calculator/graph/).
+ * Connections are not on the nodes: the sheet keeps them as one edge list (`@shared/domain/edges`).
  */
 export type CalculatorNode = {
   id: CalculatorNodeId;
