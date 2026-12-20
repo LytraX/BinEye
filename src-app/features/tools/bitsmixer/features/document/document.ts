@@ -121,6 +121,7 @@ import {
   type InUseFile,
 } from './reopen-reason';
 import { folderOf } from '@utils/dialog-folders';
+import { noteRecent } from '@features/recent/recent-documents';
 import { markLoad, markToolPainted } from '@utils/load-marks';
 import { reportStartFailure, useStartStore } from '@ui/start-loader/start-status';
 import * as web from './web-storage';
@@ -1636,6 +1637,7 @@ export class Documents {
           reopen: { ...f, name: before.name, path: before.path ?? '' },
         });
       }
+      if (!f) noteRecent('bitsmixer', picked);
     });
   }
 
@@ -1870,7 +1872,10 @@ export class Documents {
   openPath(path: string, asked = false, atStartup = false, isFree = () => true): Promise<void> {
     return this.run(async () => {
       // The command line can name the file the startup restore just opened.
-      if (atStartup && this.base && useDocStore.getState().path === path) return;
+      if (atStartup && this.base && useDocStore.getState().path === path) {
+        noteRecent('bitsmixer', path);
+        return;
+      }
       const client = await this.client();
       useDocStore.getState().set({ busy: 'opening', message: null });
       try {
@@ -1931,6 +1936,7 @@ export class Documents {
         this.dropSessionView();
         await this.noteWork().catch(() => undefined);
         this.writeSession();
+        noteRecent('bitsmixer', path);
       } finally {
         useDocStore.getState().set({ busy: null });
       }
@@ -2230,6 +2236,8 @@ export class Documents {
       await this.noteWork();
       this.dropSessionView();
       this.writeSession();
+      const { path } = useDocStore.getState();
+      if (path) noteRecent('bitsmixer', path);
     } finally {
       useDocStore.getState().set({ busy: null });
     }
@@ -2275,6 +2283,7 @@ export class Documents {
       await this.noteWork();
       this.dropSessionView();
       this.writeSession();
+      noteRecent('bitsmixer', path);
     } finally {
       useDocStore.getState().set({ busy: null });
     }

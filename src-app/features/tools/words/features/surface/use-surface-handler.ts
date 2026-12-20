@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSheetClosePrompt } from '@ui/tab-strip';
+import { nextFrame } from '@utils/next-frame';
 import { isVSCode } from '@utils/system';
 import { nameTaken } from '@shared/utils/names';
 import {
@@ -33,9 +34,7 @@ export function useSurfaceHandler() {
 
   useEffect(() => {
     if (isFirstRender) {
-      requestAnimationFrame(() => {
-        setIsFirstRender(false);
-      });
+      void nextFrame().then(() => setIsFirstRender(false));
     }
   }, [isFirstRender]);
 

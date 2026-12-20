@@ -40,6 +40,9 @@ import {
 
 void i18n;
 
+// The icons are Vite's `?react` SVG components, which Jest has no transform for
+jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
+jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 jest.mock('./links', () => ({
   focusCheck: jest.fn(),
   installFocusChecks: jest.fn(),

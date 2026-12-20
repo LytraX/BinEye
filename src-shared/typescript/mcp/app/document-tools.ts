@@ -27,7 +27,7 @@ import { CALL_SECONDS, ERROR, startWindow, START_SECONDS, toFront } from './wind
 
 /** How long a page may take to have a document open, its tool loaded with it */
 const OPEN_SECONDS = 30;
-const PLACE_SECONDS = CALL_SECONDS + START_SECONDS + OPEN_SECONDS;
+export const PLACE_SECONDS = CALL_SECONDS + START_SECONDS + OPEN_SECONDS;
 /** The question, and a save of a large document */
 const SAVE_CALL_SECONDS = ANSWER_SECONDS + 75;
 
@@ -99,13 +99,21 @@ export function openFile(session: AppSession, given: string): Record<string, unk
   const path = bineyeHost.absolutePath(fullPath(given));
   // The folders' guard, and what is there, before BinEye is asked or started
   bineyeHost.releaseFile(openedFile(path).file);
-  if (bineyeHost.openInApp(path)) {
-    const id = session.live.idOf(path);
-    const window = session.live.windowOf(id);
-    const { name, revision } = session.live.copy(id);
-    session.live.added(id, window, { name, revision });
-    return { ...toFront(session, window), document: name, openId: id, revision };
-  }
+  return bineyeHost.openInApp(path)
+    ? openToFront(session, session.live.idOf(path))
+    : openPath(session, path);
+}
+
+/** What `open_app` says of a document that was open already, now in front */
+export function openToFront(session: AppSession, id: string): Record<string, unknown> {
+  const { name, revision } = session.live.copy(id);
+  const window = session.live.windowOf(id);
+  session.live.added(id, window, { name, revision });
+  return { ...toFront(session, window), document: name, openId: id, revision };
+}
+
+/** Opens a file no window has open, in front. Whether the agent may is the caller's to know */
+export function openPath(session: AppSession, path: string): Record<string, unknown> {
   const { id, window, name, revision, newWindow } = place(session, {
     ...{ type: 'open', path, wait: WAIT_MS },
   });

@@ -69,6 +69,7 @@ export function PathField({ tree, pin, xml }: { tree: string; pin: TreePin; xml?
       {editing ? (
         <input
           ref={input}
+          data-while-editing
           className={styles.pathInput}
           value={text}
           spellCheck={false}
@@ -147,6 +148,7 @@ export function IndexField({ tree, pin }: { tree: string; pin: TreePin }) {
       {editing ? (
         <input
           ref={input}
+          data-while-editing
           className={styles.pathInput}
           value={text}
           spellCheck={false}

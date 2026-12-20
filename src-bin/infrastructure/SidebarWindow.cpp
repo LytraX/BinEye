@@ -46,7 +46,7 @@ void prepare(const std::string& appUrl, const std::string& title, unsigned int b
         };
         window.on_close_requested = [] { WindowGeometry::sidebarCloseAsked(); };
         window.on_closed = [](bool byUser) {
-            fmtprint("[Window] The sidebar's window closed{}\n", byUser ? " by the user" : "");
+            fmtprintln("[Window] The sidebar's window closed{}", byUser ? " by the user" : "");
             WindowGeometry::sidebarGone(byUser);
             sidebarWindow = nullptr;
         };

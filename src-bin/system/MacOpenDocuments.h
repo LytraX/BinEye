@@ -126,7 +126,7 @@ inline void attemptDelivery(unsigned long generation, int attempt) {
         if (attempt + 1 < AttemptCount) {
             scheduleAttempt(generation, attempt + 1);
         } else {
-            fmtprint("[Mac] Gave up delivering the open-document request; the page never loaded\n");
+            fmtprintln("[Mac] Gave up delivering the open-document request; the page never loaded");
         }
         return;
     }
@@ -140,16 +140,16 @@ inline void attemptDelivery(unsigned long generation, int attempt) {
               completionHandler:^(id result, NSError* error) {
                   NSString* answer = [result isKindOfClass:NSString.class] ? result : nil;
                   if (!error && [answer isEqualToString:@"called"]) {
-                      fmtprint("[Mac] The web app took the document to open\n");
+                      fmtprintln("[Mac] The web app took the document to open");
                       return;
                   }
                   if (error) {
-                      fmtprint("[Mac] The open-document script failed: {}\n",
-                               error.localizedDescription.UTF8String);
+                      fmtprintln("[Mac] The open-document script failed: {}",
+                                 error.localizedDescription.UTF8String);
                   } else if ([answer hasPrefix:@"err"]) {
                       // The web entry itself threw: calling it again would only raise it again
-                      fmtprint("[Mac] The web app refused the open-document request: {}\n",
-                               answer.UTF8String);
+                      fmtprintln("[Mac] The web app refused the open-document request: {}",
+                                 answer.UTF8String);
                       return;
                   }
                   // 'pending': the app has not mounted its entry yet. A lost eval or a failed
@@ -157,8 +157,8 @@ inline void attemptDelivery(unsigned long generation, int attempt) {
                   if (attempt + 1 < AttemptCount) {
                       scheduleAttempt(generation, attempt + 1);
                   } else {
-                      fmtprint("[Mac] Gave up delivering the open-document request; the web app "
-                               "never took it\n");
+                      fmtprintln("[Mac] Gave up delivering the open-document request; the web app "
+                                 "never took it");
                   }
               }];
 }
@@ -168,7 +168,7 @@ inline void startDeliveryLocked(const std::string& path) {
     State& s = state();
     s.pendingPath = path;
     unsigned long generation = ++s.generation;
-    fmtprint("[Mac] The running app was asked to open: {}\n", path);
+    fmtprintln("[Mac] The running app was asked to open: {}", path);
     scheduleAttempt(generation, 0);
 }
 
@@ -232,8 +232,8 @@ inline void attachDelegateHandler() {
     BOOL hadOpenURLs = [appDelegate respondsToSelector:@selector(application:openURLs:)];
     addMissingOpenMethods([appDelegate class]);
     if (!hadOpenURLs) {
-        fmtprint("[Mac] Added the open methods to the delegate class {}\n",
-                 NSStringFromClass([appDelegate class]).UTF8String);
+        fmtprintln("[Mac] Added the open methods to the delegate class {}",
+                   NSStringFromClass([appDelegate class]).UTF8String);
     }
 }
 
@@ -272,12 +272,12 @@ inline void pathsReceived(const std::vector<std::string>& paths) {
         return;
     }
     if (paths.size() > 1) {
-        fmtprint("[Mac] {} documents in one open request; the first one is used\n", paths.size());
+        fmtprintln("[Mac] {} documents in one open request; the first one is used", paths.size());
     }
     const std::string& path = paths.front();
     std::error_code ec;
     if (!std::filesystem::exists(std::filesystem::u8path(path), ec)) {
-        fmtprint("[Mac] Ignoring an open-document request for a missing file: {}\n", path);
+        fmtprintln("[Mac] Ignoring an open-document request for a missing file: {}", path);
         return;
     }
 
@@ -287,7 +287,7 @@ inline void pathsReceived(const std::vector<std::string>& paths) {
         // During launch: InitializeFrontend hasn't registered its init script yet, and the run
         // loop is not running between mergeStartupFile() and enableDelivery(), so nothing is lost
         s.startupQueue.push_back(path);
-        fmtprint("[Mac] Queued the document for startup: {}\n", path);
+        fmtprintln("[Mac] Queued the document for startup: {}", path);
         return;
     }
     impl::startDeliveryLocked(path);
@@ -301,12 +301,12 @@ inline void mergeStartupFile(CliArgs::ParseResult& cliResult) {
         return;
     }
     if (!cliResult.success) {
-        fmtprint("[Mac] The CLI arguments failed; not opening the startup document\n");
+        fmtprintln("[Mac] The CLI arguments failed; not opening the startup document");
     } else if (cliResult.filePath) {
-        fmtprint("[Mac] A file from the command line wins over one from the Finder\n");
+        fmtprintln("[Mac] A file from the command line wins over one from the Finder");
     } else {
         cliResult.filePath = s.startupQueue.front();
-        fmtprint("[Mac] Opening the document the Finder handed over: {}\n", *cliResult.filePath);
+        fmtprintln("[Mac] Opening the document the Finder handed over: {}", *cliResult.filePath);
     }
     s.startupQueue.clear(); // one startup document, as with argv
 }

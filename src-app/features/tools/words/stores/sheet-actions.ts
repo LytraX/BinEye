@@ -8,6 +8,7 @@ import { nanoid } from 'nanoid';
 import { DocumentV2, Resolution } from '@shared/format/words';
 import { defaultSheetView } from '@shared/format/session';
 import { SheetId, SheetType, SheetTypes } from '@shared/tools/words/domain/sheet';
+import { noteRecent } from '@features/recent/recent-documents';
 import { useDocumentStore } from './document-store';
 import {
   createCalculatorSheet,
@@ -99,6 +100,7 @@ export function openDocument(
   if (keepViewState) dropLostFocus(previousSheets);
   showActiveSheet({ reload: !keepViewState });
   if (keepViewState) closeWhatIsGone();
+  if (file?.path) noteRecent('words', file.path);
 }
 
 /**
@@ -250,4 +252,5 @@ export function markSaved(file: DocumentFile | null, content = historySnapshot()
   useViewStateStore.getState().setFile(file);
   markHistorySaved(content);
   useViewChangesStore.getState().setViewChanged(false);
+  if (file?.path) noteRecent('words', file.path);
 }

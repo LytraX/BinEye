@@ -31,20 +31,25 @@ export type OpenFileFailure =
 /**
  * Open the file at `path`: `readFile` → `tryLoadDocumentData` → `openDocument` → navigate to
  * its tool. On a failure nothing is opened and the current document stays; the caller shows the
- * reason its own way (the startup path an alert, the running-app path a snack). `isFree` is asked
- * again once the file is read, before anything is replaced.
+ * reason its own way (the startup path an alert, the running-app path a snack). `asked`: the user
+ * was asked about the open document's changes first (open-request.ts). `isFree` is asked again once
+ * the file is read, before anything is replaced.
  */
 export async function openFileFromPath(
   path: string,
   navigate: NavigateFunction,
-  { atStartup = false, isFree = () => true }: { atStartup?: boolean; isFree?: () => boolean } = {}
+  {
+    atStartup = false,
+    asked = false,
+    isFree = () => true,
+  }: { atStartup?: boolean; asked?: boolean; isFree?: () => boolean } = {}
 ): Promise<OpenFileFailure | null> {
   // A BitsMixer document goes to BitsMixer, which reads it in place: its first bytes
   // say so, and nothing reads it whole as text
   const kind = await kindOfPath(path);
   switch (kind) {
     case 'bitsmixer':
-      void requestBitsMixerOpen({ path, atStartup });
+      void requestBitsMixerOpen({ path, atStartup, asked });
       void navigate(TOOL_ROUTES.bitsmixer);
       return null;
     case 'words':

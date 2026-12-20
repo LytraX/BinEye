@@ -46,6 +46,7 @@ export default {
   // The file row (ui/file-toolbar)
   fileToolbar: {
     newMenu: 'New document of a kind',
+    openMenu: 'Recent documents',
     saveMenu: 'More ways to save',
     unsaved: 'Unsaved changes',
     // The menu of a right-click on the document's name
@@ -53,6 +54,29 @@ export default {
     copyName: 'Copy file name',
     copyPath: 'Copy full path',
     folderFailed: 'The folder didn’t open: {{message}}',
+  },
+  // The documents opened or saved last, in the desktop app (features/recent)
+  recent: {
+    title: 'Recent',
+    showAll: 'Show all',
+    clear: 'Clear the list…',
+    clearTitle: 'Clear the list',
+    clearText: 'Are you sure you want to clear the recent opened files list?',
+    clearYes: 'Clear',
+    offTitle: 'Turn off recent documents',
+    offYes: 'Turn off',
+    offText: 'This also clears the list. Continue?',
+    cancel: 'Cancel',
+    yesterday: 'Yesterday',
+    missing: 'Missing',
+    goneTitle: 'File not found',
+    goneText: '{{path}} was moved or deleted. Remove it from the list?',
+    takeOut: 'Remove',
+    setting: {
+      title: 'Recent documents',
+      keep: 'Keep a list of recent documents',
+      keepHint: 'The last 20 documents, on the start screen and beside Open.',
+    },
   },
   // Undo and redo in the tools with a history (features/history)
   history: {
@@ -245,6 +269,7 @@ export default {
     },
     /** The name the server gives for an agent that says none: the same text as mcp.app.agent */
     unnamed: 'An agent',
+    notDrawn: 'the tool isn’t ready.',
     /** Once for each document it would save over; `no` leaves the file as it is */
     save: {
       title: 'Let {{name}} save to {{file}}?',

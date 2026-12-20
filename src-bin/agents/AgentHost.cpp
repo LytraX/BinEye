@@ -235,8 +235,9 @@ void look() {
         std::optional<std::pair<uintmax_t, fs::file_time_type>> now;
         if (!sizeError && !timeError) now = std::make_pair(size, time);
         if (first || now != seen) {
-            if (const auto found = running::agentSettings(folder)) {
-                its.agents().allow(found->on);
+            const running::AgentSettings found = running::agentSettings(folder);
+            if (found.current) {
+                its.agents().allow(found.on);
                 seen = now;
                 first = false;
             }
@@ -392,7 +393,7 @@ void start(webview::webview& w, InstallKind::Kind kind, const std::string& versi
     its.window = std::make_unique<running::Window>(
         bineye::dataFolder(), version, running::Window::Events{asked, off, gone, agentsChanged});
     if (its.window->id().empty())
-        fmtprint("[Agents] No entry could be made: agents can't find this window\n");
+        fmtprintln("[Agents] No entry could be made: agents can't find this window");
     HostStorage::otherWindowsBy([own = its.window->id()] {
         std::vector<std::string> ids;
         for (const running::Running& entry : running::runningIn(bineye::dataFolder(), false))

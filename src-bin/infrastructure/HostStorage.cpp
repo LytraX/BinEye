@@ -1,7 +1,9 @@
 #include "HostStorage.h"
 #include "AtomicFile.h"
+#include "FileLock.h"
 // By its path: the shared C++ folder as an include folder would shadow system headers (uuid/uuid.h)
 #include "../../src-shared/cpp/bineye/core/data_folder.h"
+#include "../../src-shared/cpp/running/whole_file.h"
 #include "../utils/BindingGuard.h"
 #include <chrono>
 #include <cstdlib>
@@ -26,9 +28,10 @@
 namespace HostStorage {
 
 namespace fs = std::filesystem;
+using bineye::running::FileRead;
 
 // Guards the file within this process (the server thread reads, the UI thread writes). Between
-// processes, the atomic replace keeps the file whole: the last write wins.
+// processes, the atomic replace keeps the file whole for a reader, and writers take turns by a lock.
 static std::mutex fileMutex;
 // The kept file's name after an unreadable file was put aside, until a read reports it
 static std::optional<std::string> pendingUnreadable;
@@ -41,6 +44,10 @@ static std::string token;
 fs::path directory() {
     return bineye::dataFolder();
 }
+
+static constexpr const char* LOCK_NAME = "storage.lock";
+// On the UI thread; another window's write takes milliseconds
+static constexpr int LOCK_WAIT_MS = 1000;
 
 static fs::path filePath() {
     return directory() / FILE_NAME;
@@ -58,47 +65,6 @@ static std::string createToken() {
 
 static std::string writeResponse(bool success, const std::string& error = "") {
     return FileSystemBindings::createJsonResponse(success, "", error);
-}
-
-enum class ReadStatus { Ok, Missing, Failed };
-
-// Reads the whole file. On Windows the file is shared for delete, so another process can replace
-// it while it is being read.
-static ReadStatus readBytes(const fs::path& path, std::string& out) {
-#ifdef _WIN32
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ,
-                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) {
-        DWORD error = GetLastError();
-        return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND
-            ? ReadStatus::Missing
-            : ReadStatus::Failed;
-    }
-
-    out.clear();
-    char buffer[64 * 1024];
-    DWORD read = 0;
-    BOOL ok = TRUE;
-    while ((ok = ReadFile(file, buffer, sizeof(buffer), &read, nullptr)) && read > 0) {
-        out.append(buffer, read);
-    }
-    CloseHandle(file);
-    return ok ? ReadStatus::Ok : ReadStatus::Failed;
-#else
-    std::error_code ec;
-    if (!fs::exists(path, ec)) {
-        return ec ? ReadStatus::Failed : ReadStatus::Missing;
-    }
-    std::ifstream file(path, std::ios::in | std::ios::binary);
-    if (!file.is_open()) {
-        return ReadStatus::Failed;
-    }
-    std::stringstream buffer;
-    buffer << file.rdbuf();
-    out = buffer.str();
-    return file.bad() ? ReadStatus::Failed : ReadStatus::Ok;
-#endif
 }
 
 // A whole JSON object (nothing but whitespace after it) whose values are all strings
@@ -157,10 +123,10 @@ static std::optional<std::string> keepAside(const fs::path& path) {
     std::error_code ec;
     fs::rename(path, path.parent_path() / name, ec);
     if (ec) {
-        fmtprint("[Storage] Could not keep the unreadable file aside: {}\n", ec.message());
+        fmtprintln("[Storage] Could not keep the unreadable file aside: {}", ec.message());
         return std::nullopt;
     }
-    fmtprint("[Storage] The file could not be read; kept as {}\n", name);
+    fmtprintln("[Storage] The file could not be read; kept as {}", name);
     return name;
 }
 
@@ -202,13 +168,13 @@ static std::optional<StorageRead> readStorage() {
     }
 
     std::string stamp = fileStamp(path);
-    switch (readBytes(path, content)) {
-    case ReadStatus::Missing:
+    switch (bineye::running::readWhole(path, content)) {
+    case FileRead::Missing:
         return StorageRead{"{}", true, "0"};
-    case ReadStatus::Failed:
-        fmtprint("[Storage] Could not read {}\n", path.u8string());
+    case FileRead::Failed:
+        fmtprintln("[Storage] Could not read {}", path.u8string());
         return std::nullopt;
-    case ReadStatus::Ok:
+    case FileRead::Ok:
         break;
     }
 
@@ -225,7 +191,7 @@ static std::optional<StorageRead> readStorage() {
     return StorageRead{"{}", true, "0"};
 }
 
-std::string writeStorage(const std::string& json) {
+std::string writeStorage(const std::string& json, const std::string& since) {
     if (!isStorageObject(json)) {
         return writeResponse(false, FileSystemBindings::FSB_ERROR_INVALID_ARGUMENTS);
     }
@@ -237,8 +203,19 @@ std::string writeStorage(const std::string& json) {
 
     std::error_code ec;
     fs::create_directories(directory(), ec);
+    // From the stamp's check to the new stamp, no other window writes: its write would be lost under
+    // this one, or its stamp taken for this one's. A folder that can't lock is written all the same
+    const FileLock turn(directory() / LOCK_NAME, LOCK_WAIT_MS);
+
+    // Another window's write since the page read the file: the page takes it in and writes again
+    if (!since.empty()) {
+        const std::string now = fileStamp(filePath());
+        if (now != since && now != "0")
+            return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_CHANGED);
+    }
+
     if (!AtomicFile::write(filePath(), json)) {
-        fmtprint("[Storage] Could not write {}\n", filePath().u8string());
+        fmtprintln("[Storage] Could not write {}", filePath().u8string());
         return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_WRITE_FAILED);
     }
     // The stamp of the file as written: the page's next read can skip it while it stays
@@ -327,7 +304,8 @@ void registerBindings(webview::webview& w, int serverPort) {
     }
 
     // Write the storage file
-    // Args: [json]: the whole object, as a string
+    // Args: [json, since]: the whole object, as a string, and the change stamp the file must still
+    // have, if any
     BindingGuard::bindGuarded(w, "writeStorage", [](const std::string& args) -> std::string {
         json_object* jarr = json_tokener_parse(args.c_str());
         if (!jarr || json_object_get_type(jarr) != json_type_array ||
@@ -344,9 +322,14 @@ void registerBindings(webview::webview& w, int serverPort) {
 
         std::string json(json_object_get_string(jjson),
                          static_cast<size_t>(json_object_get_string_len(jjson)));
+        json_object* jsince =
+            json_object_array_length(jarr) > 1 ? json_object_array_get_idx(jarr, 1) : nullptr;
+        const std::string since = jsince && json_object_get_type(jsince) == json_type_string
+            ? json_object_get_string(jsince)
+            : "";
         json_object_put(jarr);
 
-        return writeStorage(json);
+        return writeStorage(json, since);
     });
 
     // Synchronous, before the page's scripts. Only in the app's own top-level document: another
@@ -393,7 +376,7 @@ void registerBindings(webview::webview& w, int serverPort) {
     );
 
     w.init(jsCode);
-    fmtprint("[Storage] File: {}\n", filePath().u8string());
+    fmtprintln("[Storage] File: {}", filePath().u8string());
 }
 
 } // namespace HostStorage

@@ -18,7 +18,7 @@ import { existsAlready, madeHere, noteMade } from '../document-writes';
 import { isObject } from '../protocol';
 import { ToolRefusal } from '../tool';
 import { changesBetween, collisions, namesOf, partsOf } from './differences';
-import type { AppRequest, DocumentCopy, EntryPlace } from './messages';
+import type { AppRequest, DocumentCopy, EntryPlace, PictureFormat } from './messages';
 import { bounded, documentsOf, named, ID_MOST, NAME_MOST, PATH_MOST } from './open';
 import {
   ANSWER_SECONDS,
@@ -100,7 +100,7 @@ const collided = (
 /** Why a window changed nothing, as it says */
 function notChanged(
   answer: Record<string, unknown>,
-  refused: 'readOnly' | 'notSaved' | 'notClosed' = 'readOnly'
+  refused: 'readOnly' | 'notSaved' | 'notClosed' | 'notDrawn' = 'readOnly'
 ): ToolRefusal {
   if (typeof answer.refused === 'string') {
     const key = `mcp.app.${refused}` as const;
@@ -392,6 +392,35 @@ export class LiveDocuments {
     if (answer.shown !== true) throw notChanged(answer);
   }
 
+  /** A sheet of an open document, drawn by its window */
+  picture(
+    id: string,
+    asked: {
+      sheet: string;
+      nodes: string[];
+      format: PictureFormat;
+      scale?: number;
+      fit?: { scale: number; side: number; bytes: number };
+    },
+    seconds: number
+  ): { data: string; width: number; height: number; scale?: number; late: boolean } {
+    const request: AppRequest = { type: 'picture', id, ...asked, wait: WAIT_MS };
+    const { result } = this.ask(id, request, seconds, 'pictureLate');
+    const answer = isObject(result) ? result : {};
+    const { data, width, height, scale } = answer;
+    if (typeof data === 'string' && typeof width === 'number' && typeof height === 'number')
+      return {
+        ...{ data, width, height, late: answer.late === true },
+        ...(typeof scale === 'number' ? { scale } : {}),
+      };
+    if (answer.number === true) throw refusal('pictureNumber');
+    if (answer.empty === true) throw refusal('pictureEmpty');
+    if (answer.held === true) throw refusal('pictureHeld');
+    if (answer.changed === true) throw refusal('pictureChanged');
+    if (answer.busy === true) throw refusal('pictureBusy');
+    throw notChanged(answer, 'notDrawn');
+  }
+
   /** The window an open document is in */
   windowOf(id: string): string {
     return this.windows.get(id) ?? this.ask(id, { type: 'document', id }).window;
@@ -487,7 +516,7 @@ export class LiveDocuments {
     id: string,
     request: AppRequest,
     seconds = PAGE_SECONDS,
-    late: 'late' | 'saveWaiting' = 'late'
+    late: 'late' | 'saveWaiting' | 'pictureLate' = 'late'
   ): WindowAnswer {
     const known = this.windows.get(id);
     const windows = known === undefined ? bineyeHost.windows(0) : [known];

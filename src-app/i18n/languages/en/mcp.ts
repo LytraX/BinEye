@@ -8,7 +8,7 @@ export default {
       'find_ops, describe_op and read_guide tell what BinEye has and how it works. describe_document shows what a document takes and gives; run_document runs it, as BinEye would, with the inputs you give; read_value reads any part of a node’s value.',
     edits:
       'create_document makes a new document; edit_document changes one, arrange_sheet lays out a sheet’s nodes and save_chain moves nodes into a chain. Each that changes a document takes the revision describe_document or run_document gave, and writes nothing when the file changed since: read it again then. A file is written only in a folder the user allowed for writing.',
-    app: 'This is BinEye’s own server, for what is open in BinEye and for everyday use. list_open says which documents are open in BinEye’s windows, open_app starts BinEye, and show brings a window to the front; at the first of these, BinEye asks the user to let you in. Which document the user means comes from the conversation: ask them only when nothing says it. An open document is worked on there, by the id list_open gives in the place of a path: you read it with its unsaved changes, and the user sees each change of yours at once and can undo it. Its file is written only by save_document.',
+    app: 'This is BinEye’s own server, for what is open in BinEye and for everyday use. list_open says which documents are open in BinEye’s windows, open_app starts BinEye, and show brings a window to the front; at the first of these, BinEye asks the user to let you in. Which document the user means comes from the conversation: ask them only when nothing says it. An open document is worked on there, by the id list_open gives in the place of a path: you read it with its unsaved changes, and the user sees each change of yours at once and can undo it. Its file is written only by save_document. list_recent gives the documents the user had open last, open_recent opens one, and export_sheet lets you look at a sheet.',
     files:
       'This server works with files, on a machine without the BinEye app. Where the server of the BinEye app is set up too, prefer its tools.',
     appFolders:
@@ -108,6 +108,25 @@ export default {
       'Changed in BinEye since you read it: {{changes}}. Your edit changes the same, so nothing was changed. Call describe_document for what the document holds now, and make the edit over that.',
     busy: 'The user is in the middle of something in this document, so nothing was changed. Call again in a moment.',
     readOnly: 'BinEye takes no changes of this document now, so nothing was changed: {{why}}',
+    notDrawn: 'BinEye couldn’t draw this sheet: {{why}}',
+    pictureOpen:
+      'This document isn’t open in BinEye, which draws only what is open in it. open_app opens it there.',
+    pictureNumber:
+      'This is a number sheet of Words, which has no picture. describe_document gives its numbers.',
+    pictureEmpty: 'This sheet has no nodes, so there is nothing to draw.',
+    pictureHeld:
+      'The user has another sheet on the screen with work under way in it, or work they stopped. Leaving it would start that again, so nothing was drawn. Ask them to show this sheet, or call again later.',
+    pictureChanged:
+      'The sheet, or a node asked for, was taken out of this document meanwhile, so nothing was drawn. Call describe_document for what it holds now.',
+    pictureBusy:
+      'The user is in the middle of something in this document, so nothing was drawn. Call again in a moment.',
+    pictureLate:
+      'This window didn’t give the picture in time: a large sheet takes long, or the window is busy. Call again, or ask for a part of the sheet with nodes.',
+    pictureFile:
+      'format and scale are for a file: give file too, or leave them out for a picture here.',
+    pictureScale: 'scale is for a PNG: an SVG has none.',
+    pictureEnding:
+      '{{file}} must end in .svg or .png, as format says where it is given; or give a folder.',
     notSaved: 'BinEye couldn’t save this document: {{why}}',
     notClosed: 'BinEye couldn’t close this document: {{why}}',
     notYourStep:
@@ -120,6 +139,16 @@ export default {
       'The user is in the middle of something in BinEye, so nothing was opened. Call again in a moment.',
     openLate:
       'This window didn’t say whether the document is open in it. Call list_open before you go on.',
+    recentOff:
+      'The user turned off the list of recent documents, in BinEye, Settings, General, so BinEye doesn’t know which they used. Ask them which document, and where it is.',
+    recentEmpty:
+      'The list of recent documents is empty: none was opened or saved since the user last cleared it, or ever.',
+    recentGone:
+      'There is no recent document “{{id}}”: the list keeps the last 20, and the user can clear it. Call list_recent.',
+    recentMissing:
+      'The file of “{{document}}” isn’t where it was: it was moved, renamed or deleted. Tell the user, who can open it from where it is now.',
+    recentNotOpened:
+      'BinEye couldn’t open “{{document}}”: its file can’t be read now, or isn’t a document this BinEye reads. The user sees why when they open it from the list themselves.',
     notOpenedFile: 'BinEye couldn’t open it: {{why}}',
     toolOrPath: 'Give document or tool: a path’s ending says which tool it is for.',
     saveWaiting:
@@ -497,7 +526,7 @@ export default {
       description:
         'Changes a document with BinEye’s own rules, all the edits or none: the first that can’t be made says which and why, and nothing is written. A wire that BinEye can’t make is refused with its words; one that needs a converter gets it, named in converters. Nodes added without at go beside what they are wired to; nothing else moves. A node may go to the right of the one that feeds it, or under it: the wire then goes from bottom to top by itself. Gives the new revision, the ids of what was added, and in places where each node added is, with its width and height. over names the nodes it added or moved that now lie over another. behind names each wire made or moved that passes behind a node it isn’t wired to: move a node, or give the wire other sides. unwired names the wires a setting took away. Then the edited sheets are run, for 10 seconds at most: errors has what fails in them, such as an input that nothing reaches. notRun says that they weren’t run to the end, so more may fail than errors has. It gives no values: run_document does.',
       edits:
-        'The edits, in order, each an object with do. BitsMixer: add_node {type (an op id, input, input.hex, input.number, input.list, monitor.hex, monitor.text, monitor.check, monitor.report…, or a chain of the document), sheet?, as?, name? (an input’s or a view’s), params? (an op’s), at? {x, y}, width?, height?}, remove_node {node}, move_node {node, x, y}, resize_node {node, width?, height?} (an Input, a List, a Template, a Tree record or a view; height is its content’s, without its header), name_node {node, name}, set_param {node, param, value}, set_value {node, text | hex | number} (a List’s items are text, one a line), connect {from, to, fromSide? (right or bottom), toSide? (left or top)} (without them, by where the nodes are), disconnect {to, from?}, repeat {node, on, until? (fails, same or count), max?, maxSize? (bytes), pass? (last or a number), text? (true: stop too when the result is readable text; with until fails, that undoes an encoding made an unknown number of times)}, bypass {node, on}, report_text {node, text}, template_text {node, text}, add_check_rule {node, rule}, remove_check_rule {node, rule}, add_sheet {name?, as?}, rename_sheet {sheet, name}, remove_sheet {sheet}. Words: add_sheet {type: number | calculator, name?, as?}, set_number {sheet, value} and set_width {sheet, bits} of a number sheet; in a calculator, with sheet in each, add_node {type (the id find_ops gives), as?, name? (of a number, switch or monitor), params?, link? (a number.link’s number sheet), at?}, set_value {node, value, bits? (a number’s width)} (a number’s, or on and off of a switch), and as in BitsMixer rename_sheet, remove_sheet, remove_node, move_node, name_node, set_param, connect, disconnect. A rule whole, for a Check whose a must equal its b: {{rule}}; against can be {"kind": "typed", "text"} for a value instead, and describe_document gives a Check’s rules in this form. A node is its name, its id, SHEET/NODE, or the as of an earlier edit; a port is NODE.PORT, or NODE alone for its first output or its first free input. A File node keeps no file the tools can set: run_document gives it one.',
+        'The edits, in order, each an object with do. BitsMixer: add_node {type (an op id, input, input.hex, input.number, input.list, monitor.hex, monitor.text, monitor.check, monitor.report…, or a chain of the document), sheet?, as?, name? (an input’s or a view’s), params? (an op’s), at? {x, y}, width?, height?}, remove_node {node}, move_node {node, x, y}, resize_node {node, width?, height?} (an Input, a List, a Template, a Tree record or a view; height is its content’s, without its header), name_node {node, name}, set_param {node, param, value}, set_value {node, text | hex | number} (a List’s items are text, one a line), connect {from, to, fromSide? (right or bottom), toSide? (left or top)} (without them, by where the nodes are), disconnect {to, from?}, repeat {node, on, until? (fails, same or count), max?, maxSize? (bytes), pass? (last or a number), text? (true: stop too when the result is readable text; with until fails, that undoes an encoding made an unknown number of times)}, bypass {node, on}, report_text {node, text}, template_text {node, text}, add_check_rule {node, rule}, remove_check_rule {node, rule}, add_sheet {name?, as?}, rename_sheet {sheet, name}, remove_sheet {sheet}. Words: add_sheet {type: number | calculator, name?, as?}, set_number {sheet, value} and set_width {sheet, bits} of a number sheet; in a calculator, with sheet in each, add_node {type (the id find_ops gives), as?, name? (of a number, switch or monitor), params?, link? (a number.link’s number sheet), at?}, set_value {node, value, bits? (a number’s width)} (a number’s, or on and off of a switch), and as in BitsMixer rename_sheet, remove_sheet, remove_node, move_node, name_node, set_param, connect, disconnect. A rule whole, for a Check whose a must equal its b: {{rule}}; against can be {"kind": "typed", "text", "form"?} for a value instead (against bytes, text is read as hex; with form "text", as text), and describe_document gives a Check’s rules in this form. A node is its name, its id, SHEET/NODE, or the as of an earlier edit; a port is NODE.PORT, or NODE alone for its first output or its first free input. A File node keeps no file the tools can set: run_document gives it one.',
     },
     arrange_sheet: {
       title: 'Arrange a sheet',
@@ -546,6 +575,35 @@ export default {
         'A document’s full path, in a folder the user allowed: it opens in BinEye, or comes to the front where it is open already. It goes into a window with a place for it, else into a new one (newWindow): no open document is replaced.',
       description:
         'Starts BinEye when it isn’t running, and waits until it answers; when it runs, brings the window used last to the front. BinEye stays open after you end. It works once “Let agents use BinEye” is on in BinEye, Settings, Agents, which only the user can turn on; the first call then asks them, in BinEye, to let you in.',
+    },
+    list_recent: {
+      title: 'List the documents used last',
+      description:
+        'The documents the user opened or saved last in BinEye, up to 20, the newest first: each with its id, name, tool and when it was last used (used). missing: its file isn’t there any more. open: the id of the one that is open now, as list_open gives it. Where the files are isn’t told; open_recent opens one by its id. For what the user means by “the sheet from yesterday”.',
+      tool: 'Only those of this tool: bitsmixer or words.',
+      none: 'The user used no document of this tool lately; without tool, the list has others.',
+    },
+    open_recent: {
+      title: 'Open a recent document',
+      description:
+        'Opens a document of list_recent in BinEye, as open_app opens a file, in any folder: in a window with a place for it, else in a new one (newWindow), or it comes to the front where it is open already. Work on it by its openId.',
+      id: 'The document’s id, as list_recent gives it.',
+    },
+    export_sheet: {
+      title: 'Get a picture of a sheet, or save one',
+      description:
+        'A sheet of nodes as the user sees it, drawn as BinEye’s Export does: to look at what you built, or at what they mean. Without file, the picture comes in the reply, made to fit it: scale says how large it is drawn, and text when its words are too small to read. With file, it’s written there as an SVG or a PNG. The document must be open in BinEye. A sheet that isn’t shown is shown for a moment, and then the user’s is back. A picture shows what the sheet does, also a key or a password in an input.',
+      document: 'The open document: the id list_open gives, or its file’s full path.',
+      sheet: 'The sheet, by name or id; without it, the one shown, or that of nodes.',
+      nodes:
+        'Only these nodes, by name, id or SHEET/NODE, with the wires between them: for a part of a large sheet.',
+      file: 'A new file’s full path, ending in .svg or .png, in a folder the user allowed for writing. It may be a folder: the file is then named after the sheet. A file there already is replaced only if this server made it.',
+      format: 'For a folder as file: png (the default) or svg.',
+      scale: 'For a PNG file: 1 to 4 times the sheet’s own size, 2 without it.',
+      small:
+        'The text of the nodes is too small to read in this picture: give nodes for a part of the sheet.',
+      late: 'Not every result was there after 10 seconds: the picture shows those that were.',
+      reduced: 'The scale is below the one asked for: a PNG can’t be larger.',
     },
     save_document: {
       title: 'Save an open document',

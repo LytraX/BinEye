@@ -36,6 +36,10 @@ export interface MenuItemProps {
    * its count); absent, the item is as it always was
    */
   detail?: ReactNode;
+  /** A path under the label, cut in its middle; a list of files has one on each item */
+  line?: string;
+  /** Looks less than the others, and can be chosen: a file that is gone */
+  quiet?: boolean;
   /** Full explanation shown when the pointer rests on the item. */
   hint?: string;
   /**

@@ -134,6 +134,8 @@ export interface HeadlessHost {
   ): { output: string } | ({ error: OutputFailure } & Refused);
   /** Writes text as UTF-8; null once it's written */
   writeOutput(output: string, text: string): OutputFailure | null;
+  /** Writes the bytes that a text in base64 is of; null once they're written */
+  writeOutputBase64(output: string, base64: string): OutputFailure | null;
   /**
    * Writes all the bytes of a node's output into the file; the reply of its last window, with
    * `failure` where the file couldn't take them

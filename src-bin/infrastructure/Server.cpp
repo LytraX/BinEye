@@ -83,11 +83,11 @@ void initialize(const std::function<void(httplib::Server&)>& extraRoutes) {
 
 #ifdef BINEYE_DEBUG
     isDev = true;
-    fmtprint("[Server] Dev mode: ready for custom handlers or proxy\n");
+    fmtprintln("[Server] Dev mode: ready for custom handlers or proxy");
 #else
     isDev = false;
     auto fs = cmrc::assets::get_filesystem();
-    fmtprint("[Server] Release mode: serving embedded static files\n");
+    fmtprintln("[Server] Release mode: serving embedded static files");
 
     svr.Get(R"(.*)", [fs](const httplib::Request& req, httplib::Response& res) {
         std::string path = req.path;
@@ -138,10 +138,10 @@ void initialize(const std::function<void(httplib::Server&)>& extraRoutes) {
 #endif
     // Common: log requests and errors
     svr.set_logger([](const httplib::Request& req, const httplib::Response& res) {
-        fmtprint("[HTTP] {} {} -> {}", req.method, req.path, res.status);
+        fmtprintln("[HTTP] {} {} -> {}", req.method, req.path, res.status);
     });
     svr.set_error_handler([](const httplib::Request& req, httplib::Response& res) {
-        fmtprint("[HTTP-ERR] {} {} -> {}", req.method, req.path, res.status);
+        fmtprintln("[HTTP-ERR] {} {} -> {}", req.method, req.path, res.status);
 
         if (res.status == 404) {
             res.set_content("Not Found", "text/plain");
@@ -159,10 +159,10 @@ bool start() {
     if (serverPort == 0) {
         // bind_to_any_port returns 0 on failure: the app mustn't open a window on port 0 with
         // nothing behind it (bineye.cpp says why it can't start and quits).
-        fmtprint("[Server] Could not bind to a free port on localhost\n");
+        fmtprintln("[Server] Could not bind to a free port on localhost");
         return false;
     }
-    fmtprint("[Server] Bound to port {}\n", serverPort);
+    fmtprintln("[Server] Bound to port {}", serverPort);
     svrThread = std::thread([]() {
         // Start listening on the bound port
         svr.listen_after_bind();

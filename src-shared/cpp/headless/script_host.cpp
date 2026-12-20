@@ -14,6 +14,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -288,6 +289,12 @@ JSValue hostWriteOutput(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return failure.empty() ? JS_NULL : textValue(context, failure);
 }
 
+JSValue hostWriteOutputBase64(JSContext* context, ScriptHost& host, JSValueConst* a) {
+    const std::string failure =
+        host.writeOutputBase64(stringOf(context, a[0]), stringOf(context, a[1]));
+    return failure.empty() ? JS_NULL : textValue(context, failure);
+}
+
 JSValue hostWriteOutputValue(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return textValue(context,
                      host.writeOutputValue(stringOf(context, a[0]), stringOf(context, a[1]),
@@ -450,10 +457,9 @@ JSValue hostOpenInApp(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return JS_NewBool(context, !outsideFolders(host, path) && running::openInBinEye(path));
 }
 
-// What Settings, Agents says now; with the settings file unreadable, as with the switch off
+// What Settings, Agents says now
 JSValue hostAgentSettings(JSContext* context, ScriptHost&, JSValueConst*) {
-    const running::AgentSettings found =
-        running::agentSettings(dataFolder()).value_or(running::AgentSettings{});
+    const running::AgentSettings found = running::agentSettings(dataFolder());
     const std::string text = json{{"on", found.on}, {"allowed", found.allowed}}.dump(
         -1, ' ', false, json::error_handler_t::replace);
     return JS_ParseJSON(context, text.c_str(), text.size(), "<agentSettings>");
@@ -644,6 +650,7 @@ ScriptHost::ScriptHost() {
     add("openStdin", hostFunction<hostOpenStdin>, 0);
     add("createOutput", hostFunction<hostCreateOutput>, 2);
     add("writeOutput", hostFunction<hostWriteOutput>, 2);
+    add("writeOutputBase64", hostFunction<hostWriteOutputBase64>, 2);
     add("writeOutputValue", hostFunction<hostWriteOutputValue>, 3);
     add("finishOutput", hostFunction<hostFinishOutput>, 1);
     add("dropOutput", hostFunction<hostDropOutput>, 1);
@@ -995,6 +1002,30 @@ std::string ScriptHost::writeOutput(const std::string& id, std::string_view byte
     OutputFile& file = outputOf(id);
     const OutputFile::Failure failure = file.write(bytes);
     return failure == OutputFile::Failure::None ? std::string() : failureText(file, failure);
+}
+
+std::string ScriptHost::writeOutputBase64(const std::string& id, std::string_view text) {
+    static constexpr std::string_view kDigits =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    while (!text.empty() && text.back() == '=') text.remove_suffix(1);
+    std::array<uint8_t, 256> values;
+    values.fill(0xff);
+    for (size_t i = 0; i < kDigits.size(); ++i)
+        values[static_cast<uint8_t>(kDigits[i])] = static_cast<uint8_t>(i);
+    std::string bytes;
+    bytes.reserve(text.size() / 4 * 3 + 2);
+    uint32_t held = 0;
+    int bits = 0;
+    for (const char c : text) {
+        const uint8_t value = values[static_cast<uint8_t>(c)];
+        if (value == 0xff) throw std::runtime_error("not base64");
+        held = held << 6 | value;
+        bits += 6;
+        if (bits < 8) continue;
+        bits -= 8;
+        bytes += static_cast<char>(held >> bits & 0xff);
+    }
+    return writeOutput(id, bytes);
 }
 
 // The value's bytes into the file: the reply of its last window, with `failure` when the file

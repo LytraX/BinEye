@@ -15,6 +15,7 @@ import {
   useNodeCanvasEngine,
 } from '@features/node-canvas/engine/engine-context';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
+import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import { MonitorNodeMoreMenu } from '@/words/features/calculator/nodes/monitor/monitor-node-more-menu';
 import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
@@ -33,6 +34,7 @@ import {
 } from '@/words/features/calculator/node-types/registry';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 import { useWordsSettingsStore } from '@/words/stores/words-settings';
+import { shownCanvas } from '@/words/features/calculator/export/shown-sheet';
 import { onHistoryRestore } from '@/words/stores/history';
 import { sheetFit } from '@/words/stores/sheet-fit';
 import { onBeforeSessionFlush } from '@/words/stores/persistence';
@@ -202,6 +204,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   }, [engine]);
 
   useSheetFit(engine, sheetFit);
+  useShownCanvas(shownCanvas, engine);
 
   // An undone or redone step that shows nothing on the screen pans to its nodes, once they're drawn
   useLayoutEffect(

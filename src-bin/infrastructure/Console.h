@@ -60,9 +60,8 @@ namespace Console {
     void shutdown();
 }
 
-// Define fmtprint after the Console namespace
+// Logs one line: its end is added here, and the streams write it as the system has it
 template <typename... Args>
-void fmtprint(const char* format, const Args&... args) {
-    std::string msg = fmt::format(format, args...);
-    Console::log_message(msg);
+void fmtprintln(const char* format, const Args&... args) {
+    Console::log_message(fmt::format(format, args...) + "\n");
 }

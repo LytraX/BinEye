@@ -781,12 +781,18 @@ function measureNode(id: string, root: HTMLElement, world: SceneRect, ctx: WalkC
   return { id, rect: world, primitives: ctx.out } satisfies SceneNode;
 }
 
-function measureLines(container: HTMLElement): SceneLine[] {
+/** `among`: the lines to take, for a part of the sheet */
+function measureLines(
+  container: HTMLElement,
+  among?: ReadonlyMap<string, SVGPathElement>
+): SceneLine[] {
   const lines: SceneLine[] = [];
   const paths = container.querySelectorAll<SVGPathElement>(
     '[data-node-canvas-edges] path:not([data-export="skip"])'
   );
+  const kept = among && new Set(among.values());
   for (const path of Array.from(paths)) {
+    if (kept && !kept.has(path)) continue;
     const d = path.getAttribute('d');
     if (!d) continue;
     const cs = getComputedStyle(path);
@@ -802,7 +808,12 @@ function measureLines(container: HTMLElement): SceneLine[] {
  * What sits on the lines (a wire's chip), over them and under the nodes: each is a point in world
  * coordinates that its content is centred on
  */
-function measureLabels(engine: NodeCanvasEngine, container: HTMLElement, ctx: WalkContext) {
+function measureLabels(
+  engine: NodeCanvasEngine,
+  container: HTMLElement,
+  ctx: WalkContext,
+  among?: ReadonlyMap<string, SVGPathElement>
+) {
   const labels: SceneNode[] = [];
   const world = container.querySelector('[data-node-canvas-world]');
   if (!world) return labels;
@@ -817,6 +828,7 @@ function measureLabels(engine: NodeCanvasEngine, container: HTMLElement, ctx: Wa
   for (const el of Array.from(
     world.querySelectorAll<HTMLElement>('[data-node-canvas-edge-label]')
   )) {
+    if (among && !among.has(el.dataset.nodeCanvasEdgeLabel ?? '')) continue;
     const content = el.firstElementChild;
     if (!content) continue;
     const rect = ctx.toWorld(content.getBoundingClientRect());
@@ -845,9 +857,14 @@ function outerRect({ x, y, width, height }: SceneRect): SceneRect {
 
 /**
  * The shown sheet as a scene. `nodeIds` are the sheet's nodes; each must be mounted and measured
- * (else the "not measured" error).
+ * (else the "not measured" error). `part`: they are some of the sheet's, and only the wires between
+ * them are taken.
  */
-export function measureScene(engine: NodeCanvasEngine, nodeIds: readonly string[]): ExportScene {
+export function measureScene(
+  engine: NodeCanvasEngine,
+  nodeIds: readonly string[],
+  part = false
+): ExportScene {
   const container = engine.getContainer();
   if (!container) throw new NotMeasuredError();
 
@@ -871,7 +888,8 @@ export function measureScene(engine: NodeCanvasEngine, nodeIds: readonly string[
   measured.sort((a, b) => a.z - b.z || domOrder.indexOf(a.root) - domOrder.indexOf(b.root));
 
   const ctx = walkContext();
-  const labels = measureLabels(engine, container, ctx);
+  const among = part ? engine.edgesAmong(new Set(nodeIds)) : undefined;
+  const labels = measureLabels(engine, container, ctx, among);
   const nodes = measured.map(({ id, root, world }) => measureNode(id, root, world, ctx));
 
   if (DEV && ctx.bitmaps > 0) {
@@ -890,7 +908,7 @@ export function measureScene(engine: NodeCanvasEngine, nodeIds: readonly string[
       color: '#000000',
       opacity: 1,
     },
-    lines: measureLines(container),
+    lines: measureLines(container, among),
     ...(labels.length > 0 ? { labels } : {}),
     nodes,
   };

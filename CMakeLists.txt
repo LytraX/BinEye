@@ -235,12 +235,14 @@ add_executable(BinEye
     src-bin/bineye.cpp
     src-bin/infrastructure/AtomicFile.cpp
     src-bin/infrastructure/Console.cpp
+    src-bin/infrastructure/FileLock.cpp
     src-bin/infrastructure/FileSystemBindings.cpp
     src-bin/infrastructure/ExternalUrlBindings.cpp
     src-bin/infrastructure/FrontPackageInfo.cpp
     src-bin/infrastructure/HostStorage.cpp
     src-bin/infrastructure/IconManager.cpp
     src-bin/infrastructure/InstallKind.cpp
+    src-bin/infrastructure/RecentFiles.cpp
     src-bin/infrastructure/Server.cpp
     src-bin/infrastructure/SessionEnd.cpp
     src-bin/infrastructure/SidebarRules.cpp
@@ -450,6 +452,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/tests/library_tests.cpp
     src-bin/bitsmixer/Library.cpp
     src-bin/infrastructure/AtomicFile.cpp
+    src-bin/infrastructure/FileLock.cpp
   )
   target_link_libraries(bm-library-tests PRIVATE json-c::json-c bineye_json_check)
   # The rules the page's Jest runs too (format/bitsmixer/library.test.ts)
@@ -490,6 +493,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/EngineHost.cpp
     src-bin/bitsmixer/Library.cpp
     src-bin/infrastructure/AtomicFile.cpp
+    src-bin/infrastructure/FileLock.cpp
     src-bin/bitsmixer/Links.cpp
     src-bin/bitsmixer/WorkCopies.cpp
     src-bin/bitsmixer/Process.cpp
@@ -505,6 +509,7 @@ if(BINEYE_ENGINE)
     src-bin/bitsmixer/EngineHost.cpp
     src-bin/bitsmixer/Library.cpp
     src-bin/infrastructure/AtomicFile.cpp
+    src-bin/infrastructure/FileLock.cpp
     src-bin/bitsmixer/Links.cpp
     src-bin/bitsmixer/WorkCopies.cpp
     src-bin/bitsmixer/Process.cpp

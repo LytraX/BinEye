@@ -66,6 +66,14 @@
   &:has(.withDetail) {
     max-width: 720px;
   }
+
+  // A list of files can be longer than the window
+  &:has(> .withLine) {
+    box-sizing: border-box;
+    width: min(440px, calc(100vw - 16px));
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+  }
 }
 
 // A menu opened from the keys with no enabled item has the focus itself: no ring around it
@@ -186,6 +194,40 @@
 
 .withHint {
   position: relative;
+}
+
+.menuItem.withLine {
+  padding-block: 2px;
+
+  > .menuItemLines {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    // Room for a descender: the cut lines hide what their box doesn't hold
+    line-height: 1.5;
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > .menuItemLine {
+      color: var(--menu-text-secondary);
+      font-size: 11.5px;
+    }
+  }
+
+  > .menuItemDetail {
+    flex: none;
+    font-size: 11.5px;
+  }
+}
+
+.quiet > .menuItemIcon,
+.quiet > .menuItemLines {
+  opacity: 0.5;
 }
 
 // An item with a symbol column starts its content at the left edge: the plain item's

@@ -158,6 +158,7 @@ function CheckRowComponent({
       {/* A name is a label on its own line above the chips, never in place of them  */}
       {renaming ? (
         <input
+          data-while-editing
           className={styles.nameInput}
           defaultValue={row.name ?? ''}
           placeholder={rowLine(t, row, typing)}

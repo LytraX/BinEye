@@ -158,7 +158,8 @@ own `SettingsSync`), and checks each page against a plain model.
   menu). A change applies at once and shows in the open tool.
 - **General** has the app's own settings: *Updates* ([UPDATES.md](UPDATES.md)), with the choice,
   *Check now* and what the last check said. A copy that doesn't check has one line instead, saying
-  who updates BinEye. Then *About*.
+  who updates BinEye. On the desktop, *Keep a list of recent documents* ([the
+  list](START_SCREEN.md#recent-documents)). Then *About*.
 - **Agents** (the desktop app only: the web and VS Code have no server for agents):
   - *Let agents use BinEye*, off at first, with what an agent may then do under it; *Set up an agent* (Claude Code's command, and the JSON other
     clients take, each with a copy button, which also turns the switch on); and the *Allowed agents*, the names the user answered

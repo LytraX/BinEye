@@ -324,6 +324,9 @@ without its fade-in.
   module-level code: BitsMixer's graph sync and the engine (a run in progress finishes, and a
   change to a source re-runs the graph), the linked files' focus checks (`links.ts`), the
   document's working copy, Words' session storage.
+- **Drawn under another page:** for an agent's picture of its sheet ([MCP.md](MCP.md#a-picture-of-a-sheet))
+  a hidden tool is shown for a moment under the page (`drawn-tool.ts`): laid out at its size, transparent,
+  behind the page and out of reach of the pointer and of screen readers. One never visited is mounted for it.
 - **On show:** the effects come back. The monitors ask for their views again and show any change
   made while hidden, and a waiting open request is handled. The route's fade
   (`AnimationLayout`'s CSS animation) plays again: an element that goes from `display: none` to

@@ -6,6 +6,7 @@
 import type { ApplyAnswer, NotChanged, UndoAnswer } from '@shared/mcp/app/messages';
 import { revisionOf } from './document-copy';
 import { documentCalled, type LiveDocument } from './open-documents';
+import { pictureUnderWay } from './picture-state';
 import { userIsBusy } from './user-busy';
 
 /** How often a change that waits looks whether the user is done */
@@ -54,7 +55,7 @@ export function untilFree<Answer>(
   const again = () => {
     const found = look();
     if (found && 'over' in found) return answer(found.over);
-    if (found && !userIsBusy()) return answer(found.go());
+    if (found && !pictureUnderWay.now && !userIsBusy()) return answer(found.go());
     if (Date.now() >= until) return answer({ busy: true });
     timer = setTimeout(again, LOOK_EVERY);
   };

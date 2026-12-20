@@ -12,7 +12,11 @@ import { IconButton, LinearProgress, Tooltip } from '@mui/joy';
 import { LuFolderOpen, LuPlus, LuSave, LuX } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
 import { FlatButton } from '@ui/controls/flat-button/flat-button';
-import { SplitButton, type SplitButtonItem } from '@ui/controls/flat-button/split-button';
+import {
+  SplitButton,
+  type SplitButtonItem,
+  type SplitButtonMenu,
+} from '@ui/controls/flat-button/split-button';
 import { DocumentName } from './document-name';
 import styles from './file-toolbar.module.scss';
 
@@ -35,7 +39,8 @@ export interface FileToolbarIcon extends FileToolbarAction {
 export interface FileToolbarProps {
   /** `kinds`: the documents its menu offers; no menu without them */
   newFile: FileToolbarAction & { kinds?: SplitButtonItem[] };
-  open: FileToolbarAction;
+  /** `menu`: the recent documents; no arrow without it */
+  open: FileToolbarAction & { menu?: SplitButtonMenu };
   save: FileToolbarAction;
   saveAs: FileToolbarAction;
   undo: FileToolbarIcon;
@@ -113,7 +118,7 @@ function HintedIcon({ label, hint, icon, onClick, disabled, data }: FileToolbarI
 
 export function FileToolbar({
   newFile: { kinds, ...newFile },
-  open,
+  open: { menu: recent, ...open },
   save,
   saveAs,
   undo,
@@ -131,6 +136,7 @@ export function FileToolbar({
 }: FileToolbarProps) {
   const { t } = useTranslation();
   const newButton = <WordButton word={t('ui.new')} icon={<LuPlus />} iconToo {...newFile} />;
+  const openButton = <WordButton word={t('ui.open')} icon={<LuFolderOpen />} {...open} />;
   return (
     <div className={className} {...data}>
       <div className={styles.row}>
@@ -142,7 +148,16 @@ export function FileToolbar({
           ) : (
             newButton
           )}
-          <WordButton word={t('ui.open')} icon={<LuFolderOpen />} {...open} />
+          {recent ? (
+            <SplitButton
+              menuLabel={t('ui.fileToolbar.openMenu')}
+              menu={{ ...recent, disabled: open.disabled }}
+            >
+              {openButton}
+            </SplitButton>
+          ) : (
+            openButton
+          )}
           <SplitButton
             menuLabel={t('ui.fileToolbar.saveMenu')}
             items={[{ key: 'saveAs', label: t('ui.saveAs'), ...saveAs }]}

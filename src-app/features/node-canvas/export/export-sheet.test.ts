@@ -6,7 +6,7 @@
 import '@utils/blob-test-utils';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import { exportFileName, exportSheet, saveSheetExport, type ExportedSheet } from './export-sheet';
-import { measureScene, NotMeasuredError } from './measure-scene';
+import { measureScene, NotMeasuredError, sheetAnimationsSettled } from './measure-scene';
 import { rasterizeSvg } from './rasterize';
 import type { ExportFiles } from './save-export';
 
@@ -103,6 +103,37 @@ it('fails in words the user reads while a node has no layout', async () => {
   );
 });
 
+describe('a window whose frames are late', () => {
+  const frames = jest.spyOn(window, 'requestAnimationFrame');
+  const seen = jest.spyOn(document, 'visibilityState', 'get');
+  const exported = async () => {
+    const measureAll = jest.fn();
+    jest.mocked(sheetAnimationsSettled).mockClear();
+    await exportSheet(sheet({ engine: { ...measured, measureAll } as never }), 'svg');
+    return [jest.mocked(sheetAnimationsSettled).mock.calls.length, measureAll.mock.calls.length];
+  };
+  afterAll(() => [frames, seen].forEach(spy => spy.mockRestore()));
+
+  it('waits for them, and for the animations, while it is visible', async () => {
+    seen.mockReturnValue('visible');
+    const waiting = new Set<FrameRequestCallback>();
+    frames.mockImplementation(done => waiting.add(done).size);
+    const every = setInterval(() => {
+      const all = [...waiting];
+      waiting.clear();
+      all.forEach(done => done(0));
+    }, 180);
+    expect(await exported()).toEqual([1, 0]);
+    clearInterval(every);
+  });
+
+  it.each(['visible', 'hidden'] as const)('measures at once where none come (%s)', async state => {
+    seen.mockReturnValue(state);
+    frames.mockReturnValue(0);
+    expect(await exported()).toEqual([0, 1]);
+  });
+});
+
 it('saves into the chosen file, and says the scale used', async () => {
   const files = host();
   expect(await saveSheetExport(sheet(), 'png', 4, files)).toEqual({ status: 'saved', scale: 3 });
@@ -136,4 +167,34 @@ it('gives the chosen file back when the picture cannot be made, and tells a fail
     writeSaveFile: () => Promise.resolve({ success: false, error: 'disk full' }),
   });
   await expect(saveSheetExport(sheet(), 'svg', 2, full)).rejects.toThrow('disk full');
+});
+
+it('gives an SVG’s size in whole pixels', async () => {
+  jest.mocked(measureScene).mockReturnValueOnce({
+    bounds: { x: 0, y: 0, width: 800.4, height: 600.7 },
+    background: { color: '#101418', opacity: 1 },
+    lines: [],
+    nodes: [],
+  } as never);
+  const { width, height } = await exportSheet(sheet(), 'svg');
+  expect([width, height].every(Number.isInteger)).toBe(true);
+});
+
+it('makes a PNG fit: its side at once, its bytes by drawing it smaller', async () => {
+  jest.mocked(rasterizeSvg).mockImplementation((_svg, _width, _height, scale) => {
+    const bytes = new Uint8Array(Math.round(10_000 * scale * scale));
+    bytes.set(PNG);
+    return Promise.resolve({ blob: new Blob([bytes]), scale });
+  });
+  const room = { scale: 2, side: 10_000, bytes: 1e6 };
+  const whole = await exportSheet(sheet(), 'png', room);
+  expect(whole.scale).toBe(2);
+  const side = Math.ceil(Math.max(whole.width, whole.height) / 2);
+  const narrow = await exportSheet(sheet(), 'png', { ...room, side });
+  expect(narrow.scale).toBe(1);
+  expect(Math.max(narrow.width, narrow.height)).toBeLessThanOrEqual(side);
+  expect(rasterizeSvg).toHaveBeenCalledTimes(2);
+  const light = await exportSheet(sheet(), 'png', { ...room, bytes: 5000 });
+  expect(light.blob.size).toBeLessThanOrEqual(5000);
+  expect(light.scale).toBeGreaterThan(0.5);
 });

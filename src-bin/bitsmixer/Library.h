@@ -15,14 +15,14 @@
 //   there already is `changed`, with its text; a file that can't be read is `unreadable`, and is
 //   never overwritten. It's written whole (AtomicFile).
 // - The lock is held while a write (or a remove, a restore, the open's sweep, a delete) checks and
-//   renames: Windows opens the lock file sharing nothing, so a second open fails until the first
-//   handle closes; POSIX takes an exclusive flock on it. Both go with the process, so a window
-//   killed holding it never leaves the library locked.
+//   renames (FileLock.h).
 // - A removed file is deleted only when its name's time is 30 days old by this host's clock.
 // - Open removes the temp files a writer killed mid-write left: under the lock nobody is writing.
 //
 // The host only checks a file's header; the page reads the definitions through the format's
 // checks before it writes.
+#include "../infrastructure/FileLock.h"
+
 #include <atomic>
 #include <cstdint>
 #include <string>
@@ -36,21 +36,10 @@ constexpr int64_t kRemovedMs = 30LL * 24 * 60 * 60 * 1000;
 
 // The library's lock, held from a successful construction to the destructor. The wait ends early
 // when `cancel` is set (the app is closing)
-class Lock {
+class Lock : public FileLock {
 public:
     explicit Lock(const std::string& dir, int waitMs = kLockWaitMs,
                   const std::atomic<bool>* cancel = nullptr);
-    ~Lock();
-    Lock(const Lock&) = delete;
-    Lock& operator=(const Lock&) = delete;
-    bool held() const { return handle_ != -1; }
-    bool cancelled() const { return cancelled_; }
-    const std::string& error() const { return error_; }
-
-private:
-    intptr_t handle_ = -1;
-    bool cancelled_ = false;
-    std::string error_;
 };
 
 // A revision token: `r-` and 32 lowercase hex digits

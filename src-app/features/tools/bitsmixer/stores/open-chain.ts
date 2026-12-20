@@ -456,7 +456,7 @@ export function settle(): void {
     chains.versions,
     chains.unreadable,
     sheetRoots(),
-    useOpenChain.getState().levels.map(l => l.chain),
+    [...useOpenChain.getState().levels, ...away].map(l => l.chain),
     chains.superseded
   );
   if (kept.length !== chains.versions.length) chains.keepOnly(kept);
@@ -868,6 +868,36 @@ export function commitShownNow(): boolean {
   const before = reverts;
   commitShown();
   return reverts === before;
+}
+
+/** The levels left for a moment (`leaveForNow`): their versions stay in the document meanwhile */
+let away: readonly OpenLevel[] = [];
+
+/**
+ * Shows the tab's own sheet for a moment, and gives what brings the definitions open over it back
+ * as they were. Unlike `goTo(0)` nothing of them goes: not what is free in a built-in chain's view,
+ * nor a new chain nothing uses yet
+ */
+export function leaveForNow(): () => void {
+  if (!isOpen()) return () => undefined;
+  runBeforeSwitch();
+  flushShownSheet();
+  commitPendingTyping();
+  const { levels, above, refusal } = useOpenChain.getState();
+  const shown = heldShown();
+  const kept = { committed, before };
+  away = levels;
+  useOpenChain.setState({ levels: [], above: [], refusal: null });
+  quietly(() => showHeld(above[0]));
+  committed = null;
+  before = null;
+  return () => {
+    flushShownSheet();
+    useOpenChain.setState({ levels, above, refusal });
+    quietly(() => showHeld(shown));
+    ({ committed, before } = kept);
+    away = [];
+  };
 }
 
 export type HistoryLevel = Pick<OpenLevel, 'chain' | 'instance'>;
@@ -1527,6 +1557,7 @@ setOpenHooks({
     useOpenChain.setState({ levels: [], above: [], refusal: null });
     committed = null;
     before = null;
+    away = [];
   },
 });
 

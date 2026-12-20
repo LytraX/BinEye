@@ -18,7 +18,9 @@ import type {
   LeaveAnswer,
   ListAnswer,
   PermitAnswer,
+  PictureAnswer,
   PlacedAnswer,
+  RecentAnswer,
   SaveAnswer,
   ShowAnswer,
   UndoAnswer,
@@ -40,6 +42,8 @@ import {
   showOpen,
 } from './open-actions';
 import { applyEdit, undoEdit } from './open-edits';
+import { pictureOf } from './open-picture';
+import { recentAnswer } from './recent-answer';
 import { followUser } from './user-busy';
 import { onOpenDocuments, openDocuments, openFiles, tellsOpening } from './open-documents';
 
@@ -72,11 +76,13 @@ type PageAnswer =
   | LeaveAnswer
   | CloseAnswer
   | ListAnswer
+  | RecentAnswer
   | PermitAnswer
   | DocumentAnswer
   | ApplyAnswer
   | UndoAnswer
   | ShowAnswer
+  | PictureAnswer
   | UnknownAnswer;
 
 function reply(id: number, answer: PageAnswer, files: string[] = []): void {
@@ -201,6 +207,8 @@ function hear(question: AgentQuestion): void {
         documents: openDocuments(request.paths),
         ...(tellsOpening() ? { opening: true as const } : {}),
       });
+    case 'recent':
+      return void recentAnswer(request.id).then(answer => reply(id, answer));
     case 'permit': {
       const earlier = earlierAnswer(question);
       if (earlier) return reply(id, { answer: earlier });
@@ -231,6 +239,8 @@ function hear(question: AgentQuestion): void {
       return change(id, answer => closeOpen(request, answer));
     case 'show':
       return change(id, answer => showOpen(request, answer));
+    case 'picture':
+      return change(id, answer => pictureOf(request, answer));
     // The host answers these itself
     case 'about':
     case 'front':

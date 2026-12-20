@@ -12,6 +12,7 @@ import { Box, Tooltip, Typography } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
 import { unsavedBitsMixerDocument } from '@features/tools/bitsmixer/open-request';
 import { useDiscardQuestion } from '@features/tools/bitsmixer/use-discard-question';
+import { useRecentMenu } from '@features/recent/use-recent-menu';
 import { useCloseDocument } from '@features/tools/use-close-document';
 import {
   FileToolbar,
@@ -130,6 +131,7 @@ function DocRow() {
   // (features/sheets/bitsmixer-sheet/host-notice.tsx)
   const hostOff = useDocStore(s => s.hostMatch !== 'same');
   const confirmLeave = useConfirmLeave();
+  const recentMenu = useRecentMenu();
   const undo = useHistoryStore(s => s.undo);
   const redo = useHistoryStore(s => s.redo);
   const limited = useHistoryStore(s => s.limited);
@@ -218,6 +220,7 @@ function DocRow() {
         onClick: run(async () => {
           if (await confirmLeave()) await openDocumentDialog();
         }),
+        menu: recentMenu,
       }}
       save={{
         // A view change offers Save without the mark, and a document with no file yet can always

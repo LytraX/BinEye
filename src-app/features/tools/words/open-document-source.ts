@@ -24,6 +24,7 @@ import {
   useViewStateStore,
   wordsDocumentLoad,
 } from '@/words/stores';
+import { shownCanvas, shownSheet } from '@/words/features/calculator/export/shown-sheet';
 import { sheetFit } from '@/words/stores/sheet-fit';
 import { sameDocument } from '@/words/stores/document/change';
 
@@ -85,6 +86,32 @@ const live: LiveDocument<DocumentData> = {
     for (const node of ids) useCalculatorStore.getState().bringNodeToFront(node);
     if (ids.length) sheetFit.showNodes(ids);
     return null;
+  },
+  drawing: {
+    nodes(id) {
+      const sheet = useDocumentStore.getState().sheets[id];
+      if (!sheet) return 'missing';
+      return sheet.type === 'calculator' ? sheet.nodes.map(node => node.id) : 'number';
+    },
+    isShown: id => useViewStateStore.getState().activeSheetId === id,
+    holds: () => false,
+    visit(id) {
+      const { activeSheetId } = useViewStateStore.getState();
+      const { sheetId, nodeZIndexStack } = useCalculatorStore.getState();
+      const keptFit = sheetFit.keep();
+      const load = wordsDocumentLoad();
+      setActiveSheet(id);
+      return () => {
+        if (wordsDocumentLoad() !== load) return;
+        useCalculatorStore.getState().setSheet(sheetId);
+        useCalculatorStore.setState({ nodeZIndexStack });
+        setActiveSheet(activeSheetId);
+        keptFit();
+      };
+    },
+    // Every value is there with the sheet
+    waits: () => false,
+    exported: () => shownCanvas.engine && shownSheet(shownCanvas.engine),
   },
   hasFile: () => useViewStateStore.getState().file?.path !== undefined,
   save: path => saveWordsDocument(path ?? undefined),

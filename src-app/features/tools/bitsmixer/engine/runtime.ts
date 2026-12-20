@@ -139,6 +139,14 @@ class Runtime {
     };
   }
 
+  /** Whether something of the sheet shown is still to come: its graph's load, a run, a result */
+  get working(): boolean {
+    const { problem, status } = useEngineStore.getState();
+    if (problem) return false;
+    if (!this.sync?.current || this.sync.syncing || this.strips.size > 0) return true;
+    return Object.values(status).some(({ state }) => state === 'running' || state === 'waiting');
+  }
+
   private syncChanged(): void {
     for (const fn of [...this.syncListeners]) fn();
   }

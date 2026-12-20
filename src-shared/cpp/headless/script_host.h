@@ -78,6 +78,7 @@ public:
     std::string writeValue(const std::string& node, const std::string& port);
     std::string createOutput(const std::string& path, bool replace);
     std::string writeOutput(const std::string& id, std::string_view bytes);
+    std::string writeOutputBase64(const std::string& id, std::string_view text);
     std::string writeOutputValue(const std::string& id, const std::string& node,
                                  const std::string& port);
     std::string finishOutput(const std::string& id);

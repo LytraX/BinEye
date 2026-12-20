@@ -1,18 +1,14 @@
 /** The one line Settings shows of the update check, and when the newest version was read */
 import type { TFunction } from 'i18next';
 import type { UpdateCheckResult } from '@shared/host/bindings';
+import { clockText, daysAgo } from '@utils/when';
 import { availableVersion, isNewer, type UpdateState } from './update-state';
 
 /** "Checked today at 14:05.", or nothing for a time that is still to come (the clock was set back) */
 function checkedText(t: TFunction, at: number, now: number, locale: string): string {
   if (at <= 0 || at > now) return '';
-  const day = (time: number) => new Date(time).setHours(0, 0, 0, 0);
-  const days = Math.round((day(now) - day(at)) / 86_400_000);
-  const time = new Date(at).toLocaleTimeString(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
+  const days = daysAgo(at, now);
+  const time = clockText(at, locale);
   if (days === 0) return t('ui.updates.checkedToday', { time });
   if (days === 1) return t('ui.updates.checkedYesterday', { time });
   const date = new Date(at).toLocaleDateString(locale, { dateStyle: 'medium' });

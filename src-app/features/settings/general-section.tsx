@@ -1,5 +1,6 @@
 /**
- * General: the app-wide settings (how BinEye is updated), then About: the version, where the
+ * General: the app-wide settings (how BinEye is updated; on the desktop, the recent
+ * documents), then About: the version, where the
  * settings are kept on the web, the license line, and the links: the documentation, what's new, the
  * privacy policy, the license, the source code, the third-party notices and the install notes. The
  * source code link is on every host, the web app's included: the AGPL asks that people who use BinEye over
@@ -11,6 +12,7 @@ import { LuSlidersHorizontal } from 'react-icons/lu';
 import Box from '@mui/joy/Box';
 import Typography from '@mui/joy/Typography';
 import { markdownLinkRenderer } from '@ui/markdown-links';
+import { RecentGroup } from '@features/recent/recent-setting';
 import { UpdatesGroup } from '@features/updates';
 import { OptionDivider, QuietLine, SectionTitle, SettingGroup } from '@ui/settings-page';
 import { isCppBackend, isLinux, isMacOS, isWindows } from '@utils/system';
@@ -54,6 +56,12 @@ export function GeneralSection() {
       <SectionTitle>{t('ui.settings.general')}</SectionTitle>
       <UpdatesGroup />
       <OptionDivider />
+      {isCppBackend && (
+        <>
+          <RecentGroup />
+          <OptionDivider />
+        </>
+      )}
       <div data-settings-about>
         <SettingGroup title={t('ui.settings.about')}>
           <Typography level="title-sm" sx={{ mb: 0.5 }}>

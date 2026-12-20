@@ -32,7 +32,7 @@ import {
   chmodSync,
   writeFileSync,
 } from 'node:fs';
-import { join, parse, relative, resolve } from 'node:path';
+import { basename, join, parse, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { containerBytes } from './container.mjs';
@@ -1021,6 +1021,11 @@ const wordsFile = join(written, 'adder.bineye');
 
 // ---- a document open in BinEye -----------------------------------------------------------------
 
+const pngSize = bytes =>
+  bytes.toString('latin1', 1, 4) === 'PNG'
+    ? `${bytes.readUInt32BE(16)} × ${bytes.readUInt32BE(20)}`
+    : 'no PNG';
+
 if (options.app) {
   console.log('# a document open in BinEye');
   const file = join(written, 'open.bitsmixer.bineye');
@@ -1059,6 +1064,17 @@ if (options.app) {
     };
     const digest = async (document = id) =>
       (await live.call('run_document', { document })).structuredContent?.outputs?.[0]?.hex;
+    /** A picture in a reply: a PNG as large as the reply says, or why there is none */
+    const picture = async (document, args) => {
+      const result = await live.call('export_sheet', { document, ...args });
+      const image = result.content?.find(({ type }) => type === 'image')?.data;
+      if (!image) return outcome(result);
+      const { width, height } = result.structuredContent;
+      const size = pngSize(Buffer.from(image, 'base64'));
+      return size === `${width} × ${height}`
+        ? 'a PNG of its size'
+        : `${size}, not ${width} × ${height}`;
+    };
     const read = await change('describe_document', {});
     const built = await change('edit_document', { revision: read.content.revision, edits: add });
     expect('edits', `${built.said}, ${onDisk()}`, 'ok, as it was');
@@ -1114,6 +1130,27 @@ if (options.app) {
     expect('closed', (await change('close_document', {})).said, 'ok');
     expect('its id then', (await change('describe_document', {})).said, 'mcp.app.documentGone');
     expect('the digest from its file', await digest(file), DIGEST);
+
+    const recent = (await live.call('list_recent', {})).structuredContent?.documents ?? [];
+    const kept = recent.find(one => one.name === basename(file));
+    expect('among the documents used last', `${kept?.tool}, ${kept?.open}`, 'bitsmixer, undefined');
+    expect('where it is isn’t said', JSON.stringify(recent).includes(written), false);
+    const reopened = await live.call('open_recent', { id: kept?.id });
+    expect('opened from there', outcome(reopened), 'ok');
+    const reopenedId = reopened.structuredContent?.openId;
+    for (const { id: sheet } of (await change('describe_document', {}, reopenedId)).content
+      .sheets ?? [])
+      expect(`a picture of ${sheet}`, await picture(reopenedId, { sheet }), 'a PNG of its size');
+    const svg = join(written, 'sheet.svg');
+    const drawn = (await live.call('export_sheet', { document: reopenedId, file: svg }))
+      .structuredContent;
+    const isWhole = Number.isInteger(drawn?.width) && Number.isInteger(drawn?.height);
+    expect('its size in whole pixels, as its schema says', isWhole, true);
+    expect('an SVG file', readFileSync(svg, 'utf8').slice(0, 4), '<svg');
+    expect('the document then', onDisk(), 'changed');
+    const kind = (await change('close_document', {}, reopenedId)).said;
+    expect('closed unchanged by it', kind, 'ok');
+
     const held = join(written, 'held.bitsmixer.bineye');
     const entry = 'sources/src-a/1.bin';
     const bytesIn = Buffer.alloc(100_000, 0x5a);
@@ -1144,6 +1181,16 @@ if (options.app) {
     }, 'in a window');
     const back = await change('undo', {}, there?.openId);
     const again = await change('describe_document', {}, there?.openId);
+    for (const { id: sheet, name } of again.content.sheets ?? [])
+      expect(
+        `a picture of the sheet ${name} of Words`,
+        await picture(there?.openId, { sheet }),
+        name === 'Adder' ? 'a PNG of its size' : 'mcp.app.pictureNumber'
+      );
+    const png = join(written, 'adder.png');
+    const whole = { document: there?.openId, sheet: 'Adder', file: png, scale: 1 };
+    const { width, height } = (await live.call('export_sheet', whole)).structuredContent ?? {};
+    expect('a PNG file', pngSize(readFileSync(png)), `${width} × ${height}`);
     expect(
       'in a window: undone',
       `${back.said}, ${again.content.revision !== last.revision}`,

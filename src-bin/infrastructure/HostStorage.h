@@ -47,7 +47,8 @@ void otherWindowsBy(std::function<std::vector<std::string>()> others);
 void registerBindings(webview::webview& w, int serverPort);
 
 /// Validates `json` (an object of string values) and writes it atomically. Returns the binding's
-/// result: `{"success":true}` or `{"success":false,"error":"..."}`.
-std::string writeStorage(const std::string& json);
+/// result: `{"success":true}` or `{"success":false,"error":"..."}`. With `since`, nothing is written
+/// when the file has another change stamp now (`file-changed`).
+std::string writeStorage(const std::string& json, const std::string& since = "");
 
 } // namespace HostStorage

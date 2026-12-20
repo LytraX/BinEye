@@ -51,6 +51,28 @@ function follow(win: Window): () => void {
   };
 }
 
+/** Ends what goes on as the user does anything */
+const HELD = ['pointerdown', 'mousedown', 'click', 'keydown', 'wheel', 'dragover'] as const;
+
+/**
+ * Keeps what the user does from the page while it shows another sheet than theirs for a moment:
+ * `came` runs at the first of it. Gives what ends that
+ */
+export function holdUser(came: () => void): () => void {
+  const held = (event: Event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    came();
+  };
+  const offs = [...documents].map(({ defaultView: win }) => {
+    for (const type of HELD) win?.addEventListener(type, held, { capture: true, passive: false });
+    return () => {
+      for (const type of HELD) win?.removeEventListener(type, held, { capture: true });
+    };
+  });
+  return () => offs.forEach(off => off());
+}
+
 let following = false;
 
 /** From when agents may come: a press that began before isn't known */

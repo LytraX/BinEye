@@ -318,6 +318,11 @@ export function installHost(given: StandIn): StandInLog {
       outputs.get(output)?.parts.push(encoder.encode(text));
       return null;
     },
+    writeOutputBase64(output, base64) {
+      if (given.writeFails) return given.writeFails;
+      outputs.get(output)?.parts.push(new Uint8Array(Buffer.from(base64, 'base64')));
+      return null;
+    },
     writeOutputValue(output, node, port) {
       const { reply, bytes } = host.window(node, port, 0, Number.MAX_SAFE_INTEGER);
       if (given.writeFails)

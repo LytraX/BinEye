@@ -71,7 +71,7 @@ program. It serves on a thread of its own, for the script's 64 MB stack.
 `BinEye --mcp` is a process that the agent's client starts, apart from the app's windows. It reaches
 them by the entries of the BinEyes that run, and by their pipes or sockets
 ([HOST.md, Agents](HOST.md#agents)). The code is in `mcp/app/`: `session.ts` (the user's leave),
-`tools.ts` and `document-tools.ts` (the tools), `live.ts` (a document open in a window), `messages.ts`
+`tools.ts`, `document-tools.ts`, `recent-tools.ts` and `picture-tool.ts` (the tools), `live.ts` (a document open in a window), `messages.ts`
 (what the server asks a window, and what its page answers).
 
 **The switch.** *Let agents use BinEye*, in Settings, Agents, is off at first. While it's off the
@@ -115,6 +115,18 @@ written by then, and a document's new revision (`headless/written.ts`). A new se
   used last to the front. The BinEye it starts isn't the server's child, so it stays when a client
   ends the server with everything under it. With `document`, a file in an allowed folder opens there, or
   its window comes to the front where it is open already.
+- `list_recent` gives the documents the user opened or saved last
+  ([START_SCREEN.md, Recent documents](START_SCREEN.md#recent-documents)), from the page of the window
+  used last: each by a random id, its name, its tool and when, `missing` where the file system has said
+  so within half a second, and `open` with the id `list_open` gives. `open_recent` opens one as
+  `open_app` does a file, in any folder: the user opened it before, and let the agent in. A save over it
+  still asks the user. **Where a file is isn't in the replies of these two**, nor in their refusals, so what the app
+  says of a file it can't open is left out too (`recent-tools.ts`). `list_open`, `describe_document` and
+  `open_app` don't tell it of an open document either. `save_document`, and `close_document` with
+  `changes: "save"`, do: the user agreed to the save, and the agent must be able to say where it went.
+  `open_recent` opens only a file that the file system says is there, which it has 4 seconds for: the window
+  reads it on its own thread, so one on a computer that doesn't answer would hold the window up.
+  A switched-off list and an empty one are told apart.
 - `show` brings a window to the front, by its id or a document's. `front` in the reply is what the
   system says after it was asked, since a system may refuse: the window then asks for attention, and
   the reply says what the user sees. With `sheet` or `nodes` it shows that place of a document: its sheet,
@@ -200,6 +212,47 @@ only the user's own undo goes to where the step was.
 at all. The reply says which when the window said so, also after *Stop*. When it didn't (it closed, or took too
 long), the reply says that this isn't known and what to look at. A change that was made is always told, with
 the revision that is known, also when the window is gone before it gave its new copy.
+
+### A picture of a sheet
+
+`export_sheet` gives a sheet of nodes as a picture, or writes it into a file. The window draws it with
+the [Export menu's own code](node-canvas/README.md#export) (`open-picture.ts`), so the picture is what
+the user's export would be. Only a document open in a window has one; a number sheet of Words, and a
+sheet without nodes, don't.
+
+**In the reply** it's a PNG made to fit: at most twice the sheet's size, with a longer side of 1,568
+px, which clients scale larger pictures down to, and within a reply's [768 KiB of
+pictures](#a-replys-size). `scale` says what came of it. Under 0.5 the reply adds that the nodes' text is too small to
+read and that `nodes` pictures a part. On real sheets every value can be read at 0.53, and hex
+digits can't be told apart at 0.38. `nodes` are drawn with the wires between them and no others.
+
+**In a file** it's an SVG or a PNG by the file's ending, or by `format` where a folder is given. The
+rules are those of `into` (`into-files.ts`): a folder the user allowed for writing, and no file
+replaced but the server's own. The window gives the picture and the server writes it.
+
+**A sheet that isn't shown** is shown for a moment, as its nodes are measured on the page. The user's
+sheet comes back with its view, its selection and the definition open over it (`leaveForNow` in
+`open-chain.ts`), and the document stays as saved as it was. The focus comes back too, with the caret or
+the selection in a text, and so does what the nodes' texts and lists are scrolled to (`sheet-place.ts`).
+It's back as soon as the sheet is measured: the picture is drawn from what was measured. A tool that isn't on the screen is drawn
+under the page shown, unseen ([LOADING.md](LOADING.md#tools-kept-alive-task-151)), so
+nothing covers Settings or Help. What the user does in that moment reaches nothing and ends the
+picture: the reply says they are busy. An agent's change waits until their sheet is back. A document
+opened in that moment stays as it is, and ends the picture too.
+
+- Like an edit, it waits for a user in the middle of something.
+- It's refused as busy while the user's window is in front with the focus in a field that is there only while
+  they edit it (`data-while-editing`): the field would be gone. The same goes for the hex editor of an
+  Input (`data-own-caret`), whose caret the page doesn't know, when another sheet is asked for. With another
+  program in front the picture is given, and that caret goes to the start.
+- It waits up to 10 seconds for the sheet's results, then says that not all were there.
+- BitsMixer runs the sheet shown alone. One with work under way, or with a run the user stopped, isn't left
+  (`pictureHeld`): the work would be lost, or start again. Its own picture is given.
+- A window behind others draws as ever. A minimized one draws no frames, so the nodes are
+  measured at once (`measureAll`); the system slows its timers, and the picture takes some seconds. The window
+  stays minimized.
+
+A picture shows what the sheet does, also a key or a password in an input: the tool's description says so.
 
 ## Adding a tool
 
@@ -312,7 +365,7 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   `same_as`; one past that is left out with a sentence that says so. What a result says of its
   picture (`image`: its type and where it is in the content, or why it isn't) is counted in the
   budget with the result. An SVG is text, and comes as text, with `image.left` saying why: the
-  server has no renderer. Pictures of SVGs are to come with the app's live tools.
+  server has no renderer. `export_sheet` pictures a sheet with nodes that show one.
 
 A value's type comes from what BinEye already detects: the Image view's signatures
 (`image-model.ts`, `detectImageType`), then the engine's format detection, the same as the Detect
@@ -523,6 +576,11 @@ leads before a byte of it is read or written:
 - On Windows, a name the system keeps for a device (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`,
   `LPT1` to `LPT9`, with any extension), one that ends in a dot or a space, or one with a colon
   (which names a stream of another file) is refused, for `run --out` too.
+- The settings' file is read so that it never stands in the way of the app's write of it, and one that
+  the app replaces at that moment is waited for, at most 200 ms (`running/settings.cpp`). One that
+  can't be read leaves what the server read last, for the switch, the names and the folders; with
+  nothing read yet, agents are off and no folder is allowed. A file that is gone, or that says
+  something else, counts at the next call.
 - The settings are read again at each call, and a document's linked files are checked again at each
   call: a folder the user added or removed counts at once.
 - A kept document holds no file between calls: its own and its linked files are let go of at the

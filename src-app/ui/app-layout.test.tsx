@@ -16,6 +16,7 @@ import {
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import { AppRoutes } from '../app-routes';
 import { pageOfPath } from './app-layout';
+import { useDrawnTool } from './drawn-tool';
 
 /** What the stand-ins did: mounts, effects on and off, keys they heard */
 const mockLog: string[] = [];
@@ -186,4 +187,25 @@ it('keeps the settings mounted from section to section, and mounts them anew fro
   await show('/settings');
   // From a tool: a new page, which fades in
   expect(screen.getByText('the settings')).not.toBe(first);
+});
+
+it('draws a tool under the page shown while an agent’s picture needs it, then hides it', async () => {
+  renderApp('/settings');
+  const draw = (tool: 'words' | null) => act(() => useDrawnTool.setState({ tool }));
+  draw('words');
+  const words = screen.getByText('words 0');
+  expect(words).toBeVisible();
+  expect(words.closest('[aria-hidden="true"]')).not.toBeNull();
+  expect(screen.getByText('the settings')).toBeVisible();
+  draw(null);
+  expect(words).not.toBeVisible();
+  // The user's own visit shows the same one, not a new one
+  await show('/tools/words');
+  expect(screen.getByText('words 0')).toBe(words);
+  expect(words.closest('[aria-hidden="true"]')).toBeNull();
+  // Shown already: nothing about it changes
+  draw('words');
+  expect(words.closest('[aria-hidden="true"]')).toBeNull();
+  draw(null);
+  expect(mockLog.filter(line => line.endsWith('mounted'))).toEqual(['words mounted']);
 });

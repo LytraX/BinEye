@@ -535,6 +535,12 @@ engine, the ids of its nodes, the sheet's name, and `clearPointer`, which clears
 dragged connection. `ExportMenu` (`ui/`) is the menu in the view bar: it shows the export at work and
 says in the snackbar what failed or came out smaller; the tool keeps the PNG scale.
 
+`exportSheet` makes the same without a file. With `part`, `nodeIds` are some of the sheet's nodes, and
+only the wires between them are drawn. A `PngFit` in the scale's place gives the largest PNG within a side
+and a number of bytes. `ShownCanvas` is a tool's canvas for what exports from outside of React, an
+agent's server ([MCP.md](../MCP.md#a-picture-of-a-sheet)). In a window that draws no frames the nodes
+are measured at once (`measureAll`).
+
 What a node's component does for it:
 
 - **Nothing**, for HTML and CSS the walker reads: boxes that scroll, ellipses, text areas, pictures.
