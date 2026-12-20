@@ -27,11 +27,19 @@ import { latest, PAGE_SECONDS, refusal, type AppSession } from './session';
 
 const OPEN = { type: 'object' } as const;
 
+/** Whether every window said what it has: one that is busy or still opening may have the document */
+const areSure = (answers: ReturnType<AppSession['ask']>): boolean =>
+  answers.every(
+    ({ outcome, result }) =>
+      outcome === 'gone' ||
+      (outcome === 'answered' && !(isObject(result) && result.opening === true))
+  );
+
 /** `only`: the id of the one document asked for; without it all, in short where not on screen */
 function listed(
   session: AppSession,
   windows: readonly string[],
-  only?: string
+  only?: { id: string; called: string }
 ): Record<string, unknown> {
   const used = session.used(windows);
   const last = latest(used);
@@ -59,8 +67,8 @@ function listed(
         ? { text: say('mcp.app.opening') }
         : {}),
     };
-    const open = documentsOf(answer.result).filter(({ id }) => only === undefined || id === only);
-    if (only !== undefined && !open.length) continue;
+    const open = documentsOf(answer.result).filter(({ id }) => !only || id === only.id);
+    if (only && !open.length) continue;
     room.take(window);
     list.push(window);
     if (why !== undefined) continue;
@@ -74,13 +82,14 @@ function listed(
         ...(front ? { shown: front } : {}),
         sheetCount: sheets.length,
       };
-      const isWhole = own.onScreen || only !== undefined;
+      const isWhole = own.onScreen || !!only;
       if (room.take(drawn)) {
         documents.push(drawn);
         if (isWhole) given.push({ drawn, sheets });
       } else left.documents++;
     }
   }
+  if (only && !list.length) throw documentGone(only.called, areSure(answers));
   // Every document first, then the names of their sheets, as many as there is room for
   for (const { drawn, sheets } of given) {
     const fit = sheets.filter(sheet => room.take(sheet));
@@ -116,15 +125,13 @@ const listOpen = (session: AppSession): McpTool => ({
     },
   }),
   call(args) {
-    const only = typeof args.document === 'string' ? session.live.idOf(args.document) : undefined;
+    const called = typeof args.document === 'string' ? args.document : undefined;
+    const only = called === undefined ? undefined : { id: session.live.idOf(called), called };
     const windows = bineyeHost.windows(0);
     if (!windows.length)
       return Promise.resolve({ value: { version: 1, windows: [], text: say('mcp.app.noWindow') } });
     session.enter(windows);
-    const value = listed(session, windows, only);
-    if (only !== undefined && !(value.windows as object[]).length)
-      throw documentGone(String(args.document));
-    return Promise.resolve({ value });
+    return Promise.resolve({ value: listed(session, windows, only) });
   },
 });
 
@@ -185,9 +192,7 @@ function windowOf(session: AppSession, document: string, windows: readonly strin
   const answers = session.ask({ type: 'list' }, windows, PAGE_SECONDS);
   const found = answers.find(({ result }) => documentsOf(result).some(({ id }) => id === document));
   if (found) return found.window;
-  const sure = answers.every(({ outcome }) => outcome === 'answered' || outcome === 'gone');
-  const key = sure ? 'mcp.app.documentGone' : 'mcp.app.documentUnsure';
-  throw new ToolRefusal({ key, text: say(key, { document: bounded(document, ID_MOST) }) });
+  throw documentGone(document, areSure(answers));
 }
 
 const show = (session: AppSession): McpTool => ({

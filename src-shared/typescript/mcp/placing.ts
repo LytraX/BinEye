@@ -42,7 +42,7 @@ export class Placing {
   /** Those added or moved: their wires follow where they are */
   private readonly moved = new Set<string>();
   /** The wires the call made, by the sheet and the port they go into, with the ends it chose */
-  private readonly wired = new Map<string, { from: PortRef; ends: GivenEnds }>();
+  private readonly wired = new Map<string, { from: PortRef; ends: GivenEnds; had?: GivenEnds }>();
 
   added(found: Found, hasPlace: boolean): void {
     if (!hasPlace) this.unplaced.push(found);
@@ -65,8 +65,12 @@ export class Placing {
     this.moved.add(refOf(found));
   }
 
-  made(sheet: string, from: PortRef, to: PortRef, ends: GivenEnds): void {
-    this.wired.set(`${sheet}/${portKey(to)}`, { from, ends });
+  /** `had`: the ends of the same wire where it was there before, kept while its nodes stay */
+  made(sheet: string, from: PortRef, to: PortRef, ends: GivenEnds, had?: GivenEnds): void {
+    const key = `${sheet}/${portKey(to)}`;
+    const before = this.wired.get(key);
+    const again = before && samePort(before.from, from);
+    this.wired.set(key, { from, ends, had: again ? before.had : had });
   }
 
   /** The ends the call chose of a wire it made; undefined for another wire */
@@ -78,7 +82,10 @@ export class Placing {
   /** The chosen ends of a wire whose sides follow the places: one made, or of a node put */
   endsOf(sheet: string, edge: Edge): GivenEnds | null {
     const put = [edge.from, edge.to].some(({ node }) => this.moved.has(`${sheet}/${node}`));
-    return this.madeEnds(sheet, edge) ?? (put ? {} : null);
+    const ends = this.madeEnds(sheet, edge);
+    if (!ends) return put ? {} : null;
+    const had = this.wired.get(`${sheet}/${portKey(edge.to)}`)?.had;
+    return put ? ends : { ...had, ...ends };
   }
 }
 

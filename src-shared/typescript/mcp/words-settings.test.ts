@@ -10,6 +10,7 @@ import {
   createNumberSheet,
   serializeDocument,
   type CalculatorSheetV2,
+  type NumberSheetV2,
 } from '../format/words';
 import { createCalculatorSheet, type DocumentData } from '../tools/words/edit/sheets';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
@@ -372,4 +373,78 @@ it('gives every node with every setting in a form that makes it again', async ()
     list.map(one => ({ ...one, sheetId: undefined, ref: undefined, use: undefined }));
   expect(renamed).toMatchObject({ nodes: first.nodes, wires: first.wires });
   expect(sheetless(renamed.inputs)).toEqual(sheetless(first.inputs));
+});
+
+describe('what an edit gives is taken as given, or refused', () => {
+  const refusal = (list: object[], data?: DocumentData) => {
+    try {
+      edited(list, data);
+      return 'made';
+    } catch (error) {
+      return (error as Error).message;
+    }
+  };
+  const { n, c } = START.sheets;
+  const ONE = { ...START, sheets: { n, c }, sheetOrder: ['n', 'c'] } as DocumentData;
+  const first = (data: DocumentData) => nodesIn(data)[0] as unknown as Record<string, unknown>;
+  const set = (param: string, value: unknown) => ({
+    ...{ do: 'set_param', sheet: 'c', node: 'it', param, value },
+  });
+
+  it('a link of null is none, and one that names no sheet is refused', () => {
+    expect(first(edited([add('number', { link: null })], ONE).data).refId).toBeNull();
+    for (const link of [5, '']) {
+      expect(refusal([add('number', { link })], ONE)).not.toBe('made');
+      expect(refusal([add('number'), set('link', link)], ONE)).not.toBe('made');
+    }
+  });
+
+  it('a sign given with a link is the linked sheet’s, in either order', () => {
+    for (const params of [
+      { signed: true, link: 'Sheet n' },
+      { link: 'Sheet n', signed: true },
+    ]) {
+      const { sheets } = edited([add('number', { params })]).data;
+      const { intResolution, signMap } = sheets.n as NumberSheetV2;
+      expect(signMap[`0:${intResolution}`]).toBe(true);
+    }
+  });
+
+  it('a number that JSON has cut is refused, and the same as text is whole', () => {
+    const valued = (value: unknown) => [
+      add('number'),
+      { do: 'set_value', sheet: 'c', node: 'it', value },
+    ];
+    expect(refusal(valued(2 ** 64))).toContain('as text');
+    expect(first(edited(valued('18446744073709551615')).data).int).toBe(2n ** 64n - 1n);
+  });
+
+  it('a field that would do nothing is refused', () => {
+    expect(refusal([add('switch', { link: 'Sheet n' })])).toContain('“link”');
+    expect(refusal([add('operation.truncate', { operation: 'add' })])).toContain('“operation”');
+    const value = { do: 'set_value', sheet: 'c', node: 'it', value: 1, bits: 64 };
+    expect(refusal([add('switch'), value])).toContain('“bits”');
+  });
+
+  it('a selector keeps a word too wide for the input wired since, beside a new one', () => {
+    const wide = { bits: 16, index: 0 };
+    const list = [
+      add('selector.integer-words'),
+      set('words', [wide]),
+      add('number', { as: 'n1' }),
+      { do: 'connect', sheet: 'c', from: 'n1', to: 'it' },
+    ];
+    const both = [wide, { bits: 8, index: 0 }];
+    expect(first(edited([...list, set('words', both)]).data).selections).toEqual(both);
+    expect(refusal([...list, set('words', [wide, { bits: 32, index: 0 }])])).not.toBe('made');
+  });
+
+  it('green takes the place of a colour of a later version', () => {
+    const { data } = edited([add('monitor.led')]);
+    const led = { ...first(data), ledColor: 'teal' };
+    const later = { ...data, sheets: { ...data.sheets, c: { ...data.sheets.c, nodes: [led] } } };
+    const green = { ...set('color', 'green'), node: (led as { id?: string }).id };
+    const after = first(edited([green], later as unknown as DocumentData).data);
+    expect(after.ledColor ?? 'green').toBe('green');
+  });
 });

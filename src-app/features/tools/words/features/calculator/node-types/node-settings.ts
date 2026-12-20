@@ -12,6 +12,7 @@ import {
   isOperationFlag,
   type BitRange,
   type CalculatorSheetV2,
+  type LedColor,
   type NumberSheetV2,
   type Selection,
   type SheetV2,
@@ -60,8 +61,11 @@ export type SettingTakes =
   | { kind: 'several'; values: readonly string[] }
   /** The rows of a number: any of the bases, and FLOAT */
   | { kind: 'formats'; values: readonly string[] }
-  /** Words of the input: `inputBits` wide, where it has a value */
-  | { kind: 'words'; inputBits?: number }
+  /**
+   * Words of the input: `inputBits` wide, where it has a value. Those it `had` stay, as on the node
+   * when a narrower input is wired
+   */
+  | { kind: 'words'; inputBits?: number; had: readonly Selection[] }
   | { kind: 'bitRanges'; end: number }
   /** The sides of a Reroute's dot, at least `apart` degrees from each other */
   | { kind: 'directions'; apart: number }
@@ -120,7 +124,14 @@ function accepts(takes: SettingTakes, given: unknown): boolean {
         given.every(one => takes.values.includes(one as string))
       );
     case 'words':
-      return Array.isArray(given) && given.every(one => isWordOf(one, takes.inputBits));
+      return (
+        Array.isArray(given) &&
+        given.every(
+          one =>
+            isWordOf(one, takes.inputBits) ||
+            takes.had.some(had => sameSelection(had, (one ?? {}) as Selection))
+        )
+      );
     case 'bitRanges':
       return Array.isArray(given) && given.every(one => isRange(one, takes.end));
     case 'directions':
@@ -344,7 +355,7 @@ export function nodeSettings(
     const had = node.selections ?? [];
     const inputBits = ports?.get('input')?.bits;
     return [
-      checked('words', { kind: 'words', inputBits }, had, (sheet, given) =>
+      checked('words', { kind: 'words', inputBits, had }, had, (sheet, given) =>
         setWords(sheet, id, had, given)
       ),
     ];
@@ -401,7 +412,8 @@ export function nodeSettings(
       checked(
         'color',
         { kind: 'choice', values: LED_COLOR_CHOICES },
-        ledColorOf(node),
+        // A colour of a later version as it is saved, so that another one given is a change
+        (node.ledColor as LedColor | undefined) ?? ledColorOf(node),
         (sheet, color) => calculator.setLedMonitorColor(sheet, id, color)
       ),
     ];

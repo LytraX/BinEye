@@ -121,6 +121,7 @@ function widthOf(given: unknown): Resolution {
 
 /** A whole number as text: decimal, or hex after 0x, binary after 0b; a minus before either */
 function integerOf(value: unknown): bigint {
+  if (Number.isInteger(value) && !Number.isSafeInteger(value)) fail('mcp.edits.words.asText');
   const given = typeof value === 'number' ? String(value) : text(value, 'value');
   const trimmed = given.trim().replace(/_/g, '');
   const negative = trimmed.startsWith('-');
@@ -287,7 +288,7 @@ function portOf(
 function typeGiven(edit: Record<string, unknown>): string {
   const given = text(edit.type, 'type');
   if (given === 'operation') return `operation.${operationCalled(edit.operation)}`;
-  const type = given === 'number' && edit.link !== undefined ? LINK_TYPE : given;
+  const type = given === 'number' && (edit.link ?? null) !== null ? LINK_TYPE : given;
   if (NODE_TYPE_IDS.includes(type)) return type;
   if (catalogIds('bitsmixer').includes(given))
     return fail('mcp.edits.words.bitsMixerType', { type: given });
@@ -298,15 +299,26 @@ function typeGiven(edit: Record<string, unknown>): string {
   });
 }
 
+/** Refuses a field that this one edit takes no notice of, as `strayField` those that none does */
+function notTaken(edit: Record<string, unknown>, field: string): void {
+  if ((edit[field] ?? null) === null) return;
+  const fields = WORDS_FIELDS[String(edit.do)].filter(one => one !== field).join(', ');
+  fail('mcp.edits.strayField', { edit: String(edit.do), field, fields });
+}
+
 function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void {
   const sheet = calls.calculatorOf(edit.sheet);
   const type = typeGiven(edit);
+  if (edit.type !== 'operation') notTaken(edit, 'operation');
+  if (type !== LINK_TYPE) notTaken(edit, 'link');
   const { params = {} } = edit;
   if (!params || typeof params !== 'object' || Array.isArray(params))
     return fail('mcp.edits.needsObject', { name: 'params' });
   const as = addedName(edit, at, calls.reply.nodes ?? {});
   const place = placeGiven(edit.at, false);
   const link = edit.link ?? (params as { link?: unknown }).link;
+  if ((link ?? null) !== null && (typeof link !== 'string' || !link))
+    fail('mcp.edits.needsText', { name: 'link' });
   const node = newNodeOfType(
     type,
     place ?? { x: 0, y: 0 },
@@ -327,6 +339,7 @@ function setValue(calls: Calls, edit: Record<string, unknown>): void {
   const sheet = calls.calculatorOf(edit.sheet);
   const node = calls.nodeCalled(sheet, edit.node);
   if (isKind(node, 'switch')) {
+    notTaken(edit, 'bits');
     const { on } = givenSwitch(node, { text: String(edit.value) });
     calls.set(calculator.setSwitchNodeOn(sheet, node.id, on));
     return;
@@ -493,16 +506,11 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
         fail('mcp.edits.refusals.noSide', { side: 'top', usual: 'left' });
       // An end nobody chose is where the same wire has it already, or else follows the places
       const there = edgeTo(sheet.edges, to);
-      const was =
-        there && samePort(there.from, wire.from)
-          ? (calls.placing.madeEnds(sheet.id, there) ?? {
-              fromTwin: there.fromTwin === true,
-              toTwin: there.toTwin === true,
-            })
-          : {};
-      const chosen = { ...was, ...ends };
-      calls.set(calculator.connect(sheet, wire.from, to, socketsGiven(chosen)));
-      calls.placing.made(sheet.id, wire.from, to, chosen);
+      const same = there && samePort(there.from, wire.from) ? there : undefined;
+      const had = same && { fromTwin: same.fromTwin === true, toTwin: same.toTwin === true };
+      const chosen = { ...(same && calls.placing.madeEnds(sheet.id, same)), ...ends };
+      calls.set(calculator.connect(sheet, wire.from, to, socketsGiven({ ...had, ...chosen })));
+      calls.placing.made(sheet.id, wire.from, to, chosen, had);
       return;
     }
     case 'disconnect': {

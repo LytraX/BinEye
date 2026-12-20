@@ -269,6 +269,18 @@ describe('arrange_sheet on a calculator', () => {
     expect(again.behind).toEqual(once.behind);
   });
 
+  it('moves nothing the second time where a wire passes over the highest node', () => {
+    const { data } = edited([
+      ...['x0', 'x1'].map(as => add(as, 'number')),
+      ...['bitwise-xor', 'add', 'bitwise-and'].map((op, i) => add(`x${i + 2}`, `operation.${op}`)),
+      ...[wire('x1', 'x2.input-a'), wire('x1', 'x2.input-b')],
+      ...[wire('x0', 'x3.input-a'), wire('x2', 'x3.input-b')],
+      ...[wire('x1', 'x4.input-a'), wire('x3', 'x4.input-b')],
+    ]);
+    const once = arrangeWords(data, { sheet: undefined, nodes: undefined }).data;
+    expect(arrangeWords(once, { sheet: undefined, nodes: undefined }).moved).toBe(0);
+  });
+
   it('moves the nodes given only, and those twice by nothing', () => {
     const apart = arrangeWords(piled, { sheet: 'c', nodes: undefined }).data;
     const some = calculatorIn(apart).nodes.slice(0, 5);
@@ -311,5 +323,33 @@ describe('arrange_sheet on a calculator', () => {
   it('refuses a node the sheet has not', async () => {
     const { reply } = await ask(piled, { nodes: ['c/nope'] });
     expect(reply.error?.key).toContain('mcp.edits');
+  });
+});
+
+describe('a wire named again', () => {
+  const START_WIRED = edited([
+    add('a', 'number', { name: 'a', at: { x: 0, y: 0 } }),
+    add('b', 'monitor.number', { name: 'b', at: { x: 600, y: 0 } }),
+    wire('a', 'b'),
+  ]).data;
+  const again = { do: 'connect', sheet: 'c', from: 'a', to: 'b' };
+  const under = { do: 'move_node', sheet: 'c', node: 'b', x: 0, y: 600 };
+  const sides = (edits: object[], data = START_WIRED) => {
+    const [{ fromTwin = false, toTwin = false }] = calculatorIn(edited(edits, data).data).edges;
+    return { fromTwin, toTwin };
+  };
+
+  it('follows its nodes where the call moves one, before or after', () => {
+    const down = { fromTwin: true, toTwin: true };
+    expect(sides([under])).toEqual(down);
+    expect(sides([under, again])).toEqual(down);
+    expect(sides([again, under])).toEqual(down);
+    expect(sides([again, again, under])).toEqual(down);
+  });
+
+  it('keeps the sides it has where none is moved', () => {
+    const { data } = edited([{ ...again, fromSide: 'bottom' }], START_WIRED);
+    expect(sides([again], data)).toEqual({ fromTwin: true, toTwin: false });
+    expect(sides([again, again], data)).toEqual({ fromTwin: true, toTwin: false });
   });
 });

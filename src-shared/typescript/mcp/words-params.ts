@@ -16,6 +16,7 @@ import {
 } from '@/words/features/calculator/node-types/node-settings';
 import { ValueProblem } from '../headless/document';
 import { EditFailure, fail } from './bitsmixer-edits';
+import { kindName } from '@/words/features/calculator/node-types/models';
 import { typeIdOf } from '@/words/features/calculator/node-types/type-ids';
 import { takesText } from './words-nodes';
 
@@ -47,11 +48,14 @@ export function withParam(
     const node = sheetIn(data, sheet).nodes.find(n => n.id === id) as CalculatorNode;
     return fail(settings.length ? 'mcp.edits.words.noParam' : 'mcp.edits.words.noParams', {
       param,
-      type: typeIdOf(node) ?? node.type,
+      type: typeIdOf(node) ?? kindName(node),
       params: settings.map(one => one.id).join(', '),
     });
   }
-  const value = setting.takes.kind === 'numberSheet' && given !== null ? numberSheet(given) : given;
+  const value =
+    setting.takes.kind === 'numberSheet' && typeof given === 'string' && given
+      ? numberSheet(given)
+      : given;
   if (sameData(setting.value, value)) return data;
   if (setting.wired) fail('mcp.edits.words.wired', { param, port: setting.wired });
   const next = setting.set(sheetIn(data, sheet), value);
@@ -70,7 +74,10 @@ export function withParams(
   numberSheet: (given: unknown) => string
 ): sheets.DocumentData {
   let now = data;
-  let waiting = Object.entries(params);
+  // The link first: a sign given with it is the linked sheet's, and linking drops the node's own
+  let waiting = Object.entries(params).sort(
+    ([a], [b]) => Number(b === 'link') - Number(a === 'link')
+  );
   while (waiting.length) {
     let refused: EditFailure | ValueProblem | undefined;
     const left = waiting.filter(([param, value]) => {

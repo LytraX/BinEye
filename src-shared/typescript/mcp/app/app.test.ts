@@ -445,6 +445,17 @@ describe('list_open', () => {
     ]);
     expect(replies[2].key).toBe('mcp.app.documentGone');
   });
+
+  it.each([
+    ['busy', { busy: true }],
+    ['still opening', { opening: true }],
+  ])("doesn't call a document closed while its window is %s", async (_, state) => {
+    const windows = { a: shown(state), b: shown({ documents: [document('d3')] }) };
+    const { replies } = await calls({ agents: allowed, windows }, [
+      { tool: 'list_open', args: { document: 'words-0123456789' } },
+    ]);
+    expect(replies[0].key).toBe('mcp.app.documentUnsure');
+  });
 });
 
 describe('a window of another version', () => {

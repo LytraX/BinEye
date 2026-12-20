@@ -368,7 +368,9 @@ function addNode(calls: Calls, edit: Record<string, unknown>, at: number): void 
   }
   if (!node) {
     if (NODE_TYPE_IDS.includes(type)) return fail('mcp.edits.wordsType', { type });
-    const near = nearestOnes(type, [...new Set([...Object.keys(KINDS), ...catalogIds()])], 5);
+    // A Save node is the app's alone to add, though it has a page
+    const others = catalogIds().filter(id => id !== 'monitor.save');
+    const near = nearestOnes(type, [...new Set([...Object.keys(KINDS), ...others])], 5);
     return fail(near.length ? 'mcp.edits.noTypeNear' : 'mcp.edits.noType', {
       type,
       nearest: near.join(', '),
