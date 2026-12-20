@@ -5,7 +5,7 @@ import {
   compactNumberLabels,
   compactNumberState,
   compactNumberText,
-} from '@ui/controls/compact-number/shared/utils';
+} from '@ui/controls/compact-number/shared/compact-number';
 
 /** One row of a Number monitor: a compact number view of the input value */
 export interface NumberMonitorRow {

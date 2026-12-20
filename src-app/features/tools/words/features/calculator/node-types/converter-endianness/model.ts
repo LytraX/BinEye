@@ -7,7 +7,7 @@ import {
 } from '@shared/tools/words/domain/nodes';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { ComputedValue } from '../../hooks/use-node-values';
-import type { NodeKindModel } from '../types';
+import type { NodeKindModel } from '../model-types';
 
 export type EndiannessConverterNode = Extract<
   CalculatorNode,

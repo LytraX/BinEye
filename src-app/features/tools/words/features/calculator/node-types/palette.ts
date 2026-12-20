@@ -12,7 +12,8 @@ import { MONITOR_ICONS } from '../nodes/monitor/monitor-icon';
 import { KIND_LOOKS } from './kind-looks';
 import { CreateOptionsOf, NODE_MODELS, type NodeKind } from './models';
 import { OPERATION_PALETTE } from './operation/palette';
-import type { NodeKindModel, PaletteGroup, PaletteItem, WordsNodeKinds } from './types';
+import type { PaletteGroup, PaletteItem, WordsNodeKinds } from './types';
+import type { NodeKindModel } from './model-types';
 
 /** One way to create a node: a row of the sidebar */
 export interface PaletteEntry extends PaletteEntryBase<WordsNodeKinds> {

@@ -3,7 +3,7 @@ import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { junctionPortDefs } from '@features/node-canvas/nodes/junction';
 import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
-import type { NodeKindModel } from '../types';
+import type { NodeKindModel } from '../model-types';
 
 /** A Reroute: a dot a wire passes through, unchanged (REROUTE.md) */
 export type RerouteNode = Extract<CalculatorNode, { type: typeof CalculatorNodeTypes.Reroute }>;

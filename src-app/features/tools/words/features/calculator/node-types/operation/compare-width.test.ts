@@ -12,7 +12,7 @@ import type { DocumentData } from '@/words/stores/document-store';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import { selectSheetValues } from '../../hooks/sheet-values';
 import { NODE_MODELS } from '../models';
-import type { NodeInputs } from '../types';
+import type { NodeInputs } from '../model-types';
 import { operationCopyText, OperationNode, operationModel, targetWidthControlFor } from './model';
 import {
   changeWidth,

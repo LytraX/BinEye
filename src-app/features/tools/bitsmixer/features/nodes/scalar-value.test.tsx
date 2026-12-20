@@ -1,7 +1,7 @@
 import '@i18n';
 import { render } from '@testing-library/react';
 import i18n from 'i18next';
-import { FALLBACK_CHAR_WIDTH_RATIO as RATIO } from '@ui/controls/compact-number/shared/utils';
+import { FALLBACK_CHAR_WIDTH_RATIO as RATIO } from '@ui/controls/compact-number/shared/number-font';
 import {
   ScalarCopy,
   ScalarInView,

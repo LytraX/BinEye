@@ -30,7 +30,7 @@ import {
 } from '@/words/ui/monitors/number-monitor/number-monitor-rows';
 import { sameValue } from '../../hooks/sheet-values';
 import type { ComputedValue } from '../../hooks/use-node-values';
-import type { ComputeContext, NodeInputs } from '../types';
+import type { ComputeContext, NodeInputs } from '../model-types';
 import {
   floatFormatControlFor,
   floatInvalidDescriptions,

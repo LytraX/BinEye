@@ -20,7 +20,7 @@ import { Edge, nodeEdges, portKey } from '@shared/domain/edges';
 import { getInvalidPorts, getNodeConnectionDefinitions } from '../helpers/connection-helpers';
 import { isReferencedNumberNode } from '../node-types/number/model';
 import { sourceEdges } from '../node-types/reroute/wires';
-import type { NumberReferences } from '../node-types/types';
+import type { NumberReferences } from '../node-types/model-types';
 import {
   ComputedValue,
   computeNodeValues,

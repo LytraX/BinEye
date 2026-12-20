@@ -8,7 +8,7 @@
  */
 import { hasUnknownKind, NODE_SUBTYPES } from '@shared/format/words';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type { NodeKindModel } from './types';
+import type { NodeKindModel } from './model-types';
 import { numberModel } from './number/model';
 import { operationModel } from './operation/model';
 import { bitsMapperModel } from './mapper-bits/model';

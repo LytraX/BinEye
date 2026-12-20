@@ -11,7 +11,7 @@ import type {
   PortDescription,
 } from '@features/node-canvas/geometry/ports';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
-import type { NodeInputs, NodeKindModel } from '../types';
+import type { NodeInputs, NodeKindModel } from '../model-types';
 import {
   amountControlState,
   AmountControlState,

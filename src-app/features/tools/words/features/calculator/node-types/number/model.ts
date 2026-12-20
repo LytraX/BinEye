@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import { hasUnknownKind } from '@shared/format/words';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue } from '../../hooks/use-node-values';
-import type { NodeKindModel, NumberReferences } from '../types';
+import type { NodeKindModel, NumberReferences } from '../model-types';
 
 /** A Number (`refId: null`, with its own value) or a Number Link (`refId`: a number sheet) */
 export type NumberNode = Extract<CalculatorNode, { type: typeof CalculatorNodeTypes.Number }>;

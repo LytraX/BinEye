@@ -1,8 +1,8 @@
 import { LED_COLORS, LedColor } from '@shared/format/words';
 import { CalculatorNode, CalculatorNodeMonitorTypes } from '@shared/tools/words/domain/nodes';
-import { compactNumberText } from '@ui/controls/compact-number/shared/utils';
+import { compactNumberText } from '@ui/controls/compact-number/shared/compact-number';
 import type { ComputedValue } from '../../hooks/use-node-values';
-import type { NodeKindModel } from '../types';
+import type { NodeKindModel } from '../model-types';
 import { createMonitor, monitorPorts } from '../monitor-number/model';
 
 /**

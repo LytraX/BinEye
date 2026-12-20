@@ -5,7 +5,7 @@
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue } from '../hooks/use-node-values';
 import { composeParts, composerInvalidInputs } from './composer-parts';
-import type { NodeInputs } from './types';
+import type { NodeInputs } from './model-types';
 
 const PORTS = ['input-0', 'input-1', 'input-2', 'input-3'];
 const SOURCE = { id: 'src' } as CalculatorNode;

@@ -19,7 +19,7 @@ import {
   wordDotsLayout,
   wordSections,
 } from '@/words/ui/selectors/integer-words-selector/word-layout';
-import type { NumberReferences } from './types';
+import type { NumberReferences } from './model-types';
 
 export interface NodeSize {
   width: number;

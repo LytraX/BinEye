@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 import { CalculatorNodeComposerTypes, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import type { NodeKindModel } from '../types';
+import type { NodeKindModel } from '../model-types';
 import { composeParts, composerInvalidInputs, composerInvalidReason } from '../composer-parts';
 import {
   composerWords,

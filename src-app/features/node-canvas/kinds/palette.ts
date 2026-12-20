@@ -6,7 +6,8 @@
 import type { ComponentType } from 'react';
 import type { TranslationKey } from '@i18n';
 import type { Point } from '@shared/domain/geometry';
-import type { NodeKindModel, NodeKindTypes, PaletteItem } from './types';
+import type { NodeKindModel } from './model';
+import type { NodeKindTypes, PaletteItem } from './types';
 
 /** One way to create a node */
 export interface PaletteEntryBase<T extends NodeKindTypes> {

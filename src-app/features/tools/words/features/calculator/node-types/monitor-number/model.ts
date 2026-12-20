@@ -12,7 +12,7 @@ import {
 } from '@/words/ui/monitors/number-monitor/number-monitor-rows';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { ComputedValue } from '../../hooks/use-node-values';
-import type { NodeKindModel } from '../types';
+import type { NodeKindModel } from '../model-types';
 
 export type NumberMonitorNode = Extract<
   CalculatorNode,

@@ -9,7 +9,7 @@ import { OPERATION_FLAGS, OperationFlag } from '@shared/format/words';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
-import type { ComputeContext, NodeInputs, ValidityContext } from '../types';
+import type { ComputeContext, NodeInputs, ValidityContext } from '../model-types';
 import {
   carryAnchorId,
   clampedInputCount,

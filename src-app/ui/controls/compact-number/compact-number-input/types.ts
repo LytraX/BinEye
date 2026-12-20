@@ -1,5 +1,6 @@
 import { ColorRGBAKey, RGBA } from '@shared/domain/colors';
 import { BitIntResolution, BlockType } from '@shared/domain/blocks';
+import type { TextProblem } from '../shared/read-integer';
 
 export interface CompactNumberInputProps {
   containerRef?: React.Ref<HTMLDivElement | null>;
@@ -88,21 +89,4 @@ export interface CompactNumberInputProps {
    */
   onTextProblem?: (problem: TextProblem | null) => void;
   onWidthWillChange?: (widthDelta: number) => void;
-}
-
-/** Why a typed integer isn't read: a size's or a prefix's */
-export type TextProblemKind =
-  | 'notWhole'
-  | 'notSize'
-  | 'prefixDigits'
-  | 'prefixEmpty'
-  | 'prefixUnit';
-
-export interface TextProblem {
-  kind: TextProblemKind;
-  text: string;
-  /** A prefix's base (16, 2, 8) */
-  base?: number;
-  /** The first character that isn't one of its digits (`prefixDigits`) */
-  found?: string;
 }

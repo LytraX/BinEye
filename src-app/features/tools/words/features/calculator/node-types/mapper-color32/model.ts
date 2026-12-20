@@ -10,7 +10,7 @@ import {
 import { Edge, edgeTo, portKey } from '@shared/domain/edges';
 import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
-import type { NodeKindModel } from '../types';
+import type { NodeKindModel } from '../model-types';
 import { isKind } from '../models';
 
 export type Color32MapperNode = Extract<

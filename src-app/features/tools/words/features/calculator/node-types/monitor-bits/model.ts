@@ -1,6 +1,6 @@
 import { CalculatorNode, CalculatorNodeMonitorTypes } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue } from '../../hooks/use-node-values';
-import type { NodeKindModel } from '../types';
+import type { NodeKindModel } from '../model-types';
 import { createMonitor, monitorPorts } from '../monitor-number/model';
 
 /**

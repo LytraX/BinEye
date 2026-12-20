@@ -20,7 +20,7 @@ import type { FloatResult } from '@shared/utils/float/round';
 import { ROUNDING_MODES } from '@shared/utils/float/round';
 import { floatText } from '@shared/utils/float/text';
 import type { ComputedValue } from '../../hooks/use-node-values';
-import type { ComputeContext, NodeInputs } from '../types';
+import type { ComputeContext, NodeInputs } from '../model-types';
 import {
   floatFormatControlFor,
   floatInvalidDescriptions,

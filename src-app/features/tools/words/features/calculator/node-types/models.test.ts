@@ -1,7 +1,7 @@
 import { DefaultIntConverters } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind, kindName, kindOf, modelOf, NODE_MODELS, NodeKind } from './models';
-import type { NodeKindModel } from './types';
+import type { NodeKindModel } from './model-types';
 
 const AT = { x: 12, y: 34 };
 

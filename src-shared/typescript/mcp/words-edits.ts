@@ -45,7 +45,7 @@ import {
   getBitLength,
   getRequiredBitsForSigned,
   pickResolution,
-} from '@ui/controls/compact-number/shared/utils';
+} from '@ui/controls/compact-number/shared/compact-number';
 import { isKind } from '@/words/features/calculator/node-types/models';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import * as calculator from '@/words/stores/document/calculator-sheet';

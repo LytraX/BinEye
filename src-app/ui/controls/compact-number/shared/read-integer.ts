@@ -1,8 +1,24 @@
 /** A typed integer's value, or why it isn't one */
 import { validateMultibaseNumber } from '@utils/integer/validate';
 import { readSize } from '@shared/utils/size-units';
-import type { TextProblem } from '../compact-number-input/types';
 import { readPrefixed, withoutDigitSeparators } from './prefixes';
+
+/** Why a typed integer isn't read: a size's or a prefix's */
+export type TextProblemKind =
+  | 'notWhole'
+  | 'notSize'
+  | 'prefixDigits'
+  | 'prefixEmpty'
+  | 'prefixUnit';
+
+export interface TextProblem {
+  kind: TextProblemKind;
+  text: string;
+  /** A prefix's base (16, 2, 8) */
+  base?: number;
+  /** The first character that isn't one of its digits (`prefixDigits`) */
+  found?: string;
+}
 
 /** Why a typed text isn't read, without the text */
 export type IntegerProblem = Omit<TextProblem, 'text'>;

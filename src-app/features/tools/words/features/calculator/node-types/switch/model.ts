@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { ComputedValue } from '../../hooks/use-node-values';
-import type { NodeKindModel } from '../types';
+import type { NodeKindModel } from '../model-types';
 
 /** A Switch: a Boolean input that sends one unsigned bit (OPERATION.md, "The Switch node") */
 export type SwitchNode = Extract<CalculatorNode, { type: typeof CalculatorNodeTypes.Switch }>;

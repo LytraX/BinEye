@@ -8,7 +8,7 @@ import type {
   PortDescription,
 } from '@features/node-canvas/geometry/ports';
 import type { ComputedValue, PortValues } from '../hooks/use-node-values';
-import type { NodeInputs } from './types';
+import type { NodeInputs } from './model-types';
 
 /** A composer's output: one transmitter on the right edge at mid-height */
 export const COMPOSER_OUTPUT_PORT: ConnectionPointDefinition = {

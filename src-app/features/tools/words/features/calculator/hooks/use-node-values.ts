@@ -4,7 +4,7 @@ import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { Edge, getNodeLoops, nodeEdges, topologicalOrder } from '@shared/domain/edges';
 import { isKind, modelOf } from '../node-types/models';
 import { sourceEdges } from '../node-types/reroute/wires';
-import type { NodeInputs, NumberReferences } from '../node-types/types';
+import type { NodeInputs, NumberReferences } from '../node-types/model-types';
 
 /**
  * A computed value: a bit pattern, its width, and the sign it is read with. `signed` is set by the

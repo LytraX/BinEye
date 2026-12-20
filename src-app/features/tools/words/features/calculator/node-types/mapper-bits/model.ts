@@ -4,7 +4,7 @@ import {
   CalculatorNodeMapperTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
-import type { NodeKindModel } from '../types';
+import type { NodeKindModel } from '../model-types';
 
 export type BitsMapperNode = Extract<
   CalculatorNode,

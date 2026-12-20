@@ -10,13 +10,13 @@ import { FloatStandard } from '@shared/utils/float/types';
 import {
   determineOptimalSignAndResolution,
   pickFloatResolution,
-  getWidthFromBits,
-  getFontSize,
   compactNumberDisplayBits,
-} from '../shared/utils';
+} from '../shared/compact-number';
+import { getWidthFromBits, getFontSize } from '../shared/number-font';
 import { sizeHint } from '@shared/utils/size-units';
 import { readTypedInteger, type IntegerOptions, type IntegerProblem } from '../shared/read-integer';
-import { type CompactNumberInputProps, type TextProblemKind } from './types';
+import { type CompactNumberInputProps } from './types';
+import { type TextProblemKind } from '../shared/read-integer';
 import { useUncommitted } from '../../uncommitted';
 
 const displayExact = (n: bigint, radix: number) => n.toString(radix).toUpperCase();
