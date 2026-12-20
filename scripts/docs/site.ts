@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadEngineTexts, loadOps, REPO } from '../bitsmixer/lib/ops.mjs';
+import { bitsmixer } from '../bitsmixer/vite-plugin-bitsmixer.mjs';
 import {
   DOC_LANGUAGES,
   guideAddress,
@@ -248,8 +249,14 @@ export async function loadSite(language: DocLanguage = DOC_LANGUAGES[0]): Promis
   const files: string[] = [];
   const written: LoadedSite['written'] = [];
   const { page: texts, app, shortcuts, tools: toolTexts } = TEXTS[language];
-  const ui = await appModule<{ default: unknown }>(UI_TEXTS[language]);
-  files.push(...ui.files);
+  const [ui, headless] = await Promise.all([
+    appModule<{ default: unknown }>(UI_TEXTS[language]),
+    appModule<typeof import('../../src-shared/typescript/docs/headless-pages')>(
+      'src-shared/typescript/docs/headless-pages.ts',
+      [bitsmixer({ vscode: false })]
+    ),
+  ]);
+  files.push(...ui.files, ...headless.files);
   // As the app's own keys find them
   const screen = { ui: ui.module.default, tools: toolTexts };
   const docs = path.join(REPO, 'docs', language);
@@ -285,6 +292,7 @@ export async function loadSite(language: DocLanguage = DOC_LANGUAGES[0]): Promis
   const site = buildSite({
     ...tools,
     shortcuts,
+    headlessPages: headless.module.headlessPages,
     privacyPolicy: PRIVACY_POLICY_URL,
     categoryOrder: CATEGORY_ORDER,
     guides: await readGuides(path.join(docs, 'guides'), tools, files, written),

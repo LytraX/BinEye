@@ -499,7 +499,7 @@ export default {
       description:
         'Runs a document as BinEye would, with the options its author set: sets the inputs given, works out the outputs asked for, and gives each value with its type (bytes as hex, with their media type and extension, text, numbers, records as JSON, lists), its errors in BinEye’s words, and what couldn’t run. A long value comes as its start, its size and SHA-256; read_value reads the rest, and into writes all of it into a file. A value that two results give comes once: the other says same_as. With images, a PNG, JPEG, GIF or WebP result comes as a picture too; an SVG comes as its text.',
       outputs:
-        'The outputs to give, by name or by id (SHEET/NODE.PORT). Without them, every named one.',
+        'The outputs to give, by name or by id (SHEET/NODE.PORT). With no output selection, gives the named outputs by default, or just the Checks when checks is true.',
       sheets: 'Every output of these sheets, by name or id.',
       all: 'Every output of the document.',
       checks:

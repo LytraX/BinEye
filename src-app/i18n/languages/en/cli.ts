@@ -142,7 +142,7 @@ export default {
           help: 'Also runs every Check of the document, and ends with 1 when one fails. Without --out, --sheet or --all: only the Checks',
         },
         'allow-writes': {
-          help: 'Lets run write the files that --out NAME=FILE names. Without it, run writes nothing and stops before it starts',
+          help: 'Allows writes requested with --out NAME=FILE or --out-id ID=FILE',
         },
         overwrite: {
           help: 'Lets run replace a file that is there already. Without it, run stops before it starts',
@@ -156,11 +156,11 @@ export default {
           help: 'The input each file of --each is given to',
         },
         stop: {
-          help: 'With --each: stops at the first file whose results aren’t all there',
+          help: 'With --each: stops at the first input file that fails a Check or can’t give every requested result',
         },
       },
       examples: {
-        plain: 'Every result, with the values saved in the document',
+        plain: 'Every named result, with the values saved in the document',
         file: 'One result, from a file of yours',
         pipe: 'Reads what is piped in, and writes the bytes to a file',
         all: 'Every result, for a program to read',
@@ -178,7 +178,7 @@ export default {
         checks:
           'A Check is a result too: one that --out, --sheet or --all asks for, or that --checks runs, ends with 1 when it fails.',
         write:
-          'A result written into a file is all of it: the bytes that --format raw gives, the text of a Check, a Diff, an Entropy view or a Report, with every line the text form leaves out. A file gets its name only once it is whole, so a run that fails or is stopped leaves nothing. A folder that isn’t there isn’t made. A result can’t go into the document, or into a file the run reads.',
+          'A result written into a file is all of it: the bytes that --format raw gives, the text of a Check, a Diff, an Entropy view or a Report, with every line the text form leaves out. Each file gets its name only once the write is complete. A folder that isn’t there isn’t made. A result can’t go into the document, or into a file the run reads.',
         save: 'A Save to file node writes only where --out NAME=FILE says, and only with --allow-writes: the document never says where. Without them it gives its value like any output.',
         patch:
           'A Diff in Lines gives a patch of the lines it shows removed and added, whole with --out NAME=FILE (in json it is cut at 64 KB), with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',

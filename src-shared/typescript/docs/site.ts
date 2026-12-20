@@ -20,6 +20,7 @@ import {
   type DocSectionEntry,
 } from './page';
 import type { ToolReference, Trail } from './reference';
+import type { headlessPages } from './headless-pages';
 import { referencesOf, SECTIONS, type ReferenceKind, type SectionId } from './sections';
 import { settingsPage } from './settings-page';
 import { shortcutsPage, type ShortcutsTexts } from './shortcuts-page';
@@ -46,6 +47,7 @@ export interface SiteSource extends OpsSource {
   guides: readonly Guide[];
   installNotes: Record<InstallPage, WrittenPage>;
   shortcuts: ShortcutsTexts;
+  headlessPages: typeof headlessPages;
   /** The app's texts as its own keys find them: `ui`, `tools` */
   screen: unknown;
   privacyPolicy: string;
@@ -97,6 +99,7 @@ export function buildSite(source: SiteSource): DocSite {
   const lists = [
     shortcutsPage(language, source.shortcuts, texts.keyNames, trailOf('app')),
     settingsPage(source, trailOf('app')),
+    ...source.headlessPages(language, texts.headless, trailOf('app')),
   ];
 
   /** The pages of the app's own that the documentation only leads to */

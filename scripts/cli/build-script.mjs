@@ -121,6 +121,7 @@ const REFERENCE_SOURCES = [
   'src-shared/ops',
   'src-app/i18n/languages/en',
   'scripts/docs',
+  'src-shared/typescript/docs',
 ];
 
 if (options.reference || options.guides || options.documents) {

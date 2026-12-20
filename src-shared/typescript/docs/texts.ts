@@ -5,6 +5,7 @@
 import type { PARAM_TYPES } from '../tools/bitsmixer/op-spec';
 import type { AppPage, InstallPage } from './address';
 import type { KeyNames } from './keys';
+import type { HeadlessPageTexts } from './headless-pages';
 import type { SectionId } from './sections';
 import type { SettingsPageTexts } from './settings-page';
 
@@ -87,6 +88,7 @@ export interface DocsPageTexts {
   /** The keys and gestures that aren't called what the browser calls them */
   keyNames: KeyNames;
   settingsPage: SettingsPageTexts;
+  headless: HeadlessPageTexts;
 }
 
 /** The texts of the app the pages use as they are */
