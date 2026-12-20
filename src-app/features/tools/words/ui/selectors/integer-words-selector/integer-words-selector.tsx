@@ -17,9 +17,6 @@ import {
 } from '@shared/tools/words/node-types/selector-integer-words/word-layout';
 import styles from './integer-words-selector.module.scss';
 
-export type { WordSection } from '@shared/tools/words/node-types/selector-integer-words/word-layout';
-export { getWordsSectionCanvasHeight } from '@shared/tools/words/node-types/selector-integer-words/word-layout';
-
 export interface WordsSectionColors {
   fillColor: string;
   emptyColor: string;

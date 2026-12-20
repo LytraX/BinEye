@@ -845,7 +845,7 @@ export const operationModel: NodeKindModel<'operation', OperationNode, Operation
 /**
  * The body's amount control state for an amount node, read from its port values: an
  * unconnected receiver is absent from the map, a connected one carries its value or `null`
- * (`use-node-values.ts`). `null` for an operation without an amount.
+ * (`node-values.ts`). `null` for an operation without an amount.
  */
 export function amountControlFor(
   node: OperationNode,

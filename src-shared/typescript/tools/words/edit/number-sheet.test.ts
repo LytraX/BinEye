@@ -108,7 +108,6 @@ describe('number sheet', () => {
     });
   });
 
-  // Moved from use-node-values.test.ts (the BitInt helper it replaces)
   it('mergeLowBits replaces only the low bits, or the whole value at the resolution', () => {
     expect(mergeLowBits(0xff0000ffn, 32, 0n, 8)).toBe(0xff000000n);
     expect(mergeLowBits(0xaabbccddn, 32, 0x1234n, 8)).toBe(0xaabbcc34n);

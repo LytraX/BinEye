@@ -4,8 +4,8 @@
  */
 import { wordsReference } from '@/words/features/docs/reference';
 import { nodesReference } from '@shared/docs/nodes-reference';
-import docs from '../../../../../i18n/languages/en/docs';
-import { referenceData } from '../../../../../../scripts/docs/reference';
+import docs from '@i18n/languages/en/docs';
+import { referenceData } from '@root/scripts/docs/reference';
 
 let made: string | null = null;
 

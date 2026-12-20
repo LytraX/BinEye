@@ -1,8 +1,8 @@
 /**
  * Measures the nodes of Words' calculator as the canvas draws them, at zoom 100 %: the size and the
  * height of each port, of every type with values of several widths and with the settings that
- * change its rows (mcp/test-nodes.ts). Writes them to `node-types/measured-node-sizes.json`, which
- * `words-layout.test.ts` holds the estimates to. Run it again after a change to how a node is drawn:
+ * change its rows (mcp/test-nodes.ts). Writes them to `tools/words/edit/measured-node-sizes.json`,
+ * which `words-layout.test.ts` holds the estimates to. Run it again after a change to how a node is drawn:
  *
  *   BINEYE_DEV_PORT=5610 node scripts/e2e/measure-words-node-sizes.mjs [--port N] [--headless]
  */
@@ -14,10 +14,7 @@ import { build } from 'esbuild';
 import { opsModuleSource } from '../bitsmixer/vite-plugin-bitsmixer.mjs';
 import { ROOT, openApp, parseOptions, sleep } from './cdp.mjs';
 
-const OUT = join(
-  ROOT,
-  'src-app/features/tools/words/features/calculator/node-types/measured-node-sizes.json'
-);
+const OUT = join(ROOT, 'src-shared/typescript/tools/words/edit/measured-node-sizes.json');
 /** Nodes in one document: more make the page slow to draw */
 const AT_ONCE = 60;
 
