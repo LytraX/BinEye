@@ -3,6 +3,7 @@
  * stays here: no reply and no refusal has its path or its folder's name
  */
 import { fileKey } from '../../headless/commands/run-writes';
+import type { WindowAnswer } from '../../headless/host';
 import { say } from '../../headless/texts';
 import { baseName } from '../../utils/path';
 import { isObject } from '../protocol';
@@ -19,13 +20,20 @@ const TIME_MOST = 8.64e15;
 
 type Recent = RecentAnswer['documents'][number] & { name: string };
 
-/** The list as the window used last has it, which is every window's: one file holds it */
+/** The list as any window has it, the one used last asked first: one file holds it for them all */
 function recentIn(session: AppSession, windows: readonly string[], id?: string): Recent[] {
-  const [window] = session.byUse(windows);
-  const [answer] = window
-    ? session.ask({ type: 'recent', ...(id === undefined ? {} : { id }) }, [window], PAGE_SECONDS)
-    : [];
-  if (answer?.outcome !== 'answered') throw nobody(answer ? [answer] : [], 'noAnswer');
+  const request = { type: 'recent' as const, ...(id === undefined ? {} : { id }) };
+  const silent: WindowAnswer[] = [];
+  let answer: WindowAnswer | undefined;
+  for (const window of session.byUse(windows)) {
+    const [given] = session.ask(request, [window], PAGE_SECONDS);
+    if (given.outcome === 'answered') {
+      answer = given;
+      break;
+    }
+    silent.push(given);
+  }
+  if (!answer) throw nobody(silent, 'noAnswer');
   const given = isObject(answer.result) ? answer.result : {};
   if (given.unknown === true) throw new ToolRefusal(olderWindow(answer));
   if (given.keep !== true) throw refusal('recentOff');

@@ -187,6 +187,26 @@ describe('open_recent', () => {
     expect(opens()).toBe(before);
   });
 
+  it('goes on to another window when the one used last doesn’t answer', async () => {
+    keep('one', 'sums.bineye', 'words', YESTERDAY);
+    const one = agent();
+    const host = globalThis.bineyeHost;
+    const askWindows = host.askWindows.bind(host);
+    host.windows = () => ['silent', 'w1'];
+    host.askWindows = (request, windows, ...rest) =>
+      windows.flatMap(window =>
+        window === 'w1'
+          ? askWindows(request, [window], ...rest)
+          : [
+              request.includes('"about"')
+                ? { window, outcome: 'answered' as const, result: { used: 9 } }
+                : { window, outcome: 'late' as const },
+            ]
+      );
+    expect((await call(one, 'list_recent')).documents).toHaveLength(1);
+    expect(await call(one, 'open_recent', { id: 'one' })).toMatchObject({ window: 'w1' });
+  });
+
   it('asks the user before the agent saves over that file', async () => {
     keep('one', 'sums.bineye', 'words', YESTERDAY);
     const write = jest.spyOn(fileSystem, 'writeSaveFile');
