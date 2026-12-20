@@ -89,6 +89,21 @@ it('knows one file by where its path leads, and by the path alone when nothing s
   ]);
 });
 
+it('notes by the path alone what still waits for a look as the window closes, and looks again after', async () => {
+  const { recent } = await page();
+  leadsTo = () => new Promise(() => undefined);
+  for (const name of ['a', 'b', 'c']) recent.noteRecent('words', `/work/${name}`);
+  const started = Date.now();
+  await closed();
+  expect(Date.now() - started).toBeLessThan(1000);
+  expect(stored().map(({ path }) => path)).toEqual(['/work/c', '/work/b', '/work/a']);
+
+  leadsTo = path => Promise.resolve({ success: true, path: path.toUpperCase() });
+  recent.noteRecent('words', '/work/d');
+  await recent.recentNoted();
+  expect(recent.recentList().documents[0].file).toBe('/WORK/D');
+}, 15_000);
+
 it('marks a file as missing only when the system says it’s gone, and asks once while it waits', async () => {
   const { recent } = await page();
   for (const name of ['a', 'b', 'c']) recent.noteRecent('words', `/work/${name}`);

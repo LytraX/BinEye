@@ -7,8 +7,10 @@ import { baseName } from '@shared/utils/path';
 import { kindOfPath } from '@features/tools/bitsmixer/open-request';
 import { useConfirmReplace } from '@features/tools/use-confirm-replace';
 import { openFileFromPath } from '@services/host-open-file';
-import { approveRecent, isMissing, lookForRecent, removeRecent } from './recent-documents';
+import { approveRecent, lookToOpen, removeRecent } from './recent-documents';
 import type { RecentDocument } from './recent-list';
+
+const couldNotOpen = () => void showSnack(i18n.t('messages.file.open.error'), { variant: 'error' });
 
 async function offerToTakeOut(document: RecentDocument): Promise<void> {
   const yes = await ask({
@@ -29,19 +31,19 @@ export function useOpenRecent(): (document: RecentDocument) => Promise<void> {
     const { path } = document;
     try {
       // Looked at again: it may be back, or gone since the row was shown
-      await lookForRecent([document]);
-      if (isMissing(document)) return await offerToTakeOut(document);
+      const found = await lookToOpen(document);
+      if (found === 'missing') return await offerToTakeOut(document);
+      if (!found) return couldNotOpen();
       await approveRecent(document);
       const tool = (await kindOfPath(path)) === 'bitsmixer' ? 'bitsmixer' : 'words';
       if (!(await confirm(tool))) return;
       const failure = await openFileFromPath(path, navigate, { asked: true });
       if (!failure) return;
-      showSnack(failure.kind === 'parse' ? failure.message : i18n.t('messages.file.open.error'), {
-        variant: 'error',
-      });
+      if (failure.kind === 'parse') showSnack(failure.message, { variant: 'error' });
+      else couldNotOpen();
     } catch (error) {
       console.error('a recent document', error);
-      showSnack(i18n.t('messages.file.open.error'), { variant: 'error' });
+      couldNotOpen();
     }
   };
 }

@@ -14,10 +14,12 @@ import { DocBar } from '@/bitsmixer/features/document/doc-bar';
 import { GeneralSection } from '@features/settings/general-section';
 import { Welcome } from '@features/welcome';
 import { desktop } from '@utils/store/host-storage';
+import { showSnack } from '@shared/ui/snack';
 import { clearRecent, keepRecent, recentList, recentNoted } from './recent-documents';
 import { adding, RECENT_KEY } from './recent-list';
 import { whenText } from './recent-row';
 
+jest.mock('@shared/ui/snack', () => ({ showSnack: jest.fn() }));
 jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
 jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 jest.mock('@utils/system', () => ({
@@ -36,6 +38,8 @@ jest.mock('@utils/store/host-storage', () => {
 
 const HOUR = 3_600_000;
 const gone = new Set<string>();
+/** The system can't say whether these are there */
+const unread = new Set<string>();
 /** A folder whose computer sleeps: no answer comes */
 let asleep = false;
 
@@ -53,13 +57,18 @@ const fill = (count: number, folder = 'C:\\Work\\headers') => {
 
 beforeEach(() => {
   gone.clear();
+  unread.clear();
   asleep = false;
   Object.assign(window, {
     lookForFile: (path: string) =>
       asleep
         ? new Promise(() => undefined)
         : Promise.resolve(
-            gone.has(path) ? { success: false, error: 'file-not-found' } : { success: true, path }
+            gone.has(path)
+              ? { success: false, error: 'file-not-found' }
+              : unread.has(path)
+                ? { success: false, error: 'file-read-failed' }
+                : { success: true, path }
           ),
     readFile: () =>
       Promise.resolve({ success: true, data: serializeDocument(createEmptyDocument()) }),
@@ -134,6 +143,27 @@ describe('the start screen', () => {
     expect(useViewStateStore.getState().file).toBeNull();
     await press(screen.getByRole('button', { name: 'Take it out' }));
     expect(rows().map(row => row.dataset.recent)).toEqual(['id-2']);
+  });
+
+  it.each([
+    ['doesn’t answer', () => (asleep = true)],
+    ['can’t tell', () => unread.add('C:\\Work\\headers\\file 1.bineye')],
+  ])('opens nothing from a computer that %s, and says so in seconds', async (_, away) => {
+    fill(1);
+    show(<Welcome />);
+    await press(rows()[0]);
+    act(() => closeDocument());
+    away();
+    const read = jest.spyOn(window as never, 'readFile');
+    jest.useFakeTimers();
+    await press(rows()[0]);
+    await act(() => jest.advanceTimersByTimeAsync(4100));
+    jest.useRealTimers();
+    expect(read).not.toHaveBeenCalled();
+    expect(showSnack).toHaveBeenCalledWith(i18n.t('messages.file.open.error'), {
+      variant: 'error',
+    });
+    expect(useViewStateStore.getState().file).toBeNull();
   });
 
   it('shows its rows while a folder sleeps', () => {

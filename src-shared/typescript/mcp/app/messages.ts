@@ -138,6 +138,8 @@ export interface RecentAnswer {
     at: number;
     /** The system said that the file isn't there */
     missing?: true;
+    /** Of one asked for by `id`: the system didn't say whether it's there, or not in time */
+    unread?: true;
   }[];
 }
 

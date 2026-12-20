@@ -51,7 +51,8 @@ to the same list.
 
 **One file** is known by where its path leads: the host follows its links and gives the file
 system's own spelling (`lookForFile`, with `running::resolved`, which also tells an agent's server
-whether a file is open), so on Windows neither case nor separators make another one.
+whether a file is open), so on Windows neither case nor separators make another one. A document whose look
+hasn't ended after 3 seconds, or when the window closes, is kept by its path alone.
 
 **Where it shows.** Both places have the same rows (`recent-row.tsx`): the file's name, its folder
 cut in the middle, the tool's icon, and when. The full path is the row's hover.
@@ -62,7 +63,9 @@ cut in the middle, the tool's icon, and when. The full path is the row's hover.
   at its end. No arrow with an empty list.
 
 **Opening one** (`use-open-recent.ts`) is what Open does with that file: the tool's question first,
-then `openFileFromPath`, with its errors.
+then `openFileFromPath`, with its errors. Before that the file is looked for, for 4 seconds at most
+(`lookToOpen`). One that wasn't found by then isn't read, as the host reads on the window's own thread: the
+snack says that the file couldn't be opened. The app can be used meanwhile.
 
 **A file that is gone** is marked *Missing*, and pressing it offers to take it out of the list. The
 rows show at once and nothing waits for the look: the host makes each on a thread of its own, since

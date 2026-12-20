@@ -36,6 +36,8 @@ jest.mock('@utils/store/host-storage', () => {
 const FOLDER = '/home/kestrel';
 const at = (name: string) => `${FOLDER}/${name}`;
 const gone = new Set<string>();
+/** The system can't say whether these are there, or says nothing */
+const away = new Map<string, 'unread' | 'silent'>();
 let content: string | null = null;
 
 const keep = (id: string, name: string, tool: 'words' | 'bitsmixer', used: number) =>
@@ -52,12 +54,19 @@ const YESTERDAY = Date.now() - 86_400_000;
 const EARLIER = YESTERDAY - 5000;
 beforeEach(() => {
   gone.clear();
+  away.clear();
   content = serializeDocument(createEmptyDocument());
   Object.assign(window, {
     lookForFile: (path: string) =>
-      Promise.resolve(
-        gone.has(path) ? { success: false, error: 'file-not-found' } : { success: true, path }
-      ),
+      away.get(path) === 'silent'
+        ? new Promise(() => undefined)
+        : Promise.resolve(
+            gone.has(path)
+              ? { success: false, error: 'file-not-found' }
+              : away.has(path)
+                ? { success: false, error: 'file-read-failed' }
+                : { success: true, path }
+          ),
     readFile: (path: string) =>
       Promise.resolve(
         content === null
@@ -220,6 +229,23 @@ describe('open_recent', () => {
     expect(missing.error?.key).toBe('mcp.app.recentMissing');
     expect(useViewStateStore.getState().file).toBeNull();
   });
+
+  it.each(['unread', 'silent'] as const)(
+    'reads no file that wasn’t found (%s)',
+    async how => {
+      keep('one', 'sums.bineye', 'words', YESTERDAY);
+      const one = agent();
+      await call(one, 'open_recent', { id: 'one' });
+      act(() => closeDocument());
+      away.set(at('sums.bineye'), how);
+      const read = jest.spyOn(window as never, 'readFile');
+      const { error } = await call(one, 'open_recent', { id: 'one' });
+      expect(error?.key).toBe('mcp.app.recentNotOpened');
+      expect(read).not.toHaveBeenCalled();
+      expect(useViewStateStore.getState().file).toBeNull();
+    },
+    10_000
+  );
 
   it('never says it when the window goes or stands still on the way', async () => {
     keep('one', 'sums.bineye', 'words', YESTERDAY);

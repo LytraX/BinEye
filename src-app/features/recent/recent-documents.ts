@@ -24,6 +24,8 @@ import {
 
 /** How long the file system has to say where a path leads, before the path alone is kept */
 const LOOK_MS = 3000;
+/** How long it has for a file that is to be opened */
+const LOOK_TO_OPEN_MS = 4000;
 
 const host = () => window as unknown as Partial<DesktopBindings>;
 const listeners = new Set<() => void>();
@@ -69,6 +71,11 @@ function change(how: Parameters<NonNullable<typeof desktop>['update']>[1]): void
   tell();
 }
 
+/** Ends the looks of the notes that wait, which then keep their paths alone */
+let stopLooking: () => void = () => undefined;
+const stopped = () => new Promise<null>(resolve => (stopLooking = () => resolve(null)));
+let leaving = stopped();
+
 /** The notes that wait for the file system, one after the other: the order they were made in */
 let noting: Promise<void> = Promise.resolve();
 
@@ -79,7 +86,7 @@ export function noteRecent(tool: Tool, path: string): void {
   const id = nanoid();
   const looked = host().lookForFile?.(path);
   noting = noting.then(async () => {
-    const file = looked && (await inTime(looked, LOOK_MS))?.path;
+    const file = looked && (await Promise.race([inTime(looked, LOOK_MS), leaving]))?.path;
     change(adding(id, { path, ...(file && file !== path ? { file } : {}), tool, at }));
     if (file) found.set(path, 'there');
   });
@@ -104,42 +111,56 @@ const found = new Map<string, Found>();
 /** How often that changed */
 let changes = 0;
 /** The looks under way: a folder that sleeps isn't asked again while it wakes */
-const looks = new Map<string, Promise<void>>();
+const looks = new Map<string, Promise<Found | null>>();
 
 /** True only when the system said that the file isn't there */
 export const isMissing = ({ path }: RecentDocument): boolean => found.get(path) === 'missing';
 
-/** Looks whether the files are there. Nothing is shown later for it: `useLooks` hears of each */
-export function lookForRecent(documents: readonly RecentDocument[]): Promise<void> {
+/** Null where the system can't tell */
+function lookFor(path: string): Promise<Found | null> {
+  const running = looks.get(path);
+  if (running) return running;
   const look = host().lookForFile;
-  if (!look) return Promise.resolve();
-  const under = documents.map(({ path }) => {
-    const running = looks.get(path);
-    if (running) return running;
-    const started = look(path).then(
-      ({ success, error }) => {
-        const before = found.get(path);
-        if (success) found.set(path, 'there');
-        else if (error === 'file-not-found') found.set(path, 'missing');
+  if (!look) return Promise.resolve(null);
+  const started = look(path).then(
+    ({ success, error }) => {
+      const now = success ? 'there' : error === 'file-not-found' ? 'missing' : null;
+      if ((found.get(path) ?? null) !== now) {
+        if (now) found.set(path, now);
         else found.delete(path);
-        if (found.get(path) === before) return;
         changes++;
         tell();
-      },
-      () => undefined
-    );
-    const ended = started.finally(() => looks.delete(path));
-    looks.set(path, ended);
-    return ended;
-  });
-  return Promise.all(under).then(() => undefined);
+      }
+      return now;
+    },
+    () => null
+  );
+  const ended = started.finally(() => looks.delete(path));
+  looks.set(path, ended);
+  return ended;
 }
+
+/** Looks whether the files are there. Nothing is shown later for it: `useLooks` hears of each */
+export async function lookForRecent(documents: readonly RecentDocument[]): Promise<void> {
+  await Promise.all(documents.map(({ path }) => lookFor(path)));
+}
+
+/**
+ * The same for one that is to be opened; null also when nothing says it in time. Only a file that is
+ * there may be read: the host reads on its window's own thread, which a computer that doesn't
+ * answer would hold for half a minute
+ */
+export const lookToOpen = ({ path }: RecentDocument): Promise<Found | null> =>
+  inTime(lookFor(path), LOOK_TO_OPEN_MS);
 
 /** Draws again when something else is known of the files (`isMissing`) */
 export const useLooks = (): number => useSyncExternalStore(subscribe, () => changes);
 
 if (desktop)
+  // The host waits 2 seconds for all of it
   registerBeforeClose(async () => {
+    stopLooking();
     await recentNoted();
+    leaving = stopped();
     await desktop?.flush();
   });

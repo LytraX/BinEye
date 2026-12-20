@@ -41,6 +41,7 @@ function recentIn(session: AppSession, windows: readonly string[], id?: string):
       ...{ path, at },
       ...(file ? { file } : {}),
       ...(one.missing === true ? { missing: true } : {}),
+      ...(one.unread === true ? { unread: true } : {}),
     };
   });
 }
@@ -170,6 +171,7 @@ const openRecent = (session: AppSession): McpTool => ({
     const openId = openFinder(session, windows)(found);
     if (openId !== undefined) return Promise.resolve({ value: openToFront(session, openId) });
     if (found.missing) throw named('recentMissing', { document });
+    if (found.unread) throw named('recentNotOpened', { document });
     try {
       return Promise.resolve({ value: openPath(session, path) });
     } catch (error) {
