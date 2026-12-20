@@ -2,9 +2,11 @@
 // as one file, for src-shared/cpp/headless/CMakeLists.txt to embed.
 //
 // Usage: node scripts/cli/build-script.mjs --out <file.js> [--reference <file.json>]
-//          [--guides <file.json>] [--depfile <file.d>] [--meta <file.json>] [--no-minify]
+//          [--guides <file.json>] [--documents <file.json>] [--depfile <file.d>]
+//          [--meta <file.json>] [--no-minify]
 // --reference writes the reference pages as text and data (scripts/docs/reference.ts), for `ops --id`
-// and the MCP server's describe_op; --guides the documentation's guides, for its read_guide.
+// and the MCP server's describe_op; --guides the documentation's guides, for its read_guide;
+// --documents its examples, for the checks beside this file (documents.mjs).
 // The depfile lists what the bundle is made from, for the build system: the script's modules, and
 // those of this file. The ops' JSON isn't in it: their folders are listed, so a new one counts too.
 
@@ -22,6 +24,7 @@ const { values: options } = parseArgs({
     out: { type: 'string' },
     reference: { type: 'string' },
     guides: { type: 'string' },
+    documents: { type: 'string' },
     depfile: { type: 'string' },
     meta: { type: 'string' },
     'no-minify': { type: 'boolean' },
@@ -120,10 +123,10 @@ const REFERENCE_SOURCES = [
   'scripts/docs',
 ];
 
-if (options.reference || options.guides) {
+if (options.reference || options.guides || options.documents) {
   const { loadSite } = await importRepo('scripts/docs/site.ts');
   const { guideTexts, referenceData } = await importRepo('scripts/docs/reference.ts');
-  const { pages } = await loadSite();
+  const { pages, documents } = await loadSite();
   // The ops' pages, which `ops --id` finds by their ids, the other nodes' pages, and those of the
   // calculator's groups, whose lines find their nodes
   const reference = referenceData(pages).filter(
@@ -131,6 +134,7 @@ if (options.reference || options.guides) {
   );
   if (options.reference) fs.writeFileSync(options.reference, JSON.stringify(reference));
   if (options.guides) fs.writeFileSync(options.guides, JSON.stringify(guideTexts(pages)));
+  if (options.documents) fs.writeFileSync(options.documents, JSON.stringify(documents));
 }
 
 if (options.depfile) {

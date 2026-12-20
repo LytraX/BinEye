@@ -2,9 +2,10 @@
 // its results compared with the values in examples.json, which come from outside BinEye.
 //
 // Usage: node scripts/cli/check-examples.mjs --program <bineye-cli> --work <folder>
-//   [--given] [--only <text in an example's name>] [--json <report.json>]
+//   [--given] [--only <text in an example's name>] [--json <report.json>] [--documents <json>]
 // `--work` gets the documents, one file for each example. With `--given`, each document has its
-// inputs emptied, and their values come from the command line instead.
+// inputs emptied, and their values come from the command line instead. `--documents`: documents.mjs
+// says when it's needed.
 
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,6 +15,7 @@ import { parseArgs } from 'node:util';
 import { loadOps } from '../bitsmixer/lib/ops.mjs';
 import { importRepo } from '../bitsmixer/lib/ts-hooks.mjs';
 import { containerBytes } from './container.mjs';
+import { exampleDocuments } from './documents.mjs';
 
 const { values: options } = parseArgs({
   options: {
@@ -22,6 +24,7 @@ const { values: options } = parseArgs({
     given: { type: 'boolean', default: false },
     only: { type: 'string', default: '' },
     json: { type: 'string' },
+    documents: { type: 'string' },
   },
 });
 const { program, work, only } = options;
@@ -30,10 +33,9 @@ if (!program || !work) throw new Error('--program and --work are needed');
 /** No example works for longer: one that does is stuck */
 const TIMEOUT_MS = 60_000;
 
-const { loadSite } = await importRepo('scripts/docs/site.ts');
 const { readNumber } = await importRepo('src-shared/typescript/tools/bitsmixer/number-value.ts');
 const { hexToBytes } = await importRepo('src-shared/typescript/utils/hex.ts');
-const { documents } = await loadSite();
+const documents = await exampleDocuments(options.documents);
 
 const textHex = text => Buffer.from(text, 'utf8').toString('hex');
 const hexOf = item => ('hex' in item ? item.hex.toLowerCase() : textHex(item.text));

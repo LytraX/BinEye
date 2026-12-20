@@ -8,8 +8,8 @@
 // With `--app`, the server is the app's own, `BinEye --mcp`: it takes no folders from its command
 // line, so each server's are put in the settings it reads while it runs. `--program` still does what
 // is the command line's own.
-// The cases' documents come from the documentation's examples, which need the repository's
-// node_modules. Elsewhere, give them as `--documents`: `--save-documents <json>` writes that file.
+// The cases' documents are the documentation's examples; documents.mjs says when `--documents` is
+// needed.
 // `--work` gets the folders and files of the cases, and the program's own data folder (APPDATA,
 // XDG_DATA_HOME, HOME point into it). On Windows it must be on a drive that takes junctions, and
 // the cases through a share, `subst` and `net use` reach it as `\\localhost\X$\…`. Each `--also`
@@ -36,6 +36,7 @@ import { basename, join, parse, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { containerBytes } from './container.mjs';
+import { exampleDocuments } from './documents.mjs';
 
 const { values: options } = parseArgs({
   options: {
@@ -43,26 +44,10 @@ const { values: options } = parseArgs({
     work: { type: 'string' },
     also: { type: 'string', multiple: true },
     documents: { type: 'string' },
-    'save-documents': { type: 'string' },
     app: { type: 'string' },
   },
 });
 
-/** The two examples the cases use: an edit distance of two files, and a SHA-256 */
-async function examples() {
-  if (options.documents) return JSON.parse(readFileSync(options.documents, 'utf8'));
-  const { importRepo } = await import('../bitsmixer/lib/ts-hooks.mjs');
-  const { loadSite } = await importRepo('scripts/docs/site.ts');
-  const { documents } = await loadSite();
-  return {
-    distance: documents['analyse/distance#kitten-sitting'],
-    sha2: documents['hash/sha2#abc'],
-  };
-}
-if (options['save-documents']) {
-  writeFileSync(options['save-documents'], JSON.stringify(await examples()));
-  process.exit(0);
-}
 if (!options.program || !options.work) throw new Error('--program and --work are needed');
 const program = resolve(options.program);
 const work = resolve(options.work);
@@ -78,7 +63,9 @@ function volumeKind(folder) {
 /** No call takes longer: one that does is stuck */
 const CALL_MS = 120_000;
 
-const { distance, sha2 } = await examples();
+/** The examples the cases use: an edit distance of two files, and a SHA-256 */
+const { 'analyse/distance#kitten-sitting': distance, 'hash/sha2#abc': sha2 } =
+  await exampleDocuments(options.documents);
 
 // ---- the folders ------------------------------------------------------------------------------
 
