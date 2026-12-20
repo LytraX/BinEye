@@ -1557,6 +1557,7 @@ setOpenHooks({
     useOpenChain.setState({ levels: [], above: [], refusal: null });
     committed = null;
     before = null;
+    away = [];
   },
 });
 

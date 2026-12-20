@@ -136,12 +136,13 @@ const live: LiveDocument<HistorySnapshot> = {
     // A run would start again, also one the user stopped
     holds: () => runtime.working || Object.keys(useEngineStore.getState().cancelled).length > 0,
     visit(sheet) {
-      const { activeId } = useSheetsStore.getState();
+      const { activeId, documentLoad } = useSheetsStore.getState();
       const { selected } = useSheetStore.getState();
       const keptFit = sheetFit.keep();
       const reopen = leaveForNow();
       useSheetsStore.getState().select(sheet);
       return () => {
+        if (useSheetsStore.getState().documentLoad !== documentLoad) return;
         useSheetsStore.getState().select(activeId);
         reopen();
         useSheetStore.setState({ selected });

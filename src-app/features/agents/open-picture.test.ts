@@ -3,29 +3,43 @@ import '@i18n';
 import { TextDecoder, TextEncoder } from 'node:util';
 import type { StandIn } from '@shared/headless/test-host';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { exportSheet, type ExportedSheet } from '@features/node-canvas/export/export-sheet';
+import {
+  drawSheet,
+  measureSheet,
+  type ExportedSheet,
+  type MeasuredSheet,
+} from '@features/node-canvas/export/export-sheet';
 import type { ShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { historyStepIds } from '@/bitsmixer/stores/history';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useViewStateStore } from '@/words/stores';
 import { shownCanvas as bitsMixerCanvas } from '@/bitsmixer/features/sheets/bitsmixer-sheet/shown-sheet';
 import { shownCanvas as wordsCanvas } from '@/words/features/calculator/export/shown-sheet';
 import { useDrawnTool } from '@ui/drawn-tool';
 import { markLoad } from '@utils/load-marks';
 import '@utils/blob-test-utils';
 import { askPage, connectPage, TestAgent } from './agent-test-utils';
-import { showsTool } from './open-documents';
+import { documentCalled, showsTool, type SheetDrawing } from './open-documents';
 import { bitsMixerSide, wordsSide, type Side } from './open-edits-test-utils';
 
 Object.assign(globalThis, { TextDecoder, TextEncoder });
 
-jest.mock('@features/node-canvas/export/export-sheet', () => ({ exportSheet: jest.fn() }));
+jest.mock('@features/node-canvas/export/export-sheet', () => ({
+  measureSheet: jest.fn(),
+  drawSheet: jest.fn(),
+}));
 
-/** What each picture showed, as its drawing began */
+/** What each picture showed, as its sheet was measured */
 const drawn: { sheet: string; nodes: readonly string[]; part?: true; scale: unknown }[] = [];
-/** Runs while a sheet is drawn */
-let meanwhile: (() => void) | null = null;
-const engine = { getContainer: () => null } as unknown as NodeCanvasEngine;
+/** Runs while a sheet is measured */
+let measuring: (() => void) | null = null;
+/** Runs while what was measured is drawn */
+let drawing: (() => void) | null = null;
+const container = document.createElement('div');
+document.body.append(container);
+const engine = { getContainer: () => container } as unknown as NodeCanvasEngine;
 const canvases: [Side, ShownCanvas][] = [
   [bitsMixerSide, bitsMixerCanvas],
   [wordsSide, wordsCanvas],
@@ -42,13 +56,20 @@ beforeAll(() => {
 
 beforeEach(() => {
   drawn.length = 0;
-  meanwhile = null;
+  measuring = null;
+  drawing = null;
+  container.replaceChildren();
   useEngineStore.setState({ problem: { kind: 'unavailable', message: '' }, cancelled: {} });
-  jest.mocked(exportSheet).mockImplementation((sheet: ExportedSheet, format, scale) => {
+  jest.mocked(measureSheet).mockImplementation((sheet: ExportedSheet) => {
     const side = sheet.tool === 'words' ? wordsSide : bitsMixerSide;
     const { nodeIds: nodes, part } = sheet;
-    drawn.push({ sheet: side.shown(), nodes, scale, ...(part ? { part } : {}) });
-    meanwhile?.();
+    drawn.push({ sheet: side.shown(), nodes, scale: undefined, ...(part ? { part } : {}) });
+    measuring?.();
+    return Promise.resolve({ tool: sheet.tool } as MeasuredSheet);
+  });
+  jest.mocked(drawSheet).mockImplementation((_measured, format, scale) => {
+    drawn[drawn.length - 1].scale = scale;
+    drawing?.();
     return Promise.resolve({
       blob: new Blob([format === 'svg' ? '<svg/>' : 'png']),
       ...{ scale: format === 'svg' ? null : typeof scale === 'number' ? scale : 0.4 },
@@ -73,6 +94,25 @@ async function opened(side: Side, more: StandIn = {}, isShown = true) {
   const picture = (args: object = {}) => agent.finish('export_sheet', { document: id, ...args });
   return { agent, id, first, picture };
 }
+/** The nodes' elements, made anew whenever another sheet is shown, as the tools make them */
+function nodesOnPage(side: Side): () => void {
+  let shown: string | null = null;
+  const show = () => {
+    if (side.shown() === shown) return;
+    shown = side.shown();
+    container.innerHTML = `<div data-node-canvas-node="${shown}">
+      <textarea></textarea><textarea class="text">A text</textarea><ul class="rows"></ul></div>`;
+  };
+  show();
+  const later = () => queueMicrotask(show);
+  const offs = [useSheetsStore.subscribe(later), useViewStateStore.subscribe(later)];
+  return () => offs.forEach(off => off());
+}
+const fields = () => [
+  container.querySelector('.text') as HTMLTextAreaElement,
+  container.querySelector('.rows') as HTMLElement,
+] as const;
+
 const textOf = (bytes?: Uint8Array) => bytes && new TextDecoder().decode(bytes);
 
 describe.each([
@@ -143,7 +183,7 @@ describe.each([
     const { revision = '' } = await agent.call('describe_document', { document: id });
     const answers: unknown[] = [];
     const apply = () => askPage({ type: 'apply', id, revision, content: '{}', wait: 0 });
-    meanwhile = () => answers.push(apply()?.result);
+    measuring = () => answers.push(apply()?.result);
     await picture({ sheet: other.id });
     expect(answers).toEqual([{ busy: true }]);
     expect(apply()?.result).not.toEqual({ busy: true });
@@ -152,13 +192,125 @@ describe.each([
   it('gives the sheet back when it can’t be drawn, and says why', async () => {
     const { picture, other } = await two();
     const view = side.view();
-    jest.mocked(exportSheet).mockRejectedValueOnce(new Error('Not measured.'));
+    const told = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.mocked(measureSheet).mockRejectedValueOnce(new Error('Not measured.'));
     const { error } = await picture({ sheet: other.id });
     expect(error).toEqual({
       key: 'mcp.app.notDrawn',
       text: 'BinEye couldn’t draw this sheet: Not measured.',
     });
+    told.mockRestore();
     expect(side.view()).toEqual(view);
+  });
+
+  it('gives the user their sheet and keys back before it is drawn', async () => {
+    const { picture, other } = await two();
+    const view = side.view();
+    const heard = jest.fn();
+    document.addEventListener('keydown', heard);
+    let meanwhile: unknown;
+    drawing = () => {
+      meanwhile = side.view();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    };
+    expect(await picture({ sheet: other.id })).toMatchObject({ scale: 0.4 });
+    document.removeEventListener('keydown', heard);
+    expect(meanwhile).toEqual(view);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])('keeps the caret and what is scrolled (of another: %s)', async away => {
+    const { picture, other, first } = await two();
+    const end = nodesOnPage(side);
+    const [field, list] = fields();
+    field.focus();
+    field.setSelectionRange(2, 5, 'backward');
+    list.scrollTop = 40;
+    await picture({ sheet: away ? other.id : first });
+    const [now, scrolled] = fields();
+    end();
+    expect(now === field).toBe(!away);
+    expect(document.activeElement).toBe(now);
+    expect([now.selectionStart, now.selectionEnd, now.selectionDirection]).toEqual([
+      ...[2, 5, 'backward'],
+    ]);
+    expect(scrolled.scrollTop).toBe(40);
+  });
+
+  it('waits for a user in a text that is there only while they edit it', async () => {
+    const { picture, other, first } = await two();
+    const end = nodesOnPage(side);
+    const [field] = fields();
+    field.setAttribute('data-while-editing', '');
+    field.focus();
+    for (const sheet of [other.id, first])
+      expect((await picture({ sheet })).error?.key).toBe('mcp.app.pictureBusy');
+    expect(document.activeElement).toBe(field);
+    expect(drawn).toEqual([]);
+    end();
+  });
+
+  it('leaves a document opened meanwhile as it is', async () => {
+    const { picture, other } = await two();
+    let view: unknown;
+    measuring = () => {
+      side.open();
+      side.addSheet();
+      view = side.view();
+    };
+    expect((await picture({ sheet: other.id })).error?.key).toBe('mcp.app.pictureBusy');
+    expect(side.view()).toEqual(view);
+  });
+
+  it('lets go of everything and answers when something throws', async () => {
+    const { id, picture, other, first } = await two();
+    const told = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const source = documentCalled(id)?.source.live?.drawing as SheetDrawing;
+    const heard = jest.fn();
+    document.addEventListener('keydown', heard);
+    const fail = (what: string) => () => {
+      throw new Error(what);
+    };
+    const visit = jest.spyOn(source, 'visit').mockReturnValueOnce(fail('No way back.'));
+    expect((await picture({ sheet: other.id })).error?.text).toMatch(/: No way back\./);
+    const waits = jest.spyOn(source, 'waits').mockImplementationOnce(fail('Not told.'));
+    expect((await picture({ sheet: first })).error?.text).toMatch(/: Not told\./);
+    const nodes = jest.spyOn(source, 'nodes').mockImplementationOnce(fail('No nodes.'));
+    expect((await picture({ sheet: first })).error?.text).toMatch(/: No nodes\./);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(told).toHaveBeenCalledTimes(3);
+    expect(useDrawnTool.getState().tool).toBeNull();
+    document.removeEventListener('keydown', heard);
+    for (const spy of [told, visit, waits, nodes]) spy.mockRestore();
+    expect((await picture({ sheet: first })).error).toBeUndefined();
+  });
+
+  it('is of no sheet the user went on to while theirs was measured', async () => {
+    const { agent, id, picture, other, first } = await two();
+    const { revision = '' } = await agent.call('describe_document', { document: id });
+    let change: unknown;
+    measuring = () => {
+      change = askPage({ type: 'apply', id, revision, content: '{}', wait: 0 })?.result;
+      side.select(other.id);
+    };
+    expect((await picture({ sheet: first })).error?.key).toBe('mcp.app.pictureBusy');
+    expect(change).toEqual({ busy: true });
+    expect(side.shown()).toBe(other.id);
+  });
+
+  it('says so when a node went meanwhile', async () => {
+    const { agent, picture, nodes, other, first } = await two();
+    agent.beforeAsk = type => {
+      if (type !== 'picture') return;
+      agent.beforeAsk = null;
+      side.select(other.id);
+      side.remove(nodes[1]);
+      side.select(first);
+    };
+    const { error } = await picture({ sheet: other.id, nodes: [nodes[1]] });
+    expect(error?.key).toBe('mcp.app.pictureChanged');
+    expect(drawn).toEqual([]);
   });
 
   it('writes an SVG or a PNG, and replaces only what this server made', async () => {

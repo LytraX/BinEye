@@ -376,6 +376,7 @@ export function EdgeField({
         {editing ? (
           <textarea
             ref={editorRef}
+            data-while-editing
             className={cc([
               styles.value,
               styles.editor,

@@ -416,6 +416,7 @@ export class LiveDocuments {
     if (answer.number === true) throw refusal('pictureNumber');
     if (answer.empty === true) throw refusal('pictureEmpty');
     if (answer.held === true) throw refusal('pictureHeld');
+    if (answer.changed === true) throw refusal('pictureChanged');
     if (answer.busy === true) throw refusal('pictureBusy');
     throw notChanged(answer, 'notDrawn');
   }

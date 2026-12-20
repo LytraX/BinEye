@@ -116,6 +116,8 @@ export default {
     pictureEmpty: 'This sheet has no nodes, so there is nothing to draw.',
     pictureHeld:
       'The user has another sheet on the screen with work under way in it, or work they stopped. Leaving it would start that again, so nothing was drawn. Ask them to show this sheet, or call again later.',
+    pictureChanged:
+      'The sheet, or a node asked for, was taken out of this document meanwhile, so nothing was drawn. Call describe_document for what it holds now.',
     pictureBusy:
       'The user is in the middle of something in this document, so nothing was drawn. Call again in a moment.',
     pictureLate:

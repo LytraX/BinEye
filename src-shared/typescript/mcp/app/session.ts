@@ -45,6 +45,7 @@ type Why =
   | 'pictureNumber'
   | 'pictureEmpty'
   | 'pictureHeld'
+  | 'pictureChanged'
   | 'pictureBusy'
   | 'pictureLate'
   | 'pictureOpen'

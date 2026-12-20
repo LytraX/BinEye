@@ -234,6 +234,7 @@ function PinRowComponent({
       <StatusGlyph status={status} />
       {renaming ? (
         <input
+          data-while-editing
           className={styles.nameInput}
           defaultValue={pin.name}
           autoFocus

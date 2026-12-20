@@ -228,12 +228,19 @@ replaced but the server's own. The window gives the picture and the server write
 
 **A sheet that isn't shown** is shown for a moment, as its nodes are measured on the page. The user's
 sheet comes back with its view, its selection and the definition open over it (`leaveForNow` in
-`open-chain.ts`), and the document stays as saved as it was. A tool that isn't on the screen is drawn
+`open-chain.ts`), and the document stays as saved as it was. The focus comes back too, with the caret or
+the selection in a text, and so does what the nodes' texts and lists are scrolled to (`sheet-place.ts`).
+It's back as soon as the sheet is measured: the picture is drawn from what was measured. A tool that isn't on the screen is drawn
 under the page shown, unseen ([LOADING.md](LOADING.md#tools-kept-alive-task-151)), so
 nothing covers Settings or Help. What the user does in that moment reaches nothing and ends the
-picture: the reply says they are busy. An agent's change waits until their sheet is back.
+picture: the reply says they are busy. An agent's change waits until their sheet is back. A document
+opened in that moment stays as it is, and ends the picture too.
 
 - Like an edit, it waits for a user in the middle of something.
+- It's refused as busy while the user's window is in front with the focus in a field that is there only while
+  they edit it (`data-while-editing`): the field would be gone. The same goes for the hex editor of an
+  Input (`data-own-caret`), whose caret the page doesn't know, when another sheet is asked for. With another
+  program in front the picture is given, and that caret goes to the start.
 - It waits up to 10 seconds for the sheet's results, then says that not all were there.
 - BitsMixer runs the sheet shown alone. One with work under way, or with a run the user stopped, isn't left
   (`pictureHeld`): the work would be lost, or start again. Its own picture is given.

@@ -5,12 +5,14 @@
  * sheet")
  */
 import i18n from 'i18next';
-import type { NotChanged, PictureAnswer, PictureFormat } from '@shared/mcp/app/messages';
-import type { ExportedSheet, PngFit } from '@features/node-canvas/export/export-sheet';
+import type { PictureAnswer, PictureFormat } from '@shared/mcp/app/messages';
+import type { MeasuredSheet, PngFit } from '@features/node-canvas/export/export-sheet';
 import { useDrawnTool } from '@ui/drawn-tool';
+import { blobToBase64 } from '@utils/filesystem';
 import { documentCalled, shownTool, type SheetDrawing } from './open-documents';
 import { whenFree } from './open-edits';
 import { pictureUnderWay } from './picture-state';
+import { holdsText, keepPlace } from './sheet-place';
 import { holdUser } from './user-busy';
 
 /** The longest the sheet's results are waited for */
@@ -59,37 +61,47 @@ async function untilResults(drawing: SheetDrawing, ended: Ended): Promise<boolea
   return came;
 }
 
-const base64Of = (blob: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve((reader.result as string).replace(/^[^,]*,/, ''));
-    reader.onerror = () => reject(reader.error ?? new Error('not read'));
-    reader.readAsDataURL(blob);
-  });
+/** A sheet as it was read from the page; `late`: before all its results were there */
+interface Taken {
+  measured: MeasuredSheet;
+  late: boolean;
+}
+
+type Exports = typeof import('@features/node-canvas/export/export-sheet');
+
+/** The sheet shown, unless it isn't the one asked for any more once it's measured */
+async function measure(
+  { measureSheet }: Exports,
+  { id, sheet, nodes }: PictureRequest,
+  drawing: SheetDrawing,
+  late: boolean
+): Promise<Taken | PictureAnswer> {
+  const isStill = () => documentCalled(id) !== null && drawing.isShown(sheet);
+  const shown = isStill() ? drawing.exported() : null;
+  if (!shown) return { busy: true };
+  const part = nodes.length ? { nodeIds: nodes, part: true as const } : {};
+  const measured = await measureSheet({ ...shown, ...part });
+  return isStill() ? { measured, late } : { busy: true };
+}
 
 async function draw(
-  sheet: ExportedSheet,
-  { nodes, format, scale, fit }: PictureRequest
+  { drawSheet }: Exports,
+  { measured, late }: Taken,
+  { format, scale, fit }: PictureRequest
 ): Promise<PictureAnswer> {
-  const part = nodes.length ? { nodeIds: nodes, part: true as const } : {};
-  const { activeElement } = document;
-  try {
-    const { exportSheet } = await import('@features/node-canvas/export/export-sheet');
-    const made = await exportSheet({ ...sheet, ...part }, format, fit ?? scale);
-    const { width, height } = made;
-    return {
-      data: format === 'svg' ? await made.blob.text() : await base64Of(made.blob),
-      ...{ width, height },
-      ...(made.scale === null ? {} : { scale: made.scale }),
-    };
-  } catch (error) {
-    return { refused: error instanceof Error ? error.message : String(error) };
-  } finally {
-    // The export takes the focus off the sheet: what the user types next would go to the page
-    if (activeElement instanceof HTMLElement && document.activeElement === document.body)
-      activeElement.focus({ preventScroll: true });
-  }
+  const { blob, width, height, scale: used } = await drawSheet(measured, format, fit ?? scale);
+  return {
+    data: format === 'svg' ? await blob.text() : await blobToBase64(blob),
+    ...{ width, height },
+    ...(used === null ? {} : { scale: used }),
+    ...(late ? { late: true } : {}),
+  };
 }
+
+const failed = (error: unknown): PictureAnswer => {
+  console.error('An agent’s picture of a sheet', error);
+  return { refused: error instanceof Error ? error.message : String(error) };
+};
 
 /** Whether the request can be drawn at all, as the document is now; null where it can */
 function refusedFirst(
@@ -103,49 +115,50 @@ function refusedFirst(
   return nodes.every(node => there.includes(node)) ? null : { changed: true };
 }
 
-/** A picture of the sheet the user sees. Nothing of theirs is touched before its results came */
-async function drawShown(
+/** The sheet the user sees. Nothing of theirs is touched before its results came */
+async function takeShown(
+  exports: Exports,
   request: PictureRequest,
   drawing: SheetDrawing,
   ended: Ended,
   calledOff: (callOff: () => void) => void
-): Promise<PictureAnswer> {
+): Promise<Taken | PictureAnswer> {
   const came = await untilResults(drawing, ended);
-  return new Promise(resolve => {
+  const take = async () => {
+    const container = drawing.exported()?.engine.getContainer();
+    if (!container || holdsText(false)) return { busy: true } as const;
+    const back = keepPlace(container);
+    try {
+      return await measure(exports, request, drawing, !came);
+    } finally {
+      await back();
+    }
+  };
+  return new Promise((resolve, reject) => {
     calledOff(
-      whenFree<PictureAnswer | (() => Promise<PictureAnswer>)>(
+      whenFree<PictureAnswer | (() => Promise<Taken | PictureAnswer>)>(
         request.id,
         request.wait,
-        () => {
-          const refused = refusedFirst(request, drawing);
-          const sheet = drawing.exported();
-          // The user went on to another sheet meanwhile
-          if (!refused && (!sheet || !drawing.isShown(request.sheet))) return { busy: true };
-          return refused ?? (() => draw(sheet as ExportedSheet, request));
-        },
-        given =>
-          typeof given === 'function'
-            ? void given().then(made => resolve(withLate(made, !came)))
-            : resolve(given)
+        () => refusedFirst(request, drawing) ?? (() => underWay(take)),
+        given => (typeof given === 'function' ? void given().then(resolve, reject) : resolve(given))
       )
     );
   });
 }
 
-const withLate = (made: PictureAnswer, late: boolean): PictureAnswer =>
-  late && 'data' in made ? { ...made, late: true } : made;
-
-/** A picture of a sheet the user doesn't see, or of a tool they don't */
-async function drawAway(
+/** A sheet the user doesn't see, or of a tool they don't. Theirs is back once it's measured */
+async function takeAway(
+  exports: Exports,
   request: PictureRequest,
   drawing: SheetDrawing,
   isOnScreen: boolean,
   ended: Ended
-): Promise<PictureAnswer> {
+): Promise<Taken | PictureAnswer> {
   const called = documentCalled(request.id);
   if (!called) return { gone: true };
+  if (isOnScreen && holdsText(true)) return { busy: true };
   const release = holdUser(() => (ended.now = true));
-  let back: (() => void) | null = null;
+  let back: (() => Promise<void>) | null = null;
   try {
     if (!isOnScreen) useDrawnTool.setState({ tool: called.tool });
     const isThere = await until(() => drawing.exported() !== null, DRAWN_MS, ended);
@@ -155,16 +168,35 @@ async function drawAway(
       if (drawing.holds()) await until(() => !drawing.holds(), RESULTS_MS, ended);
       if (ended.now) return { busy: true };
       if (drawing.holds()) return { held: true };
-      back = drawing.visit(request.sheet);
+      const container = drawing.exported()?.engine.getContainer();
+      const place = container && keepPlace(container);
+      const leave = drawing.visit(request.sheet);
+      back = async () => {
+        leave();
+        await place?.();
+      };
     }
     const came = await untilResults(drawing, ended);
-    const sheet = drawing.exported();
-    if (ended.now || !sheet) return { busy: true };
-    return withLate(await draw(sheet, request), !came);
+    if (ended.now) return { busy: true };
+    const taken = await measure(exports, request, drawing, !came);
+    return ended.now ? { busy: true } : taken;
   } finally {
-    back?.();
-    useDrawnTool.setState({ tool: null });
-    release();
+    try {
+      await back?.();
+    } finally {
+      useDrawnTool.setState({ tool: null });
+      release();
+    }
+  }
+}
+
+/** No agent's change is made while `work` goes on */
+async function underWay<Given>(work: () => Promise<Given>): Promise<Given> {
+  pictureUnderWay.now = true;
+  try {
+    return await work();
+  } finally {
+    pictureUnderWay.now = false;
   }
 }
 
@@ -176,20 +208,26 @@ export function pictureOf(
   const take = async (drawing: SheetDrawing): Promise<PictureAnswer> => {
     const called = documentCalled(request.id);
     const isOnScreen = !!called && shownTool() === called.tool && drawing.exported() !== null;
-    if (isOnScreen && drawing.isShown(request.sheet))
-      return drawShown(request, drawing, ended, callOff => (off = callOff));
-    pictureUnderWay.now = true;
-    try {
-      return await drawAway(request, drawing, isOnScreen, ended);
-    } finally {
-      pictureUnderWay.now = false;
-    }
+    const exports = import('@features/node-canvas/export/export-sheet');
+    const taken =
+      isOnScreen && drawing.isShown(request.sheet)
+        ? await takeShown(await exports, request, drawing, ended, callOff => (off = callOff))
+        : await underWay(async () =>
+            takeAway(await exports, request, drawing, isOnScreen, ended)
+          );
+    return 'measured' in taken ? draw(await exports, taken, request) : taken;
   };
-  let off = whenFree<PictureAnswer | NotChanged | (() => Promise<PictureAnswer>)>(
+  let off = whenFree<PictureAnswer | (() => Promise<PictureAnswer>)>(
     request.id,
     request.wait,
-    ({ drawing }) => refusedFirst(request, drawing) ?? (() => take(drawing)),
-    given => (typeof given === 'function' ? void given().then(answer) : answer(given))
+    ({ drawing }) => {
+      try {
+        return refusedFirst(request, drawing) ?? (() => take(drawing));
+      } catch (error) {
+        return failed(error);
+      }
+    },
+    given => (typeof given === 'function' ? void given().catch(failed).then(answer) : answer(given))
   );
   return () => {
     ended.now = true;

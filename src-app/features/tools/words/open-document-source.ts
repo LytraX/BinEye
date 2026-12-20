@@ -99,8 +99,10 @@ const live: LiveDocument<DocumentData> = {
       const { activeSheetId } = useViewStateStore.getState();
       const { sheetId, nodeZIndexStack } = useCalculatorStore.getState();
       const keptFit = sheetFit.keep();
+      const load = wordsDocumentLoad();
       setActiveSheet(id);
       return () => {
+        if (wordsDocumentLoad() !== load) return;
         useCalculatorStore.getState().setSheet(sheetId);
         useCalculatorStore.setState({ nodeZIndexStack });
         setActiveSheet(activeSheetId);

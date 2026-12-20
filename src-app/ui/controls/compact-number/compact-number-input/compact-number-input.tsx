@@ -149,6 +149,7 @@ function CompactNumberInputComponent({
       {isEditing ? (
         <textarea
           ref={inputRef}
+          data-while-editing
           value={value}
           onChange={handleChange}
           onKeyDown={handleKeyDown}

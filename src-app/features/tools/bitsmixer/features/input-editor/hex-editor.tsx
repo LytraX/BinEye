@@ -481,6 +481,7 @@ function HexEditorComponent({
         ref={inputRef}
         className={styles.keys}
         data-bm-input-keys
+        data-own-caret
         tabIndex={keysTabIndex}
         aria-label={t('tools.bitsmixer.nodes.input.hexLabel')}
         aria-readonly={!canEdit}

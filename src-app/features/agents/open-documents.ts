@@ -75,7 +75,10 @@ export interface SheetDrawing {
   isShown: (sheet: string) => boolean;
   /** Something of the sheet shown would be lost if another one was shown */
   holds: () => boolean;
-  /** Shows a sheet for a moment. Gives what brings back the one shown before, as it was */
+  /**
+   * Shows a sheet for a moment. Gives what brings back the one shown before, as it was; nothing is
+   * where another document was opened meanwhile
+   */
   visit: (sheet: string) => () => void;
   /** Results of the sheet shown are still to come */
   waits: () => boolean;
