@@ -6,8 +6,8 @@
 import type { IconType } from 'react-icons';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type * as Kinds from '@features/node-canvas/kinds/types';
-import type { NodeColorToken } from './node-colors';
-import type { WordsNodeModels } from './model-types';
+import type { NodeColorToken } from '@shared/tools/words/node-types/node-colors';
+import type { WordsNodeModels } from '@shared/tools/words/node-types/model-types';
 
 /**
  * The sidebar's groups, in their order (see palette.ts). The folded ones are kept in the user's

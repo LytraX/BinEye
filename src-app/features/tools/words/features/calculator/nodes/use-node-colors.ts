@@ -4,7 +4,7 @@ import {
   nodeAccentColor,
   nodeHeaderTextColor,
   type NodeColorToken,
-} from '../node-types/node-colors';
+} from '@shared/tools/words/node-types/node-colors';
 
 /** A node's colours (its kind's `colorToken`, see node-types/), and CSS variables for them */
 export function useNodeColors(colorToken: NodeColorToken) {

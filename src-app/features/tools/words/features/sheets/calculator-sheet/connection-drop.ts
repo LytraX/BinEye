@@ -3,9 +3,9 @@ import type { ConnectionDrop } from '@features/node-canvas/canvas/node-canvas';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import type { PortType } from '@shared/domain/ports';
 import { type Edge, portKey, type PortRef, samePort } from '@shared/domain/edges';
-import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
+import { getNodeConnectionDefinitions } from '@shared/tools/words/edit/connection-helpers';
 import { sheetEdges } from '@/words/features/calculator/hooks/sheet-values';
-import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
+import { droppedWire } from '@shared/tools/words/edit/wire-rules';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 

@@ -3,11 +3,11 @@ import { BitOperations } from '../domain/blocks';
 import { serializeDocument, type CalculatorSheetV2 } from '../format/words';
 import { createCalculatorSheet, toDocument, type DocumentData } from '../tools/words/edit/sheets';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
-import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
-import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
-import { raisableFlags } from '@/words/features/calculator/node-types/operation/operations';
-import { LINK_TYPE, NODE_TYPE_IDS } from '@/words/features/calculator/node-types/type-ids';
-import * as calculator from '@/words/stores/document/calculator-sheet';
+import { getNodeConnectionDefinitions } from '@shared/tools/words/edit/connection-helpers';
+import { droppedWire } from '@shared/tools/words/edit/wire-rules';
+import { raisableFlags } from '@shared/tools/words/node-types/operation/operations';
+import { LINK_TYPE, NODE_TYPE_IDS } from '@shared/tools/words/node-types/type-ids';
+import * as calculator from '@shared/tools/words/edit/calculator-sheet';
 import { applyWordsEdits } from './words-edits';
 
 export interface NodeCase {

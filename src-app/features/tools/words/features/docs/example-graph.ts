@@ -15,13 +15,13 @@ import {
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { layoutGraph, type NodeSize } from '@shared/docs/drawing-layout';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
-import { numberModel } from '../calculator/node-types/number/model';
-import { numberMonitorModel } from '../calculator/node-types/monitor-number/model';
-import { switchModel } from '../calculator/node-types/switch/model';
-import { kindOf, NODE_MODELS } from '../calculator/node-types/models';
+import { numberModel } from '@shared/tools/words/node-types/number/model';
+import { numberMonitorModel } from '@shared/tools/words/node-types/monitor-number/model';
+import { switchModel } from '@shared/tools/words/node-types/switch/model';
+import { kindOf, NODE_MODELS } from '@shared/tools/words/node-types/models';
 import { KIND_LOOKS } from '../calculator/node-types/kind-looks';
 import type { PaletteEntry } from '../calculator/node-types/palette';
-import type { NodeKindModel } from '../calculator/node-types/model-types';
+import type { NodeKindModel } from '@shared/tools/words/node-types/model-types';
 import type { NodeExample, Word } from './examples';
 
 export const NODE_ID = 'node';

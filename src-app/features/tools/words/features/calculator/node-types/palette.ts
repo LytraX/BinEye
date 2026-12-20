@@ -10,10 +10,10 @@ import type { TranslationKey } from '@i18n';
 import { PaletteEntryBase, paletteEntriesOf } from '@features/node-canvas/kinds/palette';
 import { MONITOR_ICONS } from '../nodes/monitor/monitor-icon';
 import { KIND_LOOKS } from './kind-looks';
-import { CreateOptionsOf, NODE_MODELS, type NodeKind } from './models';
+import { CreateOptionsOf, NODE_MODELS, type NodeKind } from '@shared/tools/words/node-types/models';
 import { OPERATION_PALETTE } from './operation/palette';
 import type { PaletteGroup, PaletteItem, WordsNodeKinds } from './types';
-import type { NodeKindModel } from './model-types';
+import type { NodeKindModel } from '@shared/tools/words/node-types/model-types';
 
 /** One way to create a node: a row of the sidebar */
 export interface PaletteEntry extends PaletteEntryBase<WordsNodeKinds> {

@@ -11,10 +11,10 @@ import {
   type SidebarGroupSpec,
 } from '@features/node-canvas/picker/ops-sidebar-parts';
 import { PortMarks, type PortMarkSpec } from '@features/node-canvas/picker/port-marks';
-import { isKind, kindOf, modelOf } from '@/words/features/calculator/node-types/models';
-import { PORT_GLYPHS, portCarries } from '@/words/features/calculator/node-types/port-shapes';
+import { isKind, kindOf, modelOf } from '@shared/tools/words/node-types/models';
+import { PORT_GLYPHS, portCarries } from '@shared/tools/words/node-types/port-shapes';
 import { portWords } from '@/words/features/calculator/nodes/port-hover';
-import { nodeAccentColor } from '@/words/features/calculator/node-types/node-colors';
+import { nodeAccentColor } from '@shared/tools/words/node-types/node-colors';
 import {
   PALETTE_GROUPS,
   paletteEntries,

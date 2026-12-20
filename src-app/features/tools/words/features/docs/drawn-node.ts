@@ -5,7 +5,7 @@ import { fill } from '@shared/docs/texts';
 import { FLOAT_FORMATS } from '@shared/utils/float/formats';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { gateIconKind } from '../calculator/nodes/operator/gate-icon';
-import { isKind, kindOf } from '../calculator/node-types/models';
+import { isKind, kindOf } from '@shared/tools/words/node-types/models';
 import type { PaletteEntry } from '../calculator/node-types/palette';
 import type { EntryKey, NodeExample, Word } from './examples';
 import { portsOf, resultId, sourceId, type ExampleGraph } from './example-graph';

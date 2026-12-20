@@ -1,7 +1,7 @@
 import { createNumberSheet, type CalculatorSheetV2 } from '../format/words';
 import { rectsOverlap } from '../domain/placement';
 import { createCalculatorSheet, type DocumentData } from '../tools/words/edit/sheets';
-import { estimatedSizes, type SizedNode } from '@/words/features/calculator/node-types/node-sizes';
+import { estimatedSizes, type SizedNode } from '@shared/tools/words/edit/node-sizes';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
 import type { DrawnSizes } from '../tools/bitsmixer/edit/document-edits';
 import { applyWordsEdits } from './words-edits';

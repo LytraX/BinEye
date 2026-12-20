@@ -4,8 +4,8 @@ import { BitInt } from '@shared/tools/words/bitint';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { Edge, sourceOf } from '@shared/domain/edges';
-import { isKind } from '../../node-types/models';
-import { COLOR32_MAPPER_CHANNEL_INPUTS } from '../../node-types/mapper-color32/model';
+import { isKind } from '@shared/tools/words/node-types/models';
+import { COLOR32_MAPPER_CHANNEL_INPUTS } from '@shared/tools/words/node-types/mapper-color32/model';
 import { MapperNodeValue } from './types';
 
 export function useColor32MapperHandler({

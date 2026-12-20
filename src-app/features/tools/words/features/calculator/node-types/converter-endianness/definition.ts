@@ -1,9 +1,13 @@
 import { ConverterNode } from '../../nodes/converter/converter-node';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import { KIND_LOOKS } from '../kind-looks';
-import { NODE_TITLE_KEYS } from '../node-titles';
+import { NODE_TITLE_KEYS } from '@shared/tools/words/node-titles';
 import type { NodeKindDefinition } from '../types';
-import { endiannessConverterModel, EndiannessConverterNode, endiannessCopyText } from './model';
+import {
+  endiannessConverterModel,
+  EndiannessConverterNode,
+  endiannessCopyText,
+} from '@shared/tools/words/node-types/converter-endianness/model';
 
 export const endiannessConverterDefinition: NodeKindDefinition<
   'converter.endianness',

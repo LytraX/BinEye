@@ -11,17 +11,17 @@ import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useNumberMonitorHandler } from './use-number-monitor-handler';
 import { MONITOR_ICONS } from './monitor-icon';
 import { LedColorSelect } from './led-color-select';
-import { isKind, kindOf } from '../../node-types/models';
+import { isKind, kindOf } from '@shared/tools/words/node-types/models';
 import {
   MonitorEmptyState,
   MonitorKind,
   monitorEmptyState,
   monitorPorts,
   NUMBER_MONITOR_DEFAULT_CONVERTERS,
-} from '../../node-types/monitor-number/model';
-import { colorMonitorColor } from '../../node-types/monitor-color/model';
-import { isLedLit, ledChip, ledColorOf } from '../../node-types/monitor-led/model';
-import { nodeTitle } from '../../node-types/node-titles';
+} from '@shared/tools/words/node-types/monitor-number/model';
+import { colorMonitorColor } from '@shared/tools/words/node-types/monitor-color/model';
+import { isLedLit, ledChip, ledColorOf } from '@shared/tools/words/node-types/monitor-led/model';
+import { nodeTitle } from '@shared/tools/words/node-titles';
 import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';

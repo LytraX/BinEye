@@ -16,13 +16,17 @@ import {
   selectNumberSheet,
   useDocumentStore,
 } from '@/words/stores/document-store';
-import { invalidPortReason } from '../helpers/connection-helpers';
+import { invalidPortReason } from '@shared/tools/words/edit/connection-helpers';
 import { selectSheetValues, sheetEdges, sheetNodes } from '../hooks/sheet-values';
-import { isKind, kindOf, modelOf } from '../node-types/models';
-import { nodeTitle } from '../node-types/node-titles';
-import { isReferencedNumberNode } from '../node-types/number/model';
-import { portCarries, type PortCarries } from '../node-types/port-shapes';
-import { carriesFrom, carriesInto, rerouteCarries } from '../node-types/reroute/wires';
+import { isKind, kindOf, modelOf } from '@shared/tools/words/node-types/models';
+import { nodeTitle } from '@shared/tools/words/node-titles';
+import { isReferencedNumberNode } from '@shared/tools/words/node-types/number/model';
+import { portCarries, type PortCarries } from '@shared/tools/words/node-types/port-shapes';
+import {
+  carriesFrom,
+  carriesInto,
+  rerouteCarries,
+} from '@shared/tools/words/node-types/reroute/wires';
 
 /** What a port carries, in a hover's words: "a number", "one bit: yes or no" */
 const CARRIES_KEYS: Record<PortCarries, TranslationKey> = {

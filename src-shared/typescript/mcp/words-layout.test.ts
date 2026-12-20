@@ -4,9 +4,9 @@
  */
 import type { CalculatorSheetV2 } from '../format/words';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
-import measured from '@/words/features/calculator/node-types/measured-node-sizes.json';
-import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
-import { wordsDrawing } from '@/words/features/calculator/node-types/node-drawing';
+import measured from '@shared/tools/words/edit/measured-node-sizes.json';
+import { getNodeConnectionDefinitions } from '@shared/tools/words/edit/connection-helpers';
+import { wordsDrawing } from '@shared/tools/words/edit/node-drawing';
 import { caseName, NODE_CASES, sheetOfCases } from './test-nodes';
 
 interface Measured {

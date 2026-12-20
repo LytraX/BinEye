@@ -5,8 +5,8 @@ import type { Edge } from '@shared/domain/edges';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
 import { createCalculatorSheet, createNumberSheet } from '@shared/tools/words/edit/sheets';
-import { modelOf, NODE_MODELS } from '../node-types/models';
-import { integerWordsPortId } from '../node-types/selector-integer-words/ports';
+import { modelOf, NODE_MODELS } from '@shared/tools/words/node-types/models';
+import { integerWordsPortId } from '@shared/tools/words/node-types/selector-integer-words/ports';
 import { calculatorPortHover } from './port-hover';
 
 const node = (id: string, fields: object) => ({ id, x: 0, y: 0, ...fields }) as CalculatorNode;

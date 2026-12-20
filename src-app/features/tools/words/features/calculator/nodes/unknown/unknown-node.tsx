@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from '@i18n';
 import { UnknownNode as CanvasUnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import { useCalculatorNodeMoreMenu } from '@/words/stores/calculator-store';
-import { nodeTitle } from '../../node-types/node-titles';
+import { nodeTitle } from '@shared/tools/words/node-titles';
 import { NodeProps } from '../../types/nodes';
 
 /**

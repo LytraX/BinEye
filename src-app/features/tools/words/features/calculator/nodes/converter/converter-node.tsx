@@ -1,8 +1,11 @@
 import React, { useMemo, useRef } from 'react';
 import { useTranslation } from '@i18n';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { endiannessRows, swapBytes } from '../../node-types/converter-endianness/model';
-import { modelOf } from '../../node-types/models';
+import {
+  endiannessRows,
+  swapBytes,
+} from '@shared/tools/words/node-types/converter-endianness/model';
+import { modelOf } from '@shared/tools/words/node-types/models';
 import type { KindNodeProps } from '../../node-types/types';
 import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';

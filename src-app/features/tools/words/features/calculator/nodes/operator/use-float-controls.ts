@@ -10,7 +10,10 @@ import { useShallow } from 'zustand/react/shallow';
 import type { StoredFloatFormat, StoredFloatRounding } from '@shared/format/words';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { floatFormatControlFor, OperationNode } from '../../node-types/operation/model';
+import {
+  floatFormatControlFor,
+  OperationNode,
+} from '@shared/tools/words/node-types/operation/model';
 import { selectSheetValues } from '../../hooks/sheet-values';
 
 export function useFloatControls(node: OperationNode) {

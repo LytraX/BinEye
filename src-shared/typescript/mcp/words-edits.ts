@@ -32,30 +32,30 @@ import { nearestOnes } from '../headless/nearest';
 import { catalogIds } from '../headless/catalog';
 import { givenSwitch } from '../headless/words/inputs';
 import { ValueProblem } from '../headless/document';
-import { wordsDrawing } from '@/words/features/calculator/node-types/node-drawing';
-import { estimatedSizes } from '@/words/features/calculator/node-types/node-sizes';
+import { wordsDrawing } from '@shared/tools/words/edit/node-drawing';
+import { estimatedSizes } from '@shared/tools/words/edit/node-sizes';
 import type { DrawnSizes } from '../tools/bitsmixer/edit/document-edits';
-import { numberNodeEntry } from '@/words/features/calculator/node-types/number/entry';
+import { numberNodeEntry } from '@shared/tools/words/node-types/number/entry';
 import {
   isReferencedNumberNode,
   isTopSigned,
   isValueNumberNode,
-} from '@/words/features/calculator/node-types/number/model';
+} from '@shared/tools/words/node-types/number/model';
 import {
   getBitLength,
   getRequiredBitsForSigned,
   pickResolution,
 } from '@shared/utils/compact-number';
-import { isKind } from '@/words/features/calculator/node-types/models';
-import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
-import * as calculator from '@/words/stores/document/calculator-sheet';
-import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
+import { isKind } from '@shared/tools/words/node-types/models';
+import { getNodeConnectionDefinitions } from '@shared/tools/words/edit/connection-helpers';
+import * as calculator from '@shared/tools/words/edit/calculator-sheet';
+import { droppedWire } from '@shared/tools/words/edit/wire-rules';
 import {
   LINK_TYPE,
   newNodeOfType,
   NODE_TYPE_IDS,
   typeIdOf,
-} from '@/words/features/calculator/node-types/type-ids';
+} from '@shared/tools/words/node-types/type-ids';
 import {
   behindOn,
   placesOf,

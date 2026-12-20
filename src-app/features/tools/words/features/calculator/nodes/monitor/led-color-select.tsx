@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Option, Select } from '@mui/joy';
 import type { LedColor } from '@shared/format/words';
 import { ledLightColor } from '@/words/ui/monitors/led-monitor/led-monitor';
-import { LED_COLOR_CHOICES } from '../../node-types/monitor-led/model';
+import { LED_COLOR_CHOICES } from '@shared/tools/words/node-types/monitor-led/model';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import styles from './monitor-node.module.scss';
 

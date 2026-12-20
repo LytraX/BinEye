@@ -9,7 +9,7 @@ import { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engin
 import { twinPortId, type PortType } from '@shared/domain/ports';
 import type { Edge } from '@shared/domain/edges';
 import { searchSidebarEntries } from '@shared/utils/sidebar-search';
-import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
+import { getNodeConnectionDefinitions } from '@shared/tools/words/edit/connection-helpers';
 import type { PaletteEntry } from '@/words/features/calculator/node-types/palette';
 import { wireWords } from '@/words/features/calculator/nodes/port-hover';
 import { useCalculatorStore } from '@/words/stores/calculator-store';

@@ -12,7 +12,7 @@ import { paletteEntries } from '@/words/features/calculator/node-types/palette';
 import {
   numberMonitorRows,
   numberMonitorRowText,
-} from '@/words/ui/monitors/number-monitor/number-monitor-rows';
+} from '@shared/tools/words/node-types/monitor-number/number-monitor-rows';
 import { resultId, sourceId } from './example-graph';
 import { EXAMPLES, type NodeExample, type Word } from './examples';
 import { wordsReference } from './reference';

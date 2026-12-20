@@ -1,12 +1,12 @@
 /** A calculator's node types as an agent reads them: what `add_node` takes, and each setting */
 import { say } from '../headless/texts';
-import { isKind } from '@/words/features/calculator/node-types/models';
+import { isKind } from '@shared/tools/words/node-types/models';
 import {
   nodeSettings,
   settingValues,
   type NodeSetting,
-} from '@/words/features/calculator/node-types/node-settings';
-import { LINK_TYPE, newNodeOfType } from '@/words/features/calculator/node-types/type-ids';
+} from '@shared/tools/words/edit/node-settings';
+import { LINK_TYPE, newNodeOfType } from '@shared/tools/words/node-types/type-ids';
 
 /** What a setting takes, in a sentence: an agent reads it on the node's page and in a refusal */
 export function takesText({ id: param, takes }: NodeSetting): string {

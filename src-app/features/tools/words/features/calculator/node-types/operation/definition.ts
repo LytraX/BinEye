@@ -1,9 +1,14 @@
 import { OperatorNode } from '../../nodes/operator/operator-node';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import { KIND_LOOKS } from '../kind-looks';
-import { NODE_TITLE_KEYS } from '../node-titles';
+import { NODE_TITLE_KEYS } from '@shared/tools/words/node-titles';
 import type { NodeKindDefinition } from '../types';
-import { OperationCreateOptions, operationCopyText, operationModel, OperationNode } from './model';
+import {
+  OperationCreateOptions,
+  operationCopyText,
+  operationModel,
+  OperationNode,
+} from '@shared/tools/words/node-types/operation/model';
 import { operationColor } from './palette';
 
 export const operationDefinition: NodeKindDefinition<

@@ -13,20 +13,16 @@ import {
   getInvalidPorts,
   getNodeConnectionDefinitions,
   invalidPortReason,
-} from '@/words/features/calculator/helpers/connection-helpers';
-import {
-  computeNodeValues,
-  getNodeValue,
-  type PortValues,
-} from '@/words/features/calculator/hooks/use-node-values';
-import { isKind, modelOf } from '@/words/features/calculator/node-types/models';
-import { monitorEmptyState } from '@/words/features/calculator/node-types/monitor-number/model';
-import { nodeTitle } from '@/words/features/calculator/node-types/node-titles';
+} from '@shared/tools/words/edit/connection-helpers';
+import { computeNodeValues, getNodeValue, type PortValues } from '@shared/tools/words/node-values';
+import { isKind, modelOf } from '@shared/tools/words/node-types/models';
+import { monitorEmptyState } from '@shared/tools/words/node-types/monitor-number/model';
+import { nodeTitle } from '@shared/tools/words/node-titles';
 import {
   amountFamilyOf,
   hasTargetWidthPicker,
   targetWidthOf,
-} from '@/words/features/calculator/node-types/operation/operations';
+} from '@shared/tools/words/node-types/operation/operations';
 import { say } from '../headless/texts';
 import type { NodeError } from './bitsmixer-edits';
 import { numbersIn } from './words-params';

@@ -9,7 +9,7 @@ import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { amountControlFor, OperationNode } from '../../node-types/operation/model';
+import { amountControlFor, OperationNode } from '@shared/tools/words/node-types/operation/model';
 import { selectSheetValues } from '../../hooks/sheet-values';
 
 export function useAmountControl(node: OperationNode) {

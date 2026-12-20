@@ -11,7 +11,7 @@ import {
 import { ConverterPicker } from '@/words/ui/num-converter-picker';
 import { DefaultIntConverters } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { isKind } from '../../node-types/models';
+import { isKind } from '@shared/tools/words/node-types/models';
 import { useIdentityItems } from '../base/identity-items';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 

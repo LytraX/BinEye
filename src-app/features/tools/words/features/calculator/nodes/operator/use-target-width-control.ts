@@ -9,7 +9,10 @@ import { useShallow } from 'zustand/react/shallow';
 import type { Resolution } from '@shared/format/words';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useDocumentStore } from '@/words/stores/document-store';
-import { OperationNode, targetWidthControlFor } from '../../node-types/operation/model';
+import {
+  OperationNode,
+  targetWidthControlFor,
+} from '@shared/tools/words/node-types/operation/model';
 import { selectSheetValues } from '../../hooks/sheet-values';
 
 export function useTargetWidthControl(node: OperationNode) {

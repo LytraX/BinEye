@@ -16,7 +16,7 @@ import { defaultSheetView } from '@shared/format/session';
 import { portKey } from '@shared/domain/edges';
 import { createHistory } from '@features/history/history';
 import { isVSCode } from '@utils/system';
-import { nodeTitle } from '../features/calculator/node-types/node-titles';
+import { nodeTitle } from '@shared/tools/words/node-titles';
 import { useBitsStore } from './bits-store';
 import { useCalculatorStore } from './calculator-store';
 import { closedSheetView, closedViewport, keepClosedView } from './closed-views';

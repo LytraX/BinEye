@@ -7,8 +7,8 @@ import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-p
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { sheetEdges } from '../../hooks/sheet-values';
-import { isKind, kindOf } from '../../node-types/models';
-import { shapedPorts } from '../../node-types/port-shapes';
+import { isKind, kindOf } from '@shared/tools/words/node-types/models';
+import { shapedPorts } from '@shared/tools/words/node-types/port-shapes';
 import { calculatorPortHover } from '../port-hover';
 
 type NodeBodyProps = Omit<

@@ -3,14 +3,14 @@ import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { DocNodePort } from '@shared/docs/nodes-reference';
 import { isOperationFlag } from '@shared/format/words';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
-import { isKind, kindOf } from '../calculator/node-types/models';
-import { hasCarryRow } from '../calculator/node-types/operation/model';
+import { isKind, kindOf } from '@shared/tools/words/node-types/models';
+import { hasCarryRow } from '@shared/tools/words/node-types/operation/model';
 import {
   CARRY_OUT_PORT,
   isWrappingOperation,
   raisableFlags,
-} from '../calculator/node-types/operation/operations';
-import { portCarries, type PortCarries } from '../calculator/node-types/port-shapes';
+} from '@shared/tools/words/node-types/operation/operations';
+import { portCarries, type PortCarries } from '@shared/tools/words/node-types/port-shapes';
 import type { EntryKey } from './examples';
 import { portsOf } from './example-graph';
 import { flagName } from './settings';

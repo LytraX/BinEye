@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useSheetSources } from '../../hooks/sheet-values';
-import { modelOf } from '../../node-types/models';
+import { modelOf } from '@shared/tools/words/node-types/models';
 import type { KindNodeProps } from '../../node-types/types';
 import { useNodeColors } from '../use-node-colors';
 

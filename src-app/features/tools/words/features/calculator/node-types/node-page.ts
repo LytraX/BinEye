@@ -4,8 +4,8 @@
  */
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { referenceAddress } from '@shared/docs/address';
-import { isReferencedNumberNode } from './number/model';
-import { isKind, kindOf } from './models';
+import { isReferencedNumberNode } from '@shared/tools/words/node-types/number/model';
+import { isKind, kindOf } from '@shared/tools/words/node-types/models';
 import { paletteEntries, type PaletteEntry } from './palette';
 
 /** The calculator's part of Words' reference */

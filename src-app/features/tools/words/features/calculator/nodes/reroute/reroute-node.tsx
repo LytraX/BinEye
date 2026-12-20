@@ -9,9 +9,9 @@ import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { nodeAddress } from '@/words/stores/node-name';
 import { sheetEdges } from '../../hooks/sheet-values';
-import { isKind } from '../../node-types/models';
+import { isKind } from '@shared/tools/words/node-types/models';
 import { nodePage } from '../../node-types/node-page';
-import { rerouteModel } from '../../node-types/reroute/model';
+import { rerouteModel } from '@shared/tools/words/node-types/reroute/model';
 import type { KindNodeProps } from '../../node-types/types';
 import { calculatorPortHover } from '../port-hover';
 

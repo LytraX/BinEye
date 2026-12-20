@@ -3,8 +3,8 @@
  * entries (palette.ts) and the documentation read them without React.
  */
 import { JUNCTION_SIZE } from '@shared/format/common/junction';
-import type { NodeKind } from './models';
-import type { NodeColorToken } from './node-colors';
+import type { NodeKind } from '@shared/tools/words/node-types/models';
+import type { NodeColorToken } from '@shared/tools/words/node-types/node-colors';
 
 export interface KindLook {
   /** The kind's colour: node, sidebar and minimap */

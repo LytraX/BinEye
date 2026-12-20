@@ -11,7 +11,7 @@ import {
 } from '@shared/format/words';
 import { parseSession, serializeSession } from '@shared/format/session';
 import { useDocumentStore } from '../document-store';
-import * as actions from './calculator-sheet';
+import * as actions from '@shared/tools/words/edit/calculator-sheet';
 import { createCalculatorSheet } from '@shared/tools/words/edit/sheets';
 
 const at = { x: 0, y: 0 };

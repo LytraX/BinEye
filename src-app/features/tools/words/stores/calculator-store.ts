@@ -27,14 +27,14 @@ import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import {
   isReferencedNumberNode,
   isValueNumberNode,
-} from '../features/calculator/node-types/number/model';
-import { rerouteModel } from '../features/calculator/node-types/reroute/model';
-import { Selection } from '../features/calculator/node-types/selector-integer-words/ports';
-import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
-import type { ComposerWords } from '../features/calculator/node-types/composer-integer-words/words';
-import type { NumberNodeEntryState } from '../features/calculator/node-types/number/entry';
+} from '@shared/tools/words/node-types/number/model';
+import { rerouteModel } from '@shared/tools/words/node-types/reroute/model';
+import { Selection } from '@shared/tools/words/node-types/selector-integer-words/ports';
+import type { BitRangeBits } from '@shared/tools/words/node-types/selector-bit-range/ranges';
+import type { ComposerWords } from '@shared/tools/words/node-types/composer-integer-words/words';
+import type { NumberNodeEntryState } from '@shared/tools/words/node-types/number/entry';
 import { selectCalculatorSheet, selectNumberSheet, useDocumentStore } from './document-store';
-import type { NewWire } from './document/calculator-sheet';
+import type { NewWire } from '@shared/tools/words/edit/calculator-sheet';
 import { mergeLowBits } from '@shared/tools/words/edit/number-sheet';
 
 interface MoreMenuContext {

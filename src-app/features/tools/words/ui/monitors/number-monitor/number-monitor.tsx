@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { BitInt } from '@shared/tools/words/bitint';
 import type { FloatFormatName } from '@shared/utils/float/formats';
 import { CompactNumberView } from '@ui/controls/compact-number/compact-number-view';
-import { numberMonitorRows } from './number-monitor-rows';
+import { numberMonitorRows } from '@shared/tools/words/node-types/monitor-number/number-monitor-rows';
 
 export interface NumberMonitorProps {
   value: BitInt;

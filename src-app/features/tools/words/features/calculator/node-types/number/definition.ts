@@ -1,9 +1,13 @@
 import { NumberNode as NumberNodeComponent } from '../../nodes/number/number-node';
 import { NumberNodeMoreMenu } from '../../nodes/number/number-node-more-menu';
 import { KIND_LOOKS } from '../kind-looks';
-import { NODE_TITLE_KEYS } from '../node-titles';
+import { NODE_TITLE_KEYS } from '@shared/tools/words/node-titles';
 import type { NodeKindDefinition } from '../types';
-import { NumberCreateOptions, numberModel, NumberNode } from './model';
+import {
+  NumberCreateOptions,
+  numberModel,
+  NumberNode,
+} from '@shared/tools/words/node-types/number/model';
 
 /** Number and Number Link (a Number with `refId`: a variant, not its own kind) */
 export const numberDefinition: NodeKindDefinition<'number', NumberNode, NumberCreateOptions> = {
