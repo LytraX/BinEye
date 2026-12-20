@@ -8,12 +8,7 @@ import {
   type InputValue,
 } from '../../headless/commands/run-inputs';
 import { runResult, wasRun, type Answer } from '../../headless/commands/run-result';
-import {
-  fileKey,
-  hasNoBytes,
-  reservedName,
-  type OutputFile,
-} from '../../headless/commands/run-writes';
+import { fileKey, hasNoBytes, type OutputFile } from '../../headless/commands/run-writes';
 import { UsageError } from '../../headless/commands/usage-error';
 import type {
   DocumentGraph,
@@ -33,14 +28,13 @@ import {
 } from '../../headless/output';
 import type { HostEncoding } from '../../headless/host';
 import { isAppServer, say } from '../../headless/texts';
-import { join } from '../../tools/bitsmixer/links/rules';
-import { extensionOf, safeBaseName } from '../../tools/bitsmixer/save-name';
+import { extensionOf } from '../../tools/bitsmixer/save-name';
 import { bytesToHex, hexToBytes } from '../../utils/hex';
-import { baseName } from '../../utils/path';
 import { wholeCharacters } from '../../utils/utf8';
 import type { JsonSchema } from '../arguments';
 import type { CalledDocument } from '../called';
 import { fullPath } from '../documents';
+import { askedFile, mayReplace, namedFile, resultMade } from '../into-files';
 import { listPiece } from '../lists';
 import { isTextMedia, mediaOf } from '../media';
 import { chainOf, describeNode, nodeCalled, nodeOutputs, nodesNear, sheetsCalled } from '../nodes';
@@ -66,9 +60,6 @@ const WINDOW_ASKED_MOST = 64 * 1024;
 const WINDOW_DEFAULT = 4096;
 
 const OUT_OF_TIME = 'cli.output.outOfTime';
-
-/** The files this server wrote in this session: only those may be replaced without the user */
-const made = new Set<string>();
 
 export const DOCUMENT = (): JsonSchema => ({
   type: 'string',
@@ -192,11 +183,7 @@ function outputOf(text: string, opened: OpenDocument): DocumentOutput {
   }
 }
 
-/**
- * The file a result goes into, given a folder: named after the result, as its bytes are. A name
- * the call has used, a file it reads, or a file this server didn't make is passed over for the
- * next; one the system keeps for a device is given an underscore
- */
+/** The file a result goes into, given a folder: named after the result, as its bytes are */
 function fileIn(
   opened: OpenDocument,
   output: DocumentOutput,
@@ -216,15 +203,7 @@ function fileIn(
           : answer.type === 'text'
             ? extensionOf(new TextEncoder().encode(answer.text ?? ''), !answer.cut)
             : '.txt';
-  const named = safeBaseName(nameOf(output, opened.outputs).use);
-  const base = reservedName(`${named}${extension}`) ? `${named}_` : named;
-  const free = (key: string, path: string) =>
-    !taken.has(key) && !read.has(key) && (made.has(key) || bineyeHost.fileKind(path) === null);
-  let path = '';
-  for (let n = 1; !path || !free(fileKey(path), path); n++)
-    path = join(folder.path, `${base}${n > 1 ? `-${n}` : ''}${extension}`, bineyeHost.platform);
-  taken.add(fileKey(path));
-  return { given: path, path };
+  return namedFile(folder.path, nameOf(output, opened.outputs).use, extension, taken, read);
 }
 
 /** The results asked into files, each told whether it may be written before anything runs */
@@ -254,17 +233,7 @@ function intoFiles(
       throw new UsageError(say('cli.write.sameFile', { file }), [], 'cli.write.sameFile');
     if (read.has(key))
       throw new ToolRefusal({ key: 'mcp.write.read', text: say('mcp.write.read', { file }) });
-    if (reservedName(file))
-      throw new ToolRefusal({
-        key: 'cli.write.badName',
-        text: say('cli.write.badName', { name: baseName(file) }),
-      });
-    // Said on that result alone: the call's other results still come
-    const refused =
-      bineyeHost.fileKind(path) !== null && !made.has(key)
-        ? { key: 'mcp.write.exists', text: say('mcp.write.exists', { file }) }
-        : undefined;
-    files.set(output, { given: file, path, ...(refused ? { refused } : {}) });
+    files.set(output, askedFile(file, path));
   }
   return files;
 }
@@ -755,13 +724,13 @@ export const runDocumentTool: McpTool = {
       checks,
       files: {
         files,
-        replace: file => made.has(fileKey(file.path)),
+        replace: file => mayReplace(file.path),
         named: (output, answer, folder) => fileIn(opened, output, answer, folder, taken, read),
       },
       heard: facts.heard,
     });
     for (const answer of [...done.answers, ...(done.checked ?? [])])
-      if (wasRun(answer) && answer.written) made.add(fileKey(answer.written.file));
+      if (wasRun(answer) && answer.written) resultMade(answer.written.file);
     let result = forServer(done.result, typeof args.seconds === 'number' ? args.seconds : 60);
     if (args.html === true) result = withPages(result, done.answers);
     const { inputs } = result;

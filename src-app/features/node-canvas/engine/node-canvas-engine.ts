@@ -663,6 +663,11 @@ export class NodeCanvasEngine {
     });
   }
 
+  /** Measures every node now: where the window draws no frames, nothing else says a size changed */
+  measureAll(): void {
+    for (const id of [...this.nodes.keys()]) this.measureNode(id);
+  }
+
   private measureAttachedNode(entry: NodeEntry) {
     if (entry.bodyOptions?.layoutPorts) this.scheduleNodeMeasurement(entry.id);
     else this.measureNode(entry.id);
@@ -797,6 +802,14 @@ export class NodeCanvasEngine {
     return () => {
       if (this.edgeLabels.get(key) === el) this.edgeLabels.delete(key);
     };
+  }
+
+  /** The lines drawn whose two ends are both among these nodes, by their keys */
+  edgesAmong(nodes: ReadonlySet<string>): Map<string, SVGPathElement> {
+    const among = new Map<string, SVGPathElement>();
+    for (const { key, from, to, path } of this.edges.values())
+      if (nodes.has(from.nodeId) && nodes.has(to.nodeId)) among.set(key, path);
+    return among;
   }
 
   /** Curved path from a port to an arbitrary world point (connection preview) */

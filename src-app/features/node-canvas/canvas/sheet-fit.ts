@@ -50,6 +50,16 @@ export class SheetFit {
     this.later.clear();
   }
 
+  /** What is still to be fitted, kept while another sheet is shown for a moment; gives it back */
+  keep(): () => void {
+    const { wanted, nodes } = this;
+    const later = new Set(this.later);
+    return () => {
+      this.later = later;
+      this.want(wanted, nodes);
+    };
+  }
+
   private want(wanted: boolean, nodes: readonly string[] | null = null): void {
     this.nodes = nodes;
     this.wanted = wanted;

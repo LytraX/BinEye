@@ -83,6 +83,20 @@ export type AppRequest =
    */
   | { type: 'show'; id: string; sheet: string; nodes: string[]; monitor?: true; wait: number }
   /**
+   * A sheet drawn as the app's Export does: `PictureAnswer`. `nodes`: those alone, with the wires
+   * between them. `scale` is a PNG's; `fit`: the largest scale that keeps it in these instead
+   */
+  | {
+      type: 'picture';
+      id: string;
+      sheet: string;
+      nodes: string[];
+      format: PictureFormat;
+      scale?: number;
+      fit?: { scale: number; side: number; bytes: number };
+      wait: number;
+    }
+  /**
    * A new document, where the window has none of the tool's: `PlacedAnswer`. `sheet`: its first
    * sheet's name
    */
@@ -153,6 +167,29 @@ export type UndoAnswer = { revision: string; undone: string } | { not: true } | 
 
 /** `changed`: a sheet or a node of it isn't there any more. `notMonitor`: no node for the sidebar */
 export type ShowAnswer = { shown: true } | { changed: true } | { notMonitor: true } | NotChanged;
+
+export type PictureFormat = 'svg' | 'png';
+
+/**
+ * `changed`: the sheet or a node isn't there any more. `number`: a number sheet, which has no
+ * picture. `empty`: no nodes. `held`: the sheet shown can't be left now, without losing something
+ */
+export type PictureAnswer =
+  | {
+      /** An SVG's text, or a PNG's bytes in base64 */
+      data: string;
+      width: number;
+      height: number;
+      /** A PNG's */
+      scale?: number;
+      /** Not every result was there in time */
+      late?: true;
+    }
+  | { changed: true }
+  | { number: true }
+  | { empty: true }
+  | { held: true }
+  | NotChanged;
 
 /** `taken`: the window has a document of that tool, which nothing takes the place of */
 export type PlacedAnswer =

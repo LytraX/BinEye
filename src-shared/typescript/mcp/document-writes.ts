@@ -64,6 +64,11 @@ export function writeText(output: string, path: string, text: string): void {
   if (failed) throw refusal(failed, path);
 }
 
+export function writeBytes(output: string, path: string, base64: string): void {
+  const failed = bineyeHost.writeOutputBase64(output, base64);
+  if (failed) throw refusal(failed, path);
+}
+
 /**
  * A BitsMixer document's container, written by the engine as the app's Save writes it: `from` the
  * document open in the engine, its entries copied and those of `drop` left out, or a new one

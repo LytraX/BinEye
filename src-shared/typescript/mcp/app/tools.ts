@@ -23,6 +23,7 @@ import {
   windowGone,
 } from './windows';
 import { documentGone } from './live';
+import { pictureTools } from './picture-tool';
 import { recentTools } from './recent-tools';
 import type { OpenDocument } from './messages';
 import { bounded, documentsOf, ID_MOST } from './open';
@@ -288,6 +289,7 @@ export function appServerTools(session: AppSession): McpTool[] {
     openApp(session),
     ...recentTools(session),
     show(session),
+    ...pictureTools(session),
     ...documentTools(session),
     undo(session),
   ];

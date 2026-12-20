@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { Routes, Route } from 'react-router';
 import { TOOL_ROUTES, TOOLS, type Tool } from '@shared/domain/tools';
 import { AnimationLayout } from '@ui/animation-layout';
@@ -13,14 +13,22 @@ import { BitsMixerRoute } from '@features/tools/bitsmixer-route';
 // Each tool's section of the settings screen, registered from the tool's own folder
 import '@features/tools/settings-sections';
 
-const TOOL_PAGES: Record<Tool, ComponentType> = { words: Words, bitsmixer: BitsMixerRoute };
+const toolPage = (Page: ComponentType) => (
+  <AnimationLayout>
+    <Page />
+  </AnimationLayout>
+);
+const TOOL_PAGES: Record<Tool, ReactNode> = {
+  words: toolPage(Words),
+  bitsmixer: toolPage(BitsMixerRoute),
+};
 
 export function AppRoutes() {
   // The tool shown is the one a launch without a file reopens
   useRememberLastTool();
   return (
     <Routes>
-      <Route path="/" element={<AppLayout />}>
+      <Route path="/" element={<AppLayout pages={TOOL_PAGES} />}>
         <Route
           index
           element={
@@ -29,20 +37,9 @@ export function AppRoutes() {
             </AnimationLayout>
           }
         />
-        {TOOLS.map(tool => {
-          const Page = TOOL_PAGES[tool];
-          return (
-            <Route
-              key={tool}
-              path={TOOL_ROUTES[tool]}
-              element={
-                <AnimationLayout>
-                  <Page />
-                </AnimationLayout>
-              }
-            />
-          );
-        })}
+        {TOOLS.map(tool => (
+          <Route key={tool} path={TOOL_ROUTES[tool]} element={TOOL_PAGES[tool]} />
+        ))}
         {/* `/settings` is General; `/settings/<section>` a section (features/settings/registry.ts) */}
         <Route
           path="/settings/:section?"

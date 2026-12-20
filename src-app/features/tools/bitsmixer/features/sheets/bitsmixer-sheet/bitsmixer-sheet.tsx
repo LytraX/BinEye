@@ -28,11 +28,13 @@ import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
+import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { ExportMenu } from '@features/node-canvas/ui/export-menu';
 import { ViewBar } from '@features/node-canvas/ui/view-bar';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import { PortLegend } from './port-legend';
 import { saveShownSheet } from './export-sheet';
+import { shownCanvas } from './shown-sheet';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
 import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
@@ -428,6 +430,7 @@ export function BitsMixerSheet() {
     engine.setViewport(useSheetStore.getState().viewport, { commit: false });
   }, [engine, loads]);
   useSheetFit(engine, sheetFit);
+  useShownCanvas(shownCanvas, engine);
 
   useEffect(
     () =>

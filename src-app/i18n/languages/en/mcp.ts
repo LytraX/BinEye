@@ -8,7 +8,7 @@ export default {
       'find_ops, describe_op and read_guide tell what BinEye has and how it works. describe_document shows what a document takes and gives; run_document runs it, as BinEye would, with the inputs you give; read_value reads any part of a node’s value.',
     edits:
       'create_document makes a new document; edit_document changes one, arrange_sheet lays out a sheet’s nodes and save_chain moves nodes into a chain. Each that changes a document takes the revision describe_document or run_document gave, and writes nothing when the file changed since: read it again then. A file is written only in a folder the user allowed for writing.',
-    app: 'This is BinEye’s own server, for what is open in BinEye and for everyday use. list_open says which documents are open in BinEye’s windows, open_app starts BinEye, and show brings a window to the front; at the first of these, BinEye asks the user to let you in. Which document the user means comes from the conversation: ask them only when nothing says it. An open document is worked on there, by the id list_open gives in the place of a path: you read it with its unsaved changes, and the user sees each change of yours at once and can undo it. Its file is written only by save_document.',
+    app: 'This is BinEye’s own server, for what is open in BinEye and for everyday use. list_open says which documents are open in BinEye’s windows, open_app starts BinEye, and show brings a window to the front; at the first of these, BinEye asks the user to let you in. Which document the user means comes from the conversation: ask them only when nothing says it. An open document is worked on there, by the id list_open gives in the place of a path: you read it with its unsaved changes, and the user sees each change of yours at once and can undo it. Its file is written only by save_document. list_recent gives the documents the user had open last, open_recent opens one, and export_sheet lets you look at a sheet.',
     files:
       'This server works with files, on a machine without the BinEye app. Where the server of the BinEye app is set up too, prefer its tools.',
     appFolders:
@@ -108,6 +108,23 @@ export default {
       'Changed in BinEye since you read it: {{changes}}. Your edit changes the same, so nothing was changed. Call describe_document for what the document holds now, and make the edit over that.',
     busy: 'The user is in the middle of something in this document, so nothing was changed. Call again in a moment.',
     readOnly: 'BinEye takes no changes of this document now, so nothing was changed: {{why}}',
+    notDrawn: 'BinEye couldn’t draw this sheet: {{why}}',
+    pictureOpen:
+      'This document isn’t open in BinEye, which draws only what is open in it. open_app opens it there.',
+    pictureNumber:
+      'This is a number sheet of Words, which has no picture. describe_document gives its numbers.',
+    pictureEmpty: 'This sheet has no nodes, so there is nothing to draw.',
+    pictureHeld:
+      'The user has another sheet on the screen with work under way in it, or work they stopped. Leaving it would start that again, so nothing was drawn. Ask them to show this sheet, or call again later.',
+    pictureBusy:
+      'The user is in the middle of something in this document, so nothing was drawn. Call again in a moment.',
+    pictureLate:
+      'This window didn’t give the picture in time: a large sheet takes long, or the window is busy. Call again, or ask for a part of the sheet with nodes.',
+    pictureFile:
+      'format and scale are for a file: give file too, or leave them out for a picture here.',
+    pictureScale: 'scale is for a PNG: an SVG has none.',
+    pictureEnding:
+      '{{file}} must end in .svg or .png, as format says where it is given; or give a folder.',
     notSaved: 'BinEye couldn’t save this document: {{why}}',
     notClosed: 'BinEye couldn’t close this document: {{why}}',
     notYourStep:
@@ -569,6 +586,22 @@ export default {
       description:
         'Opens a document of list_recent in BinEye, as open_app opens a file, in any folder: in a window with a place for it, else in a new one (newWindow), or it comes to the front where it is open already. Work on it by its openId.',
       id: 'The document’s id, as list_recent gives it.',
+    },
+    export_sheet: {
+      title: 'Get a picture of a sheet, or save one',
+      description:
+        'A sheet of nodes as the user sees it, drawn as BinEye’s Export does: to look at what you built, or at what they mean. Without file, the picture comes in the reply, made to fit it: scale says how large it is drawn, and text when its words are too small to read. With file, it’s written there as an SVG or a PNG. The document must be open in BinEye. A sheet that isn’t shown is shown for a moment, and then the user’s is back. A picture shows what the sheet does, also a key or a password in an input.',
+      document: 'The open document: the id list_open gives, or its file’s full path.',
+      sheet: 'The sheet, by name or id; without it, the one shown, or that of nodes.',
+      nodes:
+        'Only these nodes, by name, id or SHEET/NODE, with the wires between them: for a part of a large sheet.',
+      file: 'A new file’s full path, ending in .svg or .png, in a folder the user allowed for writing. It may be a folder: the file is then named after the sheet. A file there already is replaced only if this server made it.',
+      format: 'For a folder as file: png (the default) or svg.',
+      scale: 'For a PNG file: 1 to 4 times the sheet’s own size, 2 without it.',
+      small:
+        'The text of the nodes is too small to read in this picture: give nodes for a part of the sheet.',
+      late: 'Not every result was there after 10 seconds: the picture shows those that were.',
+      reduced: 'The scale is below the one asked for: a PNG can’t be larger.',
     },
     save_document: {
       title: 'Save an open document',

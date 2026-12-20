@@ -6,6 +6,7 @@
 import { nanoid } from 'nanoid';
 import type { Tool } from '@shared/domain/tools';
 import type { DocumentCopy, OpenDocument } from '@shared/mcp/app/messages';
+import type { ExportedSheet } from '@features/node-canvas/export/export-sheet';
 import { useStartStore } from '@ui/start-loader/start-status';
 import { openRequestWaits } from '@features/tools/bitsmixer/open-request';
 import {
@@ -55,6 +56,7 @@ export interface LiveDocument<Content = unknown> {
     nodes: readonly string[],
     monitor: boolean
   ) => 'missing' | 'notMonitor' | null;
+  drawing: SheetDrawing;
   /** It has a file a save can go over */
   hasFile: () => boolean;
   /** Saves it over its file, or into another, with no dialog: why it couldn't, in the app's words */
@@ -63,6 +65,22 @@ export interface LiveDocument<Content = unknown> {
   saveAsUser: () => Promise<boolean>;
   /** Closes it as it is, unsaved or not: why it stays, where it does */
   close: () => Promise<string | null>;
+}
+
+/** What an agent's picture of a sheet needs of its tool (open-picture.ts) */
+export interface SheetDrawing {
+  /** The nodes a picture of the sheet would show, by their ids; `number`: it isn't one of nodes */
+  nodes: (sheet: string) => readonly string[] | 'missing' | 'number';
+  /** Whether the sheet itself is shown, with no chain's definition open over it */
+  isShown: (sheet: string) => boolean;
+  /** Something of the sheet shown would be lost if another one was shown */
+  holds: () => boolean;
+  /** Shows a sheet for a moment. Gives what brings back the one shown before, as it was */
+  visit: (sheet: string) => () => void;
+  /** Results of the sheet shown are still to come */
+  waits: () => boolean;
+  /** The sheet shown, as the Export menu exports it; null while the tool isn't drawn */
+  exported: () => ExportedSheet | null;
 }
 
 export interface DocumentSource {

@@ -71,7 +71,7 @@ program. It serves on a thread of its own, for the script's 64 MB stack.
 `BinEye --mcp` is a process that the agent's client starts, apart from the app's windows. It reaches
 them by the entries of the BinEyes that run, and by their pipes or sockets
 ([HOST.md, Agents](HOST.md#agents)). The code is in `mcp/app/`: `session.ts` (the user's leave),
-`tools.ts`, `document-tools.ts` and `recent-tools.ts` (the tools), `live.ts` (a document open in a window), `messages.ts`
+`tools.ts`, `document-tools.ts`, `recent-tools.ts` and `picture-tool.ts` (the tools), `live.ts` (a document open in a window), `messages.ts`
 (what the server asks a window, and what its page answers).
 
 **The switch.** *Let agents use BinEye*, in Settings, Agents, is off at first. While it's off the
@@ -209,6 +209,40 @@ at all. The reply says which when the window said so, also after *Stop*. When it
 long), the reply says that this isn't known and what to look at. A change that was made is always told, with
 the revision that is known, also when the window is gone before it gave its new copy.
 
+### A picture of a sheet
+
+`export_sheet` gives a sheet of nodes as a picture, or writes it into a file. The window draws it with
+the [Export menu's own code](node-canvas/README.md#export) (`open-picture.ts`), so the picture is what
+the user's export would be. Only a document open in a window has one; a number sheet of Words, and a
+sheet without nodes, don't.
+
+**In the reply** it's a PNG made to fit: at most twice the sheet's size, with a longer side of 1,568
+px, which clients scale larger pictures down to, and within a reply's [768 KiB of
+pictures](#a-replys-size). `scale` says what came of it. Under 0.5 the reply adds that the nodes' text is too small to
+read and that `nodes` pictures a part. On real sheets every value can be read at 0.53, and hex
+digits can't be told apart at 0.38. `nodes` are drawn with the wires between them and no others.
+
+**In a file** it's an SVG or a PNG by the file's ending, or by `format` where a folder is given. The
+rules are those of `into` (`into-files.ts`): a folder the user allowed for writing, and no file
+replaced but the server's own. The window gives the picture and the server writes it.
+
+**A sheet that isn't shown** is shown for a moment, as its nodes are measured on the page. The user's
+sheet comes back with its view, its selection and the definition open over it (`leaveForNow` in
+`open-chain.ts`), and the document stays as saved as it was. A tool that isn't on the screen is drawn
+under the page shown, unseen ([LOADING.md](LOADING.md#tools-kept-alive-task-151)), so
+nothing covers Settings or Help. What the user does in that moment reaches nothing and ends the
+picture: the reply says they are busy. An agent's change waits until their sheet is back.
+
+- Like an edit, it waits for a user in the middle of something.
+- It waits up to 10 seconds for the sheet's results, then says that not all were there.
+- BitsMixer runs the sheet shown alone. One with work under way, or with a run the user stopped, isn't left
+  (`pictureHeld`): the work would be lost, or start again. Its own picture is given.
+- A window behind others draws as ever. A minimized one draws no frames, so the nodes are
+  measured at once (`measureAll`); the system slows its timers, and the picture takes some seconds. The window
+  stays minimized.
+
+A picture shows what the sheet does, also a key or a password in an input: the tool's description says so.
+
 ## Adding a tool
 
 1. Write it in a file of `mcp/tools/`, as an `McpTool` (`tool.ts`): its name, its title and
@@ -320,7 +354,7 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   `same_as`; one past that is left out with a sentence that says so. What a result says of its
   picture (`image`: its type and where it is in the content, or why it isn't) is counted in the
   budget with the result. An SVG is text, and comes as text, with `image.left` saying why: the
-  server has no renderer. Pictures of SVGs are to come with the app's live tools.
+  server has no renderer. `export_sheet` pictures a sheet with nodes that show one.
 
 A value's type comes from what BinEye already detects: the Image view's signatures
 (`image-model.ts`, `detectImageType`), then the engine's format detection, the same as the Detect

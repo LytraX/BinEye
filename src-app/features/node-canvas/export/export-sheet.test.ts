@@ -137,3 +137,22 @@ it('gives the chosen file back when the picture cannot be made, and tells a fail
   });
   await expect(saveSheetExport(sheet(), 'svg', 2, full)).rejects.toThrow('disk full');
 });
+
+it('makes a PNG fit: its side at once, its bytes by drawing it smaller', async () => {
+  jest.mocked(rasterizeSvg).mockImplementation((_svg, _width, _height, scale) => {
+    const bytes = new Uint8Array(Math.round(10_000 * scale * scale));
+    bytes.set(PNG);
+    return Promise.resolve({ blob: new Blob([bytes]), scale });
+  });
+  const room = { scale: 2, side: 10_000, bytes: 1e6 };
+  const whole = await exportSheet(sheet(), 'png', room);
+  expect(whole.scale).toBe(2);
+  const side = Math.ceil(Math.max(whole.width, whole.height) / 2);
+  const narrow = await exportSheet(sheet(), 'png', { ...room, side });
+  expect(narrow.scale).toBe(1);
+  expect(Math.max(narrow.width, narrow.height)).toBeLessThanOrEqual(side);
+  expect(rasterizeSvg).toHaveBeenCalledTimes(2);
+  const light = await exportSheet(sheet(), 'png', { ...room, bytes: 5000 });
+  expect(light.blob.size).toBeLessThanOrEqual(5000);
+  expect(light.scale).toBeGreaterThan(0.5);
+});

@@ -25,7 +25,10 @@ import { useDocStore, type DocState } from '@/bitsmixer/stores/doc-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 import { heldActive, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
-import { goTo, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { runtime } from '@/bitsmixer/engine/runtime';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { shownCanvas, shownSheet } from '@/bitsmixer/features/sheets/bitsmixer-sheet/shown-sheet';
+import { goTo, leaveForNow, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import {
   commitHistoryTyping,
   historyActionLabel,
@@ -121,6 +124,32 @@ const live: LiveDocument<HistorySnapshot> = {
     if (ids.length) sheetFit.showNodes(ids);
     if (monitor) showInSidebar(ids[0]);
     return null;
+  },
+  drawing: {
+    nodes(sheet) {
+      const { tabs, activeId, held } = useSheetsStore.getState();
+      if (!tabs.some(tab => tab.id === sheet)) return 'missing';
+      return (sheet === activeId ? heldActive() : held[sheet]).nodes.map(node => node.id);
+    },
+    isShown: sheet =>
+      useSheetsStore.getState().activeId === sheet && !useOpenChain.getState().levels.length,
+    // A run would start again, also one the user stopped
+    holds: () => runtime.working || Object.keys(useEngineStore.getState().cancelled).length > 0,
+    visit(sheet) {
+      const { activeId } = useSheetsStore.getState();
+      const { selected } = useSheetStore.getState();
+      const keptFit = sheetFit.keep();
+      const reopen = leaveForNow();
+      useSheetsStore.getState().select(sheet);
+      return () => {
+        useSheetsStore.getState().select(activeId);
+        reopen();
+        useSheetStore.setState({ selected });
+        keptFit();
+      };
+    },
+    waits: () => runtime.working,
+    exported: () => shownCanvas.engine && shownSheet(shownCanvas.engine),
   },
   hasFile: () => useDocStore.getState().hasFile,
   save: path => ended(documents.saveTo(path)),

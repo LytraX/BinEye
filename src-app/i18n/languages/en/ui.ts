@@ -264,6 +264,7 @@ export default {
     },
     /** The name the server gives for an agent that says none: the same text as mcp.app.agent */
     unnamed: 'An agent',
+    notDrawn: 'the tool isn’t ready.',
     /** Once for each document it would save over; `no` leaves the file as it is */
     save: {
       title: 'Let {{name}} save to {{file}}?',

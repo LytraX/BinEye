@@ -18,7 +18,7 @@ import {
 } from './measure-scene';
 import { signPng } from './metadata';
 import { DEFAULT_PNG_SCALE } from './png-scales';
-import { rasterizeSvg } from './rasterize';
+import { rasterizeSvg, type RasterizedPng } from './rasterize';
 import { renderSvg } from './render-svg';
 import { saveExportFile, type ExportFiles, type SaveExportStatus } from './save-export';
 import { exportBounds } from './watermark';
@@ -30,6 +30,8 @@ export interface ExportedSheet {
   tool: Tool;
   engine: NodeCanvasEngine;
   nodeIds: readonly string[];
+  /** `nodeIds` are some of its nodes: of the wires, only those between them */
+  part?: true;
   /** Takes what the pointer does out of the sheet: a hovered port, a wire being drawn */
   clearPointer: () => void;
 }
@@ -37,7 +39,15 @@ export interface ExportedSheet {
 /** How long an export waits for the nodes' first measurement after a load */
 const MEASURE_TIMEOUT = 500;
 
-const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+/** How long a frame is waited for: a minimized or covered window may draw none */
+const FRAME_TIMEOUT = 100;
+
+/** Whether a frame came */
+const nextFrame = () =>
+  new Promise<boolean>(resolve => {
+    requestAnimationFrame(() => resolve(true));
+    setTimeout(() => resolve(false), FRAME_TIMEOUT);
+  });
 
 /**
  * No focus, hover or connection in the file, and every node measured. Waits two frames (React
@@ -49,8 +59,9 @@ async function prepare({ engine, nodeIds, clearPointer }: ExportedSheet): Promis
   clearPointer();
 
   await nextFrame();
-  await nextFrame();
-  await sheetAnimationsSettled(engine, MEASURE_TIMEOUT);
+  const draws = await nextFrame();
+  if (draws) await sheetAnimationsSettled(engine, MEASURE_TIMEOUT);
+  else engine.measureAll();
 
   const deadline = performance.now() + MEASURE_TIMEOUT;
   while (!nodeIds.every(id => engine.getNodeLayout(id))) {
@@ -63,37 +74,75 @@ export interface SheetExport {
   blob: Blob;
   /** PNG only: the scale used, below the requested one when that exceeded the size limits */
   scale: number | null;
+  /** In px: the PNG's, or the SVG's own */
+  width: number;
+  height: number;
+}
+
+/** A PNG made to fit: at most `scale`, with a longest side and a size in bytes */
+export interface PngFit {
+  scale: number;
+  side: number;
+  bytes: number;
+}
+
+/** A PNG over its bytes is drawn again smaller, this many times at the most */
+const FIT_TRIES = 6;
+
+/** The PNG at the largest scale that keeps it in `fit`: how much it takes is known once it's drawn */
+async function fittedPng(
+  draw: (scale: number) => Promise<RasterizedPng>,
+  width: number,
+  height: number,
+  fit: PngFit
+): Promise<RasterizedPng> {
+  const twoDecimals = (scale: number) => Math.max(0.01, Math.floor(scale * 100) / 100);
+  let scale = twoDecimals(Math.min(fit.scale, fit.side / Math.max(width, height)));
+  for (let tries = 1; ; tries++) {
+    const png = await draw(scale);
+    if (png.blob.size <= fit.bytes || tries === FIT_TRIES) return png;
+    scale = twoDecimals(png.scale * Math.sqrt(fit.bytes / png.blob.size) * 0.95);
+  }
 }
 
 async function build(
   sheet: ExportedSheet,
   format: ExportFormat,
-  scale: number
+  scale: number | PngFit
 ): Promise<SheetExport> {
-  const { tool, engine, nodeIds } = sheet;
+  const { tool, engine, nodeIds, part } = sheet;
   if (nodeIds.length === 0) throw new Error('No nodes to export');
 
   await prepare(sheet);
-  const scene = measureScene(engine, nodeIds);
+  const scene = measureScene(engine, nodeIds, part);
   const fonts = await embeddedFontCss(findFontFaces(scene));
   const signature = exportSignature(tool);
   const svg = renderSvg(scene, { fonts, signature });
 
+  // The SVG's own size: the scene's bounds plus the watermark's band
+  const { width, height } = exportBounds(scene);
   if (format === 'svg') {
-    return { blob: new Blob([svg], { type: 'image/svg+xml' }), scale: null };
+    return { blob: new Blob([svg], { type: 'image/svg+xml' }), scale: null, width, height };
   }
 
-  // The PNG canvas is the SVG's own size: the scene's bounds plus the watermark's band
-  const { width, height } = exportBounds(scene);
-  const png = await rasterizeSvg(svg, width, height, scale, scene.background.color);
-  return { blob: await signPng(png.blob, signature), scale: png.scale };
+  const draw = async (at: number) => {
+    const png = await rasterizeSvg(svg, width, height, at, scene.background.color);
+    return { blob: await signPng(png.blob, signature), scale: png.scale };
+  };
+  const png =
+    typeof scale === 'number' ? await draw(scale) : await fittedPng(draw, width, height, scale);
+  return {
+    ...png,
+    width: Math.round(width * png.scale),
+    height: Math.round(height * png.scale),
+  };
 }
 
 /** Export the shown sheet, measured from its DOM */
 export async function exportSheet(
   sheet: ExportedSheet,
   format: ExportFormat,
-  scale = DEFAULT_PNG_SCALE
+  scale: number | PngFit = DEFAULT_PNG_SCALE
 ): Promise<SheetExport> {
   try {
     return await build(sheet, format, scale);

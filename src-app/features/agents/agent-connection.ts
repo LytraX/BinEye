@@ -18,6 +18,7 @@ import type {
   LeaveAnswer,
   ListAnswer,
   PermitAnswer,
+  PictureAnswer,
   PlacedAnswer,
   RecentAnswer,
   SaveAnswer,
@@ -41,6 +42,7 @@ import {
   showOpen,
 } from './open-actions';
 import { applyEdit, undoEdit } from './open-edits';
+import { pictureOf } from './open-picture';
 import { recentAnswer } from './recent-answer';
 import { followUser } from './user-busy';
 import { onOpenDocuments, openDocuments, openFiles, tellsOpening } from './open-documents';
@@ -80,6 +82,7 @@ type PageAnswer =
   | ApplyAnswer
   | UndoAnswer
   | ShowAnswer
+  | PictureAnswer
   | UnknownAnswer;
 
 function reply(id: number, answer: PageAnswer, files: string[] = []): void {
@@ -236,6 +239,8 @@ function hear(question: AgentQuestion): void {
       return change(id, answer => closeOpen(request, answer));
     case 'show':
       return change(id, answer => showOpen(request, answer));
+    case 'picture':
+      return change(id, answer => pictureOf(request, answer));
     // The host answers these itself
     case 'about':
     case 'front':
