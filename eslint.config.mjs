@@ -55,6 +55,23 @@ const SIDEBAR_REACH = [
   'src-app/ui/clipboard.ts',
   'src-app/features/node-canvas/geometry/use-row-drag.ts',
 ];
+/**
+ * A path into the app from the shared code, but for the texts (`@i18n`, `src-app/i18n/`): by any of
+ * tsconfig.json's aliases of `src-app`, or a relative path
+ */
+const INTO_APP =
+  '^@/|^@(assets|domain|features|services|styles|ui|utils)(/|$)|^(@root|\\.\\.?)/(.*/)?src-app/(?!i18n/)';
+const REACT = '^(react|react-dom|react-icons)(/|$)';
+const FROM_APP_MESSAGE =
+  'The shared code never imports from the app: move what both need to src-shared/typescript (docs/en/architecture/STRUCTURE.md).';
+const REACT_MESSAGE =
+  'The shared code runs without a page: React belongs in the app, or in src-shared/typescript/ui.';
+/** `import()`, also as a type, which the rule on imports doesn't read; a slash can't be in a selector */
+const inSelector = pattern =>
+  ['ImportExpression > Literal.source', 'TSImportType Literal']
+    .map(node => `${node}[value=/${pattern.replaceAll('/', '\\u002F')}/]`)
+    .join(', ');
+
 const OWNER_WINDOW_MESSAGE =
   'The sidebar can be drawn into another window: use useOwnerWindow() or ownerWindowOf(el) from @ui/owner-window, or say why the main page’s is meant (eslint-disable-next-line).';
 
@@ -171,6 +188,47 @@ export default tseslint.config(
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    // The texts are the exception: the command-line program says the app's own sentences, so their
+    // keys' type and i18next's options (`i18nOptions`) come from src-app/i18n, where translators
+    // find them. The rest of `@i18n` sets up React's hooks, so only a test imports it
+    files: ['src-shared/typescript/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { regex: INTO_APP, message: FROM_APP_MESSAGE },
+            { regex: REACT, message: REACT_MESSAGE },
+            { regex: '^react-i18next$', allowTypeImports: true, message: REACT_MESSAGE },
+            {
+              regex: '^@i18n(/(?!options$)|$)',
+              allowTypeImports: true,
+              message: 'Only the type of a text’s key, and i18nOptions of @i18n/options.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: inSelector(INTO_APP), message: FROM_APP_MESSAGE },
+        { selector: inSelector(REACT), message: REACT_MESSAGE },
+      ],
+    },
+  },
+  {
+    files: ['src-shared/typescript/**/*.test.{ts,tsx}', 'src-shared/typescript/ui/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: INTO_APP, message: FROM_APP_MESSAGE }] },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: inSelector(INTO_APP), message: FROM_APP_MESSAGE },
       ],
     },
   },
