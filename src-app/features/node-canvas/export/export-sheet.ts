@@ -7,6 +7,7 @@ import { i18n } from '@i18n';
 import type { Tool } from '@shared/domain/tools';
 import { exportSignature } from '@shared/utils/export-signature';
 import type { FileFilter } from '@utils/filesystem';
+import { nextFrame } from '@utils/next-frame';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import { embeddedFontCss } from './fonts';
 import {
@@ -38,16 +39,6 @@ export interface ExportedSheet {
 
 /** How long an export waits for the nodes' first measurement after a load */
 const MEASURE_TIMEOUT = 500;
-
-/** How long a frame is waited for: a minimized or covered window may draw none */
-const FRAME_TIMEOUT = 100;
-
-/** Whether a frame came */
-const nextFrame = () =>
-  new Promise<boolean>(resolve => {
-    requestAnimationFrame(() => resolve(true));
-    setTimeout(() => resolve(false), FRAME_TIMEOUT);
-  });
 
 /**
  * No focus, hover or connection in the file, and every node measured. Waits two frames (React
