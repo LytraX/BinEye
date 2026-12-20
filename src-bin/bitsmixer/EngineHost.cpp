@@ -636,10 +636,11 @@ void EngineHost::setEventListener(EventFn fn) {
 void EngineHost::command(const std::string& json, ReplyFn done) {
     Json in = Json::parse(json);
     std::string cmd = in.str("cmd");
-    static const std::set<std::string> allowed{"load",      "edit",      "status",     "stats",
-                                               "closeFile", "docOpen",   "docCreate",  "docSave",
-                                               "docInfo",   "docClose",  "docCompact", "fileQuick",
-                                               "docExport", "fileWrite", "fileStamp"};
+    static const std::set<std::string> allowed{
+        "load",      "edit",       "status",       "stats",          "cancelNode",
+        "closeFile", "stageInput", "releaseInput", "readInputBytes", "docOpen",
+        "docCreate", "docSave",    "docInfo",      "docClose",       "docCompact",
+        "docExport", "fileQuick",  "fileWrite",    "fileStamp"};
     if (!in.isObject() || !allowed.count(cmd)) {
         done(hostError("bad-command", "not a command the page may send: " + cmd));
         return;
