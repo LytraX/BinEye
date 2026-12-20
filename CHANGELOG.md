@@ -23,6 +23,9 @@ own; their changes are listed under the release they lead to. Versions follow
   document, open and close one, and show you a sheet or a node. It saves over a file of yours only after
   you say so. A window that BinEye opened for an agent asks before it closes when work in it would be
   lost. Every window shows a connected agent, with *Stop*. In the desktop app.
+- The desktop app remembers the last 20 documents you opened or saved. The start screen lists them, and
+  so does the arrow beside *Open* in both tools, with each one's folder and when you last used it. One
+  that is gone is marked as missing. *Clear the list* empties it, and Settings > General turns it off.
 - The Windows installer says when BinEye is in use, also by an agent, and waits until you close it,
   instead of replacing a part of it.
 - Documentation inside BinEye, from the book in the side bar or the start screen: every BitsMixer

@@ -1,0 +1,22 @@
+.text {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+
+.start,
+.end {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.start {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+// Gives way only where the end alone doesn't fit
+.end {
+  flex: 0 0 auto;
+  max-width: 100%;
+}

@@ -229,6 +229,12 @@ export function ContextMenu({
           onKeyDown={onKeyDown}
           onKeyDownCapture={e => noteInput(e.currentTarget, 'keys')}
           onMouseMove={e => noteInput(e.currentTarget, 'pointer')}
+          // The keys' item in a menu longer than the window
+          onFocus={e => {
+            const menu = e.currentTarget;
+            if (menu.scrollHeight > menu.clientHeight)
+              e.target.scrollIntoView({ block: 'nearest' });
+          }}
           className={`${styles.contextMenu} ${hasShortcuts ? styles.hasShortcuts : styles.noShortcuts}`}
           // A press inside a menu must never reach what is under it. The Popper
           // renders the menu through a *portal*, yet React still propagates its events through the

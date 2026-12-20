@@ -106,13 +106,15 @@ export async function approveRecent({ path }: RecentDocument): Promise<void> {
 type Found = 'there' | 'missing';
 /** What was last found out of each path */
 const found = new Map<string, Found>();
+/** How often that changed */
+let changes = 0;
 /** The looks under way: a folder that sleeps isn't asked again while it wakes */
 const looks = new Map<string, Promise<void>>();
 
 /** True only when the system said that the file isn't there */
 export const isMissing = ({ path }: RecentDocument): boolean => found.get(path) === 'missing';
 
-/** Looks whether the files are there, without anyone waiting for it: `useMissing` hears of each */
+/** Looks whether the files are there. Nothing is shown later for it: `useLooks` hears of each */
 export function lookForRecent(documents: readonly RecentDocument[]): Promise<void> {
   const look = host().lookForFile;
   if (!look) return Promise.resolve();
@@ -125,7 +127,9 @@ export function lookForRecent(documents: readonly RecentDocument[]): Promise<voi
         if (success) found.set(path, 'there');
         else if (error === 'file-not-found') found.set(path, 'missing');
         else found.delete(path);
-        if (found.get(path) !== before) tell();
+        if (found.get(path) === before) return;
+        changes++;
+        tell();
       },
       () => undefined
     );
@@ -136,9 +140,8 @@ export function lookForRecent(documents: readonly RecentDocument[]): Promise<voi
   return Promise.all(under).then(() => undefined);
 }
 
-export function useMissing(document: RecentDocument): boolean {
-  return useSyncExternalStore(subscribe, () => isMissing(document));
-}
+/** Draws again when something else is known of the files (`isMissing`) */
+export const useLooks = (): number => useSyncExternalStore(subscribe, () => changes);
 
 if (desktop)
   registerBeforeClose(async () => {

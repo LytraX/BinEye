@@ -46,6 +46,7 @@ export default {
   // The file row (ui/file-toolbar)
   fileToolbar: {
     newMenu: 'New document of a kind',
+    openMenu: 'Recent documents',
     saveMenu: 'More ways to save',
     unsaved: 'Unsaved changes',
     // The menu of a right-click on the document's name
@@ -53,6 +54,24 @@ export default {
     copyName: 'Copy file name',
     copyPath: 'Copy full path',
     folderFailed: 'The folder didn’t open: {{message}}',
+  },
+  // The documents opened or saved last, in the desktop app (features/recent)
+  recent: {
+    title: 'Recent',
+    showAll: 'Show all',
+    clear: 'Clear the list',
+    yesterday: 'Yesterday',
+    missing: 'Missing',
+    goneTitle: '{{name}} is missing',
+    goneText: 'There is no file at {{path}} any more. Take it out of the list?',
+    takeOut: 'Take it out',
+    keepIt: 'Keep it',
+    setting: {
+      title: 'Recent documents',
+      keep: 'Keep a list of recent documents',
+      keepHint:
+        'The last 20 documents you opened or saved, on the start screen and beside Open. The list stays on this computer. Off empties it.',
+    },
   },
   // Undo and redo in the tools with a history (features/history)
   history: {

@@ -3,6 +3,7 @@ import { isVSCode } from '@utils/system';
 import { SheetTypes } from '@shared/tools/words/domain/sheet';
 import { FileToolbar } from '@ui/file-toolbar/file-toolbar';
 import { historyButton } from '@features/history/history-buttons';
+import { useRecentMenu } from '@features/recent/use-recent-menu';
 import { accentStyle, toolIcon } from '@features/welcome/kind-appearance';
 import { runHistory } from '@/words/features/history-controls';
 import { historyActionLabel, useHistoryStore, useViewStateStore } from '@/words/stores';
@@ -27,6 +28,7 @@ export function MainToolbar() {
     handleClosePress,
   } = useMainToolbarHandler();
 
+  const recentMenu = useRecentMenu();
   const viewChanged = useViewChangesStore(s => s.viewChanged);
   const isNew = useViewStateStore(s => s.isNew);
   // The names, not the steps: the row is drawn again only when a button says something else
@@ -54,7 +56,7 @@ export function MainToolbar() {
           };
         }),
       }}
-      open={{ onClick: () => void handleOpenPress() }}
+      open={{ onClick: () => void handleOpenPress(), menu: recentMenu }}
       // A view change (a pan, a zoom) offers Save without marking the document, and a document with
       // no file yet can always be given one
       save={{ onClick: handleSavePress, disabled: !isUnsaved && !viewChanged && !isNew }}

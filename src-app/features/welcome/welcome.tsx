@@ -1,6 +1,6 @@
 /**
  * The start screen (docs/en/architecture/START_SCREEN.md): a new document of each kind, the app's
- * Open, the documentation, the examples, and what the app is and where to get it.
+ * Open, the documentation, the recent documents, the examples, and what the app is and where to get it.
  */
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,7 @@ import appLinksMsPkg from '@root/docs/en/app/links-ms-pkg.md?raw';
 import pkg from '@root/package.json';
 import { ExamplesPicker } from './examples-picker';
 import { accentStyle, toolIcon } from './kind-appearance';
+import { RecentSection } from './recent-section';
 import { useStartActions } from './use-start-actions';
 import styles from './welcome.module.scss';
 
@@ -74,6 +75,8 @@ export function Welcome({ notice }: { notice?: ReactNode }) {
             </Link>
           </div>
         </section>
+
+        <RecentSection />
 
         <ExamplesPicker onOpen={example => void openExample(example)} />
 

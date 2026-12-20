@@ -3,6 +3,7 @@ import cc from 'classcat';
 import { LuCheck, LuChevronRight } from 'react-icons/lu';
 import { shortcutManager } from '@services/shortcut-manager';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { MiddleCut } from '@ui/controls/middle-cut/middle-cut';
 import { ownerWindowOf } from '@ui/owner-window';
 import { formatShortcut, hasShortcutsInChildren, hasTickedInChildren } from './utils';
 import { MenuItemProps, MenuSurfaceProps, MenuDividerProps } from './types';
@@ -17,6 +18,8 @@ export function MenuItem({
   symbol,
   icon,
   detail,
+  line,
+  quiet,
   hint,
   checked,
   reserveTick,
@@ -211,6 +214,8 @@ export function MenuItem({
         symbol !== undefined && styles.withSymbol,
         icon !== undefined && styles.withIcon,
         detail !== undefined && styles.withDetail,
+        line !== undefined && styles.withLine,
+        quiet && styles.quiet,
         tickCol && styles.withTick,
         disabled && styles.disabled,
         hint && styles.withHint,
@@ -239,7 +244,16 @@ export function MenuItem({
           {checked === true ? <LuCheck size={13} /> : null}
         </span>
       )}
-      <span>{label}</span>
+      {line === undefined ? (
+        <span>{label}</span>
+      ) : (
+        <span className={styles.menuItemLines}>
+          <span>{label}</span>
+          <span className={styles.menuItemLine}>
+            <MiddleCut text={line} />
+          </span>
+        </span>
+      )}
       {detail !== undefined && <span className={styles.menuItemDetail}>{detail}</span>}
       {hint && <HoverHint hint={() => hint} placement="top" />}
       <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>

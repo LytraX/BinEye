@@ -1,7 +1,7 @@
 # The start screen and the examples
 
 `/` shows the start screen (`src-app/features/welcome/`): a new document of each kind, **Open a
-file…**, the [documentation](DOCS.md), the examples, and below them what BinEye is, its downloads (`docs/en/app/links-all.md`, or
+file…**, the [documentation](DOCS.md), the [recent documents](#recent-documents), the examples, and below them what BinEye is, its downloads (`docs/en/app/links-all.md`, or
 `links-ms-pkg.md` in the Store's package) and its support. VS Code never shows it: each editor opens
 on its document.
 
@@ -35,6 +35,42 @@ session's record.
 
 A document nobody changed is no work: see [State
 management](STATE_MANAGEMENT.md#a-document-nobody-touched).
+
+## Recent documents
+
+The desktop app keeps a list of the last 20 documents, each file once, the newest first
+(`src-app/features/recent/`; [its stored
+form](formats/OTHER_PERSISTED_DATA.md#recent-documents-bineyerecent)). The web app and VS Code have
+none.
+
+**What puts one there** (`noteRecent`): a document opened from a file, whatever opened it, and one
+saved into a file. All of them pass through four places: Words' `openDocument` and `markSaved`, and
+BitsMixer's `openPath` and its saves. Not an example, an untitled document, a session brought back
+at the start, or a file an agent reads or edits without the app. A window started for an agent adds
+to the same list.
+
+**One file** is known by where its path leads: the host follows its links and gives the file
+system's own spelling (`lookForFile`, with `running::resolved`, which also tells an agent's server
+whether a file is open), so on Windows neither case nor separators make another one.
+
+**Where it shows.** Both places have the same rows (`recent-row.tsx`): the file's name, its folder
+cut in the middle, the tool's icon, and when. The full path is the row's hover.
+
+- Here, between the buttons and the examples: the first 5, and *Show all*. No section with an empty
+  list.
+- In the file row of both tools (`use-recent-menu.tsx`): a menu beside *Open*, with *Clear the list*
+  at its end. No arrow with an empty list.
+
+**Opening one** (`use-open-recent.ts`) is what Open does with that file: the tool's question first,
+then `openFileFromPath`, with its errors.
+
+**A file that is gone** is marked *Missing*, and pressing it offers to take it out of the list. The
+rows show at once and nothing waits for the look: the host makes each on a thread of its own, since
+a folder on a network that sleeps can take many seconds. Only a file the system says isn't there is
+missing; one behind a computer that doesn't answer isn't marked.
+
+*Clear the list* empties it at once. Settings, General has the switch: off empties the list, and
+nothing is kept.
 
 ## Close
 

@@ -19,20 +19,29 @@ export interface SplitButtonItem {
   data?: Record<`data-${string}`, string>;
 }
 
+/** A menu of other items than a word and an icon each */
+export interface SplitButtonMenu {
+  /** Menu items and dividers, not components that give them: the menu looks at each */
+  content: () => ReactNode;
+  disabled?: boolean;
+  onOpen?: () => void;
+}
+
 export interface SplitButtonProps {
   /** The first part: a `FlatButton`, or one in its tooltip */
   children: ReactNode;
   /** The arrow's accessible name */
   menuLabel: string;
-  items: SplitButtonItem[];
+  items?: SplitButtonItem[];
+  menu?: SplitButtonMenu;
 }
 
-export function SplitButton({ children, menuLabel, items }: SplitButtonProps) {
+export function SplitButton({ children, menuLabel, items = [], menu }: SplitButtonProps) {
   const [pair, setPair] = useState<HTMLElement | null>(null);
   const [arrow, setArrow] = useState<HTMLButtonElement | null>(null);
   const [opened, setOpened] = useState(false);
   const close = useCallback(() => setOpened(false), []);
-  const disabled = items.every(item => item.disabled);
+  const disabled = menu ? (menu.disabled ?? false) : items.every(item => item.disabled);
   const open = opened && !disabled;
 
   return (
@@ -45,12 +54,16 @@ export function SplitButton({ children, menuLabel, items }: SplitButtonProps) {
         aria-label={menuLabel}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpened(true)}
+        onClick={() => {
+          menu?.onOpen?.();
+          setOpened(true);
+        }}
       >
         <LuChevronDown aria-hidden />
       </FlatButton>
       {arrow && (
         <ContextMenu open={open} anchorEl={pair} triggerEl={arrow} onClose={close}>
+          {open && menu?.content()}
           {items.map(item => (
             <ContextMenu.Item
               key={item.key}
