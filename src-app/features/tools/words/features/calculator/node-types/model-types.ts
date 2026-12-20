@@ -6,7 +6,7 @@
 import type { BitIntResolution } from '@shared/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { NumberSheetV2 } from '@shared/format/words';
-import type * as Models from '@features/node-canvas/kinds/model';
+import type * as Models from '@shared/domain/node-models';
 import type { Edge } from '@shared/domain/edges';
 import type { ComputedValue, PortValues } from '../hooks/use-node-values';
 

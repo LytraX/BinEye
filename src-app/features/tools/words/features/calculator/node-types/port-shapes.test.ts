@@ -4,7 +4,7 @@
  */
 import { type BitOperation, BitOperations } from '@shared/domain/blocks';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type { ConnectionPointDefinition, PortGlyph } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition, PortGlyph } from '@shared/domain/ports';
 import type { NodeInputs, NodeKindModel } from './model-types';
 import { modelOf, NODE_MODELS, type NodeKind } from './models';
 import { operationModel, type OperationNode } from './operation/model';

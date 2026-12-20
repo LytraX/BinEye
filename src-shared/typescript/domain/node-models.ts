@@ -7,7 +7,7 @@
  */
 import type { Point } from '@shared/domain/geometry';
 import type { PlacedNode } from '@shared/domain/wire-paths';
-import type { ConnectionPointDefinition, PortDescription } from '../geometry/ports';
+import type { ConnectionPointDefinition, PortDescription } from './ports';
 
 /** What the models of one tool's kinds are made of; each tool fills it in once */
 export interface NodeModelTypes {

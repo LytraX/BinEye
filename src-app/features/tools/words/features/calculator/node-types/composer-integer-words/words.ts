@@ -17,7 +17,7 @@ import type {
   ComposerWordCount,
 } from '@shared/tools/words/domain/nodes';
 import type { BitIntResolution } from '@shared/domain/blocks';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { COMPOSER_OUTPUT_PORT } from '../composer-parts';
 import {
   integerWordsPortDescription,

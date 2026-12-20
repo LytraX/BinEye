@@ -4,7 +4,7 @@
  */
 import { BIT_RANGE_MAX_END, type BitRange } from '@shared/format/words';
 import { BitIntResolution } from '@shared/domain/blocks';
-import type { PortDescription } from '@features/node-canvas/geometry/ports';
+import type { PortDescription } from '@shared/domain/ports';
 import type { ComputedValue } from '../../hooks/use-node-values';
 
 export type { BitRange };

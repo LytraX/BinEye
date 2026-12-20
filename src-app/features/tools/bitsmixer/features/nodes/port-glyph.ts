@@ -1,5 +1,5 @@
 /** A value type's shape in a port: on the nodes, in the picker and in the documentation's drawings */
-import type { PortGlyph } from '@features/node-canvas/geometry/ports';
+import type { PortGlyph } from '@shared/domain/ports';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 
 /**

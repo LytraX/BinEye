@@ -7,7 +7,7 @@ import type { StoredFloatFormat } from '@shared/format/words';
 import { BitOperations } from '@shared/domain/blocks';
 import { FLOAT_FORMATS, FloatFormat, FloatFormatName } from '@shared/utils/float/formats';
 import type { RoundingMode } from '@shared/utils/float/round';
-import type { PortDescription } from '@features/node-canvas/geometry/ports';
+import type { PortDescription } from '@shared/domain/ports';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import { FloatOperation, floatOperandPorts, FloatSetting } from './float-operations';
 

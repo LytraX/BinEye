@@ -12,7 +12,7 @@ import { computeNodeValues, getNodeValue } from '../hooks/use-node-values';
 import { canReach, disconnectReceiver, getNodeLoops } from '@shared/domain/edges';
 import { isIntegerWordsOutputValid } from '../node-types/selector-integer-words/ports';
 import { getInvalidPorts, isConnectionValid } from './connection-helpers';
-import { ConnectionPoint } from '@features/node-canvas/geometry/ports';
+import { ConnectionPoint } from '@shared/domain/ports';
 import { getColor32MapperEditableChannels } from '../node-types/mapper-color32/model';
 import { connect as graphConnect, Edge, PortRef } from '@shared/domain/edges';
 import {

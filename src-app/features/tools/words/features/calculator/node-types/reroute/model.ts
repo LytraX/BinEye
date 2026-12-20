@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { junctionPortDefs } from '@features/node-canvas/nodes/junction';
+import { junctionPortDefs } from '@shared/domain/junction-ports';
 import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import type { NodeKindModel } from '../model-types';
 

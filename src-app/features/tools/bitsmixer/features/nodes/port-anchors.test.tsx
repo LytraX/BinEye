@@ -7,7 +7,7 @@ import { render } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { allOps, registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { OpNode } from './op-node/op-node';
 
 interface Ports {

@@ -21,7 +21,7 @@ import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';

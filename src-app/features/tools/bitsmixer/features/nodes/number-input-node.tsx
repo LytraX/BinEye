@@ -9,7 +9,7 @@ import { historyTyping } from '@/bitsmixer/stores/history';
 import React, { memo, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import { Segmented } from '@ui/controls/segmented/segmented';

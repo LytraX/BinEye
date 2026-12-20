@@ -20,7 +20,7 @@ import { LuArrowDownToLine, LuArrowUpToLine, LuLocateFixed } from 'react-icons/l
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { HexView, rowsFor, SCROLLBAR_WIDTH } from '@/bitsmixer/features/hex/hex-view';

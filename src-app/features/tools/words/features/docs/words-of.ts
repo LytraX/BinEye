@@ -2,7 +2,7 @@
 import type { TranslationKey } from '@i18n';
 import type { DocLanguage } from '@shared/docs/address';
 import { fill, textAt } from '@shared/docs/texts';
-import type { PortDescription } from '@features/node-canvas/geometry/ports';
+import type { PortDescription } from '@shared/domain/ports';
 import docsEn, { type WordsDocsTexts } from '@i18n/languages/en/docs-words';
 import wordsEn from '@i18n/languages/en/tools/words';
 

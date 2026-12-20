@@ -10,7 +10,7 @@
  */
 import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { OPERATION_FLAGS } from '@shared/format/words';
-import type { ConnectionPointDefinition, PortGlyph } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition, PortGlyph } from '@shared/domain/ports';
 import type { NodeKind } from './models';
 
 export type PortCarries = 'number' | 'bit' | 'mapper';

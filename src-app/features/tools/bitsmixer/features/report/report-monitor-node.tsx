@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { LuImages } from 'react-icons/lu';
 import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import {
   REPORT_HTML,
   reportMarkdown,

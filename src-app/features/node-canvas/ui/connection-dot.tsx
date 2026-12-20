@@ -10,7 +10,7 @@ import {
   type PortGlyph,
   type PortSubtype,
   type PortType,
-} from '../geometry/ports';
+} from '@shared/domain/ports';
 import styles from './connection-dot.module.scss';
 
 /**

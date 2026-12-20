@@ -4,7 +4,7 @@ import type {
   ConnectionPoint,
   ConnectionPointDefinition,
   PortDescription,
-} from '@features/node-canvas/geometry/ports';
+} from '@shared/domain/ports';
 import {
   Edge,
   edgeTo,

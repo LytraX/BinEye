@@ -9,7 +9,7 @@
  */
 import type { ComponentType } from 'react';
 import type { TranslationKey } from '@i18n';
-import type { NodeKindModel, NodeModelTypes, PortValues } from './model';
+import type { NodeKindModel, NodeModelTypes, PortValues } from '@shared/domain/node-models';
 import type { NodeProps } from '../nodes/types';
 
 /** What the views of one tool's kinds are made of */

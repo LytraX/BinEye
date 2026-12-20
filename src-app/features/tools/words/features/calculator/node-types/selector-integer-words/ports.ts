@@ -3,7 +3,7 @@
  * (`index` is 0-based from the least significant end). The ids are built and parsed only here.
  */
 import type { Selection } from '@shared/format/words';
-import type { PortDescription } from '@features/node-canvas/geometry/ports';
+import type { PortDescription } from '@shared/domain/ports';
 
 export type { Selection };
 

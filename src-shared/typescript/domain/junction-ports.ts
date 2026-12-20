@@ -1,5 +1,5 @@
 import { angleNormal } from '@shared/domain/wire-curve';
-import type { ConnectionPointDefinition } from '../geometry/ports';
+import type { ConnectionPointDefinition } from './ports';
 import { normalizeAngle } from '@shared/format/common/junction';
 
 import {

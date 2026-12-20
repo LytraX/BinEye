@@ -6,7 +6,7 @@
 import type { ComponentType } from 'react';
 import type { TranslationKey } from '@i18n';
 import type { Point } from '@shared/domain/geometry';
-import type { NodeKindModel } from './model';
+import type { NodeKindModel } from '@shared/domain/node-models';
 import type { NodeKindTypes, PaletteItem } from './types';
 
 /** One way to create a node */

@@ -1,6 +1,6 @@
 import React, { ReactNode, useMemo, useRef, useLayoutEffect, useState, useCallback } from 'react';
 import cc from 'classcat';
-import { ConnectionPointDefinition, PortType, twinPortId } from '../geometry/ports';
+import { ConnectionPointDefinition, PortType, twinPortId } from '@shared/domain/ports';
 import { portKey } from '@shared/domain/edges';
 import { useNodeCanvasEngine, useNodeLayout } from '../engine/engine-context';
 import { ConnectionDot } from '../ui/connection-dot';

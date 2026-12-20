@@ -2,7 +2,7 @@
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { DocNodePort } from '@shared/docs/nodes-reference';
 import { isOperationFlag } from '@shared/format/words';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { isKind, kindOf } from '../calculator/node-types/models';
 import { hasCarryRow } from '../calculator/node-types/operation/model';
 import {

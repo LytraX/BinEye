@@ -1,4 +1,4 @@
-import type { PortType } from '../geometry/ports';
+import type { PortType } from '@shared/domain/ports';
 import { samePort, type Edge } from '@shared/domain/edges';
 
 /** The connection being dragged: from an output, an empty input, or a picked-up source */

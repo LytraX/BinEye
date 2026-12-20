@@ -3,10 +3,7 @@
  * "Common to all composers"): equal-width parts, the first input the least significant.
  */
 import type { BitIntResolution } from '@shared/domain/blocks';
-import type {
-  ConnectionPointDefinition,
-  PortDescription,
-} from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition, PortDescription } from '@shared/domain/ports';
 import type { ComputedValue, PortValues } from '../hooks/use-node-values';
 import type { NodeInputs } from './model-types';
 

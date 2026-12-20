@@ -10,7 +10,7 @@ import type { DrawnNode, DrawnPort } from '@shared/docs/drawing';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { themeColor } from '@shared/theme/theme';
 import type { ExampleKind } from '@features/examples';
-import type { PortGlyph, PortSubtype } from '@features/node-canvas/geometry/ports';
+import type { PortGlyph, PortSubtype } from '@shared/domain/ports';
 import { INPUT_ICONS } from '@/bitsmixer/features/nodes/input-icons';
 import { isMonitorKind, MonitorIcon } from '@/bitsmixer/features/nodes/monitor-icon';
 import { portGlyph } from '@/bitsmixer/features/nodes/port-glyph';

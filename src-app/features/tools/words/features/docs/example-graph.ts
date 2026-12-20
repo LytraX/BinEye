@@ -14,7 +14,7 @@ import {
 } from '@shared/format/words';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { layoutGraph, type NodeSize } from '@shared/docs/drawing-layout';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { numberModel } from '../calculator/node-types/number/model';
 import { numberMonitorModel } from '../calculator/node-types/monitor-number/model';
 import { switchModel } from '../calculator/node-types/switch/model';

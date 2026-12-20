@@ -2,7 +2,7 @@ import { type RefObject, useCallback, useMemo } from 'react';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
 import { BaseNode, type BaseNodeProps } from '@features/node-canvas/nodes/base-node';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';

@@ -1,7 +1,7 @@
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { ConnectionDrop } from '@features/node-canvas/canvas/node-canvas';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
-import type { PortType } from '@features/node-canvas/geometry/ports';
+import type { PortType } from '@shared/domain/ports';
 import { type Edge, portKey, type PortRef, samePort } from '@shared/domain/edges';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import { sheetEdges } from '@/words/features/calculator/hooks/sheet-values';

@@ -7,11 +7,7 @@
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type {
-  ConnectionPointDefinition,
-  PortDescription,
-  PortType,
-} from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition, PortDescription, PortType } from '@shared/domain/ports';
 import { nodeEdges, type PortRef } from '@shared/domain/edges';
 import { portSentence, portSide, portWires } from '@features/node-canvas/nodes/port-hover';
 import { useCalculatorStore } from '@/words/stores/calculator-store';

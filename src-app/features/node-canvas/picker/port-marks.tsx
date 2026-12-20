@@ -4,7 +4,7 @@
  * their shapes and their hovers.
  */
 import cc from 'classcat';
-import type { PortGlyph } from '../geometry/ports';
+import type { PortGlyph } from '@shared/domain/ports';
 import { PortShape } from '../ui/connection-dot';
 import styles from './port-marks.module.scss';
 

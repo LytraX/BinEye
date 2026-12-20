@@ -7,7 +7,7 @@
  */
 import { fireEvent, render } from '@testing-library/react';
 import { i18n } from '@i18n';
-import type { PortGlyph } from '../geometry/ports';
+import type { PortGlyph } from '@shared/domain/ports';
 import {
   ConnectionDot,
   type ConnectionDotProps,

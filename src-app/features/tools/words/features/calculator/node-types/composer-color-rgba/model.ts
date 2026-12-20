@@ -4,7 +4,7 @@ import {
   CalculatorNodeComposerTypes,
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { NodeKindModel } from '../model-types';
 import {
   composeParts,

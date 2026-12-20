@@ -15,7 +15,7 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import Select from '@mui/joy/Select';
 import Option from '@mui/joy/Option';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';

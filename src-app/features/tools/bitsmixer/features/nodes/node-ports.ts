@@ -1,8 +1,5 @@
 import { createRef, useMemo } from 'react';
-import type {
-  ConnectionPointDefinition,
-  PortDescription,
-} from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition, PortDescription } from '@shared/domain/ports';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

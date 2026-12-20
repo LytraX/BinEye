@@ -8,7 +8,7 @@ import {
   CalculatorNodeTypes,
 } from '@shared/tools/words/domain/nodes';
 import { Edge, edgeTo, portKey } from '@shared/domain/edges';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
 import type { NodeKindModel } from '../model-types';
 import { isKind } from '../models';

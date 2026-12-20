@@ -3,7 +3,7 @@
  * plain functions of the nodes and the wires, which the canvas and the MCP server's edits ask
  */
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import type { ConnectionPoint } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPoint } from '@shared/domain/ports';
 import {
   disconnectReceiver,
   edgeTo,

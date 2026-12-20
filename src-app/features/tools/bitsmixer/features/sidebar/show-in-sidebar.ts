@@ -15,7 +15,7 @@
 import { placeLanding } from '@features/node-canvas/canvas/drop-place';
 import type { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
 import type { PortRef } from '@shared/domain/edges';
-import { twinPortId } from '@features/node-canvas/geometry/ports';
+import { twinPortId } from '@shared/domain/ports';
 import { isList, itemOf } from '@shared/tools/bitsmixer/list-types';
 import { MONITOR_IN, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';

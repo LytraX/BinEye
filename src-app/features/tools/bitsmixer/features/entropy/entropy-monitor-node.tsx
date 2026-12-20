@@ -21,7 +21,7 @@ import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button
 import { useEditPopper } from '@ui/edit-popper';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
 import { Segmented } from '@ui/controls/segmented/segmented';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import {

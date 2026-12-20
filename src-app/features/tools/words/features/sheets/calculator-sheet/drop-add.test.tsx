@@ -6,7 +6,7 @@ import { i18n } from '@i18n';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { NodeCanvasEngine } from '@features/node-canvas/engine/node-canvas-engine';
-import { twinPortId, type PortType } from '@features/node-canvas/geometry/ports';
+import { twinPortId, type PortType } from '@shared/domain/ports';
 import type { Edge } from '@shared/domain/edges';
 import { searchSidebarEntries } from '@shared/utils/sidebar-search';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
