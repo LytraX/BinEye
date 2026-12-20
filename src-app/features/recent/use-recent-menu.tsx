@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import type { SplitButtonMenu } from '@ui/controls/flat-button/split-button';
 import { toolIcon } from '@features/welcome/kind-appearance';
-import { clearRecent, freshRecentList, lookForRecent, useRecentList } from './recent-documents';
+import { askToClear } from './ask-to-empty';
+import { freshRecentList, lookForRecent, useRecentList } from './recent-documents';
 import { useRecentRow } from './recent-row';
 import { useOpenRecent } from './use-open-recent';
 
@@ -39,7 +40,7 @@ export function useRecentMenu(): SplitButtonMenu | undefined {
         key="clear"
         label={t('ui.recent.clear')}
         data={{ 'data-recent-clear': '' }}
-        onAction={clearRecent}
+        onAction={() => void askToClear()}
       />,
     ],
   };

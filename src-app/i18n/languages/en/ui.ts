@@ -59,7 +59,14 @@ export default {
   recent: {
     title: 'Recent',
     showAll: 'Show all',
-    clear: 'Clear the list',
+    clear: 'Clear the list…',
+    clearTitle: 'Clear the list of recent documents?',
+    clearYes: 'Clear the list',
+    offTitle: 'Turn off the list of recent documents?',
+    offYes: 'Turn it off',
+    emptyText:
+      'Every document is taken out of the list, and this can’t be undone. The files themselves stay as they are.',
+    keepList: 'Keep the list',
     yesterday: 'Yesterday',
     missing: 'Missing',
     goneTitle: '{{name}} is missing',

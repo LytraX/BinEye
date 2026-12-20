@@ -179,23 +179,32 @@ describe('the menu beside Open', () => {
   it.each([
     ['Words', () => <MainToolbar />],
     ['BitsMixer', () => <DocBar />],
-  ])('%s: there with documents only, and its last item clears the list', async (_, bar) => {
-    openDocument(createEmptyDocument(), undefined, { unsaved: false });
-    const { unmount } = show(bar());
-    expect(screen.queryByRole('button', { name: 'Recent documents' })).toBeNull();
-    unmount();
+  ])(
+    '%s: there with documents only, and its last item clears the list once asked',
+    async (_, bar) => {
+      openDocument(createEmptyDocument(), undefined, { unsaved: false });
+      const { unmount } = show(bar());
+      expect(screen.queryByRole('button', { name: 'Recent documents' })).toBeNull();
+      unmount();
 
-    fill(3);
-    show(bar());
-    await press(screen.getByRole('button', { name: 'Recent documents' }));
-    const items = screen.getAllByRole('menuitem');
-    expect(items).toHaveLength(4);
-    expect(items[0].textContent).toContain('file 1.bineye');
-    expect(items[3].textContent).toBe('Clear the list');
-    await press(items[3]);
-    expect(recentList().documents).toEqual([]);
-    expect(screen.queryByRole('button', { name: 'Recent documents' })).toBeNull();
-  });
+      fill(3);
+      show(bar());
+      await press(screen.getByRole('button', { name: 'Recent documents' }));
+      const items = screen.getAllByRole('menuitem');
+      expect(items).toHaveLength(4);
+      expect(items[0].textContent).toContain('file 1.bineye');
+      expect(items[3].textContent).toBe('Clear the list…');
+      await press(items[3]);
+      expect(recentList().documents).toHaveLength(3);
+      await press(screen.getByRole('button', { name: 'Keep the list' }));
+      expect(recentList().documents).toHaveLength(3);
+      await press(screen.getByRole('button', { name: 'Recent documents' }));
+      await press(screen.getByRole('menuitem', { name: 'Clear the list…' }));
+      await press(screen.getByRole('button', { name: 'Clear the list' }));
+      expect(recentList().documents).toEqual([]);
+      expect(screen.queryByRole('button', { name: 'Recent documents' })).toBeNull();
+    }
+  );
 });
 
 it('Settings: the switch is on at first, and off empties the list and keeps nothing', async () => {
@@ -206,10 +215,20 @@ it('Settings: the switch is on at first, and off empties the list and keeps noth
   });
   expect(keep.checked).toBe(true);
   await press(keep);
+  await press(screen.getByRole('button', { name: 'Keep the list' }));
+  expect(recentList().documents).toHaveLength(2);
+  expect(keep.checked).toBe(true);
+  await press(keep);
+  await press(screen.getByRole('button', { name: 'Turn it off' }));
   expect(recentList()).toMatchObject({ keep: false, documents: [] });
   openDocument(createEmptyDocument(), { name: 'a.bineye', path: 'C:\\a.bineye' });
   await recentNoted();
   expect(recentList().documents).toEqual([]);
+  await press(keep);
+  expect(recentList().keep).toBe(true);
+  // With nothing to lose there is no question
+  await press(keep);
+  expect(recentList().keep).toBe(false);
 });
 
 it('says when in as few words as tell it', () => {

@@ -1,7 +1,8 @@
 /** Settings, General: whether the desktop app keeps a list of recent documents */
 import { useTranslation } from 'react-i18next';
 import { SettingGroup, SettingRow, SettingSwitch } from '@ui/settings-page';
-import { keepRecent, useRecentList } from './recent-documents';
+import { switchRecent } from './ask-to-empty';
+import { useRecentList } from './recent-documents';
 
 export function RecentGroup() {
   const { t } = useTranslation();
@@ -17,7 +18,7 @@ export function RecentGroup() {
             <SettingSwitch
               checked={keep}
               label={t('ui.recent.setting.keep')}
-              onChange={keepRecent}
+              onChange={keep => void switchRecent(keep)}
             />
           }
         />

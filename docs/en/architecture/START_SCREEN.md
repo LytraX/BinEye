@@ -72,8 +72,8 @@ rows show at once and nothing waits for the look: the host makes each on a threa
 a folder on a network that sleeps can take many seconds. Only a file the system says isn't there is
 missing; one behind a computer that doesn't answer isn't marked.
 
-*Clear the list* empties it at once. Settings, General has the switch: off empties the list, and
-nothing is kept.
+*Clear the list* asks first (`ask-to-empty.ts`), as nothing brings the list back. Settings, General has the
+switch: off asks too where the list has something, then empties it, and nothing is kept.
 
 ## Close
 
