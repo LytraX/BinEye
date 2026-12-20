@@ -67,7 +67,7 @@ then `openFileFromPath`, with its errors. Before that the file is looked for, fo
 (`lookToOpen`). One that wasn't found by then isn't read, as the host reads on the window's own thread: the
 snack says that the file couldn't be opened. The app can be used meanwhile.
 
-**A file that is gone** is marked *Missing*, and pressing it offers to take it out of the list. The
+**A file that is gone** is marked *Missing*, and pressing it offers to remove it from the list. The
 rows show at once and nothing waits for the look: the host makes each on a thread of its own, since
 a folder on a network that sleeps can take many seconds. Only a file the system says isn't there is
 missing; one behind a computer that doesn't answer isn't marked.

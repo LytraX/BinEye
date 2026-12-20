@@ -9,7 +9,7 @@ const askFirst = (title: string, content: string, label: string) =>
     content,
     icon: 'warning',
     buttons: [{ label, value: true, color: 'danger' }],
-    cancel: i18n.t('ui.recent.keepList'),
+    cancel: i18n.t('ui.recent.cancel'),
   });
 
 export async function askToClear(): Promise<void> {

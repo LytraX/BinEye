@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router';
 import i18n from 'i18next';
 import { ask } from '@shared/ui/dialog-system/ask';
 import { showSnack } from '@shared/ui/snack';
-import { baseName } from '@shared/utils/path';
 import { kindOfPath } from '@features/tools/bitsmixer/open-request';
 import { useConfirmReplace } from '@features/tools/use-confirm-replace';
 import { openFileFromPath } from '@services/host-open-file';
@@ -14,11 +13,11 @@ const couldNotOpen = () => void showSnack(i18n.t('messages.file.open.error'), { 
 
 async function offerToTakeOut(document: RecentDocument): Promise<void> {
   const yes = await ask({
-    title: i18n.t('ui.recent.goneTitle', { name: baseName(document.path) }),
+    title: i18n.t('ui.recent.goneTitle'),
     content: i18n.t('ui.recent.goneText', { path: document.path }),
     icon: 'warning',
     buttons: [{ label: i18n.t('ui.recent.takeOut'), value: true }],
-    cancel: i18n.t('ui.recent.keepIt'),
+    cancel: i18n.t('ui.recent.cancel'),
   });
   if (yes) removeRecent(document);
 }

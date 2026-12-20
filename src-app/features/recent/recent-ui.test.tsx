@@ -141,7 +141,7 @@ describe('the start screen', () => {
     expect(within(rows()[0]).getByText('Missing')).toBeTruthy();
     await press(rows()[0]);
     expect(useViewStateStore.getState().file).toBeNull();
-    await press(screen.getByRole('button', { name: 'Take it out' }));
+    await press(screen.getByRole('button', { name: 'Remove' }));
     expect(rows().map(row => row.dataset.recent)).toEqual(['id-2']);
   });
 
@@ -196,14 +196,14 @@ describe('the menu beside Open', () => {
       expect(items[3].textContent).toBe('Clear the list…');
       await press(items[3]);
       expect(recentList().documents).toHaveLength(3);
-      await press(screen.getByRole('button', { name: 'Keep the list' }));
+      await press(screen.getByRole('button', { name: 'Cancel' }));
       expect(recentList().documents).toHaveLength(3);
       await press(screen.getByRole('button', { name: 'Recent documents' }));
       await press(screen.getByRole('menuitem', { name: 'Clear the list…' }));
       expect(
         screen.getByText('Are you sure you want to clear the recent opened files list?')
       ).toBeTruthy();
-      await press(screen.getByRole('button', { name: 'Clear the list' }));
+      await press(screen.getByRole('button', { name: 'Clear' }));
       expect(recentList().documents).toEqual([]);
       expect(screen.queryByRole('button', { name: 'Recent documents' })).toBeNull();
     }
@@ -218,11 +218,11 @@ it('Settings: the switch is on at first, and off empties the list and keeps noth
   });
   expect(keep.checked).toBe(true);
   await press(keep);
-  await press(screen.getByRole('button', { name: 'Keep the list' }));
+  await press(screen.getByRole('button', { name: 'Cancel' }));
   expect(recentList().documents).toHaveLength(2);
   expect(keep.checked).toBe(true);
   await press(keep);
-  await press(screen.getByRole('button', { name: 'Turn it off' }));
+  await press(screen.getByRole('button', { name: 'Turn off' }));
   expect(recentList()).toMatchObject({ keep: false, documents: [] });
   openDocument(createEmptyDocument(), { name: 'a.bineye', path: 'C:\\a.bineye' });
   await recentNoted();
