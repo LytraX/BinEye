@@ -25,6 +25,8 @@ The first BinEye came out in 2007, built from a tool written in 1999.
   or search for BinEye in the Extensions view. [Other editors](docs/en/setup/vscode-install.md).
 - **The web:** [bineye.lytrax.io](https://bineye.lytrax.io), which installs as an app and works
   offline once loaded. [How to install it](docs/en/setup/pwa-install.md).
+- **The command line:** `bineye-cli`, for scripts, servers and CI, on Windows, macOS and Linux.
+  [Install notes](docs/en/setup/cli-install.md).
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 

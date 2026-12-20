@@ -65,7 +65,9 @@ Four labels. A runner takes one job at a time; several runners can share a label
 | `bineye-snap` | Ubuntu 24.04 with systemd and snapd | `snap` |
 
 - **Linux (`bineye-linux`):** what GitHub's image has and the jobs assume: `git curl
-  ca-certificates zip unzip tar xz-utils jq openssl build-essential cmake`. The runner's user needs
+  ca-certificates zip unzip tar xz-utils jq openssl build-essential cmake bubblewrap`, and user
+  namespaces open to the runner's user (`bwrap` runs `bineye-cli` in clean Linux images with them,
+  without root). The runner's user needs
   passwordless `sudo`: the jobs install the rest themselves with `scripts/ci/install-linux-packages.sh`
   (`ninja-build`, `pkg-config`, the GTK and WebKitGTK dev packages), which takes
   `/var/lock/bineye-apt.lock` so that runners on one machine don't run apt at the same time.
@@ -77,7 +79,8 @@ Four labels. A runner takes one job at a time; several runners can share a label
   NSIS (`makensis`), Git for Windows and PowerShell 7. Git's `bin` folder must come first on the
   runner's `PATH`: a `shell: bash` step otherwise finds `C:\Windows\System32\bash.exe`, which starts WSL.
 - **macOS (`bineye-macos`):** Xcode and its Command Line Tools (`clang`, `codesign`, `lipo`,
-  `vtool`, `ditto`, `PlistBuddy`), `cmake` and `ninja`.
+  `vtool`, `ditto`, `PlistBuddy`), `cmake` and `ninja`. With Rosetta, the job also runs the x64
+  `bineye-cli`; without it, only checks the file.
 - **Snap (`bineye-snap`):** systemd and snapd, and passwordless `sudo`: the job installs the
   pinned snapcraft and packs as root.
 

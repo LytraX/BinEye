@@ -59,6 +59,25 @@ The presets call `node` from the `PATH` of the terminal that builds. CMake by it
 full path of the Node it finds first, and with a version manager such as fnm that path is gone in
 the next terminal. To build with another Node, add `-DBM_NODE=<its path>` to the first command.
 
+The downloads are made from a built program, on the system it is for, and checked as a user has them:
+
+```sh
+node scripts/cli/package.mjs --program build-cli/bineye-cli --platform linux-x64 --out <folder>
+node scripts/cli/check-package.mjs --package <folder>/bineye-cli-<v>-linux-x64.tar.gz --work <an empty folder> --run
+node scripts/cli/check-containers.mjs --package <folder>/bineye-cli-<v>-linux-x64.tar.gz --images <a folder>
+```
+
+The platforms are `win64`, `win-arm64`, `macos-arm64`, `macos-x64` and `linux-x64`. `package.mjs` strips
+the program, and on macOS signs it ad hoc. `check-package.mjs` unpacks the file into the empty folder,
+checks what is in it, the processor and what the program needs from the system, and with `--run` its
+version and the three checks below (`check-examples.mjs`, `check-writes.mjs`, `check-mcp.mjs`).
+`check-containers.mjs` runs the Linux program in clean Ubuntu 22.04, Debian 12 and Ubuntu 24.04 images,
+without a network, with `bwrap`. On Linux, `bineye-cli` links libstdc++ and libgcc in, and needs only
+glibc 2.35 or newer; on Windows it is built with the static triplets and needs no DLL beside it.
+
+Each check needs the documentation's examples, which take the repository's `node_modules`. Without them,
+give `--documents <json>`, written by `node scripts/cli/build-script.mjs --out <cli.js> --documents <json>`.
+
 ### The agents' server in the app
 
 `BinEye --mcp` runs the same script, so a build of the app with the engine makes it too, and needs
@@ -196,6 +215,15 @@ the snap are off (macOS's minutes cost ten times Linux's). The first job runs `s
 | `BinEye-<v>-linux` | `BinEye-<v>-linux-x64.AppImage` (built on Ubuntu 22.04; uses the system's GTK 3 and WebKitGTK 4.1), `BinEye-<v>-appimage-runtime-sources.tar.xz` (the sources of its runtime and of libfuse, which the LGPL asks for beside it) |
 | `BinEye-<v>-snap-app` | the snap's staging dir (`usr/` and the `VERSION` file) - the input of the snap job, not for download |
 | `BinEye-<v>-snap` | `bineye_<v>_amd64.snap` (strict, core24 with the GNOME extension; packed on the runner with the pinned snapcraft, from the AppImage's binary; starts-checked on the runner) |
+| `bineye-cli-<v>-windows`, `bineye-cli-<v>-windows-arm64` | `bineye-cli-<v>-win64.zip`, `bineye-cli-<v>-win-arm64.zip`, built in the Windows jobs |
+| `bineye-cli-<v>-macos` | `bineye-cli-<v>-macos-arm64.tar.gz`, `bineye-cli-<v>-macos-x64.tar.gz` (ad-hoc signed, not notarized) |
+| `bineye-cli-<v>-linux` | `bineye-cli-<v>-linux-x64.tar.gz` (built on Ubuntu 22.04; needs glibc 2.35 or newer and nothing else) |
+
+Each platform's job builds `bineye-cli` beside the app, with the app's libraries, and checks the packed
+file unpacked into an empty folder: what is in it, the processor, and what it needs from the system.
+Where the machine can run the program (Windows x64, macOS arm64, macOS x64 under Rosetta, Linux), it
+runs `--version` and the three checks of [The command-line program](#the-command-line-program); the
+Linux job also runs it in clean Ubuntu 22.04, Debian 12 and Ubuntu 24.04 images, without a network.
 
 Nothing is deployed or published by this workflow. vcpkg (the tool and its scripts) is checked out
 at a pinned commit in `.github/actions/setup-vcpkg`, the same commit as the baseline in
@@ -221,7 +249,7 @@ gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.0>  #
   production's): any successful `build.yml` run with the web artifact. It uploads whichever
   download artifacts the run has, so a run without macOS is fine.
 - **production:** only a run built from a `v*` tag of a final version (`v2.0.0`, not an RC), the
-  tag still on the run's commit, with every artifact (web, static pages, Windows, macOS, Linux, `.vsix`).
+  tag still on the run's commit, with every artifact (web, static pages, Windows, macOS, Linux, `.vsix`, and `bineye-cli`'s four).
   Anything else is refused before the server is contacted.
 
 What goes where (the docroot of the target site):
@@ -231,10 +259,10 @@ What goes where (the docroot of the target site):
 | `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest - this includes the install notes: they are in-app pages (`/help/...`, `src-app/features/docs`), not files on the server |
 | `/help-pages/`, `/sitemap.xml`, `/robots.txt` | the documentation's static pages (`BinEye-<v>-web-pages`), which the server gives at their `/help/...` addresses ([DOCS.md](../architecture/DOCS.md#the-static-pages)). A page the site has and this version doesn't becomes an empty file |
 | `/docs/en/app/` | `docs/en/app/` of the run's commit (privacy policy, about, links) |
-| `/downloads/<v>/` | the installers, the portable exes (x64 and arm64), the macOS zips, the AppImage with its runtime's sources, `bineye-<v>.vsix` and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` and `windows-arm64` artifacts) |
+| `/downloads/<v>/` | the installers, the portable exes (x64 and arm64), the macOS zips, the AppImage with its runtime's sources, `bineye-<v>.vsix`, `bineye-cli`'s five files and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` and `windows-arm64` artifacts) |
 | `/downloads/<v>/vscode/images/` | the extension README's images (`src-vscode/images/` of the run's commit), which the `.vsix` links to |
 | `/downloads/latest.json` | version, date, and per file its name, URL, size and SHA-256 (final versions only) |
-| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `win-arm64-installer`, `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, `vsix` and `SHA256SUMS` to this version (final versions only; the docs, the welcome screen, the Store listing and the blog use them) |
+| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `win-arm64-installer`, `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, `vsix`, `cli-win64`, `cli-win-arm64`, `cli-macos-arm64`, `cli-macos-x64`, `cli-linux-x64` and `SHA256SUMS` to this version (final versions only; the docs, the welcome screen, the Store listing and the blog use them) |
 
 The upload order is downloads (with the README images), docs, the web assets, `index.html`, `sw.js`, then `latest.json` and
 the redirects: `index.html` comes after the files it names, and `sw.js` after `index.html` (the new
