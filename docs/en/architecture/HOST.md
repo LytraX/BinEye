@@ -362,6 +362,9 @@ check until it has the new stamp, so no write comes between those two either. Wh
 lock, or the wait reaches a second, it writes without the lock.
 
 What is left: two windows changing the same key before either is written, where the last write wins.
+And a window whose write was refused four times in a row makes the fifth without the stamp
+(`WRITES_MOST`), so that it ends. It reads the file right before, and what another window writes between that read
+and the write is lost.
 A key both are meant to change, the [recent documents](formats/OTHER_PERSISTED_DATA.md#recent-documents-bineyerecent),
 is changed by a function (`DesktopStorage.update`): it is made again on what the other window wrote,
 so two documents opened at once are both in the list, and a list cleared in one window isn't brought

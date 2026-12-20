@@ -120,9 +120,13 @@ written by then, and a document's new revision (`headless/written.ts`). A new se
   used last: each by a random id, its name, its tool and when, `missing` where the file system has said
   so within half a second, and `open` with the id `list_open` gives. `open_recent` opens one as
   `open_app` does a file, in any folder: the user opened it before, and let the agent in. A save over it
-  still asks the user. **Where a file is never leaves the server**: no reply and no refusal of the two has a
-  path or a folder's name, so what the app says of a file it can't open is left out too
-  (`recent-tools.ts`). A switched-off list and an empty one are told apart.
+  still asks the user. **Where a file is isn't in the replies of these two**, nor in their refusals, so what the app
+  says of a file it can't open is left out too (`recent-tools.ts`). `list_open`, `describe_document` and
+  `open_app` don't tell it of an open document either. `save_document`, and `close_document` with
+  `changes: "save"`, do: the user agreed to the save, and the agent must be able to say where it went.
+  `open_recent` opens only a file that the file system says is there, which it has 4 seconds for: the window
+  reads it on its own thread, so one on a computer that doesn't answer would hold the window up.
+  A switched-off list and an empty one are told apart.
 - `show` brings a window to the front, by its id or a document's. `front` in the reply is what the
   system says after it was asked, since a system may refuse: the window then asks for attention, and
   the reply says what the user sees. With `sheet` or `nodes` it shows that place of a document: its sheet,
