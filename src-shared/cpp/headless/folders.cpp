@@ -2,13 +2,10 @@
 
 #include "identity.h"
 #include "paths.h"
-
-#include <nlohmann/json.hpp>
+#include "settings.h"
 
 #include <algorithm>
 #include <cstring>
-#include <fstream>
-#include <iterator>
 #include <optional>
 
 #ifdef _WIN32
@@ -21,7 +18,6 @@
 #endif
 
 namespace fs = std::filesystem;
-using json = nlohmann::json;
 
 namespace bineye::headless {
 
@@ -217,22 +213,12 @@ bool linkedIntoDataFolder(intptr_t handle, const fs::path& real) {
 #endif
 }
 
-// The folders of the app's settings; none when the file isn't there or can't be read
+// The folders of the app's settings
 void settingsFolders(std::vector<fs::path>& read, std::vector<fs::path>& write) {
-    std::ifstream file(dataFolder() / "storage.json", std::ios::binary);
-    if (!file) return;
-    const std::string text{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-    const json storage = json::parse(text, nullptr, false);
-    if (!storage.is_object()) return;
-    const auto found = storage.find(kFoldersKey);
-    if (found == storage.end() || !found->is_string()) return;
-    const json list = json::parse(found->get<std::string>(), nullptr, false);
-    if (!list.is_array()) return;
-    for (const json& entry : list) {
-        if (!entry.is_object() || !entry.contains("path") || !entry["path"].is_string()) continue;
-        const fs::path folder = pathOf(entry["path"].get<std::string>());
+    for (const running::AgentFolder& entry : running::agentFolders(dataFolder())) {
+        const fs::path folder = pathOf(entry.path);
         read.push_back(folder);
-        if (entry.value("access", "") == "readWrite") write.push_back(folder);
+        if (entry.write) write.push_back(folder);
     }
 }
 

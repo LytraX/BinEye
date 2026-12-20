@@ -6,7 +6,10 @@
 #include "entry.h"
 #include "identity.h"
 #include "links.h"
+#include "settings.h"
 #include "window.h"
+
+#include "../../../../src-bin/infrastructure/AtomicFile.h"
 
 #include <nlohmann/json.hpp>
 
@@ -26,6 +29,10 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+#ifdef _WIN32
+#include <share.h>
+#endif
 
 namespace fs = std::filesystem;
 using json = nlohmann::json;
@@ -698,6 +705,87 @@ static void model(const fs::path& root, unsigned seed, int steps) {
     std::printf("seed %u: %s\n", seed, steps_.c_str());
 }
 
+static std::string storageText(bool on, int size) {
+    return json{{kAgentsOnKey, on ? "true" : "false"},
+                {kAgentsAllowedKey, R"(["Claude"])"},
+                {kAgentsFoldersKey, R"([{"path":"/a","access":"readWrite"},{"path":"/b"}])"},
+                {"other", std::string(static_cast<size_t>(size), 'x')}}
+        .dump();
+}
+
+// The app writes the file without a pause while servers read it: none may see agents off or a list
+// empty, and no reader may stand in the way of a write
+static void settingsDuringWrites(const fs::path& root) {
+    const fs::path data = root / "written";
+    fs::create_directories(data);
+    const fs::path file = data / "storage.json";
+    AtomicFile::write(file, storageText(true, 0));
+    std::atomic<bool> ended{false};
+    std::atomic<int> reads{0}, off{0}, unnamed{0}, noFolders{0};
+    std::vector<std::thread> readers;
+    for (int i = 0; i < 2; ++i) {
+        readers.emplace_back([&] {
+            while (!ended) {
+                const auto settings = agentSettings(data);
+                ++reads;
+                if (!settings.on) ++off;
+                if (settings.allowed != std::vector<std::string>{"Claude"}) ++unnamed;
+                if (agentFolders(data).size() != 2) ++noFolders;
+            }
+        });
+    }
+    int writes = 0, refused = 0;
+    std::string error;
+    for (const auto end = Clock::now() + 3s; Clock::now() < end; ++writes)
+        if (!AtomicFile::write(file, storageText(true, 60000 + writes % 7), &error)) ++refused;
+    ended = true;
+    for (std::thread& one : readers) one.join();
+    std::printf("storage file: %d writes, %d reads\n", writes, reads.load());
+    check(off == 0, "settings read during writes: off " + std::to_string(off) + " times");
+    check(unnamed == 0, "names read during writes: gone " + std::to_string(unnamed) + " times");
+    check(noFolders == 0,
+          "folders read during writes: gone " + std::to_string(noFolders) + " times");
+    check(refused == 0, "writes refused: " + std::to_string(refused) + ", " + error);
+}
+
+// What was read last holds only while the file can't be read
+static void settingsRules(const fs::path& root) {
+    const fs::path data = root / "settings";
+    const fs::path file = data / "storage.json";
+    fs::create_directories(data);
+    const auto isOff = [&] {
+        const AgentSettings now = agentSettings(data);
+        return !now.on && now.allowed.empty() && agentFolders(data).empty();
+    };
+    const auto isOn = [&] { return agentSettings(data).on && agentFolders(data).size() == 2; };
+    put(file, "{\"bineye.ag");
+    check(isOff() && !agentSettings(data).current, "a file never read whole lets nobody in");
+    put(file, storageText(true, 0));
+    check(isOn() && agentSettings(data).current, "the file's settings");
+    put(file, "{\"bineye.ag");
+    check(isOn() && !agentSettings(data).current, "a damaged file leaves what was known");
+    put(file, storageText(false, 0));
+    check(!agentSettings(data).on, "turned off, it counts at the next call");
+    put(file, "{}");
+    check(isOff(), "names and folders taken off count at the next call");
+    put(file, storageText(true, 0));
+    check(isOn(), "on again");
+    fs::remove(file);
+    check(isOff() && agentSettings(data).current, "a file that is gone counts at the next call");
+    const auto start = Clock::now();
+    for (int i = 0; i < 20; ++i) agentFolders(data);
+    check(Clock::now() - start < 150ms, "and isn't waited for at each call");
+#ifdef _WIN32
+    put(file, storageText(true, 0));
+    isOn();
+    // As another program that shares it with nobody
+    std::FILE* held = _wfsopen(file.c_str(), L"rb", _SH_DENYRW);
+    check(isOn() && !agentSettings(data).current, "a file that is refused leaves what was known");
+    std::fclose(held);
+    check(agentSettings(data).current, "and is read again after");
+#endif
+}
+
 int main(int argc, char** argv) {
     const unsigned seed = argc > 1 ? static_cast<unsigned>(std::atoi(argv[1])) : 1;
     const int steps = argc > 2 ? std::atoi(argv[2]) : 400;
@@ -709,6 +797,8 @@ int main(int argc, char** argv) {
     connectionRules(root);
     carriedRules(root);
     stalledFiles(root);
+    settingsRules(root);
+    settingsDuringWrites(root);
     if (failures == 0) model(root, seed, steps);
     std::error_code error;
     fs::remove_all(root, error);

@@ -565,6 +565,11 @@ leads before a byte of it is read or written:
 - On Windows, a name the system keeps for a device (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`,
   `LPT1` to `LPT9`, with any extension), one that ends in a dot or a space, or one with a colon
   (which names a stream of another file) is refused, for `run --out` too.
+- The settings' file is read so that it never stands in the way of the app's write of it, and one that
+  the app replaces at that moment is waited for, at most 200 ms (`running/settings.cpp`). One that
+  can't be read leaves what the server read last, for the switch, the names and the folders; with
+  nothing read yet, agents are off and no folder is allowed. A file that is gone, or that says
+  something else, counts at the next call.
 - The settings are read again at each call, and a document's linked files are checked again at each
   call: a folder the user added or removed counts at once.
 - A kept document holds no file between calls: its own and its linked files are let go of at the

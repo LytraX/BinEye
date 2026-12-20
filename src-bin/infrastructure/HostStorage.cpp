@@ -3,6 +3,7 @@
 #include "FileLock.h"
 // By its path: the shared C++ folder as an include folder would shadow system headers (uuid/uuid.h)
 #include "../../src-shared/cpp/bineye/core/data_folder.h"
+#include "../../src-shared/cpp/running/whole_file.h"
 #include "../utils/BindingGuard.h"
 #include <chrono>
 #include <cstdlib>
@@ -27,6 +28,7 @@
 namespace HostStorage {
 
 namespace fs = std::filesystem;
+using bineye::running::FileRead;
 
 // Guards the file within this process (the server thread reads, the UI thread writes). Between
 // processes, the atomic replace keeps the file whole for a reader, and writers take turns by a lock.
@@ -63,47 +65,6 @@ static std::string createToken() {
 
 static std::string writeResponse(bool success, const std::string& error = "") {
     return FileSystemBindings::createJsonResponse(success, "", error);
-}
-
-enum class ReadStatus { Ok, Missing, Failed };
-
-// Reads the whole file. On Windows the file is shared for delete, so another process can replace
-// it while it is being read.
-static ReadStatus readBytes(const fs::path& path, std::string& out) {
-#ifdef _WIN32
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ,
-                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) {
-        DWORD error = GetLastError();
-        return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND
-            ? ReadStatus::Missing
-            : ReadStatus::Failed;
-    }
-
-    out.clear();
-    char buffer[64 * 1024];
-    DWORD read = 0;
-    BOOL ok = TRUE;
-    while ((ok = ReadFile(file, buffer, sizeof(buffer), &read, nullptr)) && read > 0) {
-        out.append(buffer, read);
-    }
-    CloseHandle(file);
-    return ok ? ReadStatus::Ok : ReadStatus::Failed;
-#else
-    std::error_code ec;
-    if (!fs::exists(path, ec)) {
-        return ec ? ReadStatus::Failed : ReadStatus::Missing;
-    }
-    std::ifstream file(path, std::ios::in | std::ios::binary);
-    if (!file.is_open()) {
-        return ReadStatus::Failed;
-    }
-    std::stringstream buffer;
-    buffer << file.rdbuf();
-    out = buffer.str();
-    return file.bad() ? ReadStatus::Failed : ReadStatus::Ok;
-#endif
 }
 
 // A whole JSON object (nothing but whitespace after it) whose values are all strings
@@ -207,13 +168,13 @@ static std::optional<StorageRead> readStorage() {
     }
 
     std::string stamp = fileStamp(path);
-    switch (readBytes(path, content)) {
-    case ReadStatus::Missing:
+    switch (bineye::running::readWhole(path, content)) {
+    case FileRead::Missing:
         return StorageRead{"{}", true, "0"};
-    case ReadStatus::Failed:
+    case FileRead::Failed:
         fmtprint("[Storage] Could not read {}\n", path.u8string());
         return std::nullopt;
-    case ReadStatus::Ok:
+    case FileRead::Ok:
         break;
     }
 

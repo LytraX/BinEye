@@ -16,10 +16,6 @@ namespace bineye::headless {
 
 using bineye::dataFolder;
 
-// The key of storage.json, the app's settings file, that lists the folders (src-app's
-// features/settings/agent-folders.ts writes it)
-inline constexpr const char* kFoldersKey = "bineye.agents.folders";
-
 class FolderGuard {
 public:
     // `LocalShare`: outside, through a share of this computer, which only its drive's path can

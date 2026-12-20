@@ -235,8 +235,9 @@ void look() {
         std::optional<std::pair<uintmax_t, fs::file_time_type>> now;
         if (!sizeError && !timeError) now = std::make_pair(size, time);
         if (first || now != seen) {
-            if (const auto found = running::agentSettings(folder)) {
-                its.agents().allow(found->on);
+            const running::AgentSettings found = running::agentSettings(folder);
+            if (found.current) {
+                its.agents().allow(found.on);
                 seen = now;
                 first = false;
             }

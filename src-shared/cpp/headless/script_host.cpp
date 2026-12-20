@@ -457,10 +457,9 @@ JSValue hostOpenInApp(JSContext* context, ScriptHost& host, JSValueConst* a) {
     return JS_NewBool(context, !outsideFolders(host, path) && running::openInBinEye(path));
 }
 
-// What Settings, Agents says now; with the settings file unreadable, as with the switch off
+// What Settings, Agents says now
 JSValue hostAgentSettings(JSContext* context, ScriptHost&, JSValueConst*) {
-    const running::AgentSettings found =
-        running::agentSettings(dataFolder()).value_or(running::AgentSettings{});
+    const running::AgentSettings found = running::agentSettings(dataFolder());
     const std::string text = json{{"on", found.on}, {"allowed", found.allowed}}.dump(
         -1, ' ', false, json::error_handler_t::replace);
     return JS_ParseJSON(context, text.c_str(), text.size(), "<agentSettings>");
