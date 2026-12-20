@@ -3,13 +3,13 @@
  * far the nodes' texts and lists are scrolled. Another sheet shown in its place for a moment takes
  * the elements away, and the sheet comes back with new ones
  */
+import { pause } from '@utils/pause';
+
 const LOOK_EVERY = 50;
 /** How long the control that had the focus may take to be there again */
 const FOCUS_MS = 500;
 /** A list is as long as it was once its value has come again */
 const SCROLL_MS = 5000;
-
-const pause = () => new Promise<void>(resolve => setTimeout(resolve, LOOK_EVERY));
 
 type Found = () => Element | null;
 
@@ -79,7 +79,8 @@ function keepScrolls(container: HTMLElement): () => boolean {
 async function untilDone(put: () => boolean, ms: number, ended = () => false): Promise<void> {
   // What a store's change draws is there a microtask later
   await Promise.resolve();
-  for (const last = Date.now() + ms; !ended() && !put() && Date.now() < last; ) await pause();
+  for (const last = Date.now() + ms; !ended() && !put() && Date.now() < last; )
+    await pause(LOOK_EVERY);
 }
 
 /**

@@ -9,6 +9,7 @@ import type { PictureAnswer, PictureFormat } from '@shared/mcp/app/messages';
 import type { MeasuredSheet, PngFit } from '@features/node-canvas/export/export-sheet';
 import { useDrawnTool } from '@ui/drawn-tool';
 import { blobToBase64 } from '@utils/filesystem';
+import { pause } from '@utils/pause';
 import { documentCalled, shownTool, type SheetDrawing } from './open-documents';
 import { whenFree } from './open-edits';
 import { pictureUnderWay } from './picture-state';
@@ -38,10 +39,8 @@ interface Ended {
   now: boolean;
 }
 
-const pause = () => new Promise<void>(resolve => setTimeout(resolve, LOOK_EVERY));
-
 async function until(isSo: () => boolean, ms: number, ended: Ended): Promise<boolean> {
-  for (const last = Date.now() + ms; !isSo(); await pause())
+  for (const last = Date.now() + ms; !isSo(); await pause(LOOK_EVERY))
     if (ended.now || Date.now() > last) return false;
   return true;
 }
