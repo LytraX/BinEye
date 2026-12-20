@@ -348,14 +348,15 @@ function unknownFields(ref: SourceDoc | undefined): Record<string, unknown> {
 
 export function inputSource(doc: EditedDocument, sheet: string, id: string): SourceDoc | undefined {
   const node = nodeOf(doc, sheet, id);
-  if (node.kind !== 'input') throw new EditRefusal('notInput', { node: id });
+  if (node.kind !== 'input' && node.kind !== 'input.list')
+    throw new EditRefusal('notInput', { node: id });
   const ref = doc.sources.find(s => s.id === node.source);
   if (ref && !isKnownSourceDoc(ref)) throw new EditRefusal('newerInput', { node: id });
   return ref;
 }
 
 /**
- * An Input's bytes, typed in its editor as text or as hex: kept in the manifest as the editor keeps
+ * An Input's bytes, or a List's lines, typed in its editor as text or as hex: kept in the manifest as the editor keeps
  * a short value, with the Input's encoding and Enter and the file it was loaded from
  */
 export function setInputValue(

@@ -154,6 +154,8 @@ export interface WordsApplied {
   };
 }
 
+const sheetNames = (list: readonly SheetV2[]) => list.map(s => `“${s.displayName}”`).join(', ');
+
 class Calls {
   readonly tempSheets = new Map<string, string>();
   readonly temp = new Map<string, Found>();
@@ -166,8 +168,10 @@ class Calls {
     const list = sheets.sheetList(this.data);
     let found: SheetV2[];
     if (typeof given !== 'string' || !given) {
-      const typed = type ? list.filter(s => s.type === type) : list;
-      found = typed.length === 1 ? typed : [];
+      found = type ? list.filter(s => s.type === type) : list;
+      if (type && !found.length)
+        return fail(`mcp.edits.words.${type === 'number' ? 'noNumberSheet' : 'noCalculator'}`);
+      if (found.length > 1) return fail('mcp.edits.whichSheet', { sheets: sheetNames(found) });
     } else {
       const temp = this.tempSheets.get(given);
       found = temp
@@ -177,7 +181,7 @@ class Calls {
     if (found.length !== 1)
       return fail('mcp.edits.noSheet', {
         given: typeof given === 'string' ? given : '',
-        sheets: list.map(s => `“${s.displayName}”`).join(', '),
+        sheets: sheetNames(list),
       });
     if (type && found[0].type !== type)
       return fail(`mcp.edits.words.${type === 'number' ? 'notNumber' : 'notCalculator'}`, {

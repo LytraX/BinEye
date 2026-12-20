@@ -12,7 +12,22 @@ const REROUTE = {
   ...{ address: '/help/en/reference/bitsmixer/nodes/reroute', title: 'Reroute', kind: 'node' },
   ...{ names: [], line: 'A dot in a wire.', text: '', sections: [] },
 };
-const PAGES = JSON.stringify([REROUTE, ...(JSON.parse(wordsPages()) as object[])]);
+const node = (page: string, title: string) => ({
+  ...REROUTE,
+  address: `/help/en/reference/bitsmixer/nodes/${page}`,
+  title,
+});
+const SLOTS = { key: { id: 'slot1', to: 'slot256' }, name: 'Slot 1 to Slot 256', type: 'bytes' };
+const TEMPLATE = {
+  ...REROUTE,
+  ...{ address: '/help/en/reference/bitsmixer/text/template', title: 'Template', kind: 'op' },
+  ...{ id: 'text.template.fill', sections: [{ title: 'Inputs', fields: [SLOTS] }] },
+};
+// BitsMixer's after Words', where a page that only ends alike would be found first
+const PAGES = JSON.stringify([
+  ...(JSON.parse(wordsPages()) as object[]),
+  ...[REROUTE, node('number', 'Number input'), node('input', 'Input'), TEMPLATE],
+]);
 
 interface Found {
   tool: string;
@@ -104,6 +119,22 @@ describe('describe_op', () => {
     }
     // A link's sign is its sheet's, which the page has no node of
     expect(without).toEqual(['number.link: signed']);
+  });
+
+  it.each([
+    ['input.number', 'Number input'],
+    ['input.hex', 'Input'],
+  ])('gives BitsMixer’s page for %s, a type add_node takes', async (id, name) => {
+    expect(await ask<Page>('describe_op', { id })).toMatchObject({
+      ...{ tool: 'bitsmixer', name, add_node: { type: id } },
+    });
+  });
+
+  it('names a Template’s inputs as the edits do, by its slots', async () => {
+    const { sections } = await ask<Page>('describe_op', { id: 'text.template.fill' });
+    const [field] = sections[0].fields ?? [];
+    expect(field).toMatchObject({ id: 'slot:NAME' });
+    expect(field).not.toHaveProperty('to');
   });
 
   it('gives BitsMixer’s page for an id both have, says so, and Words’ when asked', async () => {

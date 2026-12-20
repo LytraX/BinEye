@@ -251,7 +251,7 @@ describe('edit_document', () => {
       { do: 'add_node', sheet: 'Main', type: 'monitor.check', as: 'c' },
       { do: 'add_check_rule', node: 'c', rule: { what: { input: 'a' }, test: 'shiny' } },
     ]);
-    expect(structuredContent.error?.text).toContain('Edit 1 (add_check_rule)');
+    expect(structuredContent.error?.text).toContain('Edit 1 (add_check_rule; the first is 0)');
     expect(written).toBeUndefined();
   });
 
@@ -327,6 +327,21 @@ describe('edit_document', () => {
         void bytes;
       }
     );
+  });
+
+  it('sets a List’s items, one a line, and refuses them as hex', async () => {
+    const list = { do: 'add_node', sheet: 'Main', type: 'input.list', as: 'l' };
+    const set = { do: 'set_value', node: 'l' };
+    const { structuredContent, manifest } = await edit(twoSheets(), [
+      list,
+      { ...set, text: 'one\ntwo' },
+    ]);
+    expect(structuredContent.error).toBeUndefined();
+    expect(manifest?.sources).toContainEqual(
+      expect.objectContaining({ form: 'text', value: 'one\ntwo' })
+    );
+    const hex = await edit(twoSheets(), [list, { ...set, hex: '00' }]);
+    expect(hex.structuredContent.error?.text).toContain('one item a line');
   });
 
   describe('set_value keeps what the Input had besides its value', () => {
@@ -684,6 +699,25 @@ describe('a Words document', () => {
     expect(refused.structuredContent.error?.key).toBe('mcp.edits.refused');
     expect(refused.log.written).toEqual({});
   });
+
+  it('asks for the sheet where several could be meant', async () => {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const { structuredContent } = await ask(
+      'edit_document',
+      {
+        document: WORDS,
+        revision: sha256(bytes),
+        edits: [
+          { do: 'add_sheet', type: 'calculator', name: 'C' },
+          { do: 'add_sheet', type: 'calculator', name: 'D' },
+          { do: 'add_node', type: 'number' },
+        ],
+      },
+      { files: { [WORDS]: bytes } }
+    );
+    expect(structuredContent.error?.text).toContain('say which in sheet. Its sheets: “C”, “D”.');
+  });
+
   it('gives a Number the width its value needs, as typing it does, and cuts no sheet’s number', async () => {
     const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
     const numbers = { wide: '48879', hex: '0x1000', low: '-200', small: 7 };

@@ -206,7 +206,8 @@ export default {
       more_one: '{{list}} and {{count}} more',
       more_other: '{{list}} and {{count}} more',
     },
-    refused: 'Edit {{index}} ({{edit}}) can’t be made: {{why}} Nothing was written.',
+    refused:
+      'Edit {{index}} ({{edit}}; the first is 0) can’t be made: {{why}} Nothing was written.',
     notDocument: '{{path}} isn’t a BinEye document this server can change.',
     notBitsMixer: '{{path}} is a Words document: only a BitsMixer document has this.',
     whichSheet: 'The document has more than one sheet: say which in sheet. Its sheets: {{sheets}}.',
@@ -228,6 +229,7 @@ export default {
     needsRule: 'rule must be an object, such as {{example}}.',
     needsValue: 'It needs value.',
     badHex: 'hex must be pairs of hex digits.',
+    listHex: 'A List takes text, one item a line, not hex.',
     noType:
       'BinEye has no op or kind of node “{{type}}”, and the document has no chain of that name. find_ops finds them.',
     noTypeNear:
@@ -281,7 +283,7 @@ export default {
       },
       newerInput: 'The Input’s value is of a newer BinEye’s kind: this one can’t set it.',
       notInput:
-        'The node isn’t an Input: set_value sets an Input’s value, as text or hex, or a Number input’s number.',
+        'The node isn’t an Input: set_value sets an Input’s value, as text or hex, a List’s items, as text, or a Number input’s number.',
       valueTooLong:
         'A value set here is at most {{most}} bytes: give a longer one to run_document as an input.',
       treeCells: 'A Tree record’s cells are wired in BinEye, not here.',
@@ -307,6 +309,8 @@ export default {
       asText:
         'A whole number past 9007199254740991 loses digits as a JSON number: give value as text, “18446744073709551615”.',
       notNumber: '{{sheet}} isn’t a number sheet.',
+      noNumberSheet: 'The document has no number sheet: add_sheet with type number adds one.',
+      noCalculator: 'The document has no calculator: add_sheet with type calculator adds one.',
       notCalculator: '{{sheet}} isn’t a calculator sheet.',
       linked: '{{count}} Number Links show {{sheet}}: remove them first.',
       width: 'bits must be one of {{widths}}.',
@@ -492,7 +496,7 @@ export default {
       description:
         'Changes a document with BinEye’s own rules, all the edits or none: the first that can’t be made says which and why, and nothing is written. A wire that BinEye can’t make is refused with its words; one that needs a converter gets it, named in converters. Nodes added without at go beside what they are wired to; nothing else moves. A node may go to the right of the one that feeds it, or under it: the wire then goes from bottom to top by itself. Gives the new revision, the ids of what was added, and in places where each node added is, with its width and height. over names the nodes it added or moved that now lie over another. behind names each wire made or moved that passes behind a node it isn’t wired to: move a node, or give the wire other sides. unwired names the wires a setting took away. Then the edited sheets are run, for 10 seconds at most: errors has what fails in them, such as an input that nothing reaches. notRun says that they weren’t run to the end, so more may fail than errors has. It gives no values: run_document does.',
       edits:
-        'The edits, in order, each an object with do. BitsMixer: add_node {type (an op id, input, input.hex, input.number, monitor.hex, monitor.text, monitor.check, monitor.report…, or a chain of the document), sheet?, as?, name? (an input’s or a view’s), params? (an op’s), at? {x, y}, width?, height?}, remove_node {node}, move_node {node, x, y}, resize_node {node, width?, height?} (an Input, a List, a Template, a Tree record or a view; height is its content’s, without its header), name_node {node, name}, set_param {node, param, value}, set_value {node, text | hex | number}, connect {from, to, fromSide? (right or bottom), toSide? (left or top)} (without them, by where the nodes are), disconnect {to, from?}, repeat {node, on, until? (fails, same or count), max?, maxSize? (bytes), pass? (last or a number), text? (stop at readable text)}, bypass {node, on}, report_text {node, text}, template_text {node, text}, add_check_rule {node, rule}, remove_check_rule {node, rule}, add_sheet {name?, as?}, rename_sheet {sheet, name}, remove_sheet {sheet}. Words: add_sheet {type: number | calculator, name?, as?}, set_number {sheet, value} and set_width {sheet, bits} of a number sheet; in a calculator, with sheet in each, add_node {type (the id find_ops gives), as?, name? (of a number, switch or monitor), params?, link? (a number.link’s number sheet), at?}, set_value {node, value, bits? (a number’s width)} (a number’s, or on and off of a switch), and as in BitsMixer rename_sheet, remove_sheet, remove_node, move_node, name_node, set_param, connect, disconnect. A rule whole, for a Check whose a must equal its b: {{rule}}; against can be {"kind": "typed", "text"} for a value instead, and describe_document gives a Check’s rules in this form. A node is its name, its id, SHEET/NODE, or the as of an earlier edit; a port is NODE.PORT, or NODE alone for its first output or its first free input. A File node keeps no file the tools can set: run_document gives it one.',
+        'The edits, in order, each an object with do. BitsMixer: add_node {type (an op id, input, input.hex, input.number, input.list, monitor.hex, monitor.text, monitor.check, monitor.report…, or a chain of the document), sheet?, as?, name? (an input’s or a view’s), params? (an op’s), at? {x, y}, width?, height?}, remove_node {node}, move_node {node, x, y}, resize_node {node, width?, height?} (an Input, a List, a Template, a Tree record or a view; height is its content’s, without its header), name_node {node, name}, set_param {node, param, value}, set_value {node, text | hex | number} (a List’s items are text, one a line), connect {from, to, fromSide? (right or bottom), toSide? (left or top)} (without them, by where the nodes are), disconnect {to, from?}, repeat {node, on, until? (fails, same or count), max?, maxSize? (bytes), pass? (last or a number), text? (stop at readable text)}, bypass {node, on}, report_text {node, text}, template_text {node, text}, add_check_rule {node, rule}, remove_check_rule {node, rule}, add_sheet {name?, as?}, rename_sheet {sheet, name}, remove_sheet {sheet}. Words: add_sheet {type: number | calculator, name?, as?}, set_number {sheet, value} and set_width {sheet, bits} of a number sheet; in a calculator, with sheet in each, add_node {type (the id find_ops gives), as?, name? (of a number, switch or monitor), params?, link? (a number.link’s number sheet), at?}, set_value {node, value, bits? (a number’s width)} (a number’s, or on and off of a switch), and as in BitsMixer rename_sheet, remove_sheet, remove_node, move_node, name_node, set_param, connect, disconnect. A rule whole, for a Check whose a must equal its b: {{rule}}; against can be {"kind": "typed", "text"} for a value instead, and describe_document gives a Check’s rules in this form. A node is its name, its id, SHEET/NODE, or the as of an earlier edit; a port is NODE.PORT, or NODE alone for its first output or its first free input. A File node keeps no file the tools can set: run_document gives it one.',
     },
     arrange_sheet: {
       title: 'Arrange a sheet',

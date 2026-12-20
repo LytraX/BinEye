@@ -350,7 +350,8 @@ export const toolOf = (page: ReferencePage): Tool => (isCalculators(page) ? 'wor
 export function referencePage(id: string, tool?: Tool): ReferencePage | null {
   if (tool === 'words')
     return referencePages().find(page => page.id === id && isCalculators(page)) ?? null;
-  const kind = id as EntryKind;
+  // An Input in hex is a type of its own to add, with the Input's page
+  const kind = (id === 'input.hex' ? 'input' : id) as EntryKind;
   const node = Object.prototype.hasOwnProperty.call(NODE_ENTRIES, kind)
     ? NODE_ENTRIES[kind].page
     : undefined;
@@ -358,7 +359,7 @@ export function referencePage(id: string, tool?: Tool): ReferencePage | null {
     referencePages().find(page =>
       node === undefined
         ? page.id === id && (tool === undefined || !isCalculators(page))
-        : page.kind === 'node' && page.address.endsWith(`/${node}`)
+        : page.kind === 'node' && !isCalculators(page) && page.address.endsWith(`/${node}`)
     ) ?? null
   );
 }

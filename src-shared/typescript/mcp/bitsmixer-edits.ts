@@ -409,7 +409,7 @@ function typedNumberFields(node: NumberInputNode, given: string) {
   return { text, bits, signed, widthChosen };
 }
 
-/** An Input's value: its text, its bytes as hex, or a Number input's number */
+/** An Input's value: its text, its bytes as hex, a List's lines, or a Number input's number */
 async function setValue(calls: Calls, edit: Record<string, unknown>): Promise<void> {
   const { doc } = calls;
   const { sheet, id } = calls.nodeCalled(edit.node, edit.sheet);
@@ -423,6 +423,7 @@ async function setValue(calls: Calls, edit: Record<string, unknown>): Promise<vo
     return edits.setNumberInput(doc, sheet, id, typedNumberFields(node, number.trim()));
   }
   if (edit.hex !== undefined) {
+    if (edits.nodeOf(doc, sheet, id).kind === 'input.list') fail('mcp.edits.listHex');
     const hex = parseHexInput(text(edit.hex, 'hex')) ?? fail('mcp.edits.badHex');
     return edits.setInputValue(doc, sheet, id, hexToBytes(hex), 'hex');
   }

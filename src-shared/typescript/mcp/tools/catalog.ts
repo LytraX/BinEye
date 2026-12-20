@@ -9,6 +9,7 @@ import {
 import { nearestOnes } from '../../headless/nearest';
 import { say } from '../../headless/texts';
 import { TOOLS, type Tool } from '../../domain/tools';
+import { TEMPLATE_OP, templatePortId } from '../../tools/bitsmixer/projection/template';
 import type { JsonSchema } from '../arguments';
 import { isBmKind } from '../bitsmixer-edits';
 import { ToolRefusal, type McpTool } from '../tool';
@@ -113,6 +114,12 @@ const FIELD: JsonSchema = {
   },
 };
 
+/** A Template's page lists the engine's ports, slot1 to slot256; a wire names the slot itself */
+const asSlot = (field: PageField): PageField =>
+  field.key?.to === undefined
+    ? field
+    : { ...field, key: { ...field.key, id: templatePortId('NAME'), to: undefined } };
+
 type PageField = NonNullable<ReferencePage['sections'][number]['fields']>[number];
 
 /** A field of a page with the ids the edits take beside the names the page shows */
@@ -211,7 +218,13 @@ export const describeOp: McpTool = {
         ...(others ? { text: say('mcp.tools.describe_op.both', { id }) } : {}),
         sections: page.sections.map(({ fields, ...section }) => ({
           ...section,
-          ...(fields ? { fields: fields.map(field => withIds(field, words?.takes)) } : {}),
+          ...(fields
+            ? {
+                fields: (page.id === TEMPLATE_OP ? fields.map(asSlot) : fields).map(field =>
+                  withIds(field, words?.takes)
+                ),
+              }
+            : {}),
         })),
       },
     });
