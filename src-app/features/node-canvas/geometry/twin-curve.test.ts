@@ -3,7 +3,7 @@
  * vertical distance with the same proportion and cap; every other end is drawn by the usual rule.
  */
 import { getCurvedPath, getCurveMidpoint, twinAngle } from '@shared/domain/wire-curve';
-import { socketOfPortId, twinPortId } from './ports';
+import { socketOfPortId, twinPortId } from '@shared/domain/ports';
 
 describe('a twin socket in the curve', () => {
   it('measures a twin end along the vertical distance', () => {

@@ -14,11 +14,8 @@ import {
   WORDS_BLOCK_HEIGHT,
   WORDS_CANVAS_PADDING_X,
   WORDS_CANVAS_PADDING_Y,
-} from './word-layout';
+} from '@shared/tools/words/node-types/selector-integer-words/word-layout';
 import styles from './integer-words-selector.module.scss';
-
-export type { WordSection } from './word-layout';
-export { getWordsSectionCanvasHeight } from './word-layout';
 
 export interface WordsSectionColors {
   fillColor: string;

@@ -5,14 +5,14 @@
 import type { TranslationKey } from '@i18n';
 import { BitOperation, BitOperations } from '@shared/domain/blocks';
 import { gateIconKind, gateMenuIcon } from '../../nodes/operator/gate-icon';
-import type { NodeColorToken } from '../node-colors';
+import type { NodeColorToken } from '@shared/tools/words/node-types/node-colors';
 import type { PaletteGroup, PaletteItem } from '../types';
 import {
   OperationCreateOptions,
   operationDescriptionKey,
   operationLabelKey,
   operationNameKey,
-} from './model';
+} from '@shared/tools/words/node-types/operation/model';
 
 /** A group's colour: what works on the bits themselves, and what reads them as a number */
 const GROUP_COLORS = {

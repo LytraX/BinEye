@@ -11,8 +11,8 @@ import {
   ComposerWords,
   composerWords,
   composerWordsBodyMinHeight,
-} from '../../node-types/composer-integer-words/words';
-import { isKind, modelOf } from '../../node-types/models';
+} from '@shared/tools/words/node-types/composer-integer-words/words';
+import { isKind, modelOf } from '@shared/tools/words/node-types/models';
 import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';

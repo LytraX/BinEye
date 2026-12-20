@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { LuArrowDown, LuArrowUp, LuEllipsis } from 'react-icons/lu';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { ContextMenu } from '@ui/menu';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';

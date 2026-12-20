@@ -7,7 +7,7 @@
  */
 import React, { memo, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';

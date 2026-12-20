@@ -7,7 +7,7 @@ import type { TranslationKey } from '@i18n';
 import type { BlockType } from '@shared/domain/blocks';
 import type { WordOperation } from '@shared/tools/words/edit/number-sheet';
 import { FLOAT_VARIANTS } from '@shared/utils/float/formats';
-import { BASE_FORMATS } from '@utils/integer/convert';
+import { BASE_FORMATS } from '@shared/utils/integer/convert';
 
 /** One float down or up, in the first float format the integer shows */
 export type FloatStep = 'float-down' | 'float-up';

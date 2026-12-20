@@ -14,7 +14,7 @@ import {
   rgbToLcha,
   rgbToOklaba,
   rgbToOklcha,
-} from '@utils/color/convert';
+} from '@shared/utils/color/convert';
 import { useMemo } from 'react';
 
 export interface ColorInfo {

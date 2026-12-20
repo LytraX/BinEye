@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import { Converter, converterFloatVariant } from '@utils/integer/convert';
+import { Converter, converterFloatVariant } from '@shared/utils/integer/convert';
 import { DecodedFloat, decodeFloat, nanPayload } from '@shared/utils/float/decode';
 import { FloatFormat, FloatVariant, floatFormatFor } from '@shared/utils/float/formats';
 import { roundToFormat } from '@shared/utils/float/parse';

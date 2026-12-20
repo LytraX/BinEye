@@ -30,7 +30,7 @@ import {
 import { useEditPopper } from '@ui/edit-popper';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { CutHint, HoverHint } from '@ui/controls/hint-tooltip';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';

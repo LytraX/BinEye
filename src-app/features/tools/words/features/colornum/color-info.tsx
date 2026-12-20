@@ -9,7 +9,7 @@ import {
   formatOklab,
   formatOklch,
   formatRgb,
-} from '@utils/color/convert';
+} from '@shared/utils/color/convert';
 import { ColorInput } from './color-input';
 import { useColorInfo } from './use-color-info';
 

@@ -4,7 +4,7 @@ import {
   wordDotsLayout,
   wordSections,
   WORD_DOT_PITCH,
-} from './word-layout';
+} from '@shared/tools/words/node-types/selector-integer-words/word-layout';
 
 const PITCH = WORD_DOT_PITCH;
 

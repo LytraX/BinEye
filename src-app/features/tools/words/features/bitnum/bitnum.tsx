@@ -8,7 +8,7 @@ import { useSign, useWord } from '@/words/stores/number-sheet-hooks';
 import { BitnumOperationIcon } from '@/words/ui/bitnum-operation-icon';
 import { NumToolbar } from '@/words/ui/num-toolbar';
 import { TbArrowNarrowDown, TbArrowNarrowUp } from 'react-icons/tb';
-import { converterFloatVariant } from '@utils/integer/convert';
+import { converterFloatVariant } from '@shared/utils/integer/convert';
 import { BITS_SHEET_OPERATIONS, operationNameKey } from './bits-sheet-items';
 import { floatStepTitle } from './float-view';
 import { useBitnumHandler } from './use-bitnum-handler';

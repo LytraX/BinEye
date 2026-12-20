@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { Popover } from '@ui/popover/popover';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { MONITOR_IN, type SaveMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
 import { NodeActionButton } from '@/bitsmixer/features/nodes/node-action-button';

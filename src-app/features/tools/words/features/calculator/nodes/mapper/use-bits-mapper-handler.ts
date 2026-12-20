@@ -3,7 +3,7 @@ import { Resolution } from '@shared/format/words';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { Edge, sourceOf } from '@shared/domain/edges';
-import { isKind } from '../../node-types/models';
+import { isKind } from '@shared/tools/words/node-types/models';
 import { MapperNodeValue } from './types';
 
 export function useBitsMapperHandler({

@@ -1,3 +1,3 @@
-import type { ComputedValue } from '../../hooks/use-node-values';
+import type { ComputedValue } from '@shared/tools/words/node-values';
 
 export type MapperNodeValue = ComputedValue;

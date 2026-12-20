@@ -84,7 +84,7 @@ From spec 1 and the user's later decisions, none reopened here:
 
 - **Each is the complement of its 2.0 partner,** masked to the width: `NAND = NOT(AND)`, with the same
   widening, the same inputs and the same empty state. In code each is one line,
-  `bitwiseNot(logicGate(combine, inputs))` (`node-types/operation/operations.ts`), and `null` when
+  `bitwiseNot(logicGate(combine, inputs))` (`tools/words/node-types/operation/operations.ts`), and `null` when
   `logicGate` is `null`.
 - **Zero widening shows in the high bits.** NAND of an 8-bit `0x0F` and a 16-bit `0x00FF` is `0xFFF0`:
   the AND is `0x000F` at 16 bits, and its complement sets the high byte. That is what "complement of the
@@ -102,8 +102,8 @@ From spec 1 and the user's later decisions, none reopened here:
 - **The input count** is the 2.0 corner spinner (`DynamicConnectionSpinner`), unchanged. `create()` writes
   `inputCount: 2`, as for AND.
 
-`hasDynamicInputs` (`node-types/operation/model.ts:50-56`) gains the three ids. Their receivers, the
-spinner and `setInputCount`'s edge pruning (`stores/document/calculator-sheet.ts:126-145`) then work as
+`hasDynamicInputs` (`tools/words/node-types/operation/model.ts`) gains the three ids. Their receivers, the
+spinner and `setInputCount`'s edge pruning (`tools/words/edit/calculator-sheet.ts`) then work as
 they do for AND.
 
 ### NOT already exists
@@ -422,7 +422,7 @@ An **`operation` id**, not a new type (decided 2026-11-05):
 - the second output is an extra transmitter **anchored to its row**, as F7 anchors each flag port to its
   option row.
 
-The row is DIV's `REMAINDER` row: `NodeKindModel.detail` (`node-types/operation/model.ts:452-458`), drawn
+The row is DIV's `REMAINDER` row: `NodeKindModel.detail` (`tools/words/node-types/operation/model.ts`), drawn
 at `operator-node.tsx:281-295`. For `HA` and `FA` it is a `Carry` row under the sum. `value()` stays
 `output`, and `detail()` returns the carry port's value.
 
@@ -561,10 +561,10 @@ The sheet every check uses, and the first thing a user draws:
   [Switch On ]--o B      ●
 ```
 
-- A Switch sends 1 bit (`{ value: 0n | 1n, bits: 1 }`, `node-types/switch/model.ts:10-12`), so a gate fed
+- A Switch sends 1 bit (`{ value: 0n | 1n, bits: 1 }`, `tools/words/node-types/switch/model.ts`), so a gate fed
   by Switches is 1 bit wide. Its body reads `0` or `1` over `1 BIT | UNSIGNED` and one bit dot, exactly as
   on `master`.
-- An LED lights when its input is non-zero (`isLedLit`, `node-types/monitor-led/model.ts:31-35`), so a
+- An LED lights when its input is non-zero (`isLedLit`, `tools/words/node-types/monitor-led/model.ts`), so a
   gate's 1-bit output lights it exactly when the gate's truth table says 1.
 - A gate with a 1-bit and an 8-bit input is 8 bits wide (zero widening). The LED then lights for any set
   bit, as MONITOR.md's rule already says.
@@ -646,7 +646,7 @@ Traced through the `v2.0.0` tag:
 
 | What | 2.0.0 | Effect |
 | --- | --- | --- |
-| a new `operation` id | `hasUnknownKind` does not find the id in its `NODE_SUBTYPES.operation.known` (`schema.ts:338-356` at `v2.0.0`), so `OpaqueNodeV2Schema` reads the node (`:363`, the second arm of the nodes union at `:397`). It is kept whole, with its fields in their order, and written back unchanged | a frame named `operation.bitwise-nand` (`kindName`, `node-types/models.ts:57-68` at `v2.0.0`; `nodes/unknown/unknown-node.tsx`) reading "Unknown node type", which can be moved and deleted |
+| a new `operation` id | `hasUnknownKind` does not find the id in its `NODE_SUBTYPES.operation.known` (`schema.ts:338-356` at `v2.0.0`), so `OpaqueNodeV2Schema` reads the node (`:363`, the second arm of the nodes union at `:397`). It is kept whole, with its fields in their order, and written back unchanged | a frame named `operation.bitwise-nand` (`kindName`, `tools/words/node-types/models.ts` at `v2.0.0`; `nodes/unknown/unknown-node.tsx`) reading "Unknown node type", which can be moved and deleted |
 | its `inputCount` | part of the opaque node | kept, unread |
 | its ports | the frame has none (`NO_PORTS`) | edges into and out of it are kept but not drawn (DOCUMENT_V2.md, D7) |
 | a node fed by it | its receiver reads `null`, because an unknown kind computes nothing | `?` with no red dot: nothing is silently wrong |
@@ -660,7 +660,7 @@ reader is the same code.
 ### What the 4.1 build does
 
 - It reads the six ids as known operations of the one `operation` kind (`kindOf` gives `operation`).
-- It computes them through `operationFunctions` (`node-types/operation/operations.ts:846`).
+- It computes them through `operationFunctions` (`tools/words/node-types/operation/operations.ts`).
 - An `inputCount` outside 2..6 on any input-count operation is clamped to 2..6 by the model, so `mux`'s
   index range is always the number of dots drawn. Today `ports()` draws `inputCount` dots while `compute`
   reads at most six (`model.ts:100-107` and `383-398`); only a hand-edited file can hold such a count.
@@ -736,7 +736,7 @@ Reused keys: `operationPort.value`, `result`, `firstValue`, `secondValue`, and t
 | Step | Files |
 | --- | --- |
 | stored form | `src-shared/typescript/format/words/schema.ts` (`known`), `src-shared/typescript/domain/blocks.ts` (`BitOperations`), the fixture and its README row, `DOCUMENT_V2.md` (the wording above) |
-| model | `node-types/operation/operations.ts` (the six functions); `model.ts` (`hasDynamicInputs`, `receiverPorts`, ports, tooltips, `detail` for the carry row, `invalidPorts` for `mux`, the `inputCount` clamp, copy text); `palette.ts` (the Logic entries and icons) |
+| model | `tools/words/node-types/operation/operations.ts` (the six functions); `model.ts` (`hasDynamicInputs`, `receiverPorts`, ports, tooltips, `detail` for the carry row, `invalidPorts` for `mux`, the `inputCount` clamp, copy text); `palette.ts` (the Logic entries and icons) |
 | body | `nodes/operator/gate-icon.tsx` (new); `operator-node.tsx` (the corner `span`, the carry row and its anchor ref, MUX's minimum height); `operator-node.module.scss` (the corner class). Nothing else in the body changes |
 | export | no code ([Implementation form](#implementation-form-and-the-export)) |
 | menus | `src-app/ui/menu/types.ts`, `menu-item.tsx`, `menu.module.scss` (the symbol column and the chip); `node-types/types.ts`, `palette.ts` (`icon` on entries); `sheets/calculator-sheet/palette-menu.tsx` |

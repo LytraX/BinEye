@@ -84,8 +84,8 @@ both ways). For data from a system with the other byte order: network protocols,
 - **Export:** until Phase C, the frame, title and dots with an empty body. Phase C draws the two
   rows. An unmeasured node is estimated at 240 px wide, with a body of two rows of 18 px lines
   plus 30 (60 without a value).
-- **Code:** `node-types/converter-endianness/` (`model.ts`: `swapBytes`, `endiannessRows`,
-  `endiannessCopyText`; `definition.ts`), the component in `nodes/converter/` (`converter-node.tsx`,
+- **Code:** `tools/words/node-types/converter-endianness/model.ts` (`swapBytes`, `endiannessRows`,
+  `endiannessCopyText`), `node-types/converter-endianness/definition.ts`, the component in `nodes/converter/` (`converter-node.tsx`,
   `.module.scss`). The more menu is `nodes/monitor/monitor-node-more-menu.tsx`.
 
 ---

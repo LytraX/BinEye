@@ -4,7 +4,7 @@
  */
 import type { IconType } from 'react-icons';
 import { LuBinary, LuHash, LuLightbulb, LuPalette } from 'react-icons/lu';
-import type { MonitorKind } from '../../node-types/monitor-number/model';
+import type { MonitorKind } from '@shared/tools/words/node-types/monitor-number/model';
 
 export const MONITOR_ICONS: Readonly<Record<MonitorKind, IconType>> = {
   'monitor.number': LuHash,

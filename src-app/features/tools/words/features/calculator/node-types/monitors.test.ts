@@ -5,14 +5,21 @@
 import '@i18n';
 import { parseDocument, serializeDocument } from '@shared/format/words';
 import { useDocumentStore } from '../../../stores/document-store';
-import type { ComputedValue } from '../hooks/use-node-values';
-import { bitsMonitorCopyText, BitsMonitorNode } from './monitor-bits/model';
-import { colorMonitorColor, colorMonitorCopyText, ColorMonitorNode } from './monitor-color/model';
+import type { ComputedValue } from '@shared/tools/words/node-values';
+import {
+  bitsMonitorCopyText,
+  BitsMonitorNode,
+} from '@shared/tools/words/node-types/monitor-bits/model';
+import {
+  colorMonitorColor,
+  colorMonitorCopyText,
+  ColorMonitorNode,
+} from '@shared/tools/words/node-types/monitor-color/model';
 import {
   monitorEmptyState,
   numberMonitorCopyText,
   NumberMonitorNode,
-} from './monitor-number/model';
+} from '@shared/tools/words/node-types/monitor-number/model';
 
 const value = (v: bigint, bits: 8 | 16 | 32 | 64 | 1024): ComputedValue => ({
   value: v,

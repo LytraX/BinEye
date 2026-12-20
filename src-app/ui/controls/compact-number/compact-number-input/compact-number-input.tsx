@@ -8,10 +8,11 @@ import styles from '../shared/compact-number-input.module.scss';
 import { CompactBits } from '../shared/compact-bits';
 import { CompactNumberColorView } from '../shared/compact-number-color-view';
 import { CompactNumberCopy } from '../shared/compact-number-copy';
-import { compactNumberLabels } from '../shared/utils';
+import { compactNumberLabels } from '@shared/utils/compact-number';
 import { useCompactNumberInputHandler } from './use-compact-number-input-handler';
 import { useSpinWheel } from './compact-spin';
-import { type CompactNumberInputProps, type TextProblemKind } from './types';
+import { type CompactNumberInputProps } from './types';
+import { type TextProblemKind } from '@shared/utils/integer/read-integer';
 
 /**
  * The pill's word for why a typed text isn't read (a size's; a prefix's, by its

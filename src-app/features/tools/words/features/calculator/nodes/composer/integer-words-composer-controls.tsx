@@ -7,7 +7,7 @@ import {
   ComposerWords,
   composerOutputBits,
   isComposerWordsValid,
-} from '../../node-types/composer-integer-words/words';
+} from '@shared/tools/words/node-types/composer-integer-words/words';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import styles from './composer-node.module.scss';
 

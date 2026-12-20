@@ -10,7 +10,7 @@ import { rectsOverlap, type Rect } from '../domain/placement';
 import { createNumberSheet, serializeDocument, type CalculatorSheetV2 } from '../format/words';
 import { createCalculatorSheet, toDocument, type DocumentData } from '../tools/words/edit/sheets';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
-import { wordsDrawing } from '@/words/features/calculator/node-types/node-drawing';
+import { wordsDrawing } from '@shared/tools/words/edit/node-drawing';
 import { callTool } from './test-calls';
 import { applyWordsEdits, arrangeWords } from './words-edits';
 import { wordsErrors } from './words-errors';

@@ -4882,8 +4882,8 @@ Hash ops.
 
 ### Number fields read 0x, 0b and 0o
 
-- **Where:** the shared control, `CompactNumberInput` (`ui/controls/compact-number/`,
-  `shared/prefixes.ts`), so every integer field has it: Words' and BitsMixer's.
+- **Where:** the shared control, `CompactNumberInput` (`ui/controls/compact-number/`;
+  `src-shared/typescript/utils/integer/prefixes.ts`), so every integer field has it: Words' and BitsMixer's.
 - **What it reads:** `0x1F`, `0b1010`, `0o17`, the prefix in either case, in a field of any base,
   with a leading `-` where the field's range takes negatives (`-0x10`); `_` between two digits
   (`0xFFFF_FFFF`, and `1_000` in the field's own base), as C++, Python and JavaScript write them.

@@ -8,7 +8,7 @@ import cc from 'classcat';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import { twinPortId } from '@features/node-canvas/geometry/ports';
+import { twinPortId } from '@shared/domain/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { dropRefusal } from '@/bitsmixer/stores/ports';
 import { portByKey } from '@shared/tools/bitsmixer/edit/wires';

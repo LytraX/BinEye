@@ -1,6 +1,6 @@
 import '@i18n';
 import type { CalculatorSheetV2 } from '@shared/format/words';
-import { nodeTitle } from '../features/calculator/node-types/node-titles';
+import { nodeTitle } from '@shared/tools/words/node-titles';
 import { parseFixture } from './format-test-utils';
 import { getCalculatorNodes, useCalculatorStore } from './calculator-store';
 import { useDocumentStore } from './document-store';

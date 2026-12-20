@@ -1,9 +1,13 @@
 # Calculator Sheet: Node Kinds
 
-How the calculator knows its kinds of nodes, and how to add one. Everything the app knows about a
-kind lives in one folder under `features/calculator/node-types/`. The shapes of a kind are the
-[node canvas library's](../../node-canvas/README.md#kinds), generic over a tool's kinds; Words fills
-them in. Connections and values are in
+How the calculator knows its kinds of nodes, and how to add one. A kind has two halves, each in a
+folder of its name: its **model** (what it stores, sends and refuses) in the shared code, under
+`src-shared/typescript/tools/words/node-types/`, as the command-line program and the agents' server
+run it too; its **definition** (how the app draws and lists it) in the app, under
+`features/calculator/node-types/`. Paths here that start with `tools/words/` are under
+`src-shared/typescript/`, the others under `src-app/features/tools/words/`. The shapes of a kind are
+the [node canvas library's](../../node-canvas/README.md#kinds), generic over a tool's kinds; Words
+fills them in. Connections and values are in
 [Graph and Values](GRAPH.md), rendering in [Rendering and Performance](RENDERING_AND_PERFORMANCE.md),
 the stored form in [Document v2](../../formats/DOCUMENT_V2.md#calculator-sheet).
 
@@ -23,7 +27,7 @@ A kind is a node's `type`, plus its subtype for the types that have one:
 | `switch` | `type: "switch"` | `SwitchNode` ([The Switch node](nodes/OPERATION.md#10-the-switch-node)); `on`; its more menu is the monitors' (`MonitorNodeMoreMenu`) |
 | `reroute` | `type: "reroute"`, `angleIn`, `angleOut` | a dot a wire passes through ([Reroute](nodes/REROUTE.md)); drawn by the library's `JunctionDot`, without `NodeBody` |
 
-`kindOf(node)` (`node-types/models.ts`) maps a node to its kind, or to `null` for a kind this version
+`kindOf(node)` (`tools/words/node-types/models.ts`) maps a node to its kind, or to `null` for a kind this version
 doesn't know: an unknown type (`future`), an unknown subtype (`monitor.graph`), a `composer` or
 `converter` without its subtype field, or a kind the format knows but this version hasn't
 registered (no model in `NODE_MODELS`). It is the only
@@ -77,21 +81,23 @@ store all along, and its ports now draw them.
 
 | File | What | Imported by |
 | --- | --- | --- |
-| `node-types/types.ts` | The shapes: the library's generic ones (`features/node-canvas/kinds/types.ts`) filled in with Words' kinds (`WordsNodeKinds`: `ComputedValue`, the compute and validity contexts, `NodeColorToken`, `PaletteGroup`, the palette item's `numberSheet` and `mark`), under Words' names: `NodeKindModel`, `NodeKindDefinition`, `PaletteItem`, `KindNodeProps`, `NodeInputs` | (types only) |
-| `node-types/<kind>/model.ts` | The kind's **model**: plain TypeScript, no React | `models.ts`, the kind's component, the stores |
-| `node-types/models.ts` | `NODE_MODELS` (every model, by kind), `kindOf`, `isKind`, `modelOf`, `kindName` | evaluator, validity, store, components, tests |
+| `tools/words/node-types/model-types.ts` | A model's shape: the library's (`domain/node-models.ts`) filled in with Words' values and contexts (`WordsNodeModels`: `ComputedValue`, the compute and validity contexts), as `NodeKindModel` and `NodeInputs` | (types only) |
+| `node-types/types.ts` | A view's shapes: the library's (`features/node-canvas/kinds/types.ts`) over those (`WordsNodeKinds`: `NodeColorToken`, `PaletteGroup`, the palette item's `numberSheet` and `mark`), as `NodeKindDefinition`, `NodeKindView`, `PaletteItem`, `KindNodeProps` | (types only) |
+| `tools/words/node-types/<kind>/model.ts` | The kind's **model**: plain TypeScript, no React | `models.ts`, the kind's component, the edits |
+| `tools/words/node-types/models.ts` | `NODE_MODELS` (every model, by kind), `kindOf`, `isKind`, `modelOf`, `kindName` | evaluator, validity, store, components, tests |
 | `node-types/<kind>/definition.ts` | The kind's **definition**: the model plus its view | `registry.ts` |
 | `node-types/registry.ts` | `NODE_DEFINITIONS` (every definition, by kind), `definitionOf`, a node's colour (`nodeColorToken`), `nodeMinSize` | sheet, sidebar, minimap |
 | `node-types/kind-looks.ts` | `KIND_LOOKS`: each kind's colour and the size of a new node, without its component | definitions, `palette.ts` |
 | `node-types/operation/palette.ts` | The operations' sidebar items, with their groups, icons and colours (`OPERATION_PALETTE`, `operationColor`) | `palette.ts`, the operation's definition |
-| `node-types/node-colors.ts` | `NodeColorToken`, `nodeAccentColor`, `nodeHeaderTextColor` ([Colours](#colours)) | definitions, components, sidebar, minimap |
-| `node-types/port-shapes.ts` | What each port carries and its shape (`portCarries`, `shapedPorts`, [Port shapes](#port-shapes)) | `NodeBody`, the ports' hovers, the sidebar's rows |
-| `node-types/node-titles.ts` | `nodeTitle`: a node's name as its header shows it, for the hover of a port wired to it | the ports' hovers |
+| `tools/words/node-types/node-colors.ts` | `NodeColorToken`, `nodeAccentColor`, `nodeHeaderTextColor` ([Colours](#colours)) | definitions, components, sidebar, minimap |
+| `tools/words/node-types/port-shapes.ts` | What each port carries and its shape (`portCarries`, `shapedPorts`, [Port shapes](#port-shapes)) | `NodeBody`, the ports' hovers, the sidebar's rows |
+| `tools/words/node-titles.ts` | `nodeTitle`: a node's name as its header shows it, for the hover of a port wired to it, and for an agent | the ports' hovers, the command line |
+| `tools/words/edit/` | A sheet's edits (`calculator-sheet.ts`), which wires are allowed (`connection-helpers.ts`, `wire-rules.ts`), each setting as an agent sets it (`node-settings.ts`), a node's size and ports before it is drawn (`node-sizes.ts`, `port-heights.ts`, `node-drawing.ts`) | the stores, the agents' server |
 | `node-types/palette.ts` | `PALETTE_GROUPS`, `PALETTE_ITEMS` (each kind's items) and `paletteEntries()`: what the operations sidebar lists (with the library's `paletteEntriesOf`, `features/node-canvas/kinds/palette.ts`) | `sheets/calculator-sheet/sidebar-entries.tsx`, the documentation |
 
-Two lists, because the models must load without React (jest runs the evaluator and validity tests
-without a DOM stylesheet loader) and the definitions import components. The palette is on the models'
-side: it imports no component, because the documentation is built from it in Node.
+Two lists, because the models run without a page and the definitions import components. ESLint
+holds the models to it ([The code's structure](../../STRUCTURE.md#the-rule)). The palette is the
+app's, with its icons, but imports no component: the documentation is built from it in Node.
 
 **Import rule.** A definition imports its component, so a component (and anything a component
 imports at load time) must not import `registry.ts`: that would be an import cycle. `palette.ts`, `kind-looks.ts` and
@@ -228,7 +234,7 @@ are BitsMixer's where both tools have the thing:
 | filled square | a mapper's link | the Number's and the Number Link's `mapper-a`, the Bits Mapper's input, the Color32 Mapper's inputs |
 
 **The shape comes from the kind, the operation and the port, never from the value that flows**
-(`portCarries`, `node-types/port-shapes.ts`): an AND's output is a circle with two 1-bit values on it,
+(`portCarries`, `tools/words/node-types/port-shapes.ts`): an AND's output is a circle with two 1-bit values on it,
 so a wire never changes a port's look. **A shape tells, it doesn't forbid:** a diamond may be
 wired to a circle; which wires are allowed is `isConnectionValid`'s, as before.
 
@@ -246,7 +252,7 @@ toolbar's `?` opens the legend (`calculator-port-legend.tsx`,
 ## Colours
 
 A node's colour says what it does, and it's BitsMixer's where the two tools mean the same. A
-`NodeColorToken` (`node-types/node-colors.ts`) stands for a path in the theme
+`NodeColorToken` (`tools/words/node-types/node-colors.ts`) stands for a path in the theme
 (`src-shared/config/theme/colors.json`), never for a copy of the value:
 
 | Token | Nodes | The theme's colour |
@@ -286,17 +292,17 @@ own). Each step says where.
 
    The document store holds nodes as the codec reads them, so there is no conversion to update.
    A kind with data of its own that the user edits gets a pure function in
-   `stores/document/calculator-sheet.ts` (with its test) and a document store action
+   `tools/words/edit/calculator-sheet.ts` (with its test) and a document store action
    ([State Management](../../STATE_MANAGEMENT.md)), plus the calculator store action the node
    component calls, which forwards it for the shown sheet (`addBitRange`, `updateBitRange`, ...).
-2. **The kind's folder** `node-types/monitor-led/`:
-   - `model.ts`: `create`, `ports`, `compute`, `value`, `invalidPorts?` with its `invalidReason?`;
-   - `definition.ts`: `...model` and `view`, with the kind's colour and size from `KIND_LOOKS`;
+2. **The kind's folders** `monitor-led/`, in `tools/words/node-types/` and in `node-types/`:
+   - `model.ts`, in the shared one: `create`, `ports`, `compute`, `value`, `invalidPorts?` with its `invalidReason?`;
+   - `definition.ts`, in the app's: `...model` and `view`, with the kind's colour and size from `KIND_LOOKS`;
    - `copyText` in `model.ts` when the node has a "Copy All Values" (and its more menu shows the
      item);
    - its ports in `port-shapes.test.ts`, and a rule in `port-shapes.ts` when one is always one bit.
 
-   The component is not in the kind's folder: node components are per type, in
+   The component is not in the kind's folders: node components are per type, in
    `features/calculator/nodes/<type>/` (`monitor-node.tsx` serves the three monitors and would serve
    the LED one, branching with `isKind`), built on `NodeShell`, `NodeHeader` and `NodeBody`. Reusable
    widgets they draw (the Bits Mapper grid, the compact number views) are in `words/ui/`. A
@@ -324,12 +330,12 @@ own). Each step says where.
    `npm run check-docs` names what else is missing
    ([Words' reference](../../DOCS.md#words-reference)).
 5. **For agents** ([MCP.md](../../MCP.md#editing-a-document)): what the node's controls set goes in the
-   table of `node-types/node-settings.ts`, with the id an agent sets it by. The size and the ports'
+   table of `tools/words/edit/node-settings.ts`, with the id an agent sets it by. The size and the ports'
    heights go in `node-sizes.ts` and `port-heights.ts`. Cases with the settings that change the node's
    rows go in `mcp/test-nodes.ts`; then run `scripts/e2e/measure-words-node-sizes.mjs`. The same after a
    change to how a node is drawn.
 6. **Spec:** `docs/en/architecture/sheets/calculator/nodes/MONITOR.md`.
-7. **Tests:** the model (`node-types/models.test.ts` covers `kindOf` and `create` for every kind;
+7. **Tests:** the model (`tools/words/node-types/models.test.ts` covers `kindOf` and `create` for every kind;
    add the kind's own `compute`/`invalidPorts` cases; `node-types/monitors.test.ts` has the
    monitors' empty states, copy text and stored form), the format test when the stored form
    changed.

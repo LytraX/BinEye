@@ -4,7 +4,7 @@ import { parseDocument, serializeDocument, type SheetV2 } from '@shared/format/w
 import { portKey } from '@shared/domain/edges';
 import { fromDocument, type DocumentData } from '@shared/tools/words/edit/sheets';
 import { agentStepName } from '@features/agents/step-name';
-import { sameData } from '@utils/same-data';
+import { sameData } from '@shared/utils/same-data';
 import { drawnSizes } from '@features/agents/drawn-sizes';
 import { isClaimed, provideOpenDocument, type LiveDocument } from '@features/agents/open-documents';
 import { saveWordsAsUser, saveWordsDocument } from '@features/tools/words/save-document';

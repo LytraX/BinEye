@@ -19,25 +19,28 @@ import {
   operationFlagLabelKey,
   operationFlagMark,
   type OperationNode,
-} from '../calculator/node-types/operation/model';
+} from '@shared/tools/words/node-types/operation/model';
 import {
   amountFamilyOf,
   hasTargetWidthPicker,
   isWrappingOperation,
   raisableFlags,
   TARGET_WIDTHS,
-} from '../calculator/node-types/operation/operations';
-import { FLOAT_FORMAT_ORDER } from '../calculator/node-types/operation/float-format';
+} from '@shared/tools/words/node-types/operation/operations';
+import { FLOAT_FORMAT_ORDER } from '@shared/tools/words/node-types/operation/float-format';
 import {
   hasRoundingRow,
   isFloatOperation,
-} from '../calculator/node-types/operation/float-operations';
-import { isKind } from '../calculator/node-types/models';
+} from '@shared/tools/words/node-types/operation/float-operations';
+import { isKind } from '@shared/tools/words/node-types/models';
 import {
   nodeSettings as editSettings,
   type NodeSetting as EditSetting,
-} from '../calculator/node-types/node-settings';
-import { LED_COLOR_CHOICES, LED_DEFAULT_COLOR } from '../calculator/node-types/monitor-led/model';
+} from '@shared/tools/words/edit/node-settings';
+import {
+  LED_COLOR_CHOICES,
+  LED_DEFAULT_COLOR,
+} from '@shared/tools/words/node-types/monitor-led/model';
 import type { SettingName, OwnSettingName } from '@i18n/languages/en/docs-words';
 import type { EntryKey } from './examples';
 import type { WordsTexts } from './words-of';

@@ -105,7 +105,7 @@ Joins equal-width words into one integer: two 32-bit words into a 64-bit value, 
   under the selects. A connected input without a value, or a red one, shows no text: the red dot
   (or the empty source) says why.
 - **Edit:** `setComposerWords(sheet, nodeId, { wordBits?, wordCount? })` (pure, in
-  `stores/document/calculator-sheet.ts`) sets either field or both, refuses a product over 1024 (the
+  `tools/words/edit/calculator-sheet.ts`) sets either field or both, refuses a product over 1024 (the
   same sheet back) and removes the edges of inputs at or past the new count. Only a setting whose
   value changes is written: a node stored without a field keeps it absent until that setting
   changes, and choosing a field's default value on such a node is no change. The document store
@@ -162,16 +162,16 @@ draw:
 
 ## Code
 
-`node-types/composer-integer-words/` and `node-types/composer-color-rgba/` (`model.ts`,
-`definition.ts`). The integer one's `words.ts` has its settings with their defaults
+`composer-integer-words/` and `composer-color-rgba/`, in `tools/words/node-types/` (`model.ts`) and in
+`node-types/` (`definition.ts`). The integer one's `words.ts` has its settings with their defaults
 (`composerWords`), the limit check (`isComposerWordsValid`), the output width, the input ids
 (`composerWordsInputs`), the ports (`composerWordsPorts`) and the body's least height; its value is
 `composeParts` over those inputs. The component is in `nodes/composer/` (`ComposerNode`, with the
 Integer Words selects in `integer-words-composer-controls.tsx`), the edit in
-`stores/document/calculator-sheet.ts` (`setComposerWords`).
+`tools/words/edit/calculator-sheet.ts` (`setComposerWords`).
 
 The value rule both composers share ("Values" above) is one helper, `composeParts(inputs, ports,
-partBits)` in `node-types/composer-parts.ts`, with `composerInvalidInputs` (the red inputs) and
+partBits)` in `tools/words/node-types/composer-parts.ts`, with `composerInvalidInputs` (the red inputs) and
 `COMPOSER_OUTPUT_PORT`. The Color RGBA Composer is `composeParts` over `input-r` … `input-a` with
 8-bit parts; its rows are the Color RGBA selector's widget (`ColorRGBASelector`, `dotsSide="left"`).
 The stored form's limits are in the format (`COMPOSER_WORD_BITS`, `COMPOSER_WORD_COUNTS`,

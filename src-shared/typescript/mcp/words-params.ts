@@ -7,17 +7,17 @@ import type { CalculatorSheetV2 } from '../format/words';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
 import * as sheets from '../tools/words/edit/sheets';
 import { edgeTo, samePort, type Edge } from '../domain/edges';
-import { sameData } from '@utils/same-data';
-import { computeNodeValues } from '@/words/features/calculator/hooks/use-node-values';
+import { sameData } from '@shared/utils/same-data';
+import { computeNodeValues } from '@shared/tools/words/node-values';
 import {
   nodeSettings,
   type NodeSetting,
   type NumberSheets,
-} from '@/words/features/calculator/node-types/node-settings';
+} from '@shared/tools/words/edit/node-settings';
 import { ValueProblem } from '../headless/document';
 import { EditFailure, fail } from './bitsmixer-edits';
-import { kindName } from '@/words/features/calculator/node-types/models';
-import { typeIdOf } from '@/words/features/calculator/node-types/type-ids';
+import { kindName } from '@shared/tools/words/node-types/models';
+import { typeIdOf } from '@shared/tools/words/node-types/type-ids';
 import { takesText } from './words-nodes';
 
 export const numbersIn = (data: sheets.DocumentData): NumberSheets =>

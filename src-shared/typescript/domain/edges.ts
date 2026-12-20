@@ -9,7 +9,7 @@
  *   no edit here makes a second one, and `edgeKeyOf` tells them apart;
  * - removing a node or some of its ports removes their edges, on both ends.
  *
- * A tool with twin sockets (`geometry/ports.ts` `twinPortId`) says on an edge which socket each end
+ * A tool with twin sockets (`ports.ts` `twinPortId`) says on an edge which socket each end
  * uses (`EdgeSockets`); absent, the side socket. The socket is only where the line is drawn: the
  * edge's ports, and every rule above, are the same whichever socket it uses.
  *

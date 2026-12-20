@@ -9,7 +9,7 @@ import React from 'react';
 import assert from 'node:assert/strict';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { i18n } from '@i18n';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { PortShape } from '@features/node-canvas/ui/connection-dot';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';

@@ -20,7 +20,7 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { Rect } from '@shared/domain/placement';
 import type { TranslationKey } from '@i18n';
 import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';

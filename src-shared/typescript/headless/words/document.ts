@@ -12,13 +12,13 @@ import {
   computeNodeValues,
   getNodeValue,
   type ComputedValue,
-} from '@/words/features/calculator/hooks/use-node-values';
-import { isKind, kindName, modelOf } from '@/words/features/calculator/node-types/models';
-import { nodeSettings, settingValues } from '@/words/features/calculator/node-types/node-settings';
-import { wordsDrawing } from '@/words/features/calculator/node-types/node-drawing';
-import { typeIdOf } from '@/words/features/calculator/node-types/type-ids';
-import { unnamedTitle } from '@/words/features/calculator/node-types/node-titles';
-import { isValueNumberNode } from '@/words/features/calculator/node-types/number/model';
+} from '@shared/tools/words/node-values';
+import { isKind, kindName, modelOf } from '@shared/tools/words/node-types/models';
+import { nodeSettings, settingValues } from '@shared/tools/words/edit/node-settings';
+import { wordsDrawing } from '@shared/tools/words/edit/node-drawing';
+import { typeIdOf } from '@shared/tools/words/node-types/type-ids';
+import { unnamedTitle } from '@shared/tools/words/node-titles';
+import { isValueNumberNode } from '@shared/tools/words/node-types/number/model';
 import { FLOAT_FORMATS } from '@shared/utils/float/formats';
 import { floatText } from '@shared/utils/float/text';
 import type { DocumentGraph, DocumentInput, DocumentOutput, OpenDocument } from '../document';

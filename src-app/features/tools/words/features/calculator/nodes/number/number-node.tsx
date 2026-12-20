@@ -8,8 +8,8 @@ import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import type { CompactNumberInputProps } from '@ui/controls/compact-number/compact-number-input/types';
-import { numberMonitorRows } from '@/words/ui/monitors/number-monitor/number-monitor-rows';
-import { integerSignAdjust } from '@utils/integer/convert';
+import { numberMonitorRows } from '@shared/tools/words/node-types/monitor-number/number-monitor-rows';
+import { integerSignAdjust } from '@shared/utils/integer/convert';
 import { getNumberNodeIntValue } from '../../helpers/node-value-helpers';
 import { useNumberReference } from '../../hooks/sheet-values';
 import {
@@ -17,13 +17,13 @@ import {
   isTopSigned,
   isValueNumberNode,
   numberModel,
-} from '../../node-types/number/model';
+} from '@shared/tools/words/node-types/number/model';
 import {
   NumberNodeEntry,
   numberNodeEntry,
   NumberNodeEntryState,
-} from '../../node-types/number/entry';
-import { nodeTitle } from '../../node-types/node-titles';
+} from '@shared/tools/words/node-types/number/entry';
+import { nodeTitle } from '@shared/tools/words/node-titles';
 import type { KindNodeProps } from '../../node-types/types';
 import { Label } from '../../ui/connected-controls/label';
 import { useNodeColors } from '../use-node-colors';

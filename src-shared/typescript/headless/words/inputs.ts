@@ -1,12 +1,9 @@
 /** A Words number or switch given a value as if it were typed into it */
 import type { NumberSheetV2, Resolution } from '../../format/words';
 import type { BitIntResolution } from '@shared/domain/blocks';
-import { numberNodeEntry } from '@/words/features/calculator/node-types/number/entry';
-import {
-  isTopSigned,
-  type ValueNumberNode,
-} from '@/words/features/calculator/node-types/number/model';
-import type { SwitchNode } from '@/words/features/calculator/node-types/switch/model';
+import { numberNodeEntry } from '@shared/tools/words/node-types/number/entry';
+import { isTopSigned, type ValueNumberNode } from '@shared/tools/words/node-types/number/model';
+import type { SwitchNode } from '@shared/tools/words/node-types/switch/model';
 import { ValueProblem, type GivenValue, type SavedValue } from '../document';
 import { readInteger } from '../integer';
 import { typedNumber } from '../number-text';

@@ -10,8 +10,18 @@ src-shared/typescript/
   tools/
     words/            Words': BitInt and the word helpers (bitint.ts, words.ts), the document
                       loader, its sheets' and nodes' types (domain/), its VS Code protocol
-                      (vscode/protocol.ts); edit/: a number sheet's and the document's edits
-                      (number-sheet.ts, sheets.ts), which the stores and the MCP server call
+                      (vscode/protocol.ts); node-values.ts (what every port of a calculator sheet
+                      carries), node-titles.ts (a node's title)
+      node-types/     the model of each kind of node, in a folder of its name: what it stores, its
+                      ports, its values, when a port is invalid. models.ts lists them,
+                      model-types.ts is their shape, type-ids.ts names them for an agent. How a
+                      kind looks is the app's (calculator/node-types/<kind>/definition.ts)
+      edit/           number-sheet.ts, sheets.ts and calculator-sheet.ts: a number sheet's, the
+                      document's and a calculator sheet's edits, each a sheet in, a sheet out;
+                      connection-helpers.ts and wire-rules.ts (which wire a port takes, which port
+                      is invalid), node-settings.ts (each setting as an agent sets it),
+                      node-sizes.ts, port-heights.ts and node-drawing.ts (a node before it is
+                      drawn). The stores' actions and the MCP server call them
     bitsmixer/        BitsMixer's: the op spec and texts, values, the engine client, the web and
                       VS Code protocols, the engine's cache (web/), the self-test, records, links,
                       encodings, hex-layout.ts (a Hex view's rows)
@@ -42,7 +52,8 @@ src-shared/typescript/
                       tools.ts (the tools' identifiers and routes); a node graph's edges.ts,
                       junction-edges.ts, placement.ts (a free place near a point), and where a
                       wire runs: wire-curve.ts, wire-sides.ts and twin-places.ts, which the
-                      canvas and the edits share
+                      canvas and the edits share; what a node declares: ports.ts, junction-ports.ts
+                      and anchor-positioning.ts (its ports), node-models.ts (a kind's model)
   host/               the desktop host's bindings
   shortcuts/          the app's shortcuts: one list, and whether a press is one of them ([below](#to-add-a-shortcut))
   docs/               the documentation's page model, its drawings and its plain text, without React
@@ -51,11 +62,18 @@ src-shared/typescript/
                       without a page ([below](#the-command-line-program-and-the-agents-server))
   services/ theme/ ui/ utils/    app-wide (ui/start-loader-html.ts: the start's loader, also VS
                       Code's page; utils/names.ts: a name's refusal; utils/letter-numbers.ts: A,
-                      B, … AA as sheets are named)
+                      B, … AA as sheets are named; utils/integer/: an integer read and written in
+                      any base; utils/compact-number.ts: a number's text and labels)
 ```
 
 ### The rule
 
+- It never imports from the app, as it also runs where there is no page: the command-line program, the
+  agents' server, the VS Code extension. ESLint refuses any of the app's aliases or paths, and React
+  outside `ui/`. The exception is the texts: the type of their keys (`TranslationKey` of `@i18n`) and
+  i18next's options (`@i18n/options`). A test may import all of them. Code that sets up a text asks
+  `i18next` itself.
+- What a test needs of the app puts the test on the app's side.
 - Code one tool uses goes in `tools/<tool>/`.
 - Code two tools or the app use goes in a top-level folder.
 - Each document format goes in `format/<tool>/`, its tests beside it.
@@ -188,7 +206,8 @@ How to build it: [Development, The command-line program](../setup/development.md
 - What both programs need is in `src-shared/cpp`, not in `src-bin` or `src-cli`.
 - What the app's own sources include of `running/` is C++17; its `.cpp` files are C++20.
 - The script imports what the app runs. Code it needs can't import React or a store: that part moves
-  to a file of its own.
+  to a file of its own, in the shared code. `scripts/cli/build-script.mjs` refuses a script that holds
+  React, zustand or a file of the app but its texts.
 - A view that works out its own answer (Check, Diff, Entropy) is read and put in words by the app's
   own readers, in `tools/bitsmixer/check/`, `diff/` and `entropy/`. The script gives them a
   `BmClient` over the host (`bitsmixer/client.ts`), and `bitsmixer/views.ts` makes a result of what

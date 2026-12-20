@@ -7,12 +7,12 @@ import '@i18n';
 import { parseDocument, serializeDocument } from '@shared/format/words';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isNameable } from '@shared/tools/words/domain/node-names';
-import { kindOf } from '@/words/features/calculator/node-types/models';
-import { unnamedTitle } from '@/words/features/calculator/node-types/node-titles';
+import { kindOf } from '@shared/tools/words/node-types/models';
+import { unnamedTitle } from '@shared/tools/words/node-titles';
 import {
   isReferencedNumberNode,
   isValueNumberNode,
-} from '@/words/features/calculator/node-types/number/model';
+} from '@shared/tools/words/node-types/number/model';
 import { handleConnectionDrop } from '@/words/features/sheets/calculator-sheet/connection-drop';
 import { useCalculatorStore } from './calculator-store';
 import { useDocumentStore } from './document-store';

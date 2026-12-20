@@ -17,17 +17,20 @@ import {
   useDocumentStore,
 } from '@/words/stores/document-store';
 import { Edge, nodeEdges, portKey } from '@shared/domain/edges';
-import { getInvalidPorts, getNodeConnectionDefinitions } from '../helpers/connection-helpers';
-import { isReferencedNumberNode } from '../node-types/number/model';
-import { sourceEdges } from '../node-types/reroute/wires';
-import type { NumberReferences } from '../node-types/types';
+import {
+  getInvalidPorts,
+  getNodeConnectionDefinitions,
+} from '@shared/tools/words/edit/connection-helpers';
+import { isReferencedNumberNode } from '@shared/tools/words/node-types/number/model';
+import { sourceEdges } from '@shared/tools/words/node-types/reroute/wires';
+import type { NumberReferences } from '@shared/tools/words/node-types/model-types';
 import {
   ComputedValue,
   computeNodeValues,
   getNodeDetail,
   getNodeValue,
   PortValues,
-} from './use-node-values';
+} from '@shared/tools/words/node-values';
 
 const NO_NODES: CalculatorNode[] = [];
 const NO_EDGES: Edge[] = [];

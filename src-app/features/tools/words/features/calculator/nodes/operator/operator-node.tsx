@@ -30,14 +30,17 @@ import {
   operationFlagLabelKey,
   operationFlagMark,
   operationModel,
-} from '../../node-types/operation/model';
+} from '@shared/tools/words/node-types/operation/model';
 import {
   isWrappingOperation,
   raisableFlags,
   TARGET_WIDTHS,
-} from '../../node-types/operation/operations';
-import { hasRoundingRow, isFloatOperation } from '../../node-types/operation/float-operations';
-import { FLOAT_FORMAT_ORDER } from '../../node-types/operation/float-format';
+} from '@shared/tools/words/node-types/operation/operations';
+import {
+  hasRoundingRow,
+  isFloatOperation,
+} from '@shared/tools/words/node-types/operation/float-operations';
+import { FLOAT_FORMAT_ORDER } from '@shared/tools/words/node-types/operation/float-format';
 import { DynamicConnectionSpinner } from '@features/node-canvas/ui/dynamic-connection-spinner';
 import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';
@@ -50,7 +53,7 @@ import { useAmountControl } from './use-amount-control';
 import { useTargetWidthControl } from './use-target-width-control';
 import { useFloatControls } from './use-float-controls';
 import styles from './operator-node.module.scss';
-import { nodeTitle } from '../../node-types/node-titles';
+import { nodeTitle } from '@shared/tools/words/node-titles';
 import type { KindNodeProps } from '../../node-types/types';
 
 /**

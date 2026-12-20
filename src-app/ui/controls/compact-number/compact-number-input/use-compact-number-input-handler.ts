@@ -1,22 +1,26 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { BitIntResolution, SignMode } from '@shared/domain/blocks';
 import { extractRGBAColorPartFromKey } from '@utils/color/extract';
-import { validateMultibaseNumber } from '@utils/integer/validate';
+import { validateMultibaseNumber } from '@shared/utils/integer/validate';
 import { composePartialRGBAColor } from '@utils/color/compose';
 import { validateFloatNumber } from '@shared/utils/float/validate';
-import { printToBase } from '@utils/integer/convert';
+import { printToBase } from '@shared/utils/integer/convert';
 import { printToFloat } from '@shared/utils/float/convert';
 import { FloatStandard } from '@shared/utils/float/types';
 import {
   determineOptimalSignAndResolution,
   pickFloatResolution,
-  getWidthFromBits,
-  getFontSize,
   compactNumberDisplayBits,
-} from '../shared/utils';
+} from '@shared/utils/compact-number';
+import { getWidthFromBits, getFontSize } from '../shared/number-font';
 import { sizeHint } from '@shared/utils/size-units';
-import { readTypedInteger, type IntegerOptions, type IntegerProblem } from '../shared/read-integer';
-import { type CompactNumberInputProps, type TextProblemKind } from './types';
+import {
+  readTypedInteger,
+  type IntegerOptions,
+  type IntegerProblem,
+} from '@shared/utils/integer/read-integer';
+import { type CompactNumberInputProps } from './types';
+import { type TextProblemKind } from '@shared/utils/integer/read-integer';
 import { useUncommitted } from '../../uncommitted';
 
 const displayExact = (n: bigint, radix: number) => n.toString(radix).toUpperCase();

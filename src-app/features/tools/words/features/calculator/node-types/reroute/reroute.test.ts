@@ -10,12 +10,12 @@ import {
   getInvalidPorts,
   getNodeConnectionDefinitions,
   isConnectionValid,
-} from '../../helpers/connection-helpers';
-import { computeNodeValues } from '../../hooks/use-node-values';
+} from '@shared/tools/words/edit/connection-helpers';
+import { computeNodeValues } from '@shared/tools/words/node-values';
 import { useBitsMapperHandler } from '../../nodes/mapper/use-bits-mapper-handler';
 import { useColor32MapperHandler } from '../../nodes/mapper/use-color32-mapper-handler';
-import { getColor32MapperEditableChannels } from '../mapper-color32/model';
-import { rerouteCarries, sourceEdges } from './wires';
+import { getColor32MapperEditableChannels } from '@shared/tools/words/node-types/mapper-color32/model';
+import { rerouteCarries, sourceEdges } from '@shared/tools/words/node-types/reroute/wires';
 
 const node = (id: string, fields: object) => ({ id, x: 0, y: 0, ...fields }) as CalculatorNode;
 const number = (id: string, int: bigint, intResolution: BitIntResolution, signMap = {}) =>

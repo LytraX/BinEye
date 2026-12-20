@@ -1,9 +1,13 @@
 import { MonitorNode } from '../../nodes/monitor/monitor-node';
 import { MonitorNodeMoreMenu } from '../../nodes/monitor/monitor-node-more-menu';
 import { KIND_LOOKS } from '../kind-looks';
-import { NODE_TITLE_KEYS } from '../node-titles';
+import { NODE_TITLE_KEYS } from '@shared/tools/words/node-titles';
 import type { NodeKindDefinition } from '../types';
-import { numberMonitorCopyText, numberMonitorModel, NumberMonitorNode } from './model';
+import {
+  numberMonitorCopyText,
+  numberMonitorModel,
+  NumberMonitorNode,
+} from '@shared/tools/words/node-types/monitor-number/model';
 
 export const numberMonitorDefinition: NodeKindDefinition<
   'monitor.number',

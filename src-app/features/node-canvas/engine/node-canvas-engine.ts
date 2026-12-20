@@ -6,7 +6,7 @@ import {
   getCurveMidpoint,
   twinAngle,
 } from '@shared/domain/wire-curve';
-import { ConnectionPointDefinition, PortType, twinPortId } from '../geometry/ports';
+import { ConnectionPointDefinition, PortType, twinPortId } from '@shared/domain/ports';
 
 /**
  * A node canvas's geometry engine.

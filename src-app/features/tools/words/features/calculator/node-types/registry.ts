@@ -6,8 +6,13 @@
  * (evaluator, validity, store, the sidebar's list) uses models.ts.
  */
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { CreateOptionsOf, kindOf, NodeKind, NodeOfKind } from './models';
-import type { NodeColorToken } from './node-colors';
+import {
+  CreateOptionsOf,
+  kindOf,
+  NodeKind,
+  NodeOfKind,
+} from '@shared/tools/words/node-types/models';
+import type { NodeColorToken } from '@shared/tools/words/node-types/node-colors';
 import type { NodeKindDefinition } from './types';
 import { numberDefinition } from './number/definition';
 import { operationDefinition } from './operation/definition';

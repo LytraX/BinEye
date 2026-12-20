@@ -24,7 +24,7 @@ import path from 'node:path';
 import { BitOperations } from '@shared/domain/blocks';
 import type { BitIntResolution } from '@shared/domain/blocks';
 import { FLOAT_FORMATS } from '@shared/utils/float/formats';
-import type { ComputedValue } from '@/words/features/calculator/hooks/use-node-values';
+import type { ComputedValue } from '@shared/tools/words/node-values';
 import {
   absolute,
   add,
@@ -46,8 +46,8 @@ import {
   shiftOutcome,
   sub,
   trailingZeros,
-} from '@/words/features/calculator/node-types/operation/operations';
-import { floatOutcome } from '@/words/features/calculator/node-types/operation/float-operations';
+} from '@shared/tools/words/node-types/operation/operations';
+import { floatOutcome } from '@shared/tools/words/node-types/operation/float-operations';
 
 type Value = NonNullable<ComputedValue>;
 interface Case {

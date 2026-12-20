@@ -13,7 +13,10 @@ import {
 } from '@/words/stores';
 import { DefaultIntConverters } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
-import { isReferencedNumberNode, isValueNumberNode } from '../../node-types/number/model';
+import {
+  isReferencedNumberNode,
+  isValueNumberNode,
+} from '@shared/tools/words/node-types/number/model';
 import { useIdentityItems } from '../base/identity-items';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 

@@ -34,10 +34,10 @@ import * as sheetsModel from '@shared/tools/words/edit/sheets';
 import { DocumentData } from '@shared/tools/words/edit/sheets';
 import * as numberModel from '@shared/tools/words/edit/number-sheet';
 import { SignMapRecord, WordOperation } from '@shared/tools/words/edit/number-sheet';
-import * as calculatorModel from './document/calculator-sheet';
-import { NewWire, NumberValue } from './document/calculator-sheet';
-import type { BitRangeBits } from '../features/calculator/node-types/selector-bit-range/ranges';
-import type { ComposerWords } from '../features/calculator/node-types/composer-integer-words/words';
+import * as calculatorModel from '@shared/tools/words/edit/calculator-sheet';
+import { NewWire, NumberValue } from '@shared/tools/words/edit/calculator-sheet';
+import type { BitRangeBits } from '@shared/tools/words/node-types/selector-bit-range/ranges';
+import type { ComposerWords } from '@shared/tools/words/node-types/composer-integer-words/words';
 
 export type { DocumentData };
 

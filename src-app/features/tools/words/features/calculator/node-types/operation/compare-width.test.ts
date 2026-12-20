@@ -9,11 +9,16 @@ import { CalculatorSheetV2, NodeV2, Resolution } from '@shared/format/words';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
 import type { DocumentData } from '@/words/stores/document-store';
-import type { ComputedValue, PortValues } from '../../hooks/use-node-values';
+import type { ComputedValue, PortValues } from '@shared/tools/words/node-values';
 import { selectSheetValues } from '../../hooks/sheet-values';
-import { NODE_MODELS } from '../models';
-import type { NodeInputs } from '../types';
-import { operationCopyText, OperationNode, operationModel, targetWidthControlFor } from './model';
+import { NODE_MODELS } from '@shared/tools/words/node-types/models';
+import type { NodeInputs } from '@shared/tools/words/node-types/model-types';
+import {
+  operationCopyText,
+  OperationNode,
+  operationModel,
+  targetWidthControlFor,
+} from '@shared/tools/words/node-types/operation/model';
 import {
   changeWidth,
   compare,
@@ -24,7 +29,7 @@ import {
   TARGET_WIDTHS,
   TargetWidthOperation,
   targetWidthOf,
-} from './operations';
+} from '@shared/tools/words/node-types/operation/operations';
 
 type Value = NonNullable<ComputedValue>;
 const v = (value: bigint, bits: number, signed = false): Value => ({

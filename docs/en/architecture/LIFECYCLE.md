@@ -10,7 +10,7 @@ person, or an AI tool, has to look.
 | --- | --- | --- |
 | **An op** | a BitsMixer operation the engine runs | `src-shared/ops/<category>/<name>/` |
 | **A BitsMixer node** | a File, an Input, a view, a Tree: what isn't an op | `src-app/features/tools/bitsmixer/` |
-| **A Words node or operation** | a node of the calculator | `src-app/features/tools/words/` |
+| **A Words node or operation** | a node of the calculator | `src-shared/typescript/tools/words/node-types/` (what it does), `src-app/features/tools/words/` (how it looks) |
 
 ## Adding one
 

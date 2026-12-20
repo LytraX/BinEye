@@ -95,7 +95,7 @@ ties to even. Two things are missing for operations:
 
 **Typing a float literal is solved.** The Number node's FLOAT row (`nodes/number/number-node.tsx:259`)
 takes a typed float and stores its bits in the node's `int`, through `validateFloatNumber` and the
-`word` entry (`node-types/number/entry.ts`). The rules:
+`word` entry (`tools/words/node-types/number/entry.ts`). The rules:
 - the width stays as it is;
 - `0.1` is rounded to the nearest float;
 - `inf` and `nan` are accepted.
@@ -108,11 +108,11 @@ Two limits remain, and both are follow-ups, not part of this spec:
   although the core now parses binary256.
 
 **The Number monitor's FLOAT row** reads the same default format: `compactNumberText` picks E4M3
-at 8 bits and IEEE otherwise (`src-app/ui/controls/compact-number/shared/utils.ts:292`). It leaves the bits sheet's
-`BF16` and `E5M2` formats out (`ui/monitors/number-monitor/number-monitor-rows.ts:42-43`).
+at 8 bits and IEEE otherwise (`src-shared/typescript/utils/compact-number.ts`). It leaves the bits sheet's
+`BF16` and `E5M2` formats out (`tools/words/node-types/monitor-number/number-monitor-rows.ts`).
 
 **Values are bit patterns.** A value is `{ value, bits, signed }` (`ComputedValue`,
-`hooks/use-node-values.ts:13`). A float result needs no new value type: it is a pattern of its
+`tools/words/node-values.ts`). A float result needs no new value type: it is a pattern of its
 format's width, which is what the plan decided.
 
 ---
@@ -503,8 +503,8 @@ format) is invalid.
   returns `{ pattern, flags }`. The NaN rules live here once.
 
 **The calculator** uses them through `operations.ts`, the same table of pure functions as the
-integer operations. The float parts sit in two files of their own in `node-types/operation/`,
-because `operations.ts` and `model.ts` were already about 1,000 and 750 lines:
+integer operations. The float parts sit in two files of their own in
+`tools/words/node-types/operation/`, because `operations.ts` and `model.ts` were already about 1,000 and 750 lines:
 - `float-operations.ts`: the 17 operations as pure functions over the core, their raisable flags,
   which ones have a rounding row, and their operand ports; `operations.ts`'s table calls them;
 - `float-format.ts`: Auto and its resolution, and the invalid rules (width, tag, no format) with

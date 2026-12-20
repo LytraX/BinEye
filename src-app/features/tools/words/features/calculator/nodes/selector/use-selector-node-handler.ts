@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from '@i18n';
-import { isKind, modelOf } from '../../node-types/models';
-import { integerWordsPorts } from '../../node-types/selector-integer-words/model';
+import { isKind, modelOf } from '@shared/tools/words/node-types/models';
+import { integerWordsPorts } from '@shared/tools/words/node-types/selector-integer-words/model';
 import { useNodeColors } from '../use-node-colors';
 import type { KindNodeProps } from '../../node-types/types';
 

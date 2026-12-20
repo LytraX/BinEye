@@ -20,7 +20,7 @@ import { NodeHeader, type NodeHeaderActions } from '@features/node-canvas/nodes/
 import { HeaderMark } from '@features/node-canvas/nodes/header-mark';
 import { openNameEditor } from '@features/node-canvas/nodes/name-editor';
 import { BaseNode } from '@features/node-canvas/nodes/base-node';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import type { NodeBodyOptions } from '@features/node-canvas/engine/node-canvas-engine';
 import type { NodeProps } from '@features/node-canvas/nodes/types';

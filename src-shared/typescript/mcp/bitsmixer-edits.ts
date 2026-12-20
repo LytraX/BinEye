@@ -35,7 +35,7 @@ import { runAnswers, wasRun } from '../headless/commands/run-result';
 import { ToolRefusal } from './tool';
 import { ValueProblem, type OpenDocument } from '../headless/document';
 import { say } from '../headless/texts';
-import { NODE_TYPE_IDS } from '@/words/features/calculator/node-types/type-ids';
+import { NODE_TYPE_IDS } from '@shared/tools/words/node-types/type-ids';
 import { catalogIds } from '../headless/catalog';
 import { nearestOnes } from '../headless/nearest';
 import { ruleExample, ruleProblem } from './check-rules';

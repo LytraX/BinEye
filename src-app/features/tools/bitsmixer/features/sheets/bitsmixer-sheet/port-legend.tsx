@@ -6,7 +6,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import { themeColor } from '@shared/theme/theme';
-import type { PortGlyph } from '@features/node-canvas/geometry/ports';
+import type { PortGlyph } from '@shared/domain/ports';
 import {
   LegendNote,
   LegendRow,

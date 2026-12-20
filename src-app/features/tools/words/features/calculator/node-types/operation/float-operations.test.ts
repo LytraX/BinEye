@@ -27,10 +27,10 @@ import { ROUNDING_MODES } from '@shared/utils/float/round';
 import {
   numberMonitorRows,
   numberMonitorRowText,
-} from '@/words/ui/monitors/number-monitor/number-monitor-rows';
+} from '@shared/tools/words/node-types/monitor-number/number-monitor-rows';
 import { sameValue } from '../../hooks/sheet-values';
-import type { ComputedValue } from '../../hooks/use-node-values';
-import type { ComputeContext, NodeInputs } from '../types';
+import type { ComputedValue } from '@shared/tools/words/node-values';
+import type { ComputeContext, NodeInputs } from '@shared/tools/words/node-types/model-types';
 import {
   floatFormatControlFor,
   floatInvalidDescriptions,
@@ -39,7 +39,7 @@ import {
   operationFlagMark,
   OperationNode,
   operationModel,
-} from './model';
+} from '@shared/tools/words/node-types/operation/model';
 import {
   FLOAT_ARITHMETIC_OPERATIONS,
   FLOAT_RAISABLE_FLAGS,
@@ -47,9 +47,9 @@ import {
   floatOperandPorts,
   hasRoundingRow,
   isFloatOperation,
-} from './float-operations';
-import { resolveFloatFormat } from './float-format';
-import { flagsFor, mux, raisableFlags } from './operations';
+} from '@shared/tools/words/node-types/operation/float-operations';
+import { resolveFloatFormat } from '@shared/tools/words/node-types/operation/float-format';
+import { flagsFor, mux, raisableFlags } from '@shared/tools/words/node-types/operation/operations';
 
 type Value = NonNullable<ComputedValue>;
 

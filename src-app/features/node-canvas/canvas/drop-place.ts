@@ -6,7 +6,7 @@
  */
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { Point } from '@shared/domain/geometry';
-import { twinPortId } from '../geometry/ports';
+import { twinPortId } from '@shared/domain/ports';
 import { socketsOf, type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import type { DropOnEmpty } from './node-canvas';
 

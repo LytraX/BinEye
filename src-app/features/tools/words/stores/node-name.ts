@@ -3,7 +3,7 @@ import i18n from 'i18next';
 import { isNameable } from '@shared/tools/words/domain/node-names';
 import { naming } from '@shared/tools/words/edit/node-name';
 import { openNameEditor } from '@features/node-canvas/nodes/name-editor';
-import { unnamedTitle } from '../features/calculator/node-types/node-titles';
+import { unnamedTitle } from '@shared/tools/words/node-titles';
 import { getCalculatorNodes, useCalculatorStore } from './calculator-store';
 import { useDocumentStore } from './document-store';
 

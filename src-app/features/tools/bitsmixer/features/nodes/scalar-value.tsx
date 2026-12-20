@@ -13,7 +13,7 @@ import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
 import {
   FALLBACK_CHAR_WIDTH_RATIO,
   measureCharWidthRatio,
-} from '@ui/controls/compact-number/shared/utils';
+} from '@ui/controls/compact-number/shared/number-font';
 import { boolShown, numberShown } from '@shared/tools/bitsmixer/value-text';
 import styles from './bm-node.module.scss';
 

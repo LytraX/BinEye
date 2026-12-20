@@ -9,8 +9,8 @@ import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { samePort, type Edge, type PortRef } from '@shared/domain/edges';
 import type { DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import type { SidebarSearchEntry } from '@shared/utils/sidebar-search';
-import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
-import { droppedWire } from '@/words/features/calculator/helpers/wire-rules';
+import { getNodeConnectionDefinitions } from '@shared/tools/words/edit/connection-helpers';
+import { droppedWire } from '@shared/tools/words/edit/wire-rules';
 import { entryTrail, type CalculatorEntry } from './sidebar-entries';
 
 /** A row of the popover: a sidebar's entry, found by the sidebar's search */

@@ -15,12 +15,9 @@ import {
 import { createCalculatorSheet, type DocumentData } from '../tools/words/edit/sheets';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
 import { isNameable } from '../tools/words/domain/node-names';
-import {
-  nodeSettings,
-  type SettingTakes,
-} from '@/words/features/calculator/node-types/node-settings';
-import { newNodeOfType, NODE_TYPE_IDS } from '@/words/features/calculator/node-types/type-ids';
-import * as actions from '@/words/stores/document/calculator-sheet';
+import { nodeSettings, type SettingTakes } from '@shared/tools/words/edit/node-settings';
+import { newNodeOfType, NODE_TYPE_IDS } from '@shared/tools/words/node-types/type-ids';
+import * as actions from '@shared/tools/words/edit/calculator-sheet';
 import { callTool } from './test-calls';
 import { applyWordsEdits } from './words-edits';
 

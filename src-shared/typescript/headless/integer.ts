@@ -1,6 +1,6 @@
 /** A whole number read as the app's number fields read typing */
 import type { BitIntResolution } from '@shared/domain/blocks';
-import { readTypedInteger } from '@ui/controls/compact-number/shared/read-integer';
+import { readTypedInteger } from '@shared/utils/integer/read-integer';
 import { ValueProblem } from './document';
 import { say } from './texts';
 

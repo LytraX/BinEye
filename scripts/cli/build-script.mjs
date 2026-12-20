@@ -97,6 +97,11 @@ const { metafile } = await build({
 if (fs.readFileSync(options.out, 'utf8').includes('localeCompare')) {
   fail('localeCompare sorts differently here: compare with < and >');
 }
+// The program has no page, and the app's code expects one: only its texts are shared with it
+const pageCode = Object.keys(metafile.inputs).filter(file =>
+  /(^|\/)node_modules\/(react|react-[^/]+|zustand)\/|^src-app\/(?!i18n\/)/.test(file)
+);
+if (pageCode.length) fail(`the page's code is in it: ${pageCode.join(', ')}`);
 const docsTexts = Object.keys(metafile.inputs).filter(file => /\/i18n\/.*\/docs[^/]*$/.test(file));
 if (docsTexts.length) fail(`the documentation's texts are in it: ${docsTexts.join(', ')}`);
 

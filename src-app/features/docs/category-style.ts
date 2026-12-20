@@ -4,10 +4,7 @@
  */
 import type { CSSProperties } from 'react';
 import { nodeCategoryColor, type NodeCategory } from '@/bitsmixer/features/nodes/category-colour';
-import {
-  nodeAccentColor,
-  type NodeColorToken,
-} from '@/words/features/calculator/node-types/node-colors';
+import { nodeAccentColor, type NodeColorToken } from '@shared/tools/words/node-types/node-colors';
 
 const WORDS = 'words/';
 

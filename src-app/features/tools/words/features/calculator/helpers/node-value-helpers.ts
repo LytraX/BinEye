@@ -1,7 +1,7 @@
 import { NumberSheetV2 } from '@shared/format/words';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { integerSignAdjust } from '@utils/integer/convert';
-import { isTopSigned } from '../node-types/number/model';
+import { integerSignAdjust } from '@shared/utils/integer/convert';
+import { isTopSigned } from '@shared/tools/words/node-types/number/model';
 
 /**
  * Extracts the interpreted numeric value from a calculator number node.

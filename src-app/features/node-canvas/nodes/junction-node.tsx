@@ -5,7 +5,7 @@ import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { NodeShell } from './node-shell';
 import { BaseNode } from './base-node';
-import { junctionPortDefs, snapJunctionAngle } from './junction';
+import { junctionPortDefs, snapJunctionAngle } from '@shared/domain/junction-ports';
 import { type JunctionPort } from '@shared/format/common/junction';
 import { JUNCTION_SIZE } from '@shared/format/common/junction';
 import { JUNCTION_MIN_SEPARATION, type JunctionDirections } from '@shared/format/common/junction';

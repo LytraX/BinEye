@@ -13,7 +13,7 @@ import {
   LegendState,
   PortLegend,
 } from '@features/node-canvas/ui/port-legend';
-import { PORT_GLYPHS, type PortCarries } from '@/words/features/calculator/node-types/port-shapes';
+import { PORT_GLYPHS, type PortCarries } from '@shared/tools/words/node-types/port-shapes';
 
 const CANVAS = themeColor('tools.words.sheets.calculator.background');
 const NODE = themeColor('tools.words.sheets.calculator.nodes.background');

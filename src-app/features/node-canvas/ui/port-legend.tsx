@@ -22,7 +22,7 @@ import type { Tool } from '@shared/domain/tools';
 import { ContextMenu } from '@ui/menu';
 import { markdownLinkRenderer } from '@ui/markdown-links';
 import { SectionHeading } from '@ui/section-heading';
-import type { PortGlyph, PortType } from '../geometry/ports';
+import type { PortGlyph, PortType } from '@shared/domain/ports';
 import { portColor, PortShape } from './connection-dot';
 import styles from './port-legend.module.scss';
 

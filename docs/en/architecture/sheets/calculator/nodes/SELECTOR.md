@@ -43,7 +43,7 @@ Breaks an integer into words: halves, quarters, ... down to bytes. Built (kind `
 - **Dot positions:** each output dot is anchored to a marker the words UI places at the right edge,
   at the height of its word's block ([Anchored ports](../../../node-canvas/README.md#anchored-ports)).
   Dots of words in the same block row spread around the row's centre, 16 px apart, and their
-  section gets the extra room they need (`ui/selectors/integer-words-selector/word-layout.ts`).
+  section gets the extra room they need (`tools/words/node-types/selector-integer-words/word-layout.ts`).
 - **Words not shown:** a selected word whose block isn't drawn, because the input is narrower than
   the word (a 32-bit word of a 16-bit input) or there is no input, has its dot below the blocks (or
   below "No input connected"): one 16 px row each, in output order. A word the input is too narrow
@@ -105,9 +105,9 @@ binary formats. Built (kind `selector.bit-range`, in the sidebar's Selectors gro
 - **Tooltips:** `Bits 8–15 (8 bits)`, or `Bit 8` for one bit.
 - **Dot positions:** each output dot is anchored to a marker at the right edge of its row, at the
   row's vertical centre ([Anchored ports](../../../node-canvas/README.md#anchored-ports)).
-- **Code:** `node-types/selector-bit-range/` (`model.ts`, `ranges.ts`: limits, the next range,
+- **Code:** `tools/words/node-types/selector-bit-range/` (`model.ts`, `ranges.ts`: limits, the next range,
   labels, values), the rows in `src-app/ui/controls/bit-range-selector/` (a shared control), the edits in
-  `stores/document/calculator-sheet.ts` (`addBitRange`, `setBitRange`, `removeBitRange`).
+  `tools/words/edit/calculator-sheet.ts` (`addBitRange`, `setBitRange`, `removeBitRange`).
 - **Export:** the frame (280 px wide), the title and the labelled output dots; the body is empty
   (Phase C draws the rows). An unmeasured node's height is estimated from its number of rows and
   its dots are spaced evenly over it.

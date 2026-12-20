@@ -9,7 +9,7 @@
  */
 import type { BitIntResolution, BitOperation } from '@shared/domain/blocks';
 import type { FloatFormatName } from '@shared/utils/float/formats';
-import type { NodeKind } from '../calculator/node-types/models';
+import type { NodeKind } from '@shared/tools/words/node-types/models';
 
 /** An entry of the sidebar, by its key there (`PaletteEntry.key`) */
 export type EntryKey = Exclude<NodeKind, 'operation'> | 'number.link' | `operation.${BitOperation}`;

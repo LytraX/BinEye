@@ -4,7 +4,7 @@ import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-min
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
 import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
-import { nodeAccentColor } from '@/words/features/calculator/node-types/node-colors';
+import { nodeAccentColor } from '@shared/tools/words/node-types/node-colors';
 import { nodeColorToken, nodeMinSize } from '@/words/features/calculator/node-types/registry';
 
 /** The shown sheet's nodes, from the document store */

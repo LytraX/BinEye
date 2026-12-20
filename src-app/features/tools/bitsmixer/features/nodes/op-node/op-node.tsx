@@ -10,7 +10,7 @@ import React, { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NodeFold } from '../node-fold';
 import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { opText, opTitle, outputName, specOf } from '@shared/tools/bitsmixer/ops';
 import { sizedParam, type OpSpec } from '@shared/tools/bitsmixer/op-spec';

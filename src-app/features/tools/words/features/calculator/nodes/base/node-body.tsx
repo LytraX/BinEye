@@ -2,13 +2,13 @@ import { type RefObject, useCallback, useMemo } from 'react';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { themeColor } from '@shared/theme/theme';
 import { BaseNode, type BaseNodeProps } from '@features/node-canvas/nodes/base-node';
-import type { ConnectionPointDefinition } from '@features/node-canvas/geometry/ports';
+import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { sheetEdges } from '../../hooks/sheet-values';
-import { isKind, kindOf } from '../../node-types/models';
-import { shapedPorts } from '../../node-types/port-shapes';
+import { isKind, kindOf } from '@shared/tools/words/node-types/models';
+import { shapedPorts } from '@shared/tools/words/node-types/port-shapes';
 import { calculatorPortHover } from '../port-hover';
 
 type NodeBodyProps = Omit<

@@ -22,13 +22,13 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | --- | --- |
 | `engine/` | `NodeCanvasEngine` (viewport, node geometry, line paths; plain TypeScript, no React), `NodeCanvasEngineProvider`, `useNodeCanvasEngine()`, `useNodeLayout(nodeId)`, `placeNodeWithPortAt` ([below](#junctions-and-drop-to-add-task-160)) |
 | `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, drop-to-add release — its rule in `drop-to-add.ts`, wire gestures, Space); where a dropped wire's node goes (`drop-place.ts`) and what counts as empty canvas (`empty-canvas.ts`); `ConnectionState`, `DropOnEmpty`, `dropToAddRelease` |
-| `geometry/` | Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), anchored positions (`anchor-positioning.ts`), twin socket ids (`twinPortId`, [below](#twin-sockets-task-165)), `getDistance`. The curve's path (`getCurvedPath`, along the ports' outward directions) is `domain/wire-curve.ts` and the twins' places along the top edge `domain/twin-places.ts`, both in `src-shared/typescript/`: an agent's edits work out where a wire runs with them |
+| `geometry/` | Where a row's ports go (`row-anchors.ts`, `row-port-layout.ts`) and a row's drag (`use-row-drag.ts`). Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), twin socket ids (`twinPortId`, [below](#twin-sockets-task-165)) and `getDistance` are `domain/ports.ts`, anchored positions `domain/anchor-positioning.ts`, the curve's path (`getCurvedPath`, along the ports' outward directions) `domain/wire-curve.ts` and the twins' places along the top edge `domain/twin-places.ts`, all in `src-shared/typescript/`: a kind's model declares its ports with them, and an agent's edits work out where a wire runs |
 | `graph/` | Which of a node's ports have a wire (`wired-ports.ts`). The edge list and its indexes (`edges.ts`, [below](#the-graph)) and a junction's edits of it (`junction-edges.ts`, [below](#junctions-and-drop-to-add-task-160)) are in `src-shared/typescript/domain/`, with `placement.ts` |
-| `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction.ts`, `junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)) |
+| `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)), whose ports are `domain/junction-ports.ts` in `src-shared/typescript/` |
 | `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`), the Export menu (`ExportMenu`) with its settings row (`png-scale-setting.tsx`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
 | `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add-task-160)) |
 | `minimap/` | `NodeCanvasMinimap` and `useNodeCanvasMinimap` |
-| `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
+| `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`, over the models' in `src-shared/typescript/domain/node-models.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
 | `export/` | The export pipeline: the scene, the DOM walker, SVG rendering, rasterising, fonts, canvas drawers, the watermark, the metadata and saving per host ([Export](../sheets/calculator/EXPORT.md#architecture)) |
 
 The crafted controls a node body uses are in `src-app/ui/controls/` ([below](#controls)).
@@ -406,16 +406,18 @@ keeps the `PortRef`. How Words keeps its invariants through these functions is i
 
 ### Kinds
 
-`kinds/types.ts` is the shape of a kind, generic over what one tool's kinds are made of. A tool
-fills in `NodeKindTypes` once:
+The shape of a kind is generic over what one tool's kinds are made of. Its model (creation, ports,
+values, validity) is `domain/node-models.ts` in `src-shared/typescript/`, as a tool's rules run without
+a page; `kinds/types.ts` adds the view. A tool fills in `NodeModelTypes` once, the first four below, and
+`NodeViewTypes` over it:
 
-| Member | Words (`WordsNodeKinds`, `calculator/node-types/types.ts`) |
+| Member | Words (`WordsNodeModels`, `tools/words/node-types/model-types.ts`; `WordsNodeKinds`, `calculator/node-types/types.ts`) |
 | --- | --- |
 | `node` | `CalculatorNode` |
 | `value` | `ComputedValue`: a word (`value`, `bits`, `signed`, a float format tag), or `null` |
 | `computeContext` | the number sheets Number Links read |
 | `validityContext` | nodes, edges, port values, bit resolutions, referenced sheets |
-| `colorToken` | `NodeColorToken` (`node-types/node-colors.ts`), what the node does, with its colour in the theme |
+| `colorToken` | `NodeColorToken` (`tools/words/node-types/node-colors.ts`), what the node does, with its colour in the theme |
 | `paletteGroup` | `PaletteGroup`, the operations sidebar's groups |
 | `paletteItem` | `numberSheet` (a Number Link entry asks for a sheet first) and `mark` (an icon in place of the row's colour bar) |
 
@@ -647,7 +649,7 @@ the descriptions too, and orders the groups.
 | --- | --- | --- |
 | Entry look: wrap `JunctionDot` with its node ground | `features/nodes/reroute-node.tsx` | `nodes/reroute/reroute-node.tsx` |
 | Menu actions and words: turn, reset, delete (`deleteLabel`) | `rotateReroutes`, `setRerouteDirections`, *Delete reroute* | `turnReroute`, `setRerouteDirections`, *Delete reroute*; no shortcut, as it has no selection |
-| Its kind, its store rules, its angles in its state | `kind: 'reroute'` with `angleIn`/`angleOut`; `splitEdge` makes one in a wire | the `reroute` kind (`node-types/reroute/`); `splitEdge` |
+| Its kind, its store rules, its angles in its state | `kind: 'reroute'` with `angleIn`/`angleOut`; `splitEdge` makes one in a wire | the `reroute` kind (`tools/words/node-types/reroute/`); `splitEdge` |
 | Delete dissolves (`dissolveNodeEdges`) | `deleteNode` on a reroute | `removeNode` on a Reroute |
 | Its document shape, and what an older reader does | DOCUMENT.md, "The Reroute" | [Document v2](../formats/DOCUMENT_V2.md#unknown-node-kinds-d7) |
 | What passes through it | never an engine node: `engineEndOf` walks wires back through reroutes (UI.md) | `sourceEdges`, the wires without them ([Reroute](../sheets/calculator/nodes/REROUTE.md#through-reroutes-to-the-source)) |
@@ -679,7 +681,7 @@ the node keeps its layout. Both tools turn them on: BitsMixer
   where they fit, so a button isn't under one (Words gives it). A node
   without `twinSockets`, such as a junction, has only its side sockets.
 - **Layout.** The engine measures a twin as a port of its own under `twinPortId(port)`
-  (`geometry/ports.ts`; `socketOfPortId` reads one back). Both edges follow the side dots'
+  (`domain/ports.ts`; `socketOfPortId` reads one back). Both edges follow the side dots'
   top-to-bottom order. The top edge spreads inputs over the space to the left and right of the
   title, in that order, with a 4 px gap between the title and the nearest socket box. A lone
   input goes left. Outputs are evenly spaced across the bottom edge at the root's drawn,

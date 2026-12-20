@@ -1,8 +1,8 @@
 import { MapperNode } from '../../nodes/mapper/mapper-node';
 import { KIND_LOOKS } from '../kind-looks';
-import { NODE_TITLE_KEYS } from '../node-titles';
+import { NODE_TITLE_KEYS } from '@shared/tools/words/node-titles';
 import type { NodeKindDefinition } from '../types';
-import { bitsMapperModel, BitsMapperNode } from './model';
+import { bitsMapperModel, BitsMapperNode } from '@shared/tools/words/node-types/mapper-bits/model';
 
 export const bitsMapperDefinition: NodeKindDefinition<'mapper.bits', BitsMapperNode, void> = {
   ...bitsMapperModel,

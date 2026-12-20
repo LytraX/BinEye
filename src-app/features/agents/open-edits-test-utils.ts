@@ -29,7 +29,7 @@ import {
   sheetWith,
 } from '@/bitsmixer/features/document/newer-parts-test-utils';
 import * as words from '@/words/stores';
-import { NODE_MODELS } from '@/words/features/calculator/node-types/models';
+import { NODE_MODELS } from '@shared/tools/words/node-types/models';
 import '@features/tools/words/open-document-source';
 
 /** A document's parts by their keys: `sheet S`, `node S/N`, `value S/N`, `wire S/N` */

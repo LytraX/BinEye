@@ -5,14 +5,14 @@ import { IntegerWordsSelector } from '@/words/ui/selectors/integer-words-selecto
 import { ColorRGBASelector } from '@/words/ui/selectors/color-rgba-selector/color-rgba-selector';
 import { BitRangeEdit, BitRangeSelector } from '@ui/controls/bit-range-selector/bit-range-selector';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
-import { isKind } from '../../node-types/models';
-import { isColorRGBAInputWidthValid } from '../../node-types/selector-color-rgba/model';
-import { bitRanges } from '../../node-types/selector-bit-range/model';
+import { isKind } from '@shared/tools/words/node-types/models';
+import { isColorRGBAInputWidthValid } from '@shared/tools/words/node-types/selector-color-rgba/model';
+import { bitRanges } from '@shared/tools/words/node-types/selector-bit-range/model';
 import {
   integerWordsPortId,
   sortedSelections,
   wordKey,
-} from '../../node-types/selector-integer-words/ports';
+} from '@shared/tools/words/node-types/selector-integer-words/ports';
 import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
