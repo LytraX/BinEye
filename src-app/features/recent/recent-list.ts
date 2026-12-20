@@ -10,11 +10,13 @@ export const RECENT_KEY = 'bineye.recent';
 export const RECENT_MOST = 20;
 const VERSION = 1;
 /**
- * How long after it happened an opening can still reach the list, in milliseconds: one that a clear
- * followed within it stays out. Bounded, for a clock that was set back: the list would take nothing
- * until it had caught up
+ * How long after it happened a change can still reach the list, in milliseconds. What is dated
+ * further ahead comes from a clock that was set back since: without the bound the list would take
+ * nothing until it had caught up, and what the user takes out would stay
  */
 const LATE = 60_000;
+/** Whether `one` happened after `other`, as far as the clock can be believed */
+const isAfter = (one: number, other: number) => one > other && one - other < LATE;
 
 export interface RecentDocument {
   /** Random, and the file's as long as it is in the list */
@@ -78,15 +80,27 @@ const written = (list: RecentList) => JSON.stringify({ version: VERSION, ...list
 const sameFile = (a: Omit<RecentDocument, 'id'>, b: Omit<RecentDocument, 'id'>) =>
   (a.file ?? a.path) === (b.file ?? b.path) || a.path === b.path;
 
+/**
+ * What a clock that is put right since dated ahead of `now` comes to be as old as a change can be
+ * late, with its order: the next opening goes over it, and a clear that arrives late takes it out
+ */
+function notAhead(documents: readonly RecentDocument[], now: number): RecentDocument[] {
+  let most = Infinity;
+  return documents.map(one => {
+    if (one.at - now >= LATE) most = Math.max(0, now - LATE);
+    return one.at > most ? { ...one, at: most } : one;
+  });
+}
+
 /** `id`: the new entry's; a file that is in the list keeps its own */
 export function adding(id: string, document: Omit<RecentDocument, 'id'>): Change {
   return text => {
     const list = listOf(text);
     if (!list?.keep) return text;
-    if (document.at <= list.cleared && list.cleared - document.at < LATE) return text;
+    if (document.at === list.cleared || isAfter(list.cleared, document.at)) return text;
     const known = list.documents.find(one => sameFile(one, document));
-    const newer = known && known.at > document.at ? known : document;
-    const others = list.documents.filter(one => !sameFile(one, document));
+    const newer = known && isAfter(known.at, document.at) ? known : document;
+    const others = notAhead(list.documents, document.at).filter(one => !sameFile(one, document));
     const place = others.findIndex(one => one.at <= newer.at);
     others.splice(place < 0 ? others.length : place, 0, { ...newer, id: known?.id ?? id });
     return written({ ...list, documents: others.slice(0, RECENT_MOST) });
@@ -98,16 +112,20 @@ export const removing =
   (document: RecentDocument, at: number): Change =>
   text => {
     const list = listOf(text);
-    const documents = list?.documents.filter(one => !sameFile(one, document) || one.at > at);
+    const documents = list?.documents.filter(
+      one => !sameFile(one, document) || isAfter(one.at, at)
+    );
     if (!list || documents?.length === list.documents.length) return text;
     return written({ ...list, documents: documents ?? [] });
   };
 
+const lastClear = ({ cleared }: RecentList, at: number) => (isAfter(cleared, at) ? cleared : at);
+
 /** Takes out what was opened up to `at`: what another window opened after it stays */
 const emptied = (list: RecentList, at: number): RecentList => ({
   ...list,
-  cleared: Math.max(list.cleared, at),
-  documents: list.documents.filter(one => one.at > at),
+  cleared: lastClear(list, at),
+  documents: list.documents.filter(one => isAfter(one.at, at)),
 });
 
 export const clearing =
@@ -121,5 +139,5 @@ export const keeping =
   text => {
     const list = readRecent(text);
     if (list.keep && keep) return written(list);
-    return written({ keep, cleared: Math.max(list.cleared, at), documents: [] });
+    return written({ keep, cleared: lastClear(list, at), documents: [] });
   };

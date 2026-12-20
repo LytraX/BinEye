@@ -72,4 +72,21 @@ describe('one file', () => {
     expect(readRecent(add(cleared, '/w/a', 4_999_000)).documents).toEqual([]);
     expect(readRecent(add(cleared, '/w/a', 1000)).documents).toHaveLength(1);
   });
+
+  it('dated in the future goes with a clear and a removal, and what came just after them stays', () => {
+    const ahead = { id: 'ahead', path: '/w/ahead', tool: 'words' as const, at: 9_000_000 };
+    const just = { ...ahead, id: 'just', path: '/w/just', at: 1_030_000 };
+    const list = stored({ documents: [ahead, just] });
+    const left = (text: string | null) => readRecent(text).documents.map(({ path }) => path);
+    expect(left(clearing(1_000_000)(list))).toEqual(['/w/just']);
+    expect(left(removing(ahead, 1_000_000)(list))).toEqual(['/w/just']);
+    expect(left(removing(just, 1_000_000)(list))).toEqual(['/w/ahead', '/w/just']);
+  });
+
+  it('opened after the clock was put right is the first', () => {
+    const list = add(add(null, '/w/ahead', 9_000_000), '/w/other', 8_000_000);
+    const { documents } = readRecent(add(list, '/w/now', 1_000_000));
+    expect(documents.map(({ path }) => path)).toEqual(['/w/now', '/w/other', '/w/ahead']);
+    expect(readRecent(add(list, '/w/ahead', 1_000_000)).documents[0].path).toBe('/w/ahead');
+  });
 });

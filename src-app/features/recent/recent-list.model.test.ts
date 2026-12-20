@@ -19,6 +19,7 @@ import {
 const SEEDS = Number(process.env.BINEYE_RECENT_SEEDS ?? 60);
 const STEPS = 220;
 const FILES = 30;
+const HOUR = 3_600_000;
 
 /** One storage file, as the host reads and writes it for each window */
 function sharedFile() {
@@ -73,6 +74,8 @@ async function run(seed: number, removals: boolean) {
   const expected = new Expected();
   let removed = 0;
   let now = 1_797_000_000_000;
+  let clock = 100;
+  const shown = new Set([clock]);
 
   const settle = async () => {
     for (let i = 0; i < 12; i++) await Promise.resolve();
@@ -115,7 +118,16 @@ async function run(seed: number, removals: boolean) {
       storage.update(RECENT_KEY, how);
     };
     const kind = rng.int(100);
-    if (kind < 60) {
+    if (kind < 2) {
+      // The clock was wrong and is put right, or the other way. Never within another window's write
+      await drain();
+      // An hour it never showed before: only then is nothing within `LATE` of another time
+      const hours = Array.from({ length: 200 }, (_, i) => i).filter(i => !shown.has(i));
+      const hour = hours[rng.int(hours.length)];
+      shown.add(hour);
+      now += (hour - clock) * HOUR;
+      clock = hour;
+    } else if (kind < 60) {
       const one = rng.int(FILES);
       const path = rng.int(2) ? `C:\\Work\\${one}.bineye` : `c:/work/${one}.BINEYE`;
       change(

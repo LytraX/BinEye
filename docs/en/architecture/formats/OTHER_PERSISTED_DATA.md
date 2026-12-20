@@ -116,7 +116,8 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
   long as it's in the list; an agent names a document by it. `path` is the file as it was opened or
   saved last. `file` is where that path leads, in the file system's own spelling, and is left out
   when it's the same: two paths are one file when these are equal. `tool` is `words` or `bitsmixer`,
-  `at` when it was last opened or saved.
+  `at` when it was last opened or saved. A date more than a minute ahead comes from a clock that was put
+  right since: the next document opened goes over it, and emptying the list or taking it out removes it.
 - Nothing of a document's content is in it.
 - A value that can't be read, and one with a greater `version`, is an empty list; entries that can't
   be read are passed over. A newer version's value is left as it is until the user clears the list
