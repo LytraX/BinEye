@@ -111,7 +111,8 @@ jobs:
             tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha) || fail "No tag v$version"
             [ "$tagged" = "$sha" ] || fail "Tag v$version is $tagged now, not the run's $sha"
             [ "$final" = true ] || fail "Production deploys a final version, not $version"
-            for name in "BinEye-$version-web-pages" "BinEye-$version-windows" "BinEye-$version-windows-arm64" "BinEye-$version-macos" "BinEye-$version-linux" "bineye-$version-vsix"; do
+            for name in "BinEye-$version-web-pages" "BinEye-$version-windows" "BinEye-$version-windows-arm64" "BinEye-$version-macos" "BinEye-$version-linux" "bineye-$version-vsix" \
+                "bineye-cli-$version-windows" "bineye-cli-$version-windows-arm64" "bineye-cli-$version-macos" "bineye-cli-$version-linux"; do
               grep -qxF "$name" <<< "$artifacts" || fail "Run $RUN_ID has no $name artifact"
             done
           fi
@@ -196,6 +197,11 @@ jobs:
             "macos-x64 BinEye-$VERSION-macos-x64.zip"
             "linux-x64-appimage BinEye-$VERSION-linux-x64.AppImage"
             "vsix bineye-$VERSION.vsix"
+            "cli-win64 bineye-cli-$VERSION-win64.zip"
+            "cli-win-arm64 bineye-cli-$VERSION-win-arm64.zip"
+            "cli-macos-arm64 bineye-cli-$VERSION-macos-arm64.tar.gz"
+            "cli-macos-x64 bineye-cli-$VERSION-macos-x64.tar.gz"
+            "cli-linux-x64 bineye-cli-$VERSION-linux-x64.tar.gz"
           )
           for entry in "${files[@]}"; do
             file=${entry#* }
