@@ -3,19 +3,18 @@
  * (the host's createOutput, finishOutput), so a failure leaves the file as it was. The folders'
  * guard refuses a folder the user didn't allow for writing before anything is made
  */
-import { fileError, fileKey } from '../headless/commands/run-writes';
+import { fileError } from '../headless/commands/run-writes';
 import { engineCommand, type OutputFailure, type Refused } from '../headless/host';
 import { say } from '../headless/texts';
 import { noteWritten } from '../headless/written';
 import { parentOf } from '../tools/bitsmixer/links/rules';
+import { madeFiles } from './made-files';
 import { ToolRefusal } from './tool';
 
 let writes = 0;
 
 /** The files this server's agent made, by their keys: it may save over them with no question */
-const made = new Set<string>();
-export const noteMade = (path: string): void => void made.add(fileKey(path));
-export const madeHere = (path: string): boolean => made.has(fileKey(path));
+export const { note: noteMade, has: madeHere } = madeFiles();
 
 function refusal(failure: OutputFailure, path: string, refused: Refused = {}): ToolRefusal {
   const { key, text } = fileError(failure, path, refused);

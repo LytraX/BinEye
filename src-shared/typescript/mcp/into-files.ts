@@ -7,12 +7,11 @@ import { say } from '../headless/texts';
 import { join } from '../tools/bitsmixer/links/rules';
 import { safeBaseName } from '../tools/bitsmixer/save-name';
 import { baseName } from '../utils/path';
+import { madeFiles } from './made-files';
 import { ToolRefusal } from './tool';
 
 /** The files this server wrote in this session: only those may be replaced without the user */
-const made = new Set<string>();
-export const resultMade = (path: string): void => void made.add(fileKey(path));
-export const mayReplace = (path: string): boolean => made.has(fileKey(path));
+export const { note: resultMade, has: mayReplace } = madeFiles();
 
 /**
  * A file there already that isn't this server's is told as `refused`, so that a call's other
@@ -46,7 +45,7 @@ export function namedFile(
   const named = safeBaseName(name);
   const base = reservedName(`${named}${extension}`) ? `${named}_` : named;
   const free = (key: string, path: string) =>
-    !taken.has(key) && !read.has(key) && (made.has(key) || bineyeHost.fileKind(path) === null);
+    !taken.has(key) && !read.has(key) && (mayReplace(path) || bineyeHost.fileKind(path) === null);
   let path = '';
   for (let n = 1; !path || !free(fileKey(path), path); n++)
     path = join(folder, `${base}${n > 1 ? `-${n}` : ''}${extension}`, bineyeHost.platform);
