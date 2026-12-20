@@ -6,7 +6,7 @@
 import '@utils/blob-test-utils';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import { exportFileName, exportSheet, saveSheetExport, type ExportedSheet } from './export-sheet';
-import { measureScene, NotMeasuredError } from './measure-scene';
+import { measureScene, NotMeasuredError, sheetAnimationsSettled } from './measure-scene';
 import { rasterizeSvg } from './rasterize';
 import type { ExportFiles } from './save-export';
 
@@ -101,6 +101,37 @@ it('fails in words the user reads while a node has no layout', async () => {
   await expect(exportSheet(sheet({ engine: none }), 'svg')).rejects.toThrow(
     'ui.sheetExport.notMeasured'
   );
+});
+
+describe('a window whose frames are late', () => {
+  const frames = jest.spyOn(window, 'requestAnimationFrame');
+  const seen = jest.spyOn(document, 'visibilityState', 'get');
+  const exported = async () => {
+    const measureAll = jest.fn();
+    jest.mocked(sheetAnimationsSettled).mockClear();
+    await exportSheet(sheet({ engine: { ...measured, measureAll } as never }), 'svg');
+    return [jest.mocked(sheetAnimationsSettled).mock.calls.length, measureAll.mock.calls.length];
+  };
+  afterAll(() => [frames, seen].forEach(spy => spy.mockRestore()));
+
+  it('waits for them, and for the animations, while it is visible', async () => {
+    seen.mockReturnValue('visible');
+    const waiting = new Set<FrameRequestCallback>();
+    frames.mockImplementation(done => waiting.add(done).size);
+    const every = setInterval(() => {
+      const all = [...waiting];
+      waiting.clear();
+      all.forEach(done => done(0));
+    }, 180);
+    expect(await exported()).toEqual([1, 0]);
+    clearInterval(every);
+  });
+
+  it.each(['visible', 'hidden'] as const)('measures at once where none come (%s)', async state => {
+    seen.mockReturnValue(state);
+    frames.mockReturnValue(0);
+    expect(await exported()).toEqual([0, 1]);
+  });
 });
 
 it('saves into the chosen file, and says the scale used', async () => {

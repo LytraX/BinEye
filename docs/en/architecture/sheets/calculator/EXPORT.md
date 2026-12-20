@@ -159,7 +159,9 @@ tools' own):
 | `metadata.ts` | What signs a file ([Metadata](#metadata)): `svgMetadata`, and `signPng` on the bytes of a PNG |
 | `png-scales.ts` | The PNG scales and the default, for both tools' settings |
 | `save-export.ts` | `saveExportFile(build, fileName, filter, files?)`: the save dialog per host (`files`: a tool's own way to files, BitsMixer's in VS Code), then `build()` (steps 1–4), then the write; `'saved'` or `'cancelled'`; throws when the file can't be built or saved |
-| `export-sheet.ts` | `exportSheet(sheet, format, scale)` (prepare, measure, render, rasterise, sign; a node not measured yet, the walker's `NotMeasuredError`, becomes "Nodes are not measured yet") and `saveSheetExport`: names the file after the sheet, passes the format's file filter and the steps as `build`; returns `{ status, scale }` (`scale`: the PNG scale used, `null` when cancelled or SVG) |
+| `export-sheet.ts` | `exportSheet(sheet, format, scale)`: `measureSheet` (prepare and measure: all that is read from the page, the fonts' rules and the pictures too), then `drawSheet` (render, rasterise, sign). An agent's picture calls the two itself, so the user's sheet is back before the drawing. A node not measured yet, the walker's `NotMeasuredError`, becomes "Nodes are not measured yet". `ExportedSheet.part`: `nodeIds` are some of the sheet's, and only the wires between them are drawn. A `PngFit` in the scale's place gives the largest PNG within a longest side and a size in bytes: one over its bytes is drawn again smaller, six times at the most. `saveSheetExport` names the file after the sheet, passes the format's file filter and the steps as `build`; returns `{ status, scale }` (`scale`: the PNG scale used, `null` when cancelled or SVG) |
+| `shown-canvas.ts` | `ShownCanvas`: a tool's canvas while it's drawn, for what exports its sheet from outside of React |
+| `shown-sheet.ts` (Words: `words/features/calculator/export/`; BitsMixer: `bitsmixer/features/sheets/bitsmixer-sheet/`) | `shownCanvas`, the tool's own, and `shownSheet(engine)`: the sheet shown as an `ExportedSheet` with its name, for the Export menu and for agents |
 | `export-sheet.ts` (Words: `words/features/calculator/export/`) | `saveCalculatorSheetExport`: the active calculator sheet as an `ExportedSheet` |
 | `export-sheet.ts` (BitsMixer: `bitsmixer/features/sheets/bitsmixer-sheet/`) | `saveShownSheet`: the tab's sheet, or an open chain's own canvas, under its name; VS Code's files by its editor's protocol |
 
@@ -169,8 +171,11 @@ tools' own):
   (`ExportedSheet.clearPointer`: the hovered port, a wire being drawn).
 - Wait two animation frames, then for the sheet's running finite animations
   (`container.getAnimations({ subtree: true })`, bounded: 500 ms). A hovered dot shrinks back with a
-  CSS transition: two frames after clearing the hover it is still half-way (found in task 25).
-  Endless animations are not waited for.
+  CSS transition: two frames after clearing the hover it is still half-way. Endless animations are
+  not waited for.
+- A minimized or wholly covered window and a locked screen draw no frames, so the nodes' sizes are measured at once
+  (`engine.measureAll`) and no animation is waited for. A page that says it's visible may only be
+  late with its frame, so it has 500 ms for each; a hidden one has 100 ms.
 - Then wait until `engine.getNodeLayout(id)` exists for every node of the sheet (bounded: 500 ms,
   then fail with the "not measured" error). The engine's container comes from
   `engine.getContainer()` (a read-only accessor added in task 25).

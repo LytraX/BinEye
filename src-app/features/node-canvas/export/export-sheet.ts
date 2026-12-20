@@ -9,7 +9,7 @@ import { exportSignature } from '@shared/utils/export-signature';
 import type { FileFilter } from '@utils/filesystem';
 import { nextFrame } from '@utils/next-frame';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
-import { embeddedFontCss } from './fonts';
+import { embeddedFontCss, type FontFaceSource } from './fonts';
 import {
   blurSheetFocus,
   findFontFaces,
@@ -22,6 +22,7 @@ import { DEFAULT_PNG_SCALE } from './png-scales';
 import { rasterizeSvg, type RasterizedPng } from './rasterize';
 import { renderSvg } from './render-svg';
 import { saveExportFile, type ExportFiles, type SaveExportStatus } from './save-export';
+import type { ExportScene } from './scene';
 import { exportBounds } from './watermark';
 
 export type ExportFormat = 'svg' | 'png';
@@ -40,6 +41,16 @@ export interface ExportedSheet {
 /** How long an export waits for the nodes' first measurement after a load */
 const MEASURE_TIMEOUT = 500;
 
+/** A visible page that is at work gives its frame late, and one that nobody sees gives none */
+const LATE_FRAMES = 5;
+
+/** Whether the page draws a frame */
+async function drawsFrame(): Promise<boolean> {
+  const tries = document.visibilityState === 'visible' ? LATE_FRAMES : 1;
+  for (let i = 0; i < tries; i++) if (await nextFrame()) return true;
+  return false;
+}
+
 /**
  * No focus, hover or connection in the file, and every node measured. Waits two frames (React
  * re-renders the cleared state) and for the transitions that starts (a hovered dot shrinking
@@ -49,8 +60,7 @@ async function prepare({ engine, nodeIds, clearPointer }: ExportedSheet): Promis
   blurSheetFocus(engine);
   clearPointer();
 
-  await nextFrame();
-  const draws = await nextFrame();
+  const draws = (await drawsFrame()) && (await drawsFrame());
   if (draws) await sheetAnimationsSettled(engine, MEASURE_TIMEOUT);
   else engine.measureAll();
 
@@ -96,17 +106,33 @@ async function fittedPng(
   }
 }
 
-async function build(
-  sheet: ExportedSheet,
-  format: ExportFormat,
-  scale: number | PngFit
-): Promise<SheetExport> {
+/** All that an export reads from the page: the sheet may change or go once it's there */
+export interface MeasuredSheet {
+  tool: Tool;
+  scene: ExportScene;
+  fonts: FontFaceSource[];
+}
+
+/** Reads the shown sheet from its DOM */
+export async function measureSheet(sheet: ExportedSheet): Promise<MeasuredSheet> {
   const { tool, engine, nodeIds, part } = sheet;
   if (nodeIds.length === 0) throw new Error('No nodes to export');
+  try {
+    await prepare(sheet);
+    const scene = measureScene(engine, nodeIds, part);
+    return { tool, scene, fonts: findFontFaces(scene) };
+  } catch (error) {
+    if (error instanceof NotMeasuredError) throw new Error(i18n.t('ui.sheetExport.notMeasured'));
+    throw error;
+  }
+}
 
-  await prepare(sheet);
-  const scene = measureScene(engine, nodeIds, part);
-  const fonts = await embeddedFontCss(findFontFaces(scene));
+export async function drawSheet(
+  { tool, scene, fonts: faces }: MeasuredSheet,
+  format: ExportFormat,
+  scale: number | PngFit = DEFAULT_PNG_SCALE
+): Promise<SheetExport> {
+  const fonts = await embeddedFontCss(faces);
   const signature = exportSignature(tool);
   const svg = renderSvg(scene, { fonts, signature });
 
@@ -129,19 +155,11 @@ async function build(
   };
 }
 
-/** Export the shown sheet, measured from its DOM */
-export async function exportSheet(
+export const exportSheet = async (
   sheet: ExportedSheet,
   format: ExportFormat,
-  scale: number | PngFit = DEFAULT_PNG_SCALE
-): Promise<SheetExport> {
-  try {
-    return await build(sheet, format, scale);
-  } catch (error) {
-    if (error instanceof NotMeasuredError) throw new Error(i18n.t('ui.sheetExport.notMeasured'));
-    throw error;
-  }
-}
+  scale?: number | PngFit
+): Promise<SheetExport> => drawSheet(await measureSheet(sheet), format, scale);
 
 /** A sheet's file name: its own, without the characters a file's can't have */
 export function exportFileName(name: string, format: ExportFormat): string {
