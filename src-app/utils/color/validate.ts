@@ -1,4 +1,4 @@
-import { CssColorViewType, CssColorViewTypes } from '@domain/colors';
+import { CssColorViewType, CssColorViewTypes } from '@shared/domain/css-colors';
 
 // Color validation utilities
 export function cleanWhitespace(input: string): string {

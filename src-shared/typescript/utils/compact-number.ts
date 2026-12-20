@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { BitIntResolution, BlockType } from '@shared/domain/blocks';
-import { printToBase } from '@utils/integer/convert';
+import { printToBase } from '@shared/utils/integer/convert';
 import { printToFloat } from '@shared/utils/float/convert';
 import { FLOAT_FORMATS, FloatFormat, FloatFormatName } from '@shared/utils/float/formats';
 import { floatText } from '@shared/utils/float/text';

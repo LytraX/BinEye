@@ -11,7 +11,7 @@ import {
   RGBColor,
   XYZColor,
 } from '@shared/domain/colors';
-import { CssColorViewType, CssColorViewTypes } from '@domain/colors';
+import { CssColorViewType, CssColorViewTypes } from '@shared/domain/css-colors';
 
 // Utility functions
 function clamp(value: number, min: number, max: number): number {

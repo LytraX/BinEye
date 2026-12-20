@@ -2,7 +2,7 @@ import '@i18n';
 import { act, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { CompactNumberInput } from './compact-number-input';
-import type { TextProblem } from '../shared/read-integer';
+import type { TextProblem } from '@shared/utils/integer/read-integer';
 
 // Every integer field reads 0x, 0b and 0o after its own forms; a prefix sets the
 // owner's base, so what was typed stays as typed; a prefix that isn't read is refused in words

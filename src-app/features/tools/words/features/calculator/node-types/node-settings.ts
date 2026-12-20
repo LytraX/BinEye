@@ -22,7 +22,7 @@ import { BitOperations } from '@shared/domain/blocks';
 import { JUNCTION_MIN_SEPARATION, normalizeAngle } from '@shared/format/common/junction';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { setNumberSigns } from '@shared/tools/words/edit/number-sheet';
-import { BASE_FORMATS } from '@utils/integer/convert';
+import { BASE_FORMATS } from '@shared/utils/integer/convert';
 import * as calculator from '../../../stores/document/calculator-sheet';
 import type { PortValues } from '../hooks/use-node-values';
 import { composerWords, isComposerWordsValid } from './composer-integer-words/words';

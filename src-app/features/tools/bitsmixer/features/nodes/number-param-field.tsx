@@ -21,7 +21,7 @@ import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { TextProblem } from '@ui/controls/compact-number/shared/read-integer';
+import type { TextProblem } from '@shared/utils/integer/read-integer';
 import type { NumberParamBase, ParamForm } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   baseOf,

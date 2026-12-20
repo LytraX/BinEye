@@ -58,7 +58,7 @@ import {
   integerWordsPortId,
   sameSelection,
 } from '../../features/calculator/node-types/selector-integer-words/ports';
-import { sameData } from '@utils/same-data';
+import { sameData } from '@shared/utils/same-data';
 import { sameSigns, SignMapRecord } from '@shared/tools/words/edit/number-sheet';
 
 /** A Number node's value, as stored (document v2) */

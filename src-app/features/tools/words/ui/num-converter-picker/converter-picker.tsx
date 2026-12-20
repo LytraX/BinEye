@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Button, Divider } from '@mui/joy';
-import { BASE_FORMATS } from '@utils/integer/convert';
+import { BASE_FORMATS } from '@shared/utils/integer/convert';
 import { ListHeader } from './list-header';
 import { OptionItem } from './option-item';
 import { NumConverterPickerProps } from './types';

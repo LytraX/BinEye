@@ -16,7 +16,7 @@ import {
   compactNumberLabels,
   compactNumberState,
   compactNumberText,
-} from '../shared/compact-number';
+} from '@shared/utils/compact-number';
 import { getWidthFromBits, getFontSize } from '../shared/number-font';
 import { EdgePill, EdgeStrip, edgeClasses } from '../../edge-frame/edge-frame';
 import styles from '../shared/compact-number-input.module.scss';

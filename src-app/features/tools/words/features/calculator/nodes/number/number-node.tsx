@@ -9,7 +9,7 @@ import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { CompactNumberInput } from '@ui/controls/compact-number/compact-number-input';
 import type { CompactNumberInputProps } from '@ui/controls/compact-number/compact-number-input/types';
 import { numberMonitorRows } from '@/words/ui/monitors/number-monitor/number-monitor-rows';
-import { integerSignAdjust } from '@utils/integer/convert';
+import { integerSignAdjust } from '@shared/utils/integer/convert';
 import { getNumberNodeIntValue } from '../../helpers/node-value-helpers';
 import { useNumberReference } from '../../hooks/sheet-values';
 import {

@@ -1,11 +1,11 @@
 import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import type { FloatFormatName } from '@shared/utils/float/formats';
-import { expandConverterOption } from '@utils/integer/convert';
+import { expandConverterOption } from '@shared/utils/integer/convert';
 import {
   compactNumberLabels,
   compactNumberState,
   compactNumberText,
-} from '@ui/controls/compact-number/shared/compact-number';
+} from '@shared/utils/compact-number';
 
 /** One row of a Number monitor: a compact number view of the input value */
 export interface NumberMonitorRow {

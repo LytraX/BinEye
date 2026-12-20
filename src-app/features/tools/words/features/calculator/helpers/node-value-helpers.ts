@@ -1,6 +1,6 @@
 import { NumberSheetV2 } from '@shared/format/words';
 import { CalculatorNode, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { integerSignAdjust } from '@utils/integer/convert';
+import { integerSignAdjust } from '@shared/utils/integer/convert';
 import { isTopSigned } from '../node-types/number/model';
 
 /**

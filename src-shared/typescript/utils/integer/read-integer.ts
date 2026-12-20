@@ -1,5 +1,5 @@
 /** A typed integer's value, or why it isn't one */
-import { validateMultibaseNumber } from '@utils/integer/validate';
+import { validateMultibaseNumber } from './validate';
 import { readSize } from '@shared/utils/size-units';
 import { readPrefixed, withoutDigitSeparators } from './prefixes';
 

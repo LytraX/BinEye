@@ -7,7 +7,7 @@ import type { CalculatorSheetV2 } from '../format/words';
 import type { CalculatorNode } from '../tools/words/domain/nodes';
 import * as sheets from '../tools/words/edit/sheets';
 import { edgeTo, samePort, type Edge } from '../domain/edges';
-import { sameData } from '@utils/same-data';
+import { sameData } from '@shared/utils/same-data';
 import { computeNodeValues } from '@/words/features/calculator/hooks/use-node-values';
 import {
   nodeSettings,

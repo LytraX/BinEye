@@ -6,8 +6,8 @@
  */
 import { BitInt } from '@shared/tools/words/bitint';
 import { CalculatorNodeSelectorTypes, CalculatorNodeTypes } from '@shared/tools/words/domain/nodes';
-import { pickResolution } from '@ui/controls/compact-number/shared/compact-number';
-import { printToBase, integerSignAdjust } from '@utils/integer/convert';
+import { pickResolution } from '@shared/utils/compact-number';
+import { printToBase, integerSignAdjust } from '@shared/utils/integer/convert';
 import { printToFloat } from '@shared/utils/float/convert';
 import type { ComputedValue, PortValues } from './use-node-values';
 import type { NodeInputs, ValidityContext } from '../node-types/model-types';
@@ -30,10 +30,7 @@ import {
   ColorRGBAComposerNode,
 } from '../node-types/composer-color-rgba/model';
 import { COMPOSER_OUTPUT_PORT, composeParts } from '../node-types/composer-parts';
-import {
-  compactNumberLabels,
-  compactNumberText,
-} from '@ui/controls/compact-number/shared/compact-number';
+import { compactNumberLabels, compactNumberText } from '@shared/utils/compact-number';
 
 /** A 1-bit value: what T2-T4's flags, compares and bit results will carry */
 const bit = (value: 0 | 1, signed = false): NonNullable<ComputedValue> => ({

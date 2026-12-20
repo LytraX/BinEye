@@ -12,7 +12,7 @@ import {
 } from '@shared/format/words';
 import { BitIntResolution, BitOperation, BitOperations } from '@shared/domain/blocks';
 import { FLOAT_FORMATS } from '@shared/utils/float/formats';
-import { maxUnsigned } from '@utils/integer/convert';
+import { maxUnsigned } from '@shared/utils/integer/convert';
 import type { ComputedValue } from '../../hooks/use-node-values';
 import {
   FLOAT_OPERATIONS,

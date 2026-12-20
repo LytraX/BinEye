@@ -27,7 +27,7 @@ import { nameTaken, sameName } from '../utils/names';
 import { arrangedAmong, arrangedPlaces } from '../domain/arrange';
 import { edgeTo, samePort, type Edge, type PortRef } from '../domain/edges';
 import { sidedEdges, WirePaths, type GivenEnds, type NodeDrawing } from '../domain/wire-paths';
-import { sameData } from '@utils/same-data';
+import { sameData } from '@shared/utils/same-data';
 import { nearestOnes } from '../headless/nearest';
 import { catalogIds } from '../headless/catalog';
 import { givenSwitch } from '../headless/words/inputs';
@@ -45,7 +45,7 @@ import {
   getBitLength,
   getRequiredBitsForSigned,
   pickResolution,
-} from '@ui/controls/compact-number/shared/compact-number';
+} from '@shared/utils/compact-number';
 import { isKind } from '@/words/features/calculator/node-types/models';
 import { getNodeConnectionDefinitions } from '@/words/features/calculator/helpers/connection-helpers';
 import * as calculator from '@/words/stores/document/calculator-sheet';

@@ -3,7 +3,7 @@
  * a format row's pattern, a word at the current width.
  */
 import { Resolution } from '@shared/format/words';
-import { integerSignAdjust } from '@utils/integer/convert';
+import { integerSignAdjust } from '@shared/utils/integer/convert';
 import { numberMonitorRows } from '@/words/ui/monitors/number-monitor/number-monitor-rows';
 import { numberNodeEntry, NumberNodeEntryState } from './number/entry';
 

@@ -2,7 +2,7 @@ import { memo, useRef, useState } from 'react';
 import { enqueueSnackbar } from 'notistack';
 import cc from 'classcat';
 import { validateCssColor } from '@utils/color/validate';
-import { convertToRgb } from '@utils/color/convert';
+import { convertToRgb } from '@shared/utils/color/convert';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { documentUndo } from '@/words/features/history-controls';
 import { useDocumentStore } from '@/words/stores/document-store';
