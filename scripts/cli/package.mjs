@@ -61,7 +61,9 @@ try {
   for (const path of [folder, program]) chmodSync(path, 0o755);
 
   const built = statSync(program).size;
-  if (!windows) tool('strip', [program]);
+  // An x64 system's own strip can't write an ARM64 Linux program, which is built there by a cross compiler
+  const cross = platform === 'linux-arm64' && process.arch !== 'arm64';
+  if (!windows) tool(cross ? 'aarch64-linux-gnu-strip' : 'strip', [program]);
   // After strip, which breaks the linker's own signature: Apple Silicon kills a program without one
   if (macos) tool('codesign', ['--force', '-s', '-', program]);
 
