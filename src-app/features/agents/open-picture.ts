@@ -12,7 +12,7 @@ import { blobToBase64 } from '@utils/filesystem';
 import { documentCalled, shownTool, type SheetDrawing } from './open-documents';
 import { whenFree } from './open-edits';
 import { pictureUnderWay } from './picture-state';
-import { holdsText, keepPlace } from './sheet-place';
+import { holdsText, keepFocus, keepPlace } from './sheet-place';
 import { holdUser } from './user-busy';
 
 /** The longest the sheet's results are waited for */
@@ -127,11 +127,12 @@ async function takeShown(
   const take = async () => {
     const container = drawing.exported()?.engine.getContainer();
     if (!container || holdsText(false)) return { busy: true } as const;
-    const back = keepPlace(container);
+    // The export takes the focus off the sheet: what the user types next would go to the page
+    const back = keepFocus(container);
     try {
       return await measure(exports, request, drawing, !came);
     } finally {
-      await back();
+      back();
     }
   };
   return new Promise((resolve, reject) => {

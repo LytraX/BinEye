@@ -32,8 +32,11 @@ type Text = HTMLInputElement | HTMLTextAreaElement;
 const isText = (one: Element): one is Text =>
   one instanceof HTMLTextAreaElement || one instanceof HTMLInputElement;
 
-/** Gives what puts the focus and its caret back, and says whether it could */
-function keepFocus(container: HTMLElement): () => boolean {
+/**
+ * Gives what puts the focus and its caret back, and says whether it could. A user who went to
+ * another field meanwhile stays there
+ */
+export function keepFocus(container: HTMLElement): () => boolean {
   const { activeElement: had } = document;
   if (!(had instanceof HTMLElement) || had === document.body) return () => true;
   const find = finder(container, had);
@@ -43,6 +46,8 @@ function keepFocus(container: HTMLElement): () => boolean {
   return () => {
     const one = find();
     if (!(one instanceof HTMLElement)) return false;
+    const { activeElement: now } = document;
+    if (now && now !== document.body && now !== one) return true;
     one.focus({ preventScroll: true });
     if (isText(one) && selectionStart !== null)
       one.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? undefined);

@@ -238,6 +238,23 @@ describe.each([
     expect(scrolled.scrollTop).toBe(40);
   });
 
+  it('leaves a user who goes on in the sheet shown where they are', async () => {
+    const { picture, first } = await two();
+    const end = nodesOnPage(side);
+    const [field, list] = fields();
+    const other = container.querySelector('textarea') as HTMLTextAreaElement;
+    field.focus();
+    list.scrollTop = 40;
+    measuring = () => {
+      other.focus();
+      list.scrollTop = 80;
+    };
+    expect((await picture({ sheet: first })).error).toBeUndefined();
+    end();
+    expect(document.activeElement).toBe(other);
+    expect(list.scrollTop).toBe(80);
+  });
+
   it('waits for a user in a text that is there only while they edit it', async () => {
     const { picture, other, first } = await two();
     const end = nodesOnPage(side);
