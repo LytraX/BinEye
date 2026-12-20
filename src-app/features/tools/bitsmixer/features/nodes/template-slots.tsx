@@ -112,7 +112,9 @@ export function TemplateSlotRow({
   const missing = rule.missing ?? 'fail';
   const pending = rule.bytes === 'detect';
   // Bytes come in (one value, or a list's items): how they're written
-  const bytesIn = wiredType !== undefined && (itemOf(wiredType) ?? wiredType) === 'bytes';
+  const listItem = wiredType === undefined ? null : itemOf(wiredType);
+  const bytesIn = (listItem ?? wiredType) === 'bytes';
+  const bytesHint = !pending ? 'hint' : listItem === null ? 'detectHint' : 'detectListHint';
   return (
     <div
       className={cc([styles.inputRow, styles.slotRow])}
@@ -144,7 +146,7 @@ export function TemplateSlotRow({
             current={pending ? null : (rule.bytes ?? 'base64')}
             data="template-bytes"
             tone="quiet"
-            hint={t(pending ? `${K}.bytes.detectHint` : `${K}.bytes.hint`)}
+            hint={t(`${K}.bytes.${bytesHint}`)}
             onPick={value => set({ bytes: value })}
           />
         )}

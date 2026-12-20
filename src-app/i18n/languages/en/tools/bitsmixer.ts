@@ -1364,6 +1364,8 @@ export default {
         detect: 'Detect',
         detectHint:
           'The first value decides: Text when the bytes are readable UTF-8, else Base64. Each value is read so until then.',
+        detectListHint:
+          'Each item by itself: Text when its bytes are readable UTF-8, else Base64. Pick one to write every item the same way.',
       },
       missing: {
         hint: 'When the input has no value (its source failed, or nothing is wired)',
