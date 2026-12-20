@@ -402,6 +402,7 @@ jobs:
 
       - name: Setup ccache
         if: runner.environment == 'self-hosted'
+        timeout-minutes: 2
         shell: bash
         run: bash scripts/ci/setup-ccache.sh
 
@@ -436,6 +437,7 @@ jobs:
             --documents dist-script/documents.json $run
 
       - name: Upload bineye-cli
+        timeout-minutes: 5
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bineye-cli-${{ env.VERSION }}-${{ matrix.arch == 'x64' && 'windows' || 'windows-arm64' }}
@@ -556,6 +558,7 @@ jobs:
 
       - name: Setup ccache
         if: runner.environment == 'self-hosted'
+        timeout-minutes: 2
         run: bash scripts/ci/setup-ccache.sh
 
       # With the app's libraries, deployment target and checks of it
@@ -604,6 +607,7 @@ jobs:
           done
 
       - name: Upload bineye-cli
+        timeout-minutes: 5
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bineye-cli-${{ env.VERSION }}-macos
@@ -762,6 +766,7 @@ jobs:
 
       - name: Setup ccache
         if: runner.environment == 'self-hosted'
+        timeout-minutes: 2
         run: bash scripts/ci/setup-ccache.sh
 
       - name: Build bineye-cli
@@ -805,6 +810,7 @@ jobs:
             --images "$RUNNER_TEMP/cli-images" --documents dist-script/documents.json
 
       - name: Upload bineye-cli
+        timeout-minutes: 5
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bineye-cli-${{ env.VERSION }}-linux
