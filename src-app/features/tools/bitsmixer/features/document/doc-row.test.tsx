@@ -32,6 +32,9 @@ jest.mock('./document', () => ({
     unsavedChanges: () => mockDoc.unsavedChanges(),
   },
 }));
+// The icons are Vite's `?react` SVG components, which Jest has no transform for
+jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
+jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 jest.mock('./web-storage', () => ({ hasFilePickers: () => true }));
 
 const state = (p: Partial<DocState>) => act(() => useDocStore.getState().set(p));

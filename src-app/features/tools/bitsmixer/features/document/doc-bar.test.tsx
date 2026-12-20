@@ -5,6 +5,9 @@ import { flushHistory, resetHistory, useHistoryStore } from '@/bitsmixer/stores/
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { DocBar } from './doc-bar';
 
+// The icons are Vite's `?react` SVG components, which Jest has no transform for
+jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
+jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 jest.mock('./document', () => ({ documents: { host: 'vscode' } }));
 jest.mock('./open', () => ({ openDocumentDialog: jest.fn() }));
 
