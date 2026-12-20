@@ -3,8 +3,8 @@
  * the store read kinds from here; the UI and export use the full definitions in registry.ts.
  * See docs/en/architecture/sheets/calculator/NODE_KINDS.md.
  *
- * Kind modules may import this module, but must not read from it while they load (only inside
- * functions): it imports them.
+ * A kind's model must not import this module: it imports them, so one loaded first would find its
+ * own export missing here.
  */
 import { hasUnknownKind, NODE_SUBTYPES } from '@shared/format/words';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';

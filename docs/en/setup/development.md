@@ -81,7 +81,7 @@ npm ci --prefix src-vscode   # once
 npm run typecheck       # TypeScript (tsc --noEmit), the app's and the extension's
 npm run check-comments  # no task references in the comments (below)
 npm run check-docs      # the documentation's pages: links, guides, text forms
-npm run check           # the comments, the ops' texts, the documentation, type-check, lint and tests
+npm run check           # these, the ops' texts, lint and the tests, side by side
 ```
 
 `npm run lint` and `npm test` run the lint and the tests on their own. The other checks CI runs

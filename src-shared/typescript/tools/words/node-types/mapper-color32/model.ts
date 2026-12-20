@@ -10,8 +10,8 @@ import {
 import { Edge, edgeTo, portKey } from '@shared/domain/edges';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { ComputedValue, PortValues } from '@shared/tools/words/node-values';
+import { hasUnknownKind } from '@shared/format/words';
 import type { NodeKindModel } from '../model-types';
-import { isKind } from '../models';
 
 export type Color32MapperNode = Extract<
   CalculatorNode,
@@ -85,7 +85,7 @@ export function isColor32InputInvalid(
   // Check bit resolution mismatch
   const source = sourceOf(pointId);
   const sourceNode = source && nodes.find(n => n.id === source.node);
-  if (isKind(sourceNode, 'number')) {
+  if (sourceNode?.type === CalculatorNodeTypes.Number && !hasUnknownKind(sourceNode)) {
     // Get expected bit resolution for this connection point
     const expectedBits = pointId === 'input-color32' ? 32 : 8;
 

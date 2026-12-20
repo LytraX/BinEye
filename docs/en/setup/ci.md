@@ -24,7 +24,8 @@ better checked before the merge: start `build.yml` by hand on its branch.
 2. `npm run set-version -- --check`: every copy of the version matches `package.json`.
 3. `npm run check`: no task references in comments, the ops' texts, the
    [documentation](../architecture/DOCS.md#checks)'s pages, the type-check of the app and the
-   extension, lint (`eslint`; warnings don't fail it, errors do) and the tests (`jest`).
+   extension, lint (`eslint`; warnings don't fail it, errors do) and the tests (`jest`). They run side
+   by side from 8 cores up, else one after the other.
 4. `npm run compose:docs`: the composed page under `docs/en/app` is up to date.
 5. `node scripts/bitsmixer/check-version-bump.mjs`: the versions of BitsMixer's ops, format
    descriptions and built-in chains, against the last release's tag

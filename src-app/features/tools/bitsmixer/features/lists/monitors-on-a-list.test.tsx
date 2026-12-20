@@ -166,15 +166,15 @@ describe.each([
     serve(listOver(FILE, ITEMS));
     const [node, tab] = nodeAndTab(id, View as ComponentType<never>);
     await waitFor(() => expect(stepper(node)).toContain('1 / 2'));
-    expect(stepper(tab)).toContain('1 / 2');
+    await waitFor(() => expect(stepper(tab)).toContain('1 / 2'));
 
     fireEvent.click(within(node).getByRole('button', { name: 'The next item' }));
     await waitFor(() => expect(stepper(tab)).toContain('2 / 2'));
-    expect(stepper(node)).toContain('2 / 2');
+    await waitFor(() => expect(stepper(node)).toContain('2 / 2'));
 
     fireEvent.click(within(tab).getByRole('button', { name: 'The item before' }));
     await waitFor(() => expect(stepper(node)).toContain('1 / 2'));
-    expect(stepper(tab)).toContain('1 / 2');
+    await waitFor(() => expect(stepper(tab)).toContain('1 / 2'));
   });
 });
 
