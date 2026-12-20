@@ -357,7 +357,9 @@ nothing is written for them. So a window writes the file whole but never puts ba
 key another window changed, a tool's settings included when this window never opened the tool. A
 setting changed in one window shows in the other when the user comes back to it. The write names the
 stamp it was made on: when another window's write came between, the host refuses it, and the window
-takes that one in and writes again.
+takes that one in and writes again. The host holds a lock (`storage.lock`, `FileLock`) from that
+check until it has the new stamp, so no write comes between those two either. Where the folder can't
+lock, or the wait reaches a second, it writes without the lock.
 
 What is left: two windows changing the same key before either is written, where the last write wins.
 A key both are meant to change, the [recent documents](formats/OTHER_PERSISTED_DATA.md#recent-documents-bineyerecent),

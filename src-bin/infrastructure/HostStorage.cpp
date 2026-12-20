@@ -1,5 +1,6 @@
 #include "HostStorage.h"
 #include "AtomicFile.h"
+#include "FileLock.h"
 // By its path: the shared C++ folder as an include folder would shadow system headers (uuid/uuid.h)
 #include "../../src-shared/cpp/bineye/core/data_folder.h"
 #include "../utils/BindingGuard.h"
@@ -28,7 +29,7 @@ namespace HostStorage {
 namespace fs = std::filesystem;
 
 // Guards the file within this process (the server thread reads, the UI thread writes). Between
-// processes, the atomic replace keeps the file whole: the last write wins.
+// processes, the atomic replace keeps the file whole for a reader, and writers take turns by a lock.
 static std::mutex fileMutex;
 // The kept file's name after an unreadable file was put aside, until a read reports it
 static std::optional<std::string> pendingUnreadable;
@@ -41,6 +42,10 @@ static std::string token;
 fs::path directory() {
     return bineye::dataFolder();
 }
+
+static constexpr const char* LOCK_NAME = "storage.lock";
+// On the UI thread; another window's write takes milliseconds
+static constexpr int LOCK_WAIT_MS = 1000;
 
 static fs::path filePath() {
     return directory() / FILE_NAME;
@@ -235,6 +240,12 @@ std::string writeStorage(const std::string& json, const std::string& since) {
         return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_WRITE_FAILED);
     }
 
+    std::error_code ec;
+    fs::create_directories(directory(), ec);
+    // From the stamp's check to the new stamp, no other window writes: its write would be lost under
+    // this one, or its stamp taken for this one's. A folder that can't lock is written all the same
+    const FileLock turn(directory() / LOCK_NAME, LOCK_WAIT_MS);
+
     // Another window's write since the page read the file: the page takes it in and writes again
     if (!since.empty()) {
         const std::string now = fileStamp(filePath());
@@ -242,8 +253,6 @@ std::string writeStorage(const std::string& json, const std::string& since) {
             return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_CHANGED);
     }
 
-    std::error_code ec;
-    fs::create_directories(directory(), ec);
     if (!AtomicFile::write(filePath(), json)) {
         fmtprint("[Storage] Could not write {}\n", filePath().u8string());
         return writeResponse(false, FileSystemBindings::FSB_ERROR_FILE_WRITE_FAILED);

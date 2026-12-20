@@ -24,7 +24,6 @@
 #else
 #include <cerrno>
 #include <fcntl.h>
-#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
@@ -47,6 +46,12 @@ const char* const kRemoved = "removed";
 
 fs::path u8(const std::string& s) {
     return fs::u8path(s);
+}
+
+fs::path folderMade(const std::string& dir) {
+    std::error_code ec;
+    fs::create_directories(u8(dir), ec);
+    return u8(dir);
 }
 
 std::string u8s(const fs::path& p) {
@@ -352,76 +357,8 @@ bool header(const std::string& text, std::string& revision, std::string& id) {
 
 // ---- the lock --------------------------------------------------------------------------------
 
-Lock::Lock(const std::string& dir, int waitMs, const std::atomic<bool>* cancel) {
-    std::error_code ec;
-    fs::create_directories(u8(dir), ec);
-    const fs::path p = u8(dir) / ".lock";
-    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(waitMs);
-    auto giveUp = [&]() {
-        if (cancel && cancel->load()) {
-            cancelled_ = true;
-            error_ = "the app is closing";
-            return true;
-        }
-        if (std::chrono::steady_clock::now() >= until) {
-            error_ = "the chain library is locked by another window";
-            return true;
-        }
-        return false;
-    };
-#ifdef _WIN32
-    for (;;) {
-        // No sharing: a second open of it, in any process, fails until this handle is closed
-        HANDLE h = CreateFileW(p.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
-                               FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (h != INVALID_HANDLE_VALUE) {
-            handle_ = reinterpret_cast<intptr_t>(h);
-            return;
-        }
-        DWORD e = GetLastError();
-        if (e != ERROR_SHARING_VIOLATION && e != ERROR_ACCESS_DENIED) {
-            error_ = "the library's lock: CreateFile failed (" + std::to_string(e) + ")";
-            return;
-        }
-        if (giveUp()) return;
-        Sleep(20);
-    }
-#else
-    int fd = ::open(p.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0644);
-    if (fd < 0) {
-        error_ = std::string("the library's lock: open: ") + std::strerror(errno);
-        return;
-    }
-    for (;;) {
-        // The open file description's lock: a second open of the file (another window, or this
-        // process again) is refused until this one is closed
-        if (flock(fd, LOCK_EX | LOCK_NB) == 0) {
-            handle_ = fd;
-            return;
-        }
-        if (errno != EWOULDBLOCK && errno != EINTR) {
-            error_ = std::string("the library's lock: flock: ") + std::strerror(errno);
-            ::close(fd);
-            return;
-        }
-        if (giveUp()) {
-            ::close(fd);
-            return;
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
-    }
-#endif
-}
-
-Lock::~Lock() {
-    if (handle_ == -1) return;
-#ifdef _WIN32
-    CloseHandle(reinterpret_cast<HANDLE>(handle_));
-#else
-    flock(static_cast<int>(handle_), LOCK_UN);
-    ::close(static_cast<int>(handle_));
-#endif
-}
+Lock::Lock(const std::string& dir, int waitMs, const std::atomic<bool>* cancel)
+    : FileLock(folderMade(dir) / ".lock", waitMs, cancel) {}
 
 // ---- the operations --------------------------------------------------------------------------
 
