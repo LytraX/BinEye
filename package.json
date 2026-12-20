@@ -12,7 +12,7 @@
     "build:vscode": "vite build --mode vscode && npm run --prefix src-vscode package && node scripts/check-vscode-bundle.mjs",
     "smoke:vscode": "node scripts/e2e/vscode-smoke.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p src-vscode/tsconfig.json",
-    "lint": "eslint ./src-app ./src-shared ./src-vscode/src",
+    "lint": "eslint .",
     "format": "prettier --write ./src-app",
     "generate:icons": "node scripts/generate-file-icons.mjs",
     "compose:docs": "node scripts/compose-docs.mjs",

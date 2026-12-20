@@ -318,6 +318,25 @@ function fitSaved(
   };
 }
 
+/**
+ * A place without what repeats: the id of a sheet that its name tells apart, and the words that call
+ * it where they are its name alone
+ */
+function placesIn({ inputs, outputs }: OpenDocument) {
+  const ids = new Map<string, Set<string>>();
+  for (const { sheet, sheetId } of [...inputs, ...outputs])
+    ids.set(sheet, (ids.get(sheet) ?? new Set()).add(sheetId));
+  return <T extends { sheet: string; name?: string; by?: string; use?: string }>(place: T): T => {
+    const brief: Record<string, unknown> = { ...place };
+    if (ids.get(place.sheet)?.size === 1) delete brief.sheetId;
+    if (place.by === 'name' && place.use === place.name) {
+      delete brief.by;
+      delete brief.use;
+    }
+    return brief as T;
+  };
+}
+
 type GraphSheet = DocumentGraph['sheets'][number];
 
 /** A sheet's lists, as describe_document gives them */
@@ -562,11 +581,12 @@ function describeCall(args: Record<string, unknown>, called: CalledDocument): To
     const sheets =
       args.full === true ? opened.graph().sheets.filter(({ id }) => !only || only.has(id)) : null;
     const room = new Room(base);
+    const brief = placesIn(opened);
     const lists: Lists = {
-      inputs: inputs.filter(on).map(input => fitSaved(input, preview)),
-      outputs: outputs.filter(on),
-      checks: checks.filter(on),
-      notRun: notRun.filter(on),
+      inputs: inputs.filter(on).map(input => brief(fitSaved(input, preview))),
+      outputs: outputs.filter(on).map(brief),
+      checks: checks.filter(on).map(brief),
+      notRun: notRun.filter(on).map(brief),
     };
     // One sheet asked for alone comes in parts, where it doesn't fit whole
     const part = sheets?.length === 1 && only?.size === 1 ? sheets[0] : null;
@@ -586,9 +606,12 @@ function describeCall(args: Record<string, unknown>, called: CalledDocument): To
         },
       };
     }
-    const place = (one: Description['outputs'][number]) => ({ ref: one.use, sheet: one.sheet });
-    const count = (list: unknown[], id: string) =>
-      (list as { sheetId: string }[]).filter(({ sheetId }) => sheetId === id).length;
+    const place = (one: Description['outputs'][number]) => ({
+      ref: one.use ?? one.name ?? one.id,
+      sheet: one.sheet,
+    });
+    const count = (list: { sheetId: string }[], of: string) =>
+      list.filter(({ sheetId }) => sheetId === of).length;
     // What the document is first, the sheets and the Checks; then the long lists; then the graphs
     const overview = opened.graph().sheets.filter(({ id }) => !only || only.has(id));
     const given = room.fill(
@@ -597,8 +620,8 @@ function describeCall(args: Record<string, unknown>, called: CalledDocument): To
         id,
         name,
         nodeCount: nodes.length,
-        inputCount: count(lists.inputs, id),
-        outputCount: count(lists.outputs, id),
+        inputCount: count(inputs, id),
+        outputCount: count(outputs, id),
       })),
       one => ({ ref: one.id, sheet: one.name })
     );
@@ -711,10 +734,11 @@ export const runDocumentTool: McpTool = {
       args.checks === true ? opened.outputs.filter(({ isCheck }) => isCheck) : undefined;
     const preview = previewOf(args.preview);
     const images = args.images === true;
+    const brief = placesIn(opened);
     // What a reply has before its values: the inputs that kept their saved values, by their names
     const before = sizeInReply(
       opened.inputs.flatMap(({ sheet, sheetId, name, id }) =>
-        name === undefined ? [] : [{ sheet, sheetId, name, id }]
+        name === undefined ? [] : [brief({ sheet, sheetId, name, id })]
       )
     );
     const facts = new ValueFacts(opened, preview, images, output => files.has(output), before);
@@ -740,6 +764,8 @@ export const runDocumentTool: McpTool = {
       if (wasRun(answer) && answer.written) made.add(fileKey(answer.written.file));
     let result = forServer(done.result, typeof args.seconds === 'number' ? args.seconds : 60);
     if (args.html === true) result = withPages(result, done.answers);
+    const { inputs } = result;
+    result = { ...result, inputs: { set: inputs.set.map(brief), saved: inputs.saved.map(brief) } };
     return fitRun(result, { revision, ...called.note }, done.answers, facts, preview, images);
   },
 };

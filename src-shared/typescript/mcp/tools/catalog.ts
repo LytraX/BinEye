@@ -1,11 +1,19 @@
 /** The tools that read what BinEye has, and need no file: `find_ops`, `describe_op`, `read_guide` */
-import { catalogRanked, referencePage, type ReferencePage } from '../../headless/catalog';
+import {
+  catalogIds,
+  catalogRanked,
+  referencePage,
+  toolOf,
+  type ReferencePage,
+} from '../../headless/catalog';
 import { nearestOnes } from '../../headless/nearest';
 import { say } from '../../headless/texts';
-import { opEntries } from '../../tools/bitsmixer/op-entries';
-import { NODE_ENTRIES } from '../../tools/bitsmixer/node-entries';
+import { TOOLS, type Tool } from '../../domain/tools';
+import { TEMPLATE_OP, templatePortId } from '../../tools/bitsmixer/projection/template';
 import type { JsonSchema } from '../arguments';
+import { isBmKind } from '../bitsmixer-edits';
 import { ToolRefusal, type McpTool } from '../tool';
+import { wordsTypePage } from '../words-nodes';
 
 /** Found by `find_ops` at most, unless a call asks for fewer */
 const FOUND_MOST = 20;
@@ -14,9 +22,14 @@ const VERSION: JsonSchema = { type: 'integer', enum: [1] };
 
 const string = (description: string): JsonSchema => ({ type: 'string', description });
 
+const TOOL: JsonSchema = { type: 'string', enum: TOOLS };
+
+const toolGiven = ({ tool }: Record<string, unknown>) => tool as Tool | undefined;
+
 const ITEM: JsonSchema = {
   type: 'object',
   properties: {
+    tool: TOOL,
     kind: { type: 'string', enum: ['op', 'node', 'chain'] },
     id: { type: 'string' },
     name: { type: 'string' },
@@ -24,7 +37,7 @@ const ITEM: JsonSchema = {
     line: { type: 'string' },
     matched: { type: 'array', items: { type: 'string' } },
   },
-  required: ['kind', 'id', 'name', 'line'],
+  required: ['tool', 'kind', 'id', 'name', 'line'],
 };
 
 const ERROR: JsonSchema = {
@@ -42,6 +55,7 @@ export const findOps: McpTool = {
     type: 'object',
     properties: {
       words: string(say('mcp.tools.find_ops.words')),
+      tool: { ...TOOL, description: say('mcp.tools.find_ops.tool') },
       limit: {
         type: 'integer',
         minimum: 1,
@@ -67,7 +81,7 @@ export const findOps: McpTool = {
   call(args) {
     const words = String(args.words);
     const limit = typeof args.limit === 'number' ? args.limit : FOUND_MOST;
-    const { found, every } = catalogRanked(words);
+    const { found, every } = catalogRanked(words, toolGiven(args), limit);
     return Promise.resolve({
       value: {
         version: 1,
@@ -91,17 +105,29 @@ const FIELD: JsonSchema = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { id: { type: 'string' }, name: { type: 'string' } },
+        // A setting's own value is what its id is: text, a number, true or false
+        properties: { id: {}, name: { type: 'string' } },
       },
     },
+    takes: { type: 'string' },
     facts: { type: 'object', additionalProperties: { type: 'string' } },
   },
 };
 
+/** A Template's page lists the engine's ports, slot1 to slot256; a wire names the slot itself */
+const asSlot = (field: PageField): PageField =>
+  field.key?.to === undefined
+    ? field
+    : { ...field, key: { ...field.key, id: templatePortId('NAME'), to: undefined } };
+
 type PageField = NonNullable<ReferencePage['sections'][number]['fields']>[number];
 
 /** A field of a page with the ids the edits take beside the names the page shows */
-function withIds({ key, values, ...field }: PageField): Record<string, unknown> {
+function withIds(
+  { key, values, ...field }: PageField,
+  takes?: ReadonlyMap<string, string>
+): Record<string, unknown> {
+  const taken = key && takes?.get(key.id);
   return {
     ...(key ? { id: key.id, ...(key.to === undefined ? {} : { to: key.to }) } : {}),
     ...field,
@@ -113,6 +139,7 @@ function withIds({ key, values, ...field }: PageField): Record<string, unknown> 
           })),
         }
       : {}),
+    ...(taken ? { takes: taken } : {}),
   };
 }
 
@@ -124,7 +151,10 @@ export const describeOp: McpTool = {
   destructive: false,
   inputSchema: () => ({
     type: 'object',
-    properties: { id: string(say('mcp.tools.describe_op.id')) },
+    properties: {
+      id: string(say('mcp.tools.describe_op.id')),
+      tool: { ...TOOL, description: say('mcp.tools.describe_op.tool') },
+    },
     required: ['id'],
     additionalProperties: false,
   }),
@@ -132,11 +162,14 @@ export const describeOp: McpTool = {
     type: 'object',
     properties: {
       version: VERSION,
+      tool: TOOL,
       id: { type: 'string' },
       kind: { type: 'string', enum: ['op', 'node'] },
       name: { type: 'string' },
       line: { type: 'string' },
       names: { type: 'array', items: { type: 'string' } },
+      add_node: { type: 'object' },
+      text: { type: 'string' },
       sections: {
         type: 'array',
         items: {
@@ -153,15 +186,10 @@ export const describeOp: McpTool = {
   }),
   call(args) {
     const id = String(args.id);
-    const page = referencePage(id);
+    const asked = toolGiven(args);
+    const page = referencePage(id, asked);
     if (!page) {
-      const ids = [
-        ...opEntries()
-          .filter(e => !e.searchOnly)
-          .map(e => e.spec.id),
-        ...Object.keys(NODE_ENTRIES),
-      ];
-      const near = nearestOnes(id, ids, 5);
+      const near = nearestOnes(id, [...new Set(catalogIds())], 5);
       throw new ToolRefusal({
         key: 'mcp.tools.describe_op.unknown',
         text: [
@@ -172,17 +200,31 @@ export const describeOp: McpTool = {
         ].join(' '),
       });
     }
+    const tool = toolOf(page);
+    const words = tool === 'words' ? wordsTypePage(page.id ?? id) : null;
+    const type = page.kind === 'node' ? id : page.id;
+    const add = words ? words.add : page.kind === 'node' && !isBmKind(id) ? null : { type };
+    const others = !asked && !words && catalogIds('words').includes(id);
     return Promise.resolve({
       value: {
         version: 1,
+        tool,
         id: page.id ?? id,
         kind: page.kind === 'node' ? 'node' : 'op',
         name: page.title,
         line: page.line,
         names: page.names,
+        ...(add ? { add_node: add } : {}),
+        ...(others ? { text: say('mcp.tools.describe_op.both', { id }) } : {}),
         sections: page.sections.map(({ fields, ...section }) => ({
           ...section,
-          ...(fields ? { fields: fields.map(withIds) } : {}),
+          ...(fields
+            ? {
+                fields: (page.id === TEMPLATE_OP ? fields.map(asSlot) : fields).map(field =>
+                  withIds(field, words?.takes)
+                ),
+              }
+            : {}),
         })),
       },
     });

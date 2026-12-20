@@ -128,7 +128,7 @@ describe('a new document', () => {
     const one = agent();
     const made = await call(one, 'create_document', { tool, sheet: ' Sums ' });
     expect(made).toMatchObject({ window: 'w1', tool, sheet: 'Sums' });
-    expect(made.started).toBeUndefined();
+    expect(made.newWindow).toBeUndefined();
     await waitFor(() => expect(at).toBe(`/tools/${tool}`));
     const { windows = [] } = await call(one, 'list_open');
     expect(windows[0].documents).toMatchObject([
@@ -184,7 +184,7 @@ describe('a new document', () => {
       },
     });
     const made = await call(one, 'create_document', { tool: 'words' });
-    expect(made).toMatchObject({ window: 'w2', started: true, openId: 'words-0123456789' });
+    expect(made).toMatchObject({ window: 'w2', newWindow: true, openId: 'words-0123456789' });
     expect(started).toEqual([true]);
     expect(useViewStateStore.getState().file?.path).toBe(FILE);
   });

@@ -15,6 +15,7 @@ import {
   type TemplateEdit,
 } from '@shared/tools/bitsmixer/projection/template';
 import type { SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
+import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { typeGiven } from '@shared/tools/bitsmixer/projection/converters';
 import type { BmEdge, BmSheet, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterOf, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
@@ -125,7 +126,8 @@ export function withTemplateRule(
 /**
  * A new wire into a Template's slot that carries bytes: the slot's bytes rule waits for the first
  * value (the hidden Detect encoding's answer becomes the rule, runtime.ts), as a Tree cell's does.
- * The same source wired again keeps the rule
+ * The same source wired again keeps the rule. A list's items are each read by themselves, so the
+ * first says nothing of the others: its slot stays on Detect until another rule is picked
  */
 export function templateWired(
   before: Pick<BmSheet, 'nodes' | 'edges'>,
@@ -140,7 +142,7 @@ export function templateWired(
   if (previous && samePort(previous.from, from)) return sheet.nodes;
   const edge = sheet.edges.find(e => samePort(e.to, to));
   const conv = edge && converterOf(sheet, edge);
-  const carried = outputTypeOf(sheet, from);
-  if (typeGiven(carried, conv) !== 'bytes') return sheet.nodes;
+  const given = typeGiven(outputTypeOf(sheet, from), conv);
+  if ((itemOf(given) ?? given) !== 'bytes') return sheet.nodes;
   return withTemplateRule(sheet.nodes, to.node, slot, { bytes: 'detect' }) ?? sheet.nodes;
 }

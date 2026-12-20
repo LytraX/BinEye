@@ -5,6 +5,7 @@
  * Spec: docs/en/architecture/sheets/calculator/GRAPH.md.
  */
 import {
+  type BitRange,
   CalculatorSheetV2,
   isKnownNode,
   isOperationFlag,
@@ -57,6 +58,7 @@ import {
   integerWordsPortId,
   sameSelection,
 } from '../../features/calculator/node-types/selector-integer-words/ports';
+import { sameData } from '@utils/same-data';
 import { sameSigns, SignMapRecord } from '@shared/tools/words/edit/number-sheet';
 
 /** A Number node's value, as stored (document v2) */
@@ -497,6 +499,25 @@ export function removeBitRange(
     next,
     graph.removePorts(next.edges, nodeId, port => port !== rangeId)
   );
+}
+
+/**
+ * Give a Bit Range selector other ranges, in that order: one whose id stays keeps its edges, and
+ * those of the ranges that go are removed
+ */
+export function setBitRanges(
+  sheet: CalculatorSheetV2,
+  nodeId: string,
+  ranges: readonly BitRange[]
+): CalculatorSheetV2 {
+  const selector = bitRangeNode(sheet, nodeId);
+  if (!selector || sameData(selector.ranges, ranges)) return sheet;
+  const gone = selector.ranges.filter(({ id }) => !ranges.some(range => range.id === id));
+  const kept = gone.reduce((on, { id }) => removeBitRange(on, nodeId, id), sheet);
+  return updateNode(kept, nodeId, () => ({
+    ...selector.node,
+    ranges: ranges.map(({ id, ...bits }) => ({ id, ...clampBitRange(bits) })),
+  }));
 }
 
 /**

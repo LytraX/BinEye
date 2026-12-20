@@ -124,6 +124,9 @@ export interface GraphNode {
   /** An op's id, and its parameters */
   op?: string;
   params?: Record<string, unknown>;
+  /** Whether it's bypassed, and how it repeats: the fields of the edit that sets it */
+  bypass?: true;
+  repeat?: object;
   /** Everything else the document keeps of it, where that is its value (Words) */
   value?: unknown;
   /** A Check's rules, each with its id */

@@ -323,8 +323,13 @@ own). Each step says where.
    settings in `settings.ts`. A kind or an operation without an example doesn't compile, and
    `npm run check-docs` names what else is missing
    ([Words' reference](../../DOCS.md#words-reference)).
-5. **Spec:** `docs/en/architecture/sheets/calculator/nodes/MONITOR.md`.
-6. **Tests:** the model (`node-types/models.test.ts` covers `kindOf` and `create` for every kind;
+5. **For agents** ([MCP.md](../../MCP.md#editing-a-document)): what the node's controls set goes in the
+   table of `node-types/node-settings.ts`, with the id an agent sets it by. The size and the ports'
+   heights go in `node-sizes.ts` and `port-heights.ts`. Cases with the settings that change the node's
+   rows go in `mcp/test-nodes.ts`; then run `scripts/e2e/measure-words-node-sizes.mjs`. The same after a
+   change to how a node is drawn.
+6. **Spec:** `docs/en/architecture/sheets/calculator/nodes/MONITOR.md`.
+7. **Tests:** the model (`node-types/models.test.ts` covers `kindOf` and `create` for every kind;
    add the kind's own `compute`/`invalidPorts` cases; `node-types/monitors.test.ts` has the
    monitors' empty states, copy text and stored form), the format test when the stored form
    changed.

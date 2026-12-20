@@ -33,6 +33,10 @@ import {
   isFloatOperation,
 } from '../calculator/node-types/operation/float-operations';
 import { isKind } from '../calculator/node-types/models';
+import {
+  nodeSettings as editSettings,
+  type NodeSetting as EditSetting,
+} from '../calculator/node-types/node-settings';
 import { LED_COLOR_CHOICES, LED_DEFAULT_COLOR } from '../calculator/node-types/monitor-led/model';
 import type { SettingName, OwnSettingName } from '@i18n/languages/en/docs-words';
 import type { EntryKey } from './examples';
@@ -168,12 +172,48 @@ function operationSettings(node: OperationNode, words: WordsTexts): NodeSetting[
   return list.filter(setting => setting !== false);
 }
 
+/** What an edit calls a setting where the page has another name for it; null for a part of one */
+const EDIT_IDS: Partial<Record<SettingName, string | null>> = {
+  ...{ shift: 'amount', rotate: 'amount', bit: 'amount' },
+  ...{ resultFormat: 'format', integerBits: 'targetBits' },
+  ...{ sign: 'signed', state: 'on', ledColor: 'color' },
+  ...{ rangeStart: null, rangeLength: null },
+};
+
+/** A setting with what an edit calls it and the values it's chosen from */
+function withKey(setting: NodeSetting, own: readonly EditSetting[]): NodeSetting {
+  const id = EDIT_IDS[setting.id as SettingName];
+  if (id === null) return setting;
+  const key = id ?? setting.id;
+  if (!setting.values) return { ...setting, key: { id: key } };
+  // A link's sign is its sheet's, which a node alone doesn't have
+  const takes = own.find(one => one.id === key)?.takes;
+  const values =
+    key === 'signed'
+      ? [false, true]
+      : takes?.kind === 'range'
+        ? setting.values.map(Number)
+        : takes && 'values' in takes
+          ? takes.values
+          : [];
+  if (values.length !== setting.values.length)
+    throw new Error(`"${setting.id}": its values' names aren't those an edit takes`);
+  return { ...setting, key: { id: key, values } };
+}
+
 /** What can be set on `node`, the one the entry makes or an example's */
 export function nodeSettings(
   key: EntryKey,
   node: CalculatorNode,
   words: WordsTexts
 ): NodeSetting[] {
+  // Wrapping, a node has the settings that wait for it too
+  const whole = isKind(node, 'operation') ? { ...node, wrap: true } : node;
+  const own = editSettings(whole, undefined, new Map());
+  return pageSettings(key, node, words).map(setting => withKey(setting, own));
+}
+
+function pageSettings(key: EntryKey, node: CalculatorNode, words: WordsTexts): NodeSetting[] {
   if (isKind(node, 'operation')) return operationSettings(node, words);
   const { t, docs } = words;
   const { settings, settingTypes: types, settingValues: values } = docs;
@@ -216,12 +256,16 @@ export function nodeSettings(
       return [
         own('sign', types.choice, { values: signs, default: values.unsigned }),
         own('formats', types.list, { default: values.none }),
+        own('link', types.sheet, { default: values.none }),
       ];
     case 'number.link':
       return [
         own('sign', types.choice, { values: signs }, 'linkSign'),
         own('formats', types.list, { default: values.none }),
+        own('link', types.sheet),
       ];
+    case 'reroute':
+      return [own('directions', types.angles, { default: values.leftToRight })];
     case 'switch':
       return [own('state', types.switch, { default: values.off })];
     case 'selector.integer-words':

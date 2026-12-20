@@ -16,7 +16,7 @@ export const bounded = (value: unknown, most: number): string =>
         .join('')
     : '';
 
-const named = (given: unknown): { id: string; name: string }[] =>
+export const named = (given: unknown): { id: string; name: string }[] =>
   (Array.isArray(given) ? given : []).filter(isObject).map(one => ({
     id: bounded(one.id, ID_MOST),
     name: bounded(one.name, NAME_MOST),

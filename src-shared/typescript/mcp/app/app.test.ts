@@ -419,8 +419,42 @@ describe('list_open', () => {
       { tool: 'list_open' },
     ]);
     expect(replies[0].windows?.[0].documents).toEqual([
-      expect.objectContaining({ id: '', name: '', sheets: [] }),
+      expect.objectContaining({ id: '', name: '', sheetCount: 0 }),
     ]);
+  });
+
+  it('gives the sheets of what is on screen, and of any document asked for', async () => {
+    const sheets = [1, 2, 3].map(n => ({ id: `s${n}`, name: `Sheet ${n}` }));
+    const kept = document('words-0123456789', { tool: 'words', onScreen: false, sheets });
+    const windows = {
+      a: shown({ documents: [kept, document('d2', { sheets })] }),
+      b: shown({ documents: [document('d3')] }),
+    };
+    const { replies } = await calls({ agents: allowed, windows }, [
+      { tool: 'list_open' },
+      { tool: 'list_open', args: { document: kept.id } },
+      { tool: 'list_open', args: { document: 'words-9876543210' } },
+    ]);
+    const [front, back] = replies[0].windows?.[0].documents ?? [];
+    expect(front).toMatchObject({ id: 'd2', sheetCount: 3, sheets });
+    expect(back).toMatchObject({ id: kept.id, sheetCount: 3, shown: sheets[0], unsaved: false });
+    expect(back).not.toHaveProperty('sheets');
+    expect(replies[1].windows).toHaveLength(1);
+    expect(replies[1].windows?.[0].documents).toEqual([
+      expect.objectContaining({ id: kept.id, sheets }),
+    ]);
+    expect(replies[2].key).toBe('mcp.app.documentGone');
+  });
+
+  it.each([
+    ['busy', { busy: true }],
+    ['still opening', { opening: true }],
+  ])("doesn't call a document closed while its window is %s", async (_, state) => {
+    const windows = { a: shown(state), b: shown({ documents: [document('d3')] }) };
+    const { replies } = await calls({ agents: allowed, windows }, [
+      { tool: 'list_open', args: { document: 'words-0123456789' } },
+    ]);
+    expect(replies[0].key).toBe('mcp.app.documentUnsure');
   });
 });
 

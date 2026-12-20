@@ -26,8 +26,8 @@ src-shared/typescript/
                       its source), manifest-glue.ts (a sheet of the store from and to the
                       manifest), sheet-names.ts. The stores' actions call them. document-edits.ts
                       edits a whole document with them, away from any store (the MCP server), and
-                      arrange.ts lays a sheet out and places a node added. MCP.md, "Editing a
-                      document"
+                      arrange.ts lays a sheet out with domain/arrange.ts, which Words uses too.
+                      MCP.md, "Editing a document"
   format/
     common/           what every document format uses: int-value.ts (readInt, maskInt,
                       intToHex), int-schema.ts (IntSchema, SafeIntSchema), detect.ts (which tool
@@ -165,6 +165,8 @@ src-shared/typescript/mcp/
   app/                what only the app's server has: the user's leave, the tools for what is open,
                       and the messages between the server and a window (MCP.md, "In the app")
   documents.ts        the documents a server keeps open between calls
+  bitsmixer-edits.ts, words-edits.ts    each tool's edits; placing.ts, where both put what they add
+                      (with domain/arrange.ts and domain/wire-paths.ts)
   arguments.ts        a tool's arguments checked against its input schema
   replies.ts          a reply within its budget: long values summed up, each value once, what was
                       left out said (MCP.md, "A reply's size"); media.ts, a value's type

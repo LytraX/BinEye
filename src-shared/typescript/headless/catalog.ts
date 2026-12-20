@@ -1,6 +1,7 @@
 /**
- * What a sheet can be built of, found as the app's palette finds it: the ops, the other kinds of
- * node (Input, the views, Check, Report…) and the chains of the library on this machine. `ops` and
+ * What a sheet can be built of, found as the app's palette finds it: BitsMixer's ops, its other
+ * kinds of node (Input, the views, Check, Report…) and the chains of the library on this machine,
+ * and the nodes of Words' calculator, which the reference pages are the list of. `ops` and
  * the MCP server's `find_ops` search it; the reference pages (`reference.json`, apart from the
  * script) describe each
  */
@@ -14,16 +15,19 @@ import {
   searchWords,
   type SidebarSearchEntry,
 } from '../utils/sidebar-search';
+import type { FieldKey } from '../docs/body';
+import type { Tool } from '../domain/tools';
 import { say } from './texts';
 
 export type CatalogKind = 'op' | 'node' | 'chain';
 
 /** One thing found: what it is, the id to ask for its page by, and what it does in a line */
 export interface CatalogItem {
+  tool: Tool;
   kind: CatalogKind;
   id: string;
   name: string;
-  /** An op's category */
+  /** An op's category, or the group of a calculator's node */
   category?: string;
   line: string;
 }
@@ -46,7 +50,7 @@ export interface ReferencePage {
       values?: string[];
       facts?: Record<string, string>;
       /** A port's or a parameter's id (`to`, the last of a run of inputs), and its values' ids */
-      key?: { id: string; to?: string; values?: readonly string[] };
+      key?: FieldKey;
     }[];
     text?: string;
   }[];
@@ -63,6 +67,7 @@ interface Entry extends SidebarSearchEntry {
 }
 
 const opItem = ({ spec, title, description }: OpEntry): CatalogItem => ({
+  tool: 'bitsmixer',
   kind: 'op',
   id: spec.id,
   name: title,
@@ -81,8 +86,40 @@ function nodeEntries(): Entry[] {
       aliases: [...entry.aliases],
       description,
       searchId: kind,
-      item: { kind: 'node', id: kind, name, line: firstSentence(description) },
+      item: {
+        ...{ tool: 'bitsmixer', kind: 'node', id: kind, name },
+        line: firstSentence(description),
+      },
     };
+  });
+}
+
+/** Where the pages of Words' calculator are: a folder for each group of the sidebar */
+const CALCULATOR = '/reference/words/calculator/';
+
+const isCalculators = ({ address }: ReferencePage) => address.includes(CALCULATOR);
+
+/** The calculator's nodes by their pages; a group's own line finds its nodes too ("gate") */
+function wordsEntries(): Entry[] {
+  const pages = readPages()?.filter(isCalculators) ?? [];
+  const lines = new Map(pages.map(({ address, line }) => [address, line]));
+  return pages.flatMap(({ id, kind, title, names, line, address }) => {
+    if (id === undefined || kind !== 'node') return [];
+    const group = address.slice(0, address.lastIndexOf('/'));
+    return [
+      {
+        key: `words:${id}`,
+        title,
+        aliases: [...names],
+        description: `${line} ${lines.get(group) ?? ''}`,
+        searchId: id,
+        item: {
+          ...{ tool: 'words', kind: 'node', id, name: title },
+          category: group.slice(group.lastIndexOf('/') + 1),
+          line: firstSentence(line),
+        },
+      },
+    ];
   });
 }
 
@@ -101,7 +138,10 @@ function chainEntries(texts: readonly string[] = bineyeHost.libraryChains()): En
         aliases: [],
         description,
         searchId: chain.id,
-        item: { kind: 'chain', id: chain.id, name, line: firstSentence(description) },
+        item: {
+          ...{ tool: 'bitsmixer', kind: 'chain', id: chain.id, name },
+          line: firstSentence(description),
+        },
       },
     ];
   });
@@ -114,6 +154,7 @@ function chainEntries(texts: readonly string[] = bineyeHost.libraryChains()): En
 let searched: {
   chains: string;
   entries: (Entry | OpEntry)[];
+  words: Entry[];
   own: ReadonlyMap<string, CatalogItem>;
 } | null = null;
 
@@ -125,6 +166,7 @@ function searchable(): NonNullable<typeof searched> {
   searched = {
     chains,
     entries: [...nodeEntries(), ...chainEntries(texts), ...ops],
+    words: searched?.words ?? wordsEntries(),
     own: new Map(ops.filter(e => !e.searchOnly).map(e => [e.spec.id, opItem(e)])),
   };
   return searched;
@@ -132,13 +174,13 @@ function searchable(): NonNullable<typeof searched> {
 
 /** What words find, each once, best first; an operation's entry stands for its op */
 export function catalogFound(words: string): CatalogItem[] {
-  const { entries, own } = searchable();
-  const found = searchSidebarEntries(entries, words).map(entry =>
+  const { entries, words: calculators, own } = searchable();
+  const found = searchSidebarEntries([...entries, ...calculators], words).map(entry =>
     'item' in entry ? entry.item : (own.get(entry.spec.id) as CatalogItem)
   );
   const seen = new Set<string>();
   return found.filter(item => {
-    const key = `${item.kind}:${item.id}`;
+    const key = `${item.tool}:${item.kind}:${item.id}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -167,16 +209,23 @@ function startsWord(text: string, word: string, whole = false): boolean {
   return false;
 }
 
+interface Ranked {
+  item: RankedItem;
+  /** How many of the words it has, and how many of those in its names */
+  count: number;
+  inNames: number;
+}
+
 /**
- * What any of the words finds, best first: by how many of them start a word of it, then by how many
+ * What any of the words finds of one tool, best first: by how many of them start a word of it, then by how many
  * of those are in its names rather than its text, then by how rare those words are, then as the
- * app's list ranks a name. `every` says whether the first has them all. The MCP server's ranking:
- * the app's list keeps its own search
+ * app's list ranks a name
  */
-export function catalogRanked(words: string): { found: RankedItem[]; every: boolean } {
-  const { entries, own } = searchable();
-  const ws = searchWords(words);
-  if (!ws.length) return { found: catalogAll(), every: true };
+function ranked(
+  entries: readonly (Entry | OpEntry)[],
+  own: ReadonlyMap<string, CatalogItem>,
+  ws: readonly string[]
+): Ranked[] {
   // "a", "of" start words in almost any text: one counts as a whole word of a name ("xz", "7z"),
   // unless the short words are all there is
   const short = (w: string) =>
@@ -209,20 +258,68 @@ export function catalogRanked(words: string): { found: RankedItem[]; every: bool
       b.count - a.count || b.inNames - a.inNames || b.rare - a.rare || a.rank - b.rank || a.i - b.i
   );
   const seen = new Set<string>();
-  const found: RankedItem[] = [];
-  for (const { entry, count, matched } of scored) {
+  const found: Ranked[] = [];
+  for (const { entry, count, inNames, matched } of scored) {
     const item = 'item' in entry ? entry.item : (own.get(entry.spec.id) as CatalogItem);
     const key = `${item.kind}:${item.id}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    found.push(
-      count < ws.length ? { ...item, matched: ws.filter(w => matched.includes(w)) } : item
-    );
+    const some = count < ws.length ? { matched: ws.filter(w => matched.includes(w)) } : {};
+    found.push({ item: { ...item, ...some }, count, inNames });
   }
+  return found;
+}
+
+/** Each tool's best is among the first of these, whatever the other has */
+const FIRST_OF_EACH = 5;
+
+/**
+ * Both tools' lists as one: what has more of the words first, and one of each tool in turn where
+ * they have as many, so neither fills the start of it
+ */
+function inTurn(a: readonly Ranked[], b: readonly Ranked[], first: number): Ranked[] {
+  const lists = [a, b];
+  const at = [0, 0];
+  const all: Ranked[] = [];
+  let turn = (b[0]?.inNames ?? 0) > (a[0]?.inNames ?? 0) ? 1 : 0;
+  while (at[0] < a.length || at[1] < b.length) {
+    const [x, y] = [a[at[0]]?.count ?? -1, b[at[1]]?.count ?? -1];
+    const side = x === y ? turn : x > y ? 0 : 1;
+    all.push(lists[side][at[side]++]);
+    turn = 1 - side;
+  }
+  for (const [best] of lists) {
+    const place = best ? all.indexOf(best) : -1;
+    if (place >= first) all.splice(first - 1, 0, ...all.splice(place, 1));
+  }
+  return all;
+}
+
+/**
+ * What any of the words finds, of one tool or of both, best first. `every` says whether the first
+ * has all the words. The MCP server's ranking: the app's lists keep their own search
+ */
+export function catalogRanked(
+  words: string,
+  tool?: Tool,
+  limit = FIRST_OF_EACH
+): { found: RankedItem[]; every: boolean } {
+  const { entries, words: calculators, own } = searchable();
+  const ws = searchWords(words);
+  const listed = (items: readonly CatalogItem[]) =>
+    items.map((item): Ranked => ({ item, count: 0, inNames: 0 }));
+  const bits = tool === 'words' ? [] : ws.length ? ranked(entries, own, ws) : listed(catalogAll());
+  const calc =
+    tool === 'bitsmixer'
+      ? []
+      : ws.length
+        ? ranked(calculators, own, ws)
+        : listed(calculators.map(({ item }) => item));
+  const found = inTurn(bits, calc, Math.min(limit, FIRST_OF_EACH)).map(({ item }) => item);
   return { found, every: !found.length || found[0].matched === undefined };
 }
 
-/** Every op, then the other kinds of node, then the library's chains */
+/** Every op of BitsMixer, then its other kinds of node, then the library's chains */
 export function catalogAll(): CatalogItem[] {
   return [
     ...opEntries()
@@ -233,23 +330,45 @@ export function catalogAll(): CatalogItem[] {
   ];
 }
 
-export function referencePages(): ReferencePage[] {
+function readPages(): ReferencePage[] | null {
   const text = bineyeHost.resource('reference.json');
-  if (text === null) throw new Error('the program has no reference.json');
-  return JSON.parse(text) as ReferencePage[];
+  return text === null ? null : (JSON.parse(text) as ReferencePage[]);
 }
 
-/** The page of an op by its id, or of a kind of node; null for none */
-export function referencePage(id: string): ReferencePage | null {
-  const kind = id as EntryKind;
+export function referencePages(): ReferencePage[] {
+  const pages = readPages();
+  if (pages === null) throw new Error('the program has no reference.json');
+  return pages;
+}
+
+export const toolOf = (page: ReferencePage): Tool => (isCalculators(page) ? 'words' : 'bitsmixer');
+
+/**
+ * The page of an op by its id, or of a kind of node; null for none. An id that both tools have is
+ * BitsMixer's unless `tool` says which
+ */
+export function referencePage(id: string, tool?: Tool): ReferencePage | null {
+  if (tool === 'words')
+    return referencePages().find(page => page.id === id && isCalculators(page)) ?? null;
+  // An Input in hex is a type of its own to add, with the Input's page
+  const kind = (id === 'input.hex' ? 'input' : id) as EntryKind;
   const node = Object.prototype.hasOwnProperty.call(NODE_ENTRIES, kind)
     ? NODE_ENTRIES[kind].page
     : undefined;
   return (
     referencePages().find(page =>
       node === undefined
-        ? page.id === id
-        : page.kind === 'node' && page.address.endsWith(`/${node}`)
+        ? page.id === id && (tool === undefined || !isCalculators(page))
+        : page.kind === 'node' && !isCalculators(page) && page.address.endsWith(`/${node}`)
     ) ?? null
   );
+}
+
+/** Every id a page can be asked by, of one tool or of both */
+export function catalogIds(tool?: Tool): string[] {
+  const { own, words } = searchable();
+  return [
+    ...(tool === 'words' ? [] : [...own.keys(), ...Object.keys(NODE_ENTRIES)]),
+    ...(tool === 'bitsmixer' ? [] : words.map(({ item }) => item.id)),
+  ];
 }

@@ -11,6 +11,7 @@ calculator export's checks are described in
 | `export-scenes.mjs` | Captures the export scene of each fixture sheet and writes the scene fixtures of the golden SVG tests |
 | `export-vs-screen.mjs` | Compares the exported PNG with the screen, node by node, and runs the other export checks |
 | `measure-node-sizes.mjs` | Measures every op and each other kind of BitsMixer node as the canvas draws it new, and writes `edit/measured-node-sizes.json`, which `measured-node-sizes.test.ts` holds the sizes of nodes not drawn yet to |
+| `measure-words-node-sizes.mjs` | Measures the nodes of Words' calculator and their ports as the canvas draws them, and writes `node-types/measured-node-sizes.json`, which `words-layout.test.ts` holds the estimates to |
 | `vscode-smoke.mjs` | Installs a `.vsix` in VS Code Insiders with a temp profile and checks the extension end to end ([below](#vscode-smokemjs-the-extension-in-vs-code-insiders)) |
 
 ## Prerequisites

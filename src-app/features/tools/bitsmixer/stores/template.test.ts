@@ -119,6 +119,17 @@ it('says how many wires an edit removed, and Ctrl+Z brings them back', () => {
   ]);
 });
 
+it('reads each item of a list of bytes by itself, with no rule kept from the first', () => {
+  const id = template('${blob}');
+  const input = store().addNode({ kind: 'input' }, { x: 0, y: 0 });
+  const split = store().addNode({ kind: 'op', op: 'list.split.split' }, { x: 0, y: 0 });
+  store().connect({ node: input, port: 'out' }, { node: split, port: 'in' });
+  store().connect({ node: split, port: 'out' }, { node: id, port: 'slot:blob' });
+  flushHistory();
+  expect(rules(id)).toEqual([{ name: 'blob', bytes: 'detect' }]);
+  expect(projectGraph(currentSheet()).nodes[templateDetectId(id, 'blob')]).toBeUndefined();
+});
+
 it('detects a bytes slot’s rule from its first value, outside the history', () => {
   const id = template('${blob}');
   const input = store().addNode({ kind: 'input' }, { x: 0, y: 0 });

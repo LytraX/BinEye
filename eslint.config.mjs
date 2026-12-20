@@ -61,10 +61,23 @@ const OWNER_WINDOW_MESSAGE =
 export default tseslint.config(
   {
     ignores: [
-      'node_modules/',
-      'dist/',
-      'build/',
+      // What git ignores too: a folder missing here is linted by `eslint .`, bundles and all
+      '**/node_modules/',
+      '**/dist/',
+      '**/out/',
+      'dist-*/',
+      'build*/',
       'coverage/',
+      'design/',
+      'docs/local/',
+      'experiments/',
+      'parts/',
+      'prime/',
+      'snap/',
+      'src-tmp/',
+      'stage/',
+      'vcpkg_installed/',
+      '.claude/',
       '**/*.min.js',
       // json5-tests' files (task 127): data, byte for byte as downloaded, never code to lint or run
       'src-shared/json5/json5-tests/',
@@ -209,7 +222,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.{mjs,cjs}'],
+    files: ['**/*.{mjs,cjs}', 'src-vscode/esbuild.js'],
     languageOptions: {
       globals: {
         console: 'readonly',

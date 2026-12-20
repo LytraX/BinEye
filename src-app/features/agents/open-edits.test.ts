@@ -25,7 +25,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { openDocument } from '@/words/stores';
+import { applyHistoryStep as applyWordsHistory, openDocument } from '@/words/stores';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import '@features/tools/words/open-document-source';
@@ -157,13 +157,52 @@ describe('an agent’s change of the open document', () => {
     expect(ask().content).toMatch(/"id":\s*"use"/);
   });
 
-  it('gives an Input no id of a constant of the definition open', async () => {
-    const constant = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'own' };
+  const CONSTANT = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'own' };
+  const withConstant = () => {
     const chain = chainWith([{ id: 'k', type: 'input', x: 0, y: 0, source: 'src-1' }], {
-      sources: [{ id: 'src-1', ...constant }],
+      sources: [{ id: 'src-1', ...CONSTANT }],
     } as never);
-    const manifest = sheetWith([instanceOf(chain)], [], [chain]);
-    open(manifest);
+    return sheetWith([instanceOf(chain)], [], [chain]);
+  };
+
+  it('keeps the definition open while its instance is moved or arranged, and undone', async () => {
+    open(withConstant());
+    const { one, id, edit } = await reader();
+    openInstance('use');
+    const inside = sheet().nodes;
+    const stays = () => {
+      expect(useOpenChain.getState().levels).toHaveLength(1);
+      expect(sheet().nodes).toBe(inside);
+    };
+    const on = { sheet: 'sheet-1', node: 'use' };
+    const { revision } = await edit([{ do: 'move_node', ...on, x: 900, y: 70 }]);
+    stays();
+    const add = { do: 'add_node', type: 'input', sheet: 'sheet-1', at: { x: 900, y: 70 } };
+    const more = await edit([add], revision);
+    const arranged = await one.call('arrange_sheet', {
+      ...{ document: id, revision: more.revision, sheet: 'sheet-1' },
+    });
+    expect(arranged.moved).toBeGreaterThan(0);
+    stays();
+    expect((await one.call('undo', { document: id })).error).toBeUndefined();
+    stays();
+    goTo(0);
+    expect(sheet().nodes.find(node => node.id === 'use')).toMatchObject({ x: 900, y: 70 });
+  });
+
+  it('leaves none of a definition’s constants in the document when its instance goes', async () => {
+    open(withConstant());
+    const { edit } = await reader();
+    const count = () => (JSON.parse(ask().content) as { sources: object[] }).sources.length;
+    const before = count();
+    openInstance('use');
+    await edit([{ do: 'remove_node', sheet: 'sheet-1', node: 'use' }]);
+    expect(useOpenChain.getState().levels).toHaveLength(0);
+    expect(count()).toBe(before);
+  });
+
+  it('gives an Input no id of a constant of the definition open', async () => {
+    open(withConstant());
     const { one, id, edit } = await reader();
     const add = (text: string) => [
       { do: 'add_node', type: 'input', as: 'a', sheet: 'sheet-1', name: text },
@@ -613,7 +652,15 @@ describe('the same edits on a file and on the open document', () => {
       { do: 'add_node', sheet: 'calc', type: 'number', as: 'n' },
       { do: 'add_node', sheet: 'calc', type: 'monitor.number', as: 'm' },
       { do: 'connect', sheet: 'calc', from: 'n', to: 'm' },
+      { do: 'add_node', sheet: 'calc', type: 'switch', as: 's' },
+      { do: 'set_value', sheet: 'calc', node: 's', value: 'on' },
+      { do: 'add_node', sheet: 'calc', type: 'operation.truncate', as: 't' },
+      { do: 'set_param', sheet: 'calc', node: 't', param: 'targetBits', value: 16 },
+      { do: 'connect', sheet: 'calc', from: 'n', to: 't' },
+      { do: 'add_node', sheet: 'calc', type: 'operation.add', as: 'waits', at: { x: 0, y: 900 } },
+      { do: 'connect', sheet: 'calc', from: 's', to: 'waits.A' },
     ];
+    const replies = [];
     const texts = [];
     for (const document of [id, file]) {
       const { revision } = await one.call('describe_document', { document });
@@ -622,9 +669,29 @@ describe('the same edits on a file and on the open document', () => {
       const copy = askPage({ type: 'document', id })?.result as { content: string };
       const text = document === id ? copy.content : new TextDecoder().decode(one.log.written[file]);
       const calc = (made.sheets as Record<string, string>).calc;
-      texts.push(JSON.parse(withIds(text, made).split(calc).join('calc')) as unknown);
+      const plain = (given: string) => given.split(calc).join('calc');
+      texts.push(JSON.parse(plain(withIds(text, made))) as unknown);
+      const { places, errors, unsaved, shown } = made;
+      replies.push({
+        ...(JSON.parse(plain(withIds(JSON.stringify({ places, errors }), made))) as object),
+      });
+      expect([unsaved, shown]).toEqual(
+        document === id
+          ? [true, { id: first.sheets[0].id, name: expect.any(String) as string }]
+          : [undefined, undefined]
+      );
     }
     expect(texts[0]).toEqual(texts[1]);
+    expect(replies[0]).toEqual(replies[1]);
+    expect(replies[0]).toMatchObject({
+      places: { waits: { x: 0, y: 900 } },
+      errors: [
+        { node: 'calc/waits', text: expect.stringContaining('No input value: B') as string },
+      ],
+    });
+    applyWordsHistory('undo');
+    const back = askPage({ type: 'document', id })?.result as { content: string };
+    expect(JSON.parse(back.content)).toEqual(JSON.parse(serializeDocument(first)));
   });
 });
 

@@ -20,15 +20,27 @@ import {
   toFront,
   windowGone,
 } from './windows';
+import { documentGone } from './live';
 import type { OpenDocument } from './messages';
 import { bounded, documentsOf, ID_MOST } from './open';
 import { latest, PAGE_SECONDS, refusal, type AppSession } from './session';
 
 const OPEN = { type: 'object' } as const;
 
-const nothing = (): JsonSchema => ({ type: 'object', properties: {}, additionalProperties: false });
+/** Whether every window said what it has: one that is busy or still opening may have the document */
+const areSure = (answers: ReturnType<AppSession['ask']>): boolean =>
+  answers.every(
+    ({ outcome, result }) =>
+      outcome === 'gone' ||
+      (outcome === 'answered' && !(isObject(result) && result.opening === true))
+  );
 
-function listed(session: AppSession, windows: readonly string[]): Record<string, unknown> {
+/** `only`: the id of the one document asked for; without it all, in short where not on screen */
+function listed(
+  session: AppSession,
+  windows: readonly string[],
+  only?: { id: string; called: string }
+): Record<string, unknown> {
   const used = session.used(windows);
   const last = latest(used);
   const answers = session.ask({ type: 'list' }, windows, PAGE_SECONDS);
@@ -55,10 +67,11 @@ function listed(session: AppSession, windows: readonly string[]): Record<string,
         ? { text: say('mcp.app.opening') }
         : {}),
     };
+    const open = documentsOf(answer.result).filter(({ id }) => !only || id === only.id);
+    if (only && !open.length) continue;
     room.take(window);
     list.push(window);
     if (why !== undefined) continue;
-    const open = documentsOf(answer.result);
     for (const { sheets, shown, ...own } of [
       ...open.filter(({ onScreen }) => onScreen),
       ...open.filter(({ onScreen }) => !onScreen),
@@ -68,14 +81,15 @@ function listed(session: AppSession, windows: readonly string[]): Record<string,
         ...own,
         ...(front ? { shown: front } : {}),
         sheetCount: sheets.length,
-        sheets: [],
       };
+      const isWhole = own.onScreen || !!only;
       if (room.take(drawn)) {
         documents.push(drawn);
-        given.push({ drawn, sheets });
+        if (isWhole) given.push({ drawn, sheets });
       } else left.documents++;
     }
   }
+  if (only && !list.length) throw documentGone(only.called, areSure(answers));
   // Every document first, then the names of their sheets, as many as there is room for
   for (const { drawn, sheets } of given) {
     const fit = sheets.filter(sheet => room.take(sheet));
@@ -96,7 +110,11 @@ const listOpen = (session: AppSession): McpTool => ({
   readOnly: true,
   destructive: false,
   seconds: () => CALL_SECONDS,
-  inputSchema: nothing,
+  inputSchema: () => ({
+    type: 'object',
+    properties: { document: { type: 'string', description: say('mcp.tools.list_open.document') } },
+    additionalProperties: false,
+  }),
   outputSchema: () => ({
     type: 'object',
     properties: {
@@ -106,12 +124,14 @@ const listOpen = (session: AppSession): McpTool => ({
       error: ERROR,
     },
   }),
-  call() {
+  call(args) {
+    const called = typeof args.document === 'string' ? args.document : undefined;
+    const only = called === undefined ? undefined : { id: session.live.idOf(called), called };
     const windows = bineyeHost.windows(0);
     if (!windows.length)
       return Promise.resolve({ value: { version: 1, windows: [], text: say('mcp.app.noWindow') } });
     session.enter(windows);
-    return Promise.resolve({ value: listed(session, windows) });
+    return Promise.resolve({ value: listed(session, windows, only) });
   },
 });
 
@@ -124,6 +144,7 @@ const FRONT = (): JsonSchema => ({
     version: { type: 'integer' },
     window: { type: 'string' },
     started: { type: 'boolean' },
+    newWindow: { type: 'boolean' },
     front: { type: 'boolean' },
     text: { type: 'string' },
     error: ERROR,
@@ -172,9 +193,7 @@ function windowOf(session: AppSession, document: string, windows: readonly strin
   const answers = session.ask({ type: 'list' }, windows, PAGE_SECONDS);
   const found = answers.find(({ result }) => documentsOf(result).some(({ id }) => id === document));
   if (found) return found.window;
-  const sure = answers.every(({ outcome }) => outcome === 'answered' || outcome === 'gone');
-  const key = sure ? 'mcp.app.documentGone' : 'mcp.app.documentUnsure';
-  throw new ToolRefusal({ key, text: say(key, { document: bounded(document, ID_MOST) }) });
+  throw documentGone(document, areSure(answers));
 }
 
 const show = (session: AppSession): McpTool => ({

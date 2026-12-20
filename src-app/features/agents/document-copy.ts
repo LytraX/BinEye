@@ -47,12 +47,16 @@ export function documentCopy(
     last.stamp = String(++count);
   }
   const { stamp } = last;
-  const { name, path } = called.now;
+  // What waited in its fields is in it now
+  const { name, path, unsaved, shown, sheets } = called.source.read() ?? called.now;
+  const front = sheets.find(sheet => sheet.id === shown);
   return {
     answer: {
       name,
       tool: called.tool === 'words' ? 'words' : 'bitsmixer',
       ...(path === null ? {} : { path }),
+      unsaved,
+      ...(front ? { shown: { id: front.id, name: front.name } } : {}),
       revision,
       stamp,
       ...(have === stamp ? {} : { content }),

@@ -65,6 +65,12 @@ function docPort(
   };
 }
 
+/** What an edit calls the outputs a selector's setting makes, by the page's name for all of them */
+const OWN_PORTS: Record<string, string> = {
+  words: 'output-<bits>-<index>',
+  ranges: '<id of the range>',
+};
+
 /** An entry's ports, those its settings add too */
 export function docPorts(
   key: EntryKey,
@@ -88,7 +94,13 @@ export function docPorts(
   return {
     inputs: of('receiver'),
     outputs: own
-      ? [{ ...own, type: words.t('tools.words.nodes.portCarries.number') }]
+      ? [
+          {
+            ...own,
+            key: OWN_PORTS[own.id],
+            type: words.t('tools.words.nodes.portCarries.number'),
+          },
+        ]
       : of('transmitter').sort((a, b) => rowOf(a.id) - rowOf(b.id)),
   };
 }

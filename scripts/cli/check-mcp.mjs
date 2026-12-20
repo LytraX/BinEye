@@ -934,6 +934,91 @@ console.log('# a document made and changed');
   await editing.stop();
 }
 
+// ---- a calculator in Words ---------------------------------------------------------------------
+
+/** A half adder with a cut of its sum, its nodes by the ids find_ops gives, none with a place */
+const halfAdder = [
+  { do: 'add_sheet', type: 'calculator', name: 'Adder', as: 'calc' },
+  { do: 'add_node', sheet: 'calc', type: 'switch', as: 'a', name: 'A', params: { on: true } },
+  { do: 'add_node', sheet: 'calc', type: 'switch', as: 'b', name: 'B' },
+  { do: 'add_node', sheet: 'calc', type: 'operation.half-adder', as: 'adds' },
+  { do: 'add_node', sheet: 'calc', type: 'operation.truncate', as: 'cut' },
+  { do: 'add_node', sheet: 'calc', type: 'monitor.number', as: 'sum', name: 'Sum' },
+  { do: 'connect', sheet: 'calc', from: 'a', to: 'adds.input-a' },
+  { do: 'connect', sheet: 'calc', from: 'b', to: 'adds.input-b' },
+  { do: 'connect', sheet: 'calc', from: 'adds.output', to: 'cut' },
+  { do: 'connect', sheet: 'calc', from: 'cut', to: 'sum' },
+];
+
+/** The same session on a file and on the document open in a window: `call` names the document */
+async function wordsSession(call, where) {
+  const said = async (tool, args) => {
+    const result = await call(tool, args);
+    return { said: outcome(result), content: result.structuredContent ?? {} };
+  };
+  const found = await said('find_ops', { words: 'half adder' });
+  expect(`${where}: a gate found`, found.content.found?.[0]?.id, 'operation.half-adder');
+  const page = await said('describe_op', { id: 'operation.truncate' });
+  expect(`${where}: its page says what adds it`, page.content.add_node?.type, 'operation.truncate');
+  const read = await said('describe_document', {});
+  const made = await said('edit_document', { revision: read.content.revision, edits: halfAdder });
+  expect(`${where}: a calculator made`, made.said, 'ok');
+  expect(
+    `${where}: what is missing in it`,
+    (made.content.errors ?? []).map(({ text }) => text).join('; ') || 'nothing',
+    'nothing'
+  );
+  expect(
+    `${where}: each node has a size`,
+    Object.values(made.content.places ?? {}).filter(({ width, height }) => width && height).length,
+    5
+  );
+  const sum = async () => {
+    const { content } = await said('run_document', { outputs: ['Sum'] });
+    const [one] = content.outputs ?? [];
+    return `${one?.number} in ${one?.bits} bits`;
+  };
+  expect(`${where}: 1 and 0`, await sum(), '1 in 8 bits');
+  const edits = [
+    { do: 'set_value', sheet: 'Adder', node: 'B', value: 'on' },
+    { do: 'set_param', node: made.content.nodes?.cut, param: 'targetBits', value: 16 },
+  ];
+  const set = await said('edit_document', { revision: made.content.revision, edits });
+  expect(`${where}: a switch and a width set`, set.said, 'ok');
+  expect(`${where}: 1 and 1`, await sum(), '0 in 16 bits');
+  const arrange = revision => said('arrange_sheet', { revision, sheet: 'Adder' });
+  const once = await arrange(set.content.revision);
+  const twice = await arrange(once.content.revision);
+  expect(
+    `${where}: arranged, and again`,
+    `${once.said}, moved ${twice.content.moved}`,
+    'ok, moved 0'
+  );
+  const none = await said('arrange_sheet', {
+    revision: twice.content.revision,
+    sheet: read.content.sheets?.[0]?.name,
+  });
+  expect(`${where}: a number sheet arranged`, none.said, 'mcp.edits.words.arrangeNumber');
+  const cut = { do: 'set_param', node: made.content.nodes?.cut, param: 'targetBits', value: 7 };
+  const refused = await said('edit_document', { revision: twice.content.revision, edits: [cut] });
+  expect(`${where}: a width there isn't`, refused.said, 'mcp.edits.refused');
+  return twice.content;
+}
+
+console.log('# a calculator in Words');
+const wordsFile = join(written, 'adder.bineye');
+{
+  const server = startServer(['--allow-write', written]);
+  await server.start();
+  const made = await server.call('create_document', { document: wordsFile });
+  expect('a Words document made', outcome(made), 'ok');
+  await wordsSession((tool, args) => {
+    const alone = tool === 'find_ops' || tool === 'describe_op';
+    return server.call(tool, alone ? args : { document: wordsFile, ...args });
+  }, 'in its file');
+  await server.stop();
+}
+
 // ---- a document open in BinEye -----------------------------------------------------------------
 
 if (options.app) {
@@ -1049,6 +1134,21 @@ if (options.app) {
       opened?.openId
     );
     expect('bytes its file holds', tail.content.text ?? tail.said, 'ZZZZ');
+
+    const words = join(written, 'open-words.bineye');
+    await live.call('create_document', { document: words });
+    const there = (await live.call('open_app', { document: words })).structuredContent;
+    const last = await wordsSession((tool, args) => {
+      const alone = tool === 'find_ops' || tool === 'describe_op';
+      return live.call(tool, alone ? args : { document: there?.openId, ...args });
+    }, 'in a window');
+    const back = await change('undo', {}, there?.openId);
+    const again = await change('describe_document', {}, there?.openId);
+    expect(
+      'in a window: undone',
+      `${back.said}, ${again.content.revision !== last.revision}`,
+      'ok, true'
+    );
   } finally {
     window.kill();
     await Promise.race([gone, new Promise(done => setTimeout(done, 5000))]);

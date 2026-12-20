@@ -1,6 +1,6 @@
 /**
- * `ops`: the ops, kinds of node and library chains found by the palette's search, or all of them,
- * the ops by category; `--id` prints an op's or a node's reference page, kept apart from the script
+ * `ops`: the ops, kinds of node and library chains found by the palette's search, with the nodes of
+ * Words' calculator, or all of BitsMixer's, the ops by category; `--id` prints an op's or a node's reference page, kept apart from the script
  * (`reference.json`)
  */
 import { CATEGORY_ORDER } from '../../tools/bitsmixer/op-spec';
@@ -8,6 +8,7 @@ import { opEntries } from '../../tools/bitsmixer/op-entries';
 import {
   catalogAll,
   catalogFound,
+  catalogIds,
   referencePage,
   type CatalogItem,
   type ReferencePage,
@@ -34,8 +35,10 @@ function allByCategory(): ListedOp[] {
 }
 
 function listText(ops: readonly ListedOp[], byCategory: boolean): string {
+  const named = ({ tool, name }: ListedOp) =>
+    tool === 'words' ? say('cli.ops.ofWords', { name }) : name;
   const lines = (some: readonly ListedOp[]) =>
-    rows(some.map(op => [op.id, `${op.name}. ${op.line}`]));
+    rows(some.map(op => [op.id, `${named(op)}. ${op.line}`]));
   if (!byCategory) return `${lines(ops).join('\n')}\n`;
   const sections = [
     ...CATEGORY_ORDER.map(category => ({
@@ -71,11 +74,7 @@ function page(id: string, json: boolean): number {
   const nodePage = op ? null : referencePage(id);
   if (nodePage) return printPage(nodePage, json);
   if (!op) {
-    const near = nearestOnes(
-      id,
-      [...ops.values()].map(e => e.spec.id),
-      5
-    );
+    const near = nearestOnes(id, [...new Set(catalogIds())], 5);
     throw new UsageError(
       say('cli.ops.unknownId', { given: id }),
       near.length ? [say('cli.ops.nearestIds', { ids: near.join(', ') })] : [say('cli.ops.search')],

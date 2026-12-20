@@ -19,7 +19,7 @@ import { isObject } from '../protocol';
 import { ToolRefusal } from '../tool';
 import { changesBetween, collisions, namesOf, partsOf } from './differences';
 import type { AppRequest, DocumentCopy, EntryPlace } from './messages';
-import { bounded, documentsOf, ID_MOST, NAME_MOST, PATH_MOST } from './open';
+import { bounded, documentsOf, named, ID_MOST, NAME_MOST, PATH_MOST } from './open';
 import {
   ANSWER_SECONDS,
   nobody,
@@ -236,6 +236,11 @@ export class LiveDocuments {
       name: copy.name,
       path: copy.path ?? null,
       note: { openId: id },
+      inWindow: () => {
+        const { unsaved, shown } = copy;
+        if (isOld || unsaved === undefined) return {};
+        return { unsaved, ...(shown ? { shown } : {}) };
+      },
       revision: () => {
         this.keep(copy.revision, copy.content);
         return copy.revision;
@@ -532,6 +537,7 @@ export class LiveDocuments {
           ? had.content
           : undefined;
     if (!revision || content === undefined) throw refusal('late');
+    const [shown] = named([given.shown]);
     this.last.delete(id);
     this.last.set(id, { stamp, content });
     if (this.last.size > 4) this.last.delete([...this.last.keys()][0]);
@@ -540,6 +546,8 @@ export class LiveDocuments {
       name: bounded(given.name, NAME_MOST),
       tool: given.tool === 'words' ? 'words' : 'bitsmixer',
       ...(typeof given.path === 'string' ? { path: bounded(given.path, PATH_MOST) } : {}),
+      ...(typeof given.unsaved === 'boolean' ? { unsaved: given.unsaved } : {}),
+      ...(shown ? { shown } : {}),
       revision,
       stamp,
       content,

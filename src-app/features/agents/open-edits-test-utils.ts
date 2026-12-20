@@ -221,10 +221,13 @@ export const wordsSide: Side = {
     const parts: Parts = new Map();
     for (const { id: on, displayName, nodes = [], edges = [] } of sheets) {
       parts.set(`sheet ${on}`, displayName);
-      for (const { id, type, name, x, y, int } of nodes) {
+      for (const { id, type, name, x, y, int, signed = true } of nodes) {
         const kind = type === 'number' ? 'source' : 'view';
         const value = typeof int === 'string' ? String(BigInt(int)) : '';
-        parts.set(`node ${on}/${String(id)}`, text([kind, name ?? '', x, y, value]));
+        parts.set(
+          `node ${on}/${String(id)}`,
+          text([kind, name ?? '', x, y, value, kind === 'view' && signed])
+        );
       }
       for (const { from, to } of edges) parts.set(`wire ${on}/${to.node}`, from.node);
     }

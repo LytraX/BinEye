@@ -251,7 +251,7 @@ describe('edit_document', () => {
       { do: 'add_node', sheet: 'Main', type: 'monitor.check', as: 'c' },
       { do: 'add_check_rule', node: 'c', rule: { what: { input: 'a' }, test: 'shiny' } },
     ]);
-    expect(structuredContent.error?.text).toContain('Edit 1 (add_check_rule)');
+    expect(structuredContent.error?.text).toContain('Edit 1 (add_check_rule; the first is 0)');
     expect(written).toBeUndefined();
   });
 
@@ -327,6 +327,21 @@ describe('edit_document', () => {
         void bytes;
       }
     );
+  });
+
+  it('sets a List’s items, one a line, and refuses them as hex', async () => {
+    const list = { do: 'add_node', sheet: 'Main', type: 'input.list', as: 'l' };
+    const set = { do: 'set_value', node: 'l' };
+    const { structuredContent, manifest } = await edit(twoSheets(), [
+      list,
+      { ...set, text: 'one\ntwo' },
+    ]);
+    expect(structuredContent.error).toBeUndefined();
+    expect(manifest?.sources).toContainEqual(
+      expect.objectContaining({ form: 'text', value: 'one\ntwo' })
+    );
+    const hex = await edit(twoSheets(), [list, { ...set, hex: '00' }]);
+    expect(hex.structuredContent.error?.text).toContain('one item a line');
   });
 
   describe('set_value keeps what the Input had besides its value', () => {
@@ -454,6 +469,21 @@ describe('edit_document', () => {
     expect(sheetOf(manifest, 'Main').nodes[1]).toMatchObject({
       repeat: { until: 'count', max: 3 },
     });
+  });
+
+  it('describe_document says that a node repeats, as the edit takes it, or is bypassed', async () => {
+    const repeated = { until: 'count', max: 3, text: true, pass: 2 };
+    const on = async (change: object) => {
+      const { written } = await edit(twoSheets(), [{ node: 'Main/hex', ...change }]);
+      const said = await askOf(written, 'describe_document', { node: 'Main/hex' });
+      const full = await askOf(written, 'describe_document', { full: true });
+      const sheets = full.structuredContent.sheets as { nodes: Nodes }[];
+      const inFull = sheets[0].nodes.find(({ id }) => id === 'hex');
+      return [said.structuredContent.node, inFull];
+    };
+    for (const node of await on({ do: 'repeat', ...repeated }))
+      expect(node).toMatchObject({ repeat: repeated });
+    for (const node of await on({ do: 'bypass' })) expect(node).toMatchObject({ bypass: true });
   });
 
   it('says what a run of the edited sheets fails with, at its node, as the canvas would', async () => {
@@ -684,6 +714,25 @@ describe('a Words document', () => {
     expect(refused.structuredContent.error?.key).toBe('mcp.edits.refused');
     expect(refused.log.written).toEqual({});
   });
+
+  it('asks for the sheet where several could be meant', async () => {
+    const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
+    const { structuredContent } = await ask(
+      'edit_document',
+      {
+        document: WORDS,
+        revision: sha256(bytes),
+        edits: [
+          { do: 'add_sheet', type: 'calculator', name: 'C' },
+          { do: 'add_sheet', type: 'calculator', name: 'D' },
+          { do: 'add_node', type: 'number' },
+        ],
+      },
+      { files: { [WORDS]: bytes } }
+    );
+    expect(structuredContent.error?.text).toContain('say which in sheet. Its sheets: “C”, “D”.');
+  });
+
   it('gives a Number the width its value needs, as typing it does, and cuts no sheet’s number', async () => {
     const bytes = encoder.encode(serializeDocument(createEmptyDocument('n1')));
     const numbers = { wide: '48879', hex: '0x1000', low: '-200', small: 7 };
@@ -763,7 +812,7 @@ describe('a Words document', () => {
     };
     const signed = (of: boolean) =>
       expect.arrayContaining([
-        expect.objectContaining({ value: expect.objectContaining({ signed: of }) as unknown }),
+        expect.objectContaining({ params: expect.objectContaining({ signed: of }) as unknown }),
       ]) as unknown;
     expect(described('m')).toEqual(signed(true));
     expect(described('u')).toEqual(signed(false));
@@ -1008,6 +1057,10 @@ describe('save_chain', () => {
       main.edges.filter(e => e.to.node === instance?.id || e.from.node === instance?.id)
     ).toHaveLength(2);
     expect(log.written).not.toHaveProperty('library');
+    expect(structuredContent).toMatchObject({
+      inputs: [{ type: 'bytes' }],
+      outputs: [{ type: 'bytes' }],
+    });
   });
 });
 

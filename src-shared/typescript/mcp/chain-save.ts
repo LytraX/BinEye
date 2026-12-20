@@ -4,6 +4,7 @@
  * wires that crossed in and out kept on its ports. The user's chain library is never written
  */
 import { chainRefusal, commitDefinition, newChainId } from '../tools/bitsmixer/chain-edit';
+import { chainPortLabel } from '../tools/bitsmixer/chain-texts';
 import type { ManifestDoc } from '../format/bitsmixer/schema';
 import { collapseSelection, type CollapseRefusal } from '../tools/bitsmixer/edit/collapse';
 import { collapseEnv } from '../tools/bitsmixer/edit/collapse-env';
@@ -11,14 +12,29 @@ import * as edits from '../tools/bitsmixer/edit/document-edits';
 import { nextNodeId } from '../tools/bitsmixer/edit/new-node';
 import { isEffectOp } from '../tools/bitsmixer/ops';
 import { unnamedNodeTitle } from '../tools/bitsmixer/node-titles';
+import { chainPorts } from '../tools/bitsmixer/projection/chain-interface';
 import { givenName } from '../tools/bitsmixer/projection/node-names';
 import { nodeSources } from '../tools/bitsmixer/projection/node-sources';
 import type { BmUiNode } from '../tools/bitsmixer/projection/sheet';
 import { typeWords } from '../tools/bitsmixer/type-words';
 import { say } from '../headless/texts';
 
+/** A port of the new chain: its type is that of the wire that came in, so a list's takes only lists */
+interface SavedPort {
+  port: string;
+  name: string;
+  type: string;
+}
+
 export type SavedChain =
-  | { instance: string; chain: string; omitted: string[]; manifest: ManifestDoc }
+  | {
+      instance: string;
+      chain: string;
+      inputs: SavedPort[];
+      outputs: SavedPort[];
+      omitted: string[];
+      manifest: ManifestDoc;
+    }
   | { refused: string };
 
 const tr = say as unknown as (key: string, values?: Record<string, unknown>) => string;
@@ -72,9 +88,17 @@ export function saveChain(
   doc.sources = doc.sources.filter(s => !gone.has(s.id));
   const manifest = edits.editedManifest(doc);
   manifest.chains = [...(doc.base.chains ?? []), commit.version];
+  const { inputs, outputs } = chainPorts(commit.version);
+  const port = (one: (typeof inputs)[number] | (typeof outputs)[number]): SavedPort => ({
+    port: one.port,
+    name: chainPortLabel(commit.version, one),
+    type: one.valueType,
+  });
   return {
     instance: instanceId,
     chain: commit.version.id,
+    inputs: inputs.map(port),
+    outputs: outputs.map(port),
     omitted: result.omitted,
     manifest,
   };

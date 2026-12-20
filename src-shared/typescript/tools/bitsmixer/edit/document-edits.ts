@@ -15,7 +15,7 @@ import {
   type SheetDoc,
   type SourceDoc,
 } from '@shared/format/bitsmixer/schema';
-import { withSockets, type EdgeSockets, type PortRef } from '@shared/domain/edges';
+import { type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { nameTaken } from '@shared/utils/names';
 import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { repeatReason, bypassReason, specOf } from '@shared/tools/bitsmixer/ops';
@@ -62,7 +62,8 @@ import {
 } from './sheet-edits';
 import { leastSizeOf, type SizeFacts } from './node-sizes';
 import { editedTemplate } from './template-edits';
-import { WirePaths, type GivenEnds } from './wire-paths';
+import { sidedEdges } from '@shared/domain/wire-paths';
+import { wirePaths, type GivenEnds } from './wire-paths';
 import { hasTwinSockets, neededConverter, wireRefusal, type DropRefusal } from './wires';
 
 /** Why an edit was refused: a reason the caller words, with its values */
@@ -347,14 +348,15 @@ function unknownFields(ref: SourceDoc | undefined): Record<string, unknown> {
 
 export function inputSource(doc: EditedDocument, sheet: string, id: string): SourceDoc | undefined {
   const node = nodeOf(doc, sheet, id);
-  if (node.kind !== 'input') throw new EditRefusal('notInput', { node: id });
+  if (node.kind !== 'input' && node.kind !== 'input.list')
+    throw new EditRefusal('notInput', { node: id });
   const ref = doc.sources.find(s => s.id === node.source);
   if (ref && !isKnownSourceDoc(ref)) throw new EditRefusal('newerInput', { node: id });
   return ref;
 }
 
 /**
- * An Input's bytes, typed in its editor as text or as hex: kept in the manifest as the editor keeps
+ * An Input's bytes, or a List's lines, typed in its editor as text or as hex: kept in the manifest as the editor keeps
  * a short value, with the Input's encoding and Enter and the file it was loaded from
  */
 export function setInputValue(
@@ -430,17 +432,8 @@ export function sideWires(
   given: (edge: BmEdge) => GivenEnds | null
 ): void {
   const { nodes, edges } = sheetOf(doc, sheet);
-  const paths = new WirePaths(nodes, sourcesOf(doc));
-  let changed = false;
-  const next = edges.map(edge => {
-    const ends = given(edge);
-    const sockets = ends && paths.socketsAt(edge, ends);
-    if (!sockets || (sockets.fromTwin === edge.fromTwin && sockets.toTwin === edge.toTwin))
-      return edge;
-    changed = true;
-    return withSockets(edge, sockets);
-  });
-  if (changed) change(doc, sheet, { edges: next });
+  const next = sidedEdges(edges, wirePaths(nodes, sourcesOf(doc)), given);
+  if (next !== edges) change(doc, sheet, { edges: [...next] });
 }
 
 export function disconnect(doc: EditedDocument, sheet: string, to: PortRef, from?: PortRef): void {

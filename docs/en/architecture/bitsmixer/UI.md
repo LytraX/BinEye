@@ -3774,8 +3774,8 @@ the new syntax takes, dropping no wire, is sent.
   Text), and what a missing value does (_Required_ fails, naming the slot; _Optional_ writes
   nothing). A new bytes wire from another source starts at Detect: the first value decides (Text
   for readable UTF-8, else Base64), the page keeps the answer as the rule outside the history, as
-  the Tree's cells do, and the user's pick wins from then on. A rule saved as `xml` reads as XML
-  attribute.
+  the Tree's cells do, and the user's pick wins from then on. A list of bytes stays on Detect, each
+  item read by itself, until the user picks. A rule saved as `xml` reads as XML attribute.
 - Numbers go in as their exact text, `true`/`false` as words, a record as its JSON (pick JSON
   escaping to put it inside a string), and a list fills the template once per item.
 
