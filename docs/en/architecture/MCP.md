@@ -71,7 +71,7 @@ program. It serves on a thread of its own, for the script's 64 MB stack.
 `BinEye --mcp` is a process that the agent's client starts, apart from the app's windows. It reaches
 them by the entries of the BinEyes that run, and by their pipes or sockets
 ([HOST.md, Agents](HOST.md#agents)). The code is in `mcp/app/`: `session.ts` (the user's leave),
-`tools.ts` and `document-tools.ts` (the tools), `live.ts` (a document open in a window), `messages.ts`
+`tools.ts`, `document-tools.ts` and `recent-tools.ts` (the tools), `live.ts` (a document open in a window), `messages.ts`
 (what the server asks a window, and what its page answers).
 
 **The switch.** *Let agents use BinEye*, in Settings, Agents, is off at first. While it's off the
@@ -115,6 +115,14 @@ written by then, and a document's new revision (`headless/written.ts`). A new se
   used last to the front. The BinEye it starts isn't the server's child, so it stays when a client
   ends the server with everything under it. With `document`, a file in an allowed folder opens there, or
   its window comes to the front where it is open already.
+- `list_recent` gives the documents the user opened or saved last
+  ([START_SCREEN.md, Recent documents](START_SCREEN.md#recent-documents)), from the page of the window
+  used last: each by a random id, its name, its tool and when, `missing` where the file system has said
+  so within half a second, and `open` with the id `list_open` gives. `open_recent` opens one as
+  `open_app` does a file, in any folder: the user opened it before, and let the agent in. A save over it
+  still asks the user. **Where a file is never leaves the server**: no reply and no refusal of the two has a
+  path or a folder's name, so what the app says of a file it can't open is left out too
+  (`recent-tools.ts`). A switched-off list and an empty one are told apart.
 - `show` brings a window to the front, by its id or a document's. `front` in the reply is what the
   system says after it was asked, since a system may refuse: the window then asks for attention, and
   the reply says what the user sees. With `sheet` or `nodes` it shows that place of a document: its sheet,

@@ -9,6 +9,7 @@ import { nanoid } from 'nanoid';
 import type { DesktopBindings } from '@shared/host/bindings';
 import type { Tool } from '@shared/domain/tools';
 import { registerBeforeClose } from '@utils/before-close';
+import { inTime } from '@utils/in-time';
 import { desktop } from '@utils/store/host-storage';
 import {
   adding,
@@ -67,12 +68,6 @@ function change(how: Parameters<NonNullable<typeof desktop>['update']>[1]): void
   desktop.update(RECENT_KEY, how);
   tell();
 }
-
-const inTime = <T>(given: Promise<T>, ms: number): Promise<T | null> =>
-  Promise.race([
-    given.catch(() => null),
-    new Promise<null>(resolve => setTimeout(() => resolve(null), ms)),
-  ]);
 
 /** The notes that wait for the file system, one after the other: the order they were made in */
 let noting: Promise<void> = Promise.resolve();

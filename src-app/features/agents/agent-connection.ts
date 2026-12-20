@@ -19,6 +19,7 @@ import type {
   ListAnswer,
   PermitAnswer,
   PlacedAnswer,
+  RecentAnswer,
   SaveAnswer,
   ShowAnswer,
   UndoAnswer,
@@ -40,6 +41,7 @@ import {
   showOpen,
 } from './open-actions';
 import { applyEdit, undoEdit } from './open-edits';
+import { recentAnswer } from './recent-answer';
 import { followUser } from './user-busy';
 import { onOpenDocuments, openDocuments, openFiles, tellsOpening } from './open-documents';
 
@@ -72,6 +74,7 @@ type PageAnswer =
   | LeaveAnswer
   | CloseAnswer
   | ListAnswer
+  | RecentAnswer
   | PermitAnswer
   | DocumentAnswer
   | ApplyAnswer
@@ -201,6 +204,8 @@ function hear(question: AgentQuestion): void {
         documents: openDocuments(request.paths),
         ...(tellsOpening() ? { opening: true as const } : {}),
       });
+    case 'recent':
+      return void recentAnswer(request.id).then(answer => reply(id, answer));
     case 'permit': {
       const earlier = earlierAnswer(question);
       if (earlier) return reply(id, { answer: earlier });

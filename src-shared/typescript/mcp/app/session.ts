@@ -41,6 +41,7 @@ type Why =
   | 'late'
   | 'closeLate'
   | 'opening'
+  | 'recentOff'
   | 'revisionUnknown'
   | 'busy'
   | 'notYourStep'

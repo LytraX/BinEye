@@ -61,6 +61,8 @@ export type AppRequest =
   | { type: 'about' }
   /** The documents open in it: `ListAnswer`. `paths`: to find the one an agent names by its path */
   | { type: 'list'; paths?: true }
+  /** The documents the user opened or saved last: `RecentAnswer`. `id`: that one alone */
+  | { type: 'recent'; id?: string }
   /** Asks the user to let the agent in: `PermitAnswer`, once they have answered */
   | { type: 'permit' }
   /** Comes to the front, by its host: `FrontAnswer` */
@@ -106,6 +108,23 @@ export interface ListAnswer {
   documents: OpenDocument[];
   /** The window is still opening: a document may be on its way */
   opening?: true;
+}
+
+export interface RecentAnswer {
+  /** The user keeps such a list */
+  keep: boolean;
+  /** The newest first. The paths are for the server alone, never for the agent */
+  documents: {
+    id: string;
+    path: string;
+    /** Where that led when it was noted, where that is another path */
+    file?: string;
+    tool: OpenDocument['tool'];
+    /** When it was last opened or saved, in milliseconds since 1970 */
+    at: number;
+    /** The system said that the file isn't there */
+    missing?: true;
+  }[];
 }
 
 export interface PermitAnswer {

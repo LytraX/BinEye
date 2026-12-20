@@ -1,6 +1,8 @@
 /**
  * The tools of the open app's windows, which only BinEye's own server has: `list_open`, `open_app`,
- * `show`, `undo`; those of its documents as a whole are in document-tools.ts. What a window says is data: every text of it is bounded, and goes in the reply's fields
+ * `show`, `undo`; those of its documents as a whole are in document-tools.ts, and of the documents
+ * used last in recent-tools.ts. What a window says is data: every text of it is bounded, and goes in
+ * the reply's fields
  */
 import { say } from '../../headless/texts';
 import { VERSION } from '../../headless/version';
@@ -21,6 +23,7 @@ import {
   windowGone,
 } from './windows';
 import { documentGone } from './live';
+import { recentTools } from './recent-tools';
 import type { OpenDocument } from './messages';
 import { bounded, documentsOf, ID_MOST } from './open';
 import { latest, PAGE_SECONDS, refusal, type AppSession } from './session';
@@ -283,6 +286,7 @@ export function appServerTools(session: AppSession): McpTool[] {
   const own = [
     listOpen(session),
     openApp(session),
+    ...recentTools(session),
     show(session),
     ...documentTools(session),
     undo(session),

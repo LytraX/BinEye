@@ -120,6 +120,16 @@ export default {
       'The user is in the middle of something in BinEye, so nothing was opened. Call again in a moment.',
     openLate:
       'This window didn’t say whether the document is open in it. Call list_open before you go on.',
+    recentOff:
+      'The user turned off the list of recent documents, in BinEye, Settings, General, so BinEye doesn’t know which they used. Ask them which document, and where it is.',
+    recentEmpty:
+      'The list of recent documents is empty: none was opened or saved since the user last cleared it, or ever.',
+    recentGone:
+      'There is no recent document “{{id}}”: the list keeps the last 20, and the user can clear it. Call list_recent.',
+    recentMissing:
+      'The file of “{{document}}” isn’t where it was: it was moved, renamed or deleted. Tell the user, who can open it from where it is now.',
+    recentNotOpened:
+      'BinEye couldn’t open “{{document}}”: its file can’t be read now, or isn’t a document this BinEye reads. The user sees why when they open it from the list themselves.',
     notOpenedFile: 'BinEye couldn’t open it: {{why}}',
     toolOrPath: 'Give document or tool: a path’s ending says which tool it is for.',
     saveWaiting:
@@ -546,6 +556,19 @@ export default {
         'A document’s full path, in a folder the user allowed: it opens in BinEye, or comes to the front where it is open already. It goes into a window with a place for it, else into a new one (newWindow): no open document is replaced.',
       description:
         'Starts BinEye when it isn’t running, and waits until it answers; when it runs, brings the window used last to the front. BinEye stays open after you end. It works once “Let agents use BinEye” is on in BinEye, Settings, Agents, which only the user can turn on; the first call then asks them, in BinEye, to let you in.',
+    },
+    list_recent: {
+      title: 'List the documents used last',
+      description:
+        'The documents the user opened or saved last in BinEye, up to 20, the newest first: each with its id, name, tool and when it was last used (used). missing: its file isn’t there any more. open: the id of the one that is open now, as list_open gives it. Where the files are isn’t told; open_recent opens one by its id. For what the user means by “the sheet from yesterday”.',
+      tool: 'Only those of this tool: bitsmixer or words.',
+      none: 'The user used no document of this tool lately; without tool, the list has others.',
+    },
+    open_recent: {
+      title: 'Open a recent document',
+      description:
+        'Opens a document of list_recent in BinEye, as open_app opens a file, in any folder: in a window with a place for it, else in a new one (newWindow), or it comes to the front where it is open already. Work on it by its openId.',
+      id: 'The document’s id, as list_recent gives it.',
     },
     save_document: {
       title: 'Save an open document',
