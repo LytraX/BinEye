@@ -68,6 +68,10 @@ function refsOf(parts: Parts, sheet: string | null, kind?: Kind): string[] {
   });
 }
 
+/** Every node's ref, a chain's too */
+const nodesOf = (parts: Parts): string[] =>
+  [...parts.keys()].flatMap(key => (key.startsWith('node ') ? [key.slice(5)] : []));
+
 /** The keys of all that goes with a sheet, or with a node: its value and its wires */
 const ofSheet = (parts: Parts, sheet: string) =>
   [...parts.keys()].filter(key => key === `sheet ${sheet}` || key.includes(` ${sheet}/`));
@@ -350,7 +354,7 @@ class Run {
       const wired = views.filter(ref => left.has(`wire ${ref}`));
       const what = rng.weighted([
         ['add', 4],
-        ['move', all.length ? 3 : 0],
+        ['move', nodesOf(left).length ? 3 : 0],
         ['name', all.length ? 2 : 0],
         ['remove', all.length ? 1 : 0],
         ['value', sources.length ? 3 : 0],
@@ -375,8 +379,9 @@ class Run {
         }
         case 'move':
         case 'name': {
-          const ref = rng.pick(all);
           const move = what === 'move';
+          // A chain's node too: the user may be inside it
+          const ref = rng.pick(move ? nodesOf(left) : all);
           const edit = move ? { do: 'move_node', x, y } : { do: 'name_node', name };
           list.push({ ...edit, ...splitRef(ref) });
           touched.push(() => [`node ${ref}`]);
@@ -472,7 +477,7 @@ class Run {
       ['edit', 6],
       ['undo', 1],
       ['wait', 1],
-      ['arrange', side.tool === 'words' ? 1 : 0],
+      ['arrange', 1],
     ] as const);
     if (what === 'wait') return this.waits(AGENTS[who]);
     if (what === 'arrange') {

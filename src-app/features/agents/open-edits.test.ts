@@ -157,13 +157,52 @@ describe('an agent’s change of the open document', () => {
     expect(ask().content).toMatch(/"id":\s*"use"/);
   });
 
-  it('gives an Input no id of a constant of the definition open', async () => {
-    const constant = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'own' };
+  const CONSTANT = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'own' };
+  const withConstant = () => {
     const chain = chainWith([{ id: 'k', type: 'input', x: 0, y: 0, source: 'src-1' }], {
-      sources: [{ id: 'src-1', ...constant }],
+      sources: [{ id: 'src-1', ...CONSTANT }],
     } as never);
-    const manifest = sheetWith([instanceOf(chain)], [], [chain]);
-    open(manifest);
+    return sheetWith([instanceOf(chain)], [], [chain]);
+  };
+
+  it('keeps the definition open while its instance is moved or arranged, and undone', async () => {
+    open(withConstant());
+    const { one, id, edit } = await reader();
+    openInstance('use');
+    const inside = sheet().nodes;
+    const stays = () => {
+      expect(useOpenChain.getState().levels).toHaveLength(1);
+      expect(sheet().nodes).toBe(inside);
+    };
+    const on = { sheet: 'sheet-1', node: 'use' };
+    const { revision } = await edit([{ do: 'move_node', ...on, x: 900, y: 70 }]);
+    stays();
+    const add = { do: 'add_node', type: 'input', sheet: 'sheet-1', at: { x: 900, y: 70 } };
+    const more = await edit([add], revision);
+    const arranged = await one.call('arrange_sheet', {
+      ...{ document: id, revision: more.revision, sheet: 'sheet-1' },
+    });
+    expect(arranged.moved).toBeGreaterThan(0);
+    stays();
+    expect((await one.call('undo', { document: id })).error).toBeUndefined();
+    stays();
+    goTo(0);
+    expect(sheet().nodes.find(node => node.id === 'use')).toMatchObject({ x: 900, y: 70 });
+  });
+
+  it('leaves none of a definition’s constants in the document when its instance goes', async () => {
+    open(withConstant());
+    const { edit } = await reader();
+    const count = () => (JSON.parse(ask().content) as { sources: object[] }).sources.length;
+    const before = count();
+    openInstance('use');
+    await edit([{ do: 'remove_node', sheet: 'sheet-1', node: 'use' }]);
+    expect(useOpenChain.getState().levels).toHaveLength(0);
+    expect(count()).toBe(before);
+  });
+
+  it('gives an Input no id of a constant of the definition open', async () => {
+    open(withConstant());
     const { one, id, edit } = await reader();
     const add = (text: string) => [
       { do: 'add_node', type: 'input', as: 'a', sheet: 'sheet-1', name: text },

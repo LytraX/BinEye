@@ -188,18 +188,23 @@ function putSheets(sheets: readonly (SheetTab & Parameters<typeof sheetIn>[0])[]
 
   const put = () => useSheetsStore.setState({ tabs: nextTabs, activeId: shownId, held: all });
   const [level] = useOpenChain.getState().levels;
+  const instance = shown.nodes.find(node => node.id === level?.instance);
+  // Moved or set otherwise, it is the same definition still
   const isThere =
     !level ||
     level.instance === null ||
-    shown.nodes.find(node => node.id === level.instance) ===
-      root.nodes.find(node => node.id === level.instance);
+    (instance?.kind === 'chain' && versionKey(instance.definition) === versionKey(level.chain));
   if (level && shownId === activeId && isThere) {
     put();
     updateRoot(() => shown);
     return;
   }
   if (level || shownId !== activeId) {
+    const store = useSourceStore.getState();
+    const own = Object.keys(store.sources).filter(isScopedSource);
     restoreHistoryLevels([], () => {
+      // The definition's constants go with it: left, they'd be saved as the document's
+      own.forEach(id => store.remove(id));
       put();
       showHeld(shown);
     });
