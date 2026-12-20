@@ -16,6 +16,8 @@ it.each([
   ['pwa-install', 'pwa'],
   ['vscode', 'vscode'],
   ['vscode-install', 'vscode'],
+  ['cli', 'cli'],
+  ['cli-install', 'cli'],
 ])('/help/%s, which released versions link, leads to its install notes', (name, page) => {
   expect(helpTarget(`/help/${name}`)).toEqual({
     kind: 'moved',
