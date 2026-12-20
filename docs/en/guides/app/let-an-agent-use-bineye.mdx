@@ -1,0 +1,69 @@
+---
+title: Let an agent use BinEye
+description: Connect an MCP client to the desktop app or to bineye-cli and choose the folders it may use.
+order: 11
+words: MCP, agent, Claude Code, permissions, stdio, read_guide
+---
+
+Use the desktop app if you want to see the agent work on your sheets. Use `bineye-cli mcp` for an
+agent that works on files on a machine without the app. In both cases the client starts the server
+itself and talks to it locally over standard input and output.
+
+## Use the desktop app
+
+1. In **Settings → Agents**, turn on **Let agents use BinEye**.
+2. Under **Folders agents can use**, add the folders it may use and choose **Read** or **Read and write**.
+3. Under **Set up an agent**, choose **Claude Code** or the JSON setup for another client. Run the
+   copied command in a terminal for Claude Code. For a client that takes a server command in its JSON
+   settings, paste the `bineye` entry into its `mcpServers` object.
+4. Ask the agent to list the documents open in BinEye. When it first needs the app’s windows, BinEye
+   shows the client’s name and asks whether to allow it once, always allow it, or refuse it.
+
+The agent sees the document as it is in the window, including unsaved changes. Its edits show up at
+once and you can undo them. An edit writes to the document’s file only when the document is saved.
+
+## Use the command-line server
+
+[Install bineye-cli](/help/en/install/cli) first. Replace `/opt/bineye/bineye-cli` with the full path
+to the program and `/work/sheets` with a folder the agent may read. For Claude Code, use:
+
+```bash claude-setup
+claude mcp add --scope user bineye "--" "/opt/bineye/bineye-cli" mcp --allow-read "/work/sheets"
+```
+
+For a client with JSON settings, add the same command and arguments:
+
+```json client-setup
+{
+  "mcpServers": {
+    "bineye": {
+      "command": "/opt/bineye/bineye-cli",
+      "args": ["mcp", "--allow-read", "/work/sheets"]
+    }
+  }
+}
+```
+
+On Windows, use the `.exe` path and double backslashes inside JSON strings. Add `--allow-write` and
+the path of a folder for results the agent should save. That option also gives read access there.
+
+If a client has both servers, use the app’s server for open documents. The command-line server reads
+the saved copy of an open document, says when it does, and refuses to write over it.
+
+## Give access to a folder
+
+Folders let you choose which files the agent can use, including a document’s linked files. If a file
+is outside those folders, the app can ask you for access. With the command-line server, the client
+gets a refusal like this. `<folder>` stands for the path to the folder.
+
+```text refusal
+BinEye can’t read <folder>/base64.bitsmixer.bineye: agents have no access to the folder <folder>. To allow it, open BinEye, Settings, Agents, and add the folder with “Read”. Without the app, start the server with --allow-read "<folder>".
+```
+
+## Ask the agent
+
+- “What inputs and outputs does `base64.bitsmixer.bineye` have? Leave the saved values out.”
+- “Run the Checks on `verdict.bitsmixer.bineye` and tell me which rules failed.”
+- “On the sheet I have open, add a Text view to show the decoder’s output, and show me the node.”
+
+See the [agents’ tool reference](/help/en/reference/mcp) for what each server can do.

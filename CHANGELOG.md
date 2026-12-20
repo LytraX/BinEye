@@ -18,6 +18,8 @@ own; their changes are listed under the release they lead to. Versions follow
   Words documents in a terminal, in scripts, on servers and in CI, and gives AI agents BinEye's tools
   on a machine without the app. One file, with nothing else to install. Download it with the other
   downloads; the install notes say how to put it on your `PATH`.
+- Guides for running documents from a terminal, using Checks in a build, and setting up an agent.
+  The documentation also lists every command and agent tool.
 - AI agents can work with BinEye: turn on *Let agents use BinEye* in Settings > Agents, copy the setup
   for Claude Code or another agent that takes MCP servers, and choose the folders it may use. The agent
   then finds operations, reads the guides, runs your documents, and makes, edits and arranges them, in

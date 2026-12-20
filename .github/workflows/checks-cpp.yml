@@ -171,7 +171,11 @@ jobs:
         timeout-minutes: 5
         run: node scripts/cli/check-examples.mjs --program build-cli/bineye-cli --work "$RUNNER_TEMP/examples"
 
-      - name: "bineye-cli: results written into files"
+      - name: "bineye-cli: the guides' examples"
+        timeout-minutes: 3
+        run: node scripts/cli/check-guides.mjs --program build-cli/bineye-cli --work "$RUNNER_TEMP/cli-guides"
+
+      - name: 'bineye-cli: results written into files'
         timeout-minutes: 3
         run: node scripts/cli/check-writes.mjs --program build-cli/bineye-cli --work "$RUNNER_TEMP/writes"
 

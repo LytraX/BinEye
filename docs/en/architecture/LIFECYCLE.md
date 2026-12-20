@@ -28,6 +28,7 @@ person, or an AI tool, has to look.
 | **A guide, or a line in one**, when it needs it ([below](#does-it-need-a-guide)) | You |
 | **A new library**: its license and the notices ([How to add an op](bitsmixer/ENGINE.md#how-to-add-an-op)) | CI |
 | **Every host**: the desktop, the web, VS Code ([HOST.md](HOST.md)). One that can't do it says so in words | You |
+| **Headless**: say which values, outputs and Checks the command line and the agents' servers can get from the op or node, and what needs the app. For a node, also give the size and port positions the agent uses to place it ([MCP.md, Layout](MCP.md#editing-a-document)) | You, and the layout tests in `mcp/` |
 | A line in [CHANGELOG.md](../../../CHANGELOG.md) | You |
 
 ## Changing or fixing one

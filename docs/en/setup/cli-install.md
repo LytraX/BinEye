@@ -89,6 +89,8 @@ bineye-cli run document.bitsmixer.bineye
 
 `bineye-cli <command> --help` says more about each command.
 
+[Run a document from the command line](/help/en/guides/app/run-a-document) shows how to find its inputs and outputs, set values and save results.
+
 ## Uninstalling
 
 Delete the program, and the folder you unpacked it into.

@@ -1,0 +1,126 @@
+---
+title: Run a document from the command line
+description: Find a document’s inputs and outputs, give it values, and print or save the results.
+order: 9
+words: bineye-cli, terminal, describe, run, stdout, json
+---
+
+[Install bineye-cli](/help/en/install/cli). To follow along, open **Base64 to JSON** from the app’s
+start screen and save it as `base64.bitsmixer.bineye` in the folder where you’ll run these commands.
+
+## Find the names to use
+
+```bash describe
+bineye-cli describe base64.bitsmixer.bineye
+```
+
+```text describe-output
+base64.bitsmixer.bineye
+
+Inputs, set with --in NAME=VALUE:
+  NAME         ID               TYPE   SHEET           WHAT
+  Base64 text  sheet-1/message  bytes  Base64 to JSON  Input
+
+Outputs, given with --out NAME:
+  NAME  ID            TYPE    SHEET           WHAT
+  JSON  sheet-1/tree  record  Base64 to JSON  Tree view
+  Note  sheet-1/note  bytes   Base64 to JSON  Text view
+
+Other outputs, given with --out-id ID:
+  ID                       TYPE    SHEET           WHAT
+  sheet-1/decode.out       bytes   Base64 to JSON  Base64 decode
+  sheet-1/parse.out        record  Base64 to JSON  Parse JSON: Tree
+  sheet-1/parse.comments   record  Base64 to JSON  Parse JSON: Comments
+  sheet-1/tree.p1          text    Base64 to JSON  Tree view: note
+  sheet-1/decode-note.out  bytes   Base64 to JSON  Base64 decode
+```
+
+If the same name is on two sheets, use `Sheet/Name`. For an input or output without a name, use the
+ID with `--in-id` or `--out-id`. Add `--values` to `describe` only when you want to print saved
+input values, which may contain secrets.
+
+## Give an input and get a result
+
+`--in` sets an input as if you typed in it. Inputs you leave out keep their saved values. Quote an
+assignment when its name or value has spaces.
+
+```bash text
+bineye-cli run base64.bitsmixer.bineye --in "Base64 text=eyJub3RlIjoiYUdWc2JHOD0ifQ==" --out Note
+```
+
+```text text-output
+hello
+```
+
+`--out` picks a result by name. Without it, `run` prints the named results by default. For scripts,
+`--format json` gives the value with its type, the inputs that were set or kept, and whether the run
+succeeded. Here `ms` is the elapsed time in milliseconds.
+
+```bash json
+bineye-cli run base64.bitsmixer.bineye --in "Base64 text=eyJub3RlIjoiYUdWc2JHOD0ifQ==" --out Note --format json
+```
+
+```json json-output
+{
+  "version": 1,
+  "document": "base64.bitsmixer.bineye",
+  "ok": true,
+  "inputs": {
+    "set": [
+      {
+        "sheet": "Base64 to JSON",
+        "sheetId": "sheet-1",
+        "name": "Base64 text",
+        "id": "message"
+      }
+    ],
+    "saved": []
+  },
+  "outputs": [
+    {
+      "sheet": "Base64 to JSON",
+      "sheetId": "sheet-1",
+      "name": "Note",
+      "id": "note",
+      "type": "bytes",
+      "size": 5,
+      "hex": "68656c6c6f",
+      "text": "hello"
+    }
+  ],
+  "notRun": [],
+  "ms": "<milliseconds>"
+}
+```
+
+For input from a file, use `--in "Base64 text=@packet.b64"`. To keep a value out of the command
+line and its history, give it from a file or pipe it in with `--in "Base64 text=-"`.
+
+## Write the result to a file
+
+Give a filename after the output name and add `--allow-writes`. In the message below, `<folder>`
+stands for the absolute path of your current folder.
+
+```bash write
+bineye-cli run base64.bitsmixer.bineye --in "Base64 text=eyJub3RlIjoiYUdWc2JHOD0ifQ==" --out Note=note.txt --allow-writes
+```
+
+```text stderr
+“Note” is written to <folder>/note.txt (5 B).
+```
+
+The file contains `hello`. If `note.txt` already exists, BinEye refuses the write unless you add
+`--overwrite`. Results printed to the terminal go to stdout; messages like the one above go to stderr.
+
+## Check the exit code
+
+| Code | What happened |
+| --- | --- |
+| `0` | The run gave the results requested and any Checks it ran passed |
+| `1` | A result failed or could not run, or a Check failed |
+| `2` | The command, an option, a name or a value could not be used |
+| `3` | The document could not be read, or needs a newer BinEye |
+| `4` | The run was refused, for example because a write needed permission |
+
+See [Batches and build checks](/help/en/guides/app/batches-and-build-checks) and the
+[command-line reference](/help/en/reference/cli#run).
