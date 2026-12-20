@@ -13,8 +13,9 @@ Words' side (paths under `src-app/features/tools/words/`):
 | `features/sheets/calculator-sheet/utils.ts` | `getOptimalNodePosition`: the visible area and node sizes for `findFreePosition` |
 | `features/calculator/nodes/base/node-header.tsx` | `NodeHeader`: the library's header, told by the calculator store whether the node's More menu is open |
 | `features/calculator/nodes/unknown/unknown-node.tsx` | `UnknownNode`: the library's frame with the kind's name (`kindName`) |
-| `features/calculator/node-types/` | One folder per node kind: ports, values, component, sidebar entries (see [Node Kinds](NODE_KINDS.md)) |
-| `features/calculator/helpers/connection-helpers.ts` | A node's ports (`getNodeConnectionDefinitions`, from its kind), validity |
+| `features/calculator/node-types/` | One folder per node kind: component, colour, sidebar entries (see [Node Kinds](NODE_KINDS.md)) |
+| `src-shared/typescript/tools/words/node-types/` | The same kinds' models: ports, values, validity |
+| `src-shared/typescript/tools/words/edit/connection-helpers.ts` | A node's ports (`getNodeConnectionDefinitions`, from its kind), validity |
 | `features/calculator/hooks/sheet-values.ts` | Document store selectors: the shown sheet, its values and invalid ports per node, Number Link sheets |
 
 The engine, `NodeCanvas`, `NodeShell`, `BaseNode`, the dots and lines, the edge list and placement are the library's (`src-app/features/node-canvas/`, [its contents](../../node-canvas/README.md#contents)).

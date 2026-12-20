@@ -29,7 +29,7 @@ the immer middleware).
 | `words-settings.ts` (`useWordsSettingsStore`) | settings (`sheets.calculator.dragLock`, `sheets.calculator.exportPngScale`) and the calculator's operations sidebar (`sheets.calculator.picker`)                                              | `tool-words-settings` ([Other Persisted Data](formats/OTHER_PERSISTED_DATA.md)) |
 
 Calculator sheets keep the v2 shape: a `nodes` array and an `edges` array. There is no
-normalization (node counts are small); `nodesById(sheet)` (`stores/document/calculator-sheet.ts`)
+normalization (node counts are small); `nodesById(sheet)` (`tools/words/edit/calculator-sheet.ts`)
 is a lookup memoized on the node array.
 
 ## Actions and pure functions
@@ -38,7 +38,8 @@ Document store actions are thin wrappers: read the sheet, call a pure function, 
 it returns a new object. So an action that changes nothing keeps every object identity, and
 subscribers see no change.
 
-The pure functions take and return plain data and sit next to their tests in `stores/document/`:
+The pure functions take and return plain data and sit next to their tests in
+`src-shared/typescript/tools/words/edit/`:
 
 | Module                | Functions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

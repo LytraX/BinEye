@@ -5,6 +5,9 @@ before changing connection actions, validity or values. Rendering and interactio
 [Rendering and Performance](RENDERING_AND_PERFORMANCE.md); what each node kind contributes (ports,
 values, validity) is in [Node Kinds](NODE_KINDS.md).
 
+The graph's rules, edits and values are in the shared code: a path that starts with `tools/words/` is
+under `src-shared/typescript/`, any other under `src-app/features/tools/words/`.
+
 ## Model
 
 The document store holds each calculator sheet as `nodes` plus one `edges` list: the
@@ -27,7 +30,7 @@ interface Edge { from: PortRef; to: PortRef; fromTwin?: boolean; toTwin?: boolea
   Number Link has only `refId`. `BitInt`/`SignMap` are only used inside computations.
 - Integer Words selections are node data (`selections: {bits, index}[]`, in selection order). Each
   selection is an output port `output-<bits>-<index>`. The port ids are built and parsed only in
-  `node-types/selector-integer-words/ports.ts`.
+  `tools/words/node-types/selector-integer-words/ports.ts`.
 - Bit Range ranges are node data too (`ranges: {id, start, length}[]`). Each range is an output
   port whose id is the range's `id`, so editing a range keeps its edges.
 - New nodes get `nanoid()` ids. Ids from documents are kept as they are.
@@ -45,11 +48,11 @@ and never mutates (`connect`, `disconnectReceiver`, `disconnectTransmitter`, `re
 word, a removed range. `getNodeLoops` finds the loops only older documents can have.
 
 The invariants hold because the calculator's pure sheet functions
-(`stores/document/calculator-sheet.ts`: `connect`, `disconnectReceiver`, `disconnectPort`,
+(`tools/words/edit/calculator-sheet.ts`: `connect`, `disconnectReceiver`, `disconnectPort`,
 `removeNode`, `splitEdge`, `setInputCount`, `toggleSelection`, `removeBitRange`), which the document store's actions wrap, only
 call these functions; none does its own edge bookkeeping. The calculator store's actions
 (`connectNodes`, `disconnectPoint`, ...) forward to them for the shown sheet.
-`src-shared/typescript/domain/edges.test.ts` and `stores/document/calculator-sheet.test.ts` cover each
+`src-shared/typescript/domain/edges.test.ts` and `tools/words/edit/calculator-sheet.test.ts` cover each
 operation and invariant.
 
 ### Sockets
@@ -78,13 +81,13 @@ node or the port keeps the `PortRef`.
 
 A [Reroute](nodes/REROUTE.md) is a node in the edge list like any other, so `edgeTo` and `nodeEdges`
 stop at it. **Code that wants what really feeds an input asks `sourceEdges(nodes, edges)`**
-(`node-types/reroute/wires.ts`), the edge list with the Reroutes taken out; the list of who does is in
+(`tools/words/node-types/reroute/wires.ts`), the edge list with the Reroutes taken out; the list of who does is in
 [Through Reroutes to the source](nodes/REROUTE.md#through-reroutes-to-the-source). Deleting a Reroute
 joins its wires, where deleting another node deletes them.
 
 ## Values
 
-`computeNodeValues(nodes, edges, references)` (`hooks/use-node-values.ts`; `references` are the
+`computeNodeValues(nodes, edges, references)` (`tools/words/node-values.ts`; `references` are the
 number sheets the Number Links read, document v2 data) visits the nodes once,
 in topological order, and returns the values **per port**: `ports: Map<nodeId, Map<portId,
 Value>>`. For each node it collects the values at its receivers and asks the node's kind for the

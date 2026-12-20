@@ -7,7 +7,7 @@ this page is what it means in Words.
 
 | | |
 | --- | --- |
-| Kind | `reroute` (`node-types/reroute/`), drawn by `nodes/reroute/reroute-node.tsx` |
+| Kind | `reroute` (`tools/words/node-types/reroute/`), drawn by `nodes/reroute/reroute-node.tsx` |
 | Stored as | `{ id, type: "reroute", x, y, angleIn, angleOut }` ([Document v2](../../../formats/DOCUMENT_V2.md#calculator-sheet)) |
 | Ports | `in` on the side `angleIn` faces, `out` on the side `angleOut` faces; circles whatever they carry, no twin sockets |
 

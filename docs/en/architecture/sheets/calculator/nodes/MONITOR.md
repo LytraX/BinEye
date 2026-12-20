@@ -32,7 +32,7 @@ nothing. There are four: the Number, Color, Bits and LED monitors. They are kind
 A monitor without a value shows an empty state instead of a value (the LED shows an unlit lens and
 `?` instead, see [LED Monitor](#led-monitor-monitorled)): a short italic line in the
 tertiary text colour, the look of the Integer Words Selector's empty state. The decision is
-`monitorEmptyState(kind, value)` (`node-types/monitor-number/model.ts`):
+`monitorEmptyState(kind, value)` (`tools/words/node-types/monitor-number/model.ts`):
 
 | State | When | Text (i18n key) |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ ignored, as the Number node's "Copy Value" does.
      its base label (`BASE 16`, or `FLOAT 32` for `F`). Format ids that don't parse are skipped.
 
   The rows and their text are pure helpers shared by the view and the copy text:
-  `numberMonitorRows` and `numberMonitorRowText` (`ui/monitors/number-monitor/number-monitor-rows.ts`),
+  `numberMonitorRows` and `numberMonitorRowText` (`tools/words/node-types/monitor-number/number-monitor-rows.ts`),
   on top of the compact number view's own `compactNumberState`, `compactNumberText` and
   `compactNumberLabels`.
 - **Empty state:** `noValue`. The sign label is hidden with the rows (there is nothing to toggle).
@@ -134,7 +134,7 @@ wires kept).
   a Number monitor's value shows it) with what arrived: the width and the decimal value, read by
   the value's own sign (`1 BIT | 1`, `8 BIT | 42`, `8 BIT | -1`). The widget is `LedMonitor`
   (`ui/monitors/led-monitor/`); the rules are pure helpers in its model
-  (`node-types/monitor-led/model.ts`): `isLedLit`, `ledChip`, `ledColorOf`.
+  (`tools/words/node-types/monitor-led/model.ts`): `isLedLit`, `ledChip`, `ledColorOf`.
   - **Lit** when the value is non-zero at its width: the lens takes the light's colour and glows
     (an outer shadow).
   - **Unlit** when it is zero: a dark lens, the same in every colour.

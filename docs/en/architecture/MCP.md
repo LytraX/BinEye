@@ -395,10 +395,10 @@ They make each change with the rules the canvas uses, from the same code:
   sides share the rules, so it holds what is around them (the ids, the order, the sources dropped);
   the rules' own answers are in `edit/document-edits.test.ts` and the stores' tests.
 - Words' edits are `tools/words/edit/` (a number sheet's value and width, the document's sheets)
-  and the calculator's own model (`NODE_MODELS`, `calculator-sheet`), with the wire's rule from
-  `helpers/wire-rules.ts`. The types `add_node` takes are the ids of the documentation's pages, such as
-  `operation.truncate` or `number.link` (`node-types/type-ids.ts`), which `find_ops` gives. Every
-  setting a node's controls have is in one table (`node-types/node-settings.ts`): its id, its value,
+  and the calculator's own model (`NODE_MODELS`, `edit/calculator-sheet.ts`), with the wire's rule from
+  `tools/words/edit/wire-rules.ts`. The types `add_node` takes are the ids of the documentation's pages, such as
+  `operation.truncate` or `number.link` (`tools/words/node-types/type-ids.ts`), which `find_ops` gives. Every
+  setting a node's controls have is in one table (`tools/words/edit/node-settings.ts`): its id, its value,
   what it takes, and how the store sets it. `set_param`, `add_node`'s `params`, `describe_document`
   and the node's page all read that table. A list, such as a Bit Range Selector's ranges, is given
   whole. A value the control wouldn't take is refused with what it takes, and so is one that a wire
@@ -505,7 +505,7 @@ first: a document BinEye couldn't open is never written (`mcp.edits.unreadable`)
 tools (`domain/arrange.ts`, `domain/wire-paths.ts`, and `mcp/placing.ts` for the end of a call). It
 knows a node by its size, where its ports are, the width of its title and whether it is a view, which
 each tool gives as a `NodeDrawing` (BitsMixer's `edit/node-drawing.ts`, Words'
-`node-types/node-drawing.ts`).
+`tools/words/edit/node-drawing.ts`).
 
 `arrange_sheet` places a sheet's nodes with the layout the documentation's drawings use
 (`docs/drawing-layout.ts`, `layoutGraph`): columns by how far each node is from the inputs, views in
@@ -525,9 +525,9 @@ between them, on the free place nearest to where they were; the others stay. The
 places get the sides their places ask for, and `behind` names those that still pass behind a node.
 
 A calculator's node has its size from its kind, its rows and the width of its value
-(`node-types/node-sizes.ts`), and its ports' heights from `node-types/port-heights.ts`.
+(`tools/words/edit/node-sizes.ts`), and its ports' heights from `tools/words/edit/port-heights.ts`.
 `scripts/e2e/measure-words-node-sizes.mjs` measures every type, with values of several widths and with
-the settings that change its rows (`node-types/measured-node-sizes.json`), and
+the settings that change its rows (`tools/words/edit/measured-node-sizes.json`), and
 `mcp/words-layout.test.ts` holds both to it: no node drawn more than 2 px larger than its estimate nor
 more than 40 px smaller, and no port more than 8 px from its place. A 1024-bit value is given
 room for all its digits, so a small one is drawn up to 130 px lower.
