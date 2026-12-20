@@ -200,6 +200,9 @@ describe('the menu beside Open', () => {
       expect(recentList().documents).toHaveLength(3);
       await press(screen.getByRole('button', { name: 'Recent documents' }));
       await press(screen.getByRole('menuitem', { name: 'Clear the list…' }));
+      expect(
+        screen.getByText('Are you sure you want to clear the recent opened files list?')
+      ).toBeTruthy();
       await press(screen.getByRole('button', { name: 'Clear the list' }));
       expect(recentList().documents).toEqual([]);
       expect(screen.queryByRole('button', { name: 'Recent documents' })).toBeNull();
