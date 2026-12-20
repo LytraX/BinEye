@@ -36,7 +36,7 @@ interface Placed {
   window: string;
   name: string;
   revision: string;
-  started: boolean;
+  newWindow: boolean;
 }
 
 /** What a window says of a document that should come into it; null where it has no place for one */
@@ -63,10 +63,10 @@ function place(session: AppSession, request: AppRequest): Placed {
   let windows = bineyeHost.windows(0);
   if (windows.length) session.enter(windows);
   else session.notRefused();
-  const ask = (window: string, started: boolean): Placed | null => {
+  const ask = (window: string, newWindow: boolean): Placed | null => {
     const placed = placedIn(session.ask(request, [window], OPEN_SECONDS)[0]);
     if (!placed) return null;
-    return { ...placed, window, started, ...session.live.added(placed.id, window, placed) };
+    return { ...placed, window, newWindow, ...session.live.added(placed.id, window, placed) };
   };
   for (const window of freeFirst(session, windows)) {
     const placed = ask(window, false);
@@ -106,12 +106,12 @@ export function openFile(session: AppSession, given: string): Record<string, unk
     session.live.added(id, window, { name, revision });
     return { ...toFront(session, window), document: name, openId: id, revision };
   }
-  const { id, window, name, revision, started } = place(session, {
+  const { id, window, name, revision, newWindow } = place(session, {
     ...{ type: 'open', path, wait: WAIT_MS },
   });
   return {
     ...toFront(session, window, true),
-    ...(started ? { started } : {}),
+    ...(newWindow ? { newWindow } : {}),
     ...{ document: name, openId: id, revision },
   };
 }
@@ -139,7 +139,7 @@ const createDocument = (session: AppSession): McpTool => ({
       document: { type: 'string' },
       openId: { type: 'string' },
       window: { type: 'string' },
-      started: { type: 'boolean' },
+      newWindow: { type: 'boolean' },
       tool: { type: 'string' },
       revision: { type: 'string' },
       sheet: { type: 'string' },
@@ -157,14 +157,14 @@ const createDocument = (session: AppSession): McpTool => ({
     }
     const tool = args.tool === 'words' ? 'words' : 'bitsmixer';
     const sheet = typeof args.sheet === 'string' ? args.sheet.trim() : '';
-    const { id, window, name, revision, started } = place(session, {
+    const { id, window, name, revision, newWindow } = place(session, {
       ...{ type: 'create', tool, wait: WAIT_MS },
       ...(sheet ? { sheet } : {}),
     });
     return Promise.resolve({
       value: {
         ...{ document: name, openId: id, window },
-        ...(started ? { started } : {}),
+        ...(newWindow ? { newWindow } : {}),
         ...{ tool, revision },
         ...(sheet ? { sheet } : {}),
       },

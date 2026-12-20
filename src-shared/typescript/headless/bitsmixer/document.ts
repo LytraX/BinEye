@@ -11,6 +11,7 @@ import { definitionSheet } from '../../tools/bitsmixer/edit/chain-sheet';
 import { estimatedSize } from '../../tools/bitsmixer/edit/node-sizes';
 import { chainPorts } from '../../tools/bitsmixer/projection/chain-interface';
 import { givenName } from '../../tools/bitsmixer/projection/node-names';
+import { engineRepeat } from '../../tools/bitsmixer/projection/repeat-form';
 import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
 import {
@@ -204,6 +205,10 @@ class BitsMixerDocument implements OpenDocument {
       title: this.titleIn(node),
       ...(name === undefined ? {} : { name }),
       ...(node.kind === 'op' ? { op: node.op, params: { ...node.params } } : {}),
+      ...(node.kind === 'op' && node.bypass ? { bypass: true as const } : {}),
+      ...((node.kind === 'op' || node.kind === 'chain') && node.repeat
+        ? { repeat: engineRepeat(node.repeat) }
+        : {}),
       ...(node.kind === 'monitor.check' ? { rules: node.rows } : {}),
       ...(node.kind === 'chain'
         ? {

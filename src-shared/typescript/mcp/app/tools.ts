@@ -144,6 +144,7 @@ const FRONT = (): JsonSchema => ({
     version: { type: 'integer' },
     window: { type: 'string' },
     started: { type: 'boolean' },
+    newWindow: { type: 'boolean' },
     front: { type: 'boolean' },
     text: { type: 'string' },
     error: ERROR,

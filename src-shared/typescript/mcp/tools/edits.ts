@@ -408,6 +408,8 @@ export const saveChainTool: McpTool = {
       revision: { type: 'string' },
       chain: { type: 'string' },
       instance: { type: 'string' },
+      inputs: { type: 'array', items: OPEN },
+      outputs: { type: 'array', items: OPEN },
       omitted: { type: 'array', items: { type: 'string' } },
     },
   }),
@@ -418,8 +420,8 @@ export const saveChainTool: McpTool = {
       const made = saveChain(doc, sheet, ids, String(args.name).trim());
       if ('refused' in made)
         throw new ToolRefusal({ key: 'mcp.tools.save_chain.refused', text: made.refused });
-      const { manifest, chain, instance, omitted } = made;
-      return { next: manifest, value: { chain, instance: `${sheet}/${instance}`, omitted } };
+      const { manifest, instance, ...value } = made;
+      return { next: manifest, value: { ...value, instance: `${sheet}/${instance}` } };
     });
     return {
       value: {
@@ -428,6 +430,8 @@ export const saveChainTool: McpTool = {
         revision,
         chain: saved.chain,
         instance: saved.instance,
+        inputs: saved.inputs,
+        outputs: saved.outputs,
         ...(saved.omitted.length ? { omitted: saved.omitted } : {}),
       },
     };

@@ -471,6 +471,21 @@ describe('edit_document', () => {
     });
   });
 
+  it('describe_document says that a node repeats, as the edit takes it, or is bypassed', async () => {
+    const repeated = { until: 'count', max: 3, text: true, pass: 2 };
+    const on = async (change: object) => {
+      const { written } = await edit(twoSheets(), [{ node: 'Main/hex', ...change }]);
+      const said = await askOf(written, 'describe_document', { node: 'Main/hex' });
+      const full = await askOf(written, 'describe_document', { full: true });
+      const sheets = full.structuredContent.sheets as { nodes: Nodes }[];
+      const inFull = sheets[0].nodes.find(({ id }) => id === 'hex');
+      return [said.structuredContent.node, inFull];
+    };
+    for (const node of await on({ do: 'repeat', ...repeated }))
+      expect(node).toMatchObject({ repeat: repeated });
+    for (const node of await on({ do: 'bypass' })) expect(node).toMatchObject({ bypass: true });
+  });
+
   it('says what a run of the edited sheets fails with, at its node, as the canvas would', async () => {
     const { structuredContent, written } = await edit(
       twoSheets(),
@@ -1042,6 +1057,10 @@ describe('save_chain', () => {
       main.edges.filter(e => e.to.node === instance?.id || e.from.node === instance?.id)
     ).toHaveLength(2);
     expect(log.written).not.toHaveProperty('library');
+    expect(structuredContent).toMatchObject({
+      inputs: [{ type: 'bytes' }],
+      outputs: [{ type: 'bytes' }],
+    });
   });
 });
 

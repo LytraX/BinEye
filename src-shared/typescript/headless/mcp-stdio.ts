@@ -42,7 +42,10 @@ export function serve(kind: McpServerKind): Promise<number> {
     { limit: seconds => bineyeHost.setDeadline(seconds) },
     session ? appServerTools(session) : MCP_TOOLS,
     { name: 'bineye', version: VERSION },
-    () => INSTRUCTIONS[kind].map(part => say(`mcp.instructions.${part}`)).join('\n\n'),
+    () =>
+      INSTRUCTIONS[kind]
+        .map(part => say(`mcp.instructions.${part}`, { version: VERSION }))
+        .join('\n\n'),
     session
   );
   server = running;
