@@ -7,7 +7,14 @@ import { readPackage } from '../utils/repo.mjs';
 export const { version } = readPackage();
 
 /** The system and processor in a download's name */
-export const PLATFORMS = ['win64', 'win-arm64', 'macos-arm64', 'macos-x64', 'linux-x64', 'linux-arm64'];
+export const PLATFORMS = [
+  'win64',
+  'win-arm64',
+  'macos-arm64',
+  'macos-x64',
+  'linux-x64',
+  'linux-arm64',
+];
 
 export const isWindows = platform => platform.startsWith('win');
 export const programName = platform => `bineye-cli${isWindows(platform) ? '.exe' : ''}`;
