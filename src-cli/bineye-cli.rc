@@ -1,0 +1,7 @@
+// The program's details in Explorer, and its icon: BinEye.exe's, under this program's name
+#define BINEYE_FILE_NAME "bineye-cli"
+#define BINEYE_FILE_ORIGINAL_NAME "bineye-cli.exe"
+#define BINEYE_FILE_DESCRIPTION "BinEye command line"
+#include "version.rc"
+#include "../src-bin/resource.h"
+IDI_APP_ICON ICON "../assets/app-icons/app.ico"

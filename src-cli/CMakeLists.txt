@@ -24,6 +24,10 @@ endif()
 
 project(BinEyeCli LANGUAGES C CXX)
 
+include("${CLI_REPO}/cmake/BinEyeVersion.cmake")
+bineye_read_version("${CLI_REPO}/package.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CLI_REPO}/package.json")
+
 if(MSVC AND VCPKG_TARGET_TRIPLET MATCHES "-static$")
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
@@ -35,3 +39,11 @@ add_subdirectory("${CLI_REPO}/src-shared/cpp/headless" shared-headless)
 add_executable(bineye-cli main.cpp)
 bineye_cpp_settings(bineye-cli)
 target_link_libraries(bineye-cli PRIVATE bineye_headless)
+if(WIN32)
+  configure_file("${CLI_REPO}/src-bin/version.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/version.rc" @ONLY)
+  target_sources(bineye-cli PRIVATE bineye-cli.rc)
+  target_include_directories(bineye-cli PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # A container or a server may have neither library; only glibc stays the system's
+  target_link_options(bineye-cli PRIVATE -static-libstdc++ -static-libgcc)
+endif()
