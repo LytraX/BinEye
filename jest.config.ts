@@ -7,7 +7,9 @@ import type { Config } from 'jest';
 import { pathsToModuleNameMapper } from 'ts-jest';
 import ts from 'typescript';
 
-const { config: tsconfig } = ts.readConfigFile('./tsconfig.json', ts.sys.readFile) as {
+const { config: tsconfig } = ts.readConfigFile('./tsconfig.json', path =>
+  ts.sys.readFile(path)
+) as {
   config: { compilerOptions: { paths: Record<string, string[]> } };
 };
 const { compilerOptions } = tsconfig;

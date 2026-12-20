@@ -180,9 +180,11 @@ async function worker() {
       continue;
     }
     const file = join(work, `${name.replace(/[/#]/g, '-')}.bitsmixer.bineye`);
-    const { document: made, args, kept } = options.given
-      ? emptied(document, file)
-      : { document, args: [], kept: [] };
+    const {
+      document: made,
+      args,
+      kept,
+    } = options.given ? emptied(document, file) : { document, args: [], kept: [] };
     for (const input of kept) console.log(`${name}: ${input} has no inline value to give`);
     if (args.length) withInputs += 1;
     writeFileSync(file, containerBytes(made));

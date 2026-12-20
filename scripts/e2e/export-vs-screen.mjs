@@ -208,7 +208,9 @@ async function runFixture(page, fixture, inkscape) {
   const bounds = await page.evaluate(`__e2e.exportBounds(${JSON.stringify(scene)})`);
   const expected = [Math.round(bounds.width), Math.round(bounds.height)];
   if (size[0] !== expected[0] || size[1] !== expected[1]) {
-    failures.push(`PNG is ${size.join('×')} px, the scene with the watermark ${expected.join('×')}`);
+    failures.push(
+      `PNG is ${size.join('×')} px, the scene with the watermark ${expected.join('×')}`
+    );
   }
   let inkscapePng = null;
   if (inkscape) {

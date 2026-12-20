@@ -1,6 +1,5 @@
 /** What a static page has to hold: every word of its page's text form (src-shared/typescript/docs/text.ts) */
 import type { ComponentUse } from '../../src-shared/typescript/docs/body';
-import type { DocComponentData } from '../../src-shared/typescript/docs/components';
 import type { DocPage } from '../../src-shared/typescript/docs/page';
 import { renderText } from '../../src-shared/typescript/docs/text';
 
@@ -27,7 +26,7 @@ function settingSections(page: DocPage): string[] {
   const sections: string[] = [];
   JSON.stringify(page, (_, value: unknown) => {
     const use = value as ComponentUse<unknown> | null;
-    if (use?.name === 'Setting') sections.push((use.data as DocComponentData['Setting']).section);
+    if (use?.name === 'Setting') sections.push(use.data.section);
     return value;
   });
   return sections;

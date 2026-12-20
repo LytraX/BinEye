@@ -114,7 +114,13 @@ async function compose(width, height, iconPx) {
   const canvas = sharp({ create: { width, height, channels: 4, background: TRANSPARENT } });
   const icon = await renderIcon(iconPx);
   return canvas
-    .composite([{ input: icon, left: Math.round((width - iconPx) / 2), top: Math.round((height - iconPx) / 2) }])
+    .composite([
+      {
+        input: icon,
+        left: Math.round((width - iconPx) / 2),
+        top: Math.round((height - iconPx) / 2),
+      },
+    ])
     .png(PNG)
     .toBuffer();
 }
