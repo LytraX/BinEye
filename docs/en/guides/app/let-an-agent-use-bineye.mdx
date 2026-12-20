@@ -53,9 +53,9 @@ copy of an open document, says when it does, and refuses to write over it.
 
 ## Give access to a folder
 
-Folders let you choose which files the agent can use, including a document’s linked files. If a file
-is outside those folders, the app can ask you for access. With the command-line server, the client
-gets a refusal like this. `<folder>` stands for the path to the folder.
+Folders let you choose which files the agent can use, including a document’s linked files. For a file
+outside them, the agent gets a refusal like this one, and asks you to add the folder. `<folder>`
+stands for the path to the folder.
 
 ```text refusal
 BinEye can’t read <folder>/base64.bitsmixer.bineye: agents have no access to the folder <folder>. To allow it, open BinEye, Settings, Agents, and add the folder with “Read”. Without the app, start the server with --allow-read "<folder>".
