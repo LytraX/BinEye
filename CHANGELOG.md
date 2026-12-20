@@ -20,7 +20,8 @@ own; their changes are listed under the release they lead to. Versions follow
   BitsMixer and in Words. Once you allow
   it, it also works in BinEye's windows, with you: it reads a document as you have it, unsaved changes
   included, and each of its changes shows at once and is one step you can undo. It can make a new
-  document, open and close one, and show you a sheet or a node. It saves over a file of yours only after
+  document, open and close one, find the one you used last, and show you a sheet or a node. It can look
+  at a sheet as a picture, or save that as an SVG or PNG file. It saves over a file of yours only after
   you say so. A window that BinEye opened for an agent asks before it closes when work in it would be
   lost. Every window shows a connected agent, with *Stop*. In the desktop app.
 - The desktop app remembers the last 20 documents you opened or saved. The start screen lists them, and
@@ -489,6 +490,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- Two BinEye windows that save their settings or open documents at the same moment no longer lose the
+  change of one of them. In the desktop app.
 - BitsMixer: *Collapse into a chain* of a Split, or of another node that gives what it is given, no
   longer breaks the sheet when a text goes in. The chain's output was made for bytes, and the sheet
   said that the types don't match. The wires' colours and hovers say text there too, and a converter
