@@ -4,12 +4,10 @@ name: Publish extension
 # to Open VSX. Nothing is built here. Run it by hand after the production deploy of that run: the
 # package's README shows its images from https://bineye.lytrax.io/downloads/<version>/vscode/.
 # - Marketplace: Trusted Publishing (`vsce publish --oidc`, no stored token). The publisher lytrax
-#   needs a policy naming this repository and this file (docs/en/setup/development.md); in a
-#   private repository the policy must be used within 48 hours of its creation.
+#   needs a policy naming this repository and this file (docs/en/setup/development.md).
 # - Open VSX: its trusted publisher (`ovsx publish --trusted-publishing`) once the extension is on
-#   Open VSX; with the OVSX_PAT secret when that is set (the first version always needs a token,
-#   and Open VSX can't register a trusted publisher for a private repository). With neither, it's
-#   skipped with a notice.
+#   Open VSX; with the OVSX_PAT secret when that is set (an extension's first version always needs
+#   a token). With neither, it's skipped with a notice.
 # dry-run (the default) runs every check and prints the publish commands instead of running them.
 # A dry run also takes a branch run of build.yml (its README points at bineye-next).
 
