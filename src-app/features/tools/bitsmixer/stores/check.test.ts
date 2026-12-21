@@ -25,6 +25,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/check';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { useEngineStore } from './engine-store';
+import { useSourceStore } from './source-store';
 import { useSheetStore } from './sheet-store';
 import type { BmSheet, CheckMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
 
@@ -775,6 +776,30 @@ describe('a row whose value comes from a Tree view’s pin', () => {
     expect(projectGraph(s).nodes[PIN]).toBeUndefined();
     expect(graphsOf(s).get('c1')?.notChecked.get('r1')?.key).toBe('noValue');
   });
+});
+
+it('checks a row once its source has a value, though the sheet stays the same', () => {
+  const s = sheet(
+    [{ what: { input: 'a', prop: 'value' }, test: 'contains', against: typed('x') }],
+    ['a']
+  );
+  const sources = useSourceStore.getState();
+  const put = (value: BmInputValue | null) =>
+    sources.put('s1', {
+      ref: { id: 's1', kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: '' },
+      ...{ value, size: 1, state: value ? 'ready' : 'missing' },
+    });
+  const why = () => checkGraphsOf(s).get('c1')?.notChecked.get('r1')?.key;
+  try {
+    put(null);
+    expect(why()).toBe('noValue');
+    put({ text: 'x', valueType: 'text' });
+    expect(why()).toBeUndefined();
+    put(null);
+    expect(why()).toBe('noValue');
+  } finally {
+    sources.remove('s1');
+  }
 });
 
 describe('the summary and the outputs (design 6)', () => {

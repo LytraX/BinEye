@@ -23,6 +23,7 @@ import { themeColor } from '@shared/theme/theme';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { checkGraphsOf } from '@/bitsmixer/engine/graph-glue';
+import { sourcesWithValue, useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useMarksGoWith } from '@/bitsmixer/stores/highlight';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -105,9 +106,11 @@ export function CheckMonitorView({
   useMarksGoWith(node.id);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
+  const withValue = useSourceStore(sourcesWithValue);
   const graph = useMemo(
     () => checkGraphsOf({ nodes, edges }).get(node.id),
-    [nodes, edges, node.id]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- withValue: checkGraphsOf reads the sources itself
+    [nodes, edges, node.id, withValue]
   );
   // Each letter's type, as a key: the rows get the same typing while the types don't change
   const typesKey = JSON.stringify(
