@@ -1,13 +1,15 @@
 name: Deploy
 
-# Puts a successful build.yml run's files on the server: the downloads, the app's static docs
-# (the privacy policy) and the web app - the user install docs are in-app pages now (/help/...),
-# not files on the server. Nothing is built here. Targets:
+# Puts a successful build.yml run's files on the server: the web app, the app's static docs
+# (the privacy policy) and the links to the downloads - the user install docs are in-app pages now
+# (/help/...), not files on the server. Nothing is built here. Targets:
 # - next: https://bineye-next.lytrax.io (a test site on its own origin). Any successful build.yml
-#   run; it needs the web artifact, and uploads whichever download artifacts the run has.
+#   run; it needs the web artifact, and uploads whichever download artifacts the run has (a run
+#   without a tag has no GitHub release to link to).
 #   The server asks search engines to leave this one out, by its host name (.htaccess).
 # - production: https://bineye.lytrax.io. Only a run built from a v* tag of a final version, with
-#   every artifact.
+#   every artifact, once its GitHub release is published with the same files (github-release.yml):
+#   the download links lead there, and none of the files goes on the server.
 # The run's artifacts are kept 7 days (build.yml), so deploy within that time.
 #
 # The server forces each deploy key to `rrsync -wo -no-del <docroot>`: upload into that site only,
@@ -126,6 +128,17 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Deploy BinEye $version (run $RUN_ID, $ref) to $TARGET: $site" >> "$GITHUB_STEP_SUMMARY"
 
+      # Before the site changes: its links would lead nowhere without the release
+      - name: Check the GitHub release
+        if: env.TARGET == 'production'
+        env:
+          VERSION: ${{ steps.run.outputs.version }}
+        run: |
+          set -euo pipefail
+          # By its tag, only a published release is found, not a draft
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" > "$RUNNER_TEMP/release.json" ||
+            { echo "::error::v$VERSION has no published GitHub release: run github-release.yml and publish its draft first"; exit 1; }
+
       # The docs come from the run's commit
       - name: Checkout the run's commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -141,10 +154,10 @@ jobs:
           path: ${{ runner.temp }}/artifacts
 
       # site/ mirrors the docroot: the web app at the root, docs/en/app/ (the privacy policy and
-      # the other files the app and the listings link), downloads/<version>/
-      # (no MSIX: it's unsigned and only for the Store; vscode/images/ for the extension's README),
-      # and for a final version downloads/latest.json and downloads/.htaccess (the 302s that the
-      # docs, the Store listing and the blog link to)
+      # the other files the app and the listings link), downloads/<version>/vscode/images/ for the
+      # extension's README, and for a final version downloads/latest.json and downloads/.htaccess (the
+      # 302s that the app, the docs, the Store listing and the blog link to). The downloads themselves
+      # are on the GitHub release for production, and in downloads/<version>/ for next
       - name: Assemble the site
         env:
           SITE: ${{ steps.run.outputs.site }}
@@ -188,63 +201,24 @@ jobs:
           fi
 
           d="$site/downloads/$VERSION"
-          mkdir -p "$d"
-          # name in the redirects (as in 1.5.x) and the file
-          files=(
-            "win64-installer BinEye-$VERSION-win64-installer.exe"
-            "win64-portable BinEye-$VERSION-win64-portable.exe"
-            "win-arm64-installer BinEye-$VERSION-win-arm64-installer.exe"
-            "win-arm64-portable BinEye-$VERSION-win-arm64-portable.exe"
-            "macos-arm64 BinEye-$VERSION-macos-arm64.zip"
-            "macos-x64 BinEye-$VERSION-macos-x64.zip"
-            "linux-x64-appimage BinEye-$VERSION-linux-x64.AppImage"
-            "vsix bineye-$VERSION.vsix"
-            "cli-win64 bineye-cli-$VERSION-win64.zip"
-            "cli-win-arm64 bineye-cli-$VERSION-win-arm64.zip"
-            "cli-macos-arm64 bineye-cli-$VERSION-macos-arm64.tar.gz"
-            "cli-macos-x64 bineye-cli-$VERSION-macos-x64.tar.gz"
-            "cli-linux-x64 bineye-cli-$VERSION-linux-x64.tar.gz"
-          )
-          for entry in "${files[@]}"; do
-            file=${entry#* }
-            found=$(find "$a" -type f -name "$file" | head -1)
-            if [ -n "$found" ]; then cp "$found" "$d/"; else echo "Not in this run: $file"; fi
-          done
-          if [ -f "$d/bineye-$VERSION.vsix" ]; then
-            bash scripts/ci/check-web-engine.sh "$d/bineye-$VERSION.vsix"
+          if [ "$TARGET" = production ]; then
+            files="$RUNNER_TEMP/files"
+            base="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION"
+            REQUIRE_ALL=true bash scripts/ci/release-files.sh collect "$a" "$VERSION" "$files"
+            # The release has the run's own files: GitHub gives each one's SHA-256
+            for f in "$files"/*; do
+              name=$(basename "$f")
+              digest=$(jq -r --arg n "$name" '.assets[] | select(.name == $n) | .digest' "$RUNNER_TEMP/release.json")
+              [ "$digest" = "sha256:$(sha256sum "$f" | cut -d' ' -f1)" ] ||
+                { echo "::error::The GitHub release's $name isn't this run's (${digest:-missing})"; exit 1; }
+            done
+          else
+            files="$d"
+            base="$SITE/downloads/$VERSION"
+            bash scripts/ci/release-files.sh collect "$a" "$VERSION" "$files"
           fi
-          # The AppImage never goes up without the sources of its runtime and libfuse (the LGPL asks
-          # for them in the same place). They are in SHA256SUMS, without a redirect or a place in
-          # latest.json
-          if [ -f "$d/BinEye-$VERSION-linux-x64.AppImage" ]; then
-            sources=$(find "$a" -type f -name "BinEye-$VERSION-appimage-runtime-sources.tar.xz" | head -1)
-            [ -n "$sources" ] || { echo "::error::The run's AppImage has no BinEye-$VERSION-appimage-runtime-sources.tar.xz"; exit 1; }
-            cp "$sources" "$d/"
-          fi
-          [ -n "$(ls -A "$d")" ] || rmdir "$d"
-
-          if [ -d "$d" ]; then
-            (cd "$d" && sha256sum -- $(ls | LC_ALL=C sort) > SHA256SUMS && cat SHA256SUMS)
-            if [ "$FINAL" = true ]; then
-              redirects="$site/downloads/.htaccess"
-              {
-                echo "# BinEye $VERSION: the latest version's downloads (written by deploy.yml)"
-              } > "$redirects"
-              json='{}'
-              for entry in "${files[@]}"; do
-                key=${entry%% *}; file=${entry#* }
-                [ -f "$d/$file" ] || continue
-                echo "Redirect 302 /downloads/$key /downloads/$VERSION/$file" >> "$redirects"
-                json=$(jq --arg k "$key" --arg u "$SITE/downloads/$VERSION/$file" --arg n "$file" \
-                  --arg s "$(sha256sum "$d/$file" | cut -d' ' -f1)" --argjson b "$(stat -c %s "$d/$file")" \
-                  '.[$k] = {name: $n, url: $u, size: $b, sha256: $s}' <<< "$json")
-              done
-              # the stable link of the user docs and the welcome screen: no version to bump
-              echo "Redirect 302 /downloads/SHA256SUMS /downloads/$VERSION/SHA256SUMS" >> "$redirects"
-              jq -n --arg v "$VERSION" --arg d "$DATE" --arg s "$SITE/downloads/$VERSION/SHA256SUMS" \
-                --argjson f "$json" '{version: $v, date: $d, sha256sums: $s, files: $f}' > "$site/downloads/latest.json"
-              cat "$redirects" "$site/downloads/latest.json"
-            fi
+          if [ -d "$files" ] && [ "$FINAL" = true ]; then
+            bash scripts/ci/release-files.sh links "$files" "$VERSION" "$DATE" "$base" "$site/downloads"
           fi
 
           # The extension README's images, which build.yml's .vsix links to (vsce --baseImagesUrl
@@ -361,9 +335,16 @@ jobs:
           fi
           if [ -f downloads/latest.json ]; then
             same downloads/latest.json
-            while read -r from to; do
+            while read -r _ _ from to; do
               location=$(curl -fsSI "$SITE$from" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
               if [ "$location" = "$SITE$to" ] || [ "$location" = "$to" ]; then echo "ok   $from -> $to"; else echo "::error::$from redirects to '$location', not $to"; bad=1; fi
-            done < <(sed -n 's/^Redirect 302 //p' downloads/.htaccess)
+            done < <(grep '^Redirect ' downloads/.htaccess)
+          fi
+          # Production's links, followed to GitHub: what people get is this run's
+          if [ "$TARGET" = production ]; then
+            while read -r _ _ from to; do
+              got=$(curl -fsSL --retry 3 "$SITE$from" | sha256sum | cut -d' ' -f1) || got=missing
+              if [ "$got" = "$(sha256sum "$RUNNER_TEMP/files/${to##*/}" | cut -d' ' -f1)" ]; then echo "ok   $from is ${to##*/}"; else echo "::error::$SITE$from isn't the run's ${to##*/}"; bad=1; fi
+            done < <(grep '^Redirect ' downloads/.htaccess)
           fi
           exit $bad

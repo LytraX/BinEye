@@ -120,24 +120,36 @@ Worked with `2.0.0`; substitute the version.
 
 ## Release
 
-11. [ ] Deploy the **tag's** run to production (it refuses anything else):
+11. [ ] **The GitHub release**, before the production deploy: the site's download links lead to its
+    files. Make its draft from the **tag's** run, open it and look at its fifteen files, then publish it
+    with its notes (a short summary with a link to `CHANGELOG.md`):
+
+    ```sh
+    gh workflow run github-release.yml -f run-id=<run of tag v2.0.0>
+    gh release edit v2.0.0 --notes-file <notes.md> --draft=false
+    ```
+
+    One of the files is the source of the AppImage's runtime and libfuse, whose license asks for it in
+    the same place: never publish the release without it.
+12. [ ] Deploy the **tag's** run to production (it refuses anything else):
 
     ```sh
     gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.0>
     ```
 
-    Its `Check the site` step must end green.
-12. [ ] **The first 2.x deploy only**: purge `https://bineye.lytrax.io/sw.js` in Cloudflare. The
+    It refuses until the GitHub release is published with the run's own files. Its `Check the site`
+    step must end green.
+13. [ ] **The first 2.x deploy only**: purge `https://bineye.lytrax.io/sw.js` in Cloudflare. The
     1.5.x site served it `immutable` and Cloudflare keeps that copy; until it is purged, 1.5.x
     browsers keep the old service worker.
-13. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the twelve stable
+14. [ ] Smoke the live site: the app opens, every download matches `SHA256SUMS`, the twelve stable
     Windows/macOS/Linux links (`win64-installer`, `win64-portable`, `win-arm64-installer`,
     `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, and `bineye-cli`'s
     `cli-win64`, `cli-win-arm64`, `cli-macos-arm64`, `cli-macos-x64`, `cli-linux-x64`) redirect to 2.0.0,
     `latest.json` says 2.0.0, the files under `/docs/en/app/` are the new ones, and
     `/help/whats-new` starts with 2.0.0. From here on, copies of BinEye that check for
     updates tell their users.
-14. [ ] **Microsoft Store** (manual, decision Q11):
+15. [ ] **Microsoft Store** (manual, decision Q11):
     - Get the two MSIX from the run's artifacts (`gh run download <run id> --name <artifact>
       --dir <folder>`): `BinEye-2.0.0-win64.msix` from `BinEye-2.0.0-windows` and
       `BinEye-2.0.0-win-arm64.msix` from `BinEye-2.0.0-windows-arm64`.
@@ -152,7 +164,7 @@ Worked with `2.0.0`; substitute the version.
       app updates.
     - The MSIX in the artifacts are unsigned on purpose - the Store signs them. They are never
       offered as a download.
-15. [ ] **VS Code extension.** First time only: create the Marketplace **Trusted Publishing
+16. [ ] **VS Code extension.** First time only: create the Marketplace **Trusted Publishing
     policy** (fields: [Development](development.md) → *Publishing the extension*), for `LytraX/BinEye`:
     one made for an earlier repository doesn't match. In a private repository the policy must be
     used **within 48 hours** of its creation, so there create it just before this step:
@@ -164,7 +176,7 @@ Worked with `2.0.0`; substitute the version.
 
     Open VSX publishes in the same run, with its trusted publisher or the `OVSX_PAT` secret
     ([Development](development.md) → Open VSX checklist). Skip it with `-f openvsx=false`.
-16. [ ] **Snap Store.** Dry run first (it checks the run, the tag and the snap's own metadata and
+17. [ ] **Snap Store.** Dry run first (it checks the run, the tag and the snap's own metadata and
     prints the upload command); then publish. `publish-snap.yml` uploads the run's
     `BinEye-2.0.0-snap` file, unchanged, to the `stable` channel. First time only: the `bineye`
     name must be registered in the Store and the store account's login stored in the
@@ -177,10 +189,6 @@ Worked with `2.0.0`; substitute the version.
 
     The Store can hold the first release of a new name for review. Afterwards:
     `https://snapcraft.io/bineye` shows 2.0.0 on `stable` and `sudo snap install bineye` gets it.
-17. [ ] A GitHub release that carries the AppImage carries
-    `BinEye-2.0.0-appimage-runtime-sources.tar.xz` too (both are in the run's `BinEye-2.0.0-linux`
-    artifact): libfuse's license asks for its source in the same place. On the site, `deploy.yml`
-    puts it there.
 18. [ ] After the release: the blog post (lytrax.io) and the BinEye Reddit thread. `SHA256SUMS`,
     `latest.json` and the download redirects were written by `deploy.yml` - nothing manual there.
     Then point `https://lytrax.io/go/bineye-blog` (the welcome screen's "Blog post") at the new
@@ -201,8 +209,9 @@ days):
    (whichever the fix touches).
 2. [ ] Tag `v2.0.1` from `release/2.0` and push; watch `build.yml`; test what changed.
 3. [ ] Merge `release/2.0` back into `master` right then, as in step 10 above and for the same reason.
-4. [ ] `gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.1>` - it
-   updates the redirects and `latest.json`. No Cloudflare purge (already done in 2.0).
+4. [ ] Publish the GitHub release (step 11 above), then
+   `gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.1>` - it updates the
+   redirects and `latest.json`. No Cloudflare purge (already done in 2.0).
 5. [ ] The extension changed: run `publish-extension.yml`. The app changed: upload the new MSIX
    in Partner Center, and publish the new snap with `publish-snap.yml` (Linux users on `stable`
    get it with their next snapd refresh).

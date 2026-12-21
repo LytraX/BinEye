@@ -264,6 +264,7 @@ gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.0>  #
   BitsMixer's engine is refused, for `next` and for production.
 - **production:** only a run built from a `v*` tag of a final version (`v2.0.0`, not an RC), the
   tag still on the run's commit, with every artifact (web, static pages, Windows, macOS, Linux, `.vsix`, and `bineye-cli`'s four).
+  The version's GitHub release must be published with the same files (`github-release.yml`, below).
   Anything else is refused before the server is contacted.
 
 What goes where (the docroot of the target site):
@@ -273,15 +274,15 @@ What goes where (the docroot of the target site):
 | `/` | the web app (`BinEye-<v>-web`) with its `.htaccess`, `sw.js` and the manifest - this includes the install notes: they are in-app pages (`/help/...`, `src-app/features/docs`), not files on the server |
 | `/help-pages/`, `/sitemap.xml`, `/robots.txt` | the documentation's static pages (`BinEye-<v>-web-pages`), which the server gives at their `/help/...` addresses ([DOCS.md](../architecture/DOCS.md#the-static-pages)). A page the site has and this version doesn't becomes an empty file |
 | `/docs/en/app/` | `docs/en/app/` of the run's commit (privacy policy, about, links) |
-| `/downloads/<v>/` | the installers, the portable exes (x64 and arm64), the macOS zips, the AppImage with its runtime's sources, `bineye-<v>.vsix`, `bineye-cli`'s five files and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` and `windows-arm64` artifacts) |
+| `/downloads/<v>/` | on `next` only; production's are on the GitHub release. The installers, the portable exes (x64 and arm64), the macOS zips, the AppImage with its runtime's sources, `bineye-<v>.vsix`, `bineye-cli`'s five files and `SHA256SUMS`. No MSIX: it's unsigned and only for the Store (upload it from the `windows` and `windows-arm64` artifacts) |
 | `/downloads/<v>/vscode/images/` | the extension README's images (`src-vscode/images/` of the run's commit), which the `.vsix` links to |
 | `/downloads/latest.json` | version, date, and per file its name, URL, size and SHA-256 (final versions only) |
-| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `win-arm64-installer`, `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, `vsix`, `cli-win64`, `cli-win-arm64`, `cli-macos-arm64`, `cli-macos-x64`, `cli-linux-x64` and `SHA256SUMS` to this version (final versions only; the docs, the welcome screen, the Store listing and the blog use them) |
+| `/downloads/.htaccess` | the 302s of the stable links `win64-installer`, `win64-portable`, `win-arm64-installer`, `win-arm64-portable`, `macos-arm64`, `macos-x64`, `linux-x64-appimage`, `vsix`, `cli-win64`, `cli-win-arm64`, `cli-macos-arm64`, `cli-macos-x64`, `cli-linux-x64` and `SHA256SUMS` to this version's files: on the GitHub release for production, in `/downloads/<v>/` on `next` (final versions only; the docs, the welcome screen, the Store listing and the blog use them) |
 
 The upload order is downloads (with the README images), docs, the web assets, `index.html`, `sw.js`, then `latest.json` and
 the redirects: `index.html` comes after the files it names, and `sw.js` after `index.html` (the new
 service worker precaches `index.html` when it installs, so it must find the new one). Nothing is
-ever deleted: older versions' downloads stay, and so do old hashed assets, which tabs still running
+ever deleted: the downloads of the versions before 4.3.0 stay on the server, and so do old hashed assets, which tabs still running
 an older version may load. Files are compared by content, so deploying the same run again sends
 nothing.
 
@@ -294,6 +295,22 @@ at a time, and a running deploy is never cancelled.
 
 After a production deploy that replaces a 1.5.x site, purge `https://bineye.lytrax.io/sw.js` in
 Cloudflare: 1.5.x served it as `immutable` for a year, and Cloudflare keeps that copy.
+
+### The GitHub release (`github-release.yml`)
+
+`.github/workflows/github-release.yml` makes a **draft** of a version's GitHub release from the
+`build.yml` run of its `v*` tag: every download, the source of the AppImage's runtime and
+`SHA256SUMS`. An RC's draft is marked as a pre-release. Run it again and it replaces the draft's files;
+a published release is never changed.
+
+```sh
+gh workflow run github-release.yml -f run-id=<run of tag v2.0.0>
+gh release edit v2.0.0 --notes-file <notes.md> --draft=false    # publish it
+```
+
+The apps, the docs, the Store listing and the blog never link to GitHub's files themselves, but to
+the site's `/downloads/<name>`, which always leads to the newest version. `scripts/ci/release-files.sh`
+has the list of files and names, for this workflow and `deploy.yml`.
 
 ### Publishing the extension (`publish-extension.yml`)
 
@@ -352,7 +369,7 @@ login) is asked what `stable` serves now, and an already-released version is ref
   ```sh
   snapcraft login           # the store account
   snapcraft export-login --snaps bineye --channels stable \
-    --acls package_access,package_upload,package_publish ~/snapcraft-bineye.macaroon
+    --acls package_access,package_push,package_update,package_release ~/snapcraft-bineye.macaroon
   gh secret set SNAPCRAFT_STORE_CREDENTIALS < ~/snapcraft-bineye.macaroon
   ```
 
