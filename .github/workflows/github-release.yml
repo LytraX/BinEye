@@ -1,0 +1,93 @@
+name: GitHub release
+
+# Makes the draft of a version's GitHub release, with the files of a successful build.yml run
+# (within its 7 days). Nothing is built here, and nothing is public until the draft is published by
+# hand, with its notes: `gh release edit v<version> --notes-file <file> --draft=false`.
+# The site's download links lead to the release, so it's published before deploy.yml runs for
+# production, which refuses until the release has the same files.
+# Run again for a draft, it replaces the draft's files. A published release is never changed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: The id of the tag's build.yml run (the number in its URL)
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    name: draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run-id }}
+    steps:
+      # A successful build.yml run of a v* tag that still points at the run's commit
+      - name: Check the build run
+        id: run
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || fail "run-id '$RUN_ID' is not a run id"
+          run=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID") || fail "No run $RUN_ID in $GH_REPO"
+          path=$(jq -r .path <<< "$run")
+          conclusion=$(jq -r '"\(.status)/\(.conclusion)"' <<< "$run")
+          event=$(jq -r .event <<< "$run")
+          tag=$(jq -r .head_branch <<< "$run")
+          sha=$(jq -r .head_sha <<< "$run")
+          repo=$(jq -r .head_repository.full_name <<< "$run")
+          echo "Run $RUN_ID: $path, $event on $tag ($sha), $conclusion"
+          [ "$path" = .github/workflows/build.yml ] || fail "Run $RUN_ID is $path, not build.yml"
+          [ "$repo" = "$GH_REPO" ] || fail "Run $RUN_ID was built from $repo"
+          [ "$conclusion" = completed/success ] || fail "Run $RUN_ID is $conclusion, not a successful run"
+          [ "$event" = push ] || fail "A release takes a tag's run; run $RUN_ID is a $event on $tag"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] || fail "'$tag' isn't a version's tag"
+          tagged=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha) || fail "No tag $tag"
+          [ "$tagged" = "$sha" ] || fail "Tag $tag is $tagged now, not the run's $sha"
+          { echo "tag=$tag"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the run's commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.run.outputs.sha }}
+          persist-credentials: false
+
+      - name: Download the run's artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/artifacts
+
+      - name: Make the draft
+        env:
+          TAG: ${{ steps.run.outputs.tag }}
+        run: |
+          set -euo pipefail
+          files="$RUNNER_TEMP/files"
+          REQUIRE_ALL=true bash scripts/ci/release-files.sh collect "$RUNNER_TEMP/artifacts" "${TAG#v}" "$files"
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null || echo none)
+          case "$draft" in
+            none)
+              options=()
+              if [[ "$TAG" == *-rc.* ]]; then options+=(--prerelease); fi
+              gh release create "$TAG" --draft --verify-tag --title "BinEye ${TAG#v}" \
+                --notes "Everything that changed: [CHANGELOG.md](https://github.com/$GH_REPO/blob/$TAG/CHANGELOG.md)." \
+                "${options[@]}" "$files"/*
+              ;;
+            true) gh release upload "$TAG" --clobber "$files"/* ;;
+            *) echo "::error::$TAG is published already; its files stay as they are"; exit 1 ;;
+          esac
+          gh release view "$TAG" --json url,isDraft,assets \
+            --jq '"Draft: \(.url)", (.assets[] | "- \(.name), \(.size) bytes")' | tee -a "$GITHUB_STEP_SUMMARY"

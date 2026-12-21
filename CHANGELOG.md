@@ -353,6 +353,8 @@ from a terminal, in scripts and in builds.
 
 ### Changed
 
+- BinEye's downloads are on GitHub now, with each version's release. The download links on the site stay
+  the same and lead there.
 - The privacy policy is rewritten: it lists every request BinEye makes, on every platform, what each
   one says and how to turn it off, and how long our server keeps its log.
 - Words opens with a new document and a number sheet, where it asked you to create or open one. Close
