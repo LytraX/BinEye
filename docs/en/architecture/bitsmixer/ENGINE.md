@@ -9653,7 +9653,8 @@ target per op for 60 s, one after another, grows past any job's timeout as ops a
 would take about 50 minutes), and every other Linux job waits behind it on `bineye-linux`.
 
 - **What changed** is compared as the version check compares (`scripts/bitsmixer/lib/changes.mjs`,
-  which both use): against the PR's base, or the manual run's, with the working tree's files.
+  which both use): against `master` as it was a day before, or
+  the manual run's `base`, with the working tree's files.
   - An op whose folder changed: that op, for 60 s.
   - The engine's core, the fuzz harness (`tests/fuzz_op.cpp`, `fuzz.mjs`, `lib/`), the build
     (`src-shared/cpp/CMakeLists.txt` and the libraries', the generator), the vcpkg ports, the manifests or the
@@ -9678,6 +9679,8 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
 - **A crash's input** (and the run's JSON, written after each target) is uploaded as the artifact
   `bitsmixer-fuzz-crashes`, when a target failed and when the job was stopped, by its limit or by
   hand: a stopped job isn't a failed one to `failure()`, so the step asks `cancelled()` too.
+- **When it runs:** every night but Sunday's from `master`, on what changed in the last day, and by
+  hand on any branch; not on pull requests.
 - **The weekly long run:** a `schedule` (Sundays) fuzzes every op with `-fork=2` in **240 minutes in
   all** (`fuzz.mjs --total-minutes 240`), inside the job's limit of 300 (360 on GitHub's runners):
   the rest is for the build (a minute and a half with ccache) and the last merges. It runs from `master`, and no other job.

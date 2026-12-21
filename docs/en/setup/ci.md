@@ -10,13 +10,23 @@ still going for the older commit.
 | --- | --- | --- |
 | **Checks** (`checks.yml`) | every pull request | the checks below; 15 minutes at most |
 | **Checks (C++)** (`checks-cpp.yml`) | a change to the desktop app (`src-bin`), CMake, vcpkg, the engine and its ops, `bineye-cli` (`src-cli`, `scripts/cli`) or the TypeScript it runs (`src-shared/typescript`, the texts) | the desktop app compiled on Ubuntu 22.04; `bineye-cli` built there and its three checks run: the ops' examples, results written into files, and the agents' server |
-| **BitsMixer engine** (`bitsmixer-engine.yml`) | a change to the engine, the ops, their scripts or the formats they read | the ops' schema, the code's format and the libraries' licenses; the engine and its vectors natively (Linux, Windows, macOS) and as WebAssembly; AddressSanitizer and ThreadSanitizer; a short fuzz run. Every op is fuzzed longer once a week |
+| **BitsMixer engine** (`bitsmixer-engine.yml`) | a change to the engine, the ops, their scripts or the formats they read | the ops' schema, the code's format and the libraries' licenses; the engine and its vectors natively (Linux, Windows, macOS) and as WebAssembly, with the same results. Not on the pull request but every night on `master`: AddressSanitizer and ThreadSanitizer, and a short fuzz run of what changed that day. Every op is fuzzed longer once a week |
 | **Float full** (`float-full.yml`) | a change under `src-shared/typescript/utils/float` | every case of the float core's sample plan (below) |
 
 The build of a release (`build.yml`), the deploy and the publishing workflows never run on a pull
 request: [Development](development.md#release). `build.yml` also builds every package from `master`
 once a week, so a change that breaks one shows within days. A change to the packaging itself is
 better checked before the merge: start `build.yml` by hand on its branch.
+
+The two C++ workflows also run every night but Sunday's on `master`. That run keeps the compiler cache
+(ccache, `.github/actions/setup-ccache`) that pull requests start from: a pull request compiles what
+its change touches and reads the rest, and never writes the cache. `build.yml` compiles without it,
+so a release is built from its sources alone. To run the sanitizers and the fuzz job on a branch,
+start **BitsMixer engine** there by hand:
+
+```sh
+gh workflow run bitsmixer-engine.yml --ref <branch>
+```
 
 **Checks** builds the web app and the extension without BitsMixer's WebAssembly engine, so it passes
 without one; the engine is built and tested by **BitsMixer engine**. Only `build.yml` puts the two

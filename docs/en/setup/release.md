@@ -16,6 +16,9 @@ Worked with `2.0.0`; substitute the version.
 
 - [ ] `master` is ready: every PR merged, its Checks run green.
 - [ ] `npm run check` is green locally.
+- [ ] The engine's sanitizers and fuzz run, which pull requests leave out, are green on what is
+  released: `gh workflow run bitsmixer-engine.yml --ref master`, and on the release branch when it
+  has engine changes of its own.
 - [ ] The listings and announcements are drafted, from the release's changelog: the Microsoft
   Store fields (What's new, description, short description, product features, 1920x1080
   screenshots with captions), the Snap Store page (edited on snapcraft.io: the page no longer
