@@ -985,7 +985,8 @@ strip says "no value: see above", and the nodes after it say "no input", quietly
 left while sources need the user: "This sheet links to N files. Review…" (a list of their paths
 with *Allow*, *Don't read*, *Allow all*), else "N linked files need your permission" with *Grant*,
 else "N linked files need attention", or "N inputs need attention" when some of them are embedded
-(an embedded file, an Input node's data).
+(an embedded file, an Input node's data): a list of them, of every sheet, each with what is wrong,
+its first action (never *Remove the link*) and a click that shows its node on its sheet.
 
 **Change detection** (3.1 (b)): focus and visibility checks use the host's `stat` (desktop and
 VS Code) or `getFile()` (Chromium). A different size or modification time is `changed`. A touch

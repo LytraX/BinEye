@@ -326,6 +326,17 @@ function sourceViewOf(s: SourceRuntime, f: SourceFacts): SourceView | null {
   }
 }
 
+/** A source the user has to do something about, other than allow it or grant it */
+export function needsAttention(s: SourceRuntime): boolean {
+  return (
+    s.state === 'missing' ||
+    s.state === 'changed' ||
+    s.state === 'blocked' ||
+    s.state === 'error' ||
+    (s.state === 'unsupported-here' && s.detail !== undefined)
+  );
+}
+
 /**
  * The sheet's one line (3.2): links to review first, then permissions, then anything else. For
  * anything else, `linkedOnly` says whether every source in it is a linked file (the line says
@@ -346,14 +357,7 @@ export function sheetLine(
   if (restricted) return { kind: 'restricted', count: restricted };
   const permission = sources.filter(s => s.state === 'needs-permission').length;
   if (permission) return { kind: 'permission', count: permission };
-  const attention = sources.filter(
-    s =>
-      s.state === 'missing' ||
-      s.state === 'changed' ||
-      s.state === 'blocked' ||
-      s.state === 'error' ||
-      (s.state === 'unsupported-here' && s.detail !== undefined)
-  );
+  const attention = sources.filter(needsAttention);
   if (!attention.length) return null;
   const linkedOnly = attention.every(s => {
     const ref = s.ref as { kind?: string; mode?: string };
