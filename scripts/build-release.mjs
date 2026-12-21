@@ -290,7 +290,7 @@ if (!fs.existsSync(toolchain)) {
 const webview = lookup(process.env, 'WEBVIEW_SOURCE_DIR') || 'D:/Forks/webview';
 if (!fs.existsSync(path.join(webview, 'CMakeLists.txt'))) {
   fail(
-    `no webview checkout at ${webview}: clone clytras/webview at build.yml's WEBVIEW_REF there, ` +
+    `no webview checkout at ${webview}: clone LytraX/webview at build.yml's WEBVIEW_REF there, ` +
       'or set WEBVIEW_SOURCE_DIR to one'
   );
 }

@@ -31,7 +31,7 @@ stops when there's no engine, as the builds that are released do
 The desktop app (C++, CMake, vcpkg). The presets with the vcpkg toolchain and the webview checkout
 are user presets: copy `CMakeUserPresets.example.json` to `CMakeUserPresets.json` and set
 `WEBVIEW_SOURCE_DIR` to your checkout of the webview fork
-([clytras/webview](https://github.com/clytras/webview), at the commit `WEBVIEW_REF` in
+([LytraX/webview](https://github.com/LytraX/webview), at the commit `WEBVIEW_REF` in
 `.github/workflows/build.yml` names). Build the web app first (`npm run build`): the desktop app
 embeds `dist/`. On Windows, configure from a Visual Studio developer prompt.
 
