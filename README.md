@@ -1,11 +1,18 @@
 # BinEye
 
-BinEye shows and edits binary data: integers bit by bit, in any base, as floats and as colours,
-computed on calculator sheets, and bytes decoded, parsed, hashed and encrypted in BitsMixer. It
-runs on Windows, macOS and Linux, in VS Code and in the browser, and works offline.
-The first BinEye came out in 2007, built from a tool written in 1999.
+BinEye is for looking into data and working on it, byte by byte and bit by bit.
 
-![A calculator sheet in BinEye](src-vscode/images/calculator-sheet.png)
+In **BitsMixer** you put a file, a text or some bytes on a sheet and wire them through operations:
+decode them, decrypt them, hash them, read the format they're in. You see the result of every step,
+and a Check tells you when one isn't what you expected.
+
+In **Words** you take a number apart: its bits, its bytes, its other bases, the float or the colour
+it makes. On a calculator sheet you wire numbers together and watch the result change as you edit.
+
+It runs on Windows, macOS and Linux, in VS Code and in the browser, and works offline. The first
+BinEye came out in 2007, built from a tool written in 1999.
+
+![A BitsMixer sheet: a Base64 text decoded and read as JSON, and a Check on the note inside it](src-vscode/images/bitsmixer-app.png)
 
 ## Get it
 
