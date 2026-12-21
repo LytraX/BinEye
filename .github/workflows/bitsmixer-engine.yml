@@ -53,6 +53,7 @@ on:
       - 'scripts/ci/setup-ccache.sh'
       - 'vcpkg.json'
       - 'vcpkg-configuration.json'
+      - '.github/actions/setup-emscripten/**'
       - '.github/workflows/bitsmixer-engine.yml'
   workflow_dispatch:
     inputs:
@@ -86,9 +87,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  EMSDK_VERSION: 7.0.0
 
 jobs:
   # The spec, the texts, the vectors files, the format, the licenses and the vcpkg overlays. The
@@ -312,15 +310,7 @@ jobs:
           cache-key: bitsmixer-wasm
 
       - name: Setup Emscripten
-        run: |
-          git clone --quiet --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
-          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
-          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
-          {
-            echo "EMSDK=$RUNNER_TEMP/emsdk"
-            echo "EM_CONFIG=$RUNNER_TEMP/emsdk/.emscripten"
-            echo "EM_CACHE=$RUNNER_TEMP/emscripten-cache"
-          } >> "$GITHUB_ENV"
+        uses: ./.github/actions/setup-emscripten
 
       - name: Setup ccache
         if: runner.environment == 'self-hosted'
