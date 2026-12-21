@@ -3,10 +3,11 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    # "/" covers .github/workflows; the local composite action is listed on its own
+    # "/" covers .github/workflows; a local composite action is listed on its own
     directories:
       - /
       - /.github/actions/setup-vcpkg
+      - /.github/actions/setup-ccache
     schedule:
       interval: monthly
     groups:

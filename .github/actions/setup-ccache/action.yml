@@ -1,0 +1,64 @@
+name: Setup ccache
+description: >-
+  A compiler cache for the C++ jobs (scripts/ci/setup-ccache.sh). GitHub's images have no ccache, so its
+  release is downloaded, pinned by SHA-256, and what it holds is kept in the Actions cache. A self-hosted
+  runner uses its own ccache and folder (docs/en/setup/self-hosted-runners.md).
+
+inputs:
+  cache-key:
+    description: What's compiled, such as bitsmixer-linux. Jobs with the same compiler and flags can share one
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install ccache
+      if: runner.environment == 'github-hosted'
+      shell: bash
+      env:
+        VERSION: 4.14.4
+      run: |
+        set -euo pipefail
+        case "$RUNNER_OS" in
+          Linux) file=ccache-$VERSION-linux-x86_64-musl-static.tar.gz sha=0bc8e7d2f7f23a9c31d824955d51e6b61eb4ffbe32ae2615696769d87c3a07a2 ;;
+          macOS) file=ccache-$VERSION-darwin.tar.gz sha=de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72 ;;
+          Windows) file=ccache-$VERSION-windows-x86_64.zip sha=e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e ;;
+        esac
+        cd "$RUNNER_TEMP"
+        curl -fsSL --retry 3 -o "$file" "https://github.com/ccache/ccache/releases/download/v$VERSION/$file"
+        actual=$(openssl dgst -sha256 -r "$file" | cut -d' ' -f1)
+        [ "$actual" = "$sha" ] || { echo "::error::ccache is $actual, not $sha"; exit 1; }
+        mkdir -p ccache-tool ccache
+        case "$file" in
+          # Windows' own tar reads zip files; the image's Git Bash has no unzip
+          *.zip) "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -xf "$file" -C ccache-tool ;;
+          *) tar -xzf "$file" -C ccache-tool ;;
+        esac
+        exe=$(find "$PWD/ccache-tool" -type f \( -name ccache -o -name ccache.exe \) | head -1)
+        dir=$(dirname "$exe"); cache="$PWD/ccache"
+        if [ "$RUNNER_OS" = Windows ]; then dir=$(cygpath -aw "$dir"); cache=$(cygpath -am "$cache"); fi
+        echo "$dir" >> "$GITHUB_PATH"
+        # Six jobs keep one, beside vcpkg's packages, and a repository's caches may hold 10 GB in all
+        { echo "BINEYE_CCACHE_DIR=$cache"; echo "BINEYE_CCACHE_MAXSIZE=500MiB"; } >> "$GITHUB_ENV"
+
+    # A pull request only reads the cache: it starts from master's, which the nightly runs keep, and one
+    # of its own would push the others out. The same sources are an exact hit, which isn't saved again
+    - name: Restore the cache
+      if: runner.environment == 'github-hosted' && github.event_name == 'pull_request'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/ccache
+        key: ccache-${{ inputs.cache-key }}-${{ hashFiles('src-shared/**', 'src-bin/**', 'src-cli/**', 'vcpkg.json', 'vcpkg-configuration.json', 'triplets/**') }}
+        restore-keys: ccache-${{ inputs.cache-key }}-
+
+    - name: Keep the cache
+      if: runner.environment == 'github-hosted' && github.event_name != 'pull_request'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/ccache
+        key: ccache-${{ inputs.cache-key }}-${{ hashFiles('src-shared/**', 'src-bin/**', 'src-cli/**', 'vcpkg.json', 'vcpkg-configuration.json', 'triplets/**') }}
+        restore-keys: ccache-${{ inputs.cache-key }}-
+
+    - name: Use it
+      shell: bash
+      run: bash scripts/ci/setup-ccache.sh

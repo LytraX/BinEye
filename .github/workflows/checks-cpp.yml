@@ -37,6 +37,7 @@ on:
       - 'scripts/ci/setup-ccache.sh'
       - '.github/workflows/checks-cpp.yml'
       - '.github/actions/setup-vcpkg/**'
+      - '.github/actions/setup-ccache/**'
   workflow_dispatch:
     inputs:
       # No default: a run from the CLI without -f runners follows the RUNNERS variable
@@ -44,6 +45,10 @@ on:
         description: Runners (self = the self-hosted ones, docs/en/setup/self-hosted-runners.md)
         type: choice
         options: [github, self]
+
+  # Every night on master, which keeps the compiler cache that pull requests start from
+  schedule:
+    - cron: '47 1 * * 1-6'
 
 permissions:
   contents: read
@@ -64,8 +69,8 @@ jobs:
     name: linux-compile
     # ubuntu-22.04 to match build.yml's linux job (same glibc, same apt packages, same ABI)
     runs-on: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
-    # The longer limit is GitHub's runners': fewer cores, no ccache, and after a cache miss every
-    # vcpkg port from source
+    # The longer limit is GitHub's runners': fewer cores, and after a cache miss everything
+    # from source
     timeout-minutes: ${{ ((github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 120 }}
     steps:
       - name: Checkout
@@ -125,8 +130,9 @@ jobs:
           printf '[]\n' | tee dist-script/reference.json > dist-script/guides.json
 
       - name: Setup ccache
-        if: runner.environment == 'self-hosted'
-        run: bash scripts/ci/setup-ccache.sh
+        uses: ./.github/actions/setup-ccache
+        with:
+          cache-key: app-linux
 
       - name: Configure and build (compile-only)
         run: |

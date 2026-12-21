@@ -25,11 +25,12 @@ Every job's `runs-on` picks a GitHub image (`ubuntu-24.04`, `ubuntu-22.04`, `win
    A CLI run without `-f runners` leaves the input empty, so the variable below decides.
 2. The **repository variable `RUNNERS`** (Settings → Secrets and variables → Actions → Variables):
    `self` or `github`. It covers the runs that have no input: a tag push (the release build), the
-   pull-request checks, the weekly fuzz run and the weekly build.
+   pull-request checks, the nightly and weekly runs of
+   the C++ workflows and the weekly build.
 3. Neither set: `github`.
 
 **A public repository and a pull request from a fork always run on GitHub's runners**, whatever
-`RUNNERS` says (the two scheduled runs aside, below). The workflows with a `pull_request` trigger use
+`RUNNERS` says (the scheduled runs aside, below). The workflows with a `pull_request` trigger use
 the same condition for their choice:
 
 ```yaml
@@ -39,7 +40,7 @@ the same condition for their choice:
 `build.yml` has no pull requests and checks only `github.event.repository.private`. A scheduled
 run's event carries no repository, so `bitsmixer-engine.yml` and `build.yml` also accept
 `github.event_name == 'schedule'` there: a schedule runs only the default branch's own code. In a
-public repository those weekly runs are the only ones `RUNNERS=self` would still send to a
+public repository those scheduled runs are the only ones `RUNNERS=self` would still send to a
 self-hosted runner, so leave `RUNNERS` unset there.
 
 `float-full.yml` (the float core's full sample plan) differs in one way: when the choice is
@@ -90,7 +91,8 @@ Optional environment, in the runner's `.env`:
   the Actions cache; it only grows, so empty it now and then. Beside it the action keeps
   `vcpkg-git` and `vcpkg-tool`, which are safe to delete.
 - `BINEYE_CCACHE_DIR`, with `ccache` installed: the compiler cache of the C++ jobs
-  (`scripts/ci/setup-ccache.sh`). Without either, the jobs compile without a cache.
+  (`scripts/ci/setup-ccache.sh`). Without either, the jobs compile without a cache. GitHub's runners
+  download ccache and keep its files in the Actions cache (`.github/actions/setup-ccache`).
 
 ## What the jobs do for a reused runner
 

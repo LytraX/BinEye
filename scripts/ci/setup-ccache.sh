@@ -31,6 +31,6 @@ ccache --version
   echo "CCACHE_DIR=$BINEYE_CCACHE_DIR"
   echo "CCACHE_BASEDIR=$(dirname "$job_temp")"
   echo "CCACHE_COMPILERCHECK=$compiler_check"
-  echo "CCACHE_MAXSIZE=2GiB"
+  echo "CCACHE_MAXSIZE=${BINEYE_CCACHE_MAXSIZE:-2GiB}"
   echo "CCACHE_STATSLOG=$job_temp/ccache-stats.log"
 } >> "$GITHUB_ENV"

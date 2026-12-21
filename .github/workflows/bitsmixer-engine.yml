@@ -2,7 +2,8 @@ name: BitsMixer engine
 
 # The checks of BitsMixer's engine and ops (bitsmixer-nodes.md 3.6; docs/en/architecture/bitsmixer/
 # ENGINE.md), on pull requests into master and the release branches that touch the engine, the ops,
-# their scripts or this file.
+# their scripts or this file, and every night on master. The sanitizers and the fuzz job run at night
+# and by hand only; start the workflow by hand on a release's branch before its tag.
 # Every step is one of scripts/bitsmixer/*.mjs (and scripts/check-comments.mjs), the same scripts a
 # contributor runs locally.
 # Where it runs: the runners input of a manual run, else the repository variable RUNNERS, else
@@ -54,6 +55,7 @@ on:
       - 'vcpkg.json'
       - 'vcpkg-configuration.json'
       - '.github/actions/setup-emscripten/**'
+      - '.github/actions/setup-ccache/**'
       - '.github/workflows/bitsmixer-engine.yml'
   workflow_dispatch:
     inputs:
@@ -75,9 +77,11 @@ on:
         type: choice
         options: [changed, all]
         default: changed
-  # The weekly long fuzz run (the fuzz job), from master; the other jobs don't run on it. In the
-  # afternoon in Greece: the self-hosted runner is a workstation, asleep at night
+  # Both from master. Every night but Sunday's: all the jobs, which also keeps the compiler caches that pull
+  # requests start from. Sundays: only the fuzz job, its long run. The jobs tell them apart by the
+  # second line's text
   schedule:
+    - cron: '17 1 * * 1-6'
     - cron: '17 12 * * 0'
 
 permissions:
@@ -94,7 +98,7 @@ jobs:
   spec:
     name: spec
     # Not on the weekly schedule: that one is the fuzz job's long run
-    if: github.event_name != 'schedule'
+    if: github.event.schedule != '17 12 * * 0'
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
@@ -161,7 +165,7 @@ jobs:
   native:
     name: native (${{ matrix.os }})
     # Not on the weekly schedule: that one is the fuzz job's long run
-    if: github.event_name != 'schedule'
+    if: github.event.schedule != '17 12 * * 0'
     strategy:
       fail-fast: false
       matrix:
@@ -170,8 +174,8 @@ jobs:
           - { os: windows, self: bineye-windows, hosted: windows-2025-vs2026 }
           - { os: macos, self: bineye-macos, hosted: macos-15 }
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && matrix.self || matrix.hosted }}
-    # The longer limit is GitHub's runners': fewer cores, no ccache, and after a cache miss every
-    # vcpkg port from source
+    # The longer limit is GitHub's runners': fewer cores, and after a cache miss everything
+    # from source
     timeout-minutes: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 60 || 180 }}
     env:
       # The deadlines inside the job: the engine's build and its suites
@@ -216,9 +220,9 @@ jobs:
           cache-key: bitsmixer-${{ matrix.os }}
 
       - name: Setup ccache
-        if: runner.environment == 'self-hosted'
-        shell: bash
-        run: bash scripts/ci/setup-ccache.sh
+        uses: ./.github/actions/setup-ccache
+        with:
+          cache-key: bitsmixer-${{ matrix.os }}
 
       - name: Build
         run: node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/engine" --vcpkg "$VCPKG_ROOT"
@@ -270,13 +274,12 @@ jobs:
   wasm:
     name: wasm
     # Not on the weekly schedule: that one is the fuzz job's long run
-    if: github.event_name != 'schedule'
-    needs: native
+    if: github.event.schedule != '17 12 * * 0'
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
     # About 5 minutes to the size step, then about half a minute a build on the self-hosted
     # runner: a few changed ops take about 10 minutes in all. Every op's size (the manual
     # run's sizes: all) builds the engine once per op, about 85 minutes there. GitHub's runners have
-    # fewer cores and no ccache, so longer limits (360 is the most a job may have there)
+    # fewer cores, so longer limits (360 is the most a job may have there)
     timeout-minutes: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && (inputs.sizes == 'all' && 150 || 30) || (inputs.sizes == 'all' && 360 || 180) }}
     env:
       # The deadlines inside the job: each build of the engine and the vectors
@@ -311,9 +314,9 @@ jobs:
         uses: ./.github/actions/setup-emscripten
 
       - name: Setup ccache
-        if: runner.environment == 'self-hosted'
-        shell: bash
-        run: bash scripts/ci/setup-ccache.sh
+        uses: ./.github/actions/setup-ccache
+        with:
+          cache-key: bitsmixer-wasm
 
       - name: Build
         run: |
@@ -339,6 +342,55 @@ jobs:
           node scripts/bitsmixer/test-engine.mjs --build "$RUNNER_TEMP/wasm" \
             --format-corpus "$RUNNER_TEMP/formats/corpus.tsv"
 
+      - name: Keep the report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm-report
+          path: ${{ runner.temp }}/report-wasm.jsonl
+          retention-days: 7
+
+      # The whole engine, and the size each op adds: on a PR only the ops whose folder's code
+      # changed (comments aside) against the PR's base, or the manual run's `base`; the manual
+      # run's sizes: all measures every op.
+      - name: The size each op adds to the .wasm
+        env:
+          SIZES: ${{ inputs.sizes || 'changed' }}
+          BASE: ${{ github.base_ref || inputs.base || 'master' }}
+        run: |
+          set -o pipefail
+          if [ "$SIZES" = "all" ]; then
+            which=(--all)
+          else
+            which=(--base "origin/$BASE")
+          fi
+          node scripts/bitsmixer/wasm-size.mjs --work "$RUNNER_TEMP/size" "${which[@]}" \
+            --vcpkg "$VCPKG_ROOT" --installed "$RUNNER_TEMP/vcpkg-wasm" | tee "$RUNNER_TEMP/size.txt"
+          grep -E '^(\||Measured|No op|OVER)' "$RUNNER_TEMP/size.txt" >> "$GITHUB_STEP_SUMMARY"
+
+  # In a job of its own, so that the WebAssembly one doesn't wait for the native ones
+  compare:
+    name: native against wasm
+    needs: [native, wasm]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Get the WebAssembly report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-report
+          path: ${{ runner.temp }}/wasm
+
       - name: Get the native reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -351,40 +403,22 @@ jobs:
         run: |
           for r in "$RUNNER_TEMP"/native/report-*.jsonl; do
             echo "== $(basename "$r") against WebAssembly"
-            node scripts/bitsmixer/compare-reports.mjs "$r" "$RUNNER_TEMP/report-wasm.jsonl"
+            node scripts/bitsmixer/compare-reports.mjs "$r" "$RUNNER_TEMP/wasm/report-wasm.jsonl"
           done
-
-      # The whole engine, and the size each op adds: on a PR only the ops whose folder's code
-      # changed (comments aside) against the PR's base, or the manual run's `base`; the manual
-      # run's sizes: all measures every op.
-      - name: The size each op adds to the .wasm
-        env:
-          SIZES: ${{ inputs.sizes || 'changed' }}
-          BASE: ${{ github.base_ref || inputs.base }}
-        run: |
-          set -o pipefail
-          if [ "$SIZES" = "all" ]; then
-            which=(--all)
-          else
-            which=(--base "origin/$BASE")
-          fi
-          node scripts/bitsmixer/wasm-size.mjs --work "$RUNNER_TEMP/size" "${which[@]}" \
-            --vcpkg "$VCPKG_ROOT" --installed "$RUNNER_TEMP/vcpkg-wasm" | tee "$RUNNER_TEMP/size.txt"
-          grep -E '^(\||Measured|No op|OVER)' "$RUNNER_TEMP/size.txt" >> "$GITHUB_STEP_SUMMARY"
 
   # The engine and every suite under ThreadSanitizer and AddressSanitizer, the concurrency tests
   # included (pins, evictions and edits from several threads)
   sanitizers:
     name: sanitizers (${{ matrix.sanitize }})
-    # Not on the weekly schedule: that one is the fuzz job's long run
-    if: github.event_name != 'schedule'
+    # Every night and in a manual run, not on a pull request: they take the longest
+    if: github.event_name != 'pull_request' && github.event.schedule != '17 12 * * 0'
     strategy:
       fail-fast: false
       matrix:
         sanitize: [thread, address]
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
-    # The longer limit is GitHub's runners': fewer cores, no ccache, and after a cache miss every
-    # vcpkg port from source
+    # The longer limit is GitHub's runners': fewer cores, and after a cache miss everything
+    # from source
     timeout-minutes: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 60 || 240 }}
     env:
       # The deadlines inside the job: the engine's build, the suites and each item of them
@@ -424,9 +458,9 @@ jobs:
           cache-key: bitsmixer-sanitizers
 
       - name: Setup ccache
-        if: runner.environment == 'self-hosted'
-        shell: bash
-        run: bash scripts/ci/setup-ccache.sh
+        uses: ./.github/actions/setup-ccache
+        with:
+          cache-key: bitsmixer-${{ matrix.sanitize }}
 
       - name: Build
         run: |
@@ -453,7 +487,7 @@ jobs:
             --timings "$RUNNER_TEMP/engine-timings.json" --max-jobs 4 --worker-memory-mib "$WORKER_MIB"
 
   # One libFuzzer + AddressSanitizer target per op (ENGINE.md, "The fuzz job"):
-  # - a PR fuzzes only what changed against its base (as the version check compares): an op whose
+  # - each night fuzzes only what changed in the last day (as the version check compares): an op whose
   #   folder changed for 60 s; a change to the engine's core, the fuzz harness, the build or the
   #   vcpkg ports every op for 10 s; nothing changed, the job ends before it builds anything;
   # - the weekly schedule fuzzes every op with -fork, each for its share of 240 minutes, so the run
@@ -467,16 +501,17 @@ jobs:
   # - a crash's input is uploaded as an artifact, also when the job is stopped by its limit.
   fuzz:
     name: fuzz
+    if: github.event_name != 'pull_request'
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     # The longer limits are GitHub's runners' (360 is the most a job may have there)
-    timeout-minutes: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && ((github.event_name == 'schedule' || inputs.minutes != '') && 300 || 45) || ((github.event_name == 'schedule' || inputs.minutes != '') && 360 || 210) }}
+    timeout-minutes: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && ((github.event.schedule == '17 12 * * 0' || inputs.minutes != '') && 300 || 45) || ((github.event.schedule == '17 12 * * 0' || inputs.minutes != '') && 360 || 210) }}
     env:
       # The deadline of the engine's build
       BINEYE_BUILD_MINUTES: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 30 || 120 }}
       # How many targets at once. The self-hosted runner shares its machine: up to 12, within half
       # its free cores and memory. GitHub's has 4 cores and 16 GB for this job alone: 4 processes of
       # at most 2 GiB each, which is 2 targets in the long run (-fork=2)
-      FUZZ_JOBS: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && '--max-jobs 12 --worker-memory-mib 2048' || ((github.event_name == 'schedule' || inputs.minutes != '') && '--jobs 2' || '--jobs 4') }}
+      FUZZ_JOBS: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && '--max-jobs 12 --worker-memory-mib 2048' || ((github.event.schedule == '17 12 * * 0' || inputs.minutes != '') && '--jobs 2' || '--jobs 4') }}
       # clang 18 or newer: AddressSanitizer before LLVM 18 can die as it starts on kernels that
       # randomise with 32 bits (Ubuntu 22.04's clang 14 did, on bineye-linux). bineye-linux has
       # clang-20 from apt.llvm.org beside the system's 14 (docs/en/setup/self-hosted-runners.md);
@@ -505,9 +540,9 @@ jobs:
       - name: The plan
         id: plan
         env:
-          LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
+          LONG: ${{ (github.event.schedule == '17 12 * * 0' || inputs.minutes != '') && 'true' || '' }}
           MINUTES: ${{ inputs.minutes }}
-          BASE: ${{ github.base_ref || inputs.base }}
+          BASE: ${{ github.base_ref || inputs.base || 'master' }}
         run: |
           read -ra at_once <<< "$FUZZ_JOBS"
           if [ -n "$LONG" ]; then
@@ -520,7 +555,12 @@ jobs:
             node scripts/bitsmixer/fuzz.mjs --plan --all "${time[@]}" --fork 2 \
               "${at_once[@]}" --github-output
           else
-            node scripts/bitsmixer/fuzz.mjs --plan --base "origin/$BASE" --github-output
+            base="origin/$BASE"
+            if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+              # A night's start can be late: two hours more than a day
+              base=$(git rev-list -1 --first-parent --before='26 hours ago' HEAD)
+            fi
+            node scripts/bitsmixer/fuzz.mjs --plan --base "$base" --github-output
           fi
 
       - name: Install packages
@@ -565,8 +605,10 @@ jobs:
           restore-keys: bitsmixer-fuzz-corpus-
 
       - name: Setup ccache
-        if: runner.environment == 'self-hosted'
-        run: bash scripts/ci/setup-ccache.sh
+        if: steps.plan.outputs.mode != 'none'
+        uses: ./.github/actions/setup-ccache
+        with:
+          cache-key: bitsmixer-fuzz
 
       - name: Build the fuzz targets
         if: steps.plan.outputs.mode != 'none'
@@ -575,7 +617,7 @@ jobs:
       - name: Fuzz
         if: steps.plan.outputs.mode != 'none'
         env:
-          LONG: ${{ (github.event_name == 'schedule' || inputs.minutes != '') && 'true' || '' }}
+          LONG: ${{ (github.event.schedule == '17 12 * * 0' || inputs.minutes != '') && 'true' || '' }}
           TIME: ${{ steps.plan.outputs.time }}
           OPS: ${{ steps.plan.outputs.ops }}
           SECONDS_EACH: ${{ steps.plan.outputs.seconds }}
