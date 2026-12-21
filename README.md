@@ -17,16 +17,13 @@ BinEye came out in 2007, built from a tool written in 1999.
 ## Get it
 
 - **Windows** 10 or newer, x64 and ARM64: the
-  [Microsoft Store](https://apps.microsoft.com/detail/9n9n3k1xxc7k), or the installer or the
-  portable exe ([x64 installer](https://bineye.lytrax.io/downloads/win64-installer),
-  [x64 portable](https://bineye.lytrax.io/downloads/win64-portable),
-  [ARM64 installer](https://bineye.lytrax.io/downloads/win-arm64-installer),
-  [ARM64 portable](https://bineye.lytrax.io/downloads/win-arm64-portable)).
+  [Microsoft Store](https://apps.microsoft.com/detail/9n9n3k1xxc7k), or the
+  [installer or the portable exe](https://github.com/LytraX/BinEye/releases/latest), for x64 and ARM64.
   [Install notes](docs/en/setup/windows-install.md).
-- **macOS** 12 or newer: [Apple Silicon](https://bineye.lytrax.io/downloads/macos-arm64),
-  [Intel](https://bineye.lytrax.io/downloads/macos-x64). [Install notes](docs/en/setup/macos-install.md).
+- **macOS** 12 or newer: [for Apple Silicon and Intel](https://github.com/LytraX/BinEye/releases/latest).
+  [Install notes](docs/en/setup/macos-install.md).
 - **Linux**, x64: the [Snap Store](https://snapcraft.io/bineye) (`sudo snap install bineye`) or
-  the [AppImage](https://bineye.lytrax.io/downloads/linux-x64-appimage).
+  the [AppImage](https://github.com/LytraX/BinEye/releases/latest).
   [Install notes](docs/en/setup/linux-install.md).
 - **VS Code:** [BinEye in the Marketplace](https://marketplace.visualstudio.com/items?itemName=lytrax.bineye),
   or search for BinEye in the Extensions view. [Other editors](docs/en/setup/vscode-install.md).
