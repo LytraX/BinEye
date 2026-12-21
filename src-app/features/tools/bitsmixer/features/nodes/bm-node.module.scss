@@ -952,8 +952,6 @@
 // now is kept for when it's turned on), a row coming up when it's pointed at; the pass-through
 // line under them stays as drawn
 .bypassed {
-  position: relative;
-
   > :not(.passLine) {
     position: relative;
     opacity: 0.42;

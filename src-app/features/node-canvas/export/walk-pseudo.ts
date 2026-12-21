@@ -4,7 +4,7 @@
  */
 import { cssPx } from '@utils/graphics/css-px';
 import { toPaint, type SceneRect } from './scene';
-import { emit, opacityOf, warnUnsupported, type WalkContext } from './walk-context';
+import { emit, escapeClips, opacityOf, warnUnsupported, type WalkContext } from './walk-context';
 import { applyTextTransform, emitLine, fontMetrics, textStyle, textWidth } from './walk-text';
 
 type Pseudo = '::before' | '::after';
@@ -75,6 +75,11 @@ function neighbourRect(el: Element, pseudo: Pseudo, ctx: WalkContext): SceneRect
   return box ? ctx.toWorld(box) : null;
 }
 
+/** The containing block of an element's absolute pseudo-element */
+function blockOf(el: HTMLElement): HTMLElement | null {
+  return getComputedStyle(el).position === 'static' ? (el.offsetParent as HTMLElement | null) : el;
+}
+
 /** Where a pseudo-element's border box is; `null` when it can't tell */
 function pseudoRect(
   el: HTMLElement,
@@ -90,7 +95,7 @@ function pseudoRect(
 
   if (cs.position === 'absolute') {
     // Its used offsets are in px from the containing block's padding box
-    const block = own.position === 'static' ? (el.offsetParent as HTMLElement | null) : el;
+    const block = blockOf(el);
     if (!block) return null;
     const blockStyle = block === el ? own : getComputedStyle(block);
     const { padding } = innerBoxes(ctx.toWorld(block.getBoundingClientRect()), blockStyle);
@@ -133,6 +138,8 @@ export function pushPseudo(
   if (!cs.content || cs.content === 'none' || cs.content === 'normal') return;
   const opacity = parseFloat(cs.opacity);
   if (cs.display === 'none' || cs.visibility !== 'visible' || opacity === 0) return;
+  const again = () => pushPseudo(el, pseudo, ctx, pushBox);
+  if (escapeClips(ctx, blockOf(el), cs.position, again)) return;
 
   const text = contentText(cs.content, el);
   const rect = text === null ? null : pseudoRect(el, pseudo, cs, text, ctx);
