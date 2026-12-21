@@ -32,7 +32,7 @@ WHAT BINEYE REQUESTS
   What it contains: What a browser sends for any picture, without cookies and without saying where it was asked from
   How to turn it off: Don't press Embed. Until then the picture isn't loaded
 
-A link opens in your browser when you click it, and from there it is a visit like any other. The download links lead to GitHub, which sees the download as it sees any visit.
+A link opens in your browser when you click it, and from there it is a visit like any other. The download links go through our site to GitHub, so that the links in older versions of BinEye keep working. GitHub sees the download as it sees any visit.
 
 The Microsoft Store, the Snap Store and VS Code update BinEye themselves, by their own rules. BinEye asks for nothing there; the extension's page shows pictures from bineye.lytrax.io.
 
