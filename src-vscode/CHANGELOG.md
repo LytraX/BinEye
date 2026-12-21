@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+The big news is **BitsMixer**, a second editor beside Words: `*.bitsmixer.bineye` documents open in
+VS Code. Put a file, a text or some bytes on a sheet, wire them through operations, and see the result
+of every step as you work.
+
+- **Over 200 operations:** decode and encode, hash, encrypt and sign, compress, search, compare, and
+  read formats, from JSON and certificates to photos and programs.
+- **Views** show any step as hex, text, a tree or a picture.
+- **Checks** say whether a result is what you expect, and a **Report** puts your results on a page you
+  can save.
+- **Chains** turn the steps you use often into one node of your own.
+
+Run **BinEye: New BitsMixer Sheet** to start one.
+
 - **The documentation in VS Code:** *BinEye: Open Documentation* opens the guides, every node and operation of
   Words and BitsMixer, the shortcuts and a search over all of it, in a tab of its own and offline. A node's menu
   has *Documentation*, which opens its page, and the `?` in a sheet's toolbar links it too. An example opens as a

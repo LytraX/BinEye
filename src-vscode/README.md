@@ -1,13 +1,19 @@
 # BinEye
 
-BinEye shows and edits integers bit by bit, and takes bytes apart. This extension opens BinEye Words
-documents (`*.words.bineye`) and BitsMixer documents (`*.bitsmixer.bineye`) in VS Code, in the same
-editors as the BinEye app.
+BinEye is for looking into data and working on it. In **BitsMixer** you wire a file, a text or some
+bytes through operations and see the result of every step. In **Words** you take a number apart bit by
+bit, and compute with numbers on calculator sheets.
 
-![A number sheet in VS Code](images/number-sheet.png)
+This extension opens BitsMixer documents (`*.bitsmixer.bineye`) and Words documents (`*.words.bineye`)
+in VS Code, in the same editors as the BinEye app.
 
-## What the editor does
+![A BitsMixer sheet in VS Code](images/bitsmixer-sheet.png)
 
+## What the editors do
+
+- **BitsMixer sheets.** Wire bytes through more than 200 operations: decode, decrypt, hash, parse,
+  compare. Look at any step as hex, text, a tree or a picture, check that a result is what you expect,
+  and put the results in a Report. Steps you use often become one node of your own, a chain.
 - **Number sheets.** One integer of 8 to 1024 bits. Click a bit to flip it, type a value in any
   block, and see the value split into rows of 8, 16, 32 and 64-bit words, signed or unsigned.
 - **Formats.** Show every word in any base from 2 to 64 and as a float: `FLOAT` (IEEE 754, E4M3
@@ -20,12 +26,12 @@ editors as the BinEye app.
   graph; the results update as you edit.
   A Number shows its value in the formats you pick (hexadecimal, binary, float...), each in a row
   you can type in, and its sign is a toggle.
-- **BitsMixer sheets.** Wire bytes through operations: decode, decrypt, hash, parse, compare, and look
-  at every step as hex, text, a tree or a picture.
 - **Export.** Save a calculator sheet or a BitsMixer sheet as an SVG or PNG file, through VS Code's
   save dialog. The file shows everything on the sheet, keys and passwords included.
 - **Sheets.** A document holds several sheets, each in its own tab: number and calculator sheets in a
   Words document, BitsMixer sheets in a BitsMixer one.
+
+![A number sheet in VS Code](images/number-sheet.png)
 
 ![A calculator sheet in VS Code](images/calculator-sheet.png)
 
