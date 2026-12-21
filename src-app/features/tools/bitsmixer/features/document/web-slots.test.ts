@@ -51,6 +51,7 @@ jest.mock('./links', () => ({
   resolveAll: jest.fn(() => Promise.resolve()),
   setTrusted: jest.fn(),
 }));
+jest.mock('@features/examples', () => ({ readExampleDocument: jest.fn() }));
 jest.mock('./vscode-host', () => ({ request: jest.fn(), onAsk: jest.fn() }));
 
 // ---- the origin's private file system ----------------------------------------------------------
@@ -318,7 +319,9 @@ function closeTab(n: number): void {
   for (const f of files.values()) if (f.entry?.lockedBy === n) f.entry.lockedBy = null;
 }
 
+import { requestBitsMixerOpen, takeOpenRequests } from '../../open-request';
 import { Documents } from './document';
+import { readExampleDocument } from '@features/examples';
 import { docErrorText } from './document-errors';
 import { PERSIST_DELAY_MS, VIEW_PERSIST_DELAY_MS } from './document-limits';
 import { pinnableMonitors } from './manifest-parts';
@@ -697,6 +700,31 @@ describe('a document with no file yet', () => {
     expect(shown()).toBe('mine');
     expect(again.unsavedChanges()).toBe(true);
     expect(isNew()).toBe(true);
+  });
+
+  it('an example nobody changed is there again, but not under another one that waits', async () => {
+    const read = jest.mocked(readExampleDocument).mockResolvedValue(example);
+    await (await started(1)).openExample('full', example);
+    closeTab(1);
+    await started(2);
+    expect(read.mock.calls).toEqual([['full']]);
+    expect(shown()).toBe('an example');
+    closeTab(2);
+
+    const other = JSON.parse(withInput('another example')) as unknown;
+    await requestBitsMixerOpen({ example: 'other', document: other });
+    // As the tool starts (bitsmixer.tsx)
+    tab = 3;
+    const d = new Documents();
+    d.start();
+    await takeOpenRequests(r => {
+      if (!('example' in r)) throw new Error('not the example');
+      return d.openExample(r.example, r.document);
+    });
+    d.retire();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(shown()).toBe('another example');
+    expect(record()?.example).toBe('other');
   });
 
   it('a file opened over it isn’t new, and New is again', async () => {

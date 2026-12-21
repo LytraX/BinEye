@@ -1134,7 +1134,8 @@ flush this record synchronously through `pagehide`.
   straight to BitsMixer when it was the last tool shown and its record names a file or a working
   copy, unless it's a new document with no changes: the record says which is new (`isNew`: no file
   yet). An [example](../START_SCREEN.md#the-examples) is new too. Until something is written for it
-  the record names it (`example`), and a reload reads it from the app again ([State management: The last tool](../STATE_MANAGEMENT.md)).
+  the record names it (`example`), and a reload reads it from the app again ([State management: The last tool](../STATE_MANAGEMENT.md)),
+  but not when another example or a new document waits to take its place.
 - **A window started for an agent** keeps its record under a key of its own, with the working copy it names
   ([State management](../STATE_MANAGEMENT.md), "A window started for an agent's document"), so neither it
   nor a reload touches what the user's own session holds.

@@ -28,7 +28,7 @@ file is for from its first bytes, so its question comes after the file is picked
 
 **BitsMixer, before its document shows.** A running BitsMixer takes requests while it's hidden, and
 the start screen waits for it before it goes there. One that isn't loaded opens its last session
-first, and stays invisible until the new document or the example is in its place
+first (not an example nobody changed: that has nothing to keep), and stays invisible until the new document or the example is in its place
 (`newDocumentWaits`), with the start's loader in its place when that takes more than a moment. Either way the document that was open never shows in between. Whether it has
 changes is known without its code: the running tool says so (`provideUnsavedDocument`), else its
 session's record.
