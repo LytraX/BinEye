@@ -21,10 +21,10 @@ Each download has one folder, `bineye-cli-<version>-<system>`, with the program,
 Unpack the `.zip` (right-click → **Extract All**), or in PowerShell:
 
 ```powershell
-Expand-Archive .\bineye-cli-4.2.0-win64.zip -DestinationPath $HOME\Tools
+Expand-Archive .\bineye-cli-4.3.0-win64.zip -DestinationPath $HOME\Tools
 ```
 
-To run it from any folder, add its folder to your `PATH`: **Settings → System → About → Advanced system settings → Environment Variables**, select **Path** under your user's variables, **Edit → New**, and enter the folder, such as `C:\Users\you\Tools\bineye-cli-4.2.0-win64`. Open a new terminal, then:
+To run it from any folder, add its folder to your `PATH`: **Settings → System → About → Advanced system settings → Environment Variables**, select **Path** under your user's variables, **Edit → New**, and enter the folder, such as `C:\Users\you\Tools\bineye-cli-4.3.0-win64`. Open a new terminal, then:
 
 ```powershell
 bineye-cli --version
@@ -44,15 +44,15 @@ tar -xzf cli-macos-arm64
 (`cli-macos-x64` on an Intel Mac.) If you downloaded it with a browser, unpack it and remove the mark from the program:
 
 ```bash
-tar -xzf ~/Downloads/bineye-cli-4.2.0-macos-arm64.tar.gz
-xattr -d com.apple.quarantine bineye-cli-4.2.0-macos-arm64/bineye-cli
+tar -xzf ~/Downloads/bineye-cli-4.3.0-macos-arm64.tar.gz
+xattr -d com.apple.quarantine bineye-cli-4.3.0-macos-arm64/bineye-cli
 ```
 
 To run it from any folder, move it to a folder on your `PATH`:
 
 ```bash
 sudo mkdir -p /usr/local/bin
-sudo mv bineye-cli-4.2.0-macos-arm64/bineye-cli /usr/local/bin/
+sudo mv bineye-cli-4.3.0-macos-arm64/bineye-cli /usr/local/bin/
 bineye-cli --version
 ```
 
@@ -64,7 +64,7 @@ It runs on Ubuntu 22.04, Debian 12 and newer, and other distributions with glibc
 curl -LO https://bineye.lytrax.io/downloads/cli-linux-x64
 tar -xzf cli-linux-x64
 mkdir -p ~/.local/bin
-mv bineye-cli-4.2.0-linux-x64/bineye-cli ~/.local/bin/
+mv bineye-cli-4.3.0-linux-x64/bineye-cli ~/.local/bin/
 bineye-cli --version
 ```
 
@@ -74,9 +74,9 @@ Ubuntu and Debian have `~/.local/bin` on the `PATH` once it exists, after the ne
 
 The latest release's `SHA256SUMS` lists the SHA-256 of each file: https://bineye.lytrax.io/downloads/SHA256SUMS (an older version's is in its folder, `downloads/<version>/SHA256SUMS`). The printed hash must equal the file's line there.
 
-- Windows, in PowerShell: `Get-FileHash .\bineye-cli-4.2.0-win64.zip`
-- macOS: `shasum -a 256 bineye-cli-4.2.0-macos-arm64.tar.gz`
-- Linux: `sha256sum bineye-cli-4.2.0-linux-x64.tar.gz`
+- Windows, in PowerShell: `Get-FileHash .\bineye-cli-4.3.0-win64.zip`
+- macOS: `shasum -a 256 bineye-cli-4.3.0-macos-arm64.tar.gz`
+- Linux: `sha256sum bineye-cli-4.3.0-linux-x64.tar.gz`
 
 A file downloaded with `curl -LO` from the links above has the link's name, such as `cli-linux-x64`: check that file, under that name.
 

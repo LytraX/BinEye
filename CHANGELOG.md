@@ -10,7 +10,7 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 4.3.0 – 2026-12-21
 
 The big news is **BitsMixer**, a second tool beside Words. Put a file, a text or some bytes on a
 sheet, wire them through operations, and see the result of every step as you work.
