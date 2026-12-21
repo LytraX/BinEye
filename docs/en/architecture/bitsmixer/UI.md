@@ -1519,7 +1519,8 @@ Code's custom editor).
     tab's, and any tab's in an Untitled document or a chain's definition, is the session's, as
     the pins there are;
   - **closing** (its × when not pinned, a middle click, Delete, its menu) activates the tab to its
-    right, else the one to its left; with none the panel says "Select a monitor to show it here.";
+    right, else the one to its left; with none the panel says "Select a monitor to show it here.", and its window names BitsMixer,
+    since it stays open beside Words;
   - a deleted monitor's tab closes (an undo brings the monitor back, not its tab). A monitor
     whose input is unwired keeps its tab, which says "Connect an input.";
   - the tab's menu: Pin or Unpin, Close tab, **Reveal monitor on canvas** (pans only as far as
@@ -1621,7 +1622,8 @@ open or closed. What differs on the desktop is at the end of the list.
   and typing in one is one step. They're the window's own (`installWindowHistory`,
   `document/history-controls.ts`, on the controls both tools share, `src-app/features/history/`),
   there while it's open, so they work whatever the page shows; the
-  page's are there only while it shows BitsMixer. The app's other shortcuts aren't the window's.
+  page's are there only while it shows BitsMixer. On the desktop Ctrl+S saves from it too, while the
+  page shows BitsMixer (`use-save-key.ts`). The app's other shortcuts aren't the window's.
 - **What the tool's effects do.** While the page shows the settings or another tool, BitsMixer is
   hidden and its effects are off (React's `Activity`). What the window needs from one belongs to the
   window or to the app, never to the tool's view.

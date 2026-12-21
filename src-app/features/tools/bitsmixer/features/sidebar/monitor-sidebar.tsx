@@ -326,7 +326,11 @@ function useSidebarParts(
         />
       ) : (
         <div className={styles.empty} tabIndex={-1} data-side-panel-focus data-bm-sidebar-empty>
-          {t('tools.bitsmixer.sidebar.empty')}
+          {t(
+            place === 'window'
+              ? 'tools.bitsmixer.sidebar.window.empty'
+              : 'tools.bitsmixer.sidebar.empty'
+          )}
         </div>
       )}
     </div>

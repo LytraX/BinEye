@@ -167,6 +167,8 @@ export default {
       open: 'Open in a window',
       show: 'Show in the window',
       title: '{{name}} · Sidebar',
+      // It stays open beside Words, whose monitors it doesn't show
+      empty: 'Select a monitor in BitsMixer to show it here.',
       blocked:
         'The browser blocked the sidebar’s window. Allow pop-ups for this site, then open it again.',
       failed: 'The sidebar’s window could not be loaded.',
