@@ -57,7 +57,7 @@ env:
   # Same fork and commit as build.yml (the desktop app's webview). Keep the two in step.
   WEBVIEW_REF: f5bff8e93e32f523db4c5cb4d56496a7eae1e51b
   # The fork's repository, the one place that names it in this file
-  WEBVIEW_REPO: clytras/webview
+  WEBVIEW_REPO: LytraX/webview
 
 jobs:
   linux-compile:

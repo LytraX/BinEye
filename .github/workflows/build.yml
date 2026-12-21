@@ -59,7 +59,7 @@ env:
   # second window the page opens (the sidebar's)
   WEBVIEW_REF: f5bff8e93e32f523db4c5cb4d56496a7eae1e51b
   # The fork's repository, the one place that names it in this file
-  WEBVIEW_REPO: clytras/webview
+  WEBVIEW_REPO: LytraX/webview
   # AppImage tooling, pinned with checksums: appimagetool and the runtime it embeds (without
   # --runtime-file, appimagetool downloads the latest runtime at build time)
   APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
