@@ -30,7 +30,8 @@ runs:
         [ "$actual" = "$sha" ] || { echo "::error::ccache is $actual, not $sha"; exit 1; }
         mkdir -p ccache-tool ccache
         case "$file" in
-          *.zip) unzip -q "$file" -d ccache-tool ;;
+          # Windows' own tar reads zip files; the image's Git Bash has no unzip
+          *.zip) "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -xf "$file" -C ccache-tool ;;
           *) tar -xzf "$file" -C ccache-tool ;;
         esac
         exe=$(find "$PWD/ccache-tool" -type f \( -name ccache -o -name ccache.exe \) | head -1)
