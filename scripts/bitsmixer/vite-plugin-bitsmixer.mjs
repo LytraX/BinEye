@@ -13,9 +13,10 @@
 //   bm-engine-worker), in BINEYE_BM_WASM (default build/bm-wasm). Without them the module gives
 //   null and BitsMixer on the web says the engine isn't in this build; the desktop app runs its
 //   own engine process and never uses them. The VS Code build carries them too: its
-//   BitsMixer editor runs the same worker in the webview. A build stops when the engine there
-//   isn't built from the current engine sources (its stamp, lib/engine-stamp.ts). The dev server
-//   reloads the page when the engine is rebuilt, and says when its sources change
+//   BitsMixer editor runs the same worker in the webview. With BINEYE_NEED_ENGINE=1 a build stops
+//   without them: what is released on the web and for VS Code (build.yml). A build stops when the
+//   engine there isn't built from the current engine sources (its stamp, lib/engine-stamp.ts). The
+//   dev server reloads the page when the engine is rebuilt, and says when its sources change
 //   (lib/engine-watch.ts).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,6 +94,11 @@ export function staleEngineMessage(built, repo = REPO) {
   ].join('\n');
 }
 
+const NO_ENGINE =
+  'BitsMixer: no WebAssembly engine in BINEYE_BM_WASM (default build/bm-wasm), and ' +
+  'BINEYE_NEED_ENGINE asks for one: BitsMixer would run nothing. Build it with ' +
+  'scripts/bitsmixer/build-engine.mjs --wasm --target bm-engine-worker';
+
 /** @param {{ vscode: boolean }} options */
 export function bitsmixer({ vscode }) {
   let warned = false;
@@ -167,7 +173,10 @@ export function bitsmixer({ vscode }) {
     // (the engine is rebuilt while the C++ changes)
     buildStart() {
       const built = engineBuild();
-      if (!built) return;
+      if (!built) {
+        if (building && process.env.BINEYE_NEED_ENGINE === '1') this.error(NO_ENGINE);
+        return;
+      }
       const stale = staleEngineMessage(built);
       if (stale && building) this.error(stale);
       if (stale) this.warn(stale);

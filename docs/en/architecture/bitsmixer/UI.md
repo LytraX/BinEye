@@ -209,7 +209,8 @@ ship and stops when the stamp is missing, the sources changed since, or the glue
 isn't the file the build made; its message names the reason and the command that rebuilds the
 engine. A source saved during the engine's build leaves the stamp stale, never wrongly fresh. The
 dev server only warns, as the engine is rebuilt while its C++ changes. An engine that isn't there
-still only warns, as above.
+still only warns, as above, unless `BINEYE_NEED_ENGINE=1` asks for one: `build.yml` sets it for the web
+app and the `.vsix`.
 
 The dev server follows the engine (`scripts/bitsmixer/lib/engine-watch.ts`). It watches the stamp,
 which `build-engine.mjs` writes last: when it changes, the engine module is dropped (so an engine

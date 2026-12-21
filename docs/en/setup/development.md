@@ -24,7 +24,9 @@ node scripts/bitsmixer/build-engine.mjs --build build/bm-wasm --wasm --target bm
 ```
 
 A build stops when the engine in `build/bm-wasm` isn't built from the current sources: build it
-again after a change under `src-shared/ops` or `src-shared/cpp`.
+again after a change under `src-shared/ops` or `src-shared/cpp`. With `BINEYE_NEED_ENGINE=1` it also
+stops when there's no engine, as the builds that are released do
+([`build.yml`](#release-builds-on-github-buildyml)).
 
 The desktop app (C++, CMake, vcpkg). The presets with the vcpkg toolchain and the webview checkout
 are user presets: copy `CMakeUserPresets.example.json` to `CMakeUserPresets.json` and set
@@ -202,13 +204,23 @@ gh run download <run id> --dir <folder>                                    # the
 
 The web app and the `.vsix` are always built; Windows and Linux are on by default and macOS and
 the snap are off (macOS's minutes cost ten times Linux's). The first job runs `set-version --check`
-(with `--tag` on a tag) and everything else waits for it. Artifacts, kept for 7 days:
+(with `--tag` on a tag) and everything else waits for it.
+
+BitsMixer's WebAssembly engine is built once (the `engine` job, with the caches of
+`bitsmixer-engine.yml`'s `wasm` job), and the web app and the `.vsix` are built with it. Those two
+builds stop without it, and their jobs look at what was built too
+(`scripts/ci/check-web-engine.sh`): BitsMixer without its engine runs nothing. The desktop app runs
+an engine of its own, so it embeds a page built without the WebAssembly one (the `page` job), and the
+desktop jobs don't wait for the engine.
+
+Artifacts, kept for 7 days:
 
 | Artifact | Contents |
 | --- | --- |
-| `BinEye-<v>-web` | the web app (`dist/`), also embedded by the desktop builds |
+| `BinEye-<v>-web` | the web app (`dist/`), with BitsMixer's WebAssembly engine |
 | `BinEye-<v>-web-pages` | the documentation's static pages, only for the web server |
 | `bineye-<v>-vsix` | `bineye-<v>.vsix`; its README's images point at `https://bineye.lytrax.io/downloads/<v>/vscode/images/` for a tag, at bineye-next for any other run |
+| `BinEye-<v>-desktop-page`, `BinEye-<v>-script`, `BinEye-<v>-engine` | what the other jobs take: the page the desktop app embeds (no WebAssembly engine), the agents' script and the WebAssembly engine - not for download |
 | `BinEye-<v>-windows` | x64: `BinEye-<v>-win64-installer.exe` (NSIS), `BinEye-<v>-win64-portable.exe`, `BinEye-<v>-win64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-windows-arm64` | arm64 (cross-built on the same Windows runner): `BinEye-<v>-win-arm64-installer.exe`, `BinEye-<v>-win-arm64-portable.exe`, `BinEye-<v>-win-arm64.msix` (unsigned, for the Store) |
 | `BinEye-<v>-macos` | `BinEye-<v>-macos-arm64.zip`, `BinEye-<v>-macos-x64.zip` (ad-hoc signed, not notarized) |
@@ -232,7 +244,8 @@ macOS job fails if the binaries' `minos` or the plist's `LSMinimumSystemVersion`
 in `cmake/BinEyeMacOS.cmake`, or if the build log shows code or a library built for a newer macOS.
 The pinned versions (actions by commit SHA, runner images, the webview fork's commit,
 `appimagetool`, the AppImage runtime and the sources of the runtime and its libfuse with their SHA-256, `snapcraft` with its store revision URL
-and the store's SHA3-384) are at the top of the workflow;
+and the store's SHA3-384) are at the top of the workflow, and Emscripten's is in
+`.github/actions/setup-emscripten`;
 Dependabot proposes action updates once a month.
 
 ### Deploying (`deploy.yml`)
@@ -247,7 +260,8 @@ gh workflow run deploy.yml -f target=production -f run-id=<run of tag v2.0.0>  #
 
 - **next** (a test site on its own origin, so its storage and service worker never touch
   production's): any successful `build.yml` run with the web artifact. It uploads whichever
-  download artifacts the run has, so a run without macOS is fine.
+  download artifacts the run has, so a run without macOS is fine. A web app or a `.vsix` without
+  BitsMixer's engine is refused, for `next` and for production.
 - **production:** only a run built from a `v*` tag of a final version (`v2.0.0`, not an RC), the
   tag still on the run's commit, with every artifact (web, static pages, Windows, macOS, Linux, `.vsix`, and `bineye-cli`'s four).
   Anything else is refused before the server is contacted.
@@ -295,10 +309,11 @@ gh workflow run publish-extension.yml -f run-id=<run of tag v2.0.0> -f dry-run=f
 gh workflow run publish-extension.yml -f run-id=<run id> -f openvsx=false -f dry-run=false   # Marketplace only
 ```
 
-It checks that the package is `lytrax.bineye` at the tag's version, that every image in its README
-answers 200 from `https://bineye.lytrax.io/downloads/<v>/vscode/images/` with the bytes of the
-tag's commit, and that neither registry has that version yet. A dry run also takes a branch run
-(with a warning; its README points at bineye-next).
+It checks that the package is `lytrax.bineye` at the tag's version, that it has BitsMixer's engine,
+that every image in its README answers 200 from
+`https://bineye.lytrax.io/downloads/<v>/vscode/images/` with the bytes of the tag's commit, and that
+neither registry has that version yet. A dry run also takes a branch run (with a warning; its README
+points at bineye-next).
 
 - **Marketplace:** Trusted Publishing (`vsce publish --oidc`): the job's GitHub OIDC token is
   exchanged for a 15-minute Marketplace token; there's no secret. It needs a policy on the

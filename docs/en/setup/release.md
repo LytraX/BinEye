@@ -68,8 +68,9 @@ Worked with `2.0.0`; substitute the version.
    ```
 
    All eleven artifacts must exist: `BinEye-2.0.0-{web,windows,windows-arm64,macos,linux,snap}`,
-   `bineye-2.0.0-vsix`, `bineye-cli-2.0.0-{windows,windows-arm64,macos,linux}` (and
-   `BinEye-2.0.0-snap-app`, the intermediate app dir the snap packs).
+   `bineye-2.0.0-vsix`, `bineye-cli-2.0.0-{windows,windows-arm64,macos,linux}`. The run has others,
+   which its jobs take from each other
+   ([Development](development.md#release-builds-on-github-buildyml)).
    The tag's run uses the self-hosted runners when the repository variable `RUNNERS` is `self`
    (the machines must be on, or its jobs wait in the queue): see [Self-hosted runners](self-hosted-runners.md).
 7. [ ] Test the artifacts on these machines: a Windows x64 PC (the portable exe); a clean Windows 10
@@ -82,8 +83,11 @@ Worked with `2.0.0`; substitute the version.
 
    ```sh
    gh run download <run id> --dir <folder>
-   npm run smoke:vscode -- --vsix <folder>/bineye-2.0.0.vsix    # the extension: 18 checks
+   npm run smoke:vscode -- --vsix <folder>/bineye-2.0.0.vsix    # the extension: 19 checks
    ```
+
+   In VS Code, install the `.vsix`, open a `.bitsmixer.bineye` document (one of BitsMixer's examples,
+   saved from the app) and see its results: the smoke test doesn't run BitsMixer.
 
    On the same machines, `bineye-cli` from its artifact, unpacked: `--version` and `run` of a
    document. The build runs neither the Windows ARM64 program nor, on a Mac without Rosetta, the
@@ -92,7 +96,8 @@ Worked with `2.0.0`; substitute the version.
 8. [ ] Deploy the run to `next` and test the web there - the app, a download, `SHA256SUMS`, the
    `/downloads/` redirects (on `next` they point at `next`), and the in-app help pages: the
    welcome screen's install-notes links and a deep link such as
-   `https://bineye-next.lytrax.io/help/windows-install`:
+   `https://bineye-next.lytrax.io/help/windows-install`. Open a BitsMixer example in the browser and
+   see its results, then once more without a network:
 
    ```sh
    gh workflow run deploy.yml -f target=next -f run-id=<run id>
