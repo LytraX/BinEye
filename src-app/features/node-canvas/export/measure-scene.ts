@@ -730,7 +730,11 @@ function walk(el: Element, ctx: WalkContext) {
   const elementOpacity = parseFloat(cs.opacity);
   if (cs.display === 'none' || elementOpacity === 0) return;
   if (clippedAway(cs.clip) || hiddenByPath(cs.clipPath)) return;
-  if (el instanceof HTMLElement && escapeClips(ctx, el, cs.position, () => walk(el, ctx))) return;
+  if (
+    el instanceof HTMLElement &&
+    escapeClips(ctx, el.offsetParent, cs.position, () => walk(el, ctx))
+  )
+    return;
   // In a line that ends in `…`, what comes after it isn't shown
   if (ctx.ellipsis && !isInline(cs.display) && /^(static|relative)$/.test(cs.position)) {
     if (ellipsisHides(ctx, ctx.toWorld(el.getBoundingClientRect()))) return;

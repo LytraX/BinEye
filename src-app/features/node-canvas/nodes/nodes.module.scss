@@ -10,11 +10,27 @@
   width: 100%;
   height: 100%;
   background-color: var(--node-background-color);
-  border: 1px solid var(--node-accent-color);
+  // Room for the frame, which ::after draws
+  border: 1px solid transparent;
   border-radius: 0 0 8px 8px;
   border-top: none;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+
+  // The frame, over the content: at a zoom or a pan where the node's edge falls inside a pixel, a
+  // content's own background covers part of a line drawn under it. Its box is the positioned parent's
+  // (base-node.module.scss), which has this one's size: this box stays unpositioned, or it would clip
+  // what hangs outside the node
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--node-accent-color);
+    border-top: none;
+    border-radius: inherit;
+    pointer-events: none;
+  }
 }

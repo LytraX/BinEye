@@ -512,6 +512,8 @@ from a terminal, in scripts and in builds.
 
 ### Fixed
 
+- A node's outline is whole at every zoom. Edit boxes and separators covered parts of it at some
+  positions.
 - Two BinEye windows that save their settings or open documents at the same moment no longer lose the
   change of one of them. In the desktop app.
 - BitsMixer: *Collapse into a chain* of a Split, or of another node that gives what it is given, no

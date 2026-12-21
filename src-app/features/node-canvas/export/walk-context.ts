@@ -173,17 +173,17 @@ export function walkClipped(
 }
 
 /**
- * A positioned element whose containing block is outside the boxes around the walk isn't cut by
- * them: walked after the outermost of those, at its own opacity. Whether it was put off.
+ * A positioned element or generated box whose containing block (`block`) is outside the boxes around
+ * the walk isn't cut by them: walked after the outermost of those, at its own opacity. Whether it was
+ * put off.
  */
 export function escapeClips(
   ctx: WalkContext,
-  el: HTMLElement,
+  block: Element | null,
   position: string,
   walk: () => void
 ): boolean {
   if (!ctx.clip || (position !== 'absolute' && position !== 'fixed')) return false;
-  const block = el.offsetParent;
   let escaped: ClipLayer | null = null;
   for (let layer: ClipLayer | null = ctx.clip; layer; layer = layer.parent) {
     if (!block || (layer.el !== block && block.contains(layer.el))) escaped = layer;

@@ -448,6 +448,32 @@ describe('generated boxes', () => {
     expect(boxes(scene)[0]).toMatchObject({ rect: { x: 24, y: 26, width: 2, height: 10 } });
   });
 
+  it('doesn’t cut a positioned one by its element, when its block is outside it', () => {
+    const frame = {
+      ...{ content: '""', position: 'absolute', left: '0px', top: '0px' },
+      ...{ width: '50px', height: '50px', 'box-sizing': 'border-box' },
+      border: `1px solid ${RED}`,
+    };
+    const cut = { overflow: 'hidden', border: '1px solid transparent' };
+    const framed = (css: Record<string, string>) =>
+      walked([
+        el(
+          'div',
+          { at: [20, 20, 50, 50], css: { position: 'relative' } },
+          el(
+            'div',
+            { at: [20, 20, 50, 50], css: { ...cut, ...css }, pseudo: { '::after': frame } },
+            el('div', { at: [0, 30, 90, 9], css: { 'background-color': BLUE } })
+          )
+        ),
+      ]);
+    const scene = framed({});
+    const last = scene[scene.length - 1];
+    expect(last).toMatchObject({ type: 'box', rect: { x: 20, y: 20, width: 50, height: 50 } });
+    expect(clips(scene)).toHaveLength(1);
+    expect(clips(framed({ position: 'relative' }))[0].primitives).toHaveLength(2);
+  });
+
   const item = (y: number, text: string) =>
     el('li', { at: [40, y, 200, 20], css: { display: 'list-item' } }, text);
 

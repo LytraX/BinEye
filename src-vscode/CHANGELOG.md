@@ -65,7 +65,8 @@ Run **BinEye: New BitsMixer Sheet** to start one.
   which BinEye made them, and nothing about you or the sheet.
 - **Fixes:** a wire drawn from a Number's round port to a mapper connects, by the Number's Mapper port;
   the Bits Mapper picks the bit under the pointer on an 8-bit number too; the labels on a number
-  sheet's scroll strips no longer break in two lines.
+  sheet's scroll strips no longer break in two lines; edit boxes and separators no longer cover parts of
+  a node's outline.
 
 ## 4.2.0
 
