@@ -27,8 +27,9 @@ import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 import { heldActive, useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { showOnSheet } from '@/bitsmixer/features/sheets/bitsmixer-sheet/show-on-sheet';
 import { shownCanvas, shownSheet } from '@/bitsmixer/features/sheets/bitsmixer-sheet/shown-sheet';
-import { goTo, leaveForNow, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { leaveForNow, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import {
   commitHistoryTyping,
   historyActionLabel,
@@ -115,13 +116,7 @@ const live: LiveDocument<HistorySnapshot> = {
     const found = ids.map(id => nodes.find(node => node.id === id));
     if (found.includes(undefined)) return 'missing';
     if (monitor && !(found.length === 1 && isSidebarMonitor(found[0]))) return 'notMonitor';
-    goTo(0);
-    useSheetsStore.getState().select(sheet);
-    ids.forEach((id, i) => {
-      useSheetStore.getState().bringToFront(id);
-      useSheetStore.getState().select(id, i > 0);
-    });
-    if (ids.length) sheetFit.showNodes(ids);
+    showOnSheet(sheet, ids);
     if (monitor) showInSidebar(ids[0]);
     return null;
   },

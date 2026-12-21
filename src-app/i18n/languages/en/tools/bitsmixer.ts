@@ -1943,6 +1943,13 @@ export default {
     permissionLineOne: 'A linked file needs your permission',
     attention: '{{count}} linked files need attention',
     attentionOne: 'A linked file needs attention',
+    attentionState: {
+      missing: 'Not found',
+      changed: 'Changed on disk',
+      blocked: 'Blocked',
+      error: 'Can’t be read',
+      'unsupported-here': 'Can’t be read here',
+    },
     // Some of them embedded (an embedded file, an Input node's data)
     attentionInputs: '{{count}} inputs need attention',
     attentionInputOne: 'An input needs attention',
