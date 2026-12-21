@@ -56,10 +56,21 @@ apps:
       - network
       - network-bind
 
-summary: Utilities to manipulate, view and analyze binary data
+summary: Decode, hash, encrypt and read data, and take numbers apart bit by bit
 description: |
-  **BinEye** is a suite of utilities to manipulate, view and analyze binary data, designed for
-  developers, reverse engineers and anyone who works with binary formats.
+  **BinEye** is for looking into data and working on it, byte by byte and bit by bit. It is made
+  for developers, reverse engineers and anyone who works with binary formats.
+
+  In **BitsMixer** you put a file, a text or some bytes on a sheet, wire them through operations,
+  and see the result of every step:
+
+  * more than 200 operations: decode and encode, hash, encrypt and sign, compress, search, compare
+  * read formats, from JSON and certificates to photos and programs
+  * look at any step as hex, text, a tree or a picture
+  * check that a result is what you expect, and put your results in a report
+  * turn the steps you use often into one node of your own
+
+  In **Words** you take numbers apart and compute with them.
 
   **Number sheets** show integers bit by bit, from 8 to 1024 bits:
 
@@ -80,7 +91,9 @@ description: |
 
   Watch the results on number, bits, color and LED monitors as you edit. A Number takes its value
   in the formats you pick (hexadecimal, octal, binary, float and more) and switches between signed
-  and unsigned with a click. A calculator sheet exports as SVG or PNG, and a document holds as many
+  and unsigned with a click.
+
+  A BitsMixer sheet and a calculator sheet export as SVG or PNG, and a document holds as many
   sheets as you need.
 
   BinEye opens and saves the files in your own folders. It runs strictly confined: it reads and
