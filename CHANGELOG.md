@@ -12,6 +12,22 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ## Unreleased
 
+The big news is **BitsMixer**, a second tool beside Words. Put a file, a text or some bytes on a
+sheet, wire them through operations, and see the result of every step as you work.
+
+- **Over 200 operations:** decode and encode, hash, encrypt and sign, compress, search, compare, and
+  read formats, from JSON and certificates to photos and programs.
+- **Views** show any step as hex, text, a tree or a picture.
+- **Checks** say whether a result is what you expect, and a **Report** puts your results on a page you
+  can save.
+- **Chains** turn the steps you use often into one node of your own.
+
+[Your first BitsMixer sheet](https://bineye.lytrax.io/help/en/guides/bitsmixer/first-sheet) takes a
+few minutes.
+
+AI agents can work with BinEye too, on the sheets you have open. And `bineye-cli` runs your documents
+from a terminal, in scripts and in builds.
+
 ### Added
 
 - `bineye-cli`, BinEye's command-line program, for Windows, macOS and Linux: it runs your BitsMixer and
@@ -317,8 +333,8 @@ own; their changes are listed under the release they lead to. Versions follow
   and section headers by name, symbols, dynamic tags, relocations, notes) and a macOS Mach-O (thin
   or fat, load commands, symbols, function starts, the code signature's directory).
 - Settings: a gear at the bottom of the sidebar opens the app's settings, one section per tool
-  beside General. Words has Drag Lock and the PNG export scale; BitsMixer has Drag Lock, Converters
-  and *Embed added files up to* (Always link, 1, 4, 16, 64 or 256 MiB). A change shows at once in
+  beside General. Words has Drag Lock and the PNG export scale; BitsMixer has both, Converters and
+  *Embed added files up to* (Always link, 1, 4, 16, 64 or 256 MiB). A change shows at once in
   the open tool, and in the app's other tabs or windows. General tells the app's version, its
   license and privacy policy, and on the web whether the browser keeps the settings for good.
 - BinEye can tell you when a newer version is out: in the Windows installer and portable versions,

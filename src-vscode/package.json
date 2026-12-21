@@ -2,7 +2,7 @@
   "name": "bineye",
   "displayName": "BinEye",
   "version": "4.2.0",
-  "description": "Edit BinEye Words documents (.words.bineye) in VS Code: number sheets with bits and formats, calculator sheets, and SVG/PNG export.",
+  "description": "BitsMixer and Words in VS Code: wire bytes through operations to decode, decrypt, hash and read them, take numbers apart bit by bit, and compute on calculator sheets.",
   "icon": "assets/appicon.png",
   "galleryBanner": {
     "color": "#22262D",
