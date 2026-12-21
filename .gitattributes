@@ -1,3 +1,6 @@
+# Every file is checked out as it's committed: without this, git for Windows turns LF into CRLF, which
+# changes the tests' input files and the texts embedded in the app
+* -text
 # Fixtures and golden files are compared byte for byte: keep LF on every checkout
 src-shared/typescript/format/__fixtures__/** text eol=lf
 src-app/features/tools/words/features/calculator/export/__fixtures__/** text eol=lf

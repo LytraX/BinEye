@@ -5,8 +5,8 @@ name: Publish snap
 # exactly that file with the pinned snapcraft (the same pin as in build.yml).
 # - A publish takes a build.yml run built from the tag v<version>, the name bineye registered in
 #   the Store once (snapcraft register, by the store account), and that account's credentials in
-#   the SNAPCRAFT_STORE_CREDENTIALS secret (a `snapcraft export-login` macaroon; upload-only with
-#   --snaps bineye --channels stable is enough).
+#   the SNAPCRAFT_STORE_CREDENTIALS secret (a `snapcraft export-login` macaroon, limited to this
+#   snap and channel; the command is in docs/en/setup/development.md).
 # - dry-run (the default) runs every check - the run, the tag, the snap's own metadata, the
 #   Store's current state - and prints the upload command instead of running it. A dry run also
 #   takes a branch run of build.yml.

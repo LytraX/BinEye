@@ -61,7 +61,7 @@ Four labels. A runner takes one job at a time; several runners can share a label
 | --- | --- | --- |
 | `bineye-linux` | Ubuntu 22.04, x64 (the AppImage's glibc) | `version`, `page`, `engine`, `web`, `vsix`, `linux`, `checks`, `linux-compile`, `float-full`, and the engine's Linux jobs |
 | `bineye-windows` | Windows, x64 | `windows (x64)`, `windows (arm64)`, the engine's Windows job |
-| `bineye-macos` | macOS on Apple Silicon | `macos`, the engine's macOS job (only on self-hosted runners) |
+| `bineye-macos` | macOS on Apple Silicon | `macos`, the engine's macOS job |
 | `bineye-snap` | Ubuntu 24.04 with systemd and snapd | `snap` |
 
 - **Linux (`bineye-linux`):** what GitHub's image has and the jobs assume: `git curl
