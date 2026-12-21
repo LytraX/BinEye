@@ -43,7 +43,7 @@ a full data processing tool that can do data analysis and manipulation operation
 in nodes with ports that users can have multiple connections and branches to represent
 complex data structures, composition, decomposition and analysis. This was a very complex
 task that me alone would have taken me years to accomplish, and I started designing and
-developing using AI to accelerate this process to support more that 200 operations in 20+
+developing using AI to accelerate this process to support more than 200 operations in 20+
 categories.
 
 Why am I writing all this under a document for an AI statement? Because I feel deeply

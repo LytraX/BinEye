@@ -4,13 +4,16 @@ BinEye is for looking into data and working on it, byte by byte and bit by bit.
 
 In **BitsMixer** you put a file, a text or some bytes on a sheet and wire them through operations:
 decode them, decrypt them, hash them, read the format they're in. You see the result of every step,
-and a Check tells you when one isn't what you expected.
+and a Check tells you when one isn't what you expected. It's inspired by the awesome
+[CyberChef](https://gchq.github.io/CyberChef/).
 
 In **Words** you take a number apart: its bits, its bytes, its other bases, the float or the colour
 it makes. On a calculator sheet you wire numbers together and watch the result change as you edit.
 
 It runs on Windows, macOS and Linux, in VS Code and in the browser, and works offline. The first
-BinEye came out in 2007, built from a tool written in 1999.
+BinEye came out in 2007, built from a tool written in 1999. The early story is on
+[my blog](https://lytrax.io/blog/projects/bineye), and [AI.txt](AI.txt), my statement on AI, tells the
+rest.
 
 ![A BitsMixer sheet: a Base64 text decoded and read as JSON, and a Check on the note inside it](src-vscode/images/bitsmixer-app.png)
 
