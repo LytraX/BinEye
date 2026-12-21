@@ -429,7 +429,7 @@ class BitsMixerDocument implements OpenDocument {
     const known = this.graphs.get(sheet.id);
     if (known) return known;
     const graph = {
-      ...projectGraph(sheet, () => ({ hex: '' }), { pinHasValue: () => true }),
+      ...projectGraph(sheet, () => ({ hex: '' })),
       ...(sheet.chains ? { chains: sheet.chains.graph } : {}),
     };
     this.graphs.set(sheet.id, graph);

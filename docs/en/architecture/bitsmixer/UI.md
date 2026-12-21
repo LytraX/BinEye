@@ -3099,7 +3099,8 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   **No value** is what an unwired input gives: `missingInput` (stores/ports.ts) counts a wire from a
   pin with no value as missing, so the nodes after it say _no input_, wait, keep their parameters,
   and ask again by themselves when the pin's value comes back (the runtime refreshes what the
-  monitor feeds when a pin's strip answers).
+  monitor feeds when a pin's strip answers). The engine's graph never depends on it: it's made before
+  a pin answers, so a Check's row after a pin is always in it, and says the pin's own error.
 
 - **Fix, don't re-pin:** edit the path, or drag a pin that finds nothing onto a row: the pins that
   find nothing are listed over the tree, dashed, and a drop points the pin at the row's path by

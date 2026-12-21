@@ -585,7 +585,7 @@ function checkGraphs(manifest: object): Map<string, CheckGraph> {
   if (!parsed.success) throw new Error('the test document is wrong');
   const [sheet] = fromManifest(parsed.manifest).sheets;
   const checks = new Map<string, CheckGraph>();
-  projectGraph(sheet, () => ({ hex: '' }), { pinHasValue: () => true, checks });
+  projectGraph(sheet, () => ({ hex: '' }), { checks });
   return checks;
 }
 
@@ -658,6 +658,45 @@ describe('a Check', () => {
     expect(second).toMatchObject({ passed: false });
     // Its words say the input's value failed, in the engine's words
     expect(second.reason).toMatch(/^a’s value failed: /);
+  });
+
+  it('says what is wrong with a pin before the row’s value, as the app does', async () => {
+    const op = (id: string, name: string) => ({
+      ...{ id, type: 'op', op: name, opVersion: 1, x: 0, y: 0, params: {}, forms: {} },
+    });
+    const pins = [{ id: 'p1', name: 'gone', path: '$.gone', type: 'text' }];
+    // Without a name, so it isn't one of the outputs
+    const tree = { ...viewNode('tree', 'tree', ''), kindVersion: 1, pins };
+    const behindPin = bitsMixerDocument(
+      [
+        bitsMixerSheet(
+          's',
+          'Sheet',
+          [
+            inputNode('input', 'src', 'Input'),
+            ...[op('parse', 'parse.json.parse'), tree, op('decode', 'encode.base64.decode')],
+            checkView('check', 'Header', [ROWS[0]]),
+          ],
+          [
+            wire('input', 'parse'),
+            wire('parse', 'tree'),
+            { from: { node: 'tree', port: 'p1' }, to: { node: 'decode', port: 'in' } },
+            wire('decode', 'check', 'a'),
+          ]
+        ),
+      ],
+      [dataSource('src', '{}')]
+    );
+    const checked = checkGraphs(behindPin).get('check') as CheckGraph;
+    const { result } = await runDocument({
+      manifest: behindPin,
+      values: rowValues(checked, {
+        r1: { key: 'record.path.text.errors.notFound', node: 'tree~pin~p1' },
+      }),
+    });
+    const [row] = result.outputs[0].check?.rows ?? [];
+    expect(row.passed).toBe(false);
+    expect(row.reason).toBe('a’s value failed: The path finds nothing in this data');
   });
 
   it('keeps a failed row whose facts the engine refuses, without them', async () => {

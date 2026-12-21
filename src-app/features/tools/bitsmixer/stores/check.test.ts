@@ -23,6 +23,8 @@ import {
   type CheckRow,
   type CheckTest,
 } from '@shared/tools/bitsmixer/projection/check';
+import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { useEngineStore } from './engine-store';
 import { useSheetStore } from './sheet-store';
 import type { BmSheet, CheckMonitorNode } from '@shared/tools/bitsmixer/projection/sheet';
 
@@ -709,6 +711,69 @@ describe('a row that can’t be checked (design 5): no hidden ops, counted', () 
       rows: 0,
       notChecked: 0,
     });
+  });
+});
+
+describe('a row whose value comes from a Tree view’s pin', () => {
+  /** The record's pin, through a Decode text into the Check's a */
+  const behindPin = (pin = { path: '$.note', type: 'bytes' }, source = 'json'): BmSheet => {
+    const s = sheet(
+      [{ what: { input: 'a', prop: 'value' }, test: 'contains', against: typed('x') }],
+      ['a']
+    );
+    const wire = (from: string, port: string, to: string, into: string) => ({
+      from: { node: from, port },
+      to: { node: to, port: into },
+    });
+    return {
+      nodes: [
+        ...s.nodes,
+        {
+          ...{ id: 'tree', x: 0, y: 0, kind: 'monitor.tree', width: 300, height: 200 },
+          pins: [{ id: 'p1', name: 'note', ...pin }],
+        } as BmSheet['nodes'][number],
+        { id: 'after', x: 0, y: 0, kind: 'op', op: 'text.encoding.decode', params: {} },
+      ],
+      edges: [
+        ...s.edges.filter(e => e.to.node !== 'c1'),
+        wire(source, 'out', 'tree', 'in'),
+        wire('tree', 'p1', 'after', 'in'),
+        wire('after', 'out', 'c1', 'a'),
+      ],
+    };
+  };
+  const PIN = pinNodeId('tree', 'p1');
+  const answered = (result: object | null) =>
+    useEngineStore
+      .getState()
+      .setResult(
+        PIN,
+        result && { head: new Uint8Array(1), size: 1, known: 1, state: 'done', ...result }
+      );
+  afterEach(() => answered(null));
+
+  it('is checked in the engine’s graph before the pin has answered', () => {
+    const g = projectGraph(behindPin());
+    expect((g.nodes[summaryId('c1')] as { params: object }).params).toEqual({
+      rows: 1,
+      notChecked: 0,
+    });
+    expect(wired(g, 'after.out', `${id('T')}.in`)).toBe(true);
+    expect(graphsOf(behindPin()).get('c1')?.notChecked.size).toBe(0);
+  });
+
+  it('gives the engine the same graph whatever the pin answers', () => {
+    const before = projectGraph(behindPin());
+    answered({});
+    expect(projectGraph(behindPin())).toEqual(before);
+    answered({ state: 'error', error: { key: 'engine.errors.inputMissing', values: {} } });
+    expect(projectGraph(behindPin())).toEqual(before);
+  });
+
+  it('isn’t checked when the pin has no op in the engine: a path that is no item of a list', () => {
+    const s = behindPin({ path: '$.note', type: 'number' }, 'list');
+    expect(projectGraph(s).nodes[PIN]).toBeUndefined();
+    expect(graphsOf(s).get('c1')?.notChecked.get('r1')?.key).toBe('noValue');
   });
 });
 
