@@ -11,9 +11,12 @@ export interface SaveKey {
   disabled?: boolean;
   /** Commits what the tool holds back for a moment after typing */
   settle?: () => void;
+  /** The tool's other windows show the same document, so the key saves it from them too */
+  inItsWindows?: boolean;
 }
 
 export function useSaveKey(save: SaveKey): void {
+  const { inItsWindows = false } = save;
   const latest = useRef(save);
   useEffect(() => {
     latest.current = save;
@@ -38,10 +41,10 @@ export function useSaveKey(save: SaveKey): void {
     return everyWindow(win => {
       // A browser opens its file picker only in the window that was pressed in, and Save's is the
       // page's
-      if (win !== window && !isCppBackend) return;
+      if (win !== window && !(inItsWindows && isCppBackend)) return;
       // Capturing: many editors keep their keys from the page
       win.addEventListener('keydown', press, true);
       return () => win.removeEventListener('keydown', press, true);
     });
-  }, []);
+  }, [inItsWindows]);
 }

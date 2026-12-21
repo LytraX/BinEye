@@ -3,6 +3,7 @@ import '@i18n';
 import { useState, type ComponentProps } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { LuUndo2 } from 'react-icons/lu';
+import { addOwnerWindow } from '@ui/owner-window';
 import { useUncommitted } from '@ui/controls/uncommitted';
 import { FileToolbar } from './file-toolbar';
 
@@ -14,6 +15,11 @@ jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
 }));
 const mockCopied = jest.fn<Promise<'copied'>, [string]>(() => Promise.resolve('copied'));
 jest.mock('@ui/clipboard', () => ({ writeTextClipboard: (text: string) => mockCopied(text) }));
+
+jest.mock('@utils/system', () => ({
+  ...jest.requireActual<object>('@utils/system'),
+  isCppBackend: true,
+}));
 
 type Props = ComponentProps<typeof FileToolbar>;
 const run = {
@@ -210,6 +216,22 @@ describe('Save’s key', () => {
     await later();
     expect(run.save).toHaveBeenCalledTimes(1);
     expect(field).toHaveFocus();
+  });
+
+  it('works on the desktop in another window of the tool’s own, not in another tool’s', async () => {
+    const other = document.body.appendChild(document.createElement('iframe'));
+    const win = other.contentWindow as Window;
+    const gone = addOwnerWindow(win);
+    const { rerender } = render(<FileToolbar {...props} />);
+    press(win.document.body);
+    await later();
+    expect(run.save).not.toHaveBeenCalled();
+    rerender(<FileToolbar {...props} save={{ onClick: run.save, inItsWindows: true }} />);
+    press(win.document.body);
+    await later();
+    expect(run.save).toHaveBeenCalledTimes(1);
+    gone();
+    other.remove();
   });
 
   it('doesn’t save under a dialog', async () => {
