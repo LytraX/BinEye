@@ -65,6 +65,7 @@ const ANY: readonly Modifier[] = ['Ctrl', 'Alt', 'Shift'];
 
 /** In the order the documentation's page has them, within their place */
 const SPECS = {
+  'document.save': { place: 'app', keys: ['Ctrl+S'] },
   'history.undo': { place: 'app', keys: ['Ctrl+Z'] },
   'history.redo': { place: 'app', keys: ['Ctrl+Shift+Z', 'Ctrl+Y'], mac: ['Ctrl+Shift+Z'] },
   'menu.open': { place: 'app', keys: ['Shift+F10', 'ContextMenu'], mac: ['Shift+F10'], with: ANY },

@@ -20,39 +20,35 @@ function ColorInputComponent({ sheetId, index, value: inValue, hasAlpha }: Color
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(inValue);
   const [isEditing, setIsEditing] = useState(false);
-  useUncommitted(isEditing);
+
+  const commit = () => {
+    const validation = validateCssColor(value);
+
+    if (validation.isValid === false) {
+      enqueueSnackbar(validation.error, {
+        variant: 'warning',
+      });
+
+      return;
+    }
+
+    const { r, g, b } = convertToRgb(validation.type, validation.values);
+    const a = validation.alpha !== null ? Math.round(validation.alpha * 255) : 1;
+
+    setIsEditing(false);
+    // A colour with alpha, in an alpha format, sets A too; otherwise A is kept
+    useDocumentStore
+      .getState()
+      .setNumberColor(sheetId, index, { r, g, b, a }, validation.alpha !== null ? hasAlpha : false);
+  };
+  useUncommitted(isEditing, commit);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     switch (e.key) {
       case 'Enter':
         e.preventDefault();
 
-        // eslint-disable-next-line no-case-declarations
-        const validation = validateCssColor(value);
-
-        if (validation.isValid === false) {
-          enqueueSnackbar(validation.error, {
-            variant: 'warning',
-          });
-
-          return;
-        }
-
-        // eslint-disable-next-line no-case-declarations
-        const { r, g, b } = convertToRgb(validation.type, validation.values);
-        // eslint-disable-next-line no-case-declarations
-        const a = validation.alpha !== null ? Math.round(validation.alpha * 255) : 1;
-
-        setIsEditing(false);
-        // A colour with alpha, in an alpha format, sets A too; otherwise A is kept
-        useDocumentStore
-          .getState()
-          .setNumberColor(
-            sheetId,
-            index,
-            { r, g, b, a },
-            validation.alpha !== null ? hasAlpha : false
-          );
+        commit();
         break;
       case 'Escape':
         if (isEditing) {
