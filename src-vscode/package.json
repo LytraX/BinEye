@@ -1,7 +1,7 @@
 {
   "name": "bineye",
   "displayName": "BinEye",
-  "version": "4.3.0-rc.2",
+  "version": "4.3.0-rc.3",
   "description": "BitsMixer and Words in VS Code: wire bytes through operations to decode, decrypt, hash and read them, take numbers apart bit by bit, and compute on calculator sheets.",
   "icon": "assets/appicon.png",
   "galleryBanner": {
