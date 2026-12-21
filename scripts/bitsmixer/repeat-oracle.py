@@ -371,33 +371,36 @@ def scenario_modes():
 
 
 def scenario_cancel():
-    """A long repeat cancelled while it runs; asked again with fewer passes, it runs from pass 1
-    (ROT13 twice is the input)"""
+    """A long repeat cancelled while it runs; asked again with fewer passes, it runs from pass 1.
+    1 is added to every byte: 256 passes give 256 different values. An op that comes back to an earlier
+    value, such as ROT13, takes the later passes from the cache and can end before the cancel."""
     size, seed = 64 << 20, 21
-    digest = hashlib.sha256(mix(size, seed)).hexdigest()
+    plus_two = mix(size, seed).translate(bytes((b + 2) & 0xFF for b in range(256)))
     return {
-        "source": "made (task 123): a repeat cancelled during its passes (ROT13 over 64 MiB generated); expected "
-        "values from scripts/bitsmixer/repeat-oracle.py (splitmix64's mix, ROT13 twice is the identity)",
+        "source": "made (task 123): a repeat cancelled during its passes (1 added to every byte of 64 MiB "
+        "generated); expected values from scripts/bitsmixer/repeat-oracle.py (splitmix64's mix, 2 added to every byte)",
         "graph": {
             "nodes": {
                 "mix": {"type": "input", "value": {"lazy": {"pattern": "mix", "size": size, "seed": seed}}},
-                "rot": {"type": "op", "op": "cipher.rot.rot13", "opVersion": op_version("cipher.rot.rot13"),
-                        "repeat": {"until": "count", "max": 400}},
+                "add": {"type": "op", "op": "bits.arithmetic.add-key",
+                        "opVersion": op_version("bits.arithmetic.add-key"),
+                        "params": {"key": {"hex": "01"}}, "repeat": {"until": "count", "max": 256}},
             },
-            "wires": [{"from": "mix.out", "to": "rot.in"}],
+            "wires": [{"from": "mix.out", "to": "add.in"}],
         },
         "steps": [
-            {"name": "400 passes, cancelled after 30 ms",
-             "cancel": {"request": {"node": "rot"}, "afterMs": 30},
-             "expect": {"outcome": "cancelled", "status": {"rot": "cancelled"}}},
-            {"name": "2 passes", "edit": {"setRepeat": {"node": "rot", "repeat": {"until": "count", "max": 2}}}},
-            {"name": "asked again: ROT13 twice, the input",
-             "request": {"node": "rot", "length": 16},
-             "expect": {"outcome": "value", "out": {"hex": mix(16, seed).hex()}, "size": size,
-                        "repeat": {"rot": {"passes": 2, "last": 2, "stop": "count"}}}},
+            {"name": "256 passes, cancelled after 30 ms",
+             "cancel": {"request": {"node": "add"}, "afterMs": 30},
+             "expect": {"outcome": "cancelled", "status": {"add": "cancelled"}}},
+            {"name": "2 passes", "edit": {"setRepeat": {"node": "add", "repeat": {"until": "count", "max": 2}}}},
+            {"name": "asked again: 2 added to every byte",
+             "request": {"node": "add", "length": 16},
+             "expect": {"outcome": "value", "out": {"hex": plus_two[:16].hex()}, "size": size,
+                        "repeat": {"add": {"passes": 2, "last": 2, "stop": "count"}}}},
             {"name": "all of it",
-             "request": {"node": "rot"},
-             "expect": {"outcome": "value", "out": {"sha256": digest}, "runs": {"rot": 0}}},
+             "request": {"node": "add"},
+             "expect": {"outcome": "value", "out": {"sha256": hashlib.sha256(plus_two).hexdigest()},
+                        "runs": {"add": 0}}},
         ],
     }
 
