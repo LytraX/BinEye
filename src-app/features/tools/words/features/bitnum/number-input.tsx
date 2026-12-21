@@ -107,7 +107,6 @@ function NumberInputComponent({
     displayText(type, intValue, bits, base, signed, floatShown)
   );
   const [isEditing, setIsEditing] = useState(false);
-  useUncommitted(isEditing);
   // The BF16 and E5M2 lines' ids name their format (the FLOAT line's id doesn't)
   const formatSuffix = floatLabel && floatLabel !== 'F' ? `-${floatLabel}` : '';
   const id = `${sheetId}-${type}-${index}-b${block}-${bits}-${base}${formatSuffix}`;
@@ -128,6 +127,71 @@ function NumberInputComponent({
   useEffect(() => {
     setValue(displayText(type, intValue, bits, base, signed, floatShown));
   }, [base, bits, intValue, signed, type, floatShown]);
+
+  const commit = () => {
+    if (type === 'integer') {
+      const validation = validateMultibaseNumber(value, {
+        base,
+        bits,
+        signed: signed ? 'signed' : 'unsigned',
+      });
+
+      if (!validation.isValid || validation.value === undefined) {
+        enqueueSnackbar(validation.error, {
+          variant: 'warning',
+        });
+
+        return;
+      }
+
+      useDocumentStore.getState().setNumberWord(sheetId, bits, index, validation.value);
+    } else if (type === 'float' && floatFormat) {
+      const validation = validateFloatText(value, floatFormat);
+
+      if (!validation.isValid) {
+        enqueueSnackbar(validation.error, {
+          variant: 'warning',
+        });
+
+        return;
+      }
+
+      // Rounded to the nearest float: say which one was stored
+      if (!validation.exact) {
+        const stored = exactText(validation.encoded, floatFormat, ROUNDED_SNACK_DIGITS);
+        enqueueSnackbar(
+          i18n.t('tools.words.float.rounded', {
+            format: floatFormat.label,
+            value: stored.text,
+          }),
+          { variant: 'info' }
+        );
+      }
+
+      setValue(validation.value);
+      useDocumentStore.getState().setNumberWord(sheetId, bits, index, validation.encoded);
+    } else if (type === 'color32') {
+      // One byte of the colour: `block` is its part (R, G, B, A)
+      const validation = validateMultibaseNumber(value, { base: 10, bits: 8 });
+
+      if (!validation.isValid || validation.value === undefined) {
+        enqueueSnackbar(validation.error, {
+          variant: 'warning',
+        });
+
+        return;
+      }
+
+      const byte = Number(validation.value);
+      setValue(String(byte));
+      useDocumentStore
+        .getState()
+        .setNumberColorPart(sheetId, index, Number(block) as ColorRGBAByteIndexBE, byte);
+    }
+
+    setIsEditing(false);
+  };
+  useUncommitted(isEditing, commit);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     // Allow navigation keys always
@@ -151,67 +215,7 @@ function NumberInputComponent({
       case 'Enter':
         e.preventDefault();
 
-        if (type === 'integer') {
-          const validation = validateMultibaseNumber(value, {
-            base,
-            bits,
-            signed: signed ? 'signed' : 'unsigned',
-          });
-
-          if (!validation.isValid || validation.value === undefined) {
-            enqueueSnackbar(validation.error, {
-              variant: 'warning',
-            });
-
-            return;
-          }
-
-          useDocumentStore.getState().setNumberWord(sheetId, bits, index, validation.value);
-        } else if (type === 'float' && floatFormat) {
-          const validation = validateFloatText(value, floatFormat);
-
-          if (!validation.isValid) {
-            enqueueSnackbar(validation.error, {
-              variant: 'warning',
-            });
-
-            return;
-          }
-
-          // Rounded to the nearest float: say which one was stored
-          if (!validation.exact) {
-            const stored = exactText(validation.encoded, floatFormat, ROUNDED_SNACK_DIGITS);
-            enqueueSnackbar(
-              i18n.t('tools.words.float.rounded', {
-                format: floatFormat.label,
-                value: stored.text,
-              }),
-              { variant: 'info' }
-            );
-          }
-
-          setValue(validation.value);
-          useDocumentStore.getState().setNumberWord(sheetId, bits, index, validation.encoded);
-        } else if (type === 'color32') {
-          // One byte of the colour: `block` is its part (R, G, B, A)
-          const validation = validateMultibaseNumber(value, { base: 10, bits: 8 });
-
-          if (!validation.isValid || validation.value === undefined) {
-            enqueueSnackbar(validation.error, {
-              variant: 'warning',
-            });
-
-            return;
-          }
-
-          const byte = Number(validation.value);
-          setValue(String(byte));
-          useDocumentStore
-            .getState()
-            .setNumberColorPart(sheetId, index, Number(block) as ColorRGBAByteIndexBE, byte);
-        }
-
-        setIsEditing(false);
+        commit();
 
         break;
       case 'Escape':

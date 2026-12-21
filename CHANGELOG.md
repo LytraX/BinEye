@@ -90,6 +90,7 @@ from a terminal, in scripts and in builds.
   and save it, as BitsMixer's documents do.
 - Words and BitsMixer: every node's menu has Copy ID, which copies its address in the document
   (`sheet-1/n3`).
+- Words and BitsMixer: Ctrl+S (Cmd+S on a Mac) saves the document, with what you are still typing.
 - Words: undo and redo, with Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y (Cmd on a Mac) and two buttons after Save
   that say what they would undo or redo. A whole drag is one step, every edit can be undone, and a sheet
   closed by mistake comes back with its nodes and the links to it. Undoing goes to the sheet where it

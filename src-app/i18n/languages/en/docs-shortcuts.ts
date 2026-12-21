@@ -14,7 +14,7 @@ const shortcuts: ShortcutsTexts = {
   places: {
     app: {
       title: 'Everywhere',
-      line: 'A text field that you type in keeps its own undo. In VS Code, undo and redo are VS Code’s.',
+      line: 'A text field that you type in keeps its own undo. In VS Code, save, undo and redo are VS Code’s.',
     },
     documentation: { title: 'In the documentation', line: '' },
     sheet: {
@@ -63,6 +63,7 @@ const shortcuts: ShortcutsTexts = {
     },
   },
   does: {
+    'document.save': 'Save the document',
     'history.undo': 'Undo the last change',
     'history.redo': 'Redo the change undone last',
     'menu.open': 'Open the menu of the tab, the row or the file’s name in focus',

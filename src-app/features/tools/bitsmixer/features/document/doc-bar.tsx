@@ -228,6 +228,7 @@ function DocRow() {
         disabled: (!dirty && !viewChanged && !isNew) || busy !== null || reopen || hostOff,
         data: { 'data-bm-doc': 'save' },
         onClick: run(() => documents.save()),
+        settle: () => void documents.unsavedChanges(),
       }}
       saveAs={{
         disabled: busy !== null || reopen || hostOff,

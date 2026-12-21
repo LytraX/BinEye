@@ -38,7 +38,15 @@ export function EditPopper() {
     closePopper: state.closePopper,
   }));
 
-  useUncommitted(open && value !== initial);
+  const confirm = () => {
+    const result = onConfirm?.(value);
+    if (result?.valid === false) {
+      setError(result.error);
+      return;
+    }
+    closePopper();
+  };
+  useUncommitted(open && value !== initial, confirm);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setValue(event.target.value);
@@ -51,16 +59,7 @@ export function EditPopper() {
 
     if (event.key === 'Enter') {
       event.preventDefault();
-      if (onConfirm) {
-        const result = onConfirm(value);
-
-        if (result?.valid === false) {
-          setError(result.error);
-          return;
-        }
-      }
-
-      closePopper();
+      confirm();
     } else if (event.key === 'Escape') {
       event.preventDefault();
       if (onClose) {
