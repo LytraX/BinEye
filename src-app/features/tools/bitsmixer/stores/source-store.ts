@@ -203,6 +203,13 @@ export function emptyInlineSource(form: 'hex' | 'text'): string {
   return id;
 }
 
+/** The sources that have a value, as one key: it changes when one gets its value or loses it */
+export function sourcesWithValue(s: Pick<SourceStoreState, 'sources'>): string {
+  return Object.keys(s.sources)
+    .filter(id => s.sources[id].value)
+    .join('\n');
+}
+
 /** The engine value of a source, or null (no source, or no data) */
 export function sourceValue(id: string | null | undefined): BmInputValue | null {
   if (!id) return null;

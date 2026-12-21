@@ -101,7 +101,6 @@ interface ProjectionOptions {
   checks?: Map<string, CheckGraph>;
   detected?: Record<string, string>;
   outputs?: BmChain['outputs'];
-  pinHasValue?: (tree: string, pin: string) => boolean;
 }
 
 function usedDefinitions(
@@ -144,7 +143,6 @@ export function graphProjection(specOf: OpLookup) {
       checks,
       detected = {},
       outputs,
-      pinHasValue,
     }: ProjectionOptions = {}
   ): BmGraph {
     const nodes: Record<string, BmNode> = {};
@@ -327,6 +325,9 @@ export function graphProjection(specOf: OpLookup) {
       }
       return id;
     };
+    // Whether the engine has a pin's hidden op. Not whether the pin found a value: the engine says
+    // that only once it has this graph, and a pin's error goes down the wires to what reads it
+    const pinInGraph = (tree: string, pin: string) => pinNodeId(tree, pin) in nodes;
     // The Check monitors: each checkable row a chain of hidden ops, and the summary
     // whose outputs are the node's; rows that can't be checked are counted, with no ops
     const projectCheck = (c: CheckMonitorNode) => {
@@ -342,7 +343,7 @@ export function graphProjection(specOf: OpLookup) {
             const e = edgeOf(letter);
             return (
               !!e &&
-              missingInput(sheet, e.from.node, new Set(), s => valueOf(s) !== null, pinHasValue) !==
+              missingInput(sheet, e.from.node, new Set(), s => valueOf(s) !== null, pinInGraph) !==
                 null
             );
           },

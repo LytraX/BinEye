@@ -18,6 +18,11 @@ request: [Development](development.md#release). `build.yml` also builds every pa
 once a week, so a change that breaks one shows within days. A change to the packaging itself is
 better checked before the merge: start `build.yml` by hand on its branch.
 
+**Checks** builds the web app and the extension without BitsMixer's WebAssembly engine, so it passes
+without one; the engine is built and tested by **BitsMixer engine**. Only `build.yml` puts the two
+together: its web app and its `.vsix` have the engine, or the build fails
+([Development](development.md#release-builds-on-github-buildyml)).
+
 ## Checks
 
 1. `npm ci` for the app and for the extension (`src-vscode`).

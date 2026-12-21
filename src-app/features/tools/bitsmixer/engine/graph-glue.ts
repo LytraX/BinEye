@@ -11,9 +11,8 @@ import { graphProjection } from '@shared/tools/bitsmixer/projection/graph';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { usePinDrafts, type VersionView } from '@/bitsmixer/stores/pin-drafts';
 import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
-import { sourceValue } from '@/bitsmixer/stores/source-store';
+import { sourcesWithValue, sourceValue, useSourceStore } from '@/bitsmixer/stores/source-store';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
-import { pinHasValue } from '@/bitsmixer/stores/ports';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { inputDefault, listReadingParams } from '@shared/tools/bitsmixer/projection';
 import { addListProducer, LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
@@ -41,7 +40,6 @@ export function projectGraph(
     steps,
     checks,
     detected,
-    pinHasValue,
   });
 }
 
@@ -101,12 +99,14 @@ export function projectAlone(
 
 const checksMemo = new WeakMap<
   readonly BmSheet['nodes'][number][],
-  WeakMap<readonly Edge[], Map<string, CheckGraph>>
+  WeakMap<readonly Edge[], { withValue: string; graphs: Map<string, CheckGraph> }>
 >();
 
 /**
  * Each Check monitor's hidden graph, as projectGraph makes it for the sheet: which
- * hidden op is a row's result, its left and right values, its bools. Memoised per sheet
+ * hidden op is a row's result, its left and right values, its bools. Memoised per sheet and
+ * which sources have a value: a linked file can get its own after the sheet is drawn, and a row on
+ * it is checked only then
  */
 export function checkGraphsOf(
   sheet: BmSheet,
@@ -123,13 +123,13 @@ export function checkGraphsOf(
     byEdges = new WeakMap();
     checksMemo.set(sheet.nodes, byEdges);
   }
-  let m = byEdges.get(sheet.edges);
-  if (!m) {
-    m = new Map();
-    projectGraph(sheet, sourceValue, {}, {}, {}, {}, {}, m);
-    byEdges.set(sheet.edges, m);
-  }
-  return m;
+  const withValue = sourcesWithValue(useSourceStore.getState());
+  const known = byEdges.get(sheet.edges);
+  if (known?.withValue === withValue) return known.graphs;
+  const graphs = new Map<string, CheckGraph>();
+  projectGraph(sheet, sourceValue, {}, {}, {}, {}, {}, graphs);
+  byEdges.set(sheet.edges, { withValue, graphs });
+  return graphs;
 }
 
 function sameJson(a: unknown, b: unknown): boolean {

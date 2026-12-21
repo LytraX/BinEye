@@ -1,0 +1,23 @@
+name: Set up Emscripten
+description: >
+  Emscripten at a pinned version, which BitsMixer's engine is built with for WebAssembly: its tests
+  (bitsmixer-engine.yml) and the engine the web app and the extension ship (build.yml). The build
+  finds it by EMSDK (scripts/bitsmixer/build-engine.mjs).
+
+runs:
+  using: composite
+  steps:
+    # The one place that says the version (scripts/third-party/components.json checks it here)
+    - name: Install Emscripten
+      shell: bash
+      env:
+        EMSDK_VERSION: 7.0.0
+      run: |
+        git clone --quiet --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+        "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
+        "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+        {
+          echo "EMSDK=$RUNNER_TEMP/emsdk"
+          echo "EM_CONFIG=$RUNNER_TEMP/emsdk/.emscripten"
+          echo "EM_CACHE=$RUNNER_TEMP/emscripten-cache"
+        } >> "$GITHUB_ENV"

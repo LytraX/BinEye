@@ -17,7 +17,7 @@ trying the app.
 
 1. **The bundle:** `vite build` into `<out>/web-next`, then copied into `<out>/web` (only the
    files that changed, so a second run recompiles only those). It's built without BitsMixer's
-   WebAssembly engine, as CI's `web` job builds it: the desktop app runs its own engine.
+   WebAssembly engine, as CI's `page` job builds it: the desktop app runs its own engine.
 2. **The compiler:** from a plain terminal, it finds Visual Studio 18 (2026) with `vswhere` and
    takes `vcvars64.bat`'s environment. From an x64 developer prompt, it uses that one. It runs
    Visual Studio's own CMake, not the one on PATH: an older CMake doesn't know VS 18's toolset

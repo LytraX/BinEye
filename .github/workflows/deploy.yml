@@ -167,6 +167,8 @@ jobs:
           for f in index.html sw.js sw-handoff.js .htaccess manifest.webmanifest; do
             [ -f "$site/$f" ] || { echo "::error::The web build has no $f"; exit 1; }
           done
+          # Of the run's commit: one from before this script has no engine either
+          bash scripts/ci/check-web-engine.sh "$a/BinEye-$VERSION-web"
 
           # The documentation's static pages, their sitemap and robots.txt. A page the site has and
           # this version doesn't gets an empty file, since nothing is deleted there: the app answers
@@ -208,6 +210,9 @@ jobs:
             found=$(find "$a" -type f -name "$file" | head -1)
             if [ -n "$found" ]; then cp "$found" "$d/"; else echo "Not in this run: $file"; fi
           done
+          if [ -f "$d/bineye-$VERSION.vsix" ]; then
+            bash scripts/ci/check-web-engine.sh "$d/bineye-$VERSION.vsix"
+          fi
           # The AppImage never goes up without the sources of its runtime and libfuse (the LGPL asks
           # for them in the same place). They are in SHA256SUMS, without a redirect or a place in
           # latest.json

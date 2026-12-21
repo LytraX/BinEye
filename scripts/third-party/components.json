@@ -261,7 +261,7 @@
       "home": "https://github.com/emscripten-core/emscripten",
       "text": "emscripten.txt",
       "pin": {
-        "file": ".github/workflows/bitsmixer-engine.yml",
+        "file": ".github/actions/setup-emscripten/action.yml",
         "text": "EMSDK_VERSION: 7.0.0"
       }
     },

@@ -119,22 +119,12 @@ export class SheetRun {
   constructor(sheet: ReadSheet, sources: Sources) {
     this.sheet = sheet;
     this.sources = sources;
-    let pinRead = false;
-    const graph = this.load(() => (pinRead = true));
-    // A Check says of a pin without a value that its row isn't checked: known once the pins ran
-    this.graph = pinRead ? this.load((tree, pin) => this.pinError(tree, pin) === null) : graph;
-  }
-
-  private load(pinHasValue: (tree: string, pin: string) => boolean): BmGraph {
-    const { sheet, sources } = this;
     const valueOf = (id: string | null) => (id === null ? null : (sources.values.get(id) ?? null));
-    this.checks.clear();
-    const graph = {
-      ...projectGraph(sheet, valueOf, { pinHasValue, checks: this.checks }),
+    this.graph = {
+      ...projectGraph(sheet, valueOf, { checks: this.checks }),
       ...(sheet.chains ? { chains: sheet.chains.graph } : {}),
     };
-    engineCommand({ cmd: 'load', graph });
-    return graph;
+    engineCommand({ cmd: 'load', graph: this.graph });
   }
 
   /** Why a Tree view's pin has no value; null for one that has, or that waits for a page */

@@ -116,8 +116,11 @@ jobs:
           echo "numeric=${version%%-*}" >> "$GITHUB_OUTPUT"
           echo "BinEye $version" >> "$GITHUB_STEP_SUMMARY"
 
-  web:
-    name: web
+  # The page the desktop jobs embed: the web app without the WebAssembly engine, 9 MB that a desktop
+  # app, which runs its own engine, would carry for nothing. A job of its own, so the packages don't
+  # wait for that engine's build
+  page:
+    name: page
     needs: version
     runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
@@ -139,21 +142,10 @@ jobs:
           npm --version
           npm ci
 
-      - name: Build the web app
-        run: npm run build
-
-      # The documentation's static pages, only for the web server: an artifact of their own, so the
-      # desktop jobs don't embed them
-      - name: Build the static pages
-        run: npm run build:pages
-
-      - name: Upload the static pages
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: BinEye-${{ needs.version.outputs.version }}-web-pages
-          path: dist-pages/site/
-          if-no-files-found: error
-          retention-days: 7
+      - name: Build the page
+        run: |
+          npm run build
+          bash scripts/ci/check-web-engine.sh --none dist
 
       # The script of BinEye's server for agents (BinEye --mcp), which the desktop jobs embed beside
       # the page, and bineye-cli's: made here, since it needs the npm packages, and from the same
@@ -172,7 +164,120 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # The deployable site, and the input the desktop jobs embed
+      - name: Upload the page
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BinEye-${{ needs.version.outputs.version }}-desktop-page
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  # BitsMixer's engine as WebAssembly, once for the web app and the extension. The recipe is
+  # bitsmixer-engine.yml's wasm job's, which also tests it, and so are the caches
+  engine:
+    name: engine
+    needs: version
+    runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
+    # The longer limit is GitHub's runners': fewer cores, no ccache, and after a cache miss every
+    # vcpkg port from source
+    timeout-minutes: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 20 || 90 }}
+    env:
+      BINEYE_BUILD_MINUTES: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 15 || 60 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Built-in modules only: no npm install
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install packages
+        run: bash scripts/ci/install-linux-packages.sh ninja-build
+
+      - name: Setup vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: bitsmixer-wasm
+
+      - name: Setup Emscripten
+        uses: ./.github/actions/setup-emscripten
+
+      - name: Setup ccache
+        if: runner.environment == 'self-hosted'
+        timeout-minutes: 2
+        run: bash scripts/ci/setup-ccache.sh
+
+      - name: Build the engine
+        run: >
+          node scripts/bitsmixer/build-engine.mjs --build "$RUNNER_TEMP/wasm" --wasm
+          --target bm-engine-worker --vcpkg "$VCPKG_ROOT" --installed "$RUNNER_TEMP/vcpkg-wasm"
+
+      # With its stamp: the builds that take it check that it's made from their own sources
+      - name: Upload the engine
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BinEye-${{ needs.version.outputs.version }}-engine
+          path: |
+            ${{ runner.temp }}/wasm/bm-engine-worker.mjs
+            ${{ runner.temp }}/wasm/bm-engine-worker.wasm
+            ${{ runner.temp }}/wasm/bm-engine-worker.stamp.json
+          if-no-files-found: error
+          retention-days: 7
+
+  web:
+    name: web
+    needs: [version, engine]
+    runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          cache: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') != 'self' && 'npm' || '' }}
+
+      - name: Install packages
+        run: |
+          npm --version
+          npm ci
+
+      - name: Download the engine
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: BinEye-${{ needs.version.outputs.version }}-engine
+          path: build/bm-wasm/
+
+      - name: Build the web app
+        env:
+          BINEYE_NEED_ENGINE: 1
+        run: |
+          npm run build
+          bash scripts/ci/check-web-engine.sh dist
+
+      # The documentation's static pages, for the web server too
+      - name: Build the static pages
+        run: npm run build:pages
+
+      - name: Upload the static pages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BinEye-${{ needs.version.outputs.version }}-web-pages
+          path: dist-pages/site/
+          if-no-files-found: error
+          retention-days: 7
+
+      # The deployable site: deploy.yml finds the version by this name
       - name: Upload the web build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -183,7 +288,7 @@ jobs:
 
   vsix:
     name: vsix
-    needs: version
+    needs: [version, engine]
     runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
@@ -207,6 +312,12 @@ jobs:
           npm ci
           npm ci --prefix src-vscode
 
+      - name: Download the engine
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: BinEye-${{ needs.version.outputs.version }}-engine
+          path: build/bm-wasm/
+
       # vsce package runs vscode:prepublish, which is `npm run build:vscode` (the app in vscode
       # mode, then the extension bundle). The README's images (images/*.png, left out of the
       # package) become absolute URLs of the copy deploy.yml puts in downloads/<version>/vscode/:
@@ -216,6 +327,7 @@ jobs:
         working-directory: src-vscode
         env:
           VERSION: ${{ needs.version.outputs.version }}
+          BINEYE_NEED_ENGINE: 1
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then site=https://bineye.lytrax.io; else site=https://bineye-next.lytrax.io; fi
           npx --no-install vsce package \
@@ -226,6 +338,7 @@ jobs:
           for f in LICENSE.md NOTICE.md THIRD-PARTY-NOTICES.txt; do
             grep -qx "extension/$f" <<< "$files" || { echo "::error::The .vsix has no $f"; exit 1; }
           done
+          bash ../scripts/ci/check-web-engine.sh "bineye-$VERSION.vsix"
 
       - name: Upload the .vsix
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -237,7 +350,7 @@ jobs:
 
   windows:
     name: windows (${{ matrix.arch }})
-    needs: [version, web]
+    needs: [version, page]
     if: github.ref_type == 'tag' || github.event_name == 'schedule' || inputs.windows
     # windows-2025-vs2026: VS 18 (2026), the compiler of the local builds too; the image has no
     # NSIS, a step installs it. Both architectures build here: the arm64 one is a cross build
@@ -281,10 +394,10 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - name: Download the web build
+      - name: Download the page
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: BinEye-${{ env.VERSION }}-web
+          name: BinEye-${{ env.VERSION }}-desktop-page
           path: dist/
 
       - name: Download the agents' script
@@ -447,7 +560,7 @@ jobs:
 
   macos:
     name: macos
-    needs: [version, web]
+    needs: [version, page]
     if: github.ref_type == 'tag' || github.event_name == 'schedule' || inputs.macos
     # macos-15: Apple Silicon; the x64 build is a cross build (CMAKE_OSX_ARCHITECTURES, x64-osx)
     runs-on: ${{ ((github.event_name == 'schedule' || github.event.repository.private) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-macos' || 'macos-15' }}
@@ -479,10 +592,10 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - name: Download the web build
+      - name: Download the page
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: BinEye-${{ env.VERSION }}-web
+          name: BinEye-${{ env.VERSION }}-desktop-page
           path: dist/
 
       - name: Download the agents' script
@@ -617,7 +730,7 @@ jobs:
 
   linux:
     name: linux
-    needs: [version, web]
+    needs: [version, page]
     if: github.ref_type == 'tag' || github.event_name == 'schedule' || inputs.linux
     # ubuntu-22.04: the oldest glibc (2.35) GitHub still offers; the AppImage runs on that and newer.
     # bineye-linux is Ubuntu 22.04 too
@@ -649,10 +762,10 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - name: Download the web build
+      - name: Download the page
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: BinEye-${{ env.VERSION }}-web
+          name: BinEye-${{ env.VERSION }}-desktop-page
           path: dist/
 
       - name: Download the agents' script

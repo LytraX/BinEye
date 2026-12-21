@@ -144,7 +144,7 @@ import {
   VIEW_PERSIST_DELAY_MS,
 } from './document-limits';
 import { foldDue } from './patch-fold';
-import { PlaceTaken } from '@features/tools/bitsmixer/open-request';
+import { newDocumentWaits, PlaceTaken } from '@features/tools/bitsmixer/open-request';
 import { flushInputs, onInputFlush } from './input-flush';
 import type { EntryPlace } from '@shared/mcp/app/messages';
 import { randomSeed } from './random-seed';
@@ -487,6 +487,8 @@ export class Documents {
       });
       return;
     }
+    // Asked now: the tool takes what waits before the restore runs
+    const replaced = newDocumentWaits();
     void this.run(async () => {
       // A desktop host whose bindings aren't this page's (a debug build and a newer or older dev
       // server's page): its document files aren't used at all, and the sheet says why
@@ -503,7 +505,7 @@ export class Documents {
       }
       markLoad('doc-restore');
       try {
-        await this.restore();
+        await this.restore(replaced);
       } catch (error) {
         this.unread = true;
         // The engine didn't start: the start's loader says so, with Retry, before the start ends
@@ -1377,7 +1379,8 @@ export class Documents {
 
   // ---- restore, new, open ------------------------------------------------------------------------
 
-  private async restore(): Promise<void> {
+  /** `replaced`: a new document or an example takes the place of what this opens at once */
+  private async restore(replaced = false): Promise<void> {
     this.reopenSession = null;
     useDocStore.getState().set({ reopen: null });
     // A large Input's edits are a patch over its entry. Development builds wrote them into files
@@ -1482,8 +1485,11 @@ export class Documents {
         this.fileHandle = await web.getHandle(this.webSlot(), web.DOC_HANDLE);
       }
       if (!shown) {
-        const example = session.example ? await this.readExample(session.example) : null;
-        await this.reset(example ?? createManifest(), true, example && session.example);
+        // Nothing to keep in an example nobody changed: drawing and running it would only delay
+        // the one that replaces it
+        const again = replaced ? undefined : session.example;
+        const example = again ? await this.readExample(again) : null;
+        await this.reset(example ?? createManifest(), true, example && again);
       }
     } finally {
       useDocStore.getState().set({ busy: null });

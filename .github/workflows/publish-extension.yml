@@ -118,13 +118,15 @@ jobs:
           mode=publish; [ "$DRY_RUN" = true ] && mode="dry run"
           echo "Publish $PUBLISHER.$NAME $version (run $RUN_ID, $ref), $mode: Marketplace $MARKETPLACE, Open VSX $OPENVSX" >> "$GITHUB_STEP_SUMMARY"
 
-      # The README images are compared with the run's commit
+      # The README images are compared with the run's commit, and its script checks the package
       - name: Checkout the run's commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.run.outputs.sha }}
           persist-credentials: false
-          sparse-checkout: src-vscode/images
+          sparse-checkout: |
+            src-vscode/images
+            scripts/ci
 
       - name: Download the .vsix
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -150,6 +152,7 @@ jobs:
           id=$(jq -r '.publisher + "." + .name' <<< "$manifest")
           [ "$id" = "$PUBLISHER.$NAME" ] || fail "The package is $id, not $PUBLISHER.$NAME"
           [ "$(jq -r .version <<< "$manifest")" = "$VERSION" ] || fail "The package's version isn't $VERSION"
+          bash scripts/ci/check-web-engine.sh "$vsix"
 
           readme=$(unzip -p "$vsix" extension/readme.md)
           images=$( (grep -oE '!\[[^]]*\]\([^) ]+' <<< "$readme" | sed -E 's/^.*\]\(//'; \
