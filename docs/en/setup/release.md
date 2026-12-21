@@ -7,8 +7,9 @@ doc: it is never uploaded to the site (`deploy.yml` uploads only `docs/en/app/`)
 
 The conventions (Phase F decisions): one version for the app, the desktop builds, the web and the
 extension (`npm run set-version`), one annotated tag `v<version>` for every channel, a
-`release/<major.minor>` branch that lives for that version. **No release candidates**: the release
-branch is built and tested on `bineye-next` before anything goes to production.
+`release/<major.minor>` branch that lives for that version. Release candidates (`2.0.0-rc.1`,
+`2.0.0-rc.2`, ...) are built from that branch and tested on `bineye-next` before the final version
+is tagged: see [Release candidates](#release-candidates).
 
 Worked with `2.0.0`; substitute the version.
 
@@ -32,6 +33,29 @@ Worked with `2.0.0`; substitute the version.
   version, date or post. They ship inside every package (and the site serves the copy of the
   last deploy), so whatever the release carries stays until the next release. Point a link that
   goes stale at a stable address instead (the blog: `https://lytrax.io/go/bineye-blog`, step 18).
+
+## Release candidates
+
+Each candidate is a tagged build of the release branch, with a draft GitHub release and a deploy
+to `bineye-next`. Make the branch as in step 1 below, then for each candidate:
+
+```sh
+npm run set-version -- 2.0.0-rc.1
+npm run set-version -- --check
+git commit -am "build: set the version to 2.0.0-rc.1"
+git tag -a v2.0.0-rc.1 -m 2.0.0-rc.1
+git push --atomic origin release/2.0 v2.0.0-rc.1      # starts build.yml
+gh workflow run github-release.yml -f run-id=<run of tag v2.0.0-rc.1>
+gh workflow run deploy.yml -f target=next -f run-id=<run of tag v2.0.0-rc.1>
+```
+
+- Test it as in steps 7 and 8. Fixes go as PRs into `release/2.0`; the next candidate carries them.
+- A candidate gets no heading in the changelogs: its changes are listed under `Unreleased`.
+- Its draft release is seen only by people with write access to the repository. Its run's
+  artifacts are listed on the run's public page and kept for 7 days.
+- The production deploy and the Marketplace, Open VSX and Snap Store workflows refuse a candidate,
+  dry runs included: their dry runs are made on the final version's run.
+- When the last candidate passes, go on with step 2 below and `npm run set-version -- 2.0.0`.
 
 ## Cut the release
 
@@ -65,7 +89,7 @@ Worked with `2.0.0`; substitute the version.
 
 ## Build and test
 
-6. [ ] Watch the build (~4 min warm, ~7 cold; cancel it if it hangs):
+6. [ ] Watch the build (25 to 35 min on GitHub's runners; cancel it if it hangs):
 
    ```sh
    gh run list --workflow build.yml --limit 3

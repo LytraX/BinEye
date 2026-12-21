@@ -22,6 +22,12 @@
     "number base",
     "converter",
     "calculator",
+    "bitsmixer",
+    "base64",
+    "hash",
+    "encryption",
+    "json",
+    "crc",
     "bineye"
   ],
   "author": "Christos Lytras",
