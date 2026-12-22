@@ -1,5 +1,5 @@
 // What changed against a base ref, for the checks that test only what changed: the version bump
-// (check-version-bump.mjs), the size each op adds (wasm-size.mjs) and the fuzz job (fuzz.mjs).
+// (check-version-bump.mjs), the engine's size (wasm-size.mjs) and the fuzz job (fuzz.mjs).
 // They compare the base with the working tree (on CI, the checkout), untracked files included.
 //
 // They read code, not text: a C, C++, TS or JS file whose tokens are the base's, comments aside
@@ -236,7 +236,7 @@ function opJsonChanged(base, file, repo) {
  * new op, or a change in its folder. The vectors aren't built in, and of its texts only the error
  * ids are, which take a change of its code: a caption's change is no size to measure. An op.json
  * whose version alone was raised isn't a change. A shared file the op includes isn't followed: the
- * size step's question is what the op itself adds (sharedChanges names those files)
+ * size step's question is what the op itself adds
  */
 export function changedOps(base, ops, repo = REPO) {
   return ops
@@ -251,19 +251,26 @@ export function changedOps(base, ops, repo = REPO) {
     .map(op => op.spec.id);
 }
 
+/** The files that say which libraries the engine is linked with, and how those are built */
+export const LIBRARY_FILES = [
+  'vcpkg.json',
+  'vcpkg-configuration.json',
+  'src-shared/cpp/vcpkg-ports',
+  'src-shared/cpp/triplets',
+];
+
 /**
- * The shared engine files (src-shared/cpp/bineye/) whose code changed since `base`, and how many of
- * `ops` include one of them (includedSharedFiles). A change in the engine's core is every op's: the
- * count is all of them
+ * The files changed in code since `base` that the shipped engine is compiled from: its C++ and
+ * CMake files, the libraries' and the build's script. What the generators make of the op.json files,
+ * the texts and the format descriptions isn't among them: compare their output (wasm-size.mjs)
  */
-export function sharedChanges(base, ops, repo = REPO) {
-  const files = changedCode(base, [SHARED_LIB], repo).sort();
-  if (!files.length) return { files, ops: 0 };
-  if (files.some(isCore)) return { files, ops: ops.length };
-  const changed = new Set(files);
-  const code = codeReader(repo);
-  const including = ops.filter(op => includedSharedFiles(op, repo, code).some(f => changed.has(f)));
-  return { files, ops: including.length };
+export function engineCodeChanges(base, repo = REPO) {
+  const built = f => {
+    if (f.startsWith(OPS)) return /\.(cpp|h|inc)$/.test(f);
+    return !/^src-shared\/cpp\/(bitsmixer\/tests|headless|running)\/|\.md$/.test(f);
+  };
+  const paths = ['src-shared/cpp', OPS, ...LIBRARY_FILES, 'scripts/bitsmixer/build-engine.mjs'];
+  return changedCode(base, paths, repo, built).sort();
 }
 
 /** JSON text of a value with every object's members by name, so a reordering isn't a change */

@@ -9567,7 +9567,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Every public op's examples and captions | `node scripts/bitsmixer/check-op-docs.mjs` (in `npm run check`) |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
 | Fuzz targets (libFuzzer + AddressSanitizer) | `build-engine.mjs --build <fuzz dir> --fuzz`, then `node scripts/bitsmixer/fuzz.mjs --build <fuzz dir> --all --seconds 60` (or `--base <ref>`: only what changed, below) |
-| The WebAssembly size per op | `node scripts/bitsmixer/wasm-size.mjs --work <dir> --emsdk <emsdk> --base <ref>` (the ops changed since the ref) or `--all` (every op, about one build each) |
+| The WebAssembly size | `node scripts/bitsmixer/wasm-size.mjs --work <dir> --emsdk <emsdk> --base <ref>` (against the ref's engine) or `--all` (every op's share, about one build each) |
 | The store and the evaluator from several threads | `test-engine.mjs --build <dir> --suites concurrency --scale 1` |
 | Under ThreadSanitizer or AddressSanitizer (clang or gcc) | `CC=clang CXX=clang++ build-engine.mjs --build <dir> --sanitize thread` (or `address`), then `test-engine.mjs --build <dir> --suites core,vectors,graphs,concurrency` |
 | The overlay ports (OpenSSL, zstd) against vcpkg's, and libarchive's source against its release (task 147) | `node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg <vcpkg> [--libarchive-tarball <its .tar.gz>]` |
@@ -9631,31 +9631,29 @@ its job, readers, waiters and tickets); a watchdog ends the process if the shutd
 
 ### The wasm job's sizes
 
-`bitsmixer-engine.yml`'s `wasm` job ends with "The size each op adds to the .wasm"
-(`wasm-size.mjs`): the engine's `.wasm` (`bm-engine-wasm`) with every op, gzipped, and an op's
-share, the size with every op minus the size without it. One build per op measured, so measuring
-every op on every push grew with each op added: 78.5 of the job's 83 minutes in the last full run
-(`b48c0741`, 144 builds of about 33 s each on `bineye-linux`).
+`bitsmixer-engine.yml`'s `wasm` job ends with "The engine's size" (`wasm-size.mjs`): the engine's
+`.wasm` (`bm-engine-wasm`) with every op, gzipped, and what changed in it. The job's own build is
+taken as it is (`--built`).
 
-- **On a PR** (task 150), only the ops whose folder's built files changed are measured
-  (`--base`): its `.cpp`, `.h` or `op.json`, not its vectors, examples or texts. The base is the
-  PR's, or the manual run's (`lib/changes.mjs`'s `changedFiles` and
-  `opFolder`). An `op.json` whose `version` alone was raised isn't a change: the version check
-  asks for that raise when a shared file the op includes changes, and it adds nothing of the op's
-  own. Shared code that changed outside an op's folder isn't chased: the whole engine's size covers
-  it, and one line names the shared engine files that changed (`src-shared/cpp/bineye/`) and how
-  many ops include them (`sharedChanges`). The build count is 1 plus the ops changed
-  (`wasm-size.mjs` prints each build's minutes and the total).
-- **No op changed:** the step says so and gives only the whole engine.
+- **On a PR**, the engine is compared with the base's (`--base`: the PR's, or the manual run's): one
+  build more at most, however many ops changed.
+- **The same code: no build.** The base's engine isn't built when no C++, CMake or library file
+  changed, comments aside (`engineCodeChanges` in `lib/changes.mjs`), and the generators write the
+  same op table and descriptions from both trees. An `op.json` change that only the page reads
+  (Generate's byte count) is such a one.
+- **Which op it is** is measured only when the engine grew by more than the limit: a build without
+  each op whose own files changed (`changedOps`), its share being the size with every op minus the
+  size without it.
+- **Finished `.wasm` files are compared, not object files:** the linker drops what nothing reaches,
+  takes parts of the libraries and shrinks the result.
 - **Every op** (`--all`, also the engine with no op, the core): the manual run's input
   `sizes: all`, about 85 minutes:
   `gh workflow run bitsmixer-engine.yml --ref <branch> -f sizes=all` (add `-f runners=self` for the
   self-hosted runners).
-- **The 100 KB limit:** an op measured whose share is over 100 KB gzipped is listed ("needs the
-  size-ok label"), as before; the table goes to the run's summary.
-- **The job's timeout:** 30 minutes (150 with `sizes: all`). About 5 minutes go to the steps before
-  the size step and about half a minute to each build there: a PR changing a few ops takes about
-  10 minutes. 149's three ops and the whole engine built in 4.3 minutes on this PC.
+- **The 100 KB limit:** growth over 100 KB gzipped, the engine's or an op's share, is listed ("needs
+  the size-ok label"); the table goes to the run's summary.
+- **The job's timeout:** on the self-hosted runner 30 minutes (150 with `sizes: all`), on GitHub's
+  180 (360).
 
 ### The fuzz job
 

@@ -55,16 +55,16 @@ function selection(): {
   return { code, ops, plan };
 }
 
-/** The same, with sharedChanges: what the size step measures and the shared files it names */
+/** The same, with engineCodeChanges: what the size step compares and measures */
 function sizeSelection(): {
   code: string[];
   ops: string[];
-  shared: { files: string[]; ops: number };
+  engine: string[];
   plan: { mode: string; ops: string[] };
 } {
   const script = `
     import path from 'node:path';
-    import { changedCode, changedOps, fuzzPlan, sharedChanges } from ${JSON.stringify(CHANGES)};
+    import { changedCode, changedOps, engineCodeChanges, fuzzPlan } from ${JSON.stringify(CHANGES)};
     const repo = ${JSON.stringify(repo)};
     const ops = [
       { spec: { id: 'bytes.double.run' }, dir: path.join(repo, 'src-shared/ops/bytes/double') },
@@ -75,7 +75,7 @@ function sizeSelection(): {
     console.log(JSON.stringify({
       code: changedCode(base, [], repo).sort(),
       ops: changedOps(base, ops, repo),
-      shared: sharedChanges(base, ops, repo),
+      engine: engineCodeChanges(base, repo),
       plan: { mode: plan.mode, ops: plan.ops },
     }));
   `;
@@ -190,19 +190,36 @@ describe('what the size step measures', () => {
     git('tag', '-f', 'base');
   });
 
-  it("record/ changed alone, its includers' versions raised: no op measured, the shared files named", () => {
+  it("record/ changed alone, its includers' versions raised: the engine's code, no op's", () => {
     put(`${LIB}record.cpp`, '#include "record.h"\nint record() { return 2; }\n');
     put('src-shared/ops/bytes/double/op.json', '{ "id": "bytes.double.run", "version": 2 }\n');
     const s = sizeSelection();
     expect(s.ops).toEqual([]);
-    expect(s.shared).toEqual({ files: [`${LIB}record.cpp`], ops: 1 });
+    expect(s.engine).toEqual([`${LIB}record.cpp`]);
   });
 
-  it("a change in one op's folder measures that op, with no shared line", () => {
+  it("a change in one op's folder measures that op", () => {
     put('src-shared/ops/bytes/halve/halve.cpp', OP_CPP.replace('n + 1', 'n + 3'));
     const s = sizeSelection();
     expect(s.ops).toEqual(['bytes.halve.run']);
-    expect(s.shared).toEqual({ files: [], ops: 0 });
+    expect(s.engine).toEqual(['src-shared/ops/bytes/halve/halve.cpp']);
+  });
+
+  it("what isn't compiled in the engine is none of its code: JSON, comments, tests, the CLI", () => {
+    put(
+      'src-shared/ops/bytes/halve/op.json',
+      '{ "id": "bytes.halve.run", "action": "generate" }\n'
+    );
+    put('src-shared/ops/bytes/halve/vectors/halve.json', '{ "cases": [1] }\n');
+    put(`${LIB}record.h`, '#pragma once\n// Said again\nint record();\n');
+    put('src-shared/cpp/bitsmixer/tests/new.cpp', 'int t;\n');
+    put('src-shared/cpp/headless/main.cpp', 'int m;\n');
+    expect(sizeSelection().engine).toEqual([]);
+  });
+
+  it('another library version is a change of the engine', () => {
+    put('vcpkg.json', '{ "dependencies": ["zstd"] }\n');
+    expect(sizeSelection().engine).toEqual(['vcpkg.json']);
   });
 
   it('a new op is measured', () => {
