@@ -19,7 +19,7 @@ import { themeColor } from '@shared/theme/theme';
 import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { TranslationKey } from '@i18n';
-import { opText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
+import { opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -36,6 +36,7 @@ import { repeating } from '@shared/tools/bitsmixer/edit/repeat';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { allowedActions } from '@/bitsmixer/features/library/library-actions';
+import { EachBadge } from './each-badge';
 import { ProgressRing, StatusGlyph } from './status-glyphs';
 import { RepeatPasses } from './repeat-passes';
 import {
@@ -148,38 +149,10 @@ function NodeStatusComponent({ nodeId, opId, title, rows }: NodeStatusProps) {
     </span>
   ) : null;
 
-  // The each badge (bitsmixer-lists.md 2.4): "each · 12", the rule on hover
   const lift =
     status?.state === 'running' ? (status.lift ?? result?.lift) : (result?.lift ?? status?.lift);
   const eachBadge = lifted ? (
-    <span
-      className={cc([styles.badge, styles.eachBadge])}
-      data-bm-each-badge={nodeId}
-      onMouseDown={stop}
-    >
-      {lift && lift.items > 0
-        ? t('tools.bitsmixer.list.eachCount', { n: lift.items.toLocaleString('en-US') })
-        : t('tools.bitsmixer.list.each')}
-      <HoverHint
-        hint={() =>
-          t('tools.bitsmixer.list.eachHint', {
-            ports: lifted
-              .split(',')
-              .map(p =>
-                opId
-                  ? opText(
-                      opId,
-                      specOf(opId)?.params.some(q => q.id === p)
-                        ? `params.${p}.label`
-                        : `ports.${p}.label`
-                    )
-                  : p
-              )
-              .join(', '),
-          })
-        }
-      />
-    </span>
+    <EachBadge nodeId={nodeId} opId={opId} ports={lifted.split(',')} items={lift?.items} />
   ) : null;
 
   if (icon?.kind === 'running') {

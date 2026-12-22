@@ -390,7 +390,9 @@ export function historyActionLabel({ action, subject }: EditName): string {
 setHistoryHint((action, subject) =>
   core.hint(
     { action, subject },
-    named => ['connect', 'disconnect'].includes(named.action) && action === 'insertParse'
+    named =>
+      ['connect', 'disconnect'].includes(named.action) &&
+      ['insertParse', 'useReduce'].includes(action)
   )
 );
 

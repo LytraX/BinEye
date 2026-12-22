@@ -21,6 +21,8 @@ own; their changes are listed under the release they lead to. Versions follow
   sample, and *Distinct*, how many different numbers it has.
 - BitsMixer: **Running total** gives the total after each item of a list: a sum, a product, the
   smallest or largest so far, an average, or an AND, OR or XOR.
+- BitsMixer: an Arithmetic that adds or multiplies, with a list in *A* and nothing in *B*, offers
+  Reduce: press *each* beside its title, then *Use Reduce*, for the total of the whole list.
 - BitsMixer: a DES key's length shows in red when it isn't the one its *Variant* takes.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 
