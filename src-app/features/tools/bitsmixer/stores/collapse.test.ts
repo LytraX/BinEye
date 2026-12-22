@@ -415,6 +415,73 @@ describe('Collapse', () => {
     expect(types(collapsed(bytes, ['n2']))).toEqual(['bytes', 'list<bytes>']);
   });
 
+  it.each<[string, BmUiNode[], BmEdge[], string[]]>([
+    [
+      'a list: per item, typed as the port takes it',
+      [op('n1', 'encode.hex.encode', 400, 0)],
+      [wire('l', 'n1'), wire('n1', 'v')],
+      ['bytes', 'bytes'],
+    ],
+    [
+      'two lists paired',
+      [op('n1', 'bytes.join.concat', 400, 0)],
+      [wire('l', 'n1', 'a'), wire('k', 'n1', 'b'), wire('n1', 'v')],
+      ['bytes', 'bytes', 'bytes'],
+    ],
+    [
+      'a list and a single value',
+      [op('n1', 'bytes.join.concat', 400, 0)],
+      [wire('l', 'n1', 'a'), wire('s', 'n1', 'b'), wire('n1', 'v')],
+      ['bytes', 'bytes', 'bytes'],
+    ],
+    [
+      'taken whole at once',
+      [op('n1', 'list.choose.sort', 400, 0)],
+      [wire('l', 'n1'), wire('n1', 'v')],
+      ['list<text>', 'list<text>'],
+    ],
+    [
+      'taken whole after a node that runs per item',
+      [op('n1', 'text.case.change', 400, 0), op('n2', 'list.join.join', 800, 0)],
+      [wire('l', 'n1'), wire('n1', 'n2'), wire('n2', 'v')],
+      ['list<text>', 'text'],
+    ],
+    [
+      'a view inside',
+      [op('n1', 'text.case.change', 400, 0), hex('n2', 800, 0)],
+      [wire('l', 'n1'), wire('n1', 'n2'), wire('n1', 'v')],
+      ['list<text>', 'list<text>'],
+    ],
+    [
+      'a Repeat',
+      [{ ...op('n1', 'text.case.change', 400, 0), repeat: { count: 2 } } as unknown as BmUiNode],
+      [wire('l', 'n1'), wire('n1', 'v')],
+      ['list<text>', 'list<text>'],
+    ],
+    [
+      // Run per item, a failing hex would fail the other output too
+      'two outputs, one of which may fail by itself',
+      [op('n1', 'encode.hex.decode', 400, 0), op('n2', 'encode.hex.encode', 400, 300)],
+      [wire('l', 'n1'), wire('l', 'n2'), wire('n1', 'v'), wire('n2', 'w')],
+      ['list<text>', 'list<bytes>', 'list<bytes>'],
+    ],
+  ])('types the ports of nodes on %s', (_what, chosen, edges, types) => {
+    const outside = [
+      list('l', 0, 0, 'a\nb'),
+      list('k', 0, 300, 'c\nd'),
+      input('s', 0, 600, 'x'),
+      hex('v', 1200, 0),
+      hex('w', 1200, 300),
+    ];
+    const ids = chosen.map(n => n.id);
+    const { definition } = collapsed({ nodes: [...outside, ...chosen], edges }, ids);
+    expect(
+      definition.sheet.nodes.flatMap(n =>
+        n.type === 'chainInput' || n.type === 'chainOutput' ? [n.valueType] : []
+      )
+    ).toEqual(types);
+  });
+
   it('refuses a wire that leaves the selection and comes back, naming both nodes', () => {
     const sheet: CollapseSheet = {
       nodes: [

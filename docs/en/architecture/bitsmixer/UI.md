@@ -697,6 +697,14 @@ the key on the web: nothing collapses while typing):
   op's label, a chain's port, a pin's name, else the node's title; a name taken on that side gets a
   number: "Input 2");
   a wire into a parameter's port is a Chain input wired to that port inside;
+- an input that brought a list takes **one item**, typed as the ports it feeds take it, and so do
+  the outputs that come from it, when that can't change a result (`edit/per-item.ts`): the chain then
+  takes a single value too, and runs once an item on a list. It stays a list when a node inside takes
+  the list whole, directly or after others (Sort, Join, Reduce, a view, a node with Repeat or with
+  *Skip* on), and when it can't be told. Run per item, a chain is one node: it fails whole when an item
+  fails, and runs nothing on an empty list. So it also stays a list when an output doesn't come from
+  every input, when a node that may fail isn't on the way to every output, and when one that may fail
+  is worked out apart from the list. Chains made before keep their types;
 - one Chain output per selected port wired out, named after the first named view that shows its
   value whole (Hex, Text, Tree, Entropy or Image, through reroutes too; a Check, Diff or Report shows
   several), else after the port;
@@ -835,7 +843,8 @@ opens at its _More_ button, whose hint closes while the menu or properties are o
 - A card, pair or promotion edit starts from the version as committed (what was typed committed
   first), never from a body rebuilt from the sheet.
 
-Jest: `stores/collapse.test.ts` (Collapse's ports, values unchanged by inlining every chain
+Jest: `stores/per-item.model.test.ts` (random sheets with lists: the values before, after a Collapse,
+one around it, and an Expand, worked out apart from the page's typing); `stores/collapse.test.ts` (Collapse's ports, values unchanged by inlining every chain
 (`chain-test-utils.ts`), chips and sockets, the refusals, Collapse all; Expand's round trip on four
 graphs and mixed sockets, promoted values, defaults into their nodes, a text default's encoding,
 two conversions on one path, a pass-through's two chips, the bool refusal, one level) and

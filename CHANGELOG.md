@@ -31,6 +31,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Changed
 
+- BitsMixer: a chain made from nodes that work on a list takes a single value too, when each of the
+  nodes takes the list an item at a time. Chains you already have stay as they are.
 - BitsMixer: a Diff that stopped at its limit of changed lines has no patch to copy or save, as it
   would hold only part of the changes.
 
