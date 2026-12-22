@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Math ops' cases Words has no operation for, from Python's standard library only.
 
-    python -I scripts/bitsmixer/math-rules-oracle.py            # checks each op's vectors/rules.json
+    python -I scripts/bitsmixer/math-rules-oracle.py            # checks each op's vectors
     python -I scripts/bitsmixer/math-rules-oracle.py --write    # writes them
 
 Everything else is Words' own code's (src-app/features/tools/bitsmixer/oracle/math-oracle.test.ts).
@@ -15,10 +15,17 @@ Everything else is Words' own code's (src-app/features/tools/bitsmixer/oracle/ma
 - **Float conversions:** a float given to To float comes out as it is; an integer given to To
   integer is its value clamped to the width's range (as FTOI clamps a float).
 - **Logic and Not** on bools: Python's and, or, !=, not.
+- **Reduce's variances and standard deviations:** the statistics module, which rounds the square
+  root correctly from Python 3.11 on (3.10's can be one unit off), so this needs 3.11. Each root is
+  also checked against the exact variance.
+- **Running total:** itertools.accumulate over the integer and float rules, written here.
 """
+import itertools
 import json
 import math
 import os
+import random
+import statistics
 import struct
 import sys
 from fractions import Fraction
@@ -241,6 +248,226 @@ def reduce_rule_cases():
     return out
 
 
+# ---- Reduce's variances, deviations and Distinct --------------------------------------------------
+
+def nearest(root, exact):
+    """Whether the double `root` is the one nearest to the square root of `exact`"""
+    if exact == 0:
+        return root == 0
+    largest = sys.float_info.max
+    if root == math.inf:
+        return exact >= (Fraction(largest) + Fraction(math.ulp(largest)) / 2) ** 2
+    r = Fraction(root)
+    below = (r + Fraction(math.nextafter(root, 0.0))) / 2 if root else Fraction(0)
+    above = r + Fraction(math.ulp(root)) / 2
+    even = struct.unpack("<Q", struct.pack("<d", root))[0] % 2 == 0
+    low, high = below * below, above * above
+    return low <= exact <= high if even else low < exact < high
+
+
+def spread(by, xs):
+    if any(isinstance(x, float) and not math.isfinite(x) for x in xs):
+        return math.nan
+    of = {"variance": statistics.pvariance, "varianceSample": statistics.variance,
+          "stdev": statistics.pstdev, "stdevSample": statistics.stdev}[by]
+    try:
+        got = float(of(xs))
+    except OverflowError:
+        got = math.inf  # past the largest double: rounded to nearest, an infinity
+    n = len(xs)
+    mean = sum(map(Fraction, xs)) / n
+    exact = sum((x - mean) ** 2 for x in map(Fraction, xs)) / (n - 1 if by.endswith("Sample") else n)
+    if by.startswith("stdev"):
+        assert nearest(got, exact), (by, xs)
+    elif got != math.inf:
+        assert got == float(exact), (by, xs)
+    return got
+
+
+def different(xs):
+    return len({"nan" if isinstance(x, float) and math.isnan(x) else order_key(x) for x in xs})
+
+
+def spread_lists():
+    rnd = random.Random(285)
+    lists = REDUCE_LISTS + [
+        [2, 4, 4, 4, 5, 5, 7, 9], [1.5, 2.5, 2.5, 2.75, 3.25, 4.75], [1, 2], [0, 1], [10, 12, 23, 23, 16, 23, 21, 16],
+        # Far from 0: a running sum in doubles loses these
+        [1e9 + 4, 1e9 + 7, 1e9 + 13, 1e9 + 16], [1e16, 1e16 + 2, 1e16 + 4], [1e300, 1.0, -1e300],
+        # The ends of binary64, and past its largest value
+        [5e-324, 1e-323, 5e-324, 2e-323], [2.2250738585072014e-308, 5e-324], [1.7976931348623157e308, -1.7976931348623157e308],
+        [1e-160, 3e-160, 2e-160], [1e160, 3e160], [(1 << 1024) - 1, -(1 << 1023)], [(1 << 1024) - 1, (1 << 1024) - 2],
+        [(1 << 1024) - 1, 5e-324], [(1 << 500) + 1, (1 << 500) + 3, 1 << 500],
+        [math.nan, 1], [math.inf, 2, 3], [math.nan, 5, math.nan], [0.0, -0.0, 0], [math.inf, math.inf, -math.inf],
+    ]
+    for _ in range(40):
+        n = rnd.randint(2, 40)
+        e = rnd.randint(-1000, 900)
+        lists.append([rnd.choice((-1, 1)) * math.ldexp(rnd.getrandbits(53), e + rnd.randint(-60, 60) - 52) for _ in range(n)])
+    for _ in range(20):
+        bits = rnd.choice((8, 53, 64, 200, 1023))
+        lists.append([rnd.getrandbits(bits) - (rnd.getrandbits(bits) if rnd.random() < 0.5 else 0)
+                      if rnd.random() < 0.8 else rnd.uniform(-10, 10) for _ in range(rnd.randint(2, 30))])
+    return lists
+
+
+def spread_cases():
+    out = []
+    for at, xs in enumerate(spread_lists()):
+        label = repr(xs) if len(repr(xs)) < 80 else "list %d, %d items" % (at, len(xs))
+        for by in ("variance", "varianceSample", "stdev", "stdevSample"):
+            sample = by.endswith("Sample")
+            if sample and len(xs) < 2:
+                continue
+            out.append({"name": "%s %s" % (by, label), "params": {"by": by}, "in": {"in": lst(xs)},
+                        "out": {"out": {"hex": hexof(spread(by, xs))}}})
+        out.append({"name": "distinct %s" % label, "params": {"by": "distinct"}, "in": {"in": lst(xs)},
+                    "out": {"out": {"hex": ival(different(xs), chosen=False)}}})
+    for by in ("variance", "varianceSample", "stdev", "stdevSample"):
+        out.append({"name": "%s of an empty list" % by, "params": {"by": by}, "in": {"in": lst([])},
+                    "error": "list.reduce.numbers.errors.noItems"})
+    for by in ("varianceSample", "stdevSample"):
+        for x in (5, math.nan):
+            out.append({"name": "%s of one item, %r" % (by, x), "params": {"by": by}, "in": {"in": lst([x])},
+                        "error": "list.reduce.numbers.errors.oneItem"})
+    # The first NaN's own bits, made quiet, as Average gives them
+    signaling = "01014000" + struct.pack("<Q", 0xFFF0000000000123).hex()
+    quiet = "01014000" + struct.pack("<Q", 0xFFF8000000000123).hex()
+    for by in ("variance", "stdev", "stdevSample"):
+        out.append({"name": "%s keeps the first NaN's bits" % by, "params": {"by": by},
+                    "in": {"in": {"list": {"type": "number", "items": [
+                        {"hex": fval(math.inf)}, {"hex": signaling}, {"hex": nanval()}]}}},
+                    "out": {"out": {"hex": quiet}}})
+    out.append({"name": "distinct of an empty list", "params": {"by": "distinct"}, "in": {"in": lst([])},
+                "out": {"out": {"hex": ival(0, 8, False, chosen=False)}}})
+    many = list(range(300)) + [float(x) for x in range(100)]
+    out.append({"name": "distinct needs 16 bits", "params": {"by": "distinct"}, "in": {"in": lst(many)},
+                "out": {"out": {"hex": ival(300, chosen=False)}}})
+    return out
+
+
+# ---- Running total --------------------------------------------------------------------------------
+# A number here: a float, or an integer (value, width, signed, chosen)
+
+def adapted(n):
+    for w in (8, 16, 32, 64, 128, 256, 512, 1024):
+        if 0 <= n < (1 << w):
+            return (n, w, False, False)
+        if -(1 << (w - 1)) <= n < 0:
+            return (n, w, True, False)
+    raise OverflowError(n)
+
+
+def wrapped(n, width, signed):
+    n %= 1 << width
+    return (n - (1 << width) if signed and n >> (width - 1) else n, width, signed, True)
+
+
+def as_float(x):
+    if isinstance(x, float):
+        return x
+    try:
+        return float(x[0])
+    except OverflowError:
+        return math.copysign(math.inf, x[0])
+
+
+def two(calculate, a, b):
+    """ADD or MUL of two numbers: an integer meeting a float is rounded to one first"""
+    if isinstance(a, float) or isinstance(b, float):
+        return calculate(as_float(a), as_float(b))
+    n = calculate(a[0], b[0])
+    if not (a[3] or b[3]):
+        return adapted(n)
+    return wrapped(n, max(a[1], b[1]), (a[3] and a[2]) or (b[3] and b[2]))
+
+
+def gate(calculate, a, b):
+    """AND, OR or XOR: a chosen operand's bits, an adapted one's two's complement"""
+    n = calculate(*(x[0] % (1 << x[1]) if x[3] else x[0] for x in (a, b)))
+    return wrapped(n, max(a[1], b[1]), False) if a[3] or b[3] else adapted(n)
+
+
+def pick(better, a, b):
+    if any(isinstance(x, float) and math.isnan(x) for x in (a, b)):
+        return a if isinstance(a, float) and math.isnan(a) else b
+    ka, kb = (order_key(x if isinstance(x, float) else x[0]) for x in (a, b))
+    return b if better(kb, ka) else a
+
+
+def first_of(by, x):
+    """One item alone: itself; a gate's as unsigned bits when its width is chosen"""
+    if by in ("and", "or", "xor") and x[3]:
+        return wrapped(x[0], x[1], False)
+    return x
+
+
+def running(by, xs):
+    # An integer with no chosen width is read at the narrowest that holds it, however it's stored
+    xs = [adapted(x[0]) if not isinstance(x, float) and not x[3] else x for x in xs]
+    if by == "average":
+        plain = [x if isinstance(x, float) else x[0] for x in xs]
+        return [exact_mean(plain[:i + 1]) for i in range(len(xs))]
+    step = {
+        "sum": lambda a, b: two(lambda x, y: x + y, a, b),
+        "product": lambda a, b: two(lambda x, y: x * y, a, b),
+        "min": lambda a, b: pick(lambda x, y: x < y, a, b),
+        "max": lambda a, b: pick(lambda x, y: x > y, a, b),
+        "and": lambda a, b: gate(lambda x, y: x & y, a, b),
+        "or": lambda a, b: gate(lambda x, y: x | y, a, b),
+        "xor": lambda a, b: gate(lambda x, y: x ^ y, a, b),
+    }[by]
+    totals = list(itertools.accumulate(xs, step))
+    return [first_of(by, x) for x in totals[:1]] + totals[1:]
+
+
+def number_hex(x):
+    return hexof(x) if isinstance(x, float) else ival(*x)
+
+
+def numbers(xs):
+    return {"list": {"type": "number", "items": [{"hex": number_hex(x)} for x in xs]}}
+
+
+def running_cases():
+    a, u, s = adapted, lambda n, w: wrapped(n, w, False), lambda n, w: wrapped(n, w, True)
+    integers = [
+        [a(1), a(2), a(3)], [a(5)], [a(100), a(100), a(100), a(-300), a(-1)], [u(200, 8), u(100, 8), u(7, 8)],
+        [s(-5, 8), u(200, 8), u(70000, 32)], [a(300), u(1, 8), s(-1, 16)], [u(255, 8), a(1), a(1000)],
+        [u(1 << 63, 64), u(1 << 63, 64), u(1, 128), a(3)], [(-1, 16, True, False), u(1, 8)], [(-1, 16, True, False)],
+        [s(-1, 8)], [a(1 << 1000), a(-(1 << 1000)), a(6)], [u(3, 64), u((1 << 64) - 1, 64), a(2), s(-7, 64)],
+        [s(-128, 8), s(-1, 8), s(127, 8), s(2, 8)], [a(0b1100), a(0b1010), a(-1), a(0b0110)],
+    ]
+    mixed = [
+        [a(20), 19.99, 19.99, a(3)], [0.1, 0.2, 0.3, 0.4], [u(3, 8), u(4, 8), 0.5, u(1 << 60, 64)], [1e308, 1e308, -1e308],
+        [a((1 << 53) + 1), 1.0, a(1)], [-0.0, 0.0], [a(1), math.nan, a(5)], [math.inf, a(1), -math.inf, a(2)], [a(2), 2.0, a(2)],
+        [2.5, a(1), 1.0, a(3), a(-4)],
+    ]
+    out = []
+    for xs in integers + mixed:
+        label = ", ".join(repr(x) if isinstance(x, float) else
+                          "%d%s" % (x[0], " (%s%d)" % ("s" if x[2] else "u", x[1]) if x[3] or x != a(x[0]) else "")
+                          for x in xs)
+        for by in ("sum", "product", "min", "max", "average", "and", "or", "xor"):
+            if by in ("and", "or", "xor") and any(isinstance(x, float) for x in xs):
+                continue
+            try:
+                want = running(by, xs)
+            except OverflowError:
+                out.append({"name": "%s %s" % (by, label), "params": {"by": by}, "in": {"in": numbers(xs)},
+                            "error": "engine.errors.integerResultTooWide"})
+                continue
+            out.append({"name": "%s %s" % (by, label), "params": {"by": by}, "in": {"in": numbers(xs)},
+                        "out": {"out": numbers(want)}})
+    for by in ("sum", "product", "min", "max", "average", "and", "or", "xor"):
+        out.append({"name": "%s of an empty list" % by, "params": {"by": by}, "in": {"in": numbers([])},
+                    "out": {"out": numbers([])}})
+    for by in ("and", "or", "xor"):
+        out.append({"name": "%s with a float" % by, "params": {"by": by}, "in": {"in": numbers([a(1), a(3), 2.5])},
+                    "error": {"key": "list.accumulate.numbers.errors.notInteger", "values": {"position": "3"}}})
+    return out
+
+
 def bools_cases():
     out = []
     for items in ([], [True], [False], [True, True], [True, False], [False, False], [False, True, True]):
@@ -265,23 +492,39 @@ FILES = {
     "logic-not": not_cases,
     "../list/reduce": reduce_rule_cases,
     "../list/all-any": bools_cases,
+    "../list/reduce/vectors/spread.json": spread_cases,
+    "../list/accumulate": running_cases,
 }
 SOURCE = ("Made for task 133: the Math ops' cases Words has no operation for, by rule "
           "(scripts/bitsmixer/math-rules-oracle.py): an integer and a float compared exactly with "
           "Python's fractions.Fraction; a float refused where integers are taken; Float "
           "conversions' pass-through and clamp; Logic and Not by Python's own operators")
 
+SOURCES = {
+    "../list/reduce/vectors/spread.json":
+        "Python 3.11's statistics module (pvariance, variance, pstdev, stdev: exact fractions, rounded once; its "
+        "square root is correctly rounded from 3.11 on, and each is checked here against the exact variance), and a "
+        "set of exact values for Distinct (scripts/bitsmixer/math-rules-oracle.py)",
+    "../list/accumulate":
+        "Python's itertools.accumulate over the integer and float rules written in "
+        "scripts/bitsmixer/math-rules-oracle.py, and fractions.Fraction for the averages",
+}
+
 
 def main():
+    if sys.version_info < (3, 11):
+        sys.exit("math-rules-oracle: needs Python 3.11 or later, whose statistics rounds a square root correctly")
     write = "--write" in sys.argv
     problems = total = 0
     for folder, make in FILES.items():
-        doc = {"source": SOURCE, "made": True, "cases": make()}
+        doc = {"source": SOURCES.get(folder, SOURCE), "made": True, "cases": make()}
         total += len(doc["cases"])
         names = [c["name"] for c in doc["cases"]]
         assert len(names) == len(set(names)), folder
-        path = os.path.join(OPS, folder, "vectors", "rules.json")
+        path = os.path.normpath(os.path.join(OPS, folder) if folder.endswith(".json") else
+                                os.path.join(OPS, folder, "vectors", "rules.json"))
         if write:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w", encoding="utf-8", newline="") as f:
                 json.dump(doc, f, ensure_ascii=False, indent=2)
                 f.write("\n")

@@ -1,0 +1,47 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "list.accumulate.numbers",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "list",
+  "aliases": [
+    "running total",
+    "cumulative sum",
+    "cumulative",
+    "prefix sum",
+    "accumulate",
+    "scan",
+    "cumsum",
+    "balance"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "list", "items": ["number"] }],
+  "outputs": [{ "id": "out", "type": "list", "items": ["number"] }],
+  "params": [
+    {
+      "id": "by",
+      "type": "enum",
+      "values": ["sum", "product", "min", "max", "average", "and", "or", "xor"],
+      "default": "sum",
+      "control": "choice",
+      "picks": {
+        "sum": ["running sum", "cumulative sum", "cumsum"],
+        "product": ["running product", "cumulative product", "cumprod"],
+        "min": ["running minimum", "lowest so far", "cummin"],
+        "max": ["running maximum", "highest so far", "cummax"],
+        "average": ["running average", "cumulative average", "mean so far"],
+        "and": ["running and"],
+        "or": ["running or"],
+        "xor": ["running xor"]
+      }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

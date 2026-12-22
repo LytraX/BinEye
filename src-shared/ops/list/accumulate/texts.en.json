@@ -1,0 +1,32 @@
+{
+  "title": "Running total",
+  "description": "The total after each item of a list of numbers: 1, 2, 3 gives 1, 3, 6. By can also be the product, the smallest, the largest or the average so far, or the AND, OR or XOR. The list it gives is as long as the one it takes.",
+  "ports": {
+    "in": { "label": "Numbers", "tooltip": "A list of numbers" },
+    "out": { "label": "Totals", "tooltip": "A list of numbers: each one the total up to that item" }
+  },
+  "params": {
+    "by": {
+      "label": "By",
+      "tooltip": "What each item is of the numbers up to it, exactly as Reduce gives it for them, its kind and width too. AND, OR and XOR take integers. An empty list gives an empty list",
+      "values": {
+        "sum": "Sum",
+        "product": "Product",
+        "min": "Min",
+        "max": "Max",
+        "average": "Average",
+        "and": "AND of all",
+        "or": "OR of all",
+        "xor": "XOR of all"
+      }
+    }
+  },
+  "errors": {
+    "notInteger": "Item {{position}} is a float: AND, OR and XOR take integers"
+  },
+  "examples": {
+    "balance": "Each item is the balance after that payment: 100 comes in, 30 and 45.5 go out, 20 comes in.",
+    "offsets": "Three parts of 16, 40 and 8 bytes, one after another: each total is where the next part starts.",
+    "highest-so-far": "With By at Max, each item is the highest reading up to then."
+  }
+}

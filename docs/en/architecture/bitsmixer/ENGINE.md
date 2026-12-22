@@ -3399,10 +3399,22 @@ before, on every machine.
     point, 2^-1074 a unit, 2304 bits; divided by the count; rounded to nearest, ties to even);
     a Median of an even count is the exact mean of the middle two; a NaN gives the quiet NaN; +∞
     with −∞ in the average gives the positive NaN;
+  - Standard deviation and Variance, each of the whole population (÷ n) or of a sample (÷ n − 1):
+    binary64, from the exact sum and the exact sum of squares, so (n·Σx² − (Σx)²) / n·d is exact and
+    is rounded once, the root included (nearest, ties to even). Any float and any integer to 1024
+    bits. A NaN or an infinity gives the NaN Average's rule gives;
+  - Distinct: how many items Unique keeps, by its comparison (`list/unique`), an unsigned
+    integer;
   - AND, OR, XOR of all: a fold of Bitwise operations. A single adapted integer keeps its value.
     A single chosen integer gives its unsigned pattern at that width.
   - **An empty list:** Sum 0, Product 1, AND 255 (all ones at 8 bits), OR and XOR 0, each an
-    unsigned 8-bit integer; Min, Max, Average and Median the node's error "no items".
+    unsigned 8-bit integer; Distinct 0; Min, Max, Average, Median and the four measures of
+    spread the node's error `noItems`. A sample of one item is the error `oneItem`.
+- **Running total** (`list.accumulate.numbers`), a list as long as its input: item i is what Reduce
+  gives for the first i items, kind and width too. *By* is Reduce's Sum, Product, Min, Max, Average,
+  AND, OR and XOR. Both use one fold (`list/fold.h`, its exact sums in `list/exact_sum.h`), which can
+  give its result after any item: a new *By* that can be kept up to date item by item goes there, and
+  `lift_tests.cpp` holds the two together. One pass, in steps, so a cancel stops it.
 - **All / Any** (`list.reduce.bools`) on a `list<bool>`: All of an empty list is true, Any false.
 - *Count* exists (131).
 

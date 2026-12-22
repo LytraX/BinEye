@@ -1,0 +1,215 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "balance",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "payments": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "0000080064"
+                  },
+                  {
+                    "hex": "00010800e2"
+                  },
+                  {
+                    "hex": "010140000000000000c046c0"
+                  },
+                  {
+                    "hex": "0000080014"
+                  }
+                ]
+              }
+            }
+          },
+          "balance": {
+            "type": "op",
+            "op": "list.accumulate.numbers",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "payments.out",
+            "to": "balance.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Balance",
+          "request": {
+            "node": "balance"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080064"
+                },
+                {
+                  "hex": "0000080046"
+                },
+                {
+                  "hex": "010140000000000000803840"
+                },
+                {
+                  "hex": "010140000000000000404640"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "offsets",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "sizes": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "0000080010"
+                  },
+                  {
+                    "hex": "0000080028"
+                  },
+                  {
+                    "hex": "0000080008"
+                  }
+                ]
+              }
+            }
+          },
+          "ends": {
+            "type": "op",
+            "op": "list.accumulate.numbers",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "sizes.out",
+            "to": "ends.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Ends",
+          "request": {
+            "node": "ends"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "0000080010"
+                },
+                {
+                  "hex": "0000080038"
+                },
+                {
+                  "hex": "0000080040"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "highest-so-far",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "readings": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "000008000c"
+                  },
+                  {
+                    "hex": "0000080009"
+                  },
+                  {
+                    "hex": "000008000f"
+                  },
+                  {
+                    "hex": "000008000e"
+                  },
+                  {
+                    "hex": "0000080012"
+                  }
+                ]
+              }
+            }
+          },
+          "highest": {
+            "type": "op",
+            "op": "list.accumulate.numbers",
+            "opVersion": 1,
+            "params": {
+              "by": "max"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "readings.out",
+            "to": "highest.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Highest so far",
+          "request": {
+            "node": "highest"
+          },
+          "expect": {
+            "outcome": "value",
+            "list": {
+              "type": "number",
+              "items": [
+                {
+                  "hex": "000008000c"
+                },
+                {
+                  "hex": "000008000c"
+                },
+                {
+                  "hex": "000008000f"
+                },
+                {
+                  "hex": "000008000f"
+                },
+                {
+                  "hex": "0000080012"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
