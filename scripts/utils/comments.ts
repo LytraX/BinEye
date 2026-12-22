@@ -1,6 +1,7 @@
 // Comments in source files, by language: where they are, the task references in them, and the
 // code with them removed. check-comments.mjs runs it over the repository; the proofs that an edit
-// changed only comments compare the code with comments removed before and after.
+// changed only comments compare the code with comments removed before and after. The pages of the
+// documentation are read whole (taskReferencesInPage).
 //
 // TS and JS files are read by the TypeScript parser, so strings, template literals, regular
 // expressions and JSX text are never taken for comments. The other languages have a small lexer
@@ -524,6 +525,35 @@ function lineIndex(text: string) {
 }
 
 /**
+ * The task references in `body`, a stretch of `text` from offset `start` with its markers and line
+ * breaks already turned to spaces, one for one. Each is given at its line in `text`.
+ */
+function referencesIn(body: string, start: number, text: string): Finding[] {
+  const lineOf = lineIndex(text);
+  const lines = text.split('\n');
+  // Fold runs of spaces between words to one for the match, keeping a map back to offsets
+  const map: number[] = [];
+  for (let k = 0; k < body.length; k++) {
+    if (body[k] !== ' ' || body[k - 1] !== ' ') map.push(k);
+  }
+  const compact = body.replace(/ +/g, ' ');
+  return [...compact.matchAll(new RegExp(TASK_REFERENCE.source, 'gi'))].map(m => {
+    const line = lineOf(start + map[m.index ?? 0]);
+    return { line, text: lines[line - 1].replace(/\r$/, '').trim(), match: m[0] };
+  });
+}
+
+/**
+ * The task references anywhere in a page of the documentation (Markdown or MDX): its prose, its
+ * headings, its links' anchors and its code blocks. A reference wrapped over two lines, in a quote
+ * or not, or with bold inside it, is found too, at the line it starts on.
+ */
+export function taskReferencesInPage(text: string): Finding[] {
+  const body = text.replace(/\n[ \t]*>+|[\r\n\t*]/g, m => ' '.repeat(m.length));
+  return referencesIn(body, 0, text);
+}
+
+/**
  * The task references in a file's comments. Adjacent line comments are read as one, so a
  * reference wrapped from one line to the next is found; each is reported at the line it starts on.
  */
@@ -534,8 +564,6 @@ export function taskReferences(text: string, syntax: Syntax, file = 'file.ts'): 
     ' '.repeat(m.length)
   );
   if (!new RegExp(TASK_REFERENCE.source, 'i').test(folded)) return [];
-  const lineOf = lineIndex(text);
-  const lines = text.split('\n');
   const comments = commentsOf(text, syntax, file);
   // Group comments separated by whitespace only, so a reference can span them
   const groups: Comment[][] = [];
@@ -562,19 +590,7 @@ export function taskReferences(text: string, syntax: Syntax, file = 'file.ts'): 
       .join('')
       // Markers: //, /*, */, a leading * of a block's line, #, <# #>, triple quotes
       .replace(/\/\/+|\/\*+|\*+\/|(?<=\s)\*(?=\s)|<#|#>|#+|"""|'''/g, m => ' '.repeat(m.length));
-    // Fold runs of spaces between words to one for the match, keeping a map back to offsets
-    const map: number[] = [];
-    let compact = '';
-    for (let k = 0; k < body.length; k++) {
-      if (body[k] === ' ' && compact.endsWith(' ')) continue;
-      compact += body[k];
-      map.push(k);
-    }
-    for (const m of compact.matchAll(new RegExp(TASK_REFERENCE.source, 'gi'))) {
-      const at = start + map[m.index ?? 0];
-      const line = lineOf(at);
-      findings.push({ line, text: lines[line - 1].replace(/\r$/, '').trim(), match: m[0] });
-    }
+    findings.push(...referencesIn(body, start, text));
   }
   return findings;
 }
