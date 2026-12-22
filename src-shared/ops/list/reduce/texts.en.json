@@ -8,7 +8,7 @@
   "params": {
     "by": {
       "label": "By",
-      "tooltip": "Sum and Product: ADD and MUL from the first item on, as a chain of Arithmetic nodes: integers are exact until a chosen width enters the fold, then wrap at the widest width so far. From the first float on, 64-bit floats. Min, Max: the item itself, compared by value (an integer and a float exactly; the first of equal ones; a NaN wins). Average and Median: a 64-bit float, the exact mean rounded once; a Median of an even count is the mean of the middle two. Variance and Standard deviation: a 64-bit float, the exact value rounded once; they divide by the count, and for a sample by the count less 1. Distinct: how many different numbers, equal as Unique compares (1 and 1.0 are one). AND, OR, XOR: fold the items by the Bitwise rules. An empty list: Sum 0, Product 1, Distinct 0, AND 255 (all ones at 8 bits), OR and XOR 0; the others have no answer",
+      "tooltip": "Sum, Product: integers are exact until an item has a chosen width, then wrap at the widest width so far; from the first float on, 64-bit floats. Min, Max: the item itself; a NaN wins. Average, Median, Variance and Standard deviation: a 64-bit float, the exact value rounded once. A Median of an even count is the mean of the middle two. Variance and Standard deviation divide by the count; for a sample, by the count less 1. Distinct: how many different numbers (1 and 1.0 are one). AND, OR, XOR take integers. An empty list: Sum and Distinct 0, Product 1, AND 255, OR and XOR 0; the others have no answer",
       "values": {
         "sum": "Sum",
         "product": "Product",
