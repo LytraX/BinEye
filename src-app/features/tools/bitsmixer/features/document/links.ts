@@ -38,7 +38,13 @@ import type { Documents } from './document';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
 import i18n from 'i18next';
-import { copyOpened, copyPicked, pickInVscode, type VscodeOpened } from './vscode-pick';
+import {
+  copyOpened,
+  copyPicked,
+  copyPickedAgain,
+  pickInVscode,
+  type VscodeOpened,
+} from './vscode-pick';
 import { EMBED_CONFIRM_BYTES, EMBED_HARD_MAX_BYTES } from './embed-limits';
 
 /** Sources whose links the user chose not to read this session (Don't read) */
@@ -631,10 +637,22 @@ interface ChosenFile {
   name: string;
   /** Whether it is the file the link had, by its size and its fingerprint */
   isFileOf(ref: LinkedFileDoc): Promise<boolean>;
-  /** Makes it the link's. One that isn't the file it had is used too, and says so in the popover */
+  /**
+   * Makes it the link's, opened for that link alone: several links may take it. One that isn't
+   * the file the link had is used too, and says so in the popover
+   */
   give(id: string, ref: LinkedFileDoc): Promise<void>;
-  /** No link takes it */
+  /** The links that take it have it: what was opened of it and is no link's closes */
   drop(): Promise<void>;
+}
+
+/** Closes a file the engine has open, unless a source reads it; whether it closed */
+async function closeUnread(file: string): Promise<boolean> {
+  const read = Object.values(useSourceStore.getState().sources).some(
+    s => s.file === file || (s.value && 'file' in s.value && s.value.file === file)
+  );
+  if (!read) await (await runtime.ensureClient()).closeFile(file).catch(() => undefined);
+  return !read;
 }
 
 /** The link takes the file picked, made a link of its own by `linkPicked` */
@@ -645,39 +663,54 @@ function giveMade(id: string, ref: LinkedFileDoc, next: SourceRuntime): void {
 
 function chosenPath(path: string): ChosenFile {
   let opened: Promise<BmFileRef> | undefined;
-  const open = () => (opened ??= runtime.ensureClient().then(client => client.openFile(path)));
+  const open = () => runtime.ensureClient().then(client => client.openFile(path));
   return {
     name: baseName(path),
     async isFileOf(ref) {
-      const { file, size } = await open();
+      const { file, size } = await (opened ??= open());
       return sameFile(ref, file, size, null);
     },
     async give(id, ref) {
-      giveMade(id, ref, await linkPicked(id, await open(), { source: path, name: ref.name }));
+      // The host has one opening of a path, and gives its id again while the file is unchanged:
+      // links of one file share it here, so it closes only when no source reads it
+      opened = open();
+      giveMade(id, ref, await linkPicked(id, await opened, { source: path, name: ref.name }));
     },
     async drop() {
       const file = await opened?.catch(() => undefined);
-      if (file) await (await runtime.ensureClient()).closeFile(file.file).catch(() => undefined);
+      if (file) await closeUnread(file.file);
     },
   };
 }
 
 function chosenInVscode(one: VscodeOpened): ChosenFile {
-  let made: Promise<{ picked: PickedFile; opened: BmFileRef }> | undefined;
-  const open = () =>
-    (made ??= copyPicked(one).then(async picked => ({
+  interface Copy {
+    picked: PickedFile;
+    opened: BmFileRef;
+  }
+  const made: Promise<Copy>[] = [];
+  const make = (copying: Promise<PickedFile>): Promise<Copy> => {
+    const copy = copying.then(async picked => ({
       picked,
       opened: await (await runtime.ensureClient()).openFile(picked.source as FileSystemFileHandle),
-    })));
+    }));
+    made.push(copy);
+    return copy;
+  };
+  const first = () => made[0] ?? make(copyPicked(one));
+  let given = false;
   return {
     name: one.name,
     async isFileOf(ref) {
       // Of another size it's another file: nothing is copied to say so
       if (one.size !== ref.fingerprint.size) return false;
-      return sameFile(ref, (await open()).opened.file, one.size, null);
+      return sameFile(ref, (await first()).opened.file, one.size, null);
     },
     async give(id, ref) {
-      const { picked, opened } = await open();
+      // A link's copy goes with it (`dropCopy`), so each link has its own
+      const copy = await first();
+      const { picked, opened } = given ? await make(copyPickedAgain(copy.picked)) : copy;
+      given = true;
       const next = await linkPicked(id, opened, { ...picked, name: ref.name });
       // The link's earlier copy goes; the picked file's copy is the link's now
       await dropCopy(id);
@@ -685,11 +718,13 @@ function chosenInVscode(one: VscodeOpened): ChosenFile {
       giveMade(id, ref, next);
     },
     async drop() {
-      if (!made) return void vs.request({ op: 'close', token: one.token }).catch(() => undefined);
-      const copy = await made.catch(() => null);
-      if (!copy) return;
-      await (await runtime.ensureClient()).closeFile(copy.opened.file).catch(() => undefined);
-      if (copy.picked.copy) await web.removeEditorEntry(copy.picked.copy);
+      if (!made.length)
+        return void vs.request({ op: 'close', token: one.token }).catch(() => undefined);
+      for (const making of made) {
+        const copy = await making.catch(() => null);
+        if (copy && (await closeUnread(copy.opened.file)) && copy.picked.copy)
+          await web.removeEditorEntry(copy.picked.copy);
+      }
     },
   };
 }
@@ -705,8 +740,9 @@ function chosenOnWeb(d: Documents, file: File, handle: FileSystemFileHandle | nu
     },
     give: (id, ref) => applyPicked(id, ref, file, handle, d),
     async drop() {
+      // The compare's opening: a link opens its own
       const read = await opened?.catch(() => undefined);
-      if (read) await (await runtime.ensureClient()).closeFile(read.file).catch(() => undefined);
+      if (read) await closeUnread(read.file);
     },
   };
 }
@@ -764,8 +800,9 @@ const ignoresCase = () => /win|mac/i.test(navigator.platform || navigator.userAg
 
 /**
  * Which picked file is which link's, by the links' file names. A name that one link asks for and
- * one file has needs no look inside. Of several, a file goes to the link whose file it is by its
- * size and fingerprint, when it is that link's alone and the link has no other such file
+ * one file has needs no look inside. Of several, a file goes to every link whose file it is by its
+ * size and fingerprint; a link that has two such files takes the first picked, as they hold the
+ * same bytes
  */
 async function matched(
   links: readonly string[],
@@ -780,15 +817,16 @@ async function matched(
     const names = [ref.name, ...(path ? [baseName(path)] : [])].map(fold);
     return files.flatMap(file => (names.includes(fold(file.name)) ? [{ id, ref, file }] : []));
   });
-  type Pair = (typeof pairs)[number];
-  const alone = (pair: Pair, among: readonly Pair[]) =>
-    among.every(other => other === pair || (other.id !== pair.id && other.file !== pair.file));
-  const clear = pairs.filter(pair => alone(pair, pairs));
-  const same: Pair[] = [];
-  for (const pair of pairs)
-    if (!clear.includes(pair) && (await pair.file.isFileOf(pair.ref).catch(() => false)))
-      same.push(pair);
-  return [...clear, ...same.filter(pair => alone(pair, same))];
+  const found: { id: string; file: ChosenFile }[] = [];
+  for (const pair of pairs) {
+    const { id, ref, file } = pair;
+    if (found.some(one => one.id === id)) continue;
+    const alone = pairs.every(o => o === pair || (o.id !== id && o.file !== file));
+    // With no fingerprint to compare, a size alone doesn't tell
+    if (alone || (ref.fingerprint.quick && (await file.isFileOf(ref).catch(() => false))))
+      found.push({ id, file });
+  }
+  return found;
 }
 
 /**
@@ -799,11 +837,9 @@ export async function pickFiles(ids: readonly string[]): Promise<{ found: number
   const files = await chooseFiles(true);
   if (!files) return null;
   let found = 0;
-  const given = new Set<ChosenFile>();
   for (const { id, file } of await matched(ids, files)) {
     const ref = linkOf(id);
     if (!ref) continue;
-    given.add(file);
     try {
       await file.give(id, ref);
       found++;
@@ -811,7 +847,7 @@ export async function pickFiles(ids: readonly string[]): Promise<{ found: number
       fail(id, error);
     }
   }
-  await Promise.all(files.filter(file => !given.has(file)).map(file => file.drop()));
+  await Promise.all(files.map(file => file.drop()));
   return { found };
 }
 
@@ -892,8 +928,7 @@ export async function applyPicked(
 ): Promise<void> {
   if (handle) await web.putHandle(d.docId, id, handle);
   const client = await runtime.ensureClient();
-  let opened = await client.openFile(file);
-  if (needsCopy()) opened = await client.openFile(await copyIntoOpfs(d.docId, id, file));
+  const opened = await client.openFile(needsCopy() ? await copyIntoOpfs(d.docId, id, file) : file);
   const mtime = new Date(file.lastModified).toISOString();
   const same = await sameFile(ref, opened.file, file.size, mtime);
   const quick = same ? ref.fingerprint.quick : (await client.fileQuick(opened.file)).quick;

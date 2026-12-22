@@ -1017,7 +1017,11 @@ its first action (never *Remove the link*) and a click that shows its node on it
 *Locate…* or *Pick again…*: one dialog for files that moved together. Each picked file goes to the
 link that asks for its name, or for the last part of its path; upper and lower case are the same on
 Windows and macOS only. When a name is asked for twice, or two picked files have it, the size and
-the fingerprint decide, and where they don't, neither link takes one. A file under the right name
+the fingerprint decide: a file goes to every link whose file it is, and of two copies the first
+picked is taken. A file that is none of theirs goes to nobody. Each link has an opening of its own:
+on the web the browser's file opened again, in VS Code a copy of its own in the editor's folder. The
+desktop's host has one opening of an unchanged path and gives its id to both links, and the page
+closes a file only when no source reads it. A file under the right name
 with other contents is taken and marked *different*, as *Locate…* does. A file nobody asks for is
 closed again and leaves nothing in the document, its approvals included (the desktop's native code
 approves for the session what its own dialog returned, one file or several). The list then shows what

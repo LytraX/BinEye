@@ -67,6 +67,20 @@ export async function copyPicked(o: VscodeOpened): Promise<PickedFile> {
   };
 }
 
+/** Another copy of a picked file, made from its first: the extension has closed the file itself */
+export async function copyPickedAgain(picked: PickedFile): Promise<PickedFile> {
+  const name = `pick-${++n}.bin`;
+  const h = (await web.editorHandle(name, true)) as FileSystemFileHandle;
+  try {
+    const first = await (picked.source as FileSystemFileHandle).getFile();
+    await first.stream().pipeTo(await h.createWritable());
+  } catch (error) {
+    await web.removeEditorEntry(name);
+    throw error;
+  }
+  return { ...picked, source: h, copy: name };
+}
+
 /** The extension's open dialog, then the picked file copied in; null when cancelled */
 export async function pickVscodeFile(title: string): Promise<PickedFile | null> {
   const [opened] = (await pickInVscode(title, false)) ?? [];
