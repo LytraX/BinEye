@@ -151,8 +151,8 @@ it('gives each link the file of its name, one of other contents too, and leaves 
     c: 'C:/new/c.bin different',
     d: 'missing',
   });
-  // The one no link asks for isn't read, nor approved for the document
-  expect(mockOpened).not.toContain('C:/new/else.bin');
+  // The one that is no link's is closed again, and not approved for the document
+  expect([...mockOpen]).not.toContain('C:/new/else.bin');
   const approved = mockDocFile.mock.calls.flatMap(([r]: [{ op: string; path: string }]) =>
     r.op === 'linkCreated' ? [r.path] : []
   );
@@ -161,7 +161,7 @@ it('gives each link the file of its name, one of other contents too, and leaves 
 
 it('minds the case of a name where the system does', async () => {
   platform.mockReturnValue('Linux x86_64');
-  link('b', 'b.bin', 'bbb');
+  link('b', 'b.bin', 'was');
   picks('C:/new/B.BIN');
   expect(await pickFiles(['b'])).toEqual({ found: 0 });
   expect(now()).toEqual({ b: 'missing' });
@@ -290,6 +290,27 @@ describe('two links of one file', () => {
   });
 });
 
+describe('a file that was renamed', () => {
+  it('goes to every link that had it, by its contents', async () => {
+    link('one', 'was.bin', 'zzz');
+    link('two', 'was.bin', 'zzz');
+    link('a', 'a.bin', 'aaa');
+    picks('C:/new/else.bin', 'C:/new/a.bin');
+    expect(await pickFiles(['one', 'two', 'a'])).toEqual({ found: 3 });
+    expect(now()).toEqual({ one: 'C:/new/else.bin', two: 'C:/new/else.bin', a: 'C:/new/a.bin' });
+  });
+
+  it('isn’t taken for the link’s by its size alone', async () => {
+    link('one', 'was.bin', 'yyy');
+    link('two', 'was.bin', 'zzz');
+    const { ref } = useSourceStore.getState().sources.two;
+    Object.assign((ref as { fingerprint: object }).fingerprint, { quick: null });
+    picks('C:/new/else.bin');
+    expect(await pickFiles(['one', 'two'])).toEqual({ found: 0 });
+    expect([...mockOpen]).toEqual([]);
+  });
+});
+
 it('finds a link by the name of the file it was last pointed at too', async () => {
   link('a', 'old.bin', 'aaa', { path: { absolute: 'D:\\was\\a.bin', platform: 'windows' } });
   picks('C:/new/a.bin');
@@ -329,7 +350,7 @@ it('keeps the file given while the old place was looked at', async () => {
 it('asks the browser for several files, and keeps their handles', async () => {
   mockDocs.host = 'web';
   link('a', 'a.bin', 'aaa');
-  link('b', 'b.bin', 'bbb');
+  link('b', 'b.bin', 'bbbb');
   mockDisk.set('a.bin', 'aaa').set('x.bin', 'x');
   const handle = (name: string) => ({
     getFile: () => Promise.resolve(new File([mockDisk.get(name) as string], name)),
@@ -349,7 +370,7 @@ it('asks the browser for several files, and keeps their handles', async () => {
 
 it('links the other files when the browser can’t read one, and says so when it reads none', async () => {
   mockDocs.host = 'web';
-  link('a', 'a.bin', 'aaa');
+  link('a', 'a.bin', 'aaaa');
   link('b', 'b.bin', 'bbb');
   mockDisk.set('b.bin', 'bbb');
   const gone = { getFile: () => Promise.reject(new Error('gone')) };

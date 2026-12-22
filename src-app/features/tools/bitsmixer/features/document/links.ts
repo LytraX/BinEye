@@ -734,6 +734,7 @@ function chosenOnWeb(d: Documents, file: File, handle: FileSystemFileHandle | nu
   return {
     name: file.name,
     async isFileOf(ref) {
+      if (file.size !== ref.fingerprint.size) return false;
       opened ??= runtime.ensureClient().then(client => client.openFile(file));
       const { file: read } = await opened;
       return sameFile(ref, read, file.size, null);
@@ -799,10 +800,10 @@ export async function locate(id: string): Promise<void> {
 const ignoresCase = () => /win|mac/i.test(navigator.platform || navigator.userAgent);
 
 /**
- * Which picked file is which link's, by the links' file names. A name that one link asks for and
- * one file has needs no look inside. Of several, a file goes to every link whose file it is by its
- * size and fingerprint; a link that has two such files takes the first picked, as they hold the
- * same bytes
+ * Which picked file is which link's. By the links' file names first: a name that one link asks for
+ * and one file has needs no look inside. Of several, and for a link whose name no file has (it was
+ * renamed), a file goes to every link whose file it is by its size and fingerprint; a link that has
+ * two such files takes the first picked, as they hold the same bytes
  */
 async function matched(
   links: readonly string[],
@@ -825,6 +826,15 @@ async function matched(
     // With no fingerprint to compare, a size alone doesn't tell
     if (alone || (ref.fingerprint.quick && (await file.isFileOf(ref).catch(() => false))))
       found.push({ id, file });
+  }
+  for (const id of links) {
+    const ref = linkOf(id);
+    if (!ref?.fingerprint.quick || found.some(one => one.id === id)) continue;
+    for (const file of files) {
+      if (!(await file.isFileOf(ref).catch(() => false))) continue;
+      found.push({ id, file });
+      break;
+    }
   }
   return found;
 }

@@ -28,8 +28,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer: a Diff gives its patch as an output, **patch**: wire it to a Text view, a Save to
   file or any node that takes a text.
 - BitsMixer: *Pick files…*, at the end of the list of linked files that need attention, finds several
-  moved files at once: choose them together, and each goes to the input with its name. A file that
-  several inputs were linked to goes to all of them.
+  moved files at once: choose them together, and each goes to the input with its name, or to the
+  one that had it, if it was renamed. A file that several inputs were linked to goes to all of them.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 

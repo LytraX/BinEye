@@ -1012,7 +1012,8 @@ its first action (never *Remove the link*) and a click that shows its node on it
 link that asks for its name, or for the last part of its path; upper and lower case are the same on
 Windows and macOS only. When a name is asked for twice, or two picked files have it, the size and
 the fingerprint decide: a file goes to every link whose file it is, and of two copies the first
-picked is taken. A file that is none of theirs goes to nobody. Each link has an opening of its own:
+picked is taken. A link whose name no picked file has gets the file with its size and fingerprint, as
+one that was renamed. A file that is none of theirs goes to nobody. Each link has an opening of its own:
 on the web the browser's file opened again, in VS Code a copy of its own in the editor's folder. The
 desktop's host has one opening of an unchanged path and gives its id to both links, and the page
 closes a file only when no source reads it. A file under the right name
