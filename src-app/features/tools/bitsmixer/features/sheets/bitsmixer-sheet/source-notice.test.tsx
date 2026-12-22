@@ -76,7 +76,10 @@ it('offers one dialog for the files of two links or more, and says how many it f
     useSourceStore.getState().patch('a', { state: 'ready' });
     return Promise.resolve({ found: 1 });
   });
-  await act(async () => fireEvent.click(several() as HTMLElement));
+  await act(() => {
+    fireEvent.click(several() as HTMLElement);
+    return Promise.resolve();
+  });
   // Only the links that a file can be picked for
   expect(pick).toHaveBeenCalledWith(['a', 'd']);
   expect(screen.getByText('1 of 2 files found')).toBeInTheDocument();

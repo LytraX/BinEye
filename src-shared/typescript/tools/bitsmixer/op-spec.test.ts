@@ -447,6 +447,7 @@ describe('BitsMixer ops', () => {
       // The Diff monitor's ops: two values compared, and the pick of their answers
       'bytes.diff.ranges': 'several ports, no passThrough',
       'text.diff.lines': 'several ports, no passThrough',
+      'text.diff.patch': 'several ports, no passThrough',
       'text.diff.pick': 'several ports, no passThrough',
       // Lists: a list in or out of a single value, or a record in
       'bridge.text.to-number': 'text in, number out',

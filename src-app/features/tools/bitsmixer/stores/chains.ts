@@ -161,9 +161,9 @@ export function heldChainIds(): Set<string> {
 
 /** Every version of a chain leaves the document: the caller has seen that nothing uses it */
 export function dropChain(id: string): void {
-  const { versions, keepOnly } = useChainsStore.getState();
-  keepOnly(versions.filter(v => v.id !== id));
-  useChainsStore.getState().forgetChain(id);
+  const store = useChainsStore.getState();
+  store.keepOnly(store.versions.filter(v => v.id !== id));
+  store.forgetChain(id);
 }
 
 /** The versions a nested chain is found among: the document's, then the built-in ones */
