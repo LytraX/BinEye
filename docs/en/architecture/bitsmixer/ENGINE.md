@@ -13,7 +13,7 @@ mode for now, below), chains per item and repeating (below), and recorders.
 
 ## Layout and namespaces
 
-The C++ is two libraries in two folders (task 137). BinEye is the application, and BitsMixer is
+The C++ is two libraries in two folders. BinEye is the application, and BitsMixer is
 one of its tools: the code another tool could use is BinEye's, and only the graph and what runs it
 are BitsMixer's.
 
@@ -58,7 +58,7 @@ src-shared/
                        Math ops' semantics, the platform seams, the encoders' alphabets
       text/            the text encodings' table and streaming codecs, Detect encoding, Fix
                        mojibake, Unicode, regex (RE2), the line index ("Text encodings" below)
-      compress/        the compression formats on zlib-ng, bzip2, liblzma and zstd (task 140)
+      compress/        the compression formats on zlib-ng, bzip2, liblzma and zstd
       image/           the bilevel PNG writer on zlib-ng (Generate QR's image)
       record/          the `record` value's layout and reader, the parsers (JSON and its dialects,
                        YAML on rapidyaml, TOML, XML, HTML), the writers (Format JSON, YAML, TOML,
@@ -140,7 +140,7 @@ BinEye's `core/` and BitsMixer's `engine/`:
 | `engine/evaluator.h` | Runs a graph: requests for byte windows, fused runs, generations, cancel, states and progress. |
 | `engine/executor.h` | Who runs the evaluator's slices: a thread pool natively, a pump the host calls in WebAssembly. |
 | `engine/cache.h` | The cache's keys, and the cache: finished values in the value pool, one budget with the store. |
-| `engine/container.h` | The document's container (task 112, below and DOCUMENT.md): the ZIP reader, appended saves, recovery, compaction. |
+| `engine/container.h` | The document's container (below and DOCUMENT.md): the ZIP reader, appended saves, recovery, compaction. |
 
 An input's bytes can also come from any `ChunkSource` (`core/store.h`): a file (`FileSource`), or, in
 the tests, a generated value. Its chunks hold it, so it lives as long as any value that reads from
@@ -158,10 +158,10 @@ The store's rules:
   close discard the cached blocks for that handle. Native builds use the OS file cache.
 - **Spill** goes to one file per store, which is deleted on close (Windows) or unlinked (POSIX). The
   file sits in a folder of its own with a lock file. Opening a store removes the folders of stores
-  that are gone (a crash, a power cut). **Spill is masked** (task 112): the store draws a key per
+  that are gone (a crash, a power cut). **Spill is masked**: the store draws a key per
   launch and XORs every write with the documents' keystream (`mask.h`), so the user's bytes never
   sit on disk as they are; the key never leaves the engine.
-- **A chunk that doesn't fit** (task 140): the store can be under its budget while malloc has no
+- **A chunk that doesn't fit**: the store can be under its budget while malloc has no
   piece large enough for a chunk, as in the web worker, where a short chunk's buffer goes back to
   malloc (its pool keeps only whole chunks' buffers): a fused run whose producer flushes a short
   chunk every step (Zeros into Zstandard compress, which outran it) filled the store with chunks
@@ -206,7 +206,7 @@ The store's rules:
   isn't known. A value that ends in its first chunk, at most a quarter full, is copied into a buffer
   of its own size (`ChunkWriter::fit`), so one of a few bytes holds 4 KiB. A long run's short chunks
   stay whole: the pool takes their buffers back as they are.
-- **A spill extent can be split** (task 140): a freed extent waits for a chunk of its length; with
+- **A spill extent can be split**: a freed extent waits for a chunk of its length; with
   none, the shortest longer one is taken and its rest freed again. Before, a spill at its cap whose
   extents were all freed whole chunks' (a decompression bomb stopped at `limitSpill`) refused
   every short chunk, so nothing more could be evicted and the next run failed at `limitMemory`.
@@ -218,14 +218,14 @@ The store's rules:
 
 ## Documents
 
-The session (`session/session_docs.cpp`, task 112) holds documents: containers open on files the
+The session (`session/session_docs.cpp`) holds documents: containers open on files the
 host gave it (a File frame with `writable` to write), each under a name the page chose (`doc`).
 The commands are HOST.md's table; a container's refusal is a `ContainerError` with its code, which
 the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
 
 - **`add`** in `docSave` and `docCompact` names new entries: `{ name, mask?, from: { file } }` copies
   an engine file's bytes (masked with `mask` on the way), `{ name, mask?, from: { doc, entry } }`
-  another document's entry (as stored), `{ hex }` or `{ text }` typed bytes, and (task 115) `{ file,
+  another document's entry (as stored), `{ hex }` or `{ text }` typed bytes, and `{ file,
   patch }` or `{ doc, entry, mask?, patch }` a patched value, written applied: the base read
   through its mask, the new entry under its own. The page never sends embedded bytes; only the
   manifest (a string) is sent. `drop` names entries a save leaves out.
@@ -233,7 +233,7 @@ the hosts answer as `{ code: "document", reason }`. The format is DOCUMENT.md.
   the container, unmasked on the way. Its cache key is the entry's identity token, which a copy
   (`add` from another document, a compaction) inherits: saving a sheet or saving it elsewhere
   doesn't rerun anything.
-- **A patched input** (task 115) is `{ entry, patch }` or `{ file, patch }`: the base read in place
+- **A patched input** is `{ entry, patch }` or `{ file, patch }`: the base read in place
   through `engine/patch.h`'s `PatchedSource`, with the patch's pieces between its stretches. Its key
   is the base's identity and the patch's hash. The rules, the limits and the fold are DOCUMENT.md's
   "The patch"; `tests/patch_tests.cpp` runs `tests/patch-vectors.json`, which the page runs too.
@@ -288,19 +288,18 @@ BM_OP(encode_base64_decode, Base64Decode)
   output's size for this run, which the evaluator cuts its windows to (Slice's range, Concat's two
   sizes, a generator's size parameter). The runner's seek check holds every seekable whole op to
   it: the window size must be the full output's. `readWindow` may decline a window for a run
-  (false: Extract file's compressed entry, task 141), and the evaluator runs the value instead
+  (false: Extract file's compressed entry), and the evaluator runs the value instead
   ("Archives", below).
-- **A `bytes` port takes `text`** (task 120 fix 1; since task 136 the page shows it as an Encode text
-  chip at UTF-8, UI.md), an input or a wired parameter: as its UTF-8
-  bytes, which is what a `text` value is inside (bitsmixer-nodes.md 1.1), so nothing is converted.
-  One rule, `portTakes` in `engine/op_spec.h`, the same as the page's (`op-spec.ts`). Not the other
-  way: `bytes` into a `text` port is refused, as decoding needs a choice (Decode text: since task
-  136 the page puts its converter, a hidden Decode text, between them, UI.md). Graph
-  vectors: `text-into-bytes.json`, and `refusals.json`'s bytes into text.
-- **An input that accepts another type:** a port's `accepts` (task 120) lists other types it takes
-  as they are, besides `portTakes`. No op uses it since fix 1 (Parse JSON's `text` is the rule's
-  now). The graph's check takes such a wire; any other mismatch is refused (the page inserts
-  converters).
+- **A `bytes` port takes `text`** (the page shows it as an Encode text chip at UTF-8, UI.md), an
+  input or a wired parameter: as its UTF-8 bytes, which is what a `text` value is inside
+  (bitsmixer-nodes.md 1.1), so nothing is converted. One rule, `portTakes` in `engine/op_spec.h`,
+  the same as the page's (`op-spec.ts`). Not the other way: `bytes` into a `text` port is refused,
+  as decoding needs a choice (Decode text: the page puts its converter, a hidden Decode text,
+  between them, UI.md). Graph vectors: `text-into-bytes.json`, and `refusals.json`'s bytes into
+  text.
+- **An input that accepts another type:** a port's `accepts` lists other types it takes
+  as they are, besides `portTakes`. No op uses it (Parse JSON's `text` is the rule's). The graph's
+  check takes such a wire; any other mismatch is refused (the page inserts converters).
 - **Inputs:** an op has one input, several (Concat's `a` and `b`) or none (the generators). A whole
   op reads each through `ctx.input(i)`. A streaming op gets its main input in pieces (its bypass
   pair's input, or its first) and any other whole. An op with no input is a whole op: the evaluator
@@ -339,8 +338,8 @@ BM_OP(encode_base64_decode, Base64Decode)
 Decode text and Encode text ops, the Input's Text mode, the text monitor. They share one table of
 48 encodings: UTF-8, UTF-16 LE/BE, UTF-32 LE/BE; ISO-8859-1 to 16 (no 12); Windows-1250 to 1258;
 Mac Roman, Mac Greek, Mac Cyrillic; the DOS pages 437, 737, 850, 852, 866, 869; KOI8-R and KOI8-U;
-since task 135 Shift_JIS, EUC-JP, ISO-2022-JP, GBK, gb18030, Big5, EUC-KR and windows-874 ("The
-CJK encodings" below).
+Shift_JIS, EUC-JP, ISO-2022-JP, GBK, gb18030, Big5, EUC-KR and windows-874 ("The CJK encodings"
+below).
 
 **The table, for both engines.** `src-shared/encodings/encodings.json` lists each encoding: its id
 (stored in documents, never renamed), its names, its group, and the data file a single-byte one
@@ -375,7 +374,7 @@ unit past U+10FFFF or a surrogate, and 1 to 3 bytes left at the end). The page's
 stop at the first error, so replace, escape and pieces of any size would be own code around it
 anyway.
 
-**The shared vectors** (`src-shared/encodings/vectors.json`, 375 cases since task 135, the CJK
+**The shared vectors** (`src-shared/encodings/vectors.json`, 375 cases, the CJK
 encodings' from an own WHATWG implementation, below): for every encoding, every
 byte value decoded, every character it defines encoded, a long mixed text both ways, its undefined
 bytes, and characters it can't hold; for the UTF encodings, the edges of each length, every kind of
@@ -434,7 +433,7 @@ the id), never read as another encoding.
   UTF encodings (random bytes aren't valid there) nor in the nine pages with undefined bytes
   (ISO-8859-3, 6, 7, 8, 11, Windows-1253, 1255, 1257, DOS 869): such a byte comes back as U+FFFD.
 
-### The encoders' alphabets (task 118)
+### The encoders' alphabets
 
 Base64, Base32 and Base58, encode and decode, take more standard alphabets and a custom one
 (`core/alphabet.h`, each with its source):
@@ -446,7 +445,7 @@ Base64, Base32 and Base58, encode and decode, take more standard alphabets and a
 | Base58 | **Bitcoin** (the only one before), **Ripple**, **Flickr**, custom (58) | draft-msporny-base58-03; the XRP Ledger's address alphabet; Flickr's short URLs' |
 
 - **Dropped:** bcrypt's alphabet (`./A-Za-z0-9`): it has no published definition, only OpenBSD's
-  source code. 116's vector of an unknown alphabet now names it (it named IMAP before).
+  source code. The vector of an unknown alphabet names it.
 - **Padding:** the alphabets whose definitions have none (IMAP, crypt, Crockford, z-base-32,
   Geohash) never pad, whatever *Padding* says; *Padding* is for the others. A single-case alphabet
   (z-base-32, Geohash) is read in either case unless *Strict*; Crockford's always.
@@ -496,7 +495,7 @@ is allowed only at group boundaries. Errors name the one-based number and a zero
 for an invalid digit, overflow, a missing number or delimiter, or a partial fixed-width group. The
 encoder refuses a partial byte group. Both ops stream with one group's worth of state.
 
-### Charcode and escapes (task 189)
+### Charcode and escapes
 
 Three families in **encode**, an op each way, with a *Style* (or a *Base*) instead of an op per
 variant. Like the URL ops they take bytes and give bytes; where the text matters it's read as UTF-8
@@ -586,18 +585,18 @@ at an offset that's a multiple of it. `bytes.lines.index`'s `encoding` (version 
 Detect encoding, the Diff monitor's) overrides it: a UTF-16 or UTF-32 encoding gives its unit, any
 other the byte; empty, `unit`'s. Streaming and seekable (output `[4b, 4b + 4)` is input block
 *b*); `outputSize` is `unknown`, as 4 bytes per started block isn't a ratio. They're **internal**
-(`"internal": true` in `op.json`, task 118): the page adds them itself, and the picker leaves them
+(`"internal": true` in `op.json`): the page adds them itself, and the picker leaves them
 out; otherwise they're ops like any other (vectors from Python, chunk checks, fuzzing, sizes).
 
 ## Records
 
-`record/` (task 120). A `record` is a parsed tree whose leaves are byte ranges of its input, never
-copies (`bitsmixer-nodes.md` 1.5). JSON was its first format; YAML and TOML (task 124) write the
-same layout, XML (task 125) the same layout with kinds of its own, HTML (task 129) XML's kinds by
-HTML's rules, P-lists (task 192) JSON text built over the input, and Fields (task 224) what a format description reads. Everything that reads records (the
-Tree view, the pins, Query, Format JSON; Format YAML, Format TOML and XML to JSON, task 130) reads
-them all; Query and the pins speak XPath on XML,
-CSS selectors or XPath on HTML (the pins XPath), JSONPath on the others.
+`record/`. A `record` is a parsed tree whose leaves are byte ranges of its input, never
+copies (`bitsmixer-nodes.md` 1.5). JSON was its first format; YAML and TOML write the
+same layout, XML the same layout with kinds of its own, HTML XML's kinds by
+HTML's rules, P-lists JSON text built over the input, and Fields what a format description reads.
+Everything that reads records (the Tree view, the pins, Query, Format JSON; Format YAML, Format TOML
+and XML to JSON) reads them all; Query and the pins speak XPath on XML, CSS selectors or XPath on
+HTML (the pins XPath), JSONPath on the others.
 
 ### The layout (`record/record.h`)
 
@@ -626,14 +625,15 @@ CSS selectors or XPath on HTML (the pins XPath), JSONPath on the others.
 - **The trailer** at the value's end: `BMR1`, the layout's version, the format (1 JSON, 2 YAML, 3
   TOML, 4 XML, 5 HTML, 6 CSV, 7 P-list, 8 Fields), the item count, the root's index, the items' offset (the source's
   length), the deepest nesting, flags (a name twice; an alias somewhere), and YAML's document
-  count; XML's (task 125): bytes 44..63 name the encoding its declaration gave when the bytes were
+  count; XML's: bytes 44..63 name the encoding its declaration gave when the bytes were
   read as UTF-8 all the same (byte 44 the name's length, 45..63 its first 19 bytes), for Parse
   XML's note.
-- **Task 127:** a JSON record's byte 40 is its dialect (0 JSON, 1 JSONC, 2 JSON5); bytes 48..55
-  count the comment table's entries (JSON, YAML, TOML); the flag `kTrailerComments` (16) says some
-  string is a comment (a Comments output). Below, "JSON's dialects and the comments in the layout".
+- **Dialect and comments:** a JSON record's byte 40 is its dialect (0 JSON, 1 JSONC, 2 JSON5); bytes
+  48..55 count the comment table's entries (JSON, YAML, TOML); the flag `kTrailerComments` (16) says
+  some string is a comment (a Comments output). Below, "JSON's dialects and the comments in the
+  layout".
 
-### YAML and TOML in the layout (task 124)
+### YAML and TOML in the layout
 
 One layout for every format; the trailer's format says which, and so how a string's text is read.
 
@@ -667,7 +667,7 @@ One layout for every format; the trailer's format says which, and so how a strin
   last table's end, the root's the whole input; a byte in a table defined elsewhere is found
   through its own section.
 
-### XML in the layout (task 125)
+### XML in the layout
 
 XML's data model isn't JSON's, so it isn't mapped onto maps and lists (an xmltodict-style mapping
 loses things and picks an answer for each of them): the record has XML's nodes as kinds of their
@@ -695,13 +695,13 @@ Document 15), in an XML record only.
   normalized (3.3.3); a comment's and a PI's text.
 - **UTF-16:** the trailer's `kTrailerUtf16LE`/`BE` say the ranges are of UTF-16 bytes; the readers
   decode them.
-- **The layout's version stays 2:** a reader from before task 125 refuses a format it doesn't know
+- **The layout's version stays 2:** an older reader refuses a format it doesn't know
   (format 4) before it reads an item, so it can't misread one; JSON, YAML and TOML records are byte
   for byte as before.
 - **An XPath value** (a Query's string, number or bool) is a record of one item of kind String,
   Number, True or False in an XML record: its text is the value, written after the source.
 
-### JSON's dialects and the comments in the layout (task 127)
+### JSON's dialects and the comments in the layout
 
 ```
 [ the source ][ the items: 32 bytes each ][ the comment table: 16 bytes each ][ the trailer ]
@@ -720,10 +720,10 @@ Document 15), in an XML record only.
   Query and Format never see a comment, and a Query's or a pin's record shares the source and the
   items only (`Reader::itemsEnd`), never the table.
 - **Layout version 3:** a record with a comment table, or with comment strings (a Comments
-  output). A reader from before task 127 refuses version 3, so it can't misread either: its items
+  output). An older reader refuses version 3, so it can't misread either: its items
   must fill the room up to the trailer exactly, and a table there would otherwise be read as items.
   Every other record keeps its version, byte for byte: strict JSON's records are as they were.
-- **XML has no table:** its comments are nodes already (task 125), which XPath's `comment()` must
+- **XML has no table:** its comments are nodes already, which XPath's `comment()` must
   see. Its Comments output lists them.
 - **A Comments output** (each parser's second port, `comments`): the input's bytes shared, one
   item a comment, a synthetic array of them as the root (Query's matches' shape: a Tree view, pins,
@@ -733,12 +733,12 @@ Document 15), in an XML record only.
   node, as `//comment()` gives. Written in the parser's own run, from what it found: no second
   parse.
 
-### HTML in the layout (task 129)
+### HTML in the layout
 
 HTML is format 5, with XML's kinds (element, attribute, text, a CDATA section, comment, processing
-instruction, doctype, document) and layout version 2: a reader from before task 129 refuses a
-format it doesn't know before it reads an item, so it can't misread one. JSON, YAML, TOML and XML
-records are byte for byte as before. What differs from XML (`record.h`, the style bits `kHtml*`):
+instruction, doctype, document) and layout version 2: an older reader refuses a format it doesn't
+know before it reads an item, so it can't misread one. JSON, YAML, TOML and XML records are byte for
+byte as before. What differs from XML (`record.h`, the style bits `kHtml*`):
 
 - **Names aren't their bytes:** an element's and an attribute's name is its bytes lowercased (ASCII
   letters, as the tokenizer does), then SVG's and MathML's case fixed (13.2.6.5's tables: an
@@ -780,7 +780,7 @@ records are byte for byte as before. What differs from XML (`record.h`, the styl
   its target after `<?`. A CDATA section is one only in SVG or MathML; elsewhere it's a bogus
   comment, as the spec says. The doctype keeps its name's place (`keyAhead`).
 - **The trailer:** bytes 40..43 count the parse errors found; bytes 44..63 name the encoding a
-  `<meta charset>` declared when the bytes were read as UTF-8 all the same (as XML's, task 125);
+  `<meta charset>` declared when the bytes were read as UTF-8 all the same (as XML's);
   the flags say the document's mode (`kTrailerQuirks` 32, `kTrailerLimitedQuirks` 64), which CSS's
   class and id matching follows.
 - **The parse errors' table:** after the items, the first 4,096 errors (`kMaxHtmlErrors`), 16 bytes
@@ -789,7 +789,7 @@ records are byte for byte as before. What differs from XML (`record.h`, the styl
 - **Comments are nodes,** as XML's: no comment table; the Comments output lists them (Comment
   nodes, their markers in their style).
 
-### P-lists in the layout (task 192)
+### P-lists in the layout
 
 A P-list is format 7, layout version 2, built over its input as Parse media's record is
 (`record/tree_record.h`: scalars and names are JSON text in a block after the input, the trailer
@@ -882,7 +882,7 @@ every record with the page's `record.ts` and compares each row (path, kind, rang
 
 The page reads a record through the ordinary window requests every monitor uses: its size, the
 trailer (`size - 64`), a page of items (`itemsOffset + 32 × index`), and the source bytes of the
-names and values it shows. Neither an internal op (118's line index) nor a new request kind:
+names and values it shows. Neither an internal op (as the line index) nor a new request kind:
 
 - the layout is the value, so a read is a window, cached, pinned and windowed as any value's, the
   same in the four transports, with nothing new in the hosts (an old desktop host serves it);
@@ -915,13 +915,12 @@ a cancel lands within a megabyte.
   two different lone surrogates aren't).
 - **Numbers keep their text:** `1e400` and a 300-digit integer are kept as written; a pin decides
   what they become.
-- **Own tokenizer, not yyjson 0.13.0** (row 53's candidate). Measured on the same 101 MiB file (a
-  1,000,000-item array of objects, 9,000,006 values; `bench_json.cpp` in task 120's evidence, MSVC
-  `/O2`, best of 3):
+- **Own tokenizer, not yyjson 0.13.0.** Measured on the same 101 MiB file (a
+  1,000,000-item array of objects, 9,000,006 values; MSVC `/O2`, best of 3):
 
   | | Time | Peak (process) | WebAssembly (gzipped) |
   | --- | --- | --- | --- |
-  | own tokenizer, building the record | 0.72 s (146 MB/s) | 528 MB (the store: 376 MB, the input and the index) | its share of the engine: `wasm-size.mjs` (task 120's report) |
+  | own tokenizer, building the record | 0.72 s (146 MB/s) | 528 MB (the store: 376 MB, the input and the index) | its share of the engine: `wasm-size.mjs` |
   | yyjson (its DOM) | 0.20 s | 436 MB | 21.3 KB alone (reader only, `-Oz`) |
 
   yyjson is faster, but it can't build the index: its values carry no position for objects,
@@ -943,7 +942,7 @@ a cancel lands within a megabyte.
     zero patterns, the limits, duplicates, escapes, numbers, whitespace, and 1.2 MiB of mixed JSON
     (`big-json.txt`) that the runner's 4 KiB chunks and uneven ropes cut through every token.
 
-### Parse JSON's dialects (task 127)
+### Parse JSON's dialects
 
 Parse JSON's *Dialect* (version 2; `paramsVersion` stays 1, the parameter's default is JSON):
 
@@ -997,7 +996,7 @@ Parse JSON's *Dialect* (version 2; `paramsVersion` stays 1, the parameter's defa
 
 ### Parse YAML
 
-`parse.yaml.parse` (`src-shared/ops/parse/yaml-parse`, `record/yaml_index.h`, task 124): `bytes`
+`parse.yaml.parse` (`src-shared/ops/parse/yaml-parse`, `record/yaml_index.h`): `bytes`
 (or `text`) → `record`. YAML 1.2, the core schema.
 
 - **rapidyaml** (`ryml` 0.16.0, vcpkg, MIT; c4core MIT, BSD-2-Clause, BSL-1.0): YAML's grammar is too
@@ -1012,9 +1011,9 @@ Parse JSON's *Dialect* (version 2; `paramsVersion` stays 1, the parameter's defa
 - **One buffer, one call:** ryml parses a contiguous buffer in one go, so the input is copied once
   (a megabyte a step, cancellable), then parsed in one step. On a 10 MiB file that copy is 10 MiB
   more memory for the parse's length, and the parse holds the slice: about 0.26 s natively and 0.23
-  s in WebAssembly ("The benchmarks", task 124's report). A cancel lands within a few thousand
-  events natively (the handler calls the op's cancel check: 0.14 ms in the benchmark); in the web
-  worker it lands when the parse step ends, as every cancel lands between slices there.
+  s in WebAssembly. A cancel lands within a few thousand events natively (the handler calls the op's
+  cancel check: 0.14 ms in the benchmark); in the web worker it lands when the parse step ends, as
+  every cancel lands between slices there.
 - **The core schema** (YAML 1.2.2 10.3.2): a plain scalar is null (`~`, `null`, empty), a bool
   (`true`, `False`), an int (`12`, `0o17`, `0x1F`), a float (`1.5`, `.5`, `.inf`, `.nan`) or a
   string; `yes`, `no`, `on`, `off` are strings. Quoted and block scalars are strings.
@@ -1042,7 +1041,7 @@ Parse JSON's *Dialect* (version 2; `paramsVersion` stays 1, the parameter's defa
 
 ### Parse TOML
 
-`parse.toml.parse` (`src-shared/ops/parse/toml-parse`, `record/toml_index.h`, task 124): `bytes` →
+`parse.toml.parse` (`src-shared/ops/parse/toml-parse`, `record/toml_index.h`): `bytes` →
 `record`. TOML 1.0.0 (toml-test's list for it: none of 1.1's additions). Our own parser: the grammar
 is small and its ranges exact; toml++ wasn't needed.
 
@@ -1065,7 +1064,7 @@ is small and its ranges exact; toml++ wasn't needed.
 
 ### Parse XML
 
-`parse.xml.parse` (`src-shared/ops/parse/xml-parse`, `record/xml_index.h`, task 125): `bytes` (or
+`parse.xml.parse` (`src-shared/ops/parse/xml-parse`, `record/xml_index.h`): `bytes` (or
 `text`) → `record`. XML 1.0 (fifth edition) with Namespaces in XML 1.0, our own parser from the
 specs: no library, exact ranges, in steps.
 
@@ -1101,16 +1100,16 @@ specs: no library, exact ranges, in steps.
   line 4, column 16 (Element Type Match)"), the line, the column (in characters) and the byte
   offset, which the page marks in a hex or text monitor of the input; *Deepest nesting* (512) and
   *Most items* (16 M) as `LimitError`s.
-- **Speed** (10 MiB of the same records as an 11 MiB JSON, `bench_parse.cpp` in task 125's
-  evidence, best of 3): 116.5 ms natively (83 MB/s; Parse JSON 47.1 ms), 109.8 ms in WebAssembly
-  (Node; JSON 41.8 ms); peak 107 MB natively (JSON 61 MB).
+- **Speed** (10 MiB of the same records as an 11 MiB JSON, best of 3): 116.5 ms natively (83 MB/s;
+  Parse JSON 47.1 ms), 109.8 ms in WebAssembly (Node; JSON 41.8 ms); peak 107 MB natively (JSON 61
+  MB).
 - **Its size:** the web worker's engine grows by 109 KB gzipped with XML and XPath (959,304 bytes
   gzipped in all, from 850,169), its three sources built with `-Oz` in WebAssembly only (130 KB
-  with `-O3`). Accepted (task 125), and the total is one for the web build's load indicator.
+  with `-O3`). Accepted, and the total is one for the web build's load indicator.
 
 ### XPath
 
-`record/xpath.h` (task 125): XPath 1.0 (W3C, 16 November 1999), our own code, over an XML record:
+`record/xpath.h`: XPath 1.0 (W3C, 16 November 1999), our own code, over an XML record:
 one parser for checking (`record.path.check`, *language* `xpath`), the page's completion and running;
 the Query node's language and the pins' on XML.
 
@@ -1158,7 +1157,7 @@ the Query node's language and the pins' on XML.
   *language*), Format JSON version 3 (it refuses an XML record: `xmlTree`, "XML has no single JSON
   form").
 
-### The XML vectors and suites (task 125)
+### The XML vectors and suites
 
 - **The W3C XML Conformance Test Suite** (`src-shared/xml/xmlconf`, the 2013-09-23 release, the W3C
   3-clause BSD licence for test suites, SOURCE.md): `scripts/bitsmixer/xml-suite.py --select` picks
@@ -1200,7 +1199,7 @@ the Query node's language and the pins' on XML.
   and in steps, as Query runs it, and each top element as a sub-record; an expression and a
   document, run whole and in steps (the same result), then as Query. They run as `jsonpath` does.
 
-### Comments (task 127)
+### Comments
 
 Every parser keeps its file's comments beside the data (above, "JSON's dialects and the comments
 in the layout"), in its own run:
@@ -1240,7 +1239,7 @@ in the layout"), in its own run:
 ### Parse HTML
 
 `parse.html.parse` (`src-shared/ops/parse/html-parse`, `record/html_index.h`,
-`record/html_tokenizer.h`, task 129): `bytes` (or `text`) → `record`, and the Comments output. The
+`record/html_tokenizer.h`): `bytes` (or `text`) → `record`, and the Comments output. The
 WHATWG HTML Standard's parsing algorithm (13.2), as browsers parse: our own code from the spec, no
 library, exact ranges, in steps.
 
@@ -1287,11 +1286,10 @@ library, exact ranges, in steps.
 - **Limits:** *Deepest nesting* (512; the standard caps nothing, the record's walks do) and *Most
   items* (16 M), as `LimitError`s with the place.
 - **Speed** (a 10 MiB page: 133,000 table rows without `<tbody>`, `</td>` or `</tr>`, and nested
-  lists; the same shape as a 12.9 MiB XML; task 129's `bench_parse.cpp`, best of 3): Parse HTML
-  525 ms natively (19 MB/s; Parse XML 183 ms, 70 MB/s), 546 ms in WebAssembly (Node; XML 259 ms),
-  peak 248 MB natively. Most of it is the tokenizer and the tree construction (about 300 ns a
-  token); the writing about 60 ms. A cancel half way lands within 7 ms natively, 18 ms in
-  WebAssembly.
+  lists; the same shape as a 12.9 MiB XML; best of 3): Parse HTML 525 ms natively (19 MB/s; Parse
+  XML 183 ms, 70 MB/s), 546 ms in WebAssembly (Node; XML 259 ms), peak 248 MB natively. Most of it
+  is the tokenizer and the tree construction (about 300 ns a token); the writing about 60 ms. A
+  cancel half way lands within 7 ms natively, 18 ms in WebAssembly.
 - **Its size:** the web worker's engine grows by 68,463 bytes gzipped with Parse HTML and CSS
   selectors (979,789 to 1,048,252 bytes; `-Oz` for their four sources in WebAssembly); the named
   references' table is 19,255 bytes of it (a build with a one-name table, otherwise the same).
@@ -1300,7 +1298,7 @@ library, exact ranges, in steps.
 
 ### CSS selectors
 
-`record/css_select.h` (task 129): Selectors Level 4 over an HTML record, our own code: one parser
+`record/css_select.h`: Selectors Level 4 over an HTML record, our own code: one parser
 for checking (`record.path.check`, *language* `css`) and running; Query's language on HTML.
 
 - **What it takes:** type and universal selectors, `#id`, `.class`, attribute selectors with every
@@ -1333,14 +1331,14 @@ for checking (`record.path.check`, *language* `css`) and running; Query's langua
   (66,500 matches), `li:has(> img)` 434 ms, `ul:has(img)` 452 ms; 362 to 376 ms in WebAssembly. The
   model is most of it. A cancel half way lands in under 1 ms.
 
-### Query and the pins on HTML (task 129)
+### Query and the pins on HTML
 
 - **Query on HTML runs CSS, or XPath:** an expression that starts with `/`, `(` or a function call
   (`count(`) is XPath 1.0 (`css::isXPath`), anything else a CSS selector (no CSS selector starts that
   way, so there's no setting). An empty expression is the root, shown as `/`. CSS's result is the
   matched elements' record, as XPath's node-set is written (`record/query.h`'s `CssQueryRun`), its
   count the matches; *Most matches* as the others' (`limitMatches`).
-- **XPath on HTML** is 125's engine on the same tree, with the HTML Standard's rules for an HTML
+- **XPath on HTML** is XML's engine on the same tree, with the HTML Standard's rules for an HTML
   document ("Interactions with XPath and XSLT"): an unprefixed name in an element test is in HTML's
   namespace, and matches an HTML element's name ignoring ASCII case (`//A` finds the `a`
   elements); an attribute's on an HTML element too. An SVG or MathML element needs its namespace:
@@ -1355,7 +1353,7 @@ for checking (`record.path.check`, *language* `css`) and running; Query's langua
 - **Format JSON on an HTML record is refused** (`htmlTree`: "HTML has no single JSON form"), as on
   XML.
 
-### The HTML vectors and suites (task 129)
+### The HTML vectors and suites
 
 - **html5lib-tests' tokenizer** (`src-shared/html/html5lib-tests/tokenizer`, MIT, its licence
   beside it, master at c5495c5): every test from each of its initial states, the tokens (adjacent
@@ -1426,7 +1424,7 @@ A record pin's sub-record (`record/select.h`) keeps aliases as aliases, each anc
 once before them, and shares the whole source for YAML and TOML (an anchor, a TOML table's
 children, can be anywhere in it).
 
-### The vectors and the suites (task 124)
+### The vectors and the suites
 
 - **The YAML test suite** (`src-shared/yaml/test-suite`, MIT, the `data` branch at 2022-01-17):
   every case with a JSON form (282: 279, and 3 that also say `error`). The runner
@@ -1454,8 +1452,7 @@ children, can be anywhere in it).
 
 ### The number value
 
-A `number` value, as the pins give it (no op read numbers before task 120): 4 bytes of head, then
-the value, little-endian.
+A `number` value, as the pins give it: 4 bytes of head, then the value, little-endian.
 
 | Bytes | Integer | Float |
 | --- | --- | --- |
@@ -1464,7 +1461,7 @@ the value, little-endian.
 | 2..3 | the width in bits: 8, 16, 32, ... 1024 | 64 |
 | 4.. | two's complement, `width / 8` bytes | IEEE 754 binary64 |
 
-Byte 0 is the kind: 0 an integer, 1 a float; **2 is reserved for a decimal** (task 131, "Lists"
+Byte 0 is the kind: 0 an integer, 1 a float; **2 is reserved for a decimal** ("Lists"
 below), and every reader refuses a kind it doesn't know.
 
 Readers refuse unknown integer flag bits. A negative integer is always signed, and a signed one
@@ -1489,7 +1486,7 @@ pins and the Query node).
   filter expressions with `&&`, `||`, `!`, parentheses and the comparisons; the function type
   system (2.4.3: a test needs a query or a function of LogicalType or NodesType, a comparison needs
   ValueType, an argument the parameter's type, a comparison's query must be singular); `length`,
-  `count`, `value`, and since task 132 `match` and `search` (below, "I-Regexp").
+  `count`, `value`, `match` and `search` (below, "I-Regexp").
 - **Duplicate names:** a name selector finds the **last** member of the name. RFC 9535 leaves it
   open (2.1: an object's names are assumed unique); the last is what JavaScript's `JSON.parse` and
   Python's `json` keep, so a pin agrees with what other tools show. The wildcard and the descendant
@@ -1502,7 +1499,7 @@ pins and the Query node).
   position (`position`), with the expected and found.
 - **Bounded:** a nodelist's size and the steps (16 M nodes, 2^32 steps) and the nesting of
   parentheses, filters and calls (64); a cancel lands every 4096 steps.
-- **In steps** (`jsonpath::Evaluation`, task 121): the outermost query keeps its place between
+- **In steps** (`jsonpath::Evaluation`): the outermost query keeps its place between
   calls: the segment, the current node, the selector, the child inside a wildcard, slice, name or
   filter, and for the descendant segment an explicit stack in place of the recursion. `step(n)`
   goes on for about `n` steps (a child looked at, a filter's test, a value compared) and stops
@@ -1514,9 +1511,8 @@ pins and the Query node).
   Suite at `20ebdcc` of 2026-10-14, BSD-2-Clause, SOURCE.md) runs in the runner's vectors suite
   (`tests/jsonpath_tests.cpp`): each case's document is written by nlohmann's `dump` and read by
   Parse JSON's tokenizer, the query run with normalized paths, and the values and paths compared
-  with the suite's. **715 cases, 715 pass** (task 132): the 56 that call `match()` or `search()`
-  are counted apart too, and the 50 of them that waited for I-Regexp until task 132 pass. Each case
-  is a report line, compared between native and WebAssembly.
+  with the suite's. **715 cases, 715 pass**: the 56 that call `match()` or `search()`
+  are counted apart too. Each case is a report line, compared between native and WebAssembly.
 
 ### The pin ops
 
@@ -1529,7 +1525,7 @@ Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/record/pa
   same bytes as Parse JSON gives for the item's text alone); the item's own bytes (shared). Their
   errors: the path's (`path*`), `notFound`, `severalMatches` (unless `first`), `wrongKind`,
   `integerTooWide`, `floatOverflow`, `notRecord`.
-- **What isn't in the input** (task 159; `.bytes` and `.text` version 4):
+- **What isn't in the input** (`.bytes` and `.text` version 4):
   - `.bytes` refuses an object or an array whose bytes lie past the root's range, in words
     (`notInInput`). Only a built record has such an item: Parse media's `$.tags` or `$.streams`,
     whose two bytes are the record's own `{}` or `[]`. Before, that pin gave `{}`.
@@ -1550,16 +1546,16 @@ Internal ops the page adds per pin (UI.md, "Pins"), in `src-shared/ops/record/pa
   neighbouring items costs no rope lookup each: `$.users[?@.id==500000].name` over the 1,000,000
   objects of the 101 MiB file takes 0.57 s natively and about 0.7 s in the web worker. A pin op runs
   in one go, not in steps ("Slices", below): a filter over a million items holds the web's
-  thread that long (task 120's report, risks).
+  thread that long.
 
 ### Query
 
-`record.path.query` (`src-shared/ops/record/path-query`, `record/query.h`, task 121): a `record`
+`record.path.query` (`src-shared/ops/record/path-query`, `record/query.h`): a `record`
 in, every value a JSONPath finds out, as a record whose root is an array of the matches in RFC
 9535's order, and their count on a second output (`count`, a `number`). On an XML record the
-expression is XPath 1.0 ("XPath", above). **No expression** (empty, the default since task 125 fix
-1, Query version 3) is the format's root, `$` or `/` (on HTML too, task 129: CSS selectors or
-XPath, below in "Query and the pins on HTML"), so a new Query works on any tree; `$` first
+expression is XPath 1.0 ("XPath", above). **No expression** (empty, the default since
+Query version 3) is the format's root, `$` or `/` (on HTML too: CSS selectors or XPath, below in
+"Query and the pins on HTML"), so a new Query works on any tree; `$` first
 on XML is `xpathJsonPathRoot`, `/` first on the others `pathXPathRoot` (the pins and Check a path
 say the same: `record/select.cpp`'s `checkPath` and `checkXPath`). The graph scenario
 `xml-record.json` has both defaults and both messages. The expression is a `text`
@@ -1576,7 +1572,7 @@ JSON's is JSONPath.
 - **The root** is flagged `kSynthetic` (`record.h`): no bytes of its own (offset and length 0), so
   Format writes its brackets, a record pin of `$` shares the whole source, and the page's
   deepest-row lookup starts at its matches. The trailer is the input's with the new item count and
-  root and one more level of nesting, and no YAML document count (task 130, record-query version
+  root and one more level of nesting, and no YAML document count (record-query version
   5: the matches are one list, which Format YAML must not take for Parse YAML's *Document: All*
   root); the item count stays under 2^32 (a child's index).
 - **In steps:** a whole op run with `WholeOp::step`: the evaluation in steps of about the slice's
@@ -1588,8 +1584,7 @@ JSON's is JSONPath.
   counts the query's last nodelist only; the nodelists on the way are bounded by JSONPath's own
   16 M (`pathTooMany`).
 - **Errors:** the expression's own, with the 1-based position (the pins' table,
-  `path_errors.inc`); `notRecord`. (`pathFunctionLater`, `match()`'s and `search()`'s refusal
-  before task 132, is no longer given.)
+  `path_errors.inc`); `notRecord`.
 - **Vectors** (`vectors/made.json`, 28 cases): queries on one JSON, the expected records and counts
   from `scripts/bitsmixer/query-oracle.py` (json-oracle's record, its own walker of the selectors
   used, over `json`'s tree): names, wildcards, slices, the descendant segment, filters, the root, no
@@ -1602,7 +1597,7 @@ JSON's is JSONPath.
   run (it lands in under 1 ms), the count asked again, the matches' record from the same run, an
   edit to an expression with no match.
 
-### Parse CSV (task 188)
+### Parse CSV
 
 `parse.csv.parse` (`src-shared/ops/parse/csv-parse`, `record/csv_index.h`): `bytes` → `record`.
 CSV as RFC 4180 quotes it, our own reader in steps.
@@ -1690,9 +1685,9 @@ records and bytes from the header line.
 
 ### Format JSON
 
-`format.json.format` (`src-shared/ops/format/json-format`, `record/format.h`, task 121): a `record`
-in, JSON text out, pretty (2 spaces, 4 spaces or a tab a level) or minified. Any record (task 124,
-version 2): YAML → JSON and TOML → JSON work through it.
+`format.json.format` (`src-shared/ops/format/json-format`, `record/format.h`): a `record`
+in, JSON text out, pretty (2 spaces, 4 spaces or a tab a level) or minified. Any record (version 2):
+YAML → JSON and TOML → JSON work through it.
 
 - **A YAML or TOML tree** is written as JSON writes its values: a string's text (read by its style)
   quoted with JSON's escapes; a number as JSON writes it (`0x1F` 31, `1_000` 1000, `.5` 0.5, `1.`
@@ -1716,20 +1711,20 @@ version 2): YAML → JSON and TOML → JSON work through it.
   each four ways; a BOM; 512 levels and a 70,000-character string (their sha256); a Query's results,
   an empty one; not a record. The runner also formats Parse JSON's 1.2 MiB `big-json.txt` each
   way (a `json-format` report line with its sha256 and size), checked by `json-oracle.py --report`.
-- **HTML** (task 129, version 5): refused as XML is (`htmlTree`: "HTML has no single JSON form").
-- **JSON5 and comments** (task 127, version 4): a JSONC tree is a JSON tree (as written, comments
+- **HTML** (version 5): refused as XML is (`htmlTree`: "HTML has no single JSON form").
+- **JSON5 and comments** (version 4): a JSONC tree is a JSON tree (as written, comments
   dropped). A JSON5 tree is written as JSON writes its values: a name in quotes, a string re-escaped
   from its text, a number as JSON (`0x1F` 31, a hex integer past 2^53 exact in decimal digits, `+1`
   1, `.5` 0.5, `5.` 5, `5.e3` 5e3); Infinity and NaN are refused (`nonFinite`) with their path. A
   Comments output is written as an array of its comments' texts. Format writes data: comments are
   never written. Vectors: `vectors/dialects.json` (19 cases, records and texts from
   `json5-oracle.py`), which the page's reader also reads back to the same text (Jest).
-- **XML and HTML** stay refused; the refusal now names XML to JSON (task 130), the op that writes
+- **XML and HTML** stay refused; the refusal now names XML to JSON, the op that writes
   them by a convention the user picks.
 
 ## Conversions
 
-`record/convert.h` (task 130): three ops beside Format JSON, each a `record` in and `text` out, a
+`record/convert.h`: three ops beside Format JSON, each a `record` in and `text` out, a
 run in steps (a member or an item a step, about the slice's bytes / 32, through a 64 KiB buffer;
 the output budget 1 GiB). What all three keep:
 
@@ -1972,7 +1967,7 @@ white-space-only texts of element content, by the rule above. A Pretty output re
 written Minified must equal the source written Minified, byte for byte. The inverse cases
 document the losses of each convention.
 
-### Format CSV (task 188)
+### Format CSV
 
 `format.csv.format` (`src-shared/ops/format/csv-format`, `record/csv_write.h`): a `record` in, CSV
 text out (RFC 4180), UTF-8 without a BOM.
@@ -2019,7 +2014,7 @@ text out (RFC 4180), UTF-8 without a BOM.
   TOML also in toml-test's tagged form, so dates keep their types. A Format JSON refusal (a number
   JSON can't hold) must come back as the same refusal; a text a writer wrote that its parser
   refuses is a failure. Each text is also written in steps of 1 and in one step, the same.
-  Counts (task 130's report): JSONTestSuite's 95 y_ files: YAML 93 equal, 2 refused (`dupName`);
+  Counts: JSONTestSuite's 95 y_ files: YAML 93 equal, 2 refused (`dupName`);
   TOML 10 equal, 83 `rootNotTable`, 2 `dupName`; wrapped as `{"v": X}`, TOML 89 equal, 4
   `nullValue`, 2 `dupName`. The YAML suite's 273 cases with a JSON form (ryml's six left out): 273
   equal. toml-test's 205 valid: TOML 205, YAML 205. json5-tests' 83 valid: YAML 82 (1 `dupName`),
@@ -2039,11 +2034,11 @@ text out (RFC 4180), UTF-8 without a BOM.
   values (as the round trips compare), and be a fixpoint one round later (written from what was
   read, read and written again: the same text); XML to JSON's text must be JSON. Its seeds are the
   other structured targets' shapes. It runs with the `parse.*` ops when `record/` changes.
-- **Speed** (task 130's report, 10 MB, best of 3, steps of 32,768 members): natively Format YAML
+- **Speed** (10 MB, best of 3, steps of 32,768 members): natively Format YAML
   246 ms and Format TOML 264 ms beside Format JSON's 90 ms (pretty); XML to JSON 133 to 222 ms;
   in WebAssembly about the same. A step lasts at most 14 ms, so a cancel lands within that.
 
-## Trees: built and changed (task 180)
+## Trees: built and changed
 
 The Tree node builds a record from rows; Set at path, Delete at path
 and Merge change one.
@@ -2236,7 +2231,7 @@ Category Records, since 4.3.0, each passing its first tree through when bypassed
   the items over the new text. Merge (`record::MergeRun`): an object pair's names indexed (B's
   last member of each name, A's names) a member a step, then written a member a step, the rest
   copied; then the items.
-- **Speed** (the runner's `--bench-tree <MiB>`; task 180's report, natively, 100 MiB of JSON, one
+- **Speed** (the runner's `--bench-tree <MiB>`; natively, 100 MiB of JSON, one
   array of 1.4 M objects, best of 3): Format JSON minified 1.94 s; Set at path of one member
   2.51 s (1.3 times), with no match 1.29 s, of every name (1.4 M matches) 5.17 s (2.7 times);
   Delete of one member 2.49 s; Merge, arrays concatenated, 1.69 s; Parse JSON alone 1.29 s (the
@@ -2282,9 +2277,9 @@ names, from `tree-oracle.py`, the records `json5-oracle.py`'s).
   input expanded: the Tree node's `slot1` to `slot256`, the Check summary's `row1` to `row64`) is
   written by the generator as a loop (`gen-op-table.mjs`'s `portsOf`), not an initializer each:
   256 of them cost the WebAssembly worker about 23 KB gzipped. The worker grows 45 KB gzipped with
-  the four ops and their shared code (task 180's report).
+  the four ops and their shared code.
 
-## Template (task 186)
+## Template
 
 Template (`text.template.fill`, category Text, since 4.3.0) fills a text's slots (`${name}` by
 default, or another syntax) with the values wired into them and outputs text. It is the Tree node's slots for plain text: a JSON
@@ -2415,8 +2410,8 @@ carried into the next. Escaping copies runs of plain bytes between the bytes a t
 
 ## Lists
 
-Task 131 (`bitsmixer-lists.md`, part A): the `list<T>` type, every op run on a list item by item,
-the list ops, the number reader, and lists from records.
+The `list<T>` type, every op run on a list item by item, the list ops, the number reader, and lists
+from records.
 
 ### The list value (`engine/list.h`)
 
@@ -2445,7 +2440,7 @@ out as a record is, so the page reads it through ordinary windows, never whole:
 - **Items:** a number item is a number value (below), a bool item one byte, 1 or 0, a text item
   valid UTF-8.
 
-### The number value's kind (task 131)
+### The number value's kind
 
 Byte 0 of a number value is its kind: 0 an integer, 1 a binary64 float, and **2 is reserved for a
 decimal** (`bitsmixer-lists.md` 5.1b), which nothing makes yet. Every reader goes through
@@ -2509,7 +2504,7 @@ parameter and the page's strips all refuse kind 2; the tests say so (`lift_tests
   first, then by key) and shares the result from the run before's output, still in the cache,
   instead of running it. Items side by side there are shared as one slice. Changing one item of a
   100 k-item list runs that item alone (99,999 found). A list past 4 M items keeps no keys. The
-  list's own value key is the node's as for any value (125 fix 2), and a skipped item runs again.
+  list's own value key is the node's as for any value, and a skipped item runs again.
 - **Source chunks across items:** the lift or group job's `SourceChunkWalk` retains up to four
   source chunks for memo-key hashing, sequential item reads and the most recent reads of whole ops.
   A whole-op step inside the job uses an eight-chunk walk and also touches each chunk in the enclosing
@@ -2595,7 +2590,7 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
   `lift-rule` and `lift-rule-count`): from each op's own vectors, three cases with the same
   parameters and other inputs make a list in the op's main input; the run per item must give, on
   each output, a list of the three separate runs' outputs (`runOp`), in order, with its facts. 34
-  ops run per item, 445 lists of three (1,335 items) (counts per op in task 131's report); Split, Chunk and the
+  ops run per item, 445 lists of three (1,335 items); Split, Chunk and the
   five parsers are refused with `listOfLists` and `listOfRecords`; the others take a list whole,
   a record, or no input. The edges: two lists paired and their length error, a single value with
   a list, a wired parameter from a list (XOR's key), an item failing in the middle (named, with its
@@ -2616,10 +2611,10 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
   per item its separate runs (Skip leaving out the items whose runs fail), and Text to number per
   item with Skip the reader's numbers, numbers and skipped adding up. It runs with every op when
   the core changes, alone when its harness does. The op per item and its separate runs have the
-  engine's 1 s time limit, as an op's target (task 153): the target leaves wirable parameters at
+  engine's 1 s time limit, as an op's target: the target leaves wirable parameters at
   their defaults, so PBKDF2 ran its 600,000 iterations, about 1 s natively and 57 s under
   AddressSanitizer with Whirlpool, twice. A run past the limit ends the input's checks there.
-- **Speed** (task 131's report, natively, the sliced executor at 256 KiB pieces, best of 3): Split
+- **Speed** (natively, the sliced executor at 256 KiB pieces, best of 3): Split
   of a 100 MB text into 1,972,502 lines 141 ms; URL decode over 1 M items 1,382 ms against 34 ms
   for one run over the same bytes joined, 1.35 µs an item; one item changed of 100 k runs that item,
   84 ms (154 ms the first time).
@@ -2627,7 +2622,7 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
   Values, the list ops and pin, the graph's typing, the list layout, Query's and Format JSON's
   op files): the worker grows 37.6 KB gzipped.
 
-## The text ops (task 132)
+## The text ops
 
 Batch 2b's second part: Trim, Pad text, Change case, Replace, the regex ops (RE2) and their
 templates, and Find bytes. Each is a single-value op, so each runs on a list item by item by the
@@ -2636,7 +2631,7 @@ record for each value, so the rule refuses them on a list (`listOfLists`, `listO
 
 ### The rules they share (`text/unicode.h`)
 
-- **Text in.** The text ops take `text` (UTF-8 inside, task 118). Bytes are refused at the wire
+- **Text in.** The text ops take `text` (UTF-8 inside). Bytes are refused at the wire
   with "Put Decode text between them" (the page's `decode` refusal). Find bytes is the one bytes op.
 - **Characters are code points:** a length or a position the ops count is in code points, never
   bytes or grapheme clusters (é is one, an emoji with a skin tone is two). The hovers say so.
@@ -2644,12 +2639,11 @@ record for each value, so the rule refuses them on a list (`listOfLists`, `listO
   Turkish, Azeri and Lithuanian rows of SpecialCasing aren't applied.
 - **One Unicode version:** 18.0.0, from the UCD's own files kept as data in
   `src-shared/unicode/ucd` (UnicodeData, SpecialCasing, CaseFolding, PropList,
-  DerivedCoreProperties; since task 190 DerivedNormalizationProps, and NormalizationTest for the
+  DerivedCoreProperties; DerivedNormalizationProps, and NormalizationTest for the
   tests) with their licence (`src-shared/unicode/LICENSE.txt`, Unicode License v3).
-  `scripts/bitsmixer/gen-unicode.py` writes `text/unicode_tables.inc` from them; 127's JSON5
-  identifier table (`record/json5_ident.inc`) is made from the same files since task 132
-  (`gen-json5-ident.py`), so the engine's tables share one version. RE2 brings its own tables
-  (below).
+  `scripts/bitsmixer/gen-unicode.py` writes `text/unicode_tables.inc` from them; JSON5's identifier
+  table (`record/json5_ident.inc`) is made from the same files (`gen-json5-ident.py`), so the
+  engine's tables share one version. RE2 brings its own tables (below).
 - **Bytes that aren't UTF-8** are kept as they are, read as one character each, never turned into
   U+FFFD; Trim never trims one, Replace matches one only with itself.
 - **Large values:** the ops read their input by blocks (`unicode::Reader`), in steps of about the
@@ -2665,7 +2659,7 @@ record for each value, so the rule refuses them on a list (`listOfLists`, `listO
 - **Pad text** (`text.pad.pad`): to a *Length* in code points, at the *Side* start (the default)
   or end, with a *Fill* (a space by default) repeated and cut at the length; text at the length or
   past it is unchanged, never cut. An empty fill is the node's error (`fillEmpty`). Bytes' *Pad*
-  (PKCS #7 and the others, task 116) keeps its name, in its own category.
+  (PKCS #7 and the others) keeps its name, in its own category.
 
 ### Case mapping
 
@@ -2690,7 +2684,7 @@ record for each value, so the rule refuses them on a list (`listOfLists`, `listO
   so it would need our special rows anyway. Our own tables, then; utf8proc's normalisation can be
   weighed on its own when it's wanted.
 
-### Normalisation and Remove Diacritics (task 190)
+### Normalisation and Remove Diacritics
 
 Two ops in **text**, beside Change case and Trim. Unlike the text ops above, both take **bytes**
 read as UTF-8 and give UTF-8 bytes, like the escape ops: bytes that aren't UTF-8 are refused at
@@ -2796,7 +2790,7 @@ the composites (11.5 KB) and the ranges. The ops' own code is 0.5 KB and 0.4 KB 
   idempotent, NFC(NFD(x)) = NFC(x) and NFKC(NFKD(x)) = NFKC(x); Remove Diacritics, with the
   dialytika kept or dropped as the mode byte says, the library's and idempotent.
 
-### Filter bytes, Remove ANSI, Change IP format, MIME header decode (task 191)
+### Filter bytes, Remove ANSI, Change IP format, MIME header decode
 
 Four ops that take **bytes** and give **bytes**, all streaming and not seekable. The two that
 refuse name the byte offset (`offset`), and the page marks it in the input's views
@@ -2928,7 +2922,7 @@ Pratt over code points: linear whatever *Find* is. An empty *Find* is the node's
 - **The empty matches:** matches go left to right, never overlapping; after an empty match the
   next search starts one character on, and an empty match right after a non-empty one counts, as
   JavaScript's and Python's do (`x*` in "abxd": "", "", "x", "", "").
-- **Bytes** (task 135): "Regex on bytes" below.
+- **Bytes**: "Regex on bytes" below.
 
 ### The regex ops
 
@@ -2949,7 +2943,7 @@ Pratt over code points: linear whatever *Find* is. An empty *Find* is the node's
   pointing at it. `$`, not RE2's `\1`: it's what editors and JavaScript write, and a backslash is
   already the pattern's escape. A group that took no part gives nothing.
 - **Split by a pattern:** Split's third *Split at* (`pattern`, Split version 2; on bytes too since
-  version 3, task 135): the items between the matches, the empty matches by the rule above,
+  version 3): the items between the matches, the empty matches by the rule above,
   so a pattern that can match nothing splits between characters with an empty item at each end, as
   Python's `re.split()` does.
 
@@ -2980,7 +2974,7 @@ flags, which the user sees and can edit. One data file for the page (the menu), 
 least 10 texts it must match (the spans marked « » by hand) and 10 where it must find nothing.
 
 - **Comments:** `//`, `/* */`, `#`, `--`, `<!-- -->`. Their hovers say a string literal can fool
-  them, and that a parser's Comments output (task 127) is exact where a parser exists. The line
+  them, and that a parser's Comments output is exact where a parser exists. The line
   comments stop before `\r` too.
 - **Data:** URLs (RFC 3986, with an authority; a last `.`, `,`, `)` … left out), emails (RFC 5321's
   dot-atom, no quoted local parts or IP literals), IPv4 (dotted decimal, no leading zeros), IPv6
@@ -3013,7 +3007,7 @@ input is read a span at a time, never whole, and a match across two spans is fou
 (Knuth-Morris-Pratt keeps its state from byte to byte, so the time is linear; while no match is
 under way, `memchr` skips to the pattern's first byte). An empty pattern is refused (`patternEmpty`).
 
-### Line ends (task 218)
+### Line ends
 
 **Line ends** (`text.lines.ends`, in **text**): every line end of a text written as *To* LF (the
 default), CRLF or CR, or *Keep* (no change). Two outputs: *Text*, and *Found*, a record of the
@@ -3082,9 +3076,9 @@ unsigned units. The same byte order applies to input, key and result. The result
 as bytes or wired in. The shared byte-length constraint requires at least one key byte, as for
 XOR. Streaming keeps one incomplete input unit and the position in the key across pieces.
 
-## Numbers (task 133)
+## Numbers
 
-The numbers task (`bitsmixer-lists.md` 5, 7.3): wired integer parameters, Read and Write number,
+From `bitsmixer-lists.md` 5 and 7.3: wired integer parameters, Read and Write number,
 the Number and List inputs (UI.md), Number to text, Is number, Filter, Sort, Unique, Range, the
 *Math* ops, Compare and the reducers; with them Change case's Upper first and Lower first and
 Contains text (part 0). Every op is a single-value op where it can be, so lists run item by item by
@@ -3092,8 +3086,8 @@ the lifting rule; Filter, Sort, Unique and the reducers take their lists whole.
 
 ### Integers past 2^53
 
-An `int` parameter is exact to 64 bits (task 150), Words' way, with the documents' common reader
-(`src-shared/typescript/format/common/int-value.ts`, Words' before task 152), so a feature is never cut because a JSON
+An `int` parameter is exact to 64 bits, Words' way, with the documents' common reader
+(`src-shared/typescript/format/common/int-value.ts`), so a feature is never cut because a JSON
 number can't hold its value:
 
 - **The spec** writes a bound or a default past 2^53 as a string, read by `readInt` ("How to add an
@@ -3118,23 +3112,23 @@ number can't hold its value:
   `made.json` and `wired.json`, Counter's, xxHash's from `fast-hash-oracle.py`), their outputs from
   Python's integers (`op-oracle.py`), 2^64 wired and refused (`wired-oracle.py`).
 - **Kept as they are,** each a limit of what it counts rather than of a JSON number: the byte
-  offsets and lengths at ±(2^53 − 1) (8 PiB, past any value the store holds; lifting them is a
-  per-op overflow review, task 150's report), counts and limits under 2^32. The Number input's
-  value is its decimal text, exact to 1024 bits, and a number value is binary to 1024 bits; the
-  page reads both as BigInt. Range's *From*, *To* and *Step* are texts read by the one reader.
+  offsets and lengths at ±(2^53 − 1) (8 PiB, past any value the store holds; lifting them takes an
+  overflow review of each op), counts and limits under 2^32. The Number input's value is its decimal
+  text, exact to 1024 bits, and a number value is binary to 1024 bits; the page reads both as
+  BigInt. Range's *From*, *To* and *Step* are texts read by the one reader.
 
 ### Wired integer parameters
 
 Every integer parameter that is a size, a count, an offset, a length, an amount, a shift or an
-index takes a `number` wire (`"port": { "type": "number" }`), as Item at's index did since task
-131: Slice's Offset and Length, Pad's and Unpad's Block, Reverse's Unit, Caesar's Shift, RC4's Drop,
-Rotate bits' and Rotate bytes' Amount, Counter's Start, Step and Count, Pattern's, Random's and
-Zeros' Size, Random's Seed, Chunk's Size, Split's Most items, Slice list's Start and End, Pad text's
-Length; the new ones (Read number's Offset, Number to text's Count, Shift's Amount, Bit test's Bit)
-too. Left out: the parsers' depth and item limits and the regex ops', Query's and Find bytes' *Most
-matches* (limits that guard a run, not a quantity of the data).
+index takes a `number` wire (`"port": { "type": "number" }`), as Item at's index does: Slice's
+Offset and Length, Pad's and Unpad's Block, Reverse's Unit, Caesar's Shift, RC4's Drop, Rotate bits'
+and Rotate bytes' Amount, Counter's Start, Step and Count, Pattern's, Random's and Zeros' Size,
+Random's Seed, Chunk's Size, Split's Most items, Slice list's Start and End, Pad text's Length; the
+new ones (Read number's Offset, Number to text's Count, Shift's Amount, Bit test's Bit) too. Left
+out: the parsers' depth and item limits and the regex ops', Query's and Find bytes' *Most matches*
+(limits that guard a run, not a quantity of the data).
 
-- **A range past 2^63 − 1** (task 150: a seed to 2^64 − 1): the wired integer is a `uint64_t`,
+- **A range past 2^63 − 1** (a seed to 2^64 − 1): the wired integer is a `uint64_t`,
   from the parameter's bottom to 2^64 − 1; 2^64 is `wiredRange`. Ranges are compared as integers,
   never as doubles.
 - **The rule** (`run.cpp`, `prepareRun`): a wired integer must be in the parameter's range; a float,
@@ -3142,7 +3136,7 @@ matches* (limits that guard a run, not a quantity of the data).
   a whole number, never rounded"), and a value out of the range `engine.errors.wiredRange` ("Length
   is 70000: it must be from 0 to 65535"), both naming the parameter and the value. Never clamped,
   never rounded. An op's own range errors stay its own.
-**Slice's negatives (task 141 fix 1):** Slice (`bytes.range.slice`, version 2) takes Python's rule
+**Slice's negatives:** Slice (`bytes.range.slice`, version 2) takes Python's rule
 for `b[start:end]`, as Slice list does: a negative *Offset* counts from the end (−20: the last 20
 bytes), a negative *Length* stops that many bytes before the end, and an index past either end
 stops there, so a range that holds nothing is empty, never an error (`startPastEnd` and
@@ -3152,8 +3146,7 @@ seek (`readWindow`, whose inputs are the produced values) both see the input who
 always known. `paramsVersion` stays 1: no stored value was negative. The vectors are Python's
 slices (`op-oracle.py`'s `slice_`).
 
-- Item at's float with no fraction (`1.0`) was taken since task 131; it's refused now with the
-  rest.
+- A float with no fraction (`1.0`) is refused too, Item at's with the rest.
 - **A list of numbers wired in** follows the lifting rule: paired by position with the other lists,
   lengths matching (`graphs/wired-number.json`: a list of sizes into Pattern gives a pattern a size).
 - **A text parameter with a number port** (Range's From, To and Step): a wired number arrives as its
@@ -3163,8 +3156,8 @@ slices (`op-oracle.py`'s `slice_`).
   for each parameter a typed case of the op's own vectors with the parameter wired instead (its
   expected output that case's), a signed parameter's negative value too, one past the range and one
   float, refused naming the parameter. The typed case is the one the committed `wired.json` names,
-  while it exists; else the first in a fixed order, `made.json` first, then the files by name (task
-  153: 146's `legacy.json`, before `made.json` by name, had changed PBKDF2's choice).
+  while it exists; else the first in a fixed order, `made.json` first, then the files by name (by
+  name alone, a new `legacy.json` would change PBKDF2's choice).
 
 ### Wide integers (`core/wide.h`)
 
@@ -3177,7 +3170,7 @@ slices (`op-oracle.py`'s `slice_`).
   shifts, compare, `wrap(v, width, signed)`, `fits`, `narrowest`, decimal and base 2, 8, 16 text,
   and the correctly rounded conversion to binary64 and back. 20,000 random pairs equal 64-bit
   arithmetic (`core_tests.cpp`, "numbers").
-- **Size** (WebAssembly): see task 133's report.
+
 
 ### The kind table (`core/numeric.h`)
 
@@ -3246,7 +3239,7 @@ to it):
 - An operation that takes integers given a float (MOD, the bit ops, Width and sign) is the node's
   error naming the port. ITOF of a float returns that float. FTOI of an integer clamps it to the
   target range and chooses that width.
-- Words' AND, OR, XOR, NOT and Rotate on bytes (the *Bits* category, task 116) stay; the new ones
+- Words' AND, OR, XOR, NOT and Rotate on bytes (the *Bits* category) stay; the new ones
   work on numbers, and the hovers tell them apart.
 - Compare's outputs and Bit test's are bools (BitsMixer's 1-bit value), so Filter takes them.
   BIT uses the integer's two's complement. With Auto width, bits above the value extend its
@@ -3271,7 +3264,7 @@ to it):
   and the floats, `int.from_bytes` and `int.to_bytes` for 24 and 128 (204 and 871 cases); the NaNs
   by hand (struct's float32 to float64 quiets a signaling NaN through the C cast).
 
-### Floats (`core/floats.h`, task 137 fix 1)
+### Floats (`core/floats.h`)
 
 Every double the engine writes or reads as text goes through `bineye::floats`: `shortest` (as
 `std::to_chars(d)`), `scientific` (as `std::to_chars(d, chars_format::scientific)`) and `parse` (as
@@ -3368,14 +3361,13 @@ before, on every machine.
   is known before anything is made, and past 16 M it's the node's error.
   - **The time limit:** the items are written in steps (a step's bytes), checking the run's time
     limit and cancel every 4,096 items, so a long range ends as `limitTime` (a runner test holds
-    1 to 7,777,777 to a 50 ms limit; task 137 fix 1, from CI's fuzz run, whose target had no limit
-    before task 136 and ran on to the spill's cap).
-  - **A step below From's precision** (task 137 fix 1, found reading the fuzz finding): a float
-    count is searched from its estimate, `floor((To - From) / Step)`, one item at a time. When
-    `From + i × Step` rounds back to From (1 to 1 by 1e-300), it does for every i, and that walk
-    never ended. It checks the time limit, and past 16 M items the count is found by doubling and
-    halving (the items only grow, each rounding being monotone): `tooMany` with the count (1 to 1
-    by 1e-25: 1,110,223,025 items), or "more than 18446744073709551615" past 2^64 - 1. Version 2.
+    1 to 7,777,777 to a 50 ms limit).
+  - **A step below From's precision**: a float count is searched from its estimate, `floor((To -
+    From) / Step)`, one item at a time. When `From + i × Step` rounds back to From (1 to 1 by
+    1e-300), it does for every i, and that walk would never end. So it checks the time limit, and
+    past 16 M items the count is found by doubling and halving (the items only grow, each rounding
+    being monotone): `tooMany` with the count (1 to 1 by 1e-25: 1,110,223,025 items), or "more than
+    18446744073709551615" past 2^64 - 1. Version 2.
 - **The List input's items** (`list.make.lines`, internal): its text, one item a line (LF, CRLF,
   CR; a final break makes no empty item), as texts, numbers (the reader, with the node's
   parameters), bools (`true`, `false`) or bytes (hex, white space between). A line that doesn't fit
@@ -3416,7 +3408,7 @@ before, on every machine.
   give its result after any item: a new *By* that can be kept up to date item by item goes there, and
   `lift_tests.cpp` holds the two together. One pass, in steps, so a cancel stops it.
 - **All / Any** (`list.reduce.bools`) on a `list<bool>`: All of an empty list is true, Any false.
-- *Count* exists (131).
+- *Count* exists.
 
 ### Contains text and the new case choices (part 0)
 
@@ -3452,13 +3444,13 @@ before, on every machine.
   making a store makes its spill folder, which cost most of a small case's time (Shift's 2,720
   cases took 95 s, now 0.2 s).
 
-## The Check monitor's ops (task 134)
+## The Check monitor's ops
 
 The Check monitor (UI.md, "The Check monitor")
 evaluates nothing itself: each of its rows is a few hidden ops in the engine's graph, and
-a summary op gives the node's two outputs. The task added the ops the rows need, public where
-they're useful on their own, with vectors from Python's standard library
-(`scripts/bitsmixer/check-oracle.py`, 225 cases).
+a summary op gives the node's two outputs. The ops the rows need are public where they're useful on
+their own, with vectors from Python's standard library (`scripts/bitsmixer/check-oracle.py`, 225
+cases).
 
 | Op | What it does |
 | --- | --- |
@@ -3538,11 +3530,11 @@ a node's inputs before the wires out of it. Graph scenario `graphs/load-order.js
 - fuzz: the `check` target (`tests/fuzz_check.cpp`, `bm-fuzz-check`): Equal, Contains bytes and Is
   valid UTF-8 on ropes cut where the input says, against `std::mismatch`, `std::search` and an own
   UTF-8 decoder written apart from the op's;
-- speed (task 134's report): Equal on two 100 MB values, one byte different at the end, 15 ms
+- speed: Equal on two 100 MB values, one byte different at the end, 15 ms
   natively and 18 ms in WebAssembly; a row *all > 0* on 1 M numbers 2.4 s natively and 1.3 s in
   WebAssembly (the run per item's cost).
 
-## The Diff monitor's ops (task 206)
+## The Diff monitor's ops
 
 The Diff monitor (UI.md, "The Diff monitor") compares two
 values by line or by byte. Its ops are **internal** (not in the picker): the monitor runs them
@@ -3713,7 +3705,7 @@ peaks). The 10-line case's 199 MiB is mostly the arena: every distinct line's by
 key is checked against instead of the value (about 100 MB, as the native peak). The 25-million-line
 refusal comes from the check before an array grows.
 
-## Encodings 2c (task 135)
+## Encodings 2c
 
 The CJK encodings and windows-874, regex on raw bytes, Fix mojibake, Detect encoding and Decode
 text's *Detect*.
@@ -3777,7 +3769,7 @@ mode: each byte is one character.
   both cases (`foldAsciiLetters`; inside a class the added letters go as escapes before a last
   `-`), and RE2's own folding, which would fold Latin-1's letters too, stays off. The fold reads
   the pattern as RE2 does: in a class, `[:name:]` only when a `:]` follows somewhere after it, else
-  `[` is a character of the class (task 137 fix 1: the fold took `[:` without a `:]` for a POSIX
+  `[` is a character of the class (the fold took `[:` without a `:]` for a POSIX
   class's head, stopped the class there, and RE2 refused what it made; CI's fuzzer found it, and
   the runner holds its pattern to RE2's own case-insensitive Latin-1 matches). A pattern the fold
   still can't make RE2 take is the node's error (`regexInternal`, RE2's words), never a crash.
@@ -3786,8 +3778,8 @@ mode: each byte is one character.
   bytes, Split a list of bytes; the Matches record's `start` and `end` are in bytes, its `text` the
   bytes read as Latin-1 (a record member is JSON text).
 - **The type:** an op learns its input's type from the graph (`OpContext::inputType`, from
-  Typing's inputs). The ops are version 2 (Split 3), `paramsVersion` unchanged: a text pattern
-  means what it meant. Version 3 (Split 4) since task 137 fix 1's fold.
+  Typing's inputs). The ops are version 2 (Split 3), `paramsVersion` unchanged: a text pattern means
+  what it meant. The fold made them version 3 (Split 4).
 - **Speed:** Find all `\x89PNG` on 100 MB of random bytes, 52 ms natively, 46 ms in WebAssembly.
 - **Vectors** from Python's `re` on `bytes` patterns (`regex-oracle.py`), bytes 0x80 to 0xFF as
   themselves, a NUL inside a value.
@@ -3797,7 +3789,7 @@ mode: each byte is one character.
 Text that was bytes in one encoding read with another, read back: the text is encoded with the
 wrong encoding and decoded with the right one. Own code, no library (ftfy's ideas only).
 
-- **Nothing is guessed** (the user's rule, task 135 fix 1): an encoding mistake is undone where
+- **Nothing is guessed** (the user's rule): an encoding mistake is undone where
   the bytes say so; a lost byte is never put back, nor a likely character put in its place. That
   would be forensic repair, which this op isn't.
 - **Parameters:** *Wrong encoding*, Auto (the default) or one of the table's; *Right encoding*,
@@ -3805,7 +3797,7 @@ wrong encoding and decoded with the right one. Own code, no library (ftfy's idea
   read as Windows-1252, twice", or "nothing to fix"). Places a step left as they were are said
   after it: "UTF-8 read as Windows-1252; 1 place left as it was", "…; 2 places left as they
   were" (the last step's places).
-- **A step fixes the stretches that decode** (fix 1; version 2). The text is encoded with the
+- **A step fixes the stretches that decode** (version 2). The text is encoded with the
   wrong encoding a character at a time and read back with the right one. **Where a stretch
   ends** is decided from the bytes:
   - a character the wrong encoding can't hold is a stretch of its own, left as it was, and the
@@ -3815,9 +3807,9 @@ wrong encoding and decoded with the right one. Own code, no library (ftfy's idea
     right encoding doesn't decode: `E2 80` with its `9D` lost) is left as it was, character for
     character; any other is what the right encoding reads.
   `CafÃ© â€œniceâ€` (its last U+009D lost in a copy from a web page) gives `Café “niceâ€`.
-  Before fix 1 a step needed the whole text to decode, so one broken spot left everything as it
-  was. Where the right encoding's units can't be told from its code points (ISO-2022-JP, a
-  mapping that doesn't encode back), a run is one stretch.
+    If a step needed the whole text to decode, one broken spot would leave everything as it was.
+    Where the right encoding's units can't be told from its code points (ISO-2022-JP, a mapping that
+    doesn't encode back), a run is one stretch.
 - **A step is taken** only when the whole text's badness falls (below), and only when what it
   leaves doesn't outweigh what it fixes: no more characters left as they were than characters read
   back as another text (a clean French text with one `Ã©` among its accents stays as it was). A
@@ -3826,15 +3818,15 @@ wrong encoding and decoded with the right one. Own code, no library (ftfy's idea
   stands in for the clean one a text has. It repeats while it improves, at most 4 steps; when no
   single step improves, two clean steps whose second does (UTF-8 read as DOS 866 twice: its middle
   text looks worse).
-- **A Wrong encoding chosen** (task 159; version 3). Auto's rule needs the badness to fall, and
+- **A Wrong encoding chosen** (version 3). Auto's rule needs the badness to fall, and
   some mojibake has none: Greek read as ISO-8859-1 is clean-looking accented Latin ("ÁÃÍÙÓÔÏÓ").
   - With *Wrong* chosen (not Auto), the step is one, taken when the whole text reads back cleanly
     (every character held by the wrong encoding, no error unit in the right one), whatever its
     badness.
-  - When it doesn't, fix 1's rule applies with one step at most: its stretches, taken when the
+  - When it doesn't, the stretches' rule applies with one step at most: they're taken when the
     badness falls.
   - One step, never repeated: the user named one. A double mojibake is undone once.
-  - **The words:** "read as ISO-8859-1, now Windows-1253" (with fix 1's places left).
+  - **The words:** "read as ISO-8859-1, now Windows-1253" (with the places left).
   - When nothing is taken, "nothing fixed: " and the first broken spot: "character 10, “€”
     (U+20AC), isn't in ISO-8859-1", or "character 3, “Ò” (U+00D2), gives D2 in ISO-8859-1, which
     Windows-1253 doesn't read". Only ASCII is still "nothing to fix".
@@ -3846,8 +3838,7 @@ wrong encoding and decoded with the right one. Own code, no library (ftfy's idea
     as ISO-8859-1, three each with the same parameters, so the lifting rule (`lift_tests.cpp`) also
     runs them as a list, item by item; the user's capitals under Auto (unchanged); a character
     ISO-8859-1 can't hold and a byte Windows-1253 doesn't define (unchanged, with why); ASCII only;
-    a double mojibake undone once; fix 1's parts with the pair chosen. The three chosen cases task
-    135 had now say their step in the new words.
+    a double mojibake undone once; the stretches with the pair chosen.
 - **Auto's list,** in the order tried (the first wins a tie): Windows-1252, ISO-8859-1, the other
   Windows pages, the DOS pages, Shift_JIS, GBK, Big5.
 - **The badness,** what mojibake leaves and clean text rarely has: U+FFFD (4), a C1 control (3),
@@ -3859,28 +3850,30 @@ wrong encoding and decoded with the right one. Own code, no library (ftfy's idea
   each other).
 - **A long text:** the steps are chosen on its first 64 K characters (cut after a space or a line
   break in its second half, else at 64 K) and taken on the whole, kept only when the whole's
-  badness falls. The whole is never searched (fix 1: 30 MB of random bytes read as Windows-1252,
-  searched whole once its start found nothing, took 102 s natively; now 2.5 s).
-- **A whole op in steps** (fix 1; "Slices"), at most 256 MiB (`maxInput`). Each step does about
+  badness falls. The whole is never searched: 30 MB of random bytes read as Windows-1252 take 2.5 s
+  natively, and 102 s when searched whole once the start finds nothing.
+- **A whole op in steps** ("Slices"), at most 256 MiB (`maxInput`). Each step does about
   its budget of work: a part of the input read, a part of the fix (`mojibake::Fixer`: the badness
   before, the search on the start, each step taken in pieces, the badness after), a part of the
   output written. A step's pieces end right after an ASCII character, where every encoding it
   cuts writes that byte and reads it as a unit of its own, so the pieces give what one pass gives
   (the fuzzer checks it); where that doesn't hold (ISO-2022-JP, UTF-16 or UTF-32 wrong, a CJK or
-  UTF-16 right encoding) a step is one piece. Before, the whole ran in one slice: on the web a
-  cancel gets in only between steps, so cancelling a long one passed the page's 1 s deadline and
-  the worker was terminated (UI.md, "A node's busy state ends with its run").
-- **Speed:** 10 MB of French read as Windows-1252, 618 ms natively, 570 ms in WebAssembly (task
-  135's whole step was 289 ms and 405 ms; the stretches' bookkeeping and the steps cost the rest).
+  UTF-16 right encoding) a step is one piece. On the web a cancel gets in only between steps: in one
+  slice, cancelling a long one would pass the page's 1 s deadline and the worker would be terminated
+  (UI.md, "A node's busy state ends with its run").
+- **Speed:** 10 MB of French read as Windows-1252, 618 ms natively, 570 ms in WebAssembly (289 ms
+  and 405 ms with a step taken on the whole text; the stretches' bookkeeping and the steps cost the
+  rest).
 - **Vectors** (`vectors/made.json`, 567 cases, `mojibake-oracle.py`): the corpus's 16 texts (below)
   as Python's `text.encode('utf-8').decode(wrong)`, once and twice, for each of Auto's 20
   encodings; where Python's decode can't be undone (an undefined byte becomes U+FFFD, or a
   character the page lacks), the case expects the text unchanged. Clean texts that use `Ã` and
-  the like rightly (Portuguese, French) come back unchanged. Fix 1's 62 cases: the user's text,
-  and the pieces with four or more non-ASCII characters read as Windows-1252 with a character of
-  their mojibake dropped (as a copy loses a byte's character) at the start, in the middle, at the
-  end, at three places, and at all but one (they outweigh it: unchanged); the oracle reads them by
-  the same rule with Python's codecs (`fix_parts`: UTF-8's error units from Python's decoder).
+  the like rightly (Portuguese, French) come back unchanged. 62 cases of the stretches: a text with
+  a broken spot, and the pieces with four or more non-ASCII characters read as Windows-1252 with a
+  character of their mojibake dropped (as a copy loses a byte's character) at the start, in the
+  middle, at the end, at three places, and at all but one (they outweigh it: unchanged); the oracle
+  reads them by the same rule with Python's codecs (`fix_parts`: UTF-8's error units from Python's
+  decoder).
 
 ### Detect encoding (`text.encoding.detect`, `text/detect.h`)
 
@@ -3889,7 +3882,7 @@ candidate's reason in words. Own code, explainable, no trained model (uchardet's
 ideas read, nothing copied).
 
 - **Outputs:** *Encoding*, the best's id; *Candidates*, a record in Find all's Matches shape, each
-  `encoding`, `score` (0 to 100), `errors` and `why`, best first; *Found* (internal, task 144),
+  `encoding`, `score` (0 to 100), `errors` and `why`, best first; *Found* (internal),
   false when no encoding reads the bytes as text (below), when *Encoding* is `utf-8` only because
   something must be named. A Text view's Auto reads *Encoding* and *Found*, never *Candidates*: the
   record shares the whole input, and a 1 GiB file's would be read whole.
@@ -3897,7 +3890,7 @@ ideas read, nothing copied).
   zeros are (nearly all at one place of each unit). Valid UTF-8 with non-ASCII is UTF-8; ASCII only
   is reported as UTF-8 ("ASCII only: any ASCII-compatible encoding reads it the same"); 7-bit text
   with ISO-2022-JP's escape sequences that decodes cleanly is ISO-2022-JP.
-- **Not text** (task 144): a reading with control characters (below U+0020 but tab, line feed,
+- **Not text**: a reading with control characters (below U+0020 but tab, line feed,
   carriage return, form feed and ESC) in more than 1 % of its characters isn't text, as one with an
   error isn't; the ASCII step says the same of ASCII. When no reading is left, the one candidate is
   UTF-8's reading, score 0, with its errors and why ("10 % control bytes: not text (each encoding
@@ -3964,19 +3957,19 @@ choices it takes besides the table's ids (Fix mojibake's *Wrong encoding*: `auto
 
 - **Fuzz:** `text` gets the CJK decoders and windows-874 (the same text and error units in random
   pieces as whole, ISO-2022-JP's state across them; encoding stable after one round,
-  encode(decode(encode(t))) = encode(t)) and Fix mojibake (fix 1: on text with characters dropped,
+  encode(decode(encode(t))) = encode(t)) and Fix mojibake (on text with characters dropped,
   what a step leaves is the input's own, in order, its places are the runs it left, and the step in
   tiny pieces gives what it gives whole); `regex` gets bytes input (Ignore case's
   ASCII folding never makes a pattern RE2 refuses; an ASCII pattern on ASCII finds the same matches
   on bytes as on text). 60 s each, no finding.
 - **The lifting rule:** Detect encoding and Fix mojibake's vectors as lists of three.
 - **Speed:** `--bench-text <out.json>` in the runner (`tests/text_bench.cpp`), never in CI.
-- **The wasm:** 4,011,114 bytes (1,455,555 gzipped), +121.5 KB gzipped for the task: the CJK
+- **The wasm:** 4,011,114 bytes (1,455,555 gzipped), +121.5 KB gzipped: the CJK
   indexes and codecs +79.9 KB, regex on bytes +5.3 KB, Fix mojibake and Detect encoding with their
-  lists +36.3 KB. Its compile time 7.1 to 7.5 ms. Fix 1: 4,022,969 bytes (1,461,882 gzipped,
-  +6.3 KB: Fix mojibake's stretches and steps).
+  lists +36.3 KB. Its compile time 7.1 to 7.5 ms. With Fix mojibake's stretches and steps: 4,022,969
+  bytes (1,461,882 gzipped, +6.3 KB).
 
-### Ignore case on the comparing ops (task 141 fix 1)
+### Ignore case on the comparing ops
 
 Every comparison of the Check monitor can ignore case, by the rule of what's compared:
 
@@ -4011,10 +4004,10 @@ Every comparison of the Check monitor can ignore case, by the rule of what's com
   sign at a 64 KiB block's edge and across the 1 MiB chunk, ß and ẞ, @ [ ` { (not letters), 3 MiB
   of the generated `words`.
 - **Speed** (`--bench-check <out.json> [--bench-mib <n>]` in the runner, `tests/check_bench.cpp`,
-  1 GiB each way, a 64 MiB round shared 16 times): see the task's report; off, Equal and Compare
-  text run at memcmp's speed as before.
+  1 GiB each way, a 64 MiB round shared 16 times): with *Ignore case* off, Equal and Compare text
+  run at memcmp's speed.
 
-## Hashes, checksums, HMAC and the KDFs (task 136)
+## Hashes, checksums, HMAC and the KDFs
 
 `bitsmixer-nodes.md` section 6's rows 26 to 34 and 41 to 43: 14 ops in two categories, `hash` and
 `kdf`. Their shared pieces are header-only, in `src-shared/cpp/bineye/hash/` (`digest.h`,
@@ -4182,7 +4175,7 @@ scrypt once each. MB/s; natively on the Xeon w7-3465X (Windows), WebAssembly in 
 ### The WebAssembly growth
 
 The worker's `.wasm` (gzip -9), measured with the parts left out in turn (`build-engine.mjs
---exclude`): before the task 4,022,997 bytes (1,446,496 gzipped).
+--exclude`): before them 4,022,997 bytes (1,446,496 gzipped).
 
 | Part | Its ops | Adds, gzipped |
 | --- | --- | --- |
@@ -4192,10 +4185,10 @@ The worker's `.wasm` (gzip -9), measured with the parts left out in turn (`build
 | 4, the KDFs | PBKDF2, scrypt, HKDF | 5.8 KB |
 | all | | 4,103,342 bytes (1,462,170 gzipped): +15.3 KB |
 
-Small, because OpenSSL is already linked with these algorithms (task 106's trim kept them for this)
-and BLAKE3 is the engine's own key hash.
+Small, because OpenSSL is already linked with these algorithms (the trim keeps them) and BLAKE3 is
+the engine's own key hash.
 
-## AES, ChaCha20 and the AEADs (task 139)
+## AES, ChaCha20 and the AEADs
 
 `bitsmixer-nodes.md` section 6's rows 35 and 36: five ops in the `cipher` category, on OpenSSL 3's
 ciphers. Their shared piece is header-only, `src-shared/cpp/bineye/cipher/evp.h`: a cipher
@@ -4230,7 +4223,7 @@ size, and CTR's counter step.
   and a longer input is refused before any byte past them is written (`counterOverflow`, its
   limit named). ChaCha20-Poly1305 encrypts at most (2³² − 1) × 64 bytes under one nonce
   (`tooLong`). The keys', IVs', nonces' and tags' lengths are the specs' constraints.
-- **A hidden parameter's length isn't checked** (`ParamSet::validate`, task 139): GCM's tag is
+- **A hidden parameter's length isn't checked** (`ParamSet::validate`): GCM's tag is
   empty by default and hidden in CBC mode; only the shown parameters' lengths are checked, as only
   they count in the cache key.
 - **Not here:** XChaCha20 (OpenSSL has none); OpenSSL's `enc` key from a password (`Salted__`,
@@ -4267,12 +4260,12 @@ that reads it stops at it; a CTR window at 32 MiB of 64 MiB is computed alone.
 
 ### `seekableWhen`, and a multi-output op's sizes
 
-- **`seekableWhen: { param, in }`** (task 139): a seekable op seeks only while an enum parameter has
+- **`seekableWhen: { param, in }`**: a seekable op seeks only while an enum parameter has
   one of these values (`OpSpec::seekableFor`, the evaluator's `trySeek`, the runner's seek check).
   The values are kept as a mask of their indexes (`seekMask`, `holdMask`): plain integers, because
   the generated table builds every op's spec, and two `std::vector<std::string>` members added
   their construction and unwinding to every op there, 15 KB gzipped of the web worker.
-- **`outputSize` is the first output's** (`staticSize`, task 139): the size known before a run was
+- **`outputSize` is the first output's** (`staticSize`): the size known before a run was
   taken for any port, so ChaCha20-Poly1305 encrypt's 16-byte *Tag* was its input's size, and a
   wire from it into a decrypt's *Tag* was refused by the 16-byte constraint before anything ran.
 
@@ -4319,7 +4312,7 @@ tag cut to 12 bytes); ChaCha20's counters 0, 1, 7 and its last block, and past i
   X25519 key agreement ("SLH-DSA and X25519"). It runs with
   every op when the core changes, and alone when its harness, `cipher/` or these ops change.
 
-## ML-KEM and ML-DSA (task 139)
+## ML-KEM and ML-DSA
 
 FIPS 203 and FIPS 204, OpenSSL 3.6.5's, in a new category `pq` ("Post-quantum"). Their shared
 piece is `src-shared/cpp/bineye/cipher/pq.h`: the sets' sizes, an OpenSSL key from its raw
@@ -4430,11 +4423,11 @@ round's output dropped: a cipher's output is its input's size, and the web worke
 MiB); GCM's and ChaCha20-Poly1305's decryption of random bytes (the pass and the tag's check, the
 tag refused at the end); ML-KEM-768's and ML-DSA-65's operations, each run 2,000 or 500 times.
 
-Measured on 2026-11-24 with the task's last build: Windows on the Xeon w7-3465X, the same binary
-with `OPENSSL_ia32cap=~0x200000200000000` (AES-NI and the carry-less multiply masked; ChaCha20 is
-slower there too, which this table records without a reason found), the M4 Pro (ARMv8's AES and
-PMULL), the 2011 i7 on Ubuntu (AES-NI, no AVX2), and the WebAssembly runner in Node 26 on the Xeon
-(OpenSSL's C, no assembly).
+Measured on 2026-11-24: Windows on the Xeon w7-3465X, the same binary with
+`OPENSSL_ia32cap=~0x200000200000000` (AES-NI and the carry-less multiply masked; ChaCha20 is slower
+there too, which this table records without a reason found), the M4 Pro (ARMv8's AES and PMULL), the
+2011 i7 on Ubuntu (AES-NI, no AVX2), and the WebAssembly runner in Node 26 on the Xeon (OpenSSL's C,
+no assembly).
 
 | Case | Xeon | Xeon, AES-NI masked | M4 | 2011 i7 | WebAssembly |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -4460,14 +4453,13 @@ PMULL), the 2011 i7 on Ubuntu (AES-NI, no AVX2), and the WebAssembly runner in N
 
 CBC's encryption is a chain (each block waits for the one before), so it runs at a third of the
 other modes where those are parallel; its decryption isn't. ML-KEM and ML-DSA are OpenSSL's C on
-every target, so WebAssembly is as fast as native there. Every case's numbers, ECB's and CBC's
-decryption at 256 bits too: the `bench-cipher-*.json` files of the task's evidence.
+every target, so WebAssembly is as fast as native there.
 
 ### The WebAssembly growth
 
 The worker's `.wasm` (gzip -9), measured by builds: the whole tree, its parts left out in turn
 (`build-engine.mjs --exclude`), and OpenSSL built without a part (the overlay's block changed in a
-copy of the tree). Before the task (`9b08b1ae`): 4,012,311 bytes, 1,423,568 gzipped.
+copy of the tree). Before them (`9b08b1ae`): 4,012,311 bytes, 1,423,568 gzipped.
 
 | Part | Its share, gzipped |
 | --- | --- |
@@ -4480,10 +4472,10 @@ copy of the tree). Before the task (`9b08b1ae`): 4,012,311 bytes, 1,423,568 gzip
 | after: 4,075,161 bytes (1,440,863 gzipped) | **+16.9 KB** |
 
 **ML-KEM's and ML-DSA's own code isn't new:** OpenSSL's default provider references every
-algorithm it has, so it was linked before the task (19.9 KB and 17.5 KB gzipped, measured with
+algorithm it has, so it was linked before the ops (19.9 KB and 17.5 KB gzipped, measured with
 `no-ml-kem` and `no-ml-dsa`), as SLH-DSA was until it was dropped.
 
-## SLH-DSA and X25519 (task 248)
+## SLH-DSA and X25519
 
 FIPS 205 and RFC 7748, OpenSSL 3.6.5's: three ops in `pq` beside ML-DSA's, two in `pki`. The raw
 keys in and out are `cipher/pq.h`'s; the twelve sets' sizes and SLH-DSA's encoded message are in
@@ -4556,7 +4548,7 @@ X25519: 55 µs a key and 83 µs an agreement natively, 37 and 132 µs in WebAsse
 3,052,708 to 3,072,021 bytes (**+18.9 KB**), the engine without the worker's part from 2,919,533 to
 2,941,379 (+21.3 KB).
 
-## JSON Web Tokens (task 212)
+## JSON Web Tokens
 
 RFC 7519's tokens in their compact JWS form (RFC 7515 7.1), in a new category `token` ("Tokens").
 The ops' shared piece is `src-shared/ops/token/jwt.h`: strict base64url, the token's parts, the
@@ -4650,7 +4642,7 @@ or a byte order mark, the JWK after a byte order mark: never valid, by key or as
 Decode 1.5 KB, Sign 10.1 KB, Verify 25.8 KB; the rest, about 164 KB, is OpenSSL's EC and X25519
 coming back ("OpenSSL, trimmed") with the code the three ops share.
 
-## Keys and certificates (task 216)
+## Keys and certificates
 
 PEM, OIDs and ASN.1 read and written, and X.509 certificates, CRLs, CSRs and keys read, in a new
 category `pki` ("Keys and certificates") and in Encode and Parse. The shared pieces are a library,
@@ -4913,7 +4905,7 @@ it is Parse X.509 (42 KB by `wasm-size.mjs`'s shares: OpenSSL's X.509, X509V3 an
 Public key 6.9 KB, Parse ASN.1 5.4 KB, the PEM and OID ops 1 to 2 KB each. TRUSTED CERTIFICATE
 (`d2i_X509_AUX`), the one-line PEM reader and the refusals in words added 6.2 KB of that.
 
-## Web values (task 217)
+## Web values
 
 The text of cookies (RFC 6265) and URIs (RFC 3986) as HTTP headers, logs and captures hold it,
 read into records and written back, in a new category `web` ("Web values"). The ops never fetch,
@@ -5117,7 +5109,7 @@ shares (the same build without each): Parse cookies 13.3 KB, Compose cookie 10.3
 9.0 KB, Compose URI 6.3 KB. No library: their code, `web.h`'s helpers and the date code they
 share with the date ops.
 
-## Compression, Entropy and Strings (task 140)
+## Compression, Entropy and Strings
 
 `bitsmixer-nodes.md` section 6's rows 44 to 47, 50 and 51: eight compression ops in the `compress`
 category, Entropy and Byte frequency in `analyse`, and Strings in a new category, `extract`.
@@ -5215,15 +5207,15 @@ decompressors and OpenSSL's too: a raise there costs only a cache miss.
   is `mostOutput`, a `LimitError` naming it ("…Raise it if the data is meant to be this large: a
   few bytes that expand this far may be a decompression bomb"). The store's budget and spill still
   apply as for any op, and come first where they're smaller. **The default is 4 GiB on every
-  platform** (task 140 fix 1; 16 GiB before): below the web worker's 8 GiB spill, so a bomb stops
+  platform** (16 GiB before): below the web worker's 8 GiB spill, so a bomb stops
   with *Most output*'s words everywhere, never the spill's (`limitSpill`, which named the disk).
   Anyone decompressing more raises it on the node.
   - **One definition:** every decompressor's and Extract file's *Most output* is
     `src-shared/ops/shared-params.json`'s `mostOutput` ("Shared parameters"), so its default and
     its maximum change in one place. The hovers name the default ("4 GiB by default, up to 1 TiB").
   - **Saved sheets:** a node is given every parameter's default when it's added, and the manifest
-    saves a node's parameters as they are, so a sheet saved by task 140 holds 16 GiB and reads 16 GiB
-    again; a node added now holds 4 GiB. No `paramsVersion` bump: the stored form didn't change.
+    saves a node's parameters as they are, so a sheet saved with 16 GiB reads 16 GiB again; a node
+    added now holds 4 GiB. No `paramsVersion` bump: the stored form didn't change.
 - **Streaming, not seekable:** a window far into the output reads from the start.
 
 **A push bounded by its output** (`StreamingOp::pushSome`, `owes`; "Slices"). One 256 KiB piece of a
@@ -5276,7 +5268,7 @@ default: 0x20 to 0x7E and tab. *Encoding*: ASCII (one byte a character), UTF-16L
 then 0, at either alignment, as `strings -el`), or Both, the runs in the order they start (ASCII
 first at the same offset); *Shortest* 4 characters (1 to 1,024); *Most matches* (1,048,576).
 
-- **Past *Most matches*** (task 144; version 2): Strings stops reading and gives the first
+- **Past *Most matches*** (version 2): Strings stops reading and gives the first
   *Most matches* runs on all three outputs, never an error (before, "More than 1048576 runs" on all
   three, which a large binary at *Shortest* 4 always hit). The run past the last one allowed is the
   sign: the last run given waits until the next run is found (then it's written with
@@ -5322,11 +5314,11 @@ first at the same offset); *Shortest* 4 characters (1 to 1,024); *Most matches* 
 - the formats' own test files (SOURCES.md): xz's `tests/files` (94: the good ones as Python reads
   them, the bad and unsupported ones and lzip's as errors), bzip2's `sample1-3.bz2` with their
   `.ref`, zstd's golden decompression files (4) and its error files (3);
-- **Zstandard has no oracle** in Python 3.11 (3.14's `compression.zstd` isn't here), as BLAKE3 had
-  none in task 136: its frames are made by hand from RFC 8878 (raw and RLE blocks, a window or a
-  content size of 1, 2, 4 and 8 bytes, skippable frames, XXH64, written in the oracle and checked
-  against XXH64's published values first), and its golden files are read by the oracle's own reader
-  of raw, RLE and literals-only blocks;
+- **Zstandard has no oracle** in Python 3.11 (3.14's `compression.zstd` isn't here), as BLAKE3 has
+  none: its frames are made by hand from RFC 8878 (raw and RLE blocks, a window or a content size of
+  1, 2, 4 and 8 bytes, skippable frames, XXH64, written in the oracle and checked against XXH64's
+  published values first), and its golden files are read by the oracle's own reader of raw, RLE and
+  literals-only blocks;
 - every expected failure is one Python (or the oracle's reader) refuses too; Most output and zstd's
   window are the op's own limits. 990 decompress cases, 0 different.
 
@@ -5337,11 +5329,10 @@ with Python's `zlib`, `gzip`, `bz2` and `lzma` back to its input, and checks gzi
 MTIME 0, OS 255), xz's check id and bzip2's block size (Zstandard: its magic and checksum flag; its
 bytes come back through our decompressor only). Every format, level, preset, check and block size,
 inputs from empty to 2 MiB of a counter and 1.5 MiB of random; zstd's golden-compression files at
-levels 1, 3 and 19. 176 outputs, 0 different; each compressed size is printed (the task's report).
-Native and WebAssembly, Windows, the M4 and Ubuntu give the same compressed bytes (the reports'
-SHA-256s).
+levels 1, 3 and 19. 176 outputs, 0 different; each compressed size is printed. Native and
+WebAssembly, Windows, the M4 and Ubuntu give the same compressed bytes.
 
-**The generated text** (task 140): the vectors' `generate` has a pattern `words`: text-like bytes,
+**The generated text**: the vectors' `generate` has a pattern `words`: text-like bytes,
 words of a fixed list of 64 picked by `random`'s bytes two at a time (`lib/generate.mjs`,
 `vectors.cpp`, the oracles), so a compressor's input past 1 MiB isn't committed.
 
@@ -5350,10 +5341,10 @@ value, all 256 equally, two values, a sentence in blocks of 16 (the last short) 
 larger than it, exactly 16 bytes, 17, random, plain then random, past 1 MiB of random and of a
 counter; Byte frequency's counts past 16 bits; Strings' runs at 4 KiB boundaries (ASCII, and
 UTF-16LE at an odd offset), *Shortest* exactly, tabs, line feeds, UTF-16LE at both alignments, a
-high byte that ends a run, both encodings in order, ASCII inside UTF-16LE, *Most matches* (task 144:
-the first runs, *Truncated*, the last run's `truncated` and `stoppedAt` in *Matches*, at 1, 2 and 3,
-both encodings at one start, a last run at the input's end, across 4 KiB boundaries, 1,000 of past
-1 MiB of random, and exactly all of them). 49 cases.
+high byte that ends a run, both encodings in order, ASCII inside UTF-16LE, *Most matches* (the first
+runs, *Truncated*, the last run's `truncated` and `stoppedAt` in *Matches*, at 1, 2 and 3, both
+encodings at one start, a last run at the input's end, across 4 KiB boundaries, 1,000 of past 1 MiB
+of random, and exactly all of them). 49 cases.
 
 **Fuzz:** the target `compress` (`tests/fuzz_compress.cpp`, `bm-fuzz-compress`): round trips whole
 and in pieces for every format at a level from the fuzzer's bytes (the compression the same bytes
@@ -5372,11 +5363,10 @@ default level's output (MB/s of output), Entropy, Byte frequency and Strings (Bo
 input); natively, a 64 KiB window at 1 GiB of a 2 GiB output (2 GiB of zero bytes compressed at the
 fastest level, then the evaluator's request, its value spilling).
 
-Measured on 2026-11-25 with the task's last build: Windows on the Xeon w7-3465X, the M4 Pro (macOS),
-Ubuntu 24.04 in the Hyper-V VM on the same Xeon (the 2011 Mac mini was in macOS, not Ubuntu: not
-switched), and the WebAssembly runner in Node 26 on the Xeon. MB/s; a compressor's of its input, a
-decompressor's of its output. The text is the generated `words` (64 words: very repetitive, so the
-match finders work hard at their slower levels).
+Measured on 2026-11-25: Windows on the Xeon w7-3465X, the M4 Pro (macOS), Ubuntu 24.04 in the
+Hyper-V VM on the same Xeon, and the WebAssembly runner in Node 26 on the Xeon. MB/s; a compressor's
+of its input, a decompressor's of its output. The text is the generated `words` (64 words: very
+repetitive, so the match finders work hard at their slower levels).
 
 | Case | Xeon, Windows | M4 Pro | Xeon, Ubuntu VM | WebAssembly (Node 26, Xeon) |
 | --- | ---: | ---: | ---: | ---: |
@@ -5430,10 +5420,9 @@ match finders work hard at their slower levels).
 
 ### The WebAssembly growth
 
-The worker's `.wasm` (gzip -9), measured by builds (`wasm-parts.sh` in the task's evidence): the
-whole tree, each part's ops left out in turn (`build-engine.mjs --exclude`), and the tree at
-`3b6adfa4` (task 139 fix 1's). Each op calls its own library's factory, so leaving a library's
-two ops out leaves its library out.
+The worker's `.wasm` (gzip -9), measured by builds: the whole tree, each part's ops left out in turn
+(`build-engine.mjs --exclude`), and the tree before them (`3b6adfa4`). Each op calls its own
+library's factory, so leaving a library's two ops out leaves its library out.
 
 | Part | Its share, gzipped |
 | --- | --- |
@@ -5447,10 +5436,10 @@ two ops out leaves its library out.
 | the engine's own changes (the bounded push, the store's allocation and spill extents) | 2.0 KB |
 | before (1,440,928) → after (1,721,771) | **+280.8 KB** |
 
-The brief's stop point was 300 KB. zstd's legacy decoders (`ZSTD_LEGACY_SUPPORT=1` in vcpkg's
-port) were dead code here: the op reads only RFC 8878's frames.
+zstd's legacy decoders (`ZSTD_LEGACY_SUPPORT=1` in vcpkg's port) are dead code here: the op reads
+only RFC 8878's frames.
 
-**Task 140 fix 1: zstd without them.** An overlay of vcpkg's zstd port
+**zstd without them.** An overlay of vcpkg's zstd port
 (`src-shared/cpp/vcpkg-ports/zstd`, "vcpkg overlays" below) builds it with
 `ZSTD_LEGACY_SUPPORT=0` and `ZSTD_MULTITHREAD_SUPPORT=0`, on every triplet. Each option's saving,
 alone against vcpkg's port, of the worker gzipped: the legacy decoders 24,485 bytes, the
@@ -5461,17 +5450,18 @@ as before: the decoder never let an old frame reach zstd (`magicMatch`: a frame'
 frame's magic only), and no vector is in a legacy format.
 
 
-## Archives (task 141)
+## Archives
 
 `bitsmixer-nodes.md` row 49 and `cyberchef-parity.md`'s Zip/Unzip and Tar/Untar: two ops in the
 `compress` category, on BinEye's own readers of ZIP (APPNOTE 6.3.10) and tar (POSIX.1-2017's ustar
 and pax, and GNU's long names) in `src-shared/cpp/bineye/compress/` (`archive.h`, `zip.cpp`,
-`tar.cpp`). No new library: an entry's data goes through task 140's decoders.
+`tar.cpp`). No new library: an entry's data goes through the decompressors' decoders ("Compression,
+Entropy and Strings").
 
 | Op | Id | Parameters (default first) |
 | --- | --- | --- |
-| List archive | `compress.archive.list` | *Format* Detect, ZIP, tar (Detect since task 141 fix 1); *Most entries* 1,000,000 (1 to 16,777,216, advanced) |
-| Extract file | `compress.archive.extract` | *Format*; *Entry* (a name, a text with a port); *Occurrence* 1; *Most entries*; *Most output* 4 GiB (1 byte to 1 TiB, advanced); the **Password** input (task 141 fix 1) |
+| List archive | `compress.archive.list` | *Format* Detect, ZIP, tar; *Most entries* 1,000,000 (1 to 16,777,216, advanced) |
+| Extract file | `compress.archive.extract` | *Format*; *Entry* (a name, a text with a port); *Occurrence* 1; *Most entries*; *Most output* 4 GiB (1 byte to 1 TiB, advanced); the **Password** input |
 
 **The rules both keep:**
 
@@ -5479,8 +5469,8 @@ and pax, and GNU's long names) in `src-shared/cpp/bineye/compress/` (`archive.h`
   letter mean nothing here.
 - **No guessing:** *Format* says what's read, and nothing switches it. Bytes that aren't the format
   fail, and say what the header proves (`notFormatIs`, "This isn't a ZIP: it starts with 1F 8B 08
-  00 00 00 00 00, gzip"; `identify()`), else `notFormat`. Since task 141 fix 1 a tar or a ZIP
-  is named by Detect's own signatures (`notFormatTar`, `notFormatZip`, "Detect" below).
+  00 00 00 00 00, gzip"; `identify()`), else `notFormat`. A tar or a ZIP is named by Detect's own
+  signatures (`notFormatTar`, `notFormatZip`, "Detect" below).
 - **No recovery:** a ZIP is read from its central directory only. With no end record it fails
   (`noEnd`): scanning for local headers would be forensic recovery, which BitsMixer doesn't do.
 - **Every failure names its offset** in the archive (or, past the index, the entry's name).
@@ -5567,7 +5557,7 @@ per item: a record per item is refused by the lifting rule (`listOfRecords`), as
 - **Integrity:** an entry's output is held to its size as it comes (more is `sizeMore` at once, so a
   bomb stops at the size the archive gives; fewer is `sizeLess`), and to its CRC-32 at the end
   (`badCrc`, the two values). A decoder's failure is the entry's, at the archive's offset
-  (`damaged`, `truncated`, `trailing`, `notMethod`, `badCheck`), and 140's limits stay
+  (`damaged`, `truncated`, `trailing`, `notMethod`, `badCheck`), and the decoders' limits stay
   (`window`, `dictionary`, `memory`). A stored ZIP entry's two sizes must be one (`storedSizes`).
 - ***Most output*** (4 GiB) is checked before anything is read: an entry whose size is past it
   fails at once (`mostOutputSize`), and no entry gives more than its size.
@@ -5585,8 +5575,7 @@ per item: a record per item is refused by the lifting rule (`listOfRecords`), as
 
 ### A window a seekable whole op declines (`readWindow` false)
 
-`WholeOp::readWindow` could always say false ("it can't for this run"), but the evaluator and
-`runFrom` took that as a logic error. Since task 141:
+`WholeOp::readWindow` may say false ("it can't for this run"):
 
 - **The evaluator's seek job** that gets false hands its ticket to a run of the value (`attach`,
   what a request that can't seek does) and remembers the value's key (`declinedSeeks`, pruned with
@@ -5654,19 +5643,19 @@ gcc); WebAssembly in Node 26 on the Xeon.
 - **The 1 GiB stored entry is real:** its archive is a 64 MiB round of `words` shared 16 times, so
   neither it nor the output (which shares it) needs memory.
 - **The deflated one runs in rounds:** a 1 GiB output would need the spill past the bench's store,
-  as task 140's decompressors' rounds did. Its rate is the output's, Deflate decompress's own
-  (task 140: 701 MB/s natively) with the CRC-32 and the size checks on top.
+  as the decompressors' rounds do. Its rate is the output's, Deflate decompress's own
+  (701 MB/s natively) with the CRC-32 and the size checks on top.
 - **Listing a ZIP costs its local headers:** List archive reads each one (20,000 random reads of
   30 bytes) for where the data starts.
 
 ### The WebAssembly growth
 
-The worker's `.wasm` (gzip -9), built from `3d00e409` (task 140's tree) and from this one: 1,721,595
-→ 1,748,082 bytes, **+26,487 (26.5 KB)**; the stop point was 50 KB. No new library: the four decompressors were linked already.
-The growth is the two ops, the ZIP and tar readers, the evaluator's declined seek, and
-`MatchRecord`'s bool.
+The worker's `.wasm` (gzip -9), built from `3d00e409` (the tree before them) and with them:
+1,721,595 → 1,748,082 bytes, **+26,487 (26.5 KB)**. No new library: the four decompressors were
+linked already. The growth is the two ops, the ZIP and tar readers, the evaluator's declined seek,
+and `MatchRecord`'s bool.
 
-### Detect (task 141 fix 1)
+### Detect
 
 *Format* has a third value, **Detect**, first and the default (List archive and Extract file,
 version 2). A saved node keeps its stored *Format*: the page stores every parameter, so no
@@ -5696,7 +5685,7 @@ version 2). A saved node keeps its stored *Format*: the page stores every parame
   (`tarfile.nti`, `tarfile.calc_chksums`, the end record's layout with `zipfile.is_zipfile`
   agreeing).
 
-### Encrypted ZIP entries (task 141 fix 1)
+### Encrypted ZIP entries
 
 Extract file (version 2) has a **Password** input (bytes, optional): an input, not a parameter, so
 the op never stores it. A text wired in is its UTF-8 bytes (the Encode text chip, its encoding the
@@ -5711,7 +5700,7 @@ user's). Unwired, or empty, is no password.
   anything is decrypted, so a damaged entry never reaches a decompressor. Extract file is a whole
   op: nothing of a run that fails is published (as GCM's `holdOutput` holds a streaming op's).
   AE-1 keeps the CRC-32 too; AE-2 has none (its field is 0).
-- **Then the real method** (stored, deflate, …) through task 140's decoders. An encrypted stored
+- **Then the real method** (stored, deflate, …) through the same decoders. An encrypted stored
   entry is decrypted, so it's neither shared nor seekable: its window is declined.
 - **Not read, in words:** PKWARE's strong encryption (bit 6, or the 0x0017 field:
   `strongEncryption`), an encrypted central directory (bit 13 on the local header at 0 with a
@@ -5738,7 +5727,7 @@ user's). Unwired, or empty, is no password.
   directory. The fuzz target `archive` gives a password from its parameter bytes, and reads with
   Detect.
 
-## 7z and RAR (task 147)
+## 7z and RAR
 
 List archive and Extract file read 7z, RAR5 and RAR 1.5 to 4.x too. Their **indexes are the
 engine's own** (`bineye/compress/sevenzip.cpp`, `rar.cpp`), as ZIP's and tar's are: every member of
@@ -5864,7 +5853,7 @@ read), `entries`. Recovery records are only listed: nothing is repaired with the
 - **Before any data:** a folder, a link (RAR5's with its target), an anti-item, an encrypted entry
   (`encryptedNotRead`, with its scheme: libarchive decrypts neither), a 7z coder libarchive doesn't
   decode (`methodWords`), a decoder past 256 MiB of memory (`dictionary`: LZMA's and LZMA2's
-  dictionary, PPMd's model, RAR's window, as task 140's decoders' limit), past *Most output*.
+  dictionary, PPMd's model, RAR's window, as the decompressors' limit), past *Most output*.
 - **A stored entry** (RAR's stored, a 7z's Copy range) is a range of the archive, as a stored ZIP
   entry is: shared, seekable, its CRC-32 checked a span at a time.
 - **The others are libarchive's**, in steps: the walk to the entry by its ordinal (each file's size
@@ -5898,7 +5887,7 @@ read), `entries`. Recovery records are only listed: nothing is repaired with the
 - **Encrypted entries** (`encryptedNotRead`): RAR 3's AES-128 and RAR5's AES-256 aren't read.
   libarchive decrypts none, and giving it a decrypt stage means changing its readers' decoding
   (RAR's and RAR5's reads before their decoders). 7zAES's entries are the engine's own to decode
-  since task 147 fix 1 (below), beside libarchive, which stays as it ships.
+  (below), beside libarchive, which stays as it ships.
 - **RAR's encrypted headers** (`-hp`) are refused even with a password (`rarHeadersEncrypted`): the
   index could decrypt RAR5's (PBKDF2-HMAC-SHA256 and AES-256), but libarchive couldn't read a byte of
   such an archive's data.
@@ -5908,7 +5897,7 @@ read), `entries`. Recovery records are only listed: nothing is repaired with the
 A volume of a set (a split 7z's first volume: its header past the data; a later one has no
 signature; a RAR's by its main header), RAR 1.4 (`rarOld`, its `RE~^`), a self-extracting archive
 (its signature not at 0: not searched for), RAR's encrypted entries, 7zAES over a method liblzma
-doesn't decode (task 147 fix 1), RAR's encrypted headers, 7z's External streams.
+doesn't decode, RAR's encrypted headers, 7z's External streams.
 
 ### The vectors
 
@@ -5986,7 +5975,7 @@ it (the measurement above); the rest is the engine's own: the 7z and RAR indexes
 glue, 7zAES for a header, the Archive output and the ops' new words.
 
 
-## Names that can't be read, and 7z's encrypted entries (task 147 fix 1)
+## Names that can't be read, and 7z's encrypted entries
 
 ### A name that can't be read is listed
 
@@ -6082,24 +6071,21 @@ executables. libarchive decrypts none, and its files stay byte for byte as
   zipfile with an ASCII placeholder of the same length, the bad bytes put in after); tar in ustar,
   GNU (a long name) and pax (`hdrcharset=BINARY`), made and read by tarfile with surrogateescape;
   a pax link's target. Each listed, every entry extracted (the bad one by *Index*), the bad one's
-  damaged CRC-32 naming it `[1]`, *Index*'s refusals. 147's "bit 11 on a name that isn't UTF-8"
-  (a failure) is gone: it lists now.
+  damaged CRC-32 naming it `[1]`, *Index*'s refusals.
 - **Names** (`archive-7z-rar-oracle.py`): libarchive's `test_read_format_rar_unicode.rar` (refused
   whole before) lists, its `codePage` entry extracted by *Index* against 7-Zip's extraction; by
   hand, a 7z with a lone high surrogate and one with a lone low one, a RAR5 that isn't UTF-8, and
   RAR4's three (`codePage`, `notUtf8`, `notUtf16` in RAR 3's encoded form), each between two good
   ones, which 7-Zip lists and tests (`--make` records it).
 - **7zAES** (7-Zip 24.09, `7z a -p…`, its `7z x -p` the oracle in `7z-rar.json`): LZMA and LZMA2,
-  solid and not, the header encrypted and not; BCJ, ARM64 and Delta:4 with LZMA2 (147's sources:
+  solid and not, the header encrypted and not; BCJ, ARM64 and Delta:4 with LZMA2 (its sources:
   `exe.bin` of x86 calls); an empty file and folders in each; a Unicode password (past the BMP);
-  PPMd, BCJ2, BZip2 and Deflate with a password (refused); every extraction against 7-Zip's and
-  the sources' bytes. A wrong password (solid and not, BCJ), none, the Unicode password's ASCII
-  half, a password that isn't UTF-8; on a small archive of one entry (inline), a byte changed at
-  the packed stream's start, middle and end, and the archive cut inside its encrypted data.
-  147's ten encrypted 7z cases, refused then, give 7-Zip's bytes now.
+  PPMd, BCJ2, BZip2 and Deflate with a password (refused); every extraction against 7-Zip's and the
+  sources' bytes. A wrong password (solid and not, BCJ), none, the Unicode password's ASCII half, a
+  password that isn't UTF-8; on a small archive of one entry (inline), a byte changed at the packed
+  stream's start, middle and end, and the archive cut inside its encrypted data.
 - **`--make` keeps the archives it has** and makes only the missing ones: 7zAES's salt and IV are
-  random, so an encrypted archive made again differs each time. Its record of 147's archives came
-  out the same.
+  random, so an encrypted archive made again differs each time.
 - **Cut ropes** (`archive_tests.cpp`): four 7zAES archives join (LZMA2 solid, LZMA solid, BCJ,
   LZMA2 a block an entry with the header encrypted), each entry decoded whole, then from the
   archive cut every 97, 1,009 and 4,093 bytes.
@@ -6113,7 +6099,7 @@ through `fuzz.mjs` with its own seeds (5,471 runs): no finding.
 
 ### Speed
 
-`--bench-archive`, one row more: 7-Zip's `words-aes.7z` (`7z a -ms=off -pbench`: 147's 64 MiB of
+`--bench-archive`, one row more: 7-Zip's `words-aes.7z` (`7z a -ms=off -pbench`: the same 64 MiB of
 words in one LZMA2 entry, under 7zAES), extracted in rounds to 1 GiB. Each round derives the key
 again (2^19 rounds of SHA-256).
 
@@ -6131,13 +6117,12 @@ a path of the same length: **1,865,235 → 1,868,517 bytes, +3,282**. AES, SHA-2
 linked already: it's the decoder, the 7z reader's chain, Index and the new words.
 
 
-## Parse media (task 145)
+## Parse media
 
 **Parse media** (`parse.media.parse`, category Parse) reads an image, audio or video file's
-structure and metadata into a record: images (task 145), audio (task 157, "Audio" below) and
-video (task 158, "Video" below) and ASF, WMV and WMA (task 161, "ASF, WMV and WMA" below), on one
-record, box reader and moov reader. The readers are in
-`bineye/media/`, the op in `ops/parse/media-parse/`.
+structure and metadata into a record: images, audio ("Audio" below) and video ("Video" below) and
+ASF, WMV and WMA ("ASF, WMV and WMA" below), on one record, box reader and moov reader. The readers
+are in `bineye/media/`, the op in `ops/parse/media-parse/`.
 
 - **Input:** `in`, bytes.
 - **Outputs:**
@@ -6147,14 +6132,14 @@ record, box reader and moov reader. The readers are in
     `webm`, `avi`, `flv`; `asf`, `wmv`, `wma`), labelled *Format*. Its id isn't `format` because
     the parameter has that one;
   - `pictures`: a list of bytes. Its payload is the input, shared, and each item is a range of it
-    (`list::kSource`), never a copy. A picture the file stores encoded (task 157: an unsynchronised
+    (`list::kSource`), never a copy. A picture the file stores encoded (an unsynchronised
     or compressed ID3 frame, base64 in a Vorbis comment, an Ogg packet over pages) is its decoded
     bytes, written after the input's; such a list isn't marked `kSource`.
 - **Parameters:**
   - *Format*: `detect` (the default), `jpeg`, `png`, `gif`, `webp`, `tiff`, `bmp`, `heif` (shown
-    as "HEIC / AVIF"), `mp3`, `flac`, `ogg`, `wav`, `aiff`, `m4a` (task 157), `mp4`, `mov`,
-    `threegp` ("3GP"), `mkv` ("Matroska"), `webm`, `avi`, `flv` (task 158), `asf`, `wmv` or `wma`
-    (task 161). Each value's label is what the Tree view's bar names the format by ("from 4.7 KiB
+    as "HEIC / AVIF"), `mp3`, `flac`, `ogg`, `wav`, `aiff`, `m4a`, `mp4`, `mov`,
+    `threegp` ("3GP"), `mkv` ("Matroska"), `webm`, `avi`, `flv`, `asf`, `wmv` or `wma`.
+    Each value's label is what the Tree view's bar names the format by ("from 4.7 KiB
     of MP3");
   - *Most entries* (advanced): default 1,000,000, at most 16,777,216.
 - **Run:** a whole op in one step. It reads kilobytes (below), so it stays short.
@@ -6173,10 +6158,9 @@ over a 64 MiB round shared 16 times, so they cost no memory, and holds each run 
 | a PNG with one IDAT of 1 GiB | 1,073,741,881 | 45 |
 | the vectors' camera JPEG, its scan data grown to 20 MB | 20,003,014 | 4,234 |
 
-**Speed** (`--bench-media`, the best of 5; task 145 fix 1, on its final tree, 2026-11-27): Windows on
-the Xeon w7-3465X (MSVC), the M4 Pro (clang), the Ubuntu 24.04 Hyper-V VM on the same Xeon (gcc),
-and the WebAssembly runner in Node 26 on the Xeon. Each run reads the bytes above, the same on
-every target.
+**Speed** (`--bench-media`, the best of 5; 2026-11-27): Windows on the Xeon w7-3465X (MSVC), the M4
+Pro (clang), the Ubuntu 24.04 Hyper-V VM on the same Xeon (gcc), and the WebAssembly runner in Node
+26 on the Xeon. Each run reads the bytes above, the same on every target.
 
 | Case | Windows | M4 | Ubuntu VM | wasm |
 | --- | --- | --- | --- | --- |
@@ -6195,7 +6179,7 @@ What's never read:
 - **MakerNote:** kept as a range. Vendors' formats aren't public, and reading them would be
   guessing.
 
-A JPEG with a valid MPF index (CIPA DC-007, task 233) is read by it, never searched: the first
+A JPEG with a valid MPF index (CIPA DC-007) is read by it, never searched: the first
 image ends where the index says, and **the reads are bounded by the index, whatever the scans'
 size**: the MPF segment (at most 65,533 bytes, its entries read once, and a count of images above
 what the segment can hold refused before anything is allocated), 2 bytes at each image's two ends
@@ -6208,7 +6192,7 @@ reads the scans, skipping a segment between them by its length, to say how many 
 file that ends with FF D9 is taken to end with its EOI, so a picture appended after the first EOI
 without an MPF index isn't seen there.
 
-**The search reads each byte of the scans once** (task 161 fix 1): through a 64 KiB window,
+**The search reads each byte of the scans once**: through a 64 KiB window,
 refilled only when the position leaves it, and a segment between scans longer than the window is
 jumped, never read. So it reads at most the scans' bytes and one window, whatever the bytes: a
 16 MiB scan with a stuffed FF 00 every 200 bytes reads 16,842,777 bytes. Before, each FF 00, FF FF
@@ -6279,8 +6263,8 @@ A JSON record, built by `record/tree_record.h`.
   order: `Ctx::write` attaches each section.
 - An open container's children wait in memory, spilling to a sink of their own past 256 KiB.
 
-**The top level** is the same for every format, and the audio and video tasks add theirs to it.
-Absent means the file doesn't state it: nothing is estimated or defaulted.
+**The top level** is the same for every format, and audio and video add theirs to it. Absent means
+the file doesn't state it: nothing is estimated or defaulted.
 
 | Member | What |
 | --- | --- |
@@ -6358,7 +6342,7 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
   - APP13's Photoshop resources (IPTC in 0x0404); APP14 Adobe; COM (ASCII, else hex: its encoding
     isn't stated);
   - SOFn (the first: size, precision, components, sampling; a later one is a warning).
-  - **MPF** (CIPA DC-007, task 233): APP2 `MPF\0`, then the MP header (a TIFF header, `II*\0` or
+  - **MPF** (CIPA DC-007): APP2 `MPF\0`, then the MP header (a TIFF header, `II*\0` or
     `MM\0*`) and its IFDs, read by the TIFF reader's IFD walk (its own tag names, `MPF…`). Every
     offset counts from the MP header; the first image's data offset is 0. The first image's
     segment holds the MP Index IFD (MPFVersion `B000`, NumberOfImages `B001`, MPEntry `B002`: 16
@@ -6375,7 +6359,7 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
     inside the file. The type names: `0x000000` undefined, `0x030000` baseline MP primary image,
     `0x010001` to `0x010005` large thumbnails (VGA, full HD, 4K, 8K and 16K equivalent),
     `0x020001` to `0x020003` multi-frame images (panorama, disparity, multi-angle), `0x040000`
-    original preservation image, `0x050000` gain map image (task 233 fix 1); another code has no
+    original preservation image, `0x050000` gain map image; another code has no
     `typeName`.
   - **The index is used** when NumberOfImages and MPEntry are there, the count is 1 or more and
     no more than the segment holds (`mpfCount`), MPEntry is 16 bytes per image (`mpfEntries`),
@@ -6389,7 +6373,7 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
     the file (`mpfOutside`), overlapping the one before it (`mpfOverlap`), of size 0 or not
     starting with FF D8 (`mpfNotSoi`) is a warning with its offset, and isn't walked; one that
     doesn't end with FF D9 is walked with a warning (`mpfNoEoi`). Every stated image's bytes,
-    clipped to the file, are its own whether it's walked or not (task 233 fix 1): bytes no image
+    clipped to the file, are its own whether it's walked or not: bytes no image
     claims give `mpfGap` between images, `trailing` after the last. A file cut inside an image
     gives `mpfOutside` and no `trailing`. Otherwise (no MPF, or an index that fails these checks,
     with its warning) the reader does what it does without one.
@@ -6398,10 +6382,10 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
   - the order PNG gives is checked (PLTE and the colour chunks before IDAT, consecutive IDATs,
     nothing after IEND), as is an unknown critical chunk;
   - consecutive IDATs are one structure node;
-  - `noIdat` only when the walk proves there's none (task 145 fix 1): not when the cut chunk is an
+  - `noIdat` only when the walk proves there's none: not when the cut chunk is an
     IDAT (the image data is there, cut short), nor when a chunk's length past 2^31 − 1 stops the
     walk (the rest isn't read);
-  - zTXt and compressed iTXt are inflated through 140's zlib decoder, at most 1 MiB, and iCCP at
+  - zTXt and compressed iTXt are inflated through the zlib decoder, at most 1 MiB, and iCCP at
     most 16 MiB;
   - an `iTXt` keyed `XML:com.adobe.xmp` is XMP.
 - **GIF** (`media/gif.cpp`): the screen descriptor, the colour tables' sizes, graphic control,
@@ -6411,7 +6395,7 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
   and skipped), XMP.
 - **BMP** (`media/bmp.cpp`): the file header, every DIB header version (OS/2 2.x's common part
   only), the bit masks, the colour table, an embedded or linked profile, the pixel data's range.
-- **ISOBMFF** (`media/isobmff.h`, its own module for the video task):
+- **ISOBMFF** (`media/isobmff.h`, its own module, for the video formats too):
   - `readBox`: 32- and 64-bit sizes, size 0 to the end of what holds the box, `uuid`, each size
     checked against its holder;
   - `fullBox`: a full box's version and flags;
@@ -6462,7 +6446,7 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
   - 9 errors.
   - `--write`, then prettier on `made.json`; without it, the script checks the vectors are what it
     writes.
-- **The systems' own readers** (the task's evidence, not in CI; the runner's `BM_RECORD_DUMP`
+- **The systems' own readers** (not in CI; the runner's `BM_RECORD_DUMP`
   writes each record): WIC on Windows and `sips`/`mdls` on macOS, on files their encoders made
   from our own picture. Every disagreement left is a reader's default or assumption (WIC's 96 DPI
   for a GIF; sips's sRGB name for files that embed no profile).
@@ -6471,19 +6455,19 @@ Absent means the file doesn't state it: nothing is estimated or defaulted.
   - the same outcome on a cut rope;
   - a record Format JSON writes;
   - at most 8 times the input read.
-- **The engine on every target** (fix 1): the M4 and the Ubuntu VM natively, their reports against
+- **The engine on every target**: the M4 and the Ubuntu VM natively, their reports against
   Windows': 104,781 cases, 0 differences each.
 
-### The WebAssembly growth (over the task's stop)
+### The WebAssembly growth
 
-Gzip -9 of the worker against `cee777b6`: **+72.0 KB** (1,868,514 → 1,940,539 bytes, with fix 1),
-over the task's 60 KB stop. No library is added: it's the readers' code (about 112 KB of
-WebAssembly, the biggest being HEIF's run, JPEG's and PNG's readers and TIFF's entry), and 11.6 KB
-of data (the tag names, the specifications' words, the warnings' patterns).
+Gzip -9 of the worker against `cee777b6`: **+72.0 KB** (1,868,514 → 1,940,539 bytes). No library is
+added: it's the readers' code (about 112 KB of WebAssembly, the biggest being HEIF's run, JPEG's and
+PNG's readers and TIFF's entry), and 11.6 KB of data (the tag names, the specifications' words, the
+warnings' patterns).
 
 - **What brought it down:** `-Oz` for `media/` and `tree_record.cpp` (from +121.6 KB), the one
   warning formatter, and an insertion sort in place of `std::sort`'s instantiations (−4.7 KB).
-- **Accepted as is** (fix 1, 2026-11-27): the 60 KB was an estimate, not a measured cost.
+- **Kept whole:**
   - HEIF and AVIF stay: HEIC is the iPhone's photo format.
   - The warnings keep their English words in the record, beside `code` and `offset`. The record
     is data: its words don't depend on the page's language, so a Check or a cache never sees them
@@ -6491,10 +6475,10 @@ of data (the tag names, the specifications' words, the warnings' patterns).
   - No module of its own: splitting the engine is a question for the whole engine.
 
 
-### Audio (task 157)
+### Audio
 
 Version 2 of the op (its outputs for these files changed). Six formats, from their public
-specifications (SOURCES.md, "Task 157"), no library and no library's source read.
+specifications (SOURCES.md, "Parse media (audio)"), no library and no library's source read.
 
 **Detect** (`media::detect`), after the images' signatures:
 
@@ -6549,8 +6533,8 @@ as `mp4`.
     or between frames is removed where it is; 2.4's is the frame's (or the tag flag's, for every
     frame);
   - a frame's range is its encoded bytes in the input; a compressed frame (2.3's with its
-    4-byte size, 2.4's with its data length indicator) is inflated through 140's zlib decoder, at
-    most 16 MiB; an encrypted frame is kept as its range;
+    4-byte size, 2.4's with its data length indicator) is inflated through the zlib decoder, at most
+    16 MiB; an encrypted frame is kept as its range;
   - text by its encoding byte: ISO-8859-1, UTF-16 with a BOM (the frame's later strings keep its
     byte order, as 2.4 says), UTF-16BE, UTF-8; one that doesn't decode is `null` with its hex and
     reason (`notUtf16`, `notUtf8`, `noBom`). 2.4's NUL-separated values are each kept; 2.2's and
@@ -6621,7 +6605,7 @@ as `mp4`.
   compression type and name), SSND's offset, block size and data's range, FVER, NAME, AUTH,
   `(c) `, ANNO, COMT, MARK, INST, an `ID3 ` chunk. The duration is COMM's sample frames ÷ the
   rate, as the specification defines them, for AIFF and the uncompressed AIFF-C types only. A
-  compressed AIFF-C has none (task 158, "Video", question 1).
+  compressed AIFF-C has none ("Video", question 1).
 - **M4A** (`media/mp4.cpp`, `media/mp4.h`, on `media/isobmff.h`): the box structure (`ilst` is a
   container now, so its items are nodes); ftyp; mdat skipped by its size; moov's mvhd, each trak's
   tkhd, mdhd (its language when it packs three letters a to z, else `languageCode`), hdlr, and the
@@ -6632,8 +6616,8 @@ as `mp4`.
   udta's or moov's meta (ISO's full box or QuickTime's plain one) and its ilst: every item with
   its data boxes (well-known types 1, 2, 4, 5 as text; 21 and 22 as integers; 13, 14, 27 and
   covr's 0 as a picture's range; others as hex), `----` items by their mean and name; Nero's
-  chpl. The duration: mvhd's, else the first audio track's mdhd. Task 158 adds the edit lists'
-  `playedDuration` beside it ("Video"); iTunSMPB is kept raw.
+  chpl. The duration: mvhd's, else the first audio track's mdhd. The edit lists' `playedDuration` is
+  beside it ("Video"); iTunSMPB is kept raw.
   - **Not in a public specification, read as real files lay them out:** iTunes' aART, trkn, disk
     (the number at bytes 2–3, the total at 4–5), gnre (ID3v1's genre plus one), covr's data type
     0, and Nero's chpl (version 1: 4 reserved bytes, a count, then each start in 100 ns units and
@@ -6650,7 +6634,7 @@ as `mp4`.
 | a CBR MP3 of 524,286 frames, no Xing (walked) | 201,325,824 | 2,097,230 (4 bytes a frame) |
 | an Ogg Vorbis of 3,084 pages (the vectors' header pages, then our own) | 201,277,878 | 66,776 (the header pages and the last 65,307 bytes) |
 
-**Speed** (`--bench-media`, best of 5, 2026-11-27; the same machines as 145 fix 1's, Windows' run
+**Speed** (`--bench-media`, best of 5, 2026-11-27; the same machines as the pictures', Windows' run
 alone): a fraction of a millisecond but for the MP3 walked, whose time is its 524,286 reads of 4
 bytes.
 
@@ -6663,14 +6647,14 @@ bytes.
 
 #### Limits
 
-145's, and: the MP3 frame walk, the Ogg page walk, the APE items, Vorbis comments, CUESHEET
-tracks, cue points, ds64's table, smpl's loops, chpl's chapters and ilst's items count against
-*Most entries*; a decoded picture, a decompressed or unsynchronised frame, an unsynchronised
-2.2 or 2.3 tag, an Ogg header packet and base64 are capped at 16 MiB (`kMaxDecoded`), with a
-warning past it; ID3's declared size, a FLAC block's length, an esds descriptor's length, a RIFF
-or IFF chunk's size and an Ogg page's lacing are checked against the input before anything in
-them is read. Errors added: `flacStreamInfo` (no STREAMINFO first), `oggPage` (the first page
-isn't whole or fails its CRC).
+The pictures' limits, and: the MP3 frame walk, the Ogg page walk, the APE items, Vorbis comments,
+CUESHEET tracks, cue points, ds64's table, smpl's loops, chpl's chapters and ilst's items count
+against *Most entries*; a decoded picture, a decompressed or unsynchronised frame, an unsynchronised
+2.2 or 2.3 tag, an Ogg header packet and base64 are capped at 16 MiB (`kMaxDecoded`), with a warning
+past it; ID3's declared size, a FLAC block's length, an esds descriptor's length, a RIFF or IFF
+chunk's size and an Ogg page's lacing are checked against the input before anything in them is read.
+Errors added: `flacStreamInfo` (no STREAMINFO first), `oggPage` (the first page isn't whole or fails
+its CRC).
 
 #### Proofs
 
@@ -6681,20 +6665,20 @@ isn't whole or fails its CRC).
   that loses sync, one whose last frame is cut, a FLAC with total samples 0, an Ogg whose last
   page is cut, two Ogg streams interleaved, an odd chunk's pad byte and a data chunk past the end,
   an ilst item with a bad length, ID3v2, APEv2 and ID3v1 disagreeing.
-- **The systems' own encoders and readers** (the task's evidence): the M4's `afconvert` (WAV,
-  RF64, BW64, AIFF, AIFF-C, M4A with AAC, HE-AAC, ALAC and FLAC, M4B, MP4 with AAC and Opus,
-  FLAC; its MP3, Vorbis and every Ogg output fail), a Swift program of ours on AVFoundation (an
-  M4A with iTunes items and cover art), `afinfo` and `mdls`; Windows' MediaTranscoder (MP3, AAC
-  and ALAC M4A, FLAC, WAV) and MusicProperties, and the Shell property system. Every disagreement
-  is a tool's estimate, its decoder's view or a convention the specification doesn't make: a
-  duration from the size over a bitrate where the record counts frames or has none; M4A's
-  duration less iTunSMPB's priming and remainder where the record gives mvhd's; a 16-bit sample
-  size for AAC, MP3 and Opus, which state none; a computed bitrate beside the one esds states;
-  TPE2, ALBUMARTIST and YEAR mapped to album artist and year; Windows cutting an odd-sized INFO
-  chunk's last byte and showing Latin-1 as UTF-8; Windows' 2.0 s for FLACs whose STREAMINFO says
-  2.5; Apple's ima4 AIFF-C, whose numSampleFrames counts packets of 64 where the specification
-  says sample frames (since task 158, a compressed AIFF-C has no duration); afinfo's count of a
-  VBRI header's frames (one less than it states, which the record keeps as stated).
+- **The systems' own encoders and readers**: the M4's `afconvert` (WAV, RF64, BW64, AIFF, AIFF-C,
+  M4A with AAC, HE-AAC, ALAC and FLAC, M4B, MP4 with AAC and Opus, FLAC; its MP3, Vorbis and every
+  Ogg output fail), a Swift program of ours on AVFoundation (an M4A with iTunes items and cover
+  art), `afinfo` and `mdls`; Windows' MediaTranscoder (MP3, AAC and ALAC M4A, FLAC, WAV) and
+  MusicProperties, and the Shell property system. Every disagreement is a tool's estimate, its
+  decoder's view or a convention the specification doesn't make: a duration from the size over a
+  bitrate where the record counts frames or has none; M4A's duration less iTunSMPB's priming and
+  remainder where the record gives mvhd's; a 16-bit sample size for AAC, MP3 and Opus, which state
+  none; a computed bitrate beside the one esds states; TPE2, ALBUMARTIST and YEAR mapped to album
+  artist and year; Windows cutting an odd-sized INFO chunk's last byte and showing Latin-1 as UTF-8;
+  Windows' 2.0 s for FLACs whose STREAMINFO says 2.5; Apple's ima4 AIFF-C, whose numSampleFrames
+  counts packets of 64 where the specification says sample frames (so a compressed AIFF-C has no
+  duration); afinfo's count of a VBRI header's frames (one less than it states, which the record
+  keeps as stated).
 - **Fuzz:** the `media` target's audio signatures (`BM_FUZZ_MEDIA_FORMAT` 7 to 13), 60 s each, and
   WebP on the RIFF reader: no finding.
 - **The engine on every target:** Windows natively (319,956 passed) and in WebAssembly (317,983),
@@ -6705,21 +6689,20 @@ isn't whole or fails its CRC).
 #### The WebAssembly growth
 
 Gzip -9 of the worker against `b7ca5f04`, built at paths of the same length: **+56.7 KB**
-(1,940,553 → 1,997,280 bytes; 5,622,766 → 5,749,561 raw), under the task's 70 KB stop. No library.
+(1,940,553 → 1,997,280 bytes; 5,622,766 → 5,749,561 raw). No library.
 
-### Video (task 158)
+### Video
 
 Parse media reads MP4, MOV and 3GP (and fragmented MP4), Matroska and WebM, AVI with OpenDML, and
-FLV, from their public specifications (SOURCES.md, "Task 158"). No library is used, and no
-library's source was read. The op is still version 2: 157's version wasn't pushed. The *Format*
-parameter gains `mp4`, `mov`, `threegp` (shown as "3GP"), `mkv` ("Matroska"), `webm`, `avi` and
-`flv`.
+FLV, from their public specifications (SOURCES.md, "Parse media (video)"). No library is used, and
+no library's source was read. The op is still version 2. The *Format* parameter gains `mp4`, `mov`,
+`threegp` (shown as "3GP"), `mkv` ("Matroska"), `webm`, `avi` and `flv`.
 
 **Detect**, after the images' and audio's signatures:
 
 | Format | Signature | Word |
 | --- | --- | --- |
-| MP4, MOV, 3GP | an `ftyp` whose brands name it. M4A's brands come first (157's rule). Then the major brand, else the first compatible one, that's QuickTime's `qt  `, 3GPP2's `3g2*`, 3GPP's `3gp*`, `3gr*`, `3gs*`, `3ge*`, `3gh*`, `3gm*` or `3gt*`, or one of MP4's (`mp41`, `mp42`, `isom`, `iso2` to `iso9`, `avc1`, `dash`, `msdh`, `msix`, `M4V `, `M4VH`, `M4VP`, `mp71`, `f4v `, `cmfc`, `cmf2`, `MSNV`, `XAVC`). An MP4 brand whose tracks are all audio is still **m4a** (`mp4TrackKinds`) | **mov**, **3g2**, **3gp**, **mp4** |
+| MP4, MOV, 3GP | an `ftyp` whose brands name it. M4A's brands come first (the audio's rule). Then the major brand, else the first compatible one, that's QuickTime's `qt  `, 3GPP2's `3g2*`, 3GPP's `3gp*`, `3gr*`, `3gs*`, `3ge*`, `3gh*`, `3gm*` or `3gt*`, or one of MP4's (`mp41`, `mp42`, `isom`, `iso2` to `iso9`, `avc1`, `dash`, `msdh`, `msix`, `M4V `, `M4VH`, `M4VP`, `mp71`, `f4v `, `cmfc`, `cmf2`, `MSNV`, `XAVC`). An MP4 brand whose tracks are all audio is still **m4a** (`mp4TrackKinds`) | **mov**, **3g2**, **3gp**, **mp4** |
 | QuickTime without `ftyp` | a first box of `moov`, `mdat`, `wide`, `free` or `skip`, **and** a `moov` among the top-level boxes (`hasMoov`, at most 4,096 boxes walked by their sizes) | **mov** |
 | Matroska, WebM | the EBML header `1A 45 DF A3`, whose `DocType`, read within the first 4 KiB, is `matroska` or `webm` | **mkv**, **webm** |
 | AVI | `RIFF` at 0, `AVI ` at 8 | **avi** |
@@ -6761,7 +6744,7 @@ file Detect calls any of them. The word stays Detect's, except that a chosen mov
 
 #### The formats' rules
 
-- **MP4, MOV and 3GP** (`media/mp4.cpp`, 157's moov reader extended):
+- **MP4, MOV and 3GP** (`media/mp4.cpp`, which reads M4A's moov too):
   - **the top level:** ftyp, the first moov, the first mdat (`mdatOffset`, `mdatSize`; more are
     counted, `mdats`), `moof` boxes counted (`fragments`) and never read, each `sidx`'s header
     (`references` counted, never read). A moov of size 0 runs to the end, as 14496-12 says. The
@@ -6785,7 +6768,7 @@ file Detect calls any of them. The word stays Detect's, except that a chosen mov
   - **stts:** its entry count and first entry only. One entry is one constant delta: `frameRate`
     is the track's timescale over it (reduced), and `frameCount` its sample count. Otherwise
     neither is given: never an average;
-  - **elst** (157's question 3): each edit as stated (`segmentDuration` in the movie's timescale,
+  - **elst**: each edit as stated (`segmentDuration` in the movie's timescale,
     `mediaTime`, -1 for an empty edit, `mediaRate`), at most 1,024 listed (`editsMore`). Its
     segment durations summed, over mvhd's timescale, are the stream's `playedDuration`. The
     record's `playedDuration` is the longest track's, given only when every track has an edit list
@@ -6797,9 +6780,9 @@ file Detect calls any of them. The word stays Detect's, except that a chosen mov
     21, 22 as integers; 23 and 24 as the big-endian floats they are; 13, 14 as a picture's range).
     `com.apple.quicktime.location.ISO6709` is the GPS. An item naming a key that isn't there is a
     warning;
-  - **udta:** meta and chpl as in 157; a ©-item as QTFF's text list (each with its language: an
-    ISO 639-2/T code, or `macLanguage` below 0x400) or as data boxes; ©xyz is the GPS; 3GPP's
-    items; Adobe's `XMP_` as the XMP packet; any other box by its key and range;
+  - **udta:** meta and chpl as in M4A ("Audio"); a ©-item as QTFF's text list (each with its
+    language: an ISO 639-2/T code, or `macLanguage` below 0x400) or as data boxes; ©xyz is the GPS;
+    3GPP's items; Adobe's `XMP_` as the XMP packet; any other box by its key and range;
   - **ISO 6709** (`iso6709`): latitude, longitude and an optional altitude, then an optional CRS
     and `/`. Degrees as stated keep their digits; degrees with minutes (and seconds) are computed
     as a double, as Exif's GPS is. Anything else is a warning, and no GPS;
@@ -6847,7 +6830,7 @@ file Detect calls any of them. The word stays Detect's, except that a chosen mov
   - **Attachments:** each AttachedFile (name, MIME, description, UID, its data's range); an image
     is a picture too;
   - **Cues:** its range and CuePoints counted, never read.
-- **AVI** (`media/avi.cpp`, on 157's `media/riff.h`):
+- **AVI** (`media/avi.cpp`, on WAV's `media/riff.h`):
   - hdrl's avih (every field), each strl's strh (every field), strf (BITMAPINFOHEADER for `vids`,
     WAVEFORMATEX for `auds`), strn, vprp and indx (a super index's header: its entries in use, its
     chunk id), and odml's dmlh;
@@ -6881,7 +6864,7 @@ file Detect calls any of them. The word stays Detect's, except that a chosen mov
     read stays. A name that's there twice, or isn't UTF-8, is a warning (`amfName`): its value is
     read past, not kept.
 
-**157's four questions, answered by the orchestrator (2026-11-27), each with a vector:**
+**Four decisions about what the record states, each with a vector:**
 
 1. **A compressed AIFF-C has no duration.** Apple's writers put packets where AIFF-C says sample
    frames (an ima4 file's COMM counts its 34-byte packets of 64 frames). So numSampleFrames can't
@@ -6889,12 +6872,12 @@ file Detect calls any of them. The word stays Detect's, except that a chosen mov
    in24, in32, `raw `) keep it. `comm.sampleFrames` is kept as stated. The vector: "AIFF-C: ima4,
    compressed: no duration".
 2. **No `albumArtist` from ID3's TPE2 or Vorbis's ALBUMARTIST.** Both stay raw under their own
-   names (157's vectors hold it). iTunes' aART is iTunes' own `albumArtist`.
+   names (the audio's vectors hold it). iTunes' aART is iTunes' own `albumArtist`.
 3. **The edit lists' `playedDuration`**, for M4A and the movies alike (above). The vector: "M4A:
    an edit list's played duration".
 4. **VBRI's frame count is kept as stated**, without subtracting one. afinfo's duration is one
    frame shorter (it counts the VBRI frame out). With no public specification, the record doesn't
-   adjust it (157's VBRI vector).
+   adjust it (the VBRI vector).
 
 #### The bytes read
 
@@ -6908,9 +6891,9 @@ under 64 KiB read:
 | the same without a SeekHead: the Clusters skipped by their sizes | 1,073,754,455 | 12,685 (12 bytes a Cluster) |
 | an OpenDML AVI: the vectors' hdrl, a RIFF AVI and an AVIX of 512 MiB of movi each | 1,073,742,628 | 442 |
 
-157's M4A with moov last now reads 1,584 bytes (it was 1,512): stts is read now.
+The audio's M4A with moov last reads 1,584 bytes, its stts too.
 
-**Speed** (`--bench-media`, best of 5, 2026-11-27; the same machines as 145 fix 1's):
+**Speed** (`--bench-media`, best of 5, 2026-11-27; the same machines as the pictures'):
 
 | Case | Windows | M4 | Ubuntu VM | wasm |
 | --- | --- | --- | --- | --- |
@@ -6924,7 +6907,7 @@ same on every target, and the media data is never read.
 
 #### Limits
 
-145's and 157's, and:
+The pictures' and the audio's, and:
 
 - the top-level boxes, the moof count, sidx, edits, keys, ilst's items, the user data's values,
   hvcC's arrays, every EBML element, the AVI chunks and the FLV tags and AMF properties count
@@ -6941,13 +6924,13 @@ No error was added: a file Detect takes has a header the readers can always star
 #### Proofs
 
 - **`media-oracle.py`** writes every format above with its own writers, and works out each
-  record: 104 cases, 87 files. Task 158's are 27: 16 whole records, 6 made by hand (subsets), 3
+  record: 104 cases, 87 files. The video's are 27: 16 whole records, 6 made by hand (subsets), 3
   with a *Format* chosen in the movies' family, and 2 refusals. The cases made by hand: a box whose size runs past the file, a tkhd
   matrix that isn't a rotation (a whole record), a moov of size 0, an EBML element longer than its
   parent, a SeekHead pointing outside the Segment, Clusters of unknown size (a whole record) and
   one past *Most entries*, an AVI whose movi runs past the file, an AVI with an AVIX RIFF (a whole
   record), and an FLV whose onMetaData is cut. moov after a 1 GiB mdat is in the tests above.
-- **The systems' own encoders and readers** (the task's evidence):
+- **The systems' own encoders and readers:**
   - **the M4:** a Swift program of ours on AVFoundation's AVAssetWriter wrote 7 movies. They are
     H.264 and HEVC, in MOV, MP4, M4V and 3GP, with AAC, QuickTime's metadata and a location, or
     the common keys, and rotations. `avconvert` re-wrapped 2 of them. AVFoundation's own reading
@@ -6969,7 +6952,7 @@ No error was added: a file Detect takes has a header the readers can always star
     - Windows names H.264 and HEVC by its decoder's subtype (`H264`, `HEVC`), where the record
       gives the sample entry's FourCC as stored (`avc1`, `hvc1`);
     - Windows gives an AVI the longest stream's length (dwLength × dwScale / dwRate), where the
-      record gives the frames × µs a frame, as the task says. The record has each stream's
+      record gives the frames × µs a frame. The record has each stream's
       duration too;
     - Windows gives FLV the onMetaData's width and height and SoundRate's nominal 44,000 Hz,
       where the record gives AudioSpecificConfig's 44,100;
@@ -6985,19 +6968,18 @@ No error was added: a file Detect takes has a header the readers can always star
 #### The WebAssembly growth
 
 Gzip -9 of the worker against `e899c746`, each built from a copy at a path of the same length:
-**+45.4 KB** (2,002,591 → 2,047,966 bytes; 5,749,579 → 5,845,354 raw), under the task's 70 KB
-stop. No library; `media/mkv.cpp`, `avi.cpp` and `flv.cpp` build with `-Oz`, as the other readers
-do. Parse media over its three tasks: +72.0 KB (145), +56.7 KB (157), +45.4 KB (158), about
-174 KB gzipped, each measured against its own base.
+**+45.4 KB** (2,002,591 → 2,047,966 bytes; 5,749,579 → 5,845,354 raw). No library; `media/mkv.cpp`,
+`avi.cpp` and `flv.cpp` build with `-Oz`, as the other readers do. Parse media in all: +72.0 KB
+(pictures), +56.7 KB (audio), +45.4 KB (video), about 174 KB gzipped, each measured against its own
+base.
 
-### The Text encoding (task 159)
+### The Text encoding
 
 Old files often keep text that their specification calls ISO-8859-1 or ASCII in a local code page
 instead: Greek tags in Windows-1253, Cyrillic in Windows-1251. Read as the specification says,
 the record is right and unreadable ("ÁÃÍÙÓÔÏÓ" for "ΑΓΝΩΣΤΟΣ"). The *Text encoding* parameter
 (`textEncoding`, under More options) reads that text in a code page the user chooses. The op is
-still version 2 (157's isn't pushed). `paramsVersion` stays 1: the new parameter's default is
-the old reading.
+still version 2. `paramsVersion` stays 1: the new parameter's default is the old reading.
 
 - **Its values:** `spec` (the default, "As the specs say"), or any encoding of the engine's table
   (`text/encodings.h`), with the control Fix mojibake's encodings use.
@@ -7008,7 +6990,7 @@ the old reading.
 | --- | --- | --- |
 | ID3v1 and v1.1's fields | `id3.cpp` | ISO-8859-1 |
 | ID3v2.2 to 2.4's strings of text encoding 0: text frames, TXXX, COMM and USLT (their descriptions too) | `id3.cpp` | ISO-8859-1 |
-| RIFF INFO's chunks (WAV, AVI) | `wav.cpp`, `avi.cpp` | not stated (157: ASCII, else hex) |
+| RIFF INFO's chunks (WAV, AVI) | `wav.cpp`, `avi.cpp` | not stated (as the specs say: ASCII, else hex) |
 | WAV's adtl `labl` and `note` | `wav.cpp` | not stated |
 | bext's text fields and its coding history | `wav.cpp` | ASCII (EBU Tech 3285) |
 | AIFF's NAME, AUTH, `(c) ` and ANNO, COMT's comments, MARK's marker names | `aiff.cpp` | ASCII (AIFF 1.3) |
@@ -7023,9 +7005,9 @@ the old reading.
   - identifiers: ID3v2's URLs (W frames, WXXX's URL), MIME types (APIC, GEOB), PRIV's and UFID's
     owners, Matroska's String elements (CodecID, Language). They're ASCII in practice, and a code
     page doesn't make one;
-  - the images' text (Exif's ASCII, PNG's tEXt and zTXt, GIF's and JPEG's comments, IPTC): left
-    out of this task, whose case was audio. `Ctx::legacy` would take them as it is;
-  - ASF: its text is UTF-16 (task 161, below).
+  - the images' text (Exif's ASCII, PNG's tEXt and zTXt, GIF's and JPEG's comments, IPTC): left out,
+    as the case is audio's. `Ctx::legacy` would take them as it is;
+  - ASF: its text is UTF-16 (below).
 - **The record:**
   - `textEncoding` at the top, after `mime`: the encoding's id, only when it isn't `spec`;
   - a unit the chosen encoding doesn't define is U+FFFD, with a `textEncoding` warning at the
@@ -7046,19 +7028,19 @@ the old reading.
   - `tests/media_tests.cpp` makes a Greek MP3 at test time and checks both readings, in CI;
   - the fuzz target takes `BM_FUZZ_MEDIA_TEXT`: 6 runs of 60 s (MP3 in Windows-1253 and Shift_JIS,
     WAV, AIFF, MOV, AVI), no finding.
-- **The WebAssembly growth** (the whole task, Fix mojibake's and the pins' changes too): gzip -9 of
+- **The WebAssembly growth** (Fix mojibake's and the pins' changes too): gzip -9 of
   the worker against `fca2bfac`, each built from a copy at a path of the same length, **+10.2 KB**
   (2,042,797 → 2,053,001 bytes; raw 5,845,346 → 5,870,359). It wasn't broken down. The likely
   bulk is the text decoders' code instantiated for Parse media's own sink.
 
-### ASF, WMV and WMA (task 161)
+### ASF, WMV and WMA
 
 Parse media reads ASF files' Header Object: WMV, WMA, and ASF files of other streams. It's written
-**without Microsoft's ASF specification**, whose licence ended its grant on 2012-01-01 (task 159:
-it asks for new implementations to cease, for a full implementation, and for its information not
-to be disclosed). That licence binds those who use that document; a file format's layout (its
-GUIDs, sizes and field order) is functional fact. So the reader is learned from four sources only,
-each object's on record in SOURCES.md, "Task 161":
+**without Microsoft's ASF specification**, whose licence ended its grant on 2012-01-01 (it asks for
+new implementations to cease, for a full implementation, and for its information not to be
+disclosed). That licence binds those who use that document; a file format's layout (its GUIDs, sizes
+and field order) is functional fact. So the reader is learned from four sources only, each object's
+on record in SOURCES.md, "Parse media (ASF, WMV, WMA)":
 
 - **VLC's ASF demuxer and muxer** (`modules/demux/asf/`, `modules/mux/asf.c` at `a75e766d82`,
   LGPL-2.1), read for the layout only: which objects, which fields, their sizes and order. No code
@@ -7073,7 +7055,7 @@ each object's on record in SOURCES.md, "Task 161":
   their bytes. That's WM/Picture's layout, the Metadata Library's records, an attribute of type 6
   (a GUID), and that markers' times count the preroll.
 
-The op is still version 2 (157's, not pushed). The *Format* parameter gains `asf`, `wmv` and
+The op is still version 2. The *Format* parameter gains `asf`, `wmv` and
 `wma`: one family, so any of them reads a file Detect calls any of them.
 
 **Detect:** the Header Object's GUID at 0 (`30 26 B2 75 8E 66 CF 11 A6 D9 00 AA 00 62 CE 6C`).
@@ -7107,7 +7089,7 @@ attribute stays raw): Content Description's title, author (`artist`), copyright 
   The Header holds a count, two reserved bytes, then its objects. The Header Extension holds a
   reserved GUID, a reserved word, its data's size, then its own objects.
 - **ASF's text is UTF-16LE**, its NULs at the end dropped. Text that isn't UTF-16 is `null` with
-  its hex and `"notUtf16"`. The Text encoding (task 159) doesn't apply. Its lengths are bytes,
+  its hex and `"notUtf16"`. The Text encoding doesn't apply. Its lengths are bytes,
   except the Codec List's and the markers' descriptions, which are characters.
 - **The attributes' values:** a BOOL is 4 bytes in the Extended Content Description and 2 in the
   metadata objects (VLC's reader and Windows' files). A fixed type whose size isn't its own, or a
@@ -7131,7 +7113,7 @@ attribute stays raw): Content Description's title, author (`artist`), copyright 
   Bandwidth Sharing, Index Parameters, Media Object Index Parameters, Timecode Index Parameters,
   Compatibility. Nor are the Extended Stream Properties' flags' bits named, or the binary stream's
   three numbers after its subtype read (VLC doesn't use them).
-- **The limits** (145's rules):
+- **The limits** (the pictures' rules):
   - every object's size against its container, the file for the Header and what follows it. Less
     than 24 is `objectSize`, and what follows isn't read. Past the end is `objectCut`, read to
     the end, and the objects after it aren't there;
@@ -7193,11 +7175,11 @@ The source movie was 2.0 s long; the extra 0.112 s is the encoder's. The stated 
   a path of the same length: **+18.7 KB** (2,057,944 → 2,076,625 bytes; raw 5,870,359 →
   5,913,083). No library; `media/asf.cpp` builds with `-Oz`, as `media/`'s others do.
 
-## The legacy algorithms (task 146)
+## The legacy algorithms
 
 Batch 3's last ops: the hashes and ciphers that old file formats, CTFs and reverse engineering still
 use. Three hashes, HMAC's and PBKDF2's choices on them, and two cipher families, encrypt and
-decrypt, shaped as AES's (task 139).
+decrypt, shaped as AES's.
 
 | Op | Id | What | Parameters |
 | --- | --- | --- | --- |
@@ -7222,7 +7204,7 @@ the engine's static builds are, the legacy provider is compiled into libcrypto a
 `OSSL_PROVIDER_load(NULL, "legacy")` (with the default provider loaded too, since an explicit load
 stops the default's automatic one). But its table references every algorithm it has (DESX, CFB1
 and CFB8 DES, PBKDF1, the PVK KDF among them), so the linker keeps them all. **Measured first**
-(task 146's `wasm-probe.sh`: builds of HEAD's tree with the overlay's block changed, gzip -9 of the
+(builds of the tree before the ops with the overlay's block changed, gzip -9 of the
 web worker, against the same tree's 1,727,702 bytes):
 
 | Way | The worker grows by (gzipped) |
@@ -7262,14 +7244,14 @@ and DES-CBC, BF-CBC, MD4, WHIRLPOOL and the legacy provider as absent.
   the start.
 - **The key's length is the variant's,** never inferred from it: a 16-byte key with *Variant* DES
   is `keyLength`, in words ("DES takes a key of 8 bytes: this one is 16 bytes"); a length no variant
-  takes (12) is the engine's constraint ("8, 16 or 24"). **Blowfish's key is 1 to 72 bytes** (task 146 fix 1), as OpenSSL's `BF_set_key` takes: the
-  standard's range is 4 to 56 bytes (32 to 448 bits), but BitsMixer mostly reads what other tools
-  made, and some took shorter or longer keys (Eric Young's set tests 1 to 3 bytes; old PHP mcrypt
-  code, CTF puzzles). The key schedule feeds the key's bytes cyclically into the P-array's 18
-  words, as the reference does, so past 72 bytes nothing more would be used: 0 and 73 and up are
-  the engine's constraint ("1 to 72"). The key's hover gives the standard's range and why the
-  others are taken; a key past 56 bytes doesn't add strength in every bit (its last bytes reach
-  only the last subkeys). No status note for a key outside 4 to 56.
+  takes (12) is the engine's constraint ("8, 16 or 24"). **Blowfish's key is 1 to 72 bytes**, as
+  OpenSSL's `BF_set_key` takes: the standard's range is 4 to 56 bytes (32 to 448 bits), but
+  BitsMixer mostly reads what other tools made, and some took shorter or longer keys (Eric Young's
+  set tests 1 to 3 bytes; old PHP mcrypt code, CTF puzzles). The key schedule feeds the key's bytes
+  cyclically into the P-array's 18 words, as the reference does, so past 72 bytes nothing more would
+  be used: 0 and 73 and up are the engine's constraint ("1 to 72"). The key's hover gives the
+  standard's range and why the others are taken; a key past 56 bytes doesn't add strength in every
+  bit (its last bytes reach only the last subkeys). No status note for a key outside 4 to 56.
 - **Errors in words:** `notBlocks` (ECB or CBC with no padding, or any ECB or CBC decrypt, not
   whole 8-byte blocks: the mode, the size, the bytes past the last block); `badPadding` naming the
   last block's offset: "The PKCS #7 padding of the last block (at offset N) isn't valid: the key or
@@ -7326,7 +7308,7 @@ PBKDF2's cases on the three hashes (hash-oracle.py has the others).
   (and the hashes and HMAC at those lengths), made at the time and never committed: openssl's
   output against the oracle's, written as `sweep.json` into a copy of `src-shared` for the engine's
   runner (`--ops <dir>/ops --op <id>`), so the engine is compared with openssl directly.
-- **The `repeat` pattern** (task 146) is a generated input: a text repeated to a size (`{ "pattern":
+- **The `repeat` pattern** is a generated input: a text repeated to a size (`{ "pattern":
   "repeat", "text": "a", "size": 1000000 }`), for RIPEMD-160's and ISO 10118-3's million "a"s
   (`vectors.cpp`, `lib/generate.mjs`, `op-oracle.py`).
 - **Round trips** (`roundtrips.json`): DES encrypt there and DES decrypt back in each variant, every
@@ -7344,10 +7326,10 @@ PBKDF2's cases on the three hashes (hash-oracle.py has the others).
 
 ### Speed
 
-`--bench-cipher` and `--bench-hash` on 1 GiB (the runner's, as task 139's), beside AES-128-CBC and
+`--bench-cipher` and `--bench-hash` on 1 GiB (the runner's, as for AES), beside AES-128-CBC and
 SHA-256 for scale. In MB/s:
 
-Measured on 2026-11-26 with the task's build: Windows on the Xeon w7-3465X; the M4 Pro (macOS 26);
+Measured on 2026-11-26: Windows on the Xeon w7-3465X; the M4 Pro (macOS 26);
 the Ubuntu 24.04 Hyper-V VM on the same Xeon; the WebAssembly runner in Node 26 on the Xeon. The
 Windows and the VM's runs overlapped on the one host, so their numbers are low by up to a third:
 Whirlpool alone on Windows gave 197 MB/s on 256 MiB, 121 here.
@@ -7380,17 +7362,15 @@ Whirlpool alone on Windows gave 197 MB/s on 256 MiB, 121 here.
   provider). OpenSSL's DES is C on every target (no assembly on x86-64 or ARM), so WebAssembly is
   close to native for DES and 3DES; a 1 GiB file takes about 40 s natively and 45 s in the browser.
 - **MD4, Whirlpool and Blowfish are the engine's own C++**, the same code natively and in
-  WebAssembly; RIPEMD-160 is OpenSSL's C. Every case's numbers, DES's and Blowfish's ECB decrypt
-  too: the `bench-*.json` files of the task's evidence.
+  WebAssembly; RIPEMD-160 is OpenSSL's C.
 
 ### The WebAssembly growth
 
-The worker (`bm-engine-worker.wasm`, gzip -9; `wasm-parts.sh` of the task's evidence: the tree,
-and its parts left out with `--exclude`):
+The worker (`bm-engine-worker.wasm`, gzip -9: the tree, and its parts left out with `--exclude`):
 
 | Part | Its share, gzipped |
 | --- | ---: |
-| before the task (HEAD's tree, `b48c0741`) | 1,727,702 |
+| before them (`b48c0741`) | 1,727,702 |
 | OpenSSL's 3DES and RIPEMD-160 (`no-des`, `no-rmd160` removed) | 11.8 KB |
 | HMAC's and PBKDF2's MD4 and Whirlpool (`digest.h`'s `HashCtx`), with no new op | 3.6 KB |
 | the three hash ops | 0.5 KB |
@@ -7399,7 +7379,7 @@ and its parts left out with `--exclude`):
 | all seven ops together | 11.4 KB |
 | after: 1,754,513 gzipped | **+26.8 KB** |
 
-## The fast hashes (task 149)
+## The fast hashes
 
 The non-cryptographic hashes other software checks with: xxHash (zstd's and LZ4's frames, rsync,
 databases, caches), MurmurHash3 and FNV. Each op's description says it in one line: "Fast, not for
@@ -7431,13 +7411,11 @@ streaming, `since` 4.3.0, version 1.
 
 ### The seed
 
-- **xxHash's *Seed*** reaches 2^64 − 1: since task 150 an `int` from 0 to
+- **xxHash's *Seed*** reaches 2^64 − 1: an `int` from 0 to
   `"0xFFFFFFFFFFFFFFFF"` ("Integers past 2^53"), a `uint64_t` in the op. The engine refuses what
   isn't in that range or isn't an integer, typed (`paramRange`, `paramType`) or wired
   (`wiredRange`, `wiredFloat`). The op's own error is XXH32's narrower range: `seedRange` ("Seed is
-  4294967296: XXH32 takes a seed from 0 to 4294967295 (0xFFFFFFFF)"). Task 149 made it a `text`
-  parameter with `maxBits` and errors of its own (`seedFloat`, `seedNotNumber`); both are gone,
-  and the op is still version 1 (new since 4.2.0).
+  4294967296: XXH32 takes a seed from 0 to 4294967295 (0xFFFFFFFF)").
 - **MurmurHash3's *Seed*** is an `int` 0 to 4294967295; a wired number out of that range or a
   float is the engine's `wiredRange` or `wiredFloat`.
 - **XXH3's custom secret** isn't offered (the brief's question): no tool people compare with takes
@@ -7534,8 +7512,7 @@ numbers are low); the WebAssembly runner in Node 26 on the Xeon.
 
 ### The WebAssembly growth
 
-The worker (`bm-engine-worker.wasm`, gzip -9; the task's `wasm-parts.sh`: the tree with each op
-left out, `--exclude`):
+The worker (`bm-engine-worker.wasm`, gzip -9: the tree with each op left out, `--exclude`):
 
 | | .wasm | gzipped |
 | --- | ---: | ---: |
@@ -7662,7 +7639,7 @@ to another of 16. An empty field, one of a length the constraint refuses and one
 edited, what is typed counts if it reads as bytes of an allowed length; otherwise the stored value
 does. A pause in typing stores what reads as bytes, whatever its length.
 
-**A size that follows an enum** (`lenBy`, task 248): SLH-DSA's seed is 48, 72 or 96 bytes, by its
+**A size that follows an enum** (`lenBy`): SLH-DSA's seed is 48, 72 or 96 bytes, by its
 parameter set. `"lenBy": { "param": "set", "len": { "sha2v128s": 48, … } }` on a bytes parameter
 gives a length for each of the enum's values, in place of `constraint` and `actionBytes`. The page
 reads it (`sizedParam` in `op-spec.ts`): the row's length and Generate's byte count are the chosen
@@ -7732,7 +7709,7 @@ inside (`projection/chain-interface.ts`).
   `BM_COMPRESS_OUT`), and `--outputs <dir>` decodes each (zlib, struct), checks its chunks and
   CRCs, and compares its pixels with the oracle's matrix.
 
-## Parse P-list (task 192)
+## Parse P-list
 
 **Parse P-list** (`parse.plist.parse`, category Parse) reads an Apple property list, binary
 (`bplist00`) or XML, into a record (format 7, "P-lists in the layout" above), for a Tree monitor,
@@ -8465,18 +8442,18 @@ Out: **Distance**, a number.
   was:
   - a wire that closes a cycle;
   - port types that differ (the UI inserts the chips, so the engine never converts); a list
-    (task 131, "Lists" above) into a port that takes its item type is no difference: the node runs
+    ("Lists" above) into a port that takes its item type is no difference: the node runs
     per item; a wire that would give a list or a record per item is refused, with every node after
     it checked;
   - an unknown node or port, or a second wire into a port;
   - bypass on a chip;
   - the `setBypass` edit turning bypass on for an op whose input and output don't pair (below).
     A graph that comes bypassing such an op (a document's, from a hand edit or a later spec)
-    isn't refused: it loads, and the node fails when asked (task 122).
+    isn't refused: it loads, and the node fails when asked.
 - **Port constraints** (1.4) aren't load errors. The evaluator checks them before running when the
   size is known: an input, or an output whose spec gives its size up front (`outputSize` exact). It
   checks them at run time otherwise.
-- **A loaded graph's wires** are connected upstream first (task 134, `readGraph`): a node's inputs
+- **A loaded graph's wires** are connected upstream first (`readGraph`): a node's inputs
   before the wires out of it, whatever order they come in.
 - **Edits** (`Edit`): set or reset a parameter, connect or disconnect a wire, add or remove a node,
   toggle bypass, set a node's limits, set an input's value, set or clear its repeat (`setRepeat`);
@@ -8488,7 +8465,7 @@ Out: **Distance**, a number.
   first asked for and kept as wires are connected, and a new wire forgets only the types of its
   target and what's after it: a graph of 10,000 nodes in long runs of ops is read in about 100 ms
   (31 s before, with every wire looked up by a scan and every type worked out again).
-- **Repeat** (task 123, below): a repeating chip is refused (`repeatChip`), and so is `setRepeat` on
+- **Repeat** (below): a repeating chip is refused (`repeatChip`), and so is `setRepeat` on
   an op that can't repeat (`repeatNoPair`); a graph that comes repeating such an op loads, and the
   node fails when asked, as bypass's.
 
@@ -8509,7 +8486,7 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
   its window straight from its input; a streaming one (AES-CBC) starts at its seek point. A
   streaming op seeks only when the window starts past what a prefix run would reach soon (four
   chunks). A window computed this way isn't a value, so it isn't cached. A whole op that declines
-  the window (`readWindow` false, task 141) has its ticket joined to a run of the value, and the
+  the window (`readWindow` false) has its ticket joined to a run of the value, and the
   value's later windows don't seek (`declinedSeeks`).
   A successful seek whose output size is exact includes that full size in the window reply, when
   the size is what a run would give: the op can't fail on its input (`failsOnInput` false, so
@@ -8536,11 +8513,11 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
   priority. A visible monitor's request outranks one off screen.
 - **Pins:** a request with `pin` keeps its window's chunks in memory while its ticket lives, and
   holds the value in the cache. Everything else spills under pressure.
-- **A host's listener** (`setListener`, task 108) is called whenever a ticket's outcome may have
+- **A host's listener** (`setListener`) is called whenever a ticket's outcome may have
   changed, so a host that answers tickets asynchronously (the desktop's engine process) needs no
   thread per ticket. It's called under the evaluator's lock and may only signal.
 
-- **An op's outputs come from one run** (task 121, the first op with two: Query's matches and
+- **An op's outputs come from one run** (the first op with two: Query's matches and
   count). Every output of a node is registered as the job starts, and a request on any of them
   joins that run; before, a new job returned its first output's run whatever port was asked, so a
   request for `count` got the matches' bytes.
@@ -8548,9 +8525,9 @@ with a priority, and gets a `Ticket`: the window, or an error, or *cancelled* or
 ### Fused runs, and the fusion policy
 
 Consecutive streaming nodes run as one job, a *fused run*: each node's output goes straight into
-the next node, and is teed into the cache too, under its own key. Task 102 measured why: fused, a
-run's intermediate values don't make a round trip through the spill (9.6 GB of re-reads became
-2 MB), and the first run was 17–25 % faster.
+the next node, and is teed into the cache too, under its own key. Measured: fused, a run's
+intermediate values don't make a round trip through the spill (9.6 GB of re-reads became 2 MB), and
+the first run was 17–25 % faster.
 
 **The policy.** A node joins the run of the node it feeds when it's a streaming op, not bypassed,
 not run or cached already, and not a value a request names. The run is cut:
@@ -8564,10 +8541,10 @@ not run or cached already, and not a value a request names. The run is cut:
 **Early cutoff, and where it's lost.** Every node is keyed by its recipe (the cache's key, below),
 which is known before anything runs. A node whose inputs are all *finished* when its run starts is
 also looked up by its inputs' *contents*: if an edit upstream gave the same bytes as before, the
-node is a hit and doesn't run (task 102's "same bytes" case). That happens wherever a run starts on
-finished inputs: always before a whole op, and at a cut whose upstream finished first. Inside a
-fused run it can't happen, since the nodes run together; that's what fusion gives up, and why the
-run is cut where a value is shared or named. Finished values are stored under both keys.
+node is a hit and doesn't run. That happens wherever a run starts on finished inputs: always before
+a whole op, and at a cut whose upstream finished first. Inside a fused run it can't happen, since
+the nodes run together; that's what fusion gives up, and why the run is cut where a value is shared
+or named. Finished values are stored under both keys.
 
 A value often reads its source instead of holding a copy (a record's text, a slice of an entry). When
 a host lets go of a file but goes on (`docClose` with `keep`, the command line's released files), such
@@ -8593,23 +8570,23 @@ again.
   nothing runs) isn't cancelled when the tickets that asked for it go; only an edit that takes its
   key out of the graph ends it. The next window of the value goes on from where it stopped. A host
   that drops each ticket once it has answered (the desktop's engine process, HOST.md) otherwise
-  made every later window compute the prefix again from its start (task 108: 4.7 ms per 64 KiB
+  made every later window compute the prefix again from its start (4.7 ms per 64 KiB
   window at the start of a 2 GiB run of ops, 280 ms per 4 windows inside its first 64 MiB, and now
   0.5 ms and 1.1 ms). So is a run about to pause: its slice publishes the prefix (which answers
   the ticket) under the lock, and the job is taken in as paused only after the slice returns, under
   the lock again. A ticket dropped between the two (the session drops it from another thread as it
   completes) found a job still running and cancelled it, and the next window ran the prefix again
-  (task 191 fix 1, seen under ThreadSanitizer's timing). A running fused job whose open runs have
+  (seen under ThreadSanitizer's timing). A running fused job whose open runs have
   all published what they were asked for, none held, and at least one asked for something, is kept
   as a paused one is. Only that one: a job planned but never asked (an upstream job of a fan-out, a
   side input before its consumer's first slice) goes with the ticket, as any job nothing needs
-  does (task 191 fix 2). The graph unit tests force the order with the evaluator's hooks, and drop
+  does. The graph unit tests force the order with the evaluator's hooks, and drop
   a fan-out's ticket before anything ran.
 - **Work given up is planned again.** A run its job gave up (cancelled, or before a fused run's
   failure) is left unfinished, and nothing will finish it. A request never joins a run whose job is
   already cancelled: a new job makes the value. A job that reads a run given up plans it again (in
   progress, from the cache, or a new job) before it waits on it. A job waiting on all of a run stays
-  its waiter while the slice that began the wait ends (task 107 fix 1: the concurrency suite hung on
+  its waiter while the slice that began the wait ends (the concurrency suite hung on
   the first of these).
 - **States** (`NodeStatus`, for 4.4 and 4.5): *running*, *waiting* (on another node, named), *partial*
   (a prefix done, paused until more is asked for), *done*, *cut* (at a limit, below), *error* (with
@@ -8634,16 +8611,16 @@ more urgent request or a cancel is taken up within a slice. Who calls the slices
 
 ### Slices
 
-**The rule: a slice is short, about 10 ms at most at 1 MiB chunks** (task 109). On the web one
+**The rule: a slice is short, about 10 ms at most at 1 MiB chunks**. On the web one
 thread does everything, so a window request or a cancel gets in only between slices (WEB.md).
 
 - **A slice's budget is in bytes:** its chunks at the executor's piece size (`pieceBytes`: a whole
   chunk natively, 256 KiB in the web worker, with one chunk a slice). AES-CBC runs at about
   70 MB/s in WebAssembly, so a whole chunk through it alone was 10–15 ms, and a chunk through a
   fused run up to 73 ms.
-- **A whole op runs in steps** (`WholeOp::step`), each of about the slice's bytes. Before task 109
-  a whole op was one slice: Reverse of 1.5 GiB took 1.5 s in one.
-- **A long call that can't be cut is announced** (task 248): the step before it calls
+- **A whole op runs in steps** (`WholeOp::step`), each of about the slice's bytes. As one slice,
+  Reverse of 1.5 GiB would take 1.5 s.
+- **A long call that can't be cut is announced**: the step before it calls
   `Progress::announceLong` and returns false, and `pump` gives `kLongSliceNext` in place of the
   chunks used. The web worker then sends the status before it goes on, since nothing leaves its one
   thread during the call. SLH-DSA sign does this for its s sets. Inside a node that repeats or runs
@@ -8665,7 +8642,7 @@ one VS Code run of six had four of 58–506 ms, WEB.md), and with a disk `File` 
 within 6 ms and the longest 15–20 ms, or 31–45 ms in 3 runs of 9 (`File` reads and the worker's
 garbage collection). Natively the slices are as before: 4 chunks, now counted at every stage.
 
-- **A push bounded by its output** (task 140): a streaming op whose output can be far larger than
+- **A push bounded by its output**: a streaming op whose output can be far larger than
   its input (a decompressor) implements `pushSome(ctx, piece, room)`: it stops once it has written
   about `room` bytes and returns how much of the piece it took; `owes()` says it has output for
   input it already took. The evaluator keeps what it didn't take as the stage's `rest`, and a
@@ -8716,7 +8693,7 @@ output when they have the same type; the node's other outputs give no value
 (`engine.errors.bypassNoValue`). Bypass on a chip is refused, on load and on every edit; so is
 `setBypass` on for an op with no pair.
 
-**A graph bypassing an op with no pair** (task 122) loads: the node gives no value, its status is
+**A graph bypassing an op with no pair** loads: the node gives no value, its status is
 `error` with `engine.errors.bypassNoPair` (`{ node, op }`, naming the node), and the nodes after
 it fail with its error, as after an opaque node. `setBypass` off is the way out. Graph vector:
 `graphs/load-bypass-no-pair.json`.
@@ -8753,7 +8730,7 @@ job; the engine applies what it's given.
 
 ## Repeat
 
-**A node's mode** (task 123, `bitsmixer-nodes.md` 2.7), like bypass: its op runs again on its own
+**A node's mode** (`bitsmixer-nodes.md` 2.7), like bypass: its op runs again on its own
 output. Its parameters and wires stay as they are. 2.7's inner chain waits for groups (2.6); a
 group node will get the same mode.
 
@@ -8767,7 +8744,7 @@ it off). Each field is optional, with the defaults shown (`session/graph_form.h`
 passes' memo.
 
 **Which ops:** the ones with a bypass pair that are pure (`OpSpec::repeatPair`). **`until: fails`
-needs an op some inputs fail** (task 123 fix 1): every op's spec says so in `failsOnInput` (`true`
+needs an op some inputs fail**: every op's spec says so in `failsOnInput` (`true`
 for the decoders, Parse JSON, the pins, Unpad, AES-CBC decrypt, Decode and Encode text;
 `false` for the encoders, XOR, Reverse, Slice, the ciphers that accept any bytes, Format JSON), and
 `failsWith` names the parameter that decides which inputs fail, where one does (Base64 decode's
@@ -8792,7 +8769,7 @@ pass. **Bypass wins:** a bypassed node doesn't repeat.
 4. **`count`:** exactly `max` passes.
 5. **The pass limit:** reaching `max` under `fails` or `same` is 2.7's limit: the last pass is kept,
    marked cut (`{ limit: "passes", value: "<max>" }`), so the page offers *Run with 10×*.
-5a. **The size limit** (fix 1, 2.7's output budget for iteration): a pass after the first whose
+5a. **The size limit** (2.7's output budget for iteration): a pass after the first whose
    output passes the limit isn't kept; the node gives the pass before, cut at `{ limit: "passSize",
 value: "<bytes>" }`. The limit is the mode's `maxSize`, or by default the larger of 64 MiB and 4
    times pass 1's input. It's checked as the pass is made: the repeat's job waits on the pass's
@@ -8853,7 +8830,7 @@ on what pass 1 reads) with that pass's progress.
 
 **The vectors** (made, expected values from `scripts/bitsmixer/repeat-oracle.py`, which writes and
 checks the scenario files):
-- `graphs/repeat-limits.json` (fix 1): `until: fails` on Base64 encode loaded (the node's
+- `graphs/repeat-limits.json`: `until: fails` on Base64 encode loaded (the node's
   `repeatNeverFails`) and asked by an edit (refused); N times 2; the size limit at 1,000 bytes
   (the last pass under it, cut) and raised ten times;
 - `graphs/repeat-base64.json`: Base64 decode until it fails over 1, 3 and 5 layers of Python's
@@ -8869,7 +8846,7 @@ checks the scenario files):
 The fuzz target `repeat` (`tests/fuzz_repeat.cpp`) picks an op with a bytes or text pair, its
 parameters, the mode and an input, runs the node on the sliced executor, gives another pass and runs
 it again, and checks the facts hold together. The node has the engine's 1 s time limit, as an op's
-target (task 153): up to 12 passes of an op slow by design at its defaults (PBKDF2's 600,000
+target: up to 12 passes of an op slow by design at its defaults (PBKDF2's 600,000
 iterations), twice, went past libFuzzer's `-timeout`.
 
 ## Chains
@@ -8880,7 +8857,7 @@ engine runs every origin's chain the same way (built in, library, this document)
 definition the document embeds, through the graph form. An instance on single values that doesn't
 repeat is **inlined** (below); one that runs **per item** (a list into a single-value Chain input or
 a wired promoted parameter) or **repeats** is a **group node** run by a group job (`group.h`,
-`group.cpp`, task 176); a **bypassed** one passes its pair's input on.
+`group.cpp`); a **bypassed** one passes its pair's input on.
 
 ### In the graph form
 
@@ -9022,7 +8999,7 @@ unchanged branch is a hit). Every edit expands the whole graph again; it's cheap
 Expanding is a fifth of a load: the rest is keying 10,000 nodes, as a sheet without chains costs.
 A definition is read and checked once, however many instances use it.
 
-### Per item, Repeat and Bypass: the group node (task 176)
+### Per item, Repeat and Bypass: the group node
 
 Spec 3.1 to 3.6. **Which instances:** `expand` keeps an instance as one node of the expanded graph
 (`ChainInstance::Mode`) when it's bypassed, repeats, or runs per item: its ports' types (the
@@ -9161,7 +9138,7 @@ The same resolver and assertions run in native and WebAssembly sessions.
 (`chain-params`), a default (`chain-default`), an edit inside keeping the other branch
 (`chain-edit-inside`), three instances sharing values (`chain-shared`), the refusals
 (`chain-refusals`, `chain-too-deep`, `chain-too-large`), an inner error and the instance's limits
-(`chain-errors`), and a cancel (`chain-cancel`). Run per item, repeating, bypassed (task 176):
+(`chain-errors`), and a cancel (`chain-cancel`). Run per item, repeating, bypassed:
 `chain-per-item` (one list, two lists paired, a single value for every item, a wired promoted
 parameter given a list, different lengths, lists inside an item, a nested group node, an inlined
 instance inside one, an item's failure with its item, a list or a record per item refused, `item`
@@ -9179,13 +9156,15 @@ section 6), on every triplet, so native and WebAssembly offer the same ones. The
 them on every platform (`openssl` in its report). The folder's `README.md` gives the diff, the
 reasons, and **what to do when the baseline moves**; `check-vcpkg-overlays.mjs` fails until then.
 
-**zstd** (task 140 fix 1) is the folder's second port: vcpkg's at the baseline, its one block adding
+**zstd** is the folder's second port: vcpkg's at the baseline, its one block adding
 `-DZSTD_LEGACY_SUPPORT=0 -DZSTD_MULTITHREAD_SUPPORT=0` to `VCPKG_CMAKE_CONFIGURE_OPTIONS` (which
 `vcpkg_cmake_configure` puts after the port's own options, so they win). No source patch. Its
 version stays the baseline's (the check holds every overlay to it), so the version-bump check still
-sees a new zstd. The README gives each option's saving ("The WebAssembly growth" of task 140).
+sees a new zstd. The README gives each option's saving ("Compression, Entropy and Strings", "The
+WebAssembly growth").
 
-The last measurement (Emscripten 7.0.0, `-Oz`, gzip 9; `wasm-size.mjs`; task 116, 33 ops):
+The last measurement (Emscripten 7.0.0, `-Oz`, gzip 9; `wasm-size.mjs`), of the 33 ops there were
+then:
 
 | | .wasm | gzipped |
 | --- | --- | --- |
@@ -9195,29 +9174,27 @@ The last measurement (Emscripten 7.0.0, `-Oz`, gzip 9; `wasm-size.mjs`; task 116
 | each own-code op adds (the 32 others) | 1.3 to 7.8 KB | 0.1 to 1.8 KB |
 
 The largest own-code ops, gzipped: Counter 1.8 KB, Base32 decode, Base58 decode, Rotate bits and
-Reverse 1.5 KB each; the smallest, ROT13 0.1 KB. The 30 ops of task 116 add about 22 KB together.
+Reverse 1.5 KB each; the smallest, ROT13 0.1 KB. 30 of them add about 22 KB together.
 
-**Task 136** (the hashes, HMAC, the checksums and the KDFs) brought nothing back: every digest and
-MAC it fetches was kept by the trim (the runner's `openssl` line lists them), and its 14 ops add
-15.3 KB gzipped to the worker ("Hashes, checksums, HMAC and the KDFs").
+**The hashes, HMAC, the checksums and the KDFs** brought nothing back: every digest and MAC they
+fetch was kept by the trim (the runner's `openssl` line lists them), and the 14 ops add 15.3 KB
+gzipped to the worker ("Hashes, checksums, HMAC and the KDFs").
 
-**Task 139** (AES, ChaCha20, ML-KEM, ML-DSA) brought nothing back either: OpenSSL 3.5+ builds
-ML-KEM and ML-DSA by default and the trim named neither. It **dropped SLH-DSA** (`no-slh-dsa`: in
-and unused, 14.7 KB gzipped); the hybrid groups (X25519MLKEM768 …) were never there, as they need
-EC and X25519. The `openssl` line lists ML-KEM-512/768/1024 and ML-DSA-44/65/87, and SLH-DSA and
-X25519MLKEM768 as absent. The task's 11 ops add 16.9 KB gzipped net ("AES, ChaCha20 and the
-AEADs", "ML-KEM and ML-DSA"). RSA is still in, unused.
+**AES, ChaCha20, ML-KEM and ML-DSA** brought nothing back either: OpenSSL 3.5+ builds ML-KEM and
+ML-DSA by default and the trim names neither. The `openssl` line lists ML-KEM-512/768/1024 and
+ML-DSA-44/65/87. The 11 ops add 16.9 KB gzipped net ("AES, ChaCha20 and the AEADs", "ML-KEM and
+ML-DSA").
 
-**Task 248** (SLH-DSA, X25519) brought back SLH-DSA (`no-slh-dsa` removed); X25519 was there since
-task 212. The `openssl` line lists the twelve SLH-DSA sets and X25519 as present, and the same check
-runs RFC 7748's 1,000 rounds through the op ("SLH-DSA and X25519").
+**SLH-DSA and X25519** brought back SLH-DSA (`no-slh-dsa` removed); X25519 came with the JWT ops.
+The `openssl` line lists the twelve SLH-DSA sets and X25519 as present, and the same check runs RFC
+7748's 1,000 rounds through the op ("SLH-DSA and X25519").
 
-**Task 140** asked to drop RSA (`no-rsa`): OpenSSL 3.6.5's `Configure` has no `rsa` among its
-disablables (the option went in 1.1.0), so it would take a patch to OpenSSL's sources (the
-default provider's tables and the build files), which the overlay's rule (only the block between
-its markers differs from vcpkg's port) doesn't allow. It stays. Nothing of the engine uses it.
+**RSA can't be dropped** (`no-rsa`): OpenSSL 3.6.5's `Configure` has no `rsa` among its disablables
+(the option went in 1.1.0), so it would take a patch to OpenSSL's sources (the default provider's
+tables and the build files), which the overlay's rule (only the block between its markers differs
+from vcpkg's port) doesn't allow.
 
-**Task 146** (MD4, RIPEMD-160, Whirlpool, DES, 3DES, Blowfish) brought back `des` and `rmd160`
+**MD4, RIPEMD-160, Whirlpool, DES, 3DES and Blowfish** brought back `des` and `rmd160`
 only: 3DES (DES-EDE3, which single DES and two-key 3DES run on too) and RIPEMD-160 are in the
 default provider. The legacy provider (`no-legacy`), Blowfish, MD4 and Whirlpool stay out: the
 provider would have cost 31.4 KB gzipped, against 20.5 KB for 3DES and RIPEMD-160 with the
@@ -9225,7 +9202,7 @@ engine's own MD4, Whirlpool and Blowfish ("The legacy algorithms"). The `openssl
 DES-EDE3-ECB, -CBC, -CFB and -OFB and RIPEMD-160 as present, and DES-CBC, BF-CBC, MD4, WHIRLPOOL
 and the legacy provider as absent.
 
-**Task 212** (the JWT ops) brought back **EC and X25519/X448** (`no-ec`, `no-ecx`): ECDSA on
+**The JWT ops** brought back **EC and X25519/X448** (`no-ec`, `no-ecx`): ECDSA on
 P-256, P-384, P-521 and secp256k1, and Ed25519. With them came the hybrid groups (X25519MLKEM768 …),
 which no op uses. The worker grew 201.9 KB gzipped with the three ops ("JSON Web Tokens"); the
 `openssl` line lists RSA, RSA-PSS, EC and ED25519 keys, the RSA, ECDSA and ED25519 signatures and
@@ -9255,7 +9232,7 @@ The structured-data categories are:
      step through for long, or a value typed from elsewhere, takes the number field. A text
      parameter that can't hold a line break (a name, a label, a path, a time) says
      `"lines": false`, so its field is one line, without the LINES chip.
-   - **Shared parameters** (task 140 fix 1): a parameter several ops must hold alike is written
+   - **Shared parameters**: a parameter several ops must hold alike is written
      `{ "id": "maxOutput", "shared": "mostOutput" }`, the definition in
      `src-shared/ops/shared-params.json` under the op's id, and nothing else beside the id. Every
      reader resolves it the same way before it looks at the spec: `lib/ops.mjs`
@@ -9263,7 +9240,7 @@ The structured-data categories are:
      `op-oracle.mjs`) and `op-spec.ts` (Jest's ops module and the spec's tests). The op table is
      generated again when the file changes (CMake), and the dev server reloads the ops. Today one:
      `mostOutput`, the decompressors' and Extract file's *Most output*.
-   - **`"unit": "bytes"`** (task 144): an `int` parameter that counts bytes (a size, an offset, a
+   - **`"unit": "bytes"`**: an `int` parameter that counts bytes (a size, an offset, a
      length), so its field also reads sizes (`1 GiB`, `1.5 MiB`, `-2 KiB`) and shows the value's
      largest exact IEC unit (UI.md, "Number fields that read sizes"). Only the page uses it: the
      engine's table ignores it, and the value, its range and its outputs are the same, so it never
@@ -9276,13 +9253,12 @@ The structured-data categories are:
      HKDF, PBKDF2 and scrypt, Chunk's *Size*, and *Most output*. Byte counts drawn as steppers
      (Pad's and Unpad's *Block*, Reverse's *Unit*, AES's *Tag length*) aren't: a stepper isn't a
      number field.
-   - **A number past 2^53** (task 150, "Integers past 2^53"): an `int`'s `default`, `min` and
+   - **A number past 2^53** ("Integers past 2^53"): an `int`'s `default`, `min` and
      `max` are a JSON number up to ±(2^53 − 1) and past it a string, as Words' documents write
      integers (`"max": "0xFFFFFFFFFFFFFFFF"`, `"min": "-9223372036854775808"`), read by Words'
      `readInt` everywhere (`op-spec.ts`, `lib/ops.mjs`'s `intOfSpec`, the page); a JSON number past
      2^53 is refused (it isn't exact in every reader). The range is inside 64 bits: int64, or from
-     0 or more to 2^64 − 1, where the op's field is a `uint64_t`. Task 149's `maxBits` (a text
-     parameter shown by the number field) is gone: xxHash's seed is an `int`.
+     0 or more to 2^64 − 1, where the op's field is a `uint64_t`.
 3. **`texts.en.json`:** the title, the description, each port's and parameter's label and tooltip,
    each enum value, and each error, with its values as `{{name}}`. On an op with two or more
    outputs, an output whose label is longer than 12 characters has a `short` too: its name on the
@@ -9296,26 +9272,24 @@ The structured-data categories are:
    cases). A case has `params`, `in` (by port, or by a wired parameter's id), and either `out` or
    `error` (a key, or `{ "key", "values" }`). Values are `text`, `hex`, `base64`, `file` (beside
    the vectors; Jest checks that every such file is used, and git never converts a `.txt` or
-   `.bin` there), or `generate` (`random`, `counter`, `base64`, `hex`; task 134: `set`, `[offset, byte]` pairs
-   written over the made bytes, a planted difference or pattern; task 140: `words`, text-like bytes
-   of a fixed list of words), or `concat` (task 141: parts one after another, an archive's headers
-   around generated data; task 149: `xxhsanity`, xxHash's sanity buffer, byte i the top byte of
-   PRIME32 × PRIME64^i). A file can also hold a **`series`** (task 149): one generated input at every
-   length from `from`, an expected `hex` per length, each with the series' `params` and named
-   "<name>, <n> bytes"; every reader expands it into those cases (`vectors.cpp`'s `expandSeries`,
-   `lib/generate.mjs`'s `casesOf`, `op-oracle.py` and `fast-hash-oracle.py`'s `expand_series`,
-   `op-spec.test.ts`), so 37,449 digests of one buffer are committed as the digests alone. A large
-   expected output is a `sha256`, computed outside the engine. An expected record can be `json` (task 141): the
-   output is written as minified JSON by `record/format.h` and compared with that JSON value,
-   member by member; or `tree` (task 192): the record walked as a JSON value that keeps what JSON
-   text loses, an object as `{"object": [[name, value], ...]}` (a shadowed name's pair ends in
-   `"shadowed"`), a number as `{"number": text}`, a date-kind string as `{"date": s}` (kind 1),
-   `{"data": s}` (5) or `{"kind": k, "string": s}`; or `treeSha256`: that tree, minified, by its
-   SHA-256, for a large one; or `fields`, for a Fields record: its fields by path,
-   `{ "$.a.b": [offset, length, value] }` (`$.chunks[2]` an item), a computed one's range `null`, a
-   container's value its count, and two elements for the range alone. A case can set its own memory
-   `budget`. Every
-   vector needs:
+   `.bin` there), or `generate` (`random`, `counter`, `base64`, `hex`; `set`, `[offset, byte]` pairs
+   written over the made bytes, a planted difference or pattern; `words`, text-like bytes of a fixed
+   list of words), or `concat` (parts one after another, an archive's headers around generated data;
+   `xxhsanity`, xxHash's sanity buffer, byte i the top byte of PRIME32 × PRIME64^i). A file can also
+   hold a **`series`**: one generated input at every length from `from`, an expected `hex` per
+   length, each with the series' `params` and named "<name>, <n> bytes"; every reader expands it
+   into those cases (`vectors.cpp`'s `expandSeries`, `lib/generate.mjs`'s `casesOf`, `op-oracle.py`
+   and `fast-hash-oracle.py`'s `expand_series`, `op-spec.test.ts`), so 37,449 digests of one buffer
+   are committed as the digests alone. A large expected output is a `sha256`, computed outside the
+   engine. An expected record can be `json`: the output is written as minified JSON by
+   `record/format.h` and compared with that JSON value, member by member; or `tree`: the record
+   walked as a JSON value that keeps what JSON text loses, an object as `{"object": [[name, value],
+   ...]}` (a shadowed name's pair ends in `"shadowed"`), a number as `{"number": text}`, a date-kind
+   string as `{"date": s}` (kind 1), `{"data": s}` (5) or `{"kind": k, "string": s}`; or
+   `treeSha256`: that tree, minified, by its SHA-256, for a large one; or `fields`, for a Fields
+   record: its fields by path, `{ "$.a.b": [offset, length, value] }` (`$.chunks[2]` an item), a
+   computed one's range `null`, a container's value its count, and two elements for the range alone.
+   A case can set its own memory `budget`. Every vector needs:
    - the standard's own vectors, cited by section, where there is a standard;
    - cases several units long (a group, a block, a key's length, a word), with a length that isn't
      a multiple of the unit, and long enough that the runner's 1-byte, 7-byte and 4 KiB pieces and
@@ -9573,24 +9547,24 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Native and WebAssembly, byte for byte | `node scripts/bitsmixer/compare-reports.mjs native.jsonl wasm.jsonl` |
 | The spec, the texts, the vectors files | `npx jest src-shared/typescript/tools/bitsmixer` and `node scripts/bitsmixer/write-op-schema.mjs --check` |
 | The vectors' expected outputs, outside the engine | `python -I scripts/bitsmixer/op-oracle.py` and `node --openssl-legacy-provider scripts/bitsmixer/op-oracle.mjs` (`--write` fills in hashes); the fixture chains' `node scripts/bitsmixer/chain-fixture-oracle.mjs`; Parse JSON's `python -I scripts/bitsmixer/json-oracle.py`, the pins' `python -I scripts/bitsmixer/pin-oracle.py`; Parse YAML's and Parse TOML's `python -I scripts/bitsmixer/yaml-oracle.py` and `python -I scripts/bitsmixer/toml-oracle.py` (`--report <report.jsonl>` checks the suites' lines, `--graphs` the graph scenarios); Parse XML's `python -I scripts/bitsmixer/xml-oracle.py` and `python -I scripts/bitsmixer/xml-suite.py --report <report.jsonl>`; XPath's `python -I scripts/bitsmixer/xpath-oracle.py` (`--report`, `--graphs`); Parse HTML's `python -I scripts/bitsmixer/html-records.py` (the made records and the texts both readers decode), CSS's `python -I scripts/bitsmixer/css-oracle.py` (`--report <report.jsonl>` checks the runner's `css` lines), the named references' files `python -I scripts/bitsmixer/gen-html-entities.py --check`; the conversions' `python -I scripts/bitsmixer/convert-oracle.py` (`--write` writes `graphs/convert.json` and the made vectors; `--report <report.jsonl>` reads the round trips' TOML with tomllib); the lists' `python -I scripts/bitsmixer/list-oracle.py`, `number-oracle.py` and `values-oracle.py` (`--write` writes their vectors and `graphs/values.json`; the check compares them as JSON values) |
-| The charcode and escape ops' vectors and examples (task 189) | `python -I -B scripts/bitsmixer/escapes-oracle.py --check` (`--write` writes the vectors and their input file) |
-| Normalise Unicode's and Remove Diacritics' vectors and examples, and the oracle on NormalizationTest.txt (task 190) | `python -I -B scripts/bitsmixer/normalize-oracle.py --check` (`--write` writes the vectors and their input file) |
-| Filter bytes', Remove ANSI's, Change IP format's and MIME header decode's vectors and examples, and the charset names against Python's codecs (task 191) | `python -I -B scripts/bitsmixer/filter-ansi-ip-mime-oracle.py --check` (`--write` writes the vectors) |
-| Parse P-list's vectors, their files and examples, with plistlib reading every accepted case (task 192) | `python -I -B scripts/bitsmixer/plist-oracle.py --check` (`--write` writes them) |
-| Read PQ key's vectors and the facts of its parts (task 224) | `python -I -B scripts/bitsmixer/pq-key-oracle.py` (checks; `--write` writes them; `--engine <build> --scratch <dir>` reads keys from BinEye's own ops) |
-| Fields records against the page's reader (task 224) | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
+| The charcode and escape ops' vectors and examples | `python -I -B scripts/bitsmixer/escapes-oracle.py --check` (`--write` writes the vectors and their input file) |
+| Normalise Unicode's and Remove Diacritics' vectors and examples, and the oracle on NormalizationTest.txt | `python -I -B scripts/bitsmixer/normalize-oracle.py --check` (`--write` writes the vectors and their input file) |
+| Filter bytes', Remove ANSI's, Change IP format's and MIME header decode's vectors and examples, and the charset names against Python's codecs | `python -I -B scripts/bitsmixer/filter-ansi-ip-mime-oracle.py --check` (`--write` writes the vectors) |
+| Parse P-list's vectors, their files and examples, with plistlib reading every accepted case | `python -I -B scripts/bitsmixer/plist-oracle.py --check` (`--write` writes them) |
+| Read PQ key's vectors and the facts of its parts | `python -I -B scripts/bitsmixer/pq-key-oracle.py` (checks; `--write` writes them; `--engine <build> --scratch <dir>` reads keys from BinEye's own ops) |
+| Fields records against the page's reader | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
-| The hashes', checksums', HMAC's and KDFs' vectors (task 136) | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
-| The hashes' speed (task 136, never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
-| The ciphers' vectors (task 139) | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
-| The post-quantum ops' vectors (task 139) | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |
-| The ciphers' and the PQ ops' speed (task 139, never in CI) | the runner's `--bench-cipher <out.json> [--bench-mib <n>]` |
-| The compression ops' vectors (task 140) | `python -I scripts/bitsmixer/compress-oracle.py` (checks every decompress case with Python's `zlib`, `gzip`, `bz2`, `lzma` and its own zstd reader; `--write` writes the made cases, `--standards <dir>` the formats' test files; `--outputs <dir>` decompresses the compressors' outputs, written by the runner to `BM_COMPRESS_OUT=<dir>`) |
-| Entropy's, Byte frequency's and Strings' vectors (task 140) | `python -I scripts/bitsmixer/analyse-oracle.py` (`--write` writes them) |
-| The compression ops', Entropy's, Byte frequency's and Strings' speed (task 140, never in CI) | the runner's `--bench-compress <out.json> [--bench-mib <n>]` |
-| The archive ops' vectors (task 141) | `python -I scripts/bitsmixer/archive-oracle.py` (checks that the vectors, their archives and `graphs/archive.json` are what it writes, from Python's zipfile and tarfile; `--write` writes them, `--frames <dir>` rebuilds `ours.zip` from the runner's `BM_COMPRESS_OUT`) |
-| The archive ops' speed (task 141, never in CI) | the runner's `--bench-archive <out.json> [--bench-mib <n>]` |
-| 7z's and RAR's vectors (task 147) | `python -I scripts/bitsmixer/archive-7z-rar-oracle.py` (checks that the vectors and `graphs/archive-7z-rar.json` are what it writes from `scripts/bitsmixer/archive-tools/7z-rar.json`; `--write` writes them; `--make <libarchive's test folder>` makes the archives with 7-Zip on Windows and records its listings and extractions) |
+| The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
+| The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
+| The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
+| The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |
+| The ciphers' and the PQ ops' speed (never in CI) | the runner's `--bench-cipher <out.json> [--bench-mib <n>]` |
+| The compression ops' vectors | `python -I scripts/bitsmixer/compress-oracle.py` (checks every decompress case with Python's `zlib`, `gzip`, `bz2`, `lzma` and its own zstd reader; `--write` writes the made cases, `--standards <dir>` the formats' test files; `--outputs <dir>` decompresses the compressors' outputs, written by the runner to `BM_COMPRESS_OUT=<dir>`) |
+| Entropy's, Byte frequency's and Strings' vectors | `python -I scripts/bitsmixer/analyse-oracle.py` (`--write` writes them) |
+| The compression ops', Entropy's, Byte frequency's and Strings' speed (never in CI) | the runner's `--bench-compress <out.json> [--bench-mib <n>]` |
+| The archive ops' vectors | `python -I scripts/bitsmixer/archive-oracle.py` (checks that the vectors, their archives and `graphs/archive.json` are what it writes, from Python's zipfile and tarfile; `--write` writes them, `--frames <dir>` rebuilds `ours.zip` from the runner's `BM_COMPRESS_OUT`) |
+| The archive ops' speed (never in CI) | the runner's `--bench-archive <out.json> [--bench-mib <n>]` |
+| 7z's and RAR's vectors | `python -I scripts/bitsmixer/archive-7z-rar-oracle.py` (checks that the vectors and `graphs/archive-7z-rar.json` are what it writes from `scripts/bitsmixer/archive-tools/7z-rar.json`; `--write` writes them; `--make <libarchive's test folder>` makes the archives with 7-Zip on Windows and records its listings and extractions) |
 | The versions | `node scripts/bitsmixer/check-version-bump.mjs` (against the last release's tag) |
 | Every public op's examples and captions | `node scripts/bitsmixer/check-op-docs.mjs` (in `npm run check`) |
 | No side effects in pure ops | `node scripts/bitsmixer/check-op-imports.mjs --build <dir>` |
@@ -9598,7 +9572,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | The WebAssembly size | `node scripts/bitsmixer/wasm-size.mjs --work <dir> --emsdk <emsdk> --base <ref>` (against the ref's engine) or `--all` (every op's share, about one build each) |
 | The store and the evaluator from several threads | `test-engine.mjs --build <dir> --suites concurrency --scale 1` |
 | Under ThreadSanitizer or AddressSanitizer (clang or gcc) | `CC=clang CXX=clang++ build-engine.mjs --build <dir> --sanitize thread` (or `address`), then `test-engine.mjs --build <dir> --suites core,vectors,graphs,concurrency` |
-| The overlay ports (OpenSSL, zstd) against vcpkg's, and libarchive's source against its release (task 147) | `node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg <vcpkg> [--libarchive-tarball <its .tar.gz>]` |
+| The overlay ports (OpenSSL, zstd) against vcpkg's, and libarchive's source against its release | `node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg <vcpkg> [--libarchive-tarball <its .tar.gz>]` |
 | The benchmarks (never in CI) | `node scripts/bitsmixer/bench-engine.mjs --build <dir> --work <dir> --json <file>` |
 | The web worker's self-test (WEB.md; never in CI) | `build-web-selftest.mjs --out <page dir> --build <wasm dir>`, then `web-selftest.mjs --page <page dir> --out out.json --work <dir> --browser chrome` (or `firefox`, `vscode`) |
 | Licenses | `node scripts/bitsmixer/check-licenses.mjs --vcpkg <vcpkg>` |
@@ -9617,8 +9591,8 @@ What the test runner checks on every vector case:
 - **seek:** a seekable op's windows equal the same windows of the full output, and a whole op's
   window size is the output's.
 - **budget:** a case with its own budget stays within it (natively; WebAssembly has no spill yet, so
-  there a case's budget is its own only from 256 MiB up, which needs no spill: task 136's scrypt
-  refusals, which name it).
+  there a case's budget is its own only from 256 MiB up, which needs no spill: scrypt's refusals,
+  which name it).
 
 And every op folder's `roundtrips.json` ("How to add an op"): random bytes of each size there and
 back, unchanged.
@@ -9641,10 +9615,10 @@ The graph suite (`--graphs`, in the default run):
 - **every op's examples** (`examples.json`, "An op's examples"): each a scenario of its own,
   named in the report by the op's id and the example's id;
 - **the trimmed OpenSSL's algorithms**: the same set on every platform.
-- **the lists** (task 131, also alone with `--lift`): the lifting rule generated from every op's
+- **the lists** (also alone with `--lift`): the lifting rule generated from every op's
   vectors, and its edges ("The lists' proofs" above);
 
-The container suite (`--container`, in the default run, task 112): 66 checks of the container and
+The container suite (`--container`, in the default run): 66 checks of the container and
 the session's document commands (DOCUMENT.md, "Tests"), the same natively and in WebAssembly; each
 check is a report line (`op: "container"`), compared between the two. `BM_KEEP_CONTAINERS=<dir>`
 keeps the files it writes (the outside tools' samples).
@@ -9710,7 +9684,7 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
 - **An op's target** (`tests/fuzz_op.cpp`) takes its parameters, the cut of its input and the
   input from the fuzzer's bytes. An op with several inputs gets one byte per input but the last,
   saying how much of the rest that input takes (Concat's `a`, then `b`); an op with none gets only
-  its parameters. Each run has the engine's time limit, 1 s (task 136): parameters that are slow by
+  its parameters. Each run has the engine's time limit, 1 s: parameters that are slow by
   design (scrypt's r and p, PBKDF2's iterations and lengths) end the run as `limitTime`, an expected
   refusal, rather than as libFuzzer's `-timeout`.
 - **A crash's input** (and the run's JSON, written after each target) is uploaded as the artifact
@@ -9732,56 +9706,55 @@ would take about 50 minutes), and every other Linux job waits behind it on `bine
   - More ops make each share smaller; the run still ends on time. A **manual run with `minutes`**
     gives each op that long, whatever that comes to.
 
-**A repeating node** is a target beside the ops, `repeat` (`tests/fuzz_repeat.cpp`, task 123,
+**A repeating node** is a target beside the ops, `repeat` (`tests/fuzz_repeat.cpp`,
 above in "Repeat"). It runs with every op when the core changes, and alone when its harness changes;
 `--op repeat` runs it.
 
 **JSONPath and the record** are a target beside the ops too, `jsonpath` (`tests/fuzz_jsonpath.cpp`,
-`bm-fuzz-jsonpath`, task 120): the fuzzer's bytes up to the first zero byte are a query, the rest a
+`bm-fuzz-jsonpath`): the fuzzer's bytes up to the first zero byte are a query, the rest a
 JSON document; the query is parsed, the document read into a record, the query run with normalized
 paths, and the first container found written as a sub-record. It runs with every op when the core
 changes, and with the `parse.*` ops when `record/` changes; `--op jsonpath` runs it.
 
 **Parse XML and XPath** are two targets beside the ops, `xml` and `xpath` (`tests/fuzz_xml.cpp`,
-built as `bm-fuzz-xml` and `bm-fuzz-xpath`, task 125; above in "The XML vectors and suites"). They
+built as `bm-fuzz-xml` and `bm-fuzz-xpath`; above in "The XML vectors and suites"). They
 run as `jsonpath` does; `--op xml`, `--op xpath` run them.
 
 **Parse HTML and CSS selectors** are two targets beside the ops, `html` and `css`
-(`tests/fuzz_html.cpp`, built as `bm-fuzz-html` and `bm-fuzz-css`, task 129; above in "The HTML
+(`tests/fuzz_html.cpp`, built as `bm-fuzz-html` and `bm-fuzz-css`; above in "The HTML
 vectors and suites"). They run as `xml` does; `--op html`, `--op css` run them.
 
 **Lists and the run per item** are a target beside the ops, `list` (`tests/fuzz_list.cpp`,
-`bm-fuzz-list`, task 131; above in "The lists' proofs"). It runs with every op when the core
+`bm-fuzz-list`; above in "The lists' proofs"). It runs with every op when the core
 changes, and alone when its harness changes; `--op list` runs it.
 
 **The regex engine and the text ops** are two targets beside the ops, `regex`
-(`tests/fuzz_regex.cpp`, `bm-fuzz-regex`) and `text` (`tests/fuzz_text.cpp`, `bm-fuzz-text`, task
-132; above in "The text ops' proofs"). They run with every op when the core changes, and alone
-when `text/` or their harnesses change; `--op regex` and `--op text` run them. Their seeds are the
-templates on their own texts, and made texts of each op.
+(`tests/fuzz_regex.cpp`, `bm-fuzz-regex`) and `text` (`tests/fuzz_text.cpp`, `bm-fuzz-text`; above
+in "The text ops' proofs"). They run with every op when the core changes, and alone when `text/` or
+their harnesses change; `--op regex` and `--op text` run them. Their seeds are the templates on
+their own texts, and made texts of each op.
 
-**The numbers** are a target beside the ops, `number` (`tests/fuzz_number.cpp`, `bm-fuzz-number`,
-task 133; above in "Numbers"). It runs with every op when the core changes, and alone when its
-harness or the number bridges change; `--op number` runs it.
+**The numbers** are a target beside the ops, `number` (`tests/fuzz_number.cpp`, `bm-fuzz-number`;
+above in "Numbers"). It runs with every op when the core changes, and alone when its harness or the
+number bridges change; `--op number` runs it.
 
 **The hashes, HMAC and the checksums** are a target beside the ops, `hash` (`tests/fuzz_hash.cpp`,
-`bm-fuzz-hash`, task 136; above in "Hashes, checksums, HMAC and the KDFs"). It runs with every op
+`bm-fuzz-hash`; above in "Hashes, checksums, HMAC and the KDFs"). It runs with every op
 when the core changes, and alone when its harness, `hash/` or the `hash.*` ops change; `--op hash`
 runs it.
 
 **The ciphers and the post-quantum ops** are a target beside the ops, `cipher`
-(`tests/fuzz_cipher.cpp`, `bm-fuzz-cipher`, task 139; above in "AES, ChaCha20 and the AEADs"). It
+(`tests/fuzz_cipher.cpp`, `bm-fuzz-cipher`; above in "AES, ChaCha20 and the AEADs"). It
 runs with every op when the core changes, and alone when its harness, `bineye/cipher/` or the
 cipher, `pq.*` and X25519 key agreement ops change; `--op cipher` runs it.
 
-**The JWT ops** are a target beside the ops, `jwt` (`tests/fuzz_jwt.cpp`, `bm-fuzz-jwt`, task
-212; above in "JSON Web Tokens"). It runs with every op when the core changes, and alone when its
-harness, `src-shared/ops/token/` or `bineye/pki/` (its PEM reader) changes; `--op jwt` runs it.
-Its seeds: tokens of each algorithm and each refusal's shape, keys of each form, payloads and
-headers.
+**The JWT ops** are a target beside the ops, `jwt` (`tests/fuzz_jwt.cpp`, `bm-fuzz-jwt`; above in
+"JSON Web Tokens"). It runs with every op when the core changes, and alone when its harness,
+`src-shared/ops/token/` or `bineye/pki/` (its PEM reader) changes; `--op jwt` runs it. Its seeds:
+tokens of each algorithm and each refusal's shape, keys of each form, payloads and headers.
 
 **The keys and certificates ops** are a target beside the ops, `pki` (`tests/fuzz_pki.cpp`,
-`bm-fuzz-pki`, task 216; above in "Keys and certificates"): hostile bytes into Parse ASN.1 (whole
+`bm-fuzz-pki`; above in "Keys and certificates"): hostile bytes into Parse ASN.1 (whole
 and in pieces the same), PEM decode then PEM encode then decode again (the same bytes and label),
 PEM encode then decode, OID decode then encode and encode then decode (the same bytes, the same
 text), Parse X.509 and Public key (a record or their errors; the key's PEM read back is its DER).
@@ -9790,30 +9763,30 @@ the seven ops changes; `--op pki` runs it. Its seeds: the vectors' certificates,
 PEM and DER, in each mode, and OIDs.
 
 **The compression ops** are a target beside the ops, `compress` (`tests/fuzz_compress.cpp`,
-`bm-fuzz-compress`, task 140; above in "Compression, Entropy and Strings"). It runs with every op
+`bm-fuzz-compress`; above in "Compression, Entropy and Strings"). It runs with every op
 when the core changes, and alone when its harness, `bineye/compress/` or the compression ops
 change; `--op compress` runs it.
 
 **The Check monitor's byte ops** are a target beside the ops, `check` (`tests/fuzz_check.cpp`,
-`bm-fuzz-check`, task 134; above in "The Check monitor's ops"). It runs with every op when the core
+`bm-fuzz-check`; above in "The Check monitor's ops"). It runs with every op when the core
 changes, and alone when its harness or Equal, Contains bytes or Is valid UTF-8 change; `--op check`
 runs it.
 
 **The charcode and escape ops** are three targets beside the ops, `charcode`, `string-escape` and
 `unicode-escape` (`tests/fuzz_escapes.cpp`, built as `bm-fuzz-charcode`, `bm-fuzz-string_escape`
-and `bm-fuzz-unicode_escape`, task 189; above in "Charcode and escapes"). Each runs with every op
+and `bm-fuzz-unicode_escape`; above in "Charcode and escapes"). Each runs with every op
 when the core changes, and alone when its harness, `text/utf8_reader.h` or its two ops change;
 `--op charcode` (and the others) runs it.
 
 **The conversions** are a target beside the ops, `convert` (`tests/fuzz_convert.cpp`,
-`bm-fuzz-convert`, task 130; above in "The conversions' proofs"). It runs as `xml` does; `--op
+`bm-fuzz-convert`; above in "The conversions' proofs"). It runs as `xml` does; `--op
 convert` runs it.
 
 **Parse YAML and Parse TOML** are two targets beside the ops, `yaml` and `toml`
-(`tests/fuzz_structured.cpp`, built twice as `bm-fuzz-yaml` and `bm-fuzz-toml`, task 124; above in
+(`tests/fuzz_structured.cpp`, built twice as `bm-fuzz-yaml` and `bm-fuzz-toml`; above in
 "The vectors and the suites"). They run as `jsonpath` does; `--op yaml`, `--op toml` run them.
 **Parse JSON's dialects** are the target `json5` (`tests/fuzz_structured.cpp` again, built as
-`bm-fuzz-json5`, task 127): its first byte picks the dialect. All three structured targets check
+`bm-fuzz-json5`): its first byte picks the dialect. All three structured targets check
 the comments: the table is what the parser found, in file order, inside the source, each starting
 with its marker, and the Comments output holds as many strings with the same ranges.
 Their seeds are the suites' files and the made vectors. On MSVC the fuzz builds turn off the
@@ -9822,7 +9795,7 @@ standard library's AddressSanitizer annotations (`_DISABLE_STRING_ANNOTATION`,
 into it would mismatch.
 
 **The container's reader** is a target beside the ops, `container` (`tests/fuzz_container.cpp`,
-`bm-fuzz-container`, task 112): its first byte picks the file: patches to a valid container it
+`bm-fuzz-container`): its first byte picks the file: patches to a valid container it
 builds once, the bytes themselves, or the valid container with the bytes appended (a torn tail).
 It opens the file read-only (the manifest, every entry's head), then writable, and saves once: no
 crash, no leak, no hang, no exception but a `ContainerError`. It runs with every op when the core
@@ -9858,6 +9831,6 @@ What the builds need:
   they start on kernels that randomise with 32 bits.
 
 **The desktop app:** the root `CMakeLists.txt` builds the engine and its desktop host (HOST.md)
-when `BINEYE_ENGINE` is on, and adds the `engine` feature to vcpkg's install. It's on by default
-since task 108, so every desktop build needs Node; with it off, the desktop app builds without
-BitsMixer and needs no Node.
+when `BINEYE_ENGINE` is on, and adds the `engine` feature to vcpkg's install. It's on by default, so
+every desktop build needs Node; with it off, the desktop app builds without BitsMixer and needs no
+Node.
