@@ -35,7 +35,7 @@ The sheet passes `NodeCanvas` the shown sheet's nodes and edges, its interaction
 
 `renderNode` gives each node its kind's component with its value, invalid ports, z-index and the canvas's handlers. The minimap is the canvas container's child.
 
-**The operations sidebar** ([Palette](NODE_KINDS.md#palette-palette)) is the canvas's sibling and takes no props (`CalculatorSidebar`, memoized): dragging a node, panning and zooming render none of its rows, and resizing it renders neither the canvas nor the toolbar.
+**The operations sidebar** ([Palette](NODE_KINDS.md#palette)) is the canvas's sibling and takes no props (`CalculatorSidebar`, memoized): dragging a node, panning and zooming render none of its rows, and resizing it renders neither the canvas nor the toolbar.
 
 ## Placing new nodes
 

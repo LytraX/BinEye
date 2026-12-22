@@ -6990,7 +6990,7 @@ still version 2. `paramsVersion` stays 1: the new parameter's default is the old
 | --- | --- | --- |
 | ID3v1 and v1.1's fields | `id3.cpp` | ISO-8859-1 |
 | ID3v2.2 to 2.4's strings of text encoding 0: text frames, TXXX, COMM and USLT (their descriptions too) | `id3.cpp` | ISO-8859-1 |
-| RIFF INFO's chunks (WAV, AVI) | `wav.cpp`, `avi.cpp` | not stated (as the specs say: ASCII, else hex) |
+| RIFF INFO's chunks (WAV, AVI) | `wav.cpp`, `avi.cpp` | not stated (read as ASCII, else hex) |
 | WAV's adtl `labl` and `note` | `wav.cpp` | not stated |
 | bext's text fields and its coding history | `wav.cpp` | ASCII (EBU Tech 3285) |
 | AIFF's NAME, AUTH, `(c) ` and ANNO, COMT's comments, MARK's marker names | `aiff.cpp` | ASCII (AIFF 1.3) |

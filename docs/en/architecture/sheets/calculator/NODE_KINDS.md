@@ -372,7 +372,7 @@ existing files and 4 new ones, plus tests:
 - nothing in `models.ts`, `registry.ts`, `palette.ts`, the toolbar, the menus, drag-drop, the
   minimap or `export-sheet.ts` (a kind's sidebar item was in its `definition.ts` then).
 
-Port tooltips (`description`, the same task) were shared work: `connection-helpers.ts`,
+Port tooltips (`description`) were shared work: `connection-helpers.ts`,
 `connection-dot.tsx`, `base-node.tsx` (the port type and the last two are the node canvas
 library's), and the Integer Words `ports.ts`, `model.ts` and
 `use-selector-node-handler.ts`.

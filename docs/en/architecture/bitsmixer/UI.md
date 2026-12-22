@@ -4132,7 +4132,6 @@ found by zip, unzip, tar, untar, archive, `.zip`, `.tar`, `.tar.gz`, tgz, jar, a
   into a Text view (the file's bytes), a row's data marked in the Hex view at Python's offset, a
   stored entry's window read alone, and the folder's and the encrypted entry's errors shown in
   words; no console errors.
-- _Entry_, wired from a pin, keeps showing its own field (empty) rather than the wired name.
 
 ### Detect, the Password input
 

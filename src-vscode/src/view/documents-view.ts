@@ -1,5 +1,5 @@
 /**
- * The BinEye view (docs/en/architecture/HOST.md#the-bineye-view): a native TreeView of the
+ * The BinEye view (docs/en/architecture/HOST.md#the-documents-view): a native TreeView of the
  * workspace's `*.bineye` documents, in the "BinEye" view container on the Activity Bar.
  *
  * - One `workspace.findFiles` per refresh (`documents.ts` rules), never a poll; `exclude` adds

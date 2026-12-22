@@ -442,7 +442,7 @@ changes.
 
 The panel at a sheet's left that lists what can be added to it: groups of entries with a search box
 on top (`picker/ops-sidebar.tsx`). BitsMixer ([The picker](../bitsmixer/UI.md#the-picker)) and
-Words' calculator ([Palette](../sheets/calculator/NODE_KINDS.md#palette-palette)) both use it. It
+Words' calculator ([Palette](../sheets/calculator/NODE_KINDS.md#palette)) both use it. It
 takes data and callbacks and reads no tool's store.
 
 **What it does**, the same for every tool:

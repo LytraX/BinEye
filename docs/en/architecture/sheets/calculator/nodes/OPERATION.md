@@ -810,7 +810,7 @@ of their own: a **target width**, chosen on the node body from the widths a valu
 
 **Now:** the operations are groups of the operations sidebar, Logic, Math, Bits, Compare, Width and
 [Float](FLOAT_OPERATION.md#5-the-palette), with the entries and the order below; an entry is clicked,
-or dragged to its place ([Palette](../NODE_KINDS.md#palette-palette)). How an entry looks is in
+or dragged to its place ([Palette](../NODE_KINDS.md#palette)). How an entry looks is in
 [Gates](GATES.md#the-sidebar). The search also finds an operation by its operator in C-like languages
 and by common mnemonics (`+`, `>>>`, `sar`). The toolbar's menus, which the rest of this section
 decides and measures, are gone.
@@ -1036,7 +1036,7 @@ The minimum size stays `360 x 146` (`node-types/kind-looks.ts`) and the word lab
 that size has to absorb: they claim the first 68 px of the width, as measured in [The labels
 fit](#the-labels-fit), which leaves the result display about the 290 px it has today, and the flag labels
 on the right edge cost under 20 px each. What the three new controls add to the node's **height** cannot
-be measured before they exist, so that is an implementation check, listed per task in the report.
+be measured before they exist, so that is an implementation check.
 
 ## 7. More menu, copy text, export
 
@@ -1411,8 +1411,8 @@ sixth button to the row that has no room, which is what
   user tests one without building a comparison first, and the pair is what a 4.1 sheet shows a beginner.
 - **spec 2.** a gate whose input is a Switch is the first thing anyone draws with gates, so the node is
   also the test fixture for the composites spec.
-- **implementation.** it is built in the last task, with the LED monitor, and its browser checks are
-  listed there in the report: both states at 100% and at the minimum zoom, the toggle by keyboard, the
+- **implementation.** it is built in the last part, with the LED monitor. Its browser checks:
+  both states at 100% and at the minimum zoom, the toggle by keyboard, the
   node in an exported SVG and PNG in both states, and a `switch` node read by a 2.0 build showing the
   unknown-kind frame.
 
@@ -1432,9 +1432,8 @@ The LED monitor is in 4.1 and is not this spec's subject. It is specified, as bu
 Monitor"), where its input is a value of any width and it lights when that value is non-zero. That proposal does not
 depend on the 1-bit decision either way, so nothing in it goes stale; what 4.1 adds is that the value
 arriving at it is now usually 1 bit, from a comparison, `bit-test`, `parity`, a flag or the
-[Switch](#10-the-switch-node). The report carries one paste-ready sentence for MONITOR.md, and the two
-nodes are the same implementation task, because each is the other's check. The report also recommends
-taking that task last, so that a phase which tightens can drop it without touching any operation.
+[Switch](#10-the-switch-node). The two nodes are one part of the implementation, because each is
+the other's check, and the last one, so it can be dropped without touching any operation.
 
 ## Implementation
 

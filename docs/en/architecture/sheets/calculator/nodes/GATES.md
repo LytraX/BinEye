@@ -40,8 +40,6 @@ Every addition is a new value of the stored `operation` field, so a build that d
 node whole and computes nothing through it ([Format](#7-format)). The icons are display only: they store
 nothing, move no port and change no node's size.
 
-
-
 ---
 
 ## 1. Rules this spec inherits
@@ -294,13 +292,13 @@ The component must keep the walker's rules:
 
 ### The sidebar
 
-The operations are in the operations sidebar now ([Palette](../NODE_KINDS.md#palette-palette)); the
+The operations are in the operations sidebar now ([Palette](../NODE_KINDS.md#palette)); the
 menus and the toolbar's buttons the rest of this section specifies are gone. What stays of it is the
 entry's symbol, the same icons and the same chip. What's different:
 
 - The name comes first, at the left as every other node's, and the symbol goes to the row's far
   right, before the pin. There is no symbol column. The nodes without a symbol have their ports
-  there ([Palette](../NODE_KINDS.md#palette-palette)).
+  there ([Palette](../NODE_KINDS.md#palette)).
 - The icons are smaller: the gates and the composites 16 px tall, the shifts and the rotates 21 x 15.
 - The entries are the sidebar's rows, in `features/sheets/calculator-sheet/sidebar-entries.tsx`
   (`entrySymbol`) and `calculator-sheet.module.scss`; a row's text reads `Add ADD`.

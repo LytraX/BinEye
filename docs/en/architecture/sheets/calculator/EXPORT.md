@@ -358,9 +358,9 @@ of the same sheet by the same build are the same bytes.
     Words Composer's select chevrons (the Joy `indicator` slot; the value stays as text), the
     compact number colour view's copy button, the Integer Words selector's hovered-word value
     (hover state). The option rows themselves (Wrap, the flags, Amount, the target width) and the
-    LED's colour row export whole, as on screen, controls included (revised by the user
-    the same day): their texts, the stepper's `−` / `+`, the chevrons, the selected value, and each check box checked or unchecked as Joy draws
-    it.
+    LED's colour row export whole, as on screen, controls included (revised by the user,
+    2026-11-04): their texts, the stepper's `−` / `+`, the chevrons, the selected value, and each check
+    box checked or unchecked as Joy draws it.
   - `data-export="skip"` in BitsMixer: [below](#bitsmixers-sheet).
   - `data-export="checkerboard"`: `ColorCircle`'s container, the colour view's alpha swatch, the
     alpha slider's track, and the compact number's alpha channel bar.
