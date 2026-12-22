@@ -22,6 +22,7 @@ import { manifestReader } from '@shared/tools/bitsmixer/projection/read-manifest
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { DIFF_PATCH, ENTROPY_BLOCK_DEFAULT } from '@shared/tools/bitsmixer/projection/sheet';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { hasExactHeight } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
 import { passesThrough } from '@shared/tools/bitsmixer/projection/converters';
 import { specOf } from '@shared/tools/bitsmixer/ops';
@@ -391,12 +392,19 @@ function nodesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): NodeDoc[] {
 
 /** The app's sheet as the manifest's, on top of the sheet read (its unknown fields stay) */
 export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDoc {
-  // The wires are the sheet's: the converted ones and the twin sockets read are written again
-  // from it
-  const { convertedEdges: _read, twinSockets: _twins, ...kept } = base ?? ({} as Partial<SheetDoc>);
+  // The wires and the nodes are the sheet's: the converted ones, the twin sockets and the exact
+  // heights read are written again from it
+  const {
+    convertedEdges: _read,
+    twinSockets: _twins,
+    exactHeights: _heights,
+    ...kept
+  } = base ?? ({} as Partial<SheetDoc>);
   void _read;
   void _twins;
+  void _heights;
   const twinSockets = twinSocketsToDoc(sheet.edges);
+  const exactHeights = sheet.nodes.flatMap(n => (hasExactHeight(n) ? [n.id] : []));
   return {
     ...kept,
     id: sheet.id,
@@ -406,6 +414,7 @@ export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDo
     nodes: nodesToDoc(sheet),
     ...edgesToDoc(sheet),
     ...(twinSockets.length ? { twinSockets } : {}),
+    ...(exactHeights.length ? { exactHeights } : {}),
     ...(sheet.hideSpeedNotes || base?.hideSpeedNotes !== undefined
       ? { hideSpeedNotes: sheet.hideSpeedNotes }
       : {}),

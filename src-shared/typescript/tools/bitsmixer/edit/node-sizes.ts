@@ -56,10 +56,14 @@ export const TREE_NODE_DEFAULT_SIZE = { width: 540, height: 300 };
 export const TREE_NODE_MIN_SIZE = CHECK_MONITOR_MIN_SIZE;
 /**
  * The Input node: its width, and its field's greatest height. 600 px holds a row of
- * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less
+ * 16 bytes; under it a row holds 8. The field's height is a maximum: a short value takes less,
+ * unless the node's height is exact. The least is one row, so a drag of a one-line field starts
+ * where it is
  */
 export const INPUT_DEFAULT_SIZE = { width: 600, height: 240 };
-export const INPUT_MIN_SIZE = { width: 360, height: 60 };
+export const INPUT_MIN_SIZE = { width: 360, height: FIELD_LEAST };
+/** The least a `height` that is only a limit counts for, whatever the document says */
+export const INPUT_LEAST_LIMIT = 60;
 /**
  * The List input: its width, and its field's height (`LIST_LINE` px a line, `LIST_FIELD_PAD` above
  * and below them). Without a height of its own the field grows with its lines (3 to 12); the
@@ -105,6 +109,11 @@ export function leastSizeOf(node: BmUiNode): { width: number; height: number } |
   return LEAST_SIZES[node.kind] ?? null;
 }
 
+/** Whether the node is an Input whose field has the height it was given, not its value's */
+export function hasExactHeight(node: BmUiNode | NewNode): boolean {
+  return node.kind === 'input' && 'exactHeight' in node && node.exactHeight === true;
+}
+
 /** A field's text as its lines, whichever line breaks it uses */
 export function splitLines(text: string): string[] {
   return text.split(/\r\n|\r|\n/);
@@ -136,10 +145,19 @@ export interface SizeFacts {
 /** The line under an Input's field that says its bytes aren't text in its encoding */
 const FIELD_NOTE = 20;
 
-/** An Input's field, as high as its value takes it up to `most` */
-function inputFieldHeight(ref: SourceDoc | undefined, width: number, most: number): number {
-  if (!ref) return FIELD_LEAST;
+/** An Input's field, as high as its value takes it up to `most`, or `most` itself */
+function inputFieldHeight(
+  ref: SourceDoc | undefined,
+  width: number,
+  most: number,
+  exact: boolean
+): number {
+  if (!ref) return exact ? most : FIELD_LEAST;
   const { mode, encoding } = lookOf(ref);
+  if (exact) {
+    const isRead = ref.kind === 'data' && ref.mode === 'inline' && mode === 'text';
+    return most + (isRead && (ref as InlineDataDoc).form !== 'text' ? FIELD_NOTE : 0);
+  }
   const field = width - 2;
   if (ref.kind !== 'data') return most;
   if (ref.mode === 'embedded')
@@ -278,7 +296,12 @@ export function estimatedSize(
       return fileSize(source);
     case 'input': {
       const width = own('width', INPUT_DEFAULT_SIZE.width);
-      const field = inputFieldHeight(source, width, own('height', INPUT_DEFAULT_SIZE.height));
+      const field = inputFieldHeight(
+        source,
+        width,
+        own('height', INPUT_DEFAULT_SIZE.height),
+        hasExactHeight(node)
+      );
       return { width, height: NODE_HEADER + FIELD_BAR_HEIGHT + field + STRIP };
     }
     case 'input.number':

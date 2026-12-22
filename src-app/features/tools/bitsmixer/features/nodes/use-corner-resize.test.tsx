@@ -14,6 +14,8 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { SETTLE_MS, useCornerResize, useSettled } from './use-corner-resize';
 import { HexMonitorNode } from './hex-monitor-node';
+import { InputNode } from './input-node';
+import { ListInputNode } from './list-input-node';
 
 void i18n;
 
@@ -106,20 +108,30 @@ function Harness({
   write,
   renders,
   maxHeight,
+  grown,
 }: {
-  write: (id: string, w: number, h: number) => void;
+  write: (id: string, w: number, h?: number) => void;
   renders: { w: number; h: number; resizing: boolean }[];
   maxHeight?: number;
+  grown?: () => number;
 }) {
   const r = useCornerResize(
     'n1',
     { width: 300, height: 200 },
     { width: 200, height: 100 },
     write,
-    maxHeight
+    maxHeight,
+    grown
   );
   renders.push({ w: r.width, h: r.height, resizing: r.resizing });
-  return <span data-testid="corner" onMouseDown={r.onResizeDown} />;
+  return (
+    <span
+      data-testid="corner"
+      data-dragged={r.heightDragged}
+      onMouseDown={r.onResizeDown}
+      onDoubleClick={r.onResizeReset}
+    />
+  );
 }
 
 describe('useCornerResize', () => {
@@ -176,7 +188,7 @@ describe('useCornerResize', () => {
     expect(write).toHaveBeenCalledWith('n1', 300, 140);
   });
 
-  it('held short, a width-only drag keeps the saved height; one with height writes the new one', () => {
+  it('held short, a width-only drag leaves the height out; one with height writes the new one', () => {
     const write = jest.fn();
     const renders: { w: number; h: number; resizing: boolean }[] = [];
     const { getByTestId } = render(<Harness write={write} renders={renders} maxHeight={150} />);
@@ -188,7 +200,7 @@ describe('useCornerResize', () => {
     expect(renders.at(-1)).toEqual({ w: 360, h: 150, resizing: true });
     release();
     expect(write).toHaveBeenCalledTimes(1);
-    expect(write).toHaveBeenLastCalledWith('n1', 360, 200);
+    expect(write.mock.lastCall).toEqual(['n1', 360]);
     // A press and release with no move: nothing written
     fireEvent.mouseDown(corner, { button: 0, clientX: 100, clientY: 100 });
     release();
@@ -213,6 +225,31 @@ describe('useCornerResize', () => {
     // Released where it started: nothing changed, nothing written
     release();
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it('an automatic height: a drag starts from the content’s, and only one of the height ends it', () => {
+    const write = jest.fn();
+    const renders: { w: number; h: number; resizing: boolean }[] = [];
+    // The limit is 200, the content shows 120
+    const { getByTestId } = render(<Harness write={write} renders={renders} grown={() => 120} />);
+    const corner = getByTestId('corner');
+    fireEvent.mouseDown(corner, { button: 0, clientX: 100, clientY: 100 });
+    move(150, 100);
+    flushFrame();
+    // Sideways: the content still decides, up to its limit
+    expect(renders.at(-1)).toEqual({ w: 350, h: 200, resizing: true });
+    expect(corner.dataset.dragged).toBe('false');
+    release();
+    expect(write.mock.lastCall).toEqual(['n1', 350]);
+    fireEvent.mouseDown(corner, { button: 0, clientX: 100, clientY: 100 });
+    move(100, 101);
+    flushFrame();
+    expect(renders.at(-1)).toEqual({ w: 300, h: 121, resizing: true });
+    expect(corner.dataset.dragged).toBe('true');
+    move(100, 90);
+    release();
+    expect(write.mock.lastCall).toEqual(['n1', 300, 110]);
+    expect(write).toHaveBeenCalledTimes(2);
   });
 
   it('writes nothing for a press with no move', () => {
@@ -253,6 +290,55 @@ describe('useCornerResize', () => {
     expect(after.width).toBe((node as typeof after).width + 100);
     expect(after.height).toBe((node as typeof after).height + 60);
     expect(getByTestId('corner').dataset.w).toBe(String(after.width));
+  });
+});
+
+describe.each([
+  { kind: 'input' as const, Node: InputNode, field: '[data-bm-input-face]' },
+  { kind: 'input.list' as const, Node: ListInputNode, field: '[data-bm-list-field]' },
+])('the corner of a $kind', ({ kind, Node, field }) => {
+  function shown() {
+    const id = useSheetStore.getState().addNode({ kind }, { x: 0, y: 0 });
+    const now = () =>
+      useSheetStore.getState().nodes.find(n => n.id === id) as BmUiNode & {
+        width?: number;
+        height?: number;
+      };
+    const Drawn = Node as unknown as React.ComponentType<{ node: BmUiNode }>;
+    function Shown() {
+      return <Drawn node={useSheetStore(s => s.nodes.find(n => n.id === id)) as BmUiNode} />;
+    }
+    const { container } = render(<Shown />);
+    const corner = container.querySelector('[title="Drag to resize"]') as HTMLElement;
+    const drag = (x: number, y: number) => {
+      fireEvent.mouseDown(corner, { button: 0, clientX: 0, clientY: 0 });
+      move(x, y);
+      release();
+    };
+    expect(container.querySelector(field)).not.toBeNull();
+    return { now, corner, drag };
+  }
+
+  it('dragged sideways changes the width alone', () => {
+    const { now, drag } = shown();
+    drag(80, 0);
+    expect(now()).toMatchObject({ width: 680 });
+    expect(now()).not.toHaveProperty('height');
+  });
+
+  it('dragged down gives a height, which a double click takes back', () => {
+    const { now, corner, drag } = shown();
+    drag(80, 100);
+    expect(now().height).toBeGreaterThanOrEqual(100);
+    const before = now();
+    drag(-80, 0);
+    expect(now()).toMatchObject({ width: 600, height: before.height });
+    fireEvent.doubleClick(corner);
+    expect(now()).toMatchObject({ width: 600 });
+    expect(now()).not.toHaveProperty('height');
+    const after = now();
+    fireEvent.doubleClick(corner);
+    expect(now()).toBe(after);
   });
 });
 

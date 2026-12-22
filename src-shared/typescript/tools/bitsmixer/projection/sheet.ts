@@ -136,6 +136,8 @@ export interface InputNode extends NamedNode {
    */
   width?: number;
   height?: number;
+  /** The field is exactly `height`, whatever its value. In a document: the sheet's `exactHeights` */
+  exactHeight?: true;
   extra?: Record<string, unknown>;
 }
 

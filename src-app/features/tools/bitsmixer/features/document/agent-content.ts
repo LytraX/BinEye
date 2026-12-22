@@ -9,6 +9,7 @@ import { canonicalJson } from '@shared/format/bitsmixer/chains';
 import { isEmbedded, type ManifestDoc, type SourceDoc } from '@shared/format/bitsmixer/schema';
 import { versionKey } from '@shared/tools/bitsmixer/chain-edit';
 import { fromManifest, nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import { hasExactHeight } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { nextNodeId } from '@shared/tools/bitsmixer/edit/new-node';
 import type { ReadSheet } from '@shared/tools/bitsmixer/projection/read-manifest';
 import type { BmUiNode, SheetChains } from '@shared/tools/bitsmixer/projection/sheet';
@@ -106,7 +107,12 @@ function sheetIn(
   const before = new Map((now?.nodes ?? []).map(node => [node.id, node]));
   const nodes = sheet.nodes.map(node => {
     const same = before.get(node.id);
-    return same && sameValue(nodeToDoc(same), nodeToDoc(node)) ? same : node;
+    // An exact height is the sheet's in a document, not in the node's own part of it
+    return same &&
+      hasExactHeight(same) === hasExactHeight(node) &&
+      sameValue(nodeToDoc(same), nodeToDoc(node))
+      ? same
+      : node;
   });
   const wires = new Map((now?.edges ?? []).map(edge => [canonicalJson(edge), edge]));
   const edges = sheet.edges.map(edge => wires.get(canonicalJson(edge)) ?? edge);

@@ -254,7 +254,8 @@ export const SourceNodeSchema = looseObject({
 
 /**
  * An Input node: typed, pasted or loaded bytes, held by a `data` source. `width` and
- * `height`: the node's width and its field's greatest height, absent for the defaults
+ * `height`: the node's width and its field's greatest height, absent for the defaults; the exact
+ * height for a node in the sheet's `exactHeights`
  */
 export const InputNodeSchema = looseObject({
   id: Id,
@@ -760,6 +761,13 @@ export const TwinSocketsSchema = looseObject({
 });
 export type TwinSocketsDoc = zInfer<typeof TwinSocketsSchema>;
 
+/**
+ * The Input nodes, by id, whose `height` is their field's exact height; for any other it is the
+ * greatest. Kept apart from the nodes: a node's field counts in a chain's hash, so an earlier
+ * BinEye would take the chain for one changed outside it
+ */
+const ExactHeightsSchema = array(string());
+
 export const SheetSchema = looseObject({
   id: Id,
   displayName: string(),
@@ -769,6 +777,7 @@ export const SheetSchema = looseObject({
   edges: array(EdgeSchema),
   convertedEdges: optional(array(ConvertedEdgeSchema)),
   twinSockets: optional(array(TwinSocketsSchema)),
+  exactHeights: optional(ExactHeightsSchema),
   hideSpeedNotes: optional(boolean()),
 });
 
@@ -777,6 +786,7 @@ export const ChainSheetSchema = looseObject({
   edges: array(EdgeSchema),
   convertedEdges: optional(array(ConvertedEdgeSchema)),
   twinSockets: optional(array(TwinSocketsSchema)),
+  exactHeights: optional(ExactHeightsSchema),
 });
 /** Unknown fields, kept and written back */
 type Loose = Record<string, unknown>;
@@ -792,6 +802,8 @@ export type SheetDoc = {
   convertedEdges?: ConvertedEdgeDoc[];
   /** The wires that use a twin socket, and which of their ends do */
   twinSockets?: TwinSocketsDoc[];
+  /** The Input nodes whose `height` is exact */
+  exactHeights?: string[];
   hideSpeedNotes?: boolean;
 } & Loose;
 
@@ -1050,7 +1062,10 @@ export type ChainDoc = Pick<
   | 'editedOutside'
 > &
   Loose & {
-    sheet: Pick<zInfer<typeof ChainSheetSchema>, 'edges' | 'convertedEdges' | 'twinSockets'> &
+    sheet: Pick<
+      zInfer<typeof ChainSheetSchema>,
+      'edges' | 'convertedEdges' | 'twinSockets' | 'exactHeights'
+    > &
       Loose & {
         nodes: (NodeDoc | ChainNodeDoc | ChainInputNodeDoc | ChainOutputNodeDoc)[];
       };

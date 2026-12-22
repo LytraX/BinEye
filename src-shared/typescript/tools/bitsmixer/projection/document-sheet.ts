@@ -471,6 +471,17 @@ function withTwinSockets(edges: BmEdge[], entries: SheetDoc['twinSockets']): BmE
   });
 }
 
+/** The nodes with the exact heights `exactHeights` names; one gone, or without a height, is dropped */
+function withExactHeights(nodes: BmUiNode[], ids: SheetDoc['exactHeights']): BmUiNode[] {
+  if (!ids?.length) return nodes;
+  const exact = new Set(ids);
+  return nodes.map(n =>
+    n.kind === 'input' && n.height !== undefined && exact.has(n.id)
+      ? { ...n, exactHeight: true as const }
+      : n
+  );
+}
+
 /** A wire as the sheet's: its ports, and the fields this build doesn't know */
 function wireFromDoc(e: EdgeDoc, known: readonly string[]): BmEdge {
   const extra = extraOf(e, known);
@@ -487,11 +498,12 @@ export function documentSheetReader(specOf: OpLookup) {
 
   /** A manifest sheet as the app's */
   function sheetFromDoc(doc: SheetDoc, chains?: ChainRead, definition = false) {
-    const nodes = doc.nodes.map(n => {
+    const read = doc.nodes.map(n => {
       if (definition && (n.type === 'chainInput' || n.type === 'chainOutput'))
         return { id: n.id, x: n.x, y: n.y, kind: n.type, raw: n } as BmUiNode;
       return nodeFromDoc(n, chains);
     });
+    const nodes = withExactHeights(read, doc.exactHeights);
     const plain = doc.edges.map(e => wireFromDoc(e, ['from', 'to']));
     const converted = doc.convertedEdges ?? [];
     const bare = converted.map(e => wireFromDoc(e, ['from', 'to', 'converter']));

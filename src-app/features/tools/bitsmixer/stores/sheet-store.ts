@@ -37,6 +37,7 @@ import {
   mapNode,
   nodeNamed,
   nodeRemoved,
+  nodeHeightAutomatic,
   nodeResized,
   nodesBypassed,
   nodesRepeated,
@@ -148,7 +149,8 @@ export interface SheetState extends BmSheet {
   addNode(node: NewNode, at: { x: number; y: number }): string;
   removeNode(id: string): void;
   moveNode(id: string, x: number, y: number): void;
-  resizeNode(id: string, width: number, height: number): void;
+  /** One side alone leaves the other; a null height: automatic again, the width kept */
+  resizeNode(id: string, width: number | undefined, height?: number | null): void;
   bringToFront(id: string): void;
   setParam(id: string, param: string, value: BmParam): void;
   fillParams(id: string, param: string, values: Record<string, BmParam>): void;
@@ -382,7 +384,10 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
 
   resizeNode(id, width, height) {
     if (!editable('resizeNode', id)) return;
-    set(s => ({ nodes: nodeResized(s.nodes, id, { width, height }) }));
+    const { nodes } = get();
+    const sized =
+      height === null ? nodeHeightAutomatic(nodes, id) : nodeResized(nodes, id, { width, height });
+    if (sized !== nodes) set({ nodes: sized });
   },
 
   bringToFront(id) {

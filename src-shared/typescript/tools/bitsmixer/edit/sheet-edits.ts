@@ -24,6 +24,7 @@ import type {
   BmSheet,
   BmUiNode,
   CheckMonitorNode,
+  InputNode,
   ListInputNode,
   NumberInputNode,
   RepeatMode,
@@ -31,7 +32,7 @@ import type {
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { withKeptConverter, withReadConverter } from './converters';
 import { withParam } from './custom-alphabet';
-import { leastSizeOf } from './node-sizes';
+import { hasExactHeight, leastSizeOf } from './node-sizes';
 import { templateWired } from './template-edits';
 import { canWire, neededConverter, outputTypeOf, portOf, typeKnown, unknownEnd } from './wires';
 
@@ -187,7 +188,25 @@ export function nodeResized(
       ...n,
       ...(width === undefined ? {} : { width: Math.max(least.width, Math.round(width)) }),
       ...(height === undefined ? {} : { height: Math.max(least.height, Math.round(height)) }),
+      ...(height !== undefined && n.kind === 'input' ? { exactHeight: true } : {}),
     } as BmUiNode;
+  });
+}
+
+/**
+ * An Input's or a List's height given back to its lines, the width kept. The same array when it is
+ * theirs already; an Input's `height` that is only a limit stays
+ */
+export function nodeHeightAutomatic(nodes: BmUiNode[], id: string): BmUiNode[] {
+  const node = nodes.find(n => n.id === id);
+  const given =
+    node && (hasExactHeight(node) || (node.kind === 'input.list' && node.height !== undefined));
+  if (!given) return nodes;
+  return mapNode(nodes, id, n => {
+    const { height: _height, exactHeight: _exact, ...rest } = n as InputNode;
+    void _height;
+    void _exact;
+    return rest as BmUiNode;
   });
 }
 

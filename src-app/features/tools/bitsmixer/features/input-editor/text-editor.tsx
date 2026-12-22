@@ -28,7 +28,11 @@ import {
   type DecodedSegment,
   type EncodingId,
 } from '@shared/tools/bitsmixer/encodings/encodings';
-import { FIELD_LEAST, textFieldHeight } from '@shared/tools/bitsmixer/input-field-layout';
+import {
+  FIELD_LEAST,
+  FIELD_PAD_BOTTOM,
+  textFieldHeight,
+} from '@shared/tools/bitsmixer/input-field-layout';
 import { joinLineEnds, splitLineEnds, type LineEnd } from '@shared/tools/bitsmixer/line-ends';
 import { EditorTextArea } from './text-area';
 import { useLineEndsEdit } from './use-line-ends-edit';
@@ -40,6 +44,8 @@ export interface TextEditorProps {
   encoding: EncodingId;
   width: number;
   maxHeight: number;
+  /** The text area is `maxHeight` high, whatever the text */
+  fill?: boolean;
   placeholder: string;
   editing: boolean;
   onEditing: (editing: boolean) => void;
@@ -102,6 +108,7 @@ function TextEditorComponent({
   encoding,
   width,
   maxHeight,
+  fill = false,
   placeholder,
   editing,
   onEditing,
@@ -175,14 +182,48 @@ function TextEditorComponent({
 
   // The text area's height follows its text, up to the field's greatest height (then it scrolls)
   const [height, setHeight] = useState(FIELD_LEAST);
+  const textHeight = useRef(FIELD_LEAST);
   useLayoutEffect(() => {
     const a = areaRef.current;
     if (!a) return;
     a.style.height = '0px';
-    const h = textFieldHeight(a.scrollHeight, maxHeight);
+    textHeight.current = a.scrollHeight;
+    const h = fill ? maxHeight : textFieldHeight(a.scrollHeight, maxHeight);
     a.style.height = `${h}px`;
     setHeight(h);
-  }, [text, width, maxHeight, marked]);
+  }, [text, width, maxHeight, fill, marked]);
+
+  /** A press under the text's last line: the caret goes to the end, and a drag selects from there */
+  const onGroundDown = (e: React.MouseEvent) => {
+    const a = areaRef.current;
+    if (!a || e.target !== a || e.button !== 0 || e.shiftKey) return;
+    const isUnder = (y: number) => {
+      const rect = a.getBoundingClientRect();
+      const zoom = rect.height / a.offsetHeight || 1;
+      return (y - rect.top) / zoom >= textHeight.current - FIELD_PAD_BOTTOM;
+    };
+    if (!isUnder(e.clientY)) return;
+    // The browser starts at the last line's place nearest the pointer, and does so after the event
+    const fromEnd = ({ clientY }: { clientY: number }) =>
+      setTimeout(() => {
+        const end = a.value.length;
+        const at = a.selectionDirection === 'forward' ? a.selectionEnd : a.selectionStart;
+        a.setSelectionRange(isUnder(clientY) ? end : at, end, 'backward');
+      });
+    const move = (ev: MouseEvent) => {
+      if ((ev.buttons & 1) === 0) stop();
+      else fromEnd(ev);
+    };
+    const stop = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', stop);
+      window.removeEventListener('blur', stop);
+    };
+    fromEnd(e);
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', stop);
+    window.addEventListener('blur', stop);
+  };
 
   const onChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const next = e.target.value;
@@ -209,7 +250,14 @@ function TextEditorComponent({
   const readOnly = !bytes;
 
   return (
-    <div className={styles.textEditor} style={{ width }} onMouseDown={e => e.stopPropagation()}>
+    <div
+      className={styles.textEditor}
+      style={{ width }}
+      onMouseDown={e => {
+        e.stopPropagation();
+        onGroundDown(e);
+      }}
+    >
       {marked && (
         // What can be read, each bad stretch as its bytes; a click starts typing over it
         <div
@@ -218,7 +266,11 @@ function TextEditorComponent({
           aria-hidden
           onMouseDown={e => {
             e.preventDefault();
-            const index = textIndexAt(e.clientX, e.clientY, decoded.segments);
+            const last = e.currentTarget.lastElementChild?.getBoundingClientRect();
+            const index =
+              last && e.clientY >= last.bottom
+                ? decoded.text.length
+                : textIndexAt(e.clientX, e.clientY, decoded.segments);
             // In the area's text, where a CR LF is one character
             const at =
               index === null ? null : splitLineEnds(decoded.text.slice(0, index)).text.length;

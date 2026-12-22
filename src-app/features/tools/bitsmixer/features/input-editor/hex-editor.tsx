@@ -2,7 +2,8 @@
  * The Input node's hex editor (UI.md, "The Input node's editor"): the hex view's rows (offset,
  * hex, text, drawn by the same renderer), edited in place. The keys go to a hidden textarea under
  * the caret, which also takes the clipboard and an IME's text; the canvas draws the caret and the
- * selection in both columns. The field grows with the value up to `maxHeight`, then scrolls.
+ * selection in both columns. The field grows with the value up to `maxHeight`, then scrolls; with
+ * `fill` it is that high whatever the value, the rows whole and the rest of it ground.
  */
 import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -59,6 +60,7 @@ export interface HexEditorProps {
   encoding: EncodingId;
   width: number;
   maxHeight: number;
+  fill?: boolean;
   /** Shown in an empty field */
   placeholder: string;
   /** The editing state, kept by the field so Text and Hex agree on nothing but focus */
@@ -79,6 +81,7 @@ function HexEditorComponent({
   encoding,
   width,
   maxHeight,
+  fill = false,
   placeholder,
   editing,
   onEditing,
@@ -103,6 +106,7 @@ function HexEditorComponent({
   const { layout, totalRows, rows, height } = hexFieldLayout(length, width, maxHeight, charWidth());
   const rowBytes = layout.rowBytes;
   const scrollable = totalRows > rows;
+  const fieldHeight = fill ? Math.max(height, maxHeight) : height;
   const canvasWidth = Math.max(1, width - SCROLLBAR_WIDTH);
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);
   const canEdit = bytes !== null;
@@ -369,12 +373,17 @@ function HexEditorComponent({
   };
 
   const onMouseDown = (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (e.button !== 0) return;
     e.preventDefault();
-    e.stopPropagation();
     inputRef.current?.focus({ preventScroll: true });
     onEditing(true);
-    const hit = hitAt(e.clientX, e.clientY);
+    const near = hitAt(e.clientX, e.clientY);
+    // The ground under the value's last row: the end, where typing appends
+    const isUnder =
+      e.clientY >= (canvasRef.current?.getBoundingClientRect().bottom ?? Infinity) &&
+      shownFirst + rows >= totalRows;
+    const hit = near && isUnder ? { ...near, offset: length, nibble: 0 as const } : near;
     if (!hit || !bytes) return;
     apply(st => place(st, bytes, hit, e.shiftKey), false);
     const down = e.shiftKey ? (editRef.current.anchor ?? hit.offset) : hit.offset;
@@ -420,17 +429,17 @@ function HexEditorComponent({
     return () => root.removeEventListener('wheel', onWheel);
   }, []);
 
-  const thumb = thumbOf({ firstRow: shownFirst, rows }, totalRows, height);
+  const thumb = thumbOf({ firstRow: shownFirst, rows }, totalRows, fieldHeight);
   const onThumbDown = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     const startY = e.clientY;
     const startTop = thumb.top;
-    const zoom = (rootRef.current?.getBoundingClientRect().height ?? height) / height;
+    const zoom = (rootRef.current?.getBoundingClientRect().height ?? fieldHeight) / fieldHeight;
     const moveFn = (ev: MouseEvent) => {
       if ((ev.buttons & 1) === 0) return end();
       const top = startTop + (ev.clientY - startY) / zoom;
-      setFirstRow(rowForThumb(top, { firstRow: shownFirst, rows }, totalRows, height));
+      setFirstRow(rowForThumb(top, { firstRow: shownFirst, rows }, totalRows, fieldHeight));
     };
     const end = () => {
       window.removeEventListener('mousemove', moveFn);
@@ -443,9 +452,9 @@ function HexEditorComponent({
     e.preventDefault();
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
-    const y = ((e.clientY - rect.top) / rect.height) * height;
+    const y = ((e.clientY - rect.top) / rect.height) * fieldHeight;
     setFirstRow(
-      rowForThumb(y - thumb.height / 2, { firstRow: shownFirst, rows }, totalRows, height)
+      rowForThumb(y - thumb.height / 2, { firstRow: shownFirst, rows }, totalRows, fieldHeight)
     );
   };
 
@@ -453,18 +462,13 @@ function HexEditorComponent({
     <div
       ref={rootRef}
       className={styles.hexEditor}
-      style={{ width, height }}
+      style={{ width, height: fieldHeight }}
       // The caret and the first row shown, for the e2e checks
       data-bm-caret={edit.caret}
       data-bm-first-row={shownFirst}
-      onMouseDown={e => e.stopPropagation()}
+      onMouseDown={onMouseDown}
     >
-      <canvas
-        ref={canvasRef}
-        data-bm-input-canvas
-        className={styles.hexCanvas}
-        onMouseDown={onMouseDown}
-      />
+      <canvas ref={canvasRef} data-bm-input-canvas className={styles.hexCanvas} />
       {length === 0 && !editing && <span className={styles.placeholder}>{placeholder}</span>}
       <div
         className={styles.track}
