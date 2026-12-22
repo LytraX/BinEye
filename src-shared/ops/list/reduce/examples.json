@@ -28,12 +28,12 @@
           "sum": {
             "type": "op",
             "op": "list.reduce.numbers",
-            "opVersion": 1
+            "opVersion": 2
           },
           "average": {
             "type": "op",
             "op": "list.reduce.numbers",
-            "opVersion": 1,
+            "opVersion": 2,
             "params": {
               "by": "average"
             }
@@ -107,7 +107,7 @@
           "median": {
             "type": "op",
             "op": "list.reduce.numbers",
-            "opVersion": 1,
+            "opVersion": 2,
             "params": {
               "by": "median"
             }
@@ -115,7 +115,7 @@
           "average": {
             "type": "op",
             "op": "list.reduce.numbers",
-            "opVersion": 1,
+            "opVersion": 2,
             "params": {
               "by": "average"
             }
@@ -192,12 +192,12 @@
           "wraps": {
             "type": "op",
             "op": "list.reduce.numbers",
-            "opVersion": 1
+            "opVersion": 2
           },
           "sum": {
             "type": "op",
             "op": "list.reduce.numbers",
-            "opVersion": 1
+            "opVersion": 2
           }
         },
         "wires": [
@@ -237,6 +237,124 @@
             "outcome": "value",
             "out": {
               "hex": "000010002c01"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "spread",
+      "source": "by hand",
+      "graph": {
+        "nodes": {
+          "readings": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "0000080002"
+                  },
+                  {
+                    "hex": "0000080004"
+                  },
+                  {
+                    "hex": "0000080004"
+                  },
+                  {
+                    "hex": "0000080004"
+                  },
+                  {
+                    "hex": "0000080005"
+                  },
+                  {
+                    "hex": "0000080005"
+                  },
+                  {
+                    "hex": "0000080007"
+                  },
+                  {
+                    "hex": "0000080009"
+                  }
+                ]
+              }
+            }
+          },
+          "average": {
+            "type": "op",
+            "op": "list.reduce.numbers",
+            "opVersion": 2,
+            "params": {
+              "by": "average"
+            }
+          },
+          "deviation": {
+            "type": "op",
+            "op": "list.reduce.numbers",
+            "opVersion": 2,
+            "params": {
+              "by": "stdev"
+            }
+          },
+          "different": {
+            "type": "op",
+            "op": "list.reduce.numbers",
+            "opVersion": 2,
+            "params": {
+              "by": "distinct"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "readings.out",
+            "to": "average.in"
+          },
+          {
+            "from": "readings.out",
+            "to": "deviation.in"
+          },
+          {
+            "from": "readings.out",
+            "to": "different.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Average",
+          "request": {
+            "node": "average"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000000000000001440"
+            }
+          }
+        },
+        {
+          "name": "Standard deviation",
+          "request": {
+            "node": "deviation"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "010140000000000000000040"
+            }
+          }
+        },
+        {
+          "name": "Distinct",
+          "request": {
+            "node": "different"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080005"
             }
           }
         }
