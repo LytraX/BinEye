@@ -4,17 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { EdgeChip, EdgeValue } from '../edge-frame/edge-frame';
 import { EdgeField, type EdgeFieldHandle, type EdgeFieldProps } from '../edge-field/edge-field';
 import { HoverHint } from '../hint-tooltip';
-import {
-  LengthConstraint,
-  groupHex,
-  hexLength,
-  hexToText,
-  lengthOk,
-  lengthsText,
-  parseTextInput,
-} from './bytes-value';
+import { groupHex, hexLength, hexToText, lengthsText, parseTextInput } from './bytes-value';
 import { SHOWN_BYTES } from '@shared/utils/field-text';
 import { parseHexInput } from '@shared/utils/hex';
+import { lengthOk, type LengthConstraint } from '@shared/utils/length-constraint';
 import styles from './bytes-field.module.scss';
 
 export type BytesFieldForm = 'hex' | 'text';
@@ -37,7 +30,8 @@ export interface BytesFieldProps {
   label: string;
   /** What it says while it's empty, instead of the usual "empty" */
   placeholder?: string;
-  edgeAction?: React.ReactNode;
+  /** The pill's first item, by the bytes being typed as hex: null at rest, or when they don't read */
+  edgeAction?: (typed: string | null) => React.ReactNode;
   onTyping?: EdgeFieldProps['onTyping'];
   onChange: (hex: string) => void;
   onFormChange: (form: BytesFieldForm) => void;
@@ -122,16 +116,16 @@ export const BytesField: React.FC<BytesFieldProps> = ({
       onConfirm={confirm}
       frameProps={{ 'data-bm-bytes-field': true }}
       chips={state => {
-        const typedLength =
+        const typed =
           state.editing && state.problem === null
-            ? hexLength(
-                (form === 'text' ? parseTextInput(state.text) : parseHexInput(state.text)) ?? ''
-              )
+            ? form === 'text'
+              ? parseTextInput(state.text)
+              : parseHexInput(state.text)
             : null;
-        const length = typedLength ?? wired?.size ?? hexLength(hex);
+        const length = typed === null ? (wired?.size ?? hexLength(hex)) : hexLength(typed);
         return (
           <>
-            {edgeAction}
+            {edgeAction?.(typed)}
             <EdgeChip
               active={form === 'hex'}
               aria-pressed={form === 'hex'}

@@ -47,6 +47,7 @@ on:
       - 'src-shared/typescript/format/words/**'
       - 'src-shared/typescript/format/__frozen__/document-v1.ts'
       - 'src-shared/typescript/utils/hex.ts'
+      - 'src-shared/typescript/utils/length-constraint.ts'
       - 'src-shared/typescript/utils/names.ts'
       - 'scripts/bitsmixer/**'
       - 'scripts/third-party/**'

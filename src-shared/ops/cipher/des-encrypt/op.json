@@ -53,6 +53,8 @@
       "id": "key",
       "type": "bytes",
       "control": "bytes",
+      "action": "generate",
+      "actionBytes": 24,
       "default": {
         "hex": ""
       },
@@ -70,6 +72,8 @@
       "id": "iv",
       "type": "bytes",
       "control": "bytes",
+      "action": "generate",
+      "actionBytes": 8,
       "default": {
         "hex": "0000000000000000"
       },

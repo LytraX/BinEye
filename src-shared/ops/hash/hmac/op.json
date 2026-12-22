@@ -60,6 +60,8 @@
       "id": "key",
       "type": "bytes",
       "control": "bytes",
+      "action": "generate",
+      "actionBytes": 64,
       "default": {
         "hex": ""
       },

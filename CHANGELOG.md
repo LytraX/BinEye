@@ -14,6 +14,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Added
 
+- BitsMixer: *Generate* fills a key, an IV, a nonce or a salt with random bytes, on AES, DES, Blowfish
+  and ChaCha20-Poly1305 encrypt, ChaCha20, RC4, HMAC, BLAKE2b, BLAKE2s, BLAKE3, PBKDF2, HKDF and
+  scrypt. A field that already holds a value of a length it takes gets a new one of the same length.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 
 ### Fixed

@@ -2,7 +2,6 @@ import {
   groupHex,
   hexLength,
   hexToText,
-  lengthOk,
   lengthsText,
   parseTextInput,
   textToHex,
@@ -46,15 +45,6 @@ describe('the view and the length chip', () => {
     expect(groupHex('2b7e151628aed2a6abf71588')).toBe('2b7e1516 28aed2a6 abf71588');
     expect(groupHex('2b7e15')).toBe('2b7e15');
     expect(hexLength('2b7e1516')).toBe(4);
-  });
-
-  it('checks a length against one length, a list or a range', () => {
-    expect(lengthOk(16, [16, 24, 32])).toBe(true);
-    expect(lengthOk(15, [16, 24, 32])).toBe(false);
-    expect(lengthOk(16, 16)).toBe(true);
-    expect(lengthOk(0, { min: 1 })).toBe(false);
-    expect(lengthOk(5, { min: 1, max: 8 })).toBe(true);
-    expect(lengthOk(9, undefined)).toBe(true);
   });
 
   it('says which lengths are allowed', () => {

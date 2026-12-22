@@ -4,9 +4,7 @@
  * groups. A length constraint (`len`: one length, a list, or a range) colours the length chip.
  */
 import { bytesToHex, hexToBytes } from '@shared/utils/hex';
-
-/** A length constraint, as an op's spec gives it */
-export type LengthConstraint = number | number[] | { min?: number; max?: number };
+import type { LengthConstraint } from '@shared/utils/length-constraint';
 
 /** How many bytes a group of the hex view holds */
 export const GROUP_BYTES = 4;
@@ -100,17 +98,6 @@ export function parseTextInput(text: string): string {
   }
   flush();
   return hex;
-}
-
-/** Whether a length meets the constraint (no constraint: any) */
-export function lengthOk(length: number, constraint: LengthConstraint | undefined): boolean {
-  if (constraint === undefined) return true;
-  if (typeof constraint === 'number') return length === constraint;
-  if (Array.isArray(constraint)) return constraint.includes(length);
-  return (
-    (constraint.min === undefined || length >= constraint.min) &&
-    (constraint.max === undefined || length <= constraint.max)
-  );
 }
 
 /** The lengths a constraint allows, in words: `16`, `16, 24 or 32`, `at least 1`, `1 to 64` */

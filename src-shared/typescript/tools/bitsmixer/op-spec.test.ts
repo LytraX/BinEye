@@ -301,6 +301,28 @@ describe('BitsMixer ops', () => {
     ]);
   });
 
+  it('Generate’s byte count is a length the constraint allows', () => {
+    const spec = ops.find(o => o.spec.id === 'cipher.aes.encrypt')?.spec;
+    if (!spec) throw new Error('missing AES encrypt');
+    const problems = (len: unknown, actionBytes: number) =>
+      checkOpSpecRules({
+        ...spec,
+        params: spec.params.map(p =>
+          p.id === 'key' ? ({ ...p, constraint: { len }, actionBytes } as typeof p) : p
+        ),
+      });
+    const refused = [
+      'cipher.aes.encrypt: param "key": Generate needs a byte count its constraint allows',
+    ];
+    expect(problems(32, 32)).toEqual([]);
+    expect(problems([16, 24, 32], 24)).toEqual([]);
+    expect(problems({ min: 1, max: 40 }, 40)).toEqual([]);
+    expect(problems(undefined, 7)).toEqual([]);
+    expect(problems(32, 16)).toEqual(refused);
+    expect(problems([16, 24, 32], 20)).toEqual(refused);
+    expect(problems({ min: 1, max: 40 }, 41)).toEqual(refused);
+  });
+
   it('has unique ids', () => {
     const ids = ops.map(o => o.spec.id);
     expect(new Set(ids).size).toBe(ids.length);

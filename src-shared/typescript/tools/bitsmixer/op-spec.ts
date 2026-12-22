@@ -9,6 +9,7 @@
  */
 import { z } from 'zod';
 import { readInt } from '../../format/common/int-value';
+import { lengthOk } from '../../utils/length-constraint';
 import { exampleInputProblem, mixesForms } from './example-input';
 
 /** The value types of a port (bitsmixer-nodes.md 1.1) */
@@ -135,6 +136,9 @@ export const OP_ID = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 
 const intLen = z.number().int().min(0);
 
+/** The most random bytes Generate stores where the spec gives the count */
+const MOST_GENERATED = 64;
+
 /** A port constraint (bitsmixer-nodes.md 1.4) */
 export const constraintSchema = z.strictObject({
   len: z
@@ -254,8 +258,12 @@ export const paramSchema = z.strictObject({
   control: z.enum(CONTROLS as [keyof typeof CONTROL_TYPES, ...(keyof typeof CONTROL_TYPES)[]]),
   /** A page action that fills this parameter with a value, saved like an edit */
   action: z.enum(['now', 'generate']).optional(),
-  /** Number of random bytes to store, and any additional parameters filled from the page clock */
-  actionBytes: z.number().int().min(1).max(64).optional(),
+  /**
+   * Number of random bytes to store, one the constraint allows (a bytes field that holds another
+   * allowed length keeps it: `generatedLength`), and any additional parameters filled from the page
+   * clock
+   */
+  actionBytes: z.number().int().min(1).max(MOST_GENERATED).optional(),
   actionFills: z.record(z.string().regex(ID), z.literal('now')).optional(),
   /**
    * A bytes parameter whose exact length follows an enum parameter's value (SLH-DSA's seed, by its
@@ -628,6 +636,15 @@ export function sizedParam(
 }
 
 /**
+ * How many random bytes Generate stores: as many as the field holds (`held`), when that's a length
+ * the parameter takes, so a 16-byte key gives way to another of 16; else `actionBytes`
+ */
+export function generatedLength(p: OpParam, held: number): number | undefined {
+  const keeps = held > 0 && held <= MOST_GENERATED && lengthOk(held, p.constraint?.len);
+  return keeps ? held : p.actionBytes;
+}
+
+/**
  * The rules a JSON Schema can't say: unique ids, the control fits the type, the default fits the
  * parameter, an enum has values, the id starts with the category, a wired parameter's port type
  * can hold it, an effect op has the effect shape. Returns the problems found (empty when valid).
@@ -766,8 +783,12 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
         say(`param "${p.id}": Generate needs a text, bytes or number control`);
       if (p.control === 'number' && (p.type !== 'int' || (p.actionBytes ?? 0) > 8))
         say(`param "${p.id}": Generate on a number needs an integer and at most eight bytes`);
-      if (p.control === 'bytes' && p.constraint?.len !== p.actionBytes)
-        say(`param "${p.id}": Generate needs the bytes control's fixed length`);
+      if (
+        p.control === 'bytes' &&
+        p.actionBytes !== undefined &&
+        !lengthOk(p.actionBytes, p.constraint?.len)
+      )
+        say(`param "${p.id}": Generate needs a byte count its constraint allows`);
     } else if (p.actionBytes !== undefined || p.actionFills !== undefined) {
       say(`param "${p.id}": actionBytes and actionFills are for Generate`);
     }
