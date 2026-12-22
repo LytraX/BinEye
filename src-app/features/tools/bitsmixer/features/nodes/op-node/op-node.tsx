@@ -13,7 +13,7 @@ import { UnknownNode } from '@features/node-canvas/nodes/unknown-node';
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { opText, opTitle, outputName, specOf } from '@shared/tools/bitsmixer/ops';
-import { sizedParam, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
+import { sizedParam, type OpParam, type OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import type { OpNode as OpNodeModel } from '@shared/tools/bitsmixer/projection/sheet';
 import { BmNodeFrame, type BmNodeProps } from '../bm-node-frame';
@@ -83,7 +83,9 @@ function OpBody({
     [spec, shownParams, wiredOuts]
   );
 
-  const { locks, shownIds } = useVisiblePortRows(spec, shownParams, wired, wiredOuts);
+  const { locks, rows, drawnIds } = useVisiblePortRows(spec, shownParams, wired, wiredOuts, {
+    open: !!node.advanced,
+  });
   // Inside a chain's definition: its rows can be shown on the chain (promote-menu.tsx)
   const definition = useShownDefinition();
 
@@ -134,7 +136,7 @@ function OpBody({
             )
       ),
       ...spec.params
-        .filter(p => p.port && shownIds.has(p.id))
+        .filter(p => p.port && drawnIds.has(p.id))
         .map(p =>
           nodePoint(
             p.id,
@@ -153,7 +155,7 @@ function OpBody({
         nodePoint(p.id, 'transmitter', 0.9, p.type, types.outs.get(p.id), tip(p.id))
       ),
     ];
-  }, [spec, inputs, isTemplate, syntax, types, shownIds, outputsShown]);
+  }, [spec, inputs, isTemplate, syntax, types, drawnIds, outputsShown]);
 
   const isQuery = spec.id === QUERY_OP;
   // A node drawing two or more outputs names each; one alone says only its value
@@ -165,16 +167,12 @@ function OpBody({
       <ArchiveNote nodeId={node.id} />
     ) : null;
   // The Template's text and syntax are its editor, not rows
-  const visible = spec.params.filter(
-    p => shownIds.has(p.id) && !(isTemplate && (p.id === 'template' || p.id === 'syntax'))
-  );
-  const basic = visible.filter(p => !p.advanced);
-  const advanced = visible.filter(p => p.advanced);
+  const basic = rows.basic.filter(p => !(isTemplate && (p.id === 'template' || p.id === 'syntax')));
   // Folded, the ones that make the op do something else are still named
-  const changed = advanced.filter(
+  const changed = rows.folded.filter(
     p => shownParams[p.id] !== undefined && !isDefaultValue(p, shownParams[p.id])
   );
-  const row = (p: (typeof visible)[number]) =>
+  const row = (p: OpParam) =>
     isQuery && p.id === 'expression' ? (
       <div key={p.id} data-bm-param={p.id} data-node-canvas-port-row>
         <QueryExpression
@@ -268,7 +266,7 @@ function OpBody({
             {...(definition ? { promotable: node } : {})}
           />
         )}
-        {advanced.length > 0 && (
+        {rows.options.length + rows.folded.length > 0 && (
           <NodeFold
             open={!!node.advanced}
             label={t(
@@ -280,7 +278,7 @@ function OpBody({
             onToggle={() => useSheetStore.getState().setAdvanced(node.id, !node.advanced)}
           />
         )}
-        {node.advanced && advanced.map(row)}
+        {rows.options.map(row)}
       </div>
       {isQuery ? (
         <QueryStrips nodeId={node.id} anchorRefs={anchorRefs} bypassed={pair !== null} />

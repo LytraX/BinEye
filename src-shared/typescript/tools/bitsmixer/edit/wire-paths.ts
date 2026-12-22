@@ -6,12 +6,14 @@ import type { SizeFacts } from './node-sizes';
 
 export type { GivenEnds } from '@shared/domain/wire-paths';
 
-export const wirePaths = (nodes: readonly BmUiNode[], sourceOf: SizeFacts['sourceOf']) =>
-  new paths.WirePaths(nodes, bmDrawing(sourceOf));
+export const wirePaths = (
+  { nodes, edges }: { nodes: readonly BmUiNode[]; edges: readonly BmEdge[] },
+  sourceOf: SizeFacts['sourceOf']
+) => new paths.WirePaths(nodes, bmDrawing(sourceOf, edges));
 
 export const wiresBehind = (
   sheet: { nodes: readonly BmUiNode[]; edges: readonly BmEdge[] },
   sourceOf: SizeFacts['sourceOf'],
   placed: ReadonlySet<string>,
   whole?: (edge: BmEdge) => boolean
-) => paths.wiresBehind(sheet, bmDrawing(sourceOf), placed, whole);
+) => paths.wiresBehind(sheet, bmDrawing(sourceOf, sheet.edges), placed, whole);

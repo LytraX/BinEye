@@ -1834,8 +1834,9 @@ op-specific. Top to bottom:
   _Decode text_ chip ("The converter on a wire", below). An input whose spec `accepts` another
   type takes it as it is too.
 - **The parameter rows**, in the spec's order: the label left, with the parameter's tooltip as its
-  hover text (`HoverHint`), the control right. The `advanced` ones fold under _More options_, which names the changed ones while it is folded;
-  `visibleWhen` hides a row: shown while another parameter has a value (`equals`), or one of
+  hover text (`HoverHint`), the control right. The `advanced` ones fold under _More options_, which
+  names the changed ones that are folded away (a wired one's row stays: "A port follows its row",
+  below); `visibleWhen` hides a row: shown while another parameter has a value (`equals`), or one of
   several (`in`, task 132: `paramShown` in `op-spec.ts`; the engine drops a hidden one from the
   cache key the same way). A parameter with a `port` has its type's port at the row's left edge,
   faded until wired ("Ports", above); wired, the control shows the wired value, disabled (a bytes
@@ -1871,6 +1872,13 @@ op-specific. Top to bottom:
     Slice list (_Up to_ by _To the end_), Slice bytes (_Length_ by _To the end_), Number to text
     (_Places_ by _Decimals_), Bit test (_Bit_ by _Operation_). The whole control is locked, a
     segmented one too.
+  - **An option folded under _More options_ has no port** (AES encrypt's _Tag length_, ChaCha20's
+    _Counter_, RC4's _Drop_, Split's _Most items_), on the side or on the top edge. While its port
+    has a wire, its row stays under _More options_ with the port on it and the others folded; its
+    wire removed, it folds away again. `paramRows` is the one rule: the node draws by it, and the
+    sizes and port places estimated for a node not drawn yet (`opRows`, `portHeight`) follow it, so
+    they need the sheet's wires. A document change that shows or folds such a row drops the size
+    the window measured for the node (`document-edits.ts`).
   - `portsOf` (the model's ports, which typing and the wires' checks use) still lists every
     parameter's port, so a saved wire on a hidden row stays valid.
 - **What's wired in** (task 120 fix 2): the input rows' sizes and a wired parameter's value are

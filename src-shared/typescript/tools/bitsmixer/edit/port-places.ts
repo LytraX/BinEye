@@ -1,6 +1,7 @@
 /** How far down its node each port is, before the node is drawn */
 import type { NodeSize } from '@shared/docs/drawing-layout';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { Wired } from '@shared/tools/bitsmixer/param-rows';
 import { NODE_HEADER } from './node-rows';
 import { rowsOf } from './node-sizes';
 import { portsOf } from './wires';
@@ -35,16 +36,16 @@ export const VIEWS: ReadonlySet<BmUiNode['kind']> = new Set([
   'monitor.save',
 ]);
 
-/** How far down a node of `height` its port is */
-export function portHeight(node: BmUiNode, height: number): NodeSize['portY'] {
+/** How far down a node of `height`, with these ports `wired`, its port is */
+export function portHeight(node: BmUiNode, height: number, wired?: Wired): NodeSize['portY'] {
   const ports = portsOf(node);
   const rowOf = (port: string, side: 'in' | 'out') => {
     const row = ports.filter(p => p.direction === side).findIndex(p => p.id === port);
     return row < 0 ? 0 : row;
   };
   if (node.kind === 'reroute') return () => height / 2;
-  const rows = rowsOf(node);
-  // A parameter folded away under More options: the middle of the body, where the canvas has it
+  const rows = rowsOf(node, wired);
+  // A folded or hidden parameter has no port to ask for: the middle, so the answer is a number
   if (rows) return port => rows.ports.get(port) ?? (NODE_HEADER + height) / 2;
   const header = HEADER_PORTS[node.kind];
   const outs = ports.filter(p => p.direction === 'out').length;

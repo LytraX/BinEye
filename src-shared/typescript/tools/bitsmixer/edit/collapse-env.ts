@@ -165,7 +165,8 @@ export function collapseEnv({
         },
         localIds
       ),
-    sizeOf: node => measured?.(node) ?? estimatedSize(node, { sourceOf: id => sourceOf(id)?.ref }),
+    sizeOf: (node, wired) =>
+      measured?.(node) ?? estimatedSize(node, { sourceOf: id => sourceOf(id)?.ref, wired }),
     infer: {
       inputValue(node): ChainInputNodeDoc['default'] | null {
         if (node.kind === 'input.number') {

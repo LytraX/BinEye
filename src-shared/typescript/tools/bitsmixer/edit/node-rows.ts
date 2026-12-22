@@ -4,8 +4,8 @@
  * and the widths are the canvas's (bm-node.module.scss and the controls' own), which
  * measured-node-sizes.test.ts holds them to for every op.
  *
- * A wired row is taken as one that isn't, though a long text wired into a text parameter is drawn up
- * to two lines higher: what comes over a wire isn't known here.
+ * A wired row is taken as high as one that isn't, though a long text wired into a text parameter is
+ * drawn up to two lines higher: what comes over a wire isn't known here.
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
@@ -16,7 +16,12 @@ import { legend } from '@shared/tools/bitsmixer/date-pattern-legend';
 import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
 import type { OpParam, OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { opText, specOf, valueTexts } from '@shared/tools/bitsmixer/ops';
-import { outputsShownOf, rowsShown } from '@shared/tools/bitsmixer/param-rows';
+import {
+  outputsShownOf,
+  paramRows,
+  rowsShown,
+  type Wired,
+} from '@shared/tools/bitsmixer/param-rows';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { defaultParams, isDefaultValue } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
@@ -40,6 +45,8 @@ const BODY_BOTTOM = 4;
 const FOLD = 24;
 /** A chain without ports: its words and the button that opens it */
 const EMPTY_CHAIN = 64;
+
+const NO_WIRES: Wired = new Set<string>();
 
 const FRAME = 2;
 /** A row's padding at both sides, and the least room between its label and its control */
@@ -218,17 +225,18 @@ function nodeOf(
   return { width, height: Math.ceil(height), ports };
 }
 
-/** An op's node with these parameters, the advanced ones' rows shown when `open` */
+/**
+ * An op's node with these parameters and wires into it, the advanced ones' rows shown when `open`
+ */
 export function opRows(
   spec: OpSpec,
   params: Readonly<Record<string, BmParam>>,
   forms: Readonly<Record<string, string>> = {},
-  open = false
+  open = false,
+  wired: Wired = NO_WIRES
 ): NodeRows {
   const values = { ...defaultParams(spec), ...params };
-  const shown = new Set(rowsShown(spec, values, new Set<string>()));
-  const visible = spec.params.filter(p => shown.has(p.id));
-  const advanced = visible.filter(p => p.advanced);
+  const { basic: always, options, folded } = paramRows(spec, values, wired, open);
   const row = (p: OpParam): Row =>
     spec.id === QUERY_OP && p.id === 'expression'
       ? // Its own field: the label over it, its words under it
@@ -241,11 +249,8 @@ export function opRows(
           values[p.id],
           forms[p.id]
         );
-  const basic = [
-    ...spec.inputs.map(p => inputRow(p.id)),
-    ...visible.filter(p => !p.advanced).map(row),
-  ];
-  const changed = open ? [] : advanced.filter(p => !isDefaultValue(p, values[p.id]));
+  const basic = [...spec.inputs.map(p => inputRow(p.id)), ...always.map(row)];
+  const changed = folded.filter(p => !isDefaultValue(p, values[p.id]));
   const outputs = outputsShownOf(spec, values, new Set<string>());
   // Query draws its own: how many it found in a row, then each value, then the matches
   const drawn =
@@ -258,9 +263,9 @@ export function opRows(
   }));
   const summary = changed.map(p => opText(spec.id, `params.${p.id}.label`)).join(', ');
   return nodeOf(
-    [...basic, ...(open ? advanced.map(row) : [])],
+    [...basic, ...options.map(row)],
     strips,
-    advanced.length
+    options.length || folded.length
       ? { after: basic.length, width: textWidth(`More options ${summary}`, 12) + 60 }
       : undefined
   );
@@ -270,13 +275,14 @@ export function opRows(
 export function chainRows(
   definition: ChainDoc,
   params: Readonly<Record<string, BmParam>>,
-  forms: Readonly<Record<string, string>> = {}
+  forms: Readonly<Record<string, string>> = {},
+  wired: Wired = NO_WIRES
 ): NodeRows {
   const { inputs, outputs } = chainPorts(definition);
   const promoted = promotedParams(definition);
   const values = Object.fromEntries(promoted.map(p => [p.id, params[p.id] ?? p.value]));
   const spec = { params: promoted.map(p => ({ ...p.param, id: p.id, default: p.value })) };
-  const shown = new Set(rowsShown(spec as Pick<OpSpec, 'params'>, values, new Set<string>()));
+  const shown = new Set(rowsShown(spec as Pick<OpSpec, 'params'>, values, wired));
   const made = nodeOf(
     [
       ...inputs.map(p => inputRow(p.port)),
@@ -303,8 +309,9 @@ export function opRowsOf(
   op: string,
   params: Readonly<Record<string, BmParam>>,
   forms?: Readonly<Record<string, string>>,
-  open?: boolean
+  open?: boolean,
+  wired?: Wired
 ): NodeRows | null {
   const spec = specOf(op);
-  return spec ? opRows(spec, params, forms, open) : null;
+  return spec ? opRows(spec, params, forms, open, wired) : null;
 }

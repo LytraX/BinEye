@@ -116,8 +116,8 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
     },
     [definition, promotions, language]
   );
-  const { shownIds, locks } = useVisiblePortRows(rowSpec, params, wired, wiredOuts, label);
-  const visible = useMemo(() => promotions.filter(p => shownIds.has(p.id)), [promotions, shownIds]);
+  const { drawnIds, locks } = useVisiblePortRows(rowSpec, params, wired, wiredOuts, { label });
+  const visible = useMemo(() => promotions.filter(p => drawnIds.has(p.id)), [promotions, drawnIds]);
   const anchorIds = useMemo(
     () => [
       ...inputs.map(p => p.port),

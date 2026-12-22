@@ -15,6 +15,7 @@ import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { TEMPLATE_OP, templateRules } from '@shared/tools/bitsmixer/projection/template';
 import { formatSize } from '@shared/utils/format-size';
+import type { Wired } from '@shared/tools/bitsmixer/param-rows';
 import { textWidth, wrappedLines } from '@shared/utils/text-width';
 import type { NewNode } from './new-node';
 import { chainPortSize } from './chain-port-layout';
@@ -124,8 +125,10 @@ export interface SizeFacts {
   /** A source of the sheet by its id: an Input's field is as high as its value takes */
   sourceOf?: ((id: string) => SourceDoc | undefined) & {
     /** The size a node has on the screen, where it is known: it goes before any estimate */
-    drawn?: (node: BmUiNode) => { width: number; height: number } | undefined;
+    drawn?: (node: BmUiNode, wired?: Wired) => { width: number; height: number } | undefined;
   };
+  /** The node's ports that have a wire into them: a wired option's row is drawn, folded or not */
+  wired?: Wired;
   /** A Chain input with its values unfolded */
   valuesOpen?: boolean;
 }
@@ -214,14 +217,14 @@ function pinsHeight(pins: number): number {
 }
 
 /** The rows an op's or a chain's node is drawn with; null for another kind, and for the Template */
-export function rowsOf(node: BmUiNode | NewNode): NodeRows | null {
+export function rowsOf(node: BmUiNode | NewNode, wired?: Wired): NodeRows | null {
   if (node.kind === 'chain')
     return 'definition' in node
-      ? chainRows(node.definition, node.params, node.forms)
+      ? chainRows(node.definition, node.params, node.forms, wired)
       : chainRows(node.version, {});
   if (node.kind !== 'op' || node.op === TEMPLATE_OP) return null;
   return 'id' in node
-    ? opRowsOf(node.op, node.params, node.forms, node.advanced)
+    ? opRowsOf(node.op, node.params, node.forms, node.advanced, wired)
     : opRowsOf(node.op, node.params ?? {});
 }
 
@@ -240,9 +243,9 @@ const VIEW_SIZES = {
 /** A node's size before it's drawn, as the canvas will draw it: never much less, and little more */
 export function estimatedSize(
   node: BmUiNode | NewNode,
-  { sourceOf, valuesOpen = false }: SizeFacts = {}
+  { sourceOf, wired, valuesOpen = false }: SizeFacts = {}
 ): { width: number; height: number } {
-  const drawn = 'id' in node ? sourceOf?.drawn?.(node) : undefined;
+  const drawn = 'id' in node ? sourceOf?.drawn?.(node, wired) : undefined;
   if (drawn) return drawn;
   // A width or a height of the node's own
   const own = (side: 'width' | 'height', usual: number): number =>
@@ -260,11 +263,11 @@ export function estimatedSize(
             Math.max(1, slots) * ROW,
         };
       }
-      const { width, height } = rowsOf(node) ?? { width: OP_NODE_MIN_WIDTH, height: 170 };
+      const { width, height } = rowsOf(node, wired) ?? { width: OP_NODE_MIN_WIDTH, height: 170 };
       return { width, height };
     }
     case 'chain': {
-      const { width, height } = rowsOf(node) as NodeRows;
+      const { width, height } = rowsOf(node, wired) as NodeRows;
       return { width, height };
     }
     case 'chainOutput':

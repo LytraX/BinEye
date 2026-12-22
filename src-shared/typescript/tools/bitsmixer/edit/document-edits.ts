@@ -60,7 +60,8 @@ import {
   tidiedConverters,
   type SheetGraph,
 } from './sheet-edits';
-import { leastSizeOf, type SizeFacts } from './node-sizes';
+import { leastSizeOf, rowsOf, type SizeFacts } from './node-sizes';
+import { wiredInto, type Wired } from '@shared/tools/bitsmixer/param-rows';
 import { editedTemplate } from './template-edits';
 import { sidedEdges } from '@shared/domain/wire-paths';
 import { wirePaths, type GivenEnds } from './wire-paths';
@@ -99,7 +100,8 @@ export interface EditedDocument {
   /** The size a window draws a node with, where it is still that node */
   readonly drawn?: (
     node: BmUiNode,
-    sourceOf: (id: string) => SourceDoc | undefined
+    sourceOf: (id: string) => SourceDoc | undefined,
+    wired?: Wired
   ) => { width: number; height: number } | undefined;
 }
 
@@ -108,27 +110,35 @@ export type DrawnSizes = Readonly<
   Record<string, Readonly<Record<string, readonly [width: number, height: number]>>>
 >;
 
-/** Gives a node's drawn size while nothing but its place changed since it was drawn */
+/**
+ * Gives a node's drawn size while nothing but its place changed since it was drawn, nor a wire that
+ * shows or folds away the row of an option
+ */
 function drawnSizes(
   sheets: readonly DocSheet[],
   sources: readonly SourceDoc[],
   drawn: DrawnSizes
 ): NonNullable<EditedDocument['drawn']> {
   const sourceOf = new Map(sources.map(s => [s.id, s]));
-  const known = new Map<string, { node: BmUiNode; size: { width: number; height: number } }[]>();
+  const known = new Map<
+    string,
+    { node: BmUiNode; rows?: number; size: { width: number; height: number } }[]
+  >();
   for (const sheet of sheets) {
     for (const node of sheet.nodes) {
       const size = drawn[sheet.id]?.[node.id];
       if (!size) continue;
-      const of = { node, size: { width: size[0], height: size[1] } };
+      const rows = rowsOf(node, wiredInto(sheet.edges, node.id))?.height;
+      const of = { node, rows, size: { width: size[0], height: size[1] } };
       known.set(node.id, [...(known.get(node.id) ?? []), of]);
     }
   }
-  return (node, sourceNow) =>
+  return (node, sourceNow, wired) =>
     known.get(node.id)?.find(one => {
       const was: BmUiNode = { ...one.node, x: node.x, y: node.y };
       return (
         canonicalJson(was) === canonicalJson(node) &&
+        rowsOf(node, wired)?.height === one.rows &&
         nodeSources(node).every(id => sourceNow(id) === sourceOf.get(id))
       );
     })?.size;
@@ -181,7 +191,9 @@ export function sourcesOf(doc: EditedDocument): NonNullable<SizeFacts['sourceOf'
   const sourceOf = (id: string) => byId.get(id);
   const { drawn } = doc;
   return drawn
-    ? Object.assign(sourceOf, { drawn: (node: BmUiNode) => drawn(node, sourceOf) })
+    ? Object.assign(sourceOf, {
+        drawn: (node: BmUiNode, wired?: Wired) => drawn(node, sourceOf, wired),
+      })
     : sourceOf;
 }
 
@@ -431,9 +443,9 @@ export function sideWires(
   sheet: string,
   given: (edge: BmEdge) => GivenEnds | null
 ): void {
-  const { nodes, edges } = sheetOf(doc, sheet);
-  const next = sidedEdges(edges, wirePaths(nodes, sourcesOf(doc)), given);
-  if (next !== edges) change(doc, sheet, { edges: [...next] });
+  const on = sheetOf(doc, sheet);
+  const next = sidedEdges(on.edges, wirePaths(on, sourcesOf(doc)), given);
+  if (next !== on.edges) change(doc, sheet, { edges: [...next] });
 }
 
 export function disconnect(doc: EditedDocument, sheet: string, to: PortRef, from?: PortRef): void {

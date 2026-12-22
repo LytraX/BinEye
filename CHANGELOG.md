@@ -16,6 +16,9 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - BitsMixer: *Generate* on Random's *Seed* is on the field's own edge, beside its base, as it is on
   the other fields that have it. The node is a little narrower.
+- BitsMixer: an option folded under *More options* no longer leaves its port on the node with nothing
+  beside it (AES encrypt's *Tag length*, ChaCha20's *Counter*, RC4's *Drop*, Split's *Most items*). An
+  option with a wire keeps its row while the others are folded.
 
 ## 4.3.0 – 2026-12-22
 

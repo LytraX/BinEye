@@ -52,6 +52,7 @@ import type {
 import { givenName, storedName } from '@shared/tools/bitsmixer/projection/node-names';
 import { cleanName, nameProblem, namesOf, numberedName } from '@shared/utils/names';
 import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@shared/domain/placement';
+import { wiredInto, type Wired } from '@shared/tools/bitsmixer/param-rows';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { adaptedInteger } from '@shared/tools/bitsmixer/projection/number-input';
 
@@ -95,7 +96,7 @@ export interface CollapseEnv {
    * a promoted value can't reach into another chain. Empty on a tab
    */
   promoted?: ReadonlyMap<string, string>;
-  sizeOf?: (node: BmUiNode) => Pick<Rect, 'width' | 'height'>;
+  sizeOf?: (node: BmUiNode, wired: Wired) => Pick<Rect, 'width' | 'height'>;
   infer?: {
     /** Null leaves a source in place for the definition's usual validation. */
     inputValue: (
@@ -510,10 +511,11 @@ export function collapseSelection(
   const minX = Math.min(...chosen.map(n => n.x));
   const minY = Math.min(...chosen.map(n => n.y));
   const anchor = { x: minX, y: minY };
+  const estimated = (node: BmUiNode, wired: Wired) => estimatedSize(node, { wired });
   const rects = new Map(
     innerNodes.map(n => [
       n.id,
-      { x: n.x, y: n.y, ...(env.sizeOf ?? (one => estimatedSize(one)))(n) },
+      { x: n.x, y: n.y, ...(env.sizeOf ?? estimated)(n, wiredInto(innerEdges, n.id)) },
     ])
   );
   const occupied = [...rects.values()];

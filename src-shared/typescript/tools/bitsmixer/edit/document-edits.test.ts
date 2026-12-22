@@ -14,8 +14,10 @@ import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { DECODE_TEXT } from '@shared/tools/bitsmixer/projection/converters';
 import { TREE_ROOT, type TreeRow } from '@shared/tools/bitsmixer/projection/tree-rows';
+import { rectOf } from '@shared/domain/arrange';
 import { arrangedAmong, arrangedPlaces, placeNear } from './arrange';
 import * as edits from './document-edits';
+import { bmDrawing } from './node-drawing';
 import { wiresBehind } from './wire-paths';
 import { canWire, wireRefusal } from './wires';
 
@@ -464,6 +466,47 @@ describe('a node’s size', () => {
     expect(sizeOf(doc, id)).toEqual(was);
     const hash = op(doc, 'hash.sha2.digest');
     expect(refused(() => edits.resizeNode(doc, SHEET, hash, { width: 500 }))).toBe('cantResize');
+  });
+});
+
+describe('a folded option', () => {
+  const RC4 = 'cipher.rc4.crypt';
+  const drawnAs = (doc: edits.EditedDocument, id: string) => {
+    const drawing = bmDrawing(edits.sourcesOf(doc), edits.sheetOf(doc, SHEET).edges);
+    const node = edits.nodeOf(doc, SHEET, id);
+    const { height } = rectOf(node, drawing);
+    return { height, dropAt: drawing.portHeight(node, height)('drop', 'in') };
+  };
+  const rc4WithNumber = () => {
+    const doc = opened();
+    const id = op(doc, RC4);
+    const number = edits.addNode(doc, SHEET, { kind: 'input.number' }, at);
+    return { doc, id, number };
+  };
+
+  it('takes its row while it is wired, and its port is on the row', () => {
+    const { doc, id, number } = rc4WithNumber();
+    const folded = drawnAs(doc, id);
+    wired(doc, number, id, 'drop');
+    const { height, dropAt } = drawnAs(doc, id);
+    // The number field's row, under More options and over the result's strip of 42
+    expect(height - folded.height).toBe(58);
+    expect(dropAt).toBeGreaterThan(height - 42 - 58 - 4);
+    expect(dropAt).toBeLessThan(height - 42 - 4);
+    edits.disconnect(doc, SHEET, { node: id, port: 'drop' });
+    expect(drawnAs(doc, id)).toEqual(folded);
+  });
+
+  it('wired by an edit, the node no longer has the size a window drew it with', () => {
+    const made = rc4WithNumber();
+    const doc = edits.editDocument(edits.editedManifest(made.doc), true, {
+      [SHEET]: { [made.id]: [349, 173] },
+    });
+    expect(drawnAs(doc, made.id).height).toBe(173);
+    edits.moveNode(doc, SHEET, made.id, 500, 0);
+    expect(drawnAs(doc, made.id).height).toBe(173);
+    wired(doc, made.number, made.id, 'drop');
+    expect(drawnAs(doc, made.id).height).toBeGreaterThan(220);
   });
 });
 
