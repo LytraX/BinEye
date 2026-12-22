@@ -711,47 +711,50 @@ function chosenOnWeb(d: Documents, file: File, handle: FileSystemFileHandle | nu
   };
 }
 
-/** The system's dialog: the files the user picked, none when it was cancelled */
-async function chooseFiles(many: boolean): Promise<ChosenFile[]> {
+/**
+ * The system's dialog: the files the user picked that can be opened; null when it was cancelled
+ */
+async function chooseFiles(many: boolean): Promise<ChosenFile[] | null> {
   const d = await docs();
   if (d.host === 'vscode') {
     const title = i18n.t(
       many ? 'tools.bitsmixer.sources.pickFilesTitle' : 'tools.bitsmixer.sources.locateTitle'
     );
-    return (await pickInVscode(title, many)).map(chosenInVscode);
+    return (await pickInVscode(title, many))?.map(chosenInVscode) ?? null;
   }
   if (d.host === 'desktop') {
     const w = globalThis as unknown as Partial<DesktopBindings>;
     const r = await w.showOpenDialog?.('All Files', '*.*', undefined, many);
-    if (!r?.success) return [];
+    if (!r?.success) return null;
     return (r.paths ?? (r.path ? [r.path] : [])).map(chosenPath);
   }
   const w = window as unknown as {
     showOpenFilePicker?: (o?: unknown) => Promise<FileSystemFileHandle[]>;
   };
   if (w.showOpenFilePicker) {
-    try {
-      const handles = await w.showOpenFilePicker({ multiple: many });
-      return await Promise.all(handles.map(async h => chosenOnWeb(d, await h.getFile(), h)));
-    } catch {
-      return [];
-    }
+    const handles = await w.showOpenFilePicker({ multiple: many }).catch(() => null);
+    if (!handles) return null;
+    // One that can't be read leaves the others: its link stays among those not found
+    const read = await Promise.allSettled(
+      handles.map(async h => chosenOnWeb(d, await h.getFile(), h))
+    );
+    return read.flatMap(one => (one.status === 'fulfilled' ? [one.value] : []));
   }
-  const files = await new Promise<File[]>(resolve => {
+  const files = await new Promise<File[] | null>(resolve => {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = many;
     input.onchange = () => resolve([...(input.files ?? [])]);
-    input.oncancel = () => resolve([]);
+    input.oncancel = () => resolve(null);
     input.click();
   });
-  return files.map(file => chosenOnWeb(d, file, null));
+  return files?.map(file => chosenOnWeb(d, file, null)) ?? null;
 }
 
 /** Locate… and Pick again…: a file for the link, whatever its name; its place is the link's now */
 export async function locate(id: string): Promise<void> {
   if (!linkOf(id)) return;
-  const [chosen] = await chooseFiles(false);
+  const [chosen] = (await chooseFiles(false)) ?? [];
   const ref = linkOf(id);
   if (chosen && ref) await chosen.give(id, ref);
 }
@@ -794,7 +797,7 @@ async function matched(
  */
 export async function pickFiles(ids: readonly string[]): Promise<{ found: number } | null> {
   const files = await chooseFiles(true);
-  if (!files.length) return null;
+  if (!files) return null;
   let found = 0;
   const given = new Set<ChosenFile>();
   for (const { id, file } of await matched(ids, files)) {

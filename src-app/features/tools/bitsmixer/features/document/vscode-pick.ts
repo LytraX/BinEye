@@ -47,10 +47,10 @@ export interface VscodeOpened {
   name: string;
 }
 
-/** The extension's open dialog: the files picked, none when it was cancelled */
-export async function pickInVscode(title: string, many: boolean): Promise<VscodeOpened[]> {
+/** The extension's open dialog: the files picked that can be opened; null when it was cancelled */
+export async function pickInVscode(title: string, many: boolean): Promise<VscodeOpened[] | null> {
   const r = await vs.request({ op: 'pick', title, ...(many ? { many } : {}) });
-  if (r.cancelled) return [];
+  if (r.cancelled) return null;
   return many ? (r.files as VscodeOpened[]) : [r as unknown as VscodeOpened];
 }
 
@@ -69,6 +69,6 @@ export async function copyPicked(o: VscodeOpened): Promise<PickedFile> {
 
 /** The extension's open dialog, then the picked file copied in; null when cancelled */
 export async function pickVscodeFile(title: string): Promise<PickedFile | null> {
-  const [opened] = await pickInVscode(title, false);
+  const [opened] = (await pickInVscode(title, false)) ?? [];
   return opened ? copyPicked(opened) : null;
 }

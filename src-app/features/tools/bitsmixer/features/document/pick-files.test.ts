@@ -218,6 +218,27 @@ it('asks the browser for several files, and keeps their handles', async () => {
   expect([...mockHandles]).toEqual([['a', handles[0]]]);
 });
 
+it('links the other files when the browser can’t read one, and says so when it reads none', async () => {
+  mockDocs.host = 'web';
+  link('a', 'a.bin', 'aaa');
+  link('b', 'b.bin', 'bbb');
+  mockDisk.set('b.bin', 'bbb');
+  const gone = { getFile: () => Promise.reject(new Error('gone')) };
+  const held = { getFile: () => Promise.resolve(new File(['bbb'], 'b.bin')) };
+  const showOpenFilePicker = jest.fn().mockResolvedValueOnce([gone, held]);
+  Object.assign(window, { showOpenFilePicker });
+  try {
+    expect(await pickFiles(['a', 'b'])).toEqual({ found: 1 });
+    expect(now()).toEqual({ a: 'missing', b: 'b.bin' });
+    showOpenFilePicker.mockResolvedValueOnce([gone]);
+    expect(await pickFiles(['a'])).toEqual({ found: 0 });
+    showOpenFilePicker.mockRejectedValueOnce(new Error('AbortError'));
+    expect(await pickFiles(['a'])).toBeNull();
+  } finally {
+    Reflect.deleteProperty(window, 'showOpenFilePicker');
+  }
+});
+
 it('asks VS Code for several, copies only those it needs, and gives the others back', async () => {
   mockDocs.host = 'vscode';
   link('one', 'same.bin', 'first');
