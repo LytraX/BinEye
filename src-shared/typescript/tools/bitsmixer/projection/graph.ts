@@ -38,7 +38,15 @@ import { numberInputHex } from './number-input';
 import { listIndexOf } from './list-index';
 import { edgeTo, nodeIn } from './lookup';
 import { checkGraph, checkOutputEnd, isCheckQuery, type CheckGraph } from './check';
-import { diffGraph, diffOutputEnd, diffPlan, diffValueKind } from './diff';
+import {
+  diffGraph,
+  diffOutputEnd,
+  diffPatchId,
+  diffPickId,
+  diffPlan,
+  diffValueKind,
+  type PatchNames,
+} from './diff';
 import { converterId, passesThrough, typeGiven } from './converters';
 import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { TEMPLATE_OP, templateEnginePort, templateRules, templateSlotOf } from './template';
@@ -100,6 +108,8 @@ interface ProjectionOptions {
   steps?: Record<string, number>;
   checks?: Map<string, CheckGraph>;
   detected?: Record<string, string>;
+  /** The Diff monitors whose view copies or saves its patch, and the names it has there */
+  patches?: Record<string, PatchNames>;
   outputs?: BmChain['outputs'];
 }
 
@@ -142,6 +152,7 @@ export function graphProjection(specOf: OpLookup) {
       steps = {},
       checks,
       detected = {},
+      patches = {},
       outputs,
     }: ProjectionOptions = {}
   ): BmGraph {
@@ -370,7 +381,7 @@ export function graphProjection(specOf: OpLookup) {
         if (!e || !from) return { kind, end: null };
         return { kind, end: kind === 'record' ? `${recordJson(from)}.out` : from };
       });
-      const g = diffGraph(n, plan, op => specOf(op)?.version);
+      const g = diffGraph(n, plan, op => specOf(op)?.version, patches[n.id]);
       Object.assign(nodes, g.nodes);
       wires.push(...g.wires);
     };
@@ -379,7 +390,8 @@ export function graphProjection(specOf: OpLookup) {
     const ownerOfEnd = new Map<string, string>();
     for (const n of sheet.nodes) {
       if (n.kind === 'monitor.check') ownerOfEnd.set(checkOutputEnd(n.id, '').node, n.id);
-      if (n.kind === 'monitor.diff') ownerOfEnd.set(diffOutputEnd(n.id, '').node, n.id);
+      if (n.kind === 'monitor.diff')
+        for (const end of [diffPickId(n.id), diffPatchId(n.id)]) ownerOfEnd.set(end, n.id);
     }
     const pending = new Set(ownerOfEnd.values());
     const waits = (id: string) =>
@@ -776,7 +788,7 @@ export function graphProjection(specOf: OpLookup) {
     if (node?.kind === 'monitor.tree') return { node: pinNodeId(node.id, cur.port), port: 'out' };
     // The Check monitor's outputs are its summary's
     if (node?.kind === 'monitor.check') return checkOutputEnd(node.id, cur.port);
-    // The Diff monitor's outputs are its pick's (the diff that ran)
+    // The Diff monitor's outputs are its pick's (the diff that ran), and its patch's
     if (node?.kind === 'monitor.diff') return diffOutputEnd(node.id, cur.port);
     if (node?.kind === 'monitor.report' && cur.port === REPORT_HTML)
       return { node: node.id, port: 'out' };

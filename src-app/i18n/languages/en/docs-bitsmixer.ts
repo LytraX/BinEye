@@ -343,6 +343,11 @@ const texts: BitsmixerDocsTexts = {
           name: 'changes',
           text: 'How many changes there are. Lines removed and added in one place are one change.',
         },
+        {
+          id: 'patch',
+          name: 'patch',
+          text: 'The changes as a text, a unified diff: applied to A, it gives B. It names the two sides A and B. Empty when nothing differs. Only Lines gives one.',
+        },
       ],
       controls: {
         lines: 'Compares line by line.',
@@ -352,12 +357,14 @@ const texts: BitsmixerDocsTexts = {
         ignoreWhitespace: 'For Lines: spaces and tabs don’t count as a difference.',
         ignoreCase: 'For Lines: upper and lower case match.',
         compareLineEndings: 'For Lines: LF and CRLF count as a difference. Without it they don’t.',
-        copy: 'Copies the differences: a unified diff for Lines, the ranges for Bytes.',
+        copy: 'Copies the differences: the patch for Lines, with the names of the two nodes, or the ranges for Bytes.',
         save: 'Writes the same to a file you choose.',
         window: WINDOW,
       },
       limits: [
-        'Lines stops after 10,000 changed lines, and says where it stopped.',
+        'Lines stops after 10,000 changed lines, and says where it stopped. Then there is no patch.',
+        'With line endings, spaces or case ignored, the patch leaves those differences out, so it may not give B byte for byte.',
+        'The patch is UTF-8 text, also when A and B are UTF-16.',
         'Bytes shows the first 65,536 ranges that differ.',
       ],
       captions: {

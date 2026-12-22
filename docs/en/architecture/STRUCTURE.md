@@ -31,7 +31,8 @@ src-shared/typescript/
                       rows: each a sheet in, a sheet out), new-node.ts, node-name.ts,
                       node-sizes.ts and node-rows.ts (a node's size before it is drawn),
                       bypass.ts, repeat.ts, converters.ts, template-edits.ts,
-                      custom-alphabet.ts, collapse.ts and collapse-env.ts (nodes into a chain),
+                      custom-alphabet.ts, collapse.ts, collapse-env.ts and per-item.ts (nodes into a
+                      chain; which of its inputs take one item of a list),
                       chain-sheet.ts, chain-port-layout.ts, input-value.ts (an Input's value and
                       its source), manifest-glue.ts (a sheet of the store from and to the
                       manifest), sheet-names.ts. The stores' actions call them. document-edits.ts

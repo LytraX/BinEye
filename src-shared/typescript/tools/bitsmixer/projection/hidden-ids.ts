@@ -8,7 +8,7 @@ export function checkNodeId(tree: string): string {
   return `${tree}~check`;
 }
 
-/** The engine's id of a Tree monitor's copy probe */
+/** The engine's id of a Tree monitor's copy probe, and of the patch a Diff monitor's view copies */
 export function copyNodeId(tree: string): string {
   return `${tree}~copy`;
 }

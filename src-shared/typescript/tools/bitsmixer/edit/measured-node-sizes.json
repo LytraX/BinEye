@@ -37,7 +37,7 @@
   "monitor.check": {"node":{"kind":"monitor.check"},"width":560,"height":406,"ports":{"a":41,"passed":359,"failures":383}},
   "tree": {"node":{"kind":"tree"},"width":540,"height":326,"ports":{"out":304}},
   "monitor.entropy": {"node":{"kind":"monitor.entropy"},"width":560,"height":286,"ports":{"in":40}},
-  "monitor.diff": {"node":{"kind":"monitor.diff"},"width":840,"height":406,"ports":{"a":69,"b":91,"same":69,"changes":91}},
+  "monitor.diff": {"node":{"kind":"monitor.diff"},"width":840,"height":406,"ports":{"a":69,"b":91,"same":69,"changes":91,"patch":113}},
   "monitor.report": {"node":{"kind":"monitor.report"},"width":840,"height":406,"ports":{"html":41}},
   "monitor.image": {"node":{"kind":"monitor.image"},"width":360,"height":386,"ports":{"in":40}},
   "monitor.save": {"node":{"kind":"monitor.save"},"width":400,"height":64,"ports":{"in":45}},

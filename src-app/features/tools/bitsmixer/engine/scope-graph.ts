@@ -60,7 +60,7 @@ export function scopeGraph(scope: EngineScope, withViews = true): BmGraph {
   if (!withViews)
     return scope.alone
       ? projectAlone(scope.sheet, undefined, {}, false)
-      : projectGraph(scope.sheet, undefined, {}, {}, {}, {}, {}, undefined, {});
+      : projectGraph(scope.sheet, undefined, {}, {}, {}, {}, {}, undefined, {}, {});
   const views = versionViews();
   const graph = scope.alone
     ? projectAlone(scope.sheet, undefined, (scope.base && views.get(scope.base.hash)) || {})

@@ -6,9 +6,9 @@
  *
  * - **The bar:** the change count, previous and next change, the mode (Lines or Bytes, chosen for
  *   it until it's picked), the options (Lines: ignore white space, case; compare line endings) in a ⋯
- *   menu, Copy and Save (the unified diff, or the differing ranges as text).
+ *   menu, Copy and Save (the engine's patch, diff-patch.ts, or the differing ranges as text).
  * - **The sides:** A's and B's rows, each with its input's port on the left (and its twin on the
- *   top edge), and the outputs on the right: `same` beside A, `changes` beside B.
+ *   top edge), and the outputs on the right: `same` beside A, `changes` beside B, `patch` under them.
  * - **Auto:** a side of bytes is read as text when its Detect encoding finds one; both text: Lines,
  *   else Bytes. Both diffs are in the graph, the one not chosen gated off: the chip shows the one
  *   the detections chose, and a side's lines are read and drawn in its detected encoding.
@@ -28,6 +28,7 @@ import {
   DIFF_A,
   DIFF_B,
   DIFF_CHANGES,
+  DIFF_PATCH,
   DIFF_SAME,
   type DiffMode,
   type DiffMonitorNode as DiffMonitorModel,
@@ -92,7 +93,6 @@ import {
 import {
   bomLength,
   sideReading,
-  utf8Source,
   UTF8_READING,
   type SideReading,
 } from '@shared/tools/bitsmixer/diff/diff-sides';
@@ -106,12 +106,8 @@ import {
   type SideLines,
   type SideText,
 } from '@shared/tools/bitsmixer/diff/diff-read';
-import {
-  joinText,
-  rangesText,
-  unifiedText,
-  type DiffTextWords,
-} from '@shared/tools/bitsmixer/diff/diff-text';
+import { joinPieces, rangesText, type DiffTextWords } from '@shared/tools/bitsmixer/diff/diff-text';
+import { patchPieces } from './diff-patch';
 import {
   DiffView,
   diffRowsFor,
@@ -135,7 +131,8 @@ export function diffFoldWords(
 /** The bar over the sides, in CSS px */
 const BAR_HEIGHT = 30;
 /** The sides' rows, their padding and rule included */
-const SIDES_HEIGHT = 2 * 22 + 7;
+const SIDES_HEIGHT = 3 * 22 + 7;
+const utf8 = new TextDecoder();
 const MODES: readonly DiffMode[] = ['lines', 'bytes'];
 const OPTIONS = ['ignoreWhitespace', 'ignoreCase', 'compareLineEndings'] as const;
 
@@ -719,7 +716,6 @@ export function DiffMonitorView({
   }, [t, number, sizes, result]);
   const textWords = useMemo<DiffTextWords>(
     () => ({
-      stopped: (x, y) => t(`${K}.stoppedText`, { a: number(x), b: number(y) }),
       cut: (shown, all) => t(`${K}.cut`, { shown: number(shown), all: number(all) }),
       longer: (side, by) =>
         t(`${K}.longer`, { side: t(`${K}.inputs.${side}` as TranslationKey), count: by }),
@@ -750,24 +746,32 @@ export function DiffMonitorView({
           ? t(`${K}.changesStopped`, { budget: number(DIFF_BUDGET) })
           : t(`${K}.changes`, { count: changes });
 
-  // ---- Copy and Save: the unified diff, or the ranges
+  // ---- the patch's row: why there is none, or that it's empty. The patch itself is made only for
+  // what's wired to it, so no counts: it can hold more lines than the view's (a last line's break)
+  let patch = '';
+  if (result?.mode === 'bytes') patch = t(`${K}.outputs.patchBytes`);
+  else if (stopped) patch = t(`${K}.outputs.patchStopped`);
+  else if (result && !result.hunks.length) patch = t(`${K}.outputs.patchEmpty`);
+
+  // ---- Copy and Save: the patch, or the ranges
   const names = { a: a.title || sideName('a'), b: b.title || sideName('b') };
   const pieces = useMemo(() => {
-    if (!result || !readers || !readings) return null;
-    // A side's lines as UTF-8, whatever its encoding: the text is one
-    const textSides = {
-      a: utf8Source(readers.a, readings.a),
-      b: utf8Source(readers.b, readings.b),
-    };
-    return () =>
-      result.mode === 'lines'
-        ? unifiedText(result.hunks, result.summary, textSides, names, textWords)
-        : rangesText(result.ranges, result.summary, result.cut, readers, names, textWords);
+    if (!result) return null;
+    if (result.mode === 'lines') {
+      // No change, or a diff its budget stopped: there is no patch
+      if (!result.hunks.length || result.summary.stopped) return null;
+      return () => patchPieces(node.id, names);
+    }
+    if (!readers) return null;
+    return () => rangesText(result.ranges, result.summary, result.cut, readers, names, textWords);
     // names: the titles, as words
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result, readers, readings, names.a, names.b, textWords]);
+  }, [node.id, result, readers, names.a, names.b, textWords]);
   const copy = useMonitorCopy({
-    read: pieces ? () => joinText(pieces(), COPY_MAX, () => new RowValueError('tooLarge')) : null,
+    read: pieces
+      ? async () =>
+          utf8.decode(await joinPieces(pieces(), COPY_MAX, () => new RowValueError('tooLarge')))
+      : null,
   });
   const saveName = suggestedName(
     givenName(node),
@@ -843,6 +847,32 @@ export function DiffMonitorView({
     else if (current?.error) failed = failureOf(current.error);
     else if (detected?.key === detectionKey && detected.error) failed = failureOf(detected.error);
   }
+
+  /** An output's name and its value, or the words in its place (`words`: why it has none) */
+  const outputCells = (output: string, value: string, words = false) => (
+    <>
+      <span className={styles.outputName}>
+        {t(`${K}.outputs.${output}` as TranslationKey)}
+        <HoverHint hint={() => t(`${K}.outputs.${output}Hint` as TranslationKey)} />
+      </span>
+      {failed || words ? (
+        <span
+          className={`${styles.outputWords} ${
+            failed?.error ? nodeStyles.stripError : nodeStyles.stripQuiet
+          }`}
+          title={failed?.text ?? value}
+          data-bm-diff-output={output}
+          data-bm-diff-output-failed={failed?.error ? 'error' : 'quiet'}
+        >
+          {failed?.text ?? value}
+        </span>
+      ) : (
+        <span className={styles.outputValue} data-bm-diff-output={output}>
+          {value}
+        </span>
+      )}
+    </>
+  );
 
   const onMenuToggle = () => setMenuOpen(o => !o);
 
@@ -989,29 +1019,17 @@ export function DiffMonitorView({
                   </span>
                 )}
               </span>
-              <span className={styles.outputName}>
-                {t(`${K}.outputs.${output}` as TranslationKey)}
-                <HoverHint hint={() => t(`${K}.outputs.${output}Hint` as TranslationKey)} />
-              </span>
-              {failed ? (
-                <span
-                  className={`${styles.outputWords} ${
-                    failed.error ? nodeStyles.stripError : nodeStyles.stripQuiet
-                  }`}
-                  title={failed.text}
-                  data-bm-diff-output={output}
-                  data-bm-diff-output-failed={failed.error ? 'error' : 'quiet'}
-                >
-                  {failed.text}
-                </span>
-              ) : (
-                <span className={styles.outputValue} data-bm-diff-output={output}>
-                  {value}
-                </span>
-              )}
+              {outputCells(output, value)}
             </div>
           );
         })}
+        <div
+          ref={anchors?.get(DIFF_PATCH) as React.Ref<HTMLDivElement> | undefined}
+          className={`${styles.side} ${styles.patch}`}
+          data-node-canvas-port-row
+        >
+          {outputCells(DIFF_PATCH, patch, patch !== '')}
+        </div>
       </div>
       {empty !== null || !rows ? (
         <div className={nodeStyles.monitorEmpty} style={{ height: viewHeight }} data-bm-diff-empty>
@@ -1057,11 +1075,13 @@ function DiffMonitorComponent(props: BmNodeProps<DiffMonitorModel>) {
   const anchors = useMemo(() => {
     const a = React.createRef<HTMLElement>();
     const b = React.createRef<HTMLElement>();
+    const patch = React.createRef<HTMLElement>();
     return new Map<string, React.RefObject<HTMLElement | null>>([
       [DIFF_A, a],
       [DIFF_B, b],
       [DIFF_SAME, a],
       [DIFF_CHANGES, b],
+      [DIFF_PATCH, patch],
     ]);
   }, []);
   const connectionDefinitions = useMemo<ConnectionPointDefinition[]>(
@@ -1100,6 +1120,18 @@ function DiffMonitorComponent(props: BmNodeProps<DiffMonitorModel>) {
         description: { key: `${K}.outputs.changesHint` as TranslationKey },
         positionMode: 'anchor',
         anchorId: DIFF_CHANGES,
+        anchorVerticalAlign: 'center',
+      },
+      {
+        id: DIFF_PATCH,
+        type: 'transmitter',
+        x: 1,
+        y: 0.2,
+        dataType: 'text',
+        ...portGlyph('text'),
+        description: { key: `${K}.outputs.patchHint` as TranslationKey },
+        positionMode: 'anchor',
+        anchorId: DIFF_PATCH,
         anchorVerticalAlign: 'center',
       },
     ],

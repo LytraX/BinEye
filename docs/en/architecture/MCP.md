@@ -463,7 +463,7 @@ isn't wired to, and any other wire that one of those nodes now covers. The lists
 `set_value` (an Input's text, hex or number), `connect`, `disconnect`, `repeat` (with its popover's
 `until`, `max`, `maxSize`, `pass` and `text`), `bypass`,
 `report_text`, `template_text`, `add_check_rule`, `remove_check_rule`, `add_sheet`,
-`rename_sheet`, `remove_sheet`. Words: `add_sheet`, `rename_sheet`, `remove_sheet`, `set_number`
+`rename_sheet`, `remove_sheet`, `remove_chain`. Words: `add_sheet`, `rename_sheet`, `remove_sheet`, `set_number`
 and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`, `move_node`,
 `name_node`, `set_param`, `set_value` (a Number's, a Switch's), `set_sign`, `connect`, `disconnect`. What they leave to the app:
 
@@ -476,6 +476,10 @@ and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`
 - A File node keeps no file: `run_document` gives it one. In BitsMixer, parameters go to an op only.
 - `save_chain` makes a chain of the document. The user's library is never written: the user adds
   the chain to it in the app.
+- `remove_chain` takes a chain, by its name or its id, and every version of it out of the document.
+  One that a node or another chain uses is refused with where, by the rule of the app's _Delete
+  chain_ (`chainUses` in `chain-texts.ts`), and so is one the user has open by itself. What the
+  edits before it in the call took away counts: a node and its chain go in one call.
 
 **A wire's sides.** A port is at its node's side, an output at the right and an input at the left, and
 most nodes have each port a second time at the bottom or the top

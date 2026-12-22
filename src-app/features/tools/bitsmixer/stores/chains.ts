@@ -152,6 +152,20 @@ export const useChainsStore = create<ChainsState>()((set, get) => ({
   },
 }));
 
+/** The ids of the chains the document holds, those this build can't read too */
+export function heldChainIds(): Set<string> {
+  const { versions, unreadable } = useChainsStore.getState();
+  const unread = unreadable.map(raw => (raw as { id?: unknown } | null)?.id);
+  return new Set([...versions.map(v => v.id), ...unread].filter(id => typeof id === 'string'));
+}
+
+/** Every version of a chain leaves the document: the caller has seen that nothing uses it */
+export function dropChain(id: string): void {
+  const store = useChainsStore.getState();
+  store.keepOnly(store.versions.filter(v => v.id !== id));
+  store.forgetChain(id);
+}
+
 /** The versions a nested chain is found among: the document's, then the built-in ones */
 export function chainPool(): ChainDoc[] {
   return [...useChainsStore.getState().versions, ...builtInVersions().values()];

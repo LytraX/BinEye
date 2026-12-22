@@ -17,6 +17,7 @@
 #include <json-c/json.h>
 #include "FileSystemBindings.h"
 #include "Console.h"
+#include "SameSecret.h"
 #include "Server.h"
 
 #ifdef _WIN32
@@ -237,7 +238,7 @@ void registerRoutes(httplib::Server& svr) {
         // In development the page comes from the Vite dev server (another origin)
         res.set_header("Access-Control-Allow-Origin", Server::getUrl());
 #endif
-        if (req.get_param_value("token") != token) {
+        if (!isSameSecret(req.get_param_value("token"), token)) {
             res.status = 403;
             res.set_content("Forbidden", "text/plain");
             return;

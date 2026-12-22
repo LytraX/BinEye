@@ -20,7 +20,7 @@ import type {
 } from '@shared/format/bitsmixer/schema';
 import { manifestReader } from '@shared/tools/bitsmixer/projection/read-manifest';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
-import { ENTROPY_BLOCK_DEFAULT } from '@shared/tools/bitsmixer/projection/sheet';
+import { DIFF_PATCH, ENTROPY_BLOCK_DEFAULT } from '@shared/tools/bitsmixer/projection/sheet';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
 import { passesThrough } from '@shared/tools/bitsmixer/projection/converters';
@@ -374,6 +374,21 @@ function twinSocketsToDoc(edges: readonly BmEdge[]): TwinSocketsDoc[] {
   );
 }
 
+/**
+ * The sheet's nodes as the manifest's. A Diff whose patch a wire takes is `kindVersion` 2: a BinEye
+ * without that port keeps the node as a frame, where a wire from a port it doesn't know would stop
+ * the whole sheet
+ */
+function nodesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): NodeDoc[] {
+  const patched = new Set(
+    sheet.edges.filter(e => e.from.port === DIFF_PATCH).map(e => e.from.node)
+  );
+  return sheet.nodes.map(n => {
+    const doc = nodeToDoc(n);
+    return n.kind === 'monitor.diff' && patched.has(n.id) ? { ...doc, kindVersion: 2 } : doc;
+  });
+}
+
 /** The app's sheet as the manifest's, on top of the sheet read (its unknown fields stay) */
 export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDoc {
   // The wires are the sheet's: the converted ones and the twin sockets read are written again
@@ -388,7 +403,7 @@ export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDo
     displayName: sheet.displayName,
     zoom: sheet.viewport.zoom,
     pan: { ...(base?.pan ?? {}), x: sheet.viewport.x, y: sheet.viewport.y },
-    nodes: sheet.nodes.map(nodeToDoc),
+    nodes: nodesToDoc(sheet),
     ...edgesToDoc(sheet),
     ...(twinSockets.length ? { twinSockets } : {}),
     ...(sheet.hideSpeedNotes || base?.hideSpeedNotes !== undefined

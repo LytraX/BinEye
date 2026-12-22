@@ -294,6 +294,8 @@ export default {
       nodesRemoved_other: '{{count}} nodes removed',
       sheetsRemoved_one: '{{count}} sheet removed',
       sheetsRemoved_other: '{{count}} sheets removed',
+      chainsRemoved_one: '{{count}} chain removed',
+      chainsRemoved_other: '{{count}} chains removed',
       nodesMoved_one: '{{count}} node moved',
       nodesMoved_other: '{{count}} nodes moved',
       nodesChanged_one: '{{count}} node changed',

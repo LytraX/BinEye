@@ -36,6 +36,8 @@ export interface HostResult<E extends HostErrorCode = HostErrorCode> {
 export interface DialogResult extends HostResult<'user-cancelled' | 'unsupported-platform'> {
   /** The chosen file (UTF-8), when `success` */
   path?: string;
+  /** Every chosen file, `path` the first, when several could be chosen */
+  paths?: string[];
 }
 
 export interface LookedForFile
@@ -202,12 +204,14 @@ export interface DesktopBindings {
   /**
    * Args `[filterName, filterExtensions, folder]`, for example `['BinEye Files',
    * '*.words.bineye;*.bineye']`. `folder`: where the dialog starts; one that isn't
-   * a folder is passed over. The app gives the remembered one (utils/dialog-folders.ts)
+   * a folder is passed over. The app gives the remembered one (utils/dialog-folders.ts).
+   * `many`: several files may be chosen
    */
   showOpenDialog(
     filterName?: string,
     filterExtensions?: string,
-    folder?: string
+    folder?: string,
+    many?: boolean
   ): Promise<DialogResult>;
   /** The system's dialog that chooses a folder; `folder`: where it starts, as the open dialog's */
   showFolderDialog?(folder?: string): Promise<DialogResult>;

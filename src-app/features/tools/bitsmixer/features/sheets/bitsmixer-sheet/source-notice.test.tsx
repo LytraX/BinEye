@@ -5,6 +5,7 @@ import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
+import * as links from '@/bitsmixer/features/document/links';
 import { SourceNotice } from './source-notice';
 
 const waiting = { state: 'needs-permission' } as SourceRuntime;
@@ -57,4 +58,32 @@ it('lists the files that need attention, and shows the one clicked on its own sh
   expect(useSheetStore.getState().selected).toEqual(['n2']);
   expect(shown).toHaveBeenCalledWith(['n2']);
   expect(line).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('offers one dialog for the files of two links or more, and says how many it found', async () => {
+  const file = (id: string, state = 'missing'): SourceRuntime =>
+    ({
+      ref: { id, kind: 'file', kindVersion: 1, mode: 'linked', name: `${id}.bin` },
+      ...{ value: null, state },
+    }) as SourceRuntime;
+  const several = () => screen.queryByRole('button', { name: 'Pick files…' });
+  render(<SourceNotice />);
+  act(() =>
+    useSourceStore.setState({ sources: { a: file('a'), b: file('b', 'changed'), d: file('d') } })
+  );
+  fireEvent.click(screen.getByRole('button', { name: '3 linked files need attention' }));
+  const pick = jest.spyOn(links, 'pickFiles').mockImplementation(() => {
+    useSourceStore.getState().patch('a', { state: 'ready' });
+    return Promise.resolve({ found: 1 });
+  });
+  await act(() => {
+    fireEvent.click(several() as HTMLElement);
+    return Promise.resolve();
+  });
+  // Only the links that a file can be picked for
+  expect(pick).toHaveBeenCalledWith(['a', 'd']);
+  expect(screen.getByText('1 of 2 files found')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^a\.bin/ })).toBeNull();
+  // One is left to find: its own action does it
+  expect(several()).toBeNull();
 });

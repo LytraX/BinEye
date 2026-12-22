@@ -19,7 +19,7 @@ import {
   rewriteHistorySource,
   useHistoryStore,
 } from '@/bitsmixer/stores/history';
-import { goTo, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { goTo, openAlone, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
@@ -265,6 +265,35 @@ describe('an agent’s change of the open document', () => {
     applyHistory('undo');
     expect(sheet().nodes.some(node => node.id === 'hex')).toBe(true);
     expect(useChainsStore.getState().versions.some(one => one.id === made.chain)).toBe(false);
+  });
+
+  it('removes a chain nothing uses, and an undo brings it back', async () => {
+    const [chain] = useChainsStore.getState().versions;
+    const { edit } = await reader();
+    const held = () => useChainsStore.getState().versions.some(one => one.id === chain.id);
+    const used = await edit([{ do: 'remove_chain', chain: chain.id }]);
+    expect(used.error).toMatchObject({ text: expect.stringContaining('The chain is used once') });
+    expect(held()).toBe(true);
+    const left = await edit([{ do: 'remove_node', sheet: 'sheet-1', node: 'use' }]);
+    expect(held()).toBe(true);
+    const removed = await edit([{ do: 'remove_chain', chain: chain.id }], left.revision);
+    expect(removed.error).toBeUndefined();
+    expect(held()).toBe(false);
+    expect(ask().content).not.toContain(chain.id);
+    expect(label()).toBe('Claude Code: 1 chain removed');
+    applyHistory('undo');
+    expect(held()).toBe(true);
+    expect(ask().content).toContain(chain.id);
+  });
+
+  it('leaves a chain that is open by itself', async () => {
+    const [chain] = useChainsStore.getState().versions;
+    const { edit } = await reader();
+    const left = await edit([{ do: 'remove_node', sheet: 'sheet-1', node: 'use' }]);
+    openAlone(chain);
+    const refused = await edit([{ do: 'remove_chain', chain: chain.id }], left.revision);
+    expect(refused.error).toMatchObject({ text: expect.stringContaining('close it first') });
+    expect(useChainsStore.getState().versions).toContain(chain);
   });
 
   it('takes no bytes from elsewhere', () => {

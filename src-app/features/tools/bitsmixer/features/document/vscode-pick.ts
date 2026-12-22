@@ -38,17 +38,24 @@ export async function copyOpened(
   }
 }
 
-/** The extension's open dialog, then the picked file copied in; null when cancelled */
-export async function pickVscodeFile(title: string): Promise<PickedFile | null> {
-  const r = await vs.request({ op: 'pick', title });
+/** A file picked in the extension's dialog, open there and not copied in yet */
+export interface VscodeOpened {
+  token: string;
+  size: number;
+  mtime: string;
+  path: string;
+  name: string;
+}
+
+/** The extension's open dialog: the files picked that can be opened; null when it was cancelled */
+export async function pickInVscode(title: string, many: boolean): Promise<VscodeOpened[] | null> {
+  const r = await vs.request({ op: 'pick', title, ...(many ? { many } : {}) });
   if (r.cancelled) return null;
-  const o = r as unknown as {
-    token: string;
-    size: number;
-    mtime: string;
-    path: string;
-    name: string;
-  };
+  return many ? (r.files as VscodeOpened[]) : [r as unknown as VscodeOpened];
+}
+
+/** The picked file copied in */
+export async function copyPicked(o: VscodeOpened): Promise<PickedFile> {
   const { handle, name } = await copyOpened(o, 'pick');
   return {
     source: handle,
@@ -58,4 +65,10 @@ export async function pickVscodeFile(title: string): Promise<PickedFile | null> 
     copy: name,
     vscodeFile: o.token,
   };
+}
+
+/** The extension's open dialog, then the picked file copied in; null when cancelled */
+export async function pickVscodeFile(title: string): Promise<PickedFile | null> {
+  const [opened] = (await pickInVscode(title, false)) ?? [];
+  return opened ? copyPicked(opened) : null;
 }

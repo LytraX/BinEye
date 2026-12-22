@@ -37,7 +37,8 @@ import { baseName } from '@shared/utils/path';
 import type { Documents } from './document';
 import * as web from './web-storage';
 import * as vs from './vscode-host';
-import { copyOpened, pickVscodeFile } from './vscode-pick';
+import i18n from 'i18next';
+import { copyOpened, copyPicked, pickInVscode, type VscodeOpened } from './vscode-pick';
 import { EMBED_CONFIRM_BYTES, EMBED_HARD_MAX_BYTES } from './embed-limits';
 
 /** Sources whose links the user chose not to read this session (Don't read) */
@@ -272,6 +273,15 @@ async function sameFile(
   return (await client.fileQuick(file)).quick === ref.fingerprint.quick;
 }
 
+/**
+ * Whether the user gave the link a file while its old place was looked at: the dialog's end is the
+ * window's focus, which looks for the missing links again
+ */
+function givenMeanwhile(id: string, was: SourceRuntime): boolean {
+  const now = useSourceStore.getState().sources[id];
+  return now !== was && now?.state === 'ready';
+}
+
 /** One link: its state now (nothing is read before the host's rules allow it) */
 export async function resolveOne(id: string): Promise<void> {
   const store = useSourceStore.getState();
@@ -301,6 +311,7 @@ export async function resolveOne(id: string): Promise<void> {
       docPath: useDocStore.getState().path ?? '',
       ref: { name: ref.name, path: ref.path ?? {} },
     });
+    if (givenMeanwhile(id, s)) return;
     const state = String(r.state);
     const path = typeof r.path === 'string' ? r.path : undefined;
     if (state === 'ready') {
@@ -369,11 +380,13 @@ function refPath(ref: LinkedFileDoc): { relative?: string; absolute?: string; pl
  * one that has the fingerprint's size is copied in, then compared (its time, else its quick hash)
  */
 async function resolveVscode(id: string, ref: LinkedFileDoc, d: Documents): Promise<void> {
+  const was = useSourceStore.getState().sources[id];
   const r = await vs.request({
     op: 'resolve',
     doc: d.docId,
     ref: { name: ref.name, path: refPath(ref) },
   });
+  if (givenMeanwhile(id, was)) return;
   const state = String(r.state);
   const path = typeof r.path === 'string' ? r.path : undefined;
   if (state === 'ready') {
@@ -564,7 +577,7 @@ export async function reload(id: string): Promise<void> {
   let mtime = s.now?.mtime ?? null;
   if (d.host === 'web') {
     const h = await web.getHandle(d.docId, id);
-    if (!h) return pickAgain(id);
+    if (!h) return locate(id);
     const f = await h.getFile();
     file = (await client.openFile(f)).file;
     size = f.size;
@@ -607,38 +620,199 @@ export async function reload(id: string): Promise<void> {
   });
 }
 
-/** Locate…: another file for a missing link (a dialog; the new place is the link's now) */
-export async function locate(id: string): Promise<void> {
-  const s = useSourceStore.getState().sources[id];
-  if (!s || !isLinked(s.ref)) return;
+/** A link's reference as it is now; null once it is something else, or gone */
+function linkOf(id: string): LinkedFileDoc | null {
+  const ref = useSourceStore.getState().sources[id]?.ref;
+  return ref && isLinked(ref) ? ref : null;
+}
+
+/** A file the user picked, no link's yet */
+interface ChosenFile {
+  name: string;
+  /** Whether it is the file the link had, by its size and its fingerprint */
+  isFileOf(ref: LinkedFileDoc): Promise<boolean>;
+  /** Makes it the link's. One that isn't the file it had is used too, and says so in the popover */
+  give(id: string, ref: LinkedFileDoc): Promise<void>;
+  /** No link takes it */
+  drop(): Promise<void>;
+}
+
+/** The link takes the file picked, made a link of its own by `linkPicked` */
+function giveMade(id: string, ref: LinkedFileDoc, next: SourceRuntime): void {
+  const different = (next.ref as LinkedFileDoc).fingerprint.quick !== ref.fingerprint.quick;
+  useSourceStore.getState().put(id, { ...next, detail: different ? 'different' : undefined });
+}
+
+function chosenPath(path: string): ChosenFile {
+  let opened: Promise<BmFileRef> | undefined;
+  const open = () => (opened ??= runtime.ensureClient().then(client => client.openFile(path)));
+  return {
+    name: baseName(path),
+    async isFileOf(ref) {
+      const { file, size } = await open();
+      return sameFile(ref, file, size, null);
+    },
+    async give(id, ref) {
+      giveMade(id, ref, await linkPicked(id, await open(), { source: path, name: ref.name }));
+    },
+    async drop() {
+      const file = await opened?.catch(() => undefined);
+      if (file) await (await runtime.ensureClient()).closeFile(file.file).catch(() => undefined);
+    },
+  };
+}
+
+function chosenInVscode(one: VscodeOpened): ChosenFile {
+  let made: Promise<{ picked: PickedFile; opened: BmFileRef }> | undefined;
+  const open = () =>
+    (made ??= copyPicked(one).then(async picked => ({
+      picked,
+      opened: await (await runtime.ensureClient()).openFile(picked.source as FileSystemFileHandle),
+    })));
+  return {
+    name: one.name,
+    async isFileOf(ref) {
+      // Of another size it's another file: nothing is copied to say so
+      if (one.size !== ref.fingerprint.size) return false;
+      return sameFile(ref, (await open()).opened.file, one.size, null);
+    },
+    async give(id, ref) {
+      const { picked, opened } = await open();
+      const next = await linkPicked(id, opened, { ...picked, name: ref.name });
+      // The link's earlier copy goes; the picked file's copy is the link's now
+      await dropCopy(id);
+      if (picked.copy) copies.set(id, picked.copy);
+      giveMade(id, ref, next);
+    },
+    async drop() {
+      if (!made) return void vs.request({ op: 'close', token: one.token }).catch(() => undefined);
+      const copy = await made.catch(() => null);
+      if (!copy) return;
+      await (await runtime.ensureClient()).closeFile(copy.opened.file).catch(() => undefined);
+      if (copy.picked.copy) await web.removeEditorEntry(copy.picked.copy);
+    },
+  };
+}
+
+function chosenOnWeb(d: Documents, file: File, handle: FileSystemFileHandle | null): ChosenFile {
+  let opened: Promise<BmFileRef> | undefined;
+  return {
+    name: file.name,
+    async isFileOf(ref) {
+      opened ??= runtime.ensureClient().then(client => client.openFile(file));
+      const { file: read } = await opened;
+      return sameFile(ref, read, file.size, null);
+    },
+    give: (id, ref) => applyPicked(id, ref, file, handle, d),
+    async drop() {
+      const read = await opened?.catch(() => undefined);
+      if (read) await (await runtime.ensureClient()).closeFile(read.file).catch(() => undefined);
+    },
+  };
+}
+
+/**
+ * The system's dialog: the files the user picked that can be opened; null when it was cancelled
+ */
+async function chooseFiles(many: boolean): Promise<ChosenFile[] | null> {
   const d = await docs();
   if (d.host === 'vscode') {
-    const picked = await pickVscodeFile('Locate the linked file');
-    if (!picked) return;
-    const client = await runtime.ensureClient();
-    const opened = await client.openFile(picked.source as FileSystemFileHandle);
-    const next = await linkPicked(id, opened, { ...picked, name: s.ref.name });
-    // The link's earlier copy goes; the picked file's copy is the link's now
-    await dropCopy(id);
-    if (picked.copy) copies.set(id, picked.copy);
-    const different =
-      next.ref.mode === 'linked' &&
-      (next.ref as LinkedFileDoc).fingerprint.quick !== s.ref.fingerprint.quick;
-    useSourceStore.getState().put(id, { ...next, detail: different ? 'different' : undefined });
-    return;
+    const title = i18n.t(
+      many ? 'tools.bitsmixer.sources.pickFilesTitle' : 'tools.bitsmixer.sources.locateTitle'
+    );
+    return (await pickInVscode(title, many))?.map(chosenInVscode) ?? null;
   }
-  if (d.host !== 'desktop') return pickAgain(id);
-  const w = globalThis as unknown as Partial<DesktopBindings>;
-  if (!w.showOpenDialog) return;
-  const r = await w.showOpenDialog('All Files', '*.*');
-  if (!r.success || !r.path) return;
-  const client = await runtime.ensureClient();
-  const opened = await client.openFile(r.path);
-  const next = await linkPicked(id, opened, { source: r.path, name: s.ref.name });
-  const different =
-    next.ref.mode === 'linked' &&
-    (next.ref as LinkedFileDoc).fingerprint.quick !== s.ref.fingerprint.quick;
-  useSourceStore.getState().put(id, { ...next, detail: different ? 'different' : undefined });
+  if (d.host === 'desktop') {
+    const w = globalThis as unknown as Partial<DesktopBindings>;
+    const r = await w.showOpenDialog?.('All Files', '*.*', undefined, many);
+    if (!r?.success) return null;
+    return (r.paths ?? (r.path ? [r.path] : [])).map(chosenPath);
+  }
+  const w = window as unknown as {
+    showOpenFilePicker?: (o?: unknown) => Promise<FileSystemFileHandle[]>;
+  };
+  if (w.showOpenFilePicker) {
+    const handles = await w.showOpenFilePicker({ multiple: many }).catch(() => null);
+    if (!handles) return null;
+    // One that can't be read leaves the others: its link stays among those not found
+    const read = await Promise.allSettled(
+      handles.map(async h => chosenOnWeb(d, await h.getFile(), h))
+    );
+    return read.flatMap(one => (one.status === 'fulfilled' ? [one.value] : []));
+  }
+  const files = await new Promise<File[] | null>(resolve => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = many;
+    input.onchange = () => resolve([...(input.files ?? [])]);
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
+  return files?.map(file => chosenOnWeb(d, file, null)) ?? null;
+}
+
+/** Locate… and Pick again…: a file for the link, whatever its name; its place is the link's now */
+export async function locate(id: string): Promise<void> {
+  if (!linkOf(id)) return;
+  const [chosen] = (await chooseFiles(false)) ?? [];
+  const ref = linkOf(id);
+  if (chosen && ref) await chosen.give(id, ref);
+}
+
+/** Whether a file of this computer may be asked for by a name in other letters' case */
+const ignoresCase = () => /win|mac/i.test(navigator.platform || navigator.userAgent);
+
+/**
+ * Which picked file is which link's, by the links' file names. A name that one link asks for and
+ * one file has needs no look inside. Of several, a file goes to the link whose file it is by its
+ * size and fingerprint, when it is that link's alone and the link has no other such file
+ */
+async function matched(
+  links: readonly string[],
+  files: readonly ChosenFile[]
+): Promise<{ id: string; file: ChosenFile }[]> {
+  const fold = (name: string) => (ignoresCase() ? name.toLowerCase() : name).normalize();
+  const pairs = links.flatMap(id => {
+    const ref = linkOf(id);
+    if (!ref) return [];
+    // A link pointed at a file of another name keeps the name it had
+    const path = ref.path?.absolute ?? ref.path?.relative;
+    const names = [ref.name, ...(path ? [baseName(path)] : [])].map(fold);
+    return files.flatMap(file => (names.includes(fold(file.name)) ? [{ id, ref, file }] : []));
+  });
+  type Pair = (typeof pairs)[number];
+  const alone = (pair: Pair, among: readonly Pair[]) =>
+    among.every(other => other === pair || (other.id !== pair.id && other.file !== pair.file));
+  const clear = pairs.filter(pair => alone(pair, pairs));
+  const same: Pair[] = [];
+  for (const pair of pairs)
+    if (!clear.includes(pair) && (await pair.file.isFileOf(pair.ref).catch(() => false)))
+      same.push(pair);
+  return [...clear, ...same.filter(pair => alone(pair, same))];
+}
+
+/**
+ * Pick files…: files picked together for these links, each to the link that asks for its name.
+ * How many links got theirs; null when the dialog was cancelled
+ */
+export async function pickFiles(ids: readonly string[]): Promise<{ found: number } | null> {
+  const files = await chooseFiles(true);
+  if (!files) return null;
+  let found = 0;
+  const given = new Set<ChosenFile>();
+  for (const { id, file } of await matched(ids, files)) {
+    const ref = linkOf(id);
+    if (!ref) continue;
+    given.add(file);
+    try {
+      await file.give(id, ref);
+      found++;
+    } catch (error) {
+      fail(id, error);
+    }
+  }
+  await Promise.all(files.filter(file => !given.has(file)).map(file => file.drop()));
+  return { found };
 }
 
 /** Grant (Chromium): the user's click is the gesture requestPermission needs */
@@ -706,37 +880,6 @@ export function dontRead(id: string): void {
 
 export function isNotRead(id: string): boolean {
   return notRead.has(id);
-}
-
-/** Pick again… (the web without a handle): the file again, matched by fingerprint */
-export async function pickAgain(id: string): Promise<void> {
-  const s = useSourceStore.getState().sources[id];
-  if (!s || !isLinked(s.ref)) return;
-  const d = await docs();
-  if (d.host === 'vscode') return locate(id);
-  let file: File | null = null;
-  let handle: FileSystemFileHandle | null = null;
-  const w = window as unknown as {
-    showOpenFilePicker?: (o?: unknown) => Promise<FileSystemFileHandle[]>;
-  };
-  if (w.showOpenFilePicker) {
-    try {
-      [handle] = await w.showOpenFilePicker({ multiple: false });
-      file = await handle.getFile();
-    } catch {
-      return;
-    }
-  } else {
-    file = await new Promise<File | null>(resolve => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.onchange = () => resolve(input.files?.[0] ?? null);
-      input.oncancel = () => resolve(null);
-      input.click();
-    });
-  }
-  if (!file) return;
-  await applyPicked(id, s.ref, file, handle, d);
 }
 
 /** A file given again for a link (Pick again, or the task's checks): matched by fingerprint */

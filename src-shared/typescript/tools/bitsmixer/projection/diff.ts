@@ -15,17 +15,21 @@
  *   (wired into encodingA / encodingB), no decoded copy; each side's line index (`<id>~a~lines`)
  *   gives the view its line numbers, in the same encoding. **Bytes** (`<id>~bytes`,
  *   bytes.diff.ranges) compares the sides' bytes (a text's UTF-8 bytes).
- * - **The outputs** are always `<id>~pick`'s (text.diff.pick): the line diff's when it ran, else
- *   the byte diff's; its `lines` output tells the view which.
+ * - **The outputs** *same* and *changes* are always `<id>~pick`'s (text.diff.pick): the line diff's
+ *   when it ran, else the byte diff's; its `lines` output tells the view which. *patch* is
+ *   `<id>~patch`'s (text.diff.patch), always there, so a wire from it says in words why there is no
+ *   patch in Bytes; it runs only when something reads it. The view's Copy and Save read one of
+ *   their own (`<id>~copy`), with the names of A's and B's nodes, there while they read it.
  */
 import type { BmNode, BmParam, BmWire } from '../client/types';
 import { isList } from '../list-types';
-import { lineIndexId } from './hidden-ids';
-import type { DiffMode, DiffMonitorNode } from './sheet';
+import { copyNodeId, lineIndexId } from './hidden-ids';
+import { DIFF_PATCH, type DiffMode, type DiffMonitorNode } from './sheet';
 
 export const DIFF_LINES_OP = 'text.diff.lines';
 export const DIFF_BYTES_OP = 'bytes.diff.ranges';
 export const DIFF_PICK_OP = 'text.diff.pick';
+export const DIFF_PATCH_OP = 'text.diff.patch';
 export const DIFF_DETECT_OP = 'text.encoding.detect';
 export const DIFF_TEXT_INDEX_OP = 'text.lines.index';
 export const DIFF_BYTES_INDEX_OP = 'bytes.lines.index';
@@ -51,6 +55,14 @@ export function diffBytesId(monitor: string): string {
 export function diffPickId(monitor: string): string {
   return `${monitor}~pick`;
 }
+
+/** The engine's id of a Diff monitor's patch */
+export function diffPatchId(monitor: string): string {
+  return `${monitor}~patch`;
+}
+
+/** The names of A and B in a patch's first two lines */
+export type PatchNames = Record<DiffSide, string>;
 
 /** A side's key: the prefix of its hidden ops */
 export function diffSideKey(monitor: string, side: DiffSide): string {
@@ -137,7 +149,8 @@ export function diffParams(node: DiffMonitorNode): Record<string, BmParam> {
 export function diffGraph(
   node: DiffMonitorNode,
   plan: DiffPlan,
-  versionOf: (op: string) => number | undefined
+  versionOf: (op: string) => number | undefined,
+  copyNames?: PatchNames
 ): { nodes: Record<string, BmNode>; wires: BmWire[] } {
   const nodes: Record<string, BmNode> = {};
   const wires: BmWire[] = [];
@@ -151,11 +164,21 @@ export function diffGraph(
   const gated = plan.run === 'auto';
   const pick = diffPickId(node.id);
   op(pick, DIFF_PICK_OP, {});
+  const patches = [diffPatchId(node.id)];
+  op(patches[0], DIFF_PATCH_OP, {});
+  if (copyNames && lines) {
+    patches.push(copyNodeId(node.id));
+    op(patches[1], DIFF_PATCH_OP, { nameA: copyNames.a, nameB: copyNames.b });
+  }
   if (lines) {
     const diff = diffNodeId(node.id);
     op(diff, DIFF_LINES_OP, diffParams(node));
     wires.push({ from: `${diff}.same`, to: `${pick}.linesSame` });
     wires.push({ from: `${diff}.changes`, to: `${pick}.linesChanges` });
+    for (const patch of patches) {
+      wires.push({ from: `${diff}.out`, to: `${patch}.hunks` });
+      wires.push({ from: `${diff}.summary`, to: `${patch}.summary` });
+    }
   }
   if (bytes) {
     const diff = diffBytesId(node.id);
@@ -170,6 +193,10 @@ export function diffGraph(
     if (p.detect) {
       op(detect, DIFF_DETECT_OP, {});
       wires.push({ from: p.end, to: `${detect}.in` });
+    }
+    for (const patch of patches) {
+      wires.push({ from: p.end, to: `${patch}.${s}` });
+      if (p.detect) wires.push({ from: `${detect}.encoding`, to: `${patch}.${ENCODING[s]}` });
     }
     if (lines) {
       const diff = diffNodeId(node.id);
@@ -186,20 +213,26 @@ export function diffGraph(
     }
     if (bytes) wires.push({ from: p.end, to: `${diffBytesId(node.id)}.${s}` });
     if (gated && p.detect) {
-      for (const to of [diffNodeId(node.id), diffBytesId(node.id), pick])
+      for (const to of [diffNodeId(node.id), diffBytesId(node.id), pick, ...patches])
         wires.push({ from: `${detect}.found`, to: `${to}.${GATE[s]}` });
     }
   }
   return { nodes, wires };
 }
 
-/** Where the Diff monitor's outputs are in the engine: its pick's */
+/** Where a Diff monitor's output is in the engine: its pick's, or its patch's */
 export function diffOutputEnd(monitor: string, port: string): { node: string; port: string } {
+  if (port === DIFF_PATCH) return { node: diffPatchId(monitor), port: 'out' };
   return { node: diffPickId(monitor), port };
 }
 
 /** The hidden op whose values are the outputs: its strip is asked, as a view of one waits for it */
 export const isDiffPickNode = (id: string): boolean => id.endsWith('~pick');
+
+/** The Diff monitor whose patch this hidden op is; null: it's no patch */
+export function diffPatchOwner(id: string): string | null {
+  return id.endsWith('~patch') ? id.slice(0, -'~patch'.length) : null;
+}
 
 /** A Diff monitor's hidden ops, by id: their results are kept while it's there */
 export function diffHiddenIds(monitor: string): string[] {
@@ -207,6 +240,7 @@ export function diffHiddenIds(monitor: string): string[] {
     diffNodeId(monitor),
     diffBytesId(monitor),
     diffPickId(monitor),
+    diffPatchId(monitor),
     ...DIFF_SIDES.flatMap(s => [diffDetectId(monitor, s), diffLinesId(monitor, s)]),
   ];
 }

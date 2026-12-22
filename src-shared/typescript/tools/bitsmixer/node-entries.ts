@@ -7,7 +7,15 @@
 import type { TranslationKey } from '@i18n';
 import type { BmNodeKind } from './projection/sheet';
 import { CHECK_FAILURES, CHECK_PASSED } from './projection/check';
-import { DIFF_A, DIFF_B, DIFF_CHANGES, DIFF_SAME, FILE_OUT, MONITOR_IN } from './projection/sheet';
+import {
+  DIFF_A,
+  DIFF_B,
+  DIFF_CHANGES,
+  DIFF_PATCH,
+  DIFF_SAME,
+  FILE_OUT,
+  MONITOR_IN,
+} from './projection/sheet';
 import { REPORT_HTML } from './projection/report-markdown';
 import type { CATEGORIES } from './op-spec';
 
@@ -214,6 +222,7 @@ export const NODE_ENTRIES: Record<EntryKind, NodeEntry> = {
     outputs: [
       { id: DIFF_SAME, type: 'bool', nameKey: 'tools.bitsmixer.nodes.diff.outputs.same' },
       { id: DIFF_CHANGES, type: 'number', nameKey: 'tools.bitsmixer.nodes.diff.outputs.changes' },
+      { id: DIFF_PATCH, type: 'text', nameKey: 'tools.bitsmixer.nodes.diff.outputs.patch' },
     ],
     page: 'diff',
   },

@@ -33,7 +33,7 @@ import type {
   SourceDoc,
 } from '@shared/format/bitsmixer/schema';
 import { isBuiltInChainId } from '@shared/format/bitsmixer/schema';
-import { hashChain, nestedRefs } from '@shared/format/bitsmixer/chains';
+import { hashChain } from '@shared/format/bitsmixer/chains';
 import { chainInputDefaultEnd } from '@shared/tools/bitsmixer/projection';
 import {
   chainReadOf,
@@ -88,11 +88,11 @@ import { portNames } from '@shared/tools/bitsmixer/projection/node-names';
 import { nameTaken, numberedName } from '@shared/utils/names';
 import { EMPTY_DRAFTS } from './param-drafts';
 import { moveVersionViews, versionViewKey } from './pin-drafts';
-import { catalogueOf, useChainsStore, versionOf } from './chains';
+import { catalogueOf, dropChain, heldChainIds, useChainsStore, versionOf } from './chains';
 import { definitionBody, definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
 import { useDocStore } from './doc-store';
 import { newChainCopy } from './chain-copy';
-import { chainTitle } from '@shared/tools/bitsmixer/chain-texts';
+import { chainTitle, chainUses } from '@shared/tools/bitsmixer/chain-texts';
 import { builtInVersions } from './builtin-versions';
 
 export interface OpenLevel {
@@ -523,40 +523,13 @@ export function deleteRefusal(
   | null {
   if (isBuiltInChainId(id) && builtInVersions().has(id)) return { kind: 'builtIn' };
   if (useOpenChain.getState().levels.some(l => l.chain.id === id)) return { kind: 'open' };
-  const places: string[] = [];
-  let count = 0;
-  for (const tab of documentTabs()) {
-    // An instance drawn opaque (its definition unreadable here) names the chain all the same
-    const n = tab.nodes.filter(
-      x =>
-        (x.kind === 'chain' && x.definition.id === id) ||
-        (x.kind === 'opaque' &&
-          (x.raw as { type?: string; chain?: unknown }).type === 'chain' &&
-          (x.raw as { chain?: unknown }).chain === id)
-    ).length;
-    if (n) {
-      count += n;
-      places.push(tab.place);
-    }
-  }
-  for (const v of useChainsStore.getState().versions) {
-    if (v.id === id) continue;
-    const n = v.sheet.nodes.filter(x => chainRefOf(x)?.id === id).length;
-    if (n) {
-      count += n;
-      places.push(chainTitle(v));
-    }
-  }
-  // An entry this BinEye can't read keeps what it names (the write keeps its targets)
-  for (const raw of useChainsStore.getState().unreadable) {
-    if ((raw as { id?: unknown } | null)?.id === id) continue;
-    const n = nestedRefs(raw).filter(r => r.chain === id).length;
-    if (n) {
-      count += n;
-      places.push(i18n.t('tools.bitsmixer.picker.chains.unreadableHolder'));
-    }
-  }
-  return count ? { kind: 'used', count, places: [...new Set(places)] } : null;
+  const { versions, unreadable } = useChainsStore.getState();
+  const { count, places } = chainUses(
+    id,
+    { sheets: documentTabs(), versions, unreadable },
+    i18n.t('tools.bitsmixer.picker.chains.unreadableHolder')
+  );
+  return count ? { kind: 'used', count, places } : null;
 }
 
 /**
@@ -570,12 +543,8 @@ export function deleteChain(id: string): boolean {
     useChainsStore.getState().versions.find(v => v.id === id)?.card.name
   );
   if (deleteRefusal(id)) return false;
-  const chains = useChainsStore.getState();
-  const kept = chains.versions.filter(v => v.id !== id);
-  const unreadable = chains.unreadable.some(raw => (raw as { id?: unknown } | null)?.id === id);
-  if (kept.length === chains.versions.length && !unreadable) return false;
-  chains.keepOnly(kept);
-  useChainsStore.getState().forgetChain(id);
+  if (!heldChainIds().has(id)) return false;
+  dropChain(id);
   spreadCatalogue();
   return true;
 }

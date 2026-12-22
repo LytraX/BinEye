@@ -893,6 +893,19 @@ console.log('# a document made and changed');
   });
   expect('a chain saved', `${saved.said}, ${saved.file}`, 'ok, changed');
   expect('the digest through the chain', await digest(), DIGEST);
+  const remove = { do: 'remove_chain', chain: 'Hashing' };
+  const used = await after(made, 'edit_document', {
+    revision: saved.content.revision,
+    edits: [remove],
+  });
+  expect('a chain in use kept', `${used.said}, ${used.file}`, 'mcp.edits.refused, as it was');
+  const unused = await after(made, 'edit_document', {
+    revision: saved.content.revision,
+    edits: [{ do: 'remove_node', node: saved.content.instance?.split('/').pop() }, remove],
+  });
+  expect('a chain removed', `${unused.said}, ${unused.file}`, 'ok, changed');
+  const without = await editing.call('describe_document', { document: made, full: true });
+  expect('no chain left', without.structuredContent?.chains?.length ?? 0, 0);
 
   const read = (await editing.call('describe_document', { document: doc })).structuredContent;
   for (const [tool, more] of [
@@ -1103,6 +1116,17 @@ if (options.app) {
       `${await digest()}, ${onDisk()}`,
       `${DIGEST}, as it was`
     );
+    const remove = { do: 'remove_chain', chain: 'Hashing' };
+    const edited = (edits, revision) => change('edit_document', { revision, edits });
+    const used = await edited([remove], chained.content.revision);
+    expect('a chain in use kept', used.said, 'mcp.edits.refused');
+    const node = chained.content.instance?.split('/').pop();
+    const unused = await edited([{ do: 'remove_node', node }, remove], chained.content.revision);
+    expect('a chain removed', unused.said, 'ok');
+    const without = await change('describe_document', { full: true });
+    expect('no chain left', without.content.chains?.length ?? 0, 0);
+    expect('taken back', (await change('undo', {})).said, 'ok');
+    expect('the digest through the chain again', await digest(), DIGEST);
     expect(
       'not closed while unsaved',
       (await change('close_document', {})).said,

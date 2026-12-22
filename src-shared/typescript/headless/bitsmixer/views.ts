@@ -18,25 +18,17 @@ import {
   type SideLines,
   sideReaders,
   type SideText,
+  valuePieces,
 } from '../../tools/bitsmixer/diff/diff-read';
-import { parseRanges, RANGES_SHOWN, type Hunk } from '../../tools/bitsmixer/diff/diff-answer';
-import { diffBytesId } from '../../tools/bitsmixer/projection/diff';
+import {
+  parseHunks,
+  parseRanges,
+  RANGES_SHOWN,
+  type Hunk,
+} from '../../tools/bitsmixer/diff/diff-answer';
 import { pairsDifference, type Ignored } from '../../tools/bitsmixer/diff/diff-exact';
-import {
-  bomLength,
-  sideReading,
-  utf8Source,
-  type SideReading,
-} from '../../tools/bitsmixer/diff/diff-sides';
-import {
-  joinText,
-  offsetText,
-  patchLines,
-  unifiedText,
-  withEndsMatched,
-  type SideSource,
-  type SkippedBom,
-} from '../../tools/bitsmixer/diff/diff-text';
+import { bomLength, sideReading, type SideReading } from '../../tools/bitsmixer/diff/diff-sides';
+import { joinPieces, offsetText } from '../../tools/bitsmixer/diff/diff-text';
 import {
   bitsText,
   BLOCKS_CHUNK,
@@ -53,6 +45,8 @@ import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
 import {
   DIFF_BUDGET,
   DIFF_SIDES,
+  diffBytesId,
+  diffPatchId,
   diffPlan,
   diffValueKind,
   type DiffSide,
@@ -234,13 +228,6 @@ function noDiff(sheet: ReadSheet, view: DiffMonitorNode, waiting: 'other' | 'mis
   return { key: `${DIFF}.noInput`, node: view.id };
 }
 
-/** Whether a side's last line, of `count`, ends without a line break */
-async function unbroken(side: SideSource, count: number): Promise<boolean> {
-  if (!count) return false;
-  const { bytes } = await side.line(count - 1);
-  return bytes[bytes.length - 1] !== 0x0a;
-}
-
 /**
  * Sides larger than this together aren't read whole to tell whether a patch gives B byte for byte:
  * the pairs of lines are compared one at a time in the script, at 2.5 to 5 MB a second, so this
@@ -254,7 +241,7 @@ interface PatchFacts {
   stopped: boolean;
   hunks: readonly Hunk[];
   lines: { a: number; b: number };
-  skipped: Record<DiffSide, SkippedBom>;
+  boms: Record<DiffSide, boolean>;
   readings: Record<DiffSide, SideReading>;
   sides: Record<DiffSide, SideLines>;
 }
@@ -278,9 +265,8 @@ async function exactness(
         exact: false,
         note: say('cli.diff.text', { side: side(s), encoding: f.readings[s].enc.name }),
       };
-  const hasBom = (s: DiffSide) => f.skipped[s] !== 'none';
-  if (f.same && hasBom('a') !== hasBom('b'))
-    return { exact: false, note: say('cli.diff.sameBom', { side: side(hasBom('a') ? 'a' : 'b') }) };
+  if (f.same && f.boms.a !== f.boms.b)
+    return { exact: false, note: say('cli.diff.sameBom', { side: side(f.boms.a ? 'a' : 'b') }) };
   const ignored: Ignored[] = [
     ...(view.compareLineEndings ? [] : (['lineEndings'] as const)),
     ...(view.ignoreWhitespace ? (['whitespace'] as const) : []),
@@ -442,51 +428,24 @@ export function diffAnswer(sheet: ReadSheet, view: DiffMonitorNode): Promise<Vie
     if (!sides) return { error: noDiff(sheet, view, 'missing') };
     const { summary } = answer;
     const same = summary.hunks === 0 && !summary.stopped;
-    // A UTF-8 side's lines as they are, its BOM kept; any other encoding's as UTF-8 text
-    const source = (side: DiffSide) =>
-      readings[side].enc.kind === 'utf-8' ? sides[side] : utf8Source(sides[side], readings[side]);
     // The line diff skips the BOM of a side read in a detected UTF-8
-    const skippedBom = async (side: DiffSide): Promise<SkippedBom> => {
-      if (!readings[side].bom || readings[side].enc.kind !== 'utf-8') return 'none';
-      const head = await sides[side].bytes(0, 4);
-      const bom = bomLength(head, readings[side]);
-      return !bom ? 'none' : head.length === bom ? 'alone' : 'bom';
-    };
-    const skipped = { a: await skippedBom('a'), b: await skippedBom('b') };
-    const withBoms = patchLines(answer.hunks, { a: summary.linesA, b: summary.linesB }, skipped);
-    const { lines } = withBoms;
-    // Past a budget's stop the lines aren't paired
-    const hunks = summary.stopped
-      ? withBoms.hunks
-      : withEndsMatched(withBoms.hunks, lines, {
-          a: await unbroken(source('a'), lines.a),
-          b: await unbroken(source('b'), lines.b),
-        });
+    const hasBom = async (side: DiffSide) =>
+      readings[side].enc.kind === 'utf-8' &&
+      bomLength(await sides[side].bytes(0, 4), readings[side]) > 0;
+    const boms = { a: await hasBom('a'), b: await hasBom('b') };
+    const wholeOf = (port: string) => joinPieces(valuePieces(read, diffPatchId(view.id), port));
+    // Past its budget the Diff has no patch: `stoppedAt` says why
+    const none = same || summary.stopped;
+    const patch = none ? '' : new TextDecoder().decode(await wholeOf('out'));
     const { exact, note } = await exactness(view, {
       same,
       stopped: summary.stopped,
-      hunks: same ? [] : hunks,
-      lines,
-      skipped,
+      hunks: none ? [] : parseHunks(await wholeOf('patchHunks')),
+      lines: { a: summary.linesA, b: summary.linesB },
+      boms,
       readings,
       sides,
     });
-    let patch = '';
-    if (!same && hunks.length) {
-      const pieces = unifiedText(
-        hunks,
-        { ...summary, linesA: lines.a, linesB: lines.b },
-        { a: source('a'), b: source('b') },
-        { a: t(`${DIFF}.inputs.a`), b: t(`${DIFF}.inputs.b`) },
-        {
-          cut: () => '',
-          longer: () => '',
-          more: () => '',
-        }
-      );
-      // Joined, then decoded: the program's TextDecoder decodes no text in pieces
-      patch = await joinText(pieces, Number.POSITIVE_INFINITY, () => new Error());
-    }
     const json = cutText(patch);
     const stopped = summary.stopped ? summary : null;
     return {

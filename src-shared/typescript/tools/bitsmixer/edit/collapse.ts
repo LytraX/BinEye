@@ -9,7 +9,8 @@
  * - each outside port wired into the selection is one Chain input (a source feeding three selected
  *   inputs is one Chain input fanning out), typed as the wire and named after the source's port (a
  *   named input's, by its name); a wire into a parameter's port is a Chain input wired to that port
- *   inside;
+ *   inside; one that brings a list whose items the chain takes one at a time is typed as an item, and
+ *   so is what comes out (per-item.ts);
  * - each selected port wired out of the selection is one Chain output, named after a named view that
  *   shows its value, else after the port;
  * - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each
@@ -54,6 +55,7 @@ import { cleanName, nameProblem, namesOf, numberedName } from '@shared/utils/nam
 import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@shared/domain/placement';
 import { wiredInto, type Wired } from '@shared/tools/bitsmixer/param-rows';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { itemPorts } from '@shared/tools/bitsmixer/edit/per-item';
 import { adaptedInteger } from '@shared/tools/bitsmixer/projection/number-input';
 
 export interface PortRef {
@@ -452,6 +454,14 @@ export function collapseSelection(
         ...e,
         from: { node: instanceId, port: port.raw.port },
       });
+    }
+  }
+
+  if (ins.size) {
+    const types = itemPorts({ nodes: [...portNodes, ...chosen], edges: innerEdges });
+    for (const port of portNodes) {
+      const type = types.get(port.id);
+      if (type) port.raw.valueType = type as ChainInputNodeDoc['valueType'];
     }
   }
 

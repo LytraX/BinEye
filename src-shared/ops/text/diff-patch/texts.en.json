@@ -1,0 +1,42 @@
+{
+  "title": "Diff's patch",
+  "description": "A Diff monitor's Patch (internal: not in the picker): the line diff's changes as a unified diff, which applied to A gives B. A line without a line break and a line with a BOM are context only beside a line that has the same. A side that isn't UTF-8 is written as UTF-8 text.",
+  "ports": {
+    "a": { "label": "A", "tooltip": "Bytes, or a text: the value the line diff read" },
+    "b": { "label": "B", "tooltip": "Bytes, or a text: the value the line diff read" },
+    "hunks": {
+      "label": "Hunks",
+      "tooltip": "The line diff's Hunks; not wired, the Diff compares bytes"
+    },
+    "summary": { "label": "Summary", "tooltip": "The line diff's Summary" },
+    "textA": {
+      "label": "A is text",
+      "tooltip": "Detect encoding's verdict on A; not wired: A is a text"
+    },
+    "textB": {
+      "label": "B is text",
+      "tooltip": "Detect encoding's verdict on B; not wired: B is a text"
+    },
+    "out": { "label": "Patch", "tooltip": "The unified diff; empty when no line differs" },
+    "patchHunks": {
+      "label": "Patch's hunks",
+      "tooltip": "The changes as the patch has them, in the line diff's form"
+    }
+  },
+  "params": {
+    "encodingA": {
+      "label": "A's encoding",
+      "tooltip": "A's encoding, as the line diff read it"
+    },
+    "encodingB": {
+      "label": "B's encoding",
+      "tooltip": "B's encoding, as the line diff read it"
+    },
+    "nameA": { "label": "A's name", "tooltip": "The name in the patch's first line" },
+    "nameB": { "label": "B's name", "tooltip": "The name in the patch's second line" }
+  },
+  "errors": {
+    "bytes": "A and B are compared as bytes, so there is no patch. Lines gives one",
+    "stopped": "Too many lines differ for a patch: the Diff stopped at line {{a}} of A and line {{b}} of B"
+  }
+}

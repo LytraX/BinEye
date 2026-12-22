@@ -25,10 +25,24 @@ own; their changes are listed under the release they lead to. Versions follow
   Reduce: press *each* beside its title, then *Use Reduce*, for the total of the whole list.
 - BitsMixer: a DES key's length shows in red when it isn't the one its *Variant* takes, and a BLAKE3
   key's when it isn't 32 bytes.
+- BitsMixer: a Diff gives its patch as an output, **patch**: wire it to a Text view, a Save to
+  file or any node that takes a text.
+- BitsMixer: *Pick files…*, at the end of the list of linked files that need attention, finds several
+  moved files at once: choose them together, and each goes to the input with its name.
+- Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
+
+### Changed
+
+- BitsMixer: a chain made from nodes that work on a list takes a single value too, when each of the
+  nodes takes the list an item at a time. Chains you already have stay as they are.
+- BitsMixer: a Diff that stopped at its limit of changed lines has no patch to copy or save, as it
+  would hold only part of the changes.
 
 ### Fixed
 
+- BitsMixer: the patch that a Diff copies or saves is right when only one of the two files ends with a
+  line break, and when one begins with a BOM: applied to A, it gives B.
 - BitsMixer: *Generate* on Random's *Seed* is on the field's own edge, beside its base, as it is on
   the other fields that have it. The node is a little narrower.
 - BitsMixer: an option folded under *More options* no longer leaves its port on the node with nothing

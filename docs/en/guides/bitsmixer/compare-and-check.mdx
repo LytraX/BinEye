@@ -32,6 +32,11 @@ tls: on
 There are 2 changes. Press **Lines** and choose `Bytes` to compare byte by byte, at the same offsets.
 **⋯** has the options to ignore spaces and case.
 
+The third output, **patch**, gives the changes as a text that other tools apply, such as `git apply` and `patch`.
+Wire it to a <Node id="bitsmixer/monitor.text" /> to read it, or to a <Node id="bitsmixer/monitor.save" /> to write it to a
+file. Line endings are ignored until you turn on **Compare line endings** in **⋯**, so turn it on for a patch that gives
+B exactly.
+
 ## Check a download against its hash
 
 A site that offers a file often gives its SHA-256 hash too. Here a short text stands for the file.

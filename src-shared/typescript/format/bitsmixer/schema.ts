@@ -344,13 +344,13 @@ export const EntropyMonitorNodeSchema = looseObject({
 
 /**
  * The Diff monitor: its mode (absent: chosen from the inputs) and its Lines options (absent:
- * off). `kindVersion` 1
+ * off). `kindVersion` 2 when a wire takes its patch, else 1
  */
 export const DiffMonitorNodeSchema = looseObject({
   id: Id,
   type: literal('monitor'),
   monitorType: literal('diff'),
-  kindVersion: literal(1),
+  kindVersion: union([literal(1), literal(2)]),
   x: number(),
   y: number(),
   width: number(),
@@ -696,8 +696,9 @@ export function nodeSchemaOf(node: Record<string, unknown>) {
       // The Entropy view: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'entropy')
         return node.kindVersion === 1 ? EntropyMonitorNodeSchema : null;
-      // The Diff monitor: a newer kindVersion is opaque, kept as it is
-      if (node.monitorType === 'diff') return node.kindVersion === 1 ? DiffMonitorNodeSchema : null;
+      // The Diff monitor, 2 when a wire takes its patch: a newer kindVersion is opaque, kept as it is
+      if (node.monitorType === 'diff')
+        return node.kindVersion === 1 || node.kindVersion === 2 ? DiffMonitorNodeSchema : null;
       if (node.monitorType === 'report') return node.kindVersion === 1 ? ReportNodeSchema : null;
       // The Image view: a newer kindVersion is opaque, kept as it is
       if (node.monitorType === 'image')

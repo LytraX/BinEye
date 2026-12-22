@@ -1,4 +1,7 @@
-/** A Diff's outputs are values of a hidden op: they're asked, or a view wired to one waits for good */
+/**
+ * A Diff's outputs are values of hidden ops: they're asked, or a view wired to one waits for good.
+ * The patch is asked only while something is wired to it, as asking makes the whole of it
+ */
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { runtime } from './runtime';
 
@@ -33,4 +36,9 @@ it('asks for the op behind a Diff’s outputs, and for no other of its hidden op
   const asked = mockRequest.mock.calls.map(([node]) => node);
   expect(asked.filter(node => node.startsWith(`${diff}~`))).toContain(`${diff}~pick`);
   expect(asked).not.toContain(`${diff}~bytes`);
+  expect(asked).not.toContain(`${diff}~patch`);
+  const hash = sheet().addNode({ kind: 'op', op: 'hash.sha2.digest' }, { x: 800, y: 0 });
+  sheet().connect({ node: diff, port: 'patch' }, { node: hash, port: 'in' });
+  for (let i = 0; i < 40; i++) await new Promise(r => setTimeout(r, 1));
+  expect(mockRequest.mock.calls.map(([node]) => node)).toContain(`${diff}~patch`);
 });

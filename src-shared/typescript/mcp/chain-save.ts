@@ -19,7 +19,7 @@ import type { BmUiNode } from '../tools/bitsmixer/projection/sheet';
 import { typeWords } from '../tools/bitsmixer/type-words';
 import { say } from '../headless/texts';
 
-/** A port of the new chain: its type is that of the wire that came in, so a list's takes only lists */
+/** A port of the new chain. Typed `list<…>`, it takes only lists */
 interface SavedPort {
   port: string;
   name: string;

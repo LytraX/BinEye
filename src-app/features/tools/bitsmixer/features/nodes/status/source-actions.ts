@@ -49,7 +49,7 @@ export function act(
     saveDataAs: () => undefined,
     removeLink: () => links.removeLink(id),
     retry: () => links.retry(id),
-    pickAgain: () => links.pickAgain(id),
+    pickAgain: () => links.locate(id),
     update: () => updateFromFile(id),
     pickUpdate: () => updateFromFile(id),
     linkOrigin: () => linkToOrigin(id),

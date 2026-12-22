@@ -697,6 +697,14 @@ the key on the web: nothing collapses while typing):
   op's label, a chain's port, a pin's name, else the node's title; a name taken on that side gets a
   number: "Input 2");
   a wire into a parameter's port is a Chain input wired to that port inside;
+- an input that brought a list takes **one item**, typed as the ports it feeds take it, and so do
+  the outputs that come from it, when that can't change a result (`edit/per-item.ts`): the chain then
+  takes a single value too, and runs once an item on a list. It stays a list when a node inside takes
+  the list whole, directly or after others (Sort, Join, Reduce, a view, a node with Repeat or with
+  *Skip* on), and when it can't be told. Run per item, a chain is one node: it fails whole when an item
+  fails, and runs nothing on an empty list. So it also stays a list when an output doesn't come from
+  every input, when a node that may fail isn't on the way to every output, and when one that may fail
+  is worked out apart from the list. Chains made before keep their types;
 - one Chain output per selected port wired out, named after the first named view that shows its
   value whole (Hex, Text, Tree, Entropy or Image, through reroutes too; a Check, Diff or Report shows
   several), else after the port;
@@ -835,7 +843,8 @@ opens at its _More_ button, whose hint closes while the menu or properties are o
 - A card, pair or promotion edit starts from the version as committed (what was typed committed
   first), never from a body rebuilt from the sheet.
 
-Jest: `stores/collapse.test.ts` (Collapse's ports, values unchanged by inlining every chain
+Jest: `stores/per-item.model.test.ts` (random sheets with lists: the values before, after a Collapse,
+one around it, and an Expand, worked out apart from the page's typing); `stores/collapse.test.ts` (Collapse's ports, values unchanged by inlining every chain
 (`chain-test-utils.ts`), chips and sockets, the refusals, Collapse all; Expand's round trip on four
 graphs and mixed sockets, promoted values, defaults into their nodes, a text default's encoding,
 two conversions on one path, a pass-through's two chips, the bool refusal, one level) and
@@ -4319,10 +4328,13 @@ compared by line or by byte. It opens wider than other monitors (840 × 380) and
 corner (at least 400 × 200).
 
 - **Ports:** A and B on the left edge (each with its top-edge twin, as every monitor's input), and
-  the outputs on the right with their bottom twins, as Check's: `same` (bool) and `changes`
-  (number). They sit on two rows under the bar, A's row holding `same`, B's `changes`, each with its
-  source's title and its lines or size. The outputs are the hidden pick's (`<id>~pick`,
-  `wiredSource`, `engineEndOf`), so a Diff feeds a Check or a chain. **`changes` counts hunks**, in both modes:
+  the outputs on the right with their bottom twins, as Check's: `same` (bool), `changes`
+  (number) and `patch` (text). They sit on three rows under the bar, A's row holding `same`, B's
+  `changes`, each with its source's title and its lines or size; `patch` has the third, and
+  beside it why there is no patch ("only in Lines", "too many changes"), or "empty". `same`
+  and `changes` are the hidden pick's (`<id>~pick`), `patch` the patch op's (`<id>~patch`)
+  (`wiredSource`, `engineEndOf`), so a Diff feeds a Check or a chain. The runtime asks for the patch
+  only while a wire leaves it, as asking makes the whole of it. **`changes` counts hunks**, in both modes:
   each run of removed and added lines counts one however many lines it has, each range of differing
   bytes one (and one more when the sizes differ); past the line diff's budget, the hunks found up to
   where it stopped.
@@ -4408,10 +4420,12 @@ corner (at least 400 × 200).
   context; the size difference after the last row ("B is 12 bytes longer"). Bytes and offsets in
   lowercase, as the Hex view and its copy write them (`hexPairs`, `hexOffset`). The first 65,536
   ranges are read and shown; past them a row says so (`changes` counts them all).
-- **Copy and Save** (`diff-text.ts`): in Lines the unified diff (`--- A`, `+++ B`, `@@ -a,n +b,n @@`
-  groups with 3 lines of context, `\ No newline at end of file`, as `diff -u` writes it; the budget's
-  note at the end when it stopped); in Bytes each range's offsets and its bytes, `-` A's over `+` B's,
-  16 a line, at most 256 of a range, then the size difference. Copy shows only its ✓ and is capped at
+- **Copy and Save:** in Lines the engine's patch (`diff-patch.ts`; ENGINE.md, "The Diff monitor's
+  ops"), with the titles of A's and B's nodes in its first two lines: an op of the view's own
+  (`<id>~copy`, `usePinDrafts.patches`), in the graph while a copy or a save reads it. Nothing to copy
+  when nothing differs or the budget stopped the diff. In Bytes (`diff-text.ts`) each range's offsets
+  and its bytes, `-` A's over `+` B's, 16 a line, at most 256 of a range, then the size difference.
+  Copy shows only its ✓ and is capped at
   16 MiB as every monitor's; Save writes the text into the file a chunk at a time (`saveMonitorText`,
   `useMonitorTexts`: each open view, the node's and the sidebar's, holds its text, and the node
   menu's and the button's save use the one held last of those still open, so closing the sidebar
@@ -4421,8 +4435,9 @@ corner (at least 400 × 200).
   and the options that are on. The diff is never saved.
 - **Tests:** `diff-monitor.test.ts` (the rows, folding and context, unfolding, the stop, the pairs,
   the byte rows and their notes, previous and next, the marks, a line's cells and endings, every
-  row's ending drawn, endings in UTF-16 and UTF-32 units, the copy and save texts against `diff -u`'s
-  form, the graph for each mode and side, Auto's gates, the ports, the document);
+  row's ending drawn, endings in UTF-16 and UTF-32 units, the ranges' text,
+  the graph for each mode and side, Auto's gates, the ports, the document); `diff-patch.test.ts` (the
+  view's own patch op, there while a copy or a save reads it);
   `diff-monitor-node.test.tsx` (its size and options, the sides and outputs, the plain arrows, the ⋯
   menu, Cancelled and Run for its own cancel only, a refusal as its outputs' values, the save's
   text kept when the sidebar's view closes, reads asked again only while a status says running,

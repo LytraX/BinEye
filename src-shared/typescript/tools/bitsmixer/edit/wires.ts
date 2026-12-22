@@ -15,7 +15,7 @@ import { specOf } from '@shared/tools/bitsmixer/ops';
 import { howTaken, isList, itemOf, type Typing } from '@shared/tools/bitsmixer/list-types';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
-import { diffPickId } from '@shared/tools/bitsmixer/projection/diff';
+import { diffOutputEnd } from '@shared/tools/bitsmixer/projection/diff';
 import { BmSheet, BmUiNode, MONITOR_IN } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   convertedType,
@@ -362,8 +362,9 @@ export function wiredSource(
     };
   }
   if (from?.kind === 'monitor.diff') {
-    // The Diff monitor's outputs are its pick's (the diff that ran)
-    return { resultId: diffPickId(from.id), port: edge.from.port, first: false, type, pin: null };
+    // The Diff monitor's outputs are its pick's (the diff that ran), and its patch's
+    const { node, port } = diffOutputEnd(from.id, edge.from.port);
+    return { resultId: node, port, first: port === 'out', type, pin: null };
   }
   if (from?.kind === 'monitor.report') {
     return { resultId: from.id, port: 'out', first: true, type: 'text', pin: null };

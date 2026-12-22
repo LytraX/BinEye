@@ -20,20 +20,24 @@ constexpr const char* FSB_ERROR_UNSUPPORTED_PLATFORM = "unsupported-platform";
 std::vector<std::string> split(const std::string& str, char delimiter);
 std::string createJsonResponse(bool success, const std::string& data = "", const std::string& error = "");
 std::string createPathResponse(bool success, const std::string& path = "", const std::string& error = "");
+// The files chosen in a dialog for several: `paths`, and the first as `path`
+std::string createPathsResponse(const std::vector<std::string>& paths);
+
+// What the open dialog chooses. `folder`: a folder, not a file, and the filter is not used
+enum class Pick { file, files, folder };
 
 // Platform-specific dialog functions. `folder`: where the dialog starts, the one
 // the page remembers (src-app/utils/dialog-folders.ts); empty, or one that isn't a folder, is the
 // OS's own choice
-// `pickFolder`: a folder is chosen, not a file, and the filter is not used
 #ifdef _WIN32
 // The open dialog on a thread of its own, owned by BinEye's window: `done` gets the path response
 // once, from that thread, as soon as the user presses Open, or the cancel when it ends
 void showOpenDialogAsync(const std::string& filterName, const std::string& filterExtensions,
                          const std::string& folder, std::function<void(const std::string&)> done,
-                         bool pickFolder = false);
+                         Pick pick = Pick::file);
 #else
 std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions,
-                           const std::string& folder, bool pickFolder = false);
+                           const std::string& folder, Pick pick = Pick::file);
 #endif
 std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
                            const std::string& filterExtensions, const std::string& defaultExt,

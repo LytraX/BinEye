@@ -424,6 +424,11 @@ add_executable(update-check-tests EXCLUDE_FROM_ALL
 )
 target_link_libraries(update-check-tests PRIVATE json-c::json-c)
 
+# The compare of the storage route's token (SameSecret.h): built only when asked for
+# (`--target same-secret-tests`), never shipped
+add_executable(same-secret-tests EXCLUDE_FROM_ALL
+  src-bin/infrastructure/tests/same_secret_tests.cpp)
+
 # BitsMixer's link approvals and their key rule: built only when asked for
 # (`--target bm-links-tests`), never shipped
 add_executable(bm-links-tests EXCLUDE_FROM_ALL

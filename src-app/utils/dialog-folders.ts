@@ -38,7 +38,8 @@ export function folderOf(path: string): string {
 type OpenDialog = (
   filterName?: string,
   filterExtensions?: string,
-  folder?: string
+  folder?: string,
+  many?: boolean
 ) => Promise<DialogResult>;
 type SaveDialog = (
   suggestedName?: string,
@@ -95,8 +96,9 @@ export function installDialogFolders(
   w.__bineyeDialogFolders = true;
   const open = w.showOpenDialog;
   if (open) {
-    w.showOpenDialog = async (filterName, filterExtensions, folder) => {
-      const r = await open(filterName, filterExtensions, folder || read(storage, OPEN_FOLDER_KEY));
+    w.showOpenDialog = async (filterName, filterExtensions, folder, many) => {
+      const from = folder || read(storage, OPEN_FOLDER_KEY);
+      const r = await open(filterName, filterExtensions, from, ...(many ? [many] : []));
       remember(storage, OPEN_FOLDER_KEY, r);
       return r;
     };

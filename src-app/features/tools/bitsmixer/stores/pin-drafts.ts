@@ -11,7 +11,9 @@
  * owns its menu's list: the engine gets them merged, an expression once, so one view's menu closing
  * never takes the other's counts.
  *
- * A Text view's item and encoding, a copy's probe and a row menu's queries are keyed by the node's
+ * A Diff's Copy and Save: the names its patch has in them, while one reads it.
+ *
+ * A Text view's item and encoding, a copy's probe, a row menu's queries and a Diff's names are keyed by the node's
  * id on a tab, and by `~<hash>/<id>` inside a chain's definition (`versionViewKey`): the engine
  * computes one definition per version, so that view is the version's, shared by all its
  * instances, and never a tab node's of the same id. A pin path being typed and a Query's
@@ -20,6 +22,7 @@
 import { create } from 'zustand';
 
 import type { PinDraft, CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import type { PatchNames } from '@shared/tools/bitsmixer/projection/diff';
 
 interface PinDraftsState {
   drafts: Record<string, PinDraft>;
@@ -52,6 +55,9 @@ interface PinDraftsState {
    */
   detected: Record<string, string>;
   setDetected(monitor: string, encoding: string | null): void;
+  /** The names of A and B in the patch a Diff's view copies or saves, by the monitor's id */
+  patches: Record<string, PatchNames>;
+  setPatch(monitor: string, names: PatchNames | null): void;
 }
 
 export const usePinDrafts = create<PinDraftsState>(set => ({
@@ -85,6 +91,15 @@ export const usePinDrafts = create<PinDraftsState>(set => ({
       if (probe) probes[tree] = probe;
       else delete probes[tree];
       return { probes };
+    });
+  },
+  patches: {},
+  setPatch(monitor, names) {
+    set(s => {
+      const patches = { ...s.patches };
+      if (names) patches[monitor] = names;
+      else delete patches[monitor];
+      return { patches };
     });
   },
   completes: {},
@@ -156,11 +171,12 @@ export interface VersionView {
   detected: Record<string, string>;
   probes: Record<string, CopyProbe>;
   queries: Record<string, readonly string[]>;
+  patches: Record<string, PatchNames>;
 }
 
 /** Each version's view that has any, by hash, its keys the definition's own node ids */
 export function versionViews(
-  state: Pick<PinDraftsState, 'steps' | 'detected' | 'probes' | 'queries'> = usePinDrafts.getState()
+  state: Pick<PinDraftsState, keyof VersionView> = usePinDrafts.getState()
 ): Map<string, VersionView> {
   const views = new Map<string, VersionView>();
   const take = <K extends keyof VersionView>(field: K) => {
@@ -170,7 +186,8 @@ export function versionViews(
       if (slash < 0) continue;
       const hash = key.slice(1, slash);
       let view = views.get(hash);
-      if (!view) views.set(hash, (view = { steps: {}, detected: {}, probes: {}, queries: {} }));
+      if (!view)
+        views.set(hash, (view = { steps: {}, detected: {}, probes: {}, queries: {}, patches: {} }));
       (view[field] as Record<string, unknown>)[key.slice(slash + 1)] = value;
     }
   };
@@ -178,6 +195,7 @@ export function versionViews(
   take('detected');
   take('probes');
   take('queries');
+  take('patches');
   return views;
 }
 
@@ -215,6 +233,7 @@ export function moveVersionViews(
       probes: move(s.probes),
       queries: move(s.queries),
       queryOwners: move(s.queryOwners),
+      patches: move(s.patches),
     };
   });
 }

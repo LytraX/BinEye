@@ -19,6 +19,12 @@
   min-width: 0;
 }
 
+// The patch's row: an output with no input beside it
+.patch {
+  grid-template-columns: auto auto;
+  justify-content: end;
+}
+
 .sideFacts {
   position: relative;
   min-width: 0;

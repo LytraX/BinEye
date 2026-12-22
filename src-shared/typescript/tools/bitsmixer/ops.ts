@@ -28,6 +28,18 @@ export function opFolderOf(opId: string): string | undefined {
   return opFolders[opId];
 }
 
+/** Whether some input or value makes the op give an error of its own */
+export function mayFail(spec: OpSpec): boolean {
+  if (spec.failsOnInput) return true;
+  const texts = spec.id
+    .split('.')
+    .reduce<unknown>(
+      (at, name) => (at as Record<string, unknown> | undefined)?.[name],
+      bitsmixerTexts.ops
+    ) as { errors?: object } | undefined;
+  return Object.keys(texts?.errors ?? {}).length > 0;
+}
+
 /** The op acts outside the sheet (it sends or writes), so nothing runs it on its own */
 export function isEffectOp(opId: string): boolean {
   return specOf(opId)?.purity === 'effect';

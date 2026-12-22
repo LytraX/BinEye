@@ -8,6 +8,7 @@
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import {
   INLINE_MAX_BYTES,
+  isBuiltInChainId,
   isKnownSourceDoc,
   sourceSchemaOf,
   type ChainDoc,
@@ -17,9 +18,9 @@ import {
 } from '@shared/format/bitsmixer/schema';
 import { type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { nameTaken } from '@shared/utils/names';
-import { canonicalJson } from '@shared/format/bitsmixer/chains';
+import { canonicalJson, chainsForWrite, chainsOf } from '@shared/format/bitsmixer/chains';
 import { repeatReason, bypassReason, specOf } from '@shared/tools/bitsmixer/ops';
-import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
+import { chainUses, promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 import { lookOf, type InputMode } from '@shared/tools/bitsmixer/input-look';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { TEMPLATE_OP, templateTextOf } from '@shared/tools/bitsmixer/projection/template';
@@ -96,7 +97,9 @@ export interface EditedDocument {
   /** Whether a wire may go through a converter, as the canvas's setting says */
   readonly insertConverters: boolean;
   /** The chains' versions the document holds */
-  readonly pool: readonly ChainDoc[];
+  pool: readonly ChainDoc[];
+  /** The ids of the chains an edit removed */
+  readonly removedChains: Set<string>;
   /** The size a window draws a node with, where it is still that node */
   readonly drawn?: (
     node: BmUiNode,
@@ -165,6 +168,7 @@ export function editDocument(
     nextSource,
     insertConverters,
     pool: read.chains.entries.flatMap(e => ('definition' in e ? [e.definition] : [])),
+    removedChains: new Set(),
     ...(drawn ? { drawn: drawnSizes(read.sheets as DocSheet[], read.sources, drawn) } : {}),
   };
 }
@@ -176,6 +180,11 @@ export function editedManifest(doc: EditedDocument): ManifestDoc {
   out.sheets = out.sheets.map(
     (sheet): SheetDoc => (doc.touched.has(sheet.id) ? sheet : (read.get(sheet.id) ?? sheet))
   );
+  if (doc.removedChains.size) {
+    const { chains = [], ...rest } = out;
+    const left = chains.filter(raw => !doc.removedChains.has(String(chainIdOf(raw))));
+    return left.length ? { ...rest, chains: left } : rest;
+  }
   return out;
 }
 
@@ -591,4 +600,25 @@ export function removeSheet(doc: EditedDocument, id: string): void {
   doc.sheets = doc.sheets.filter(s => s.id !== id);
   if (doc.activeSheet === id) doc.activeSheet = (doc.sheets[at - 1] ?? doc.sheets[0]).id;
   dropUnread(doc, gone.nodes.flatMap(nodeSources));
+}
+
+const chainIdOf = (raw: unknown) => (raw as { id?: unknown } | null)?.id;
+
+/** The chains a write of the document as it is now keeps: their readable versions, and the others */
+export function heldChains(doc: EditedDocument): { versions: ChainDoc[]; unreadable: unknown[] } {
+  const { entries } = chainsOf(chainsForWrite(editedManifest(doc)));
+  return {
+    versions: entries.flatMap(e => ('definition' in e ? [e.definition] : [])),
+    unreadable: entries.flatMap(e => ('definition' in e ? [] : [e.raw])),
+  };
+}
+
+/** Every version of a chain out of the document; refused while something uses it */
+export function removeChain(doc: EditedDocument, id: string, unreadablePlace: string): void {
+  if (isBuiltInChainId(id)) throw new EditRefusal('builtInChain');
+  const sheets = doc.sheets.map(s => ({ place: s.displayName, nodes: s.nodes }));
+  const { count, places } = chainUses(id, { sheets, ...heldChains(doc) }, unreadablePlace);
+  if (count) throw new EditRefusal('chainUsed', { count, places: places.join(', ') });
+  doc.removedChains.add(id);
+  doc.pool = doc.pool.filter(v => v.id !== id);
 }

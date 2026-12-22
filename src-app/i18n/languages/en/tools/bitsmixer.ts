@@ -677,7 +677,7 @@ export default {
     diff: {
       title: 'Diff',
       description:
-        'Compares two values, A and B: the lines removed and added, or the bytes that differ. Gives out whether they’re the same and how many changes there are',
+        'Compares two values, A and B: the lines removed and added, or the bytes that differ. Gives out whether they’re the same, how many changes there are, and the patch from A to B',
       viewOnly: 'Compares the values wired into it: it changes nothing, and gives out its results',
       inputs: {
         a: 'A',
@@ -691,6 +691,13 @@ export default {
         changes: 'changes',
         changesHint:
           'How many changes: each run of removed and added lines counts one, or each range of differing bytes (and one more when the sizes differ); when the line diff stops at its budget, the runs found up to there',
+        patch: 'patch',
+        patchHint:
+          'The changes as a text, a unified diff to apply to A. What the Diff ignores isn’t in it. Only in Lines',
+        // In its value's place: why there is no patch, or that it's empty
+        patchEmpty: 'empty',
+        patchBytes: 'only in Lines',
+        patchStopped: 'too many changes',
       },
       modes: {
         lines: 'Lines',
@@ -1956,6 +1963,10 @@ export default {
       error: 'Can’t be read',
       'unsupported-here': 'Can’t be read here',
     },
+    pickFiles: 'Pick files…',
+    filesFound: '{{found}} of {{asked}} files found',
+    locateTitle: 'Locate the linked file',
+    pickFilesTitle: 'Pick the linked files',
     // Some of them embedded (an embedded file, an Input node's data)
     attentionInputs: '{{count}} inputs need attention',
     attentionInputOne: 'An input needs attention',
