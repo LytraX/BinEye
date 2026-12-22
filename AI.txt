@@ -22,7 +22,7 @@ and 8bit bytes, their decimal, hexadecimal, octal and binary arithmetic represen
 and conversion; I also added RGB color projection and conversion.
 
 In 2007, as my C++ knowledge has advanced, I took it as a challenge to convert the whole
-app to a Windows C++ GUI application; I used MFC (Microsoft Foundation Class) to write it
+app to a Windows C++ GUI application; I used MFC (Microsoft Foundation Classes) to write it
 from scratch; 32bit integer to 8bit bytes breakdown, with RGBA colors including Alpha
 channel and byte representation; it was working very nice with structured multi-level
 classes and data objects.
@@ -60,9 +60,18 @@ I am writing code and programs for almost 30 years, and I have written millions 
 lines with my own hands, from DOS QBasic and Pascal to Visual Basic and Visual C++, Java
 and C#, JavaScript, PHP, Python and even raw assembly GUI apps using MASM32 and Win32 API.
 
+When I wanted to add vertical orientation support, agent proposed a per document config
+orientation that would be one per document either horizontal or vertical, and then I said
+that we can make both work if it mirrors the ports on the node box sides, input nodes at
+left mirror at the top and output ports at right mirror at the bottom, brilliant idea!
+
+The agent wanted to use the CLI program to create the MCP server and connect to the main
+app; I rejected that and opted to have all MCP functionality directly to the main app with
+CLI parameters so there won't be a dependency of a CLI program for the main app MCP to work.
+
 I have deep knowledge of low and high-level languages, best practices, good patterns, and
-due to my 20+ years of professional experience, I can put clear boundaries whether AI is
-assisting me rather than driving me.
+due to my 20+ years of professional experience, I put clear boundaries:
+AI is assisting me, not driving me.
 
 The human,
 Christos Lytras
