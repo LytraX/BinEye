@@ -11,6 +11,7 @@ import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
 import { newNodeOf } from '@shared/tools/bitsmixer/edit/new-node';
 import { canWire } from '@shared/tools/bitsmixer/edit/wires';
+import { Rng } from './rng-test-utils';
 
 /** A value: its type, and its bytes one a character; a list's are its items */
 export type Value =
@@ -23,17 +24,6 @@ export interface Sheet {
 }
 
 const FAILED: Value = { failed: true };
-/** The numbers 0 to 1, the same for the same seed */
-export function seeded(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 class Stop extends Error {}
 const utf8 = (bytes: string) => {
   try {
@@ -257,7 +247,8 @@ const TEXTS = ['a', 'banana', '6162', '4A', 'zz', '', 'é', '00ff', 'Ab\nc'];
 
 /** The random sheet of a seed: its sources, 1 to 6 ops wired as the canvas allows, some views */
 export function randomSheet(seed: number): { sheet: Sheet; sources: Record<string, Value> } {
-  const random = seeded(seed);
+  const rng = new Rng(seed);
+  const random = () => rng.next();
   const below = (n: number) => Math.floor(random() * n);
   const pick = <T>(of: readonly T[]) => of[below(of.length)];
   const nodes: BmUiNode[] = [];

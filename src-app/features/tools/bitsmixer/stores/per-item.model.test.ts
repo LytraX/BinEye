@@ -17,7 +17,8 @@ import {
 import { knownTypeOf, newDefinition, portTypeOf } from '@shared/tools/bitsmixer/edit/collapse-env';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { expandEnvOf } from './expand-env';
-import { randomSheet, seeded, valuesOf, type Sheet, type Value } from './per-item-sheets';
+import { randomSheet, valuesOf, type Sheet, type Value } from './per-item-sheets';
+import { Rng } from './rng-test-utils';
 
 beforeAll(registerOpTexts);
 
@@ -76,7 +77,8 @@ it('gives every value outside the chain as it was, on random sheets', () => {
   let nested = 0;
   for (let seed = 1; seed <= SHEETS; seed++) {
     const { sheet, sources } = randomSheet(seed);
-    const random = seeded(seed * 7919);
+    const rng = new Rng(seed * 7919);
+    const random = () => rng.next();
     const before = seen(sheet, sources, []);
     const versions: ChainDoc[] = [];
     let now: Sheet = sheet;
