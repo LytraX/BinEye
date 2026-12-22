@@ -13,6 +13,8 @@
       "id": "key",
       "type": "bytes",
       "control": "bytes",
+      "action": "generate",
+      "actionBytes": 16,
       "default": { "hex": "" },
       "constraint": { "len": { "min": 1, "max": 256 } },
       "port": { "type": "bytes", "constraint": { "len": { "min": 1, "max": 256 } } }

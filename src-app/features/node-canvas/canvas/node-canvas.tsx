@@ -12,6 +12,7 @@ import React, { useRef, useEffect, useMemo, useState, useCallback, useLayoutEffe
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import { HintLayer, layers } from '@ui/layers';
+import { shownOnMac } from '@ui/menu/utils';
 import { useNodeCanvasEngine } from '../engine/engine-context';
 import { Edge, edgeKeyOf, EdgeSockets, edgeTo, portKey, PortRef } from '@shared/domain/edges';
 import { getDistance, PortType, socketOfPortId, twinPortId } from '@shared/domain/ports';
@@ -274,7 +275,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     // The wheel rule (wheel-rule.ts): what's under the pointer scrolls when it can, else zoom
     const gesture: WheelGesture = { last: -Infinity, scrolled: false };
     const handleWheel = (e: WheelEvent) => {
-      const zooms = isShortcut(e, 'canvas.zoom');
+      const zooms = isShortcut(e, 'canvas.zoom', shownOnMac);
       const scroller = zooms
         ? null
         : scrollerFor(

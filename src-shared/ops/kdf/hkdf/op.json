@@ -50,6 +50,8 @@
       "id": "salt",
       "type": "bytes",
       "control": "bytes",
+      "action": "generate",
+      "actionBytes": 16,
       "default": {
         "hex": ""
       },

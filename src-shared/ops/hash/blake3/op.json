@@ -30,6 +30,8 @@
       "id": "key",
       "type": "bytes",
       "control": "bytes",
+      "action": "generate",
+      "actionBytes": 32,
       "default": {
         "hex": ""
       },

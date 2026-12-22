@@ -7622,15 +7622,26 @@ wired parameter's action is hidden. One click saves all eligible values in one s
 with one undo step. An action replaces an active draft in a field that it fills. On a
 chain node, the action fills the corresponding promoted parameters. Random bytes gets a
 64-bit integer and the ML-KEM and ML-DSA keygens get 64-byte
-and 32-byte seeds. Encapsulate and ML-DSA's hedged signing each get 32 bytes. The engine receives
-only saved or wired values. It has no clock or random-source dependency for these operations.
+and 32-byte seeds. Encapsulate and ML-DSA's hedged signing each get 32 bytes. The encrypting
+ciphers' keys, IVs and nonces, the MACs' keys and the KDFs' salts have it too. The decrypting ops
+don't: a random key opens nothing. The engine receives only saved or wired values. It has no clock or
+random-source dependency for these operations.
+
+**How many bytes Generate gives a bytes field** (`generatedLength` in `op-spec.ts`): as many as the
+field holds, when the constraint allows that length and it is 1 to 64, so a 16-byte AES key gives way
+to another of 16. An empty field, one of a length the constraint refuses and one over 64 bytes get
+`actionBytes`, which must be a length the constraint allows (`checkOpSpecRules`). While the field is
+edited, what is typed counts if it reads as bytes of an allowed length; otherwise the stored value
+does. A pause in typing stores what reads as bytes, whatever its length.
 
 **A size that follows an enum** (`lenBy`, task 248): SLH-DSA's seed is 48, 72 or 96 bytes, by its
 parameter set. `"lenBy": { "param": "set", "len": { "sha2v128s": 48, … } }` on a bytes parameter
 gives a length for each of the enum's values, in place of `constraint` and `actionBytes`. The page
 reads it (`sizedParam` in `op-spec.ts`): the row's length and Generate's byte count are the chosen
 value's, and a stored value of another set's length shows red. The engine doesn't: the op checks the
-length itself, so a wired value is checked too and its error names the set. On a chain, a promoted
+length itself, so a wired value is checked too and its error names the set. DES's key follows
+*Variant* so (8, 16 or 24 bytes) and keeps a `constraint` with all three lengths, which the engine
+and the wires go by. On a chain, a promoted
 parameter follows the promoted enum, or has the inner value's fixed length when the enum stays
 inside (`projection/chain-interface.ts`).
 

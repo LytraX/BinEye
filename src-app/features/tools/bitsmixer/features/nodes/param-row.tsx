@@ -294,10 +294,11 @@ export const ParamRow = memo(function ParamRow({
   const wired = wiredFrom !== null;
   // A setting that would hide a wired parameter's row can't be chosen
   const off = wired || lockedBy !== null || onChain !== undefined;
-  const action = !wired && param.action && (
+  const action = (bytes?: { stored: string; typed: string | null }) => (
     <ParamAction
       param={param}
       id={paramId}
+      bytes={bytes}
       disabled={off}
       onFill={values =>
         onSet
@@ -429,7 +430,7 @@ export const ParamRow = memo(function ParamRow({
           disabled={off}
           label={label}
           {...(empty ? { placeholder: empty } : {})}
-          edgeAction={action}
+          edgeAction={typed => action({ stored: hex, typed })}
           onTyping={historyTyping}
           onChange={h => setParam({ hex: h })}
           onFormChange={f => useSheetStore.getState().setBytesForm(nodeId, paramId, f)}
@@ -483,7 +484,7 @@ export const ParamRow = memo(function ParamRow({
                 data="date-offset-presets"
               />
             ) : (
-              action
+              action()
             )
           }
           need={rule?.size}
@@ -558,7 +559,7 @@ export const ParamRow = memo(function ParamRow({
           value={value}
           form={storedForm}
           locked={off}
-          edgeAction={action}
+          edgeAction={param.action && action()}
         />
       );
       break;

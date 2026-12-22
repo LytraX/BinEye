@@ -89,6 +89,14 @@ it('redo has one way on a Mac', () => {
   expect(isShortcut(press('meta+shift+Z'), 'history.redo', true)).toBe(true);
 });
 
+it('the sheet zooms with Cmd or Ctrl on a Mac, and with Ctrl alone elsewhere', () => {
+  const zooms = (text: string, onMac: boolean) => isShortcut(press(text), 'canvas.zoom', onMac);
+  for (const held of ['meta+mouse', 'meta+shift+mouse', 'ctrl+mouse'])
+    expect([held, zooms(held, true)]).toEqual([held, true]);
+  expect(zooms('mouse', true)).toBe(false);
+  expect(zooms('meta+mouse', false)).toBe(false);
+});
+
 it('no two of one place have the same keys, but those that the focus or the selection tells apart', () => {
   const all = Object.entries({ ...SHORTCUTS, ...CONTROL_KEYS });
   const twice = [false, true].flatMap(onMac => {

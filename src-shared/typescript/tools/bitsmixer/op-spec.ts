@@ -9,6 +9,7 @@
  */
 import { z } from 'zod';
 import { readInt } from '../../format/common/int-value';
+import { lengthOk } from '../../utils/length-constraint';
 import { exampleInputProblem, mixesForms } from './example-input';
 
 /** The value types of a port (bitsmixer-nodes.md 1.1) */
@@ -135,6 +136,9 @@ export const OP_ID = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 
 const intLen = z.number().int().min(0);
 
+/** The most random bytes Generate stores where the spec gives the count */
+const MOST_GENERATED = 64;
+
 /** A port constraint (bitsmixer-nodes.md 1.4) */
 export const constraintSchema = z.strictObject({
   len: z
@@ -254,14 +258,19 @@ export const paramSchema = z.strictObject({
   control: z.enum(CONTROLS as [keyof typeof CONTROL_TYPES, ...(keyof typeof CONTROL_TYPES)[]]),
   /** A page action that fills this parameter with a value, saved like an edit */
   action: z.enum(['now', 'generate']).optional(),
-  /** Number of random bytes to store, and any additional parameters filled from the page clock */
-  actionBytes: z.number().int().min(1).max(64).optional(),
+  /**
+   * Number of random bytes to store, one the constraint allows (a bytes field that holds another
+   * allowed length keeps it: `generatedLength`), and any additional parameters filled from the page
+   * clock
+   */
+  actionBytes: z.number().int().min(1).max(MOST_GENERATED).optional(),
   actionFills: z.record(z.string().regex(ID), z.literal('now')).optional(),
   /**
    * A bytes parameter whose exact length follows an enum parameter's value (SLH-DSA's seed, by its
    * set): a length for each of the enum's values. The page's length and Generate's byte count are
    * then the chosen value's (`sizedParam`), in place of `constraint` and `actionBytes`. Only the
-   * page reads it: the op checks the length itself, so its error names the value
+   * page reads it: the op checks the length itself, so its error names the value. A `constraint`
+   * beside it lists every value's length, for the engine and the wires (DES's key)
    */
   lenBy: z
     .strictObject({
@@ -628,6 +637,15 @@ export function sizedParam(
 }
 
 /**
+ * How many random bytes Generate stores: as many as the field holds (`held`), when that's a length
+ * the parameter takes, so a 16-byte key gives way to another of 16; else `actionBytes`
+ */
+export function generatedLength(p: OpParam, held: number): number | undefined {
+  const keeps = held > 0 && held <= MOST_GENERATED && lengthOk(held, p.constraint?.len);
+  return keeps ? held : p.actionBytes;
+}
+
+/**
  * The rules a JSON Schema can't say: unique ids, the control fits the type, the default fits the
  * parameter, an enum has values, the id starts with the category, a wired parameter's port type
  * can hold it, an effect op has the effect shape. Returns the problems found (empty when valid).
@@ -766,8 +784,12 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
         say(`param "${p.id}": Generate needs a text, bytes or number control`);
       if (p.control === 'number' && (p.type !== 'int' || (p.actionBytes ?? 0) > 8))
         say(`param "${p.id}": Generate on a number needs an integer and at most eight bytes`);
-      if (p.control === 'bytes' && p.constraint?.len !== p.actionBytes)
-        say(`param "${p.id}": Generate needs the bytes control's fixed length`);
+      if (
+        p.control === 'bytes' &&
+        p.actionBytes !== undefined &&
+        !lengthOk(p.actionBytes, p.constraint?.len)
+      )
+        say(`param "${p.id}": Generate needs a byte count its constraint allows`);
     } else if (p.actionBytes !== undefined || p.actionFills !== undefined) {
       say(`param "${p.id}": actionBytes and actionFills are for Generate`);
     }
@@ -784,8 +806,10 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
       const by = spec.params.find(q => q.id === p.lenBy?.param);
       const lengths = Object.keys(p.lenBy.len);
       if (p.type !== 'bytes') say(`param "${p.id}": lenBy is a bytes param's`);
-      if (p.constraint || p.port?.constraint || p.actionBytes !== undefined)
-        say(`param "${p.id}": lenBy takes the place of the constraint and actionBytes`);
+      if (p.actionBytes !== undefined) say(`param "${p.id}": lenBy takes the place of actionBytes`);
+      const allowed = [p.constraint?.len, p.port?.constraint?.len];
+      if (Object.values(p.lenBy.len).some(len => !allowed.every(c => lengthOk(len, c))))
+        say(`param "${p.id}": lenBy has a length the constraint refuses`);
       if (by?.type !== 'enum') say(`param "${p.id}": lenBy needs an enum parameter`);
       else if (
         lengths.length !== by.values?.length ||

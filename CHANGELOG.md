@@ -12,6 +12,14 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ## Unreleased
 
+### Added
+
+- BitsMixer: *Generate* fills a key, an IV, a nonce or a salt with random bytes, on AES, DES, Blowfish
+  and ChaCha20-Poly1305 encrypt, ChaCha20, RC4, HMAC, BLAKE2b, BLAKE2s, BLAKE3, PBKDF2, HKDF and
+  scrypt. A field that already holds up to 64 bytes, of a length it takes, gets as many new ones.
+- BitsMixer: a DES key's length shows in red when it isn't the one its *Variant* takes.
+- On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
+
 ### Fixed
 
 - BitsMixer: *Generate* on Random's *Seed* is on the field's own edge, beside its base, as it is on

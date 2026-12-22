@@ -292,3 +292,159 @@ describe.each(cases)('$op $edit (promoted: $promoted)', fields => {
     expect(document.activeElement).toBe(field.editor);
   });
 });
+
+/** The bytes fields whose length can vary or that had no Generate: what an empty one gets */
+const GENERATED = [
+  ['cipher.aes.encrypt', 'key', 32],
+  ['cipher.aes.encrypt', 'iv', 16],
+  ['cipher.aes.encrypt', 'nonce', 12],
+  ['cipher.chacha20.crypt', 'key', 32],
+  ['cipher.chacha20.crypt', 'nonce', 12],
+  ['cipher.chacha20.poly1305-encrypt', 'key', 32],
+  ['cipher.chacha20.poly1305-encrypt', 'nonce', 12],
+  ['cipher.des.encrypt', 'key', 8],
+  ['cipher.des.encrypt', 'iv', 8],
+  ['cipher.blowfish.encrypt', 'key', 16],
+  ['cipher.blowfish.encrypt', 'iv', 8],
+  ['cipher.rc4.crypt', 'key', 16],
+  ['hash.hmac.digest', 'key', 64],
+  ['hash.blake2.blake2b', 'key', 32],
+  ['hash.blake2.blake2s', 'key', 32],
+  ['hash.blake3.digest', 'key', 32],
+  ['kdf.pbkdf2.derive', 'salt', 16],
+  ['kdf.hkdf.derive', 'salt', 16],
+  ['kdf.scrypt.derive', 'salt', 16],
+] as const;
+
+/** The values that show a parameter another one hides */
+const SHOWN_BY: Record<string, Record<string, BmParam>> = {
+  'cipher.aes.encrypt nonce': { mode: 'gcm' },
+  'hash.blake3.digest key': { mode: 'keyed' },
+};
+
+/** The op's one field, holding `bytes` bytes of 0xaa */
+function bytesField(
+  op: string,
+  param: string,
+  bytes: number,
+  others: Record<string, BmParam> = SHOWN_BY[`${op} ${param}`] ?? {}
+) {
+  const id = sheet().addNode({ kind: 'op', op }, position);
+  for (const [other, value] of Object.entries(others)) sheet().setParam(id, other, value);
+  const held = { hex: 'aa'.repeat(bytes) };
+  sheet().setParam(id, param, held);
+  const field = specOf(op)?.params.find(p => p.id === param);
+  assert(field, `Missing ${op} ${param}`);
+  resetHistory();
+  const { container, getByRole, queryByRole } = render(
+    <Rows id={id} op={op} fields={[{ id: param, param: field }]} />
+  );
+  const stored = () => {
+    const node = sheet().nodes.find(n => n.id === id);
+    if (node?.kind !== 'op') throw new Error('Missing node');
+    return node.params[param];
+  };
+  return {
+    held,
+    stored,
+    size: () => {
+      const value = stored();
+      assert(typeof value === 'object' && 'hex' in value);
+      return value.hex.length / 2;
+    },
+    action: () => queryByRole('button', { name: 'Generate' }),
+    press: () => {
+      const button = getByRole('button', { name: 'Generate' });
+      fireEvent.pointerDown(button);
+      fireEvent.mouseDown(button, { button: 0 });
+      fireEvent.click(button);
+    },
+    type: (draft: string) => {
+      const view = container.querySelector('[data-bm-param] [role="button"]');
+      assert(view, 'Missing field view');
+      fireEvent.click(view);
+      const editor = container.querySelector('textarea');
+      assert(editor, 'Missing field editor');
+      act(() => editor.focus());
+      fireEvent.input(editor, { target: { value: draft } });
+    },
+  };
+}
+
+describe('the length Generate gives a bytes field', () => {
+  it.each(GENERATED)('%s %s, empty: %i bytes, undone in one step', (op, param, bytes) => {
+    const field = bytesField(op, param, 0);
+    field.press();
+    expect(field.size()).toBe(bytes);
+    act(() => expect(applyHistory('undo')).toBe(true));
+    expect(field.stored()).toEqual(field.held);
+    expect(applyHistory('undo')).toBe(false);
+  });
+
+  it.each([
+    ['cipher.aes.encrypt', 'key', 16],
+    ['cipher.aes.encrypt', 'key', 24],
+    ['cipher.aes.encrypt', 'nonce', 16],
+    ['cipher.des.encrypt', 'key', 8],
+    ['cipher.blowfish.encrypt', 'key', 5],
+    ['hash.hmac.digest', 'key', 20],
+    ['kdf.pbkdf2.derive', 'salt', 64],
+  ])('%s %s keeps a held length of %i', (op, param, bytes) => {
+    const field = bytesField(op, param, bytes);
+    field.press();
+    expect(field.size()).toBe(bytes);
+    expect(field.stored()).not.toEqual(field.held);
+    act(() => expect(applyHistory('undo')).toBe(true));
+    expect(field.stored()).toEqual(field.held);
+  });
+
+  it.each([
+    ['des', 8],
+    ['tdes2key', 16],
+    ['tdes3key', 24],
+  ])('a DES key has the length of its variant, %s: %i', (variant, bytes) => {
+    // Held: the length of another variant
+    const field = bytesField('cipher.des.encrypt', 'key', bytes === 8 ? 24 : 8, { variant });
+    field.press();
+    expect(field.size()).toBe(bytes);
+  });
+
+  it.each([
+    ['cipher.aes.encrypt', 'key', 20, 32],
+    ['cipher.chacha20.crypt', 'nonce', 8, 12],
+    // Allowed, and longer than Generate's most
+    ['cipher.aes.encrypt', 'nonce', 65, 12],
+    ['kdf.pbkdf2.derive', 'salt', 65, 16],
+  ])('%s %s with %i bytes gets %i', (op, param, bytes, given) => {
+    const field = bytesField(op, param, bytes);
+    field.press();
+    expect(field.size()).toBe(given);
+  });
+
+  it.each([
+    ['a length the field takes', 'bb'.repeat(16), 16],
+    ['a length it doesn’t take', 'bb'.repeat(5), 24],
+    ['half a byte', 'bbb', 24],
+    ['no hex', 'xyz', 24],
+    ['nothing', '', 24],
+  ])('a draft of %s, over a stored key of 24 bytes', (_, draft, given) => {
+    const field = bytesField('cipher.aes.encrypt', 'key', 24);
+    field.type(draft);
+    field.press();
+    expect(field.size()).toBe(given);
+    act(() => expect(applyHistory('undo')).toBe(true));
+    expect(field.stored()).toEqual(field.held);
+  });
+
+  it.each([
+    'cipher.aes.decrypt',
+    'cipher.chacha20.poly1305-decrypt',
+    'cipher.des.decrypt',
+    'cipher.blowfish.decrypt',
+  ])('%s has no Generate', op => {
+    const params = specOf(op)?.params ?? [];
+    expect(params.some(p => p.id === 'key')).toBe(true);
+    expect(params.filter(p => p.action)).toEqual([]);
+    expect(bytesField(op, 'key', 0).action()).toBeNull();
+  });
+});

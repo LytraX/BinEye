@@ -4721,7 +4721,8 @@ reasons. Parameter helpers such as **Generate** and **Set to now** use `EdgeChip
 edge pill, including when a chain exposes the parameter. It is the pill's first item: `edgeAction`
 of `BytesField`, `TextField` and `CompactNumberInput`. A number field's pill shows at rest, hovered
 and while editing, as the bytes field's does (`EdgeStrip`, fainter while editing). Pressing the
-action starts no edit, and the draft being typed is replaced. A wired parameter has no action, and
+action starts no edit, and the draft being typed is replaced; the draft's length can decide how many
+bytes Generate gives (ENGINE.md, "UUIDs and stored parameter actions"). A wired parameter has no action, and
 where a chain's instance gives the parameter's value it is disabled.
 The menu offers **Choose another file…** and **Forget the file**. An unavailable value and a write
 in progress each give a disabled reason. A successful write says “Written <size> at <time>”.

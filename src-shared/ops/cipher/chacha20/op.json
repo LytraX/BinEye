@@ -23,6 +23,8 @@
       "id": "key",
       "type": "bytes",
       "control": "bytes",
+      "action": "generate",
+      "actionBytes": 32,
       "default": {
         "hex": ""
       },
@@ -40,6 +42,8 @@
       "id": "nonce",
       "type": "bytes",
       "control": "bytes",
+      "action": "generate",
+      "actionBytes": 12,
       "default": {
         "hex": "000000000000000000000000"
       },
