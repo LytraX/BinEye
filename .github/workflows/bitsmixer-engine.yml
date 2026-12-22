@@ -162,18 +162,49 @@ jobs:
       - name: The vcpkg overlays match the baseline
         run: node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg "$VCPKG_ROOT"
 
+  # The systems the native job runs on. A pull request that changes only TypeScript, of the files this
+  # workflow starts on, runs on Linux: its engine is the base's, and the chain vectors' graph forms,
+  # which that code makes, are the same on every system. The nightly run has all three
+  systems:
+    name: systems
+    # Not on the weekly schedule: that one is the fuzz job's long run
+    if: github.event.schedule != '17 12 * * 0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # a pull request's merge commit and its parents, the first of them the base
+
+      - name: Pick the systems
+        id: pick
+        run: |
+          linux='{"os":"linux","self":"bineye-linux","hosted":"ubuntu-22.04"}'
+          windows='{"os":"windows","self":"bineye-windows","hosted":"windows-2025-vs2026"}'
+          macos='{"os":"macos","self":"bineye-macos","hosted":"macos-15"}'
+          systems="$linux,$windows,$macos"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed=$(git diff --name-only --no-renames HEAD^1 HEAD -- \
+              src-shared/cpp src-shared/ops src-shared/formats src-shared/ops-fixtures \
+              scripts/bitsmixer scripts/third-party scripts/third-party-notices.mjs scripts/ci \
+              vcpkg.json vcpkg-configuration.json .github/actions .github/workflows/bitsmixer-engine.yml)
+            [ -n "$changed" ] || systems="$linux"
+          fi
+          echo "matrix={\"include\":[$systems]}" | tee -a "$GITHUB_OUTPUT"
+
   # The engine and its tests natively, and the ops' imports
   native:
     name: native (${{ matrix.os }})
+    needs: systems
     # Not on the weekly schedule: that one is the fuzz job's long run
     if: github.event.schedule != '17 12 * * 0'
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { os: linux, self: bineye-linux, hosted: ubuntu-22.04 }
-          - { os: windows, self: bineye-windows, hosted: windows-2025-vs2026 }
-          - { os: macos, self: bineye-macos, hosted: macos-15 }
+      matrix: ${{ fromJSON(needs.systems.outputs.matrix) }}
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && matrix.self || matrix.hosted }}
     # The longer limit is GitHub's runners': fewer cores, and after a cache miss everything
     # from source
