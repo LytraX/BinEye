@@ -176,7 +176,9 @@ describe('Use Reduce', () => {
     fireEvent.click(badge());
     fireEvent.click(screen.getByRole('button', { name: 'Use Reduce' }));
 
-    const reduce = sheet().nodes.find(n => n.kind === 'op' && n.op === 'list.reduce.numbers')!;
+    const reduce = sheet().nodes.find(
+      n => n.kind === 'op' && n.op === 'list.reduce.numbers'
+    ) as OpNode;
     expect(intoNode(reduce.id)).toEqual([[list, 'in']]);
     expect(intoNode(text)).toEqual([[reduce.id, 'in']]);
     expect(intoNode(count)).toEqual([[a, 'in']]);
