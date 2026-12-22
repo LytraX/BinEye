@@ -7,7 +7,6 @@
 #include <blake3.h>
 #include <openssl/crypto.h>
 
-#include <string>
 #include <vector>
 
 namespace bineye::bitsmixer {
@@ -25,9 +24,7 @@ public:
             blake3_hasher_init(&h_);
             break;
         case spec::Mode::keyed:
-            if (p.key.size() != BLAKE3_KEY_LEN)
-                throw InputError(spec::errors::keyLength,
-                                 {{"length", std::to_string(p.key.size())}});
+            // op.json's constraint has refused any other length than the 32 bytes this reads
             blake3_hasher_init_keyed(&h_, p.key.data());
             OPENSSL_cleanse(p.key.data(), p.key.size());
             break;

@@ -23,7 +23,8 @@ own; their changes are listed under the release they lead to. Versions follow
   smallest or largest so far, an average, or an AND, OR or XOR.
 - BitsMixer: an Arithmetic that adds or multiplies, with a list in *A* and nothing in *B*, offers
   Reduce: press *each* beside its title, then *Use Reduce*, for the total of the whole list.
-- BitsMixer: a DES key's length shows in red when it isn't the one its *Variant* takes.
+- BitsMixer: a DES key's length shows in red when it isn't the one its *Variant* takes, and a BLAKE3
+  key's when it isn't 32 bytes.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 
 ### Fixed
