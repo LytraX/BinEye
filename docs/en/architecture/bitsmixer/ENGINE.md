@@ -6062,7 +6062,7 @@ executables. libarchive decrypts none, and its files stay byte for byte as
 - **The password:** Extract file's *Password*, the port ZIP's entries and a 7z's header use, read
   as UTF-8 text. Missing: `noPassword` (scheme 7zAES), as ZIP's.
 - **List archive** is unchanged for them: `method` (`lzma2 7zaes`) and `encrypted` as before.
-- RAR's encrypted entries (RAR 3's AES-128, RAR5's AES-256) are still refused, as in 147.
+- RAR's encrypted entries (RAR 3's AES-128, RAR5's AES-256) are still refused.
 
 ### The vectors
 

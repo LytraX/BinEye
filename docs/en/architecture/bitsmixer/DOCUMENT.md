@@ -200,7 +200,7 @@ the app rounds and clamps. An op's `params` are the op's (below).
   ```
 
   - **Written** when the sheet shown isn't the first, or the file had the field: a document
-    showing its first sheet is written as before 119. Showing another tab, like a pan or a zoom,
+    showing its first sheet has no such field. Showing another tab, like a pan or a zoom,
     is a view change. It is kept in the working copy for unsaved documents or in the session for
     saved ones. Save stays available with the current unsaved indicator (UI.md, "Looking around
     isn't an edit").
@@ -250,8 +250,8 @@ the app rounds and clamps. An op's `params` are the op's (below).
     "params": { "key": { "hex": "" } }, "bypass": true }
   ```
 
-  - **Written** only when on; off is the field's absence, so a document without bypass is written
-    as before 122.
+  - **Written** only when on; off is the field's absence, so a document without bypass has
+    no such field.
   - **Read:** only `true` bypasses. Anything else (`false`, another type) reads as off and isn't
     written back. The schema doesn't check it, so a wrong value never fails a document.
   - **An op that can't be bypassed** (no pair: Parse JSON, bytes in, record out), bypassed by a
@@ -283,7 +283,7 @@ the app rounds and clamps. An op's `params` are the op's (below).
     (`"hex"`, `"text"`, `"bin"` and `"oct"`), so a unit there would make an
     older build refuse the document.
   - **Written** with every field when on; off is the field's absence, so a document without repeat
-    is written as before 123.
+    has no such field.
   - **Read:** an object turns repeat on, each field checked and its default taken where it's wrong
     (`until` fails, `max` 64, `text` false, `pass` last); anything that isn't an object reads as off. Its
     fields this build doesn't know are kept.

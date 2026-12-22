@@ -225,8 +225,8 @@ containers stay open in the engine, so a later close of that file by the new pag
 elsewhere) drops the host's record while the engine still holds the file, and the next open fails
 the same way. Giving everything up at a page's start leaves nothing behind.
 
-The op is optional: a host from before 119 refuses it (`bad-command`) and the page goes on, and a
-page from before 119 never sends it. So the bindings' version isn't raised.
+The op is optional: a host that doesn't know it refuses it (`bad-command`) and the page goes on, and a
+page that doesn't know it never sends it. So the bindings' version isn't raised.
 
 The page has its part too: an *Open* of the document already open (the session's file reopened
 at the start, then the same file from the command line) gets the same file id for its new
