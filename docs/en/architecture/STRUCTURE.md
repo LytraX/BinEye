@@ -1,7 +1,7 @@
 # The code's structure
 
 Where code goes, in the TypeScript the app, the VS Code extension, the scripts and the tests share
-(`src-shared/typescript`, task 152) and in the app (`src-app`, task 152 fix 1).
+(`src-shared/typescript`) and in the app (`src-app`).
 
 ## `src-shared/typescript`
 

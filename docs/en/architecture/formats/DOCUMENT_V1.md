@@ -116,7 +116,7 @@ The pre-2.0 code (`feature/calculator` before R2) reads the 1.5.4 document fully
 | unknown keys | stripped (the parsed result is used) | same |
 | `version` | still any integer > 0 (2 and 99 are read as v1) | **Changed in 2.0:** 1 is upgraded, 2 is read as v2, above 2 is refused (`newerVersion`) |
 
-Other pre-2.0 behaviour pinned by the task 11 golden tests, all **changed in 2.0**:
+Other pre-2.0 behaviour pinned by the golden tests, all **changed in 2.0**:
 
 - `int` is not normalized to `intResolution`. `"-1"` stays `-1n` in the sheet and is saved back as
   `"0x-1"`, which the reader then rejects. `"0x1ffffffff"` at 32 bits stays as is in the sheet (the bits

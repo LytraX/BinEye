@@ -235,7 +235,7 @@ sheet comes back with its view, its selection and the definition open over it (`
 `open-chain.ts`), and the document stays as saved as it was. The focus comes back too, with the caret or
 the selection in a text, and so does what the nodes' texts and lists are scrolled to (`sheet-place.ts`).
 It's back as soon as the sheet is measured: the picture is drawn from what was measured. A tool that isn't on the screen is drawn
-under the page shown, unseen ([LOADING.md](LOADING.md#tools-kept-alive-task-151)), so
+under the page shown, unseen ([LOADING.md](LOADING.md#tools-kept-alive)), so
 nothing covers Settings or Help. What the user does in that moment reaches nothing and ends the
 picture: the reply says they are busy. An agent's change waits until their sheet is back. A document
 opened in that moment stays as it is, and ends the picture too.
@@ -485,14 +485,15 @@ and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`
 
 **A wire's sides.** A port is at its node's side, an output at the right and an input at the left, and
 most nodes have each port a second time at the bottom or the top
-([UI.md, Twin sockets](bitsmixer/UI.md#twin-sockets-task-165)). `connect` takes `fromSide` (`right` or `bottom`) and `toSide` (`left` or `top`), each on its own, and
-the same wire connected again moves to the sides given. A side left out follows the places: from bottom to top
-where the receiver is whole under the sender and begins no further right than the sender's right edge
-(`goesDown` in `domain/wire-sides.ts`), else the usual ones. It is worked out once every node of the call
-has its place, for the wires the call made and those of the nodes it added or moved; a wire of neither
-keeps its sides. `arrange_sheet` does it for the wires of the nodes it places. A Reroute and a Tree
-record have no second ports, so `bottom` and `top` are refused there.
-`describe_document` gives a wire `fromSide: "bottom"` and `toSide: "top"`, and nothing for the usual sides.
+([UI.md, Twin sockets](bitsmixer/UI.md#twin-sockets)). `connect` takes `fromSide` (`right` or
+`bottom`) and `toSide` (`left` or `top`), each on its own, and the same wire connected again moves
+to the sides given. A side left out follows the places: from bottom to top where the receiver is
+whole under the sender and begins no further right than the sender's right edge (`goesDown` in
+`domain/wire-sides.ts`), else the usual ones. It is worked out once every node of the call has its
+place, for the wires the call made and those of the nodes it added or moved; a wire of neither keeps
+its sides. `arrange_sheet` does it for the wires of the nodes it places. A Reroute and a Tree record
+have no second ports, so `bottom` and `top` are refused there. `describe_document` gives a wire
+`fromSide: "bottom"` and `toSide: "top"`, and nothing for the usual sides.
 
 **A file's revision.** `describe_document` and `run_document` give a document's revision: the SHA-256 of
 its file's bytes, worked out by the engine's own digest (`mcp/revision.ts`). The tools that change a
