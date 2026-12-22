@@ -28,6 +28,10 @@ function press(text: string): Pressed {
 
 /** Each with presses that are it, and presses that aren't */
 const PRESSES: Record<ShortcutId, { yes: string[]; no: string[] }> = {
+  'document.save': {
+    yes: ['ctrl+s', 'ctrl+S', 'meta+s', 'ctrl+σ@KeyS'],
+    no: ['s', 'ctrl+shift+S', 'ctrl+alt+s'],
+  },
   'history.undo': {
     // A Greek or a Cyrillic layout's letter goes by its place, a German or a French one's by itself
     yes: ['ctrl+z', 'ctrl+Z', 'meta+z', 'ctrl+ζ@KeyZ', 'ctrl+я@KeyZ', 'ctrl+z@KeyY', 'ctrl+z@KeyW'],

@@ -10,7 +10,7 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 4.3.0 – 2026-12-22
 
 The big news is **BitsMixer**, a second tool beside Words. Put a file, a text or some bytes on a
 sheet, wire them through operations, and see the result of every step as you work.
@@ -90,6 +90,7 @@ from a terminal, in scripts and in builds.
   and save it, as BitsMixer's documents do.
 - Words and BitsMixer: every node's menu has Copy ID, which copies its address in the document
   (`sheet-1/n3`).
+- Words and BitsMixer: Ctrl+S (Cmd+S on a Mac) saves the document, with what you are still typing.
 - Words: undo and redo, with Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y (Cmd on a Mac) and two buttons after Save
   that say what they would undo or redo. A whole drag is one step, every edit can be undone, and a sheet
   closed by mistake comes back with its nodes and the links to it. Undoing goes to the sheet where it

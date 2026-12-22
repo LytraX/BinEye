@@ -407,9 +407,9 @@ nothing in the window. The menu is the standard shape:
   ([Undo and redo](STATE_MANAGEMENT.md#undo-and-redo)).
 - **Window**: Minimize ⌘M and Zoom, plus AppKit's windows menu items.
 
-No ⌘N/⌘O/⌘S items on purpose: opening goes through the index page or the document mechanism above
-and saving is automatic, so those keys have no native item and reach the page. The app's own
-shortcuts keep working: ⌘S/⌘O/⌘N are not claimed, and Undo/Redo are responder-validated so they
+No ⌘N/⌘O/⌘S items on purpose: opening goes through the index page or the document mechanism above,
+and ⌘S is the page's own shortcut (`use-save-key.ts`), so those keys have no native item and reach
+the page. The app's own shortcuts keep working: ⌘S/⌘O/⌘N are not claimed, and Undo/Redo are responder-validated so they
 are disabled outside a text editor and let ⌘Z/⇧⌘Z through to the page. Measured with a test-build
 key logger on macOS 26 (task 59): the page receives ⌘S/⌘O/⌘N and, over the canvas, ⌘Z/⇧⌘Z; inside a
 text field the Edit keys act as standard field editing (⌘Z there undoes the typing, not the

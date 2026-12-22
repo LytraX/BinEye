@@ -49,7 +49,7 @@ The latest release's `SHA256SUMS` lists the SHA-256 of each file: https://bineye
 In PowerShell, in the folder you downloaded to:
 
 ```powershell
-Get-FileHash .\BinEye-4.2.0-win64-installer.exe
+Get-FileHash .\BinEye-4.3.0-win64-installer.exe
 ```
 
 The printed hash must equal the line of that file in `SHA256SUMS`.

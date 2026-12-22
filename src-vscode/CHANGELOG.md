@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.3.0
 
 The big news is **BitsMixer**, a second editor beside Words: `*.bitsmixer.bineye` documents open in
 VS Code. Put a file, a text or some bytes on a sheet, wire them through operations, and see the result

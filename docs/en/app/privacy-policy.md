@@ -18,7 +18,7 @@ This policy is for BinEye everywhere it runs: the desktop app on Windows, macOS 
 | **The web app's own files** | When you open the web app, and while it is open, to look for a new version | bineye.lytrax.io | What your browser sends for any page, like its name and language. Nothing about you or your documents | It can't be turned off: it is how a web app gets to you. The desktop app has its files with it |
 | **A picture from the web in a BitsMixer report** | When you press *Embed* on that picture | The picture's address, which is in the report | What a browser sends for any picture, without cookies and without saying where it was asked from | Don't press *Embed*. Until then the picture isn't loaded |
 
-A link opens in your browser when you click it, and from there it is a visit like any other. The download links lead to GitHub, which sees the download as it sees any visit.
+A link opens in your browser when you click it, and from there it is a visit like any other. The download links go through our site to GitHub, so that the links in older versions of BinEye keep working. GitHub sees the download as it sees any visit.
 
 The Microsoft Store, the Snap Store and VS Code update BinEye themselves, by their own rules. BinEye asks for nothing there; the extension's page shows pictures from bineye.lytrax.io.
 

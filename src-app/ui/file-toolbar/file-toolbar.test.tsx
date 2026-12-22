@@ -1,8 +1,10 @@
 /** The row both tools share: its buttons, its two menus, and what it says of the document */
 import '@i18n';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { LuUndo2 } from 'react-icons/lu';
+import { addOwnerWindow } from '@ui/owner-window';
+import { useUncommitted } from '@ui/controls/uncommitted';
 import { FileToolbar } from './file-toolbar';
 
 const mockReveal = jest.fn<Promise<void>, [unknown, { path: string }]>();
@@ -13,6 +15,11 @@ jest.mock('@shared/tools/bitsmixer/client/desktop', () => ({
 }));
 const mockCopied = jest.fn<Promise<'copied'>, [string]>(() => Promise.resolve('copied'));
 jest.mock('@ui/clipboard', () => ({ writeTextClipboard: (text: string) => mockCopied(text) }));
+
+jest.mock('@utils/system', () => ({
+  ...jest.requireActual<object>('@utils/system'),
+  isCppBackend: true,
+}));
 
 type Props = ComponentProps<typeof FileToolbar>;
 const run = {
@@ -173,4 +180,104 @@ it('Close has its own state', () => {
   render(<FileToolbar {...props} close={{ onClick: run.close, disabled: true }} />);
   expect(button('Close')).toBeDisabled();
   expect(within(button('Close')).queryByText('Close')).toBeNull();
+});
+
+describe('Save’s key', () => {
+  const press = (target: Element = document.body, more = {}) =>
+    fireEvent.keyDown(target, { key: 's', code: 'KeyS', ctrlKey: true, ...more });
+  const later = () => act(() => new Promise(resolve => setTimeout(resolve)));
+
+  it('saves once while it’s held, and only where Save is enabled', async () => {
+    const { rerender, unmount } = render(<FileToolbar {...props} />);
+    // Taken from the browser, which would save the page
+    expect(press()).toBe(false);
+    press(document.body, { repeat: true });
+    await later();
+    expect(run.save).toHaveBeenCalledTimes(1);
+
+    rerender(<FileToolbar {...props} save={{ onClick: run.save, disabled: true }} />);
+    expect(press()).toBe(false);
+    await later();
+    expect(run.save).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(press()).toBe(true);
+  });
+
+  it('saves from an editor that keeps its keys, and leaves the focus there', async () => {
+    render(
+      <>
+        <FileToolbar {...props} />
+        <textarea aria-label="Text" onKeyDown={e => e.stopPropagation()} />
+      </>
+    );
+    const field = screen.getByRole('textbox', { name: 'Text' });
+    act(() => field.focus());
+    press(field);
+    await later();
+    expect(run.save).toHaveBeenCalledTimes(1);
+    expect(field).toHaveFocus();
+  });
+
+  it('works on the desktop in another window of the tool’s own, not in another tool’s', async () => {
+    const other = document.body.appendChild(document.createElement('iframe'));
+    const win = other.contentWindow as Window;
+    const gone = addOwnerWindow(win);
+    const { rerender } = render(<FileToolbar {...props} />);
+    press(win.document.body);
+    await later();
+    expect(run.save).not.toHaveBeenCalled();
+    rerender(<FileToolbar {...props} save={{ onClick: run.save, inItsWindows: true }} />);
+    press(win.document.body);
+    await later();
+    expect(run.save).toHaveBeenCalledTimes(1);
+    gone();
+    other.remove();
+  });
+
+  it('doesn’t save under a dialog', async () => {
+    render(
+      <>
+        <FileToolbar {...props} />
+        <div role="dialog" aria-modal="true" />
+      </>
+    );
+    expect(press()).toBe(false);
+    await later();
+    expect(run.save).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['takes when it’s left', false],
+    ['drops when it’s left', true],
+  ])('saves what is typed first, in a field that it %s', async (_, drops) => {
+    const saved = jest.fn();
+    function Typed() {
+      const [value, setValue] = useState('');
+      const [draft, setDraft] = useState<string | null>(null);
+      const commit = () => {
+        setValue(draft ?? value);
+        setDraft(null);
+      };
+      useUncommitted(draft !== null, drops ? commit : undefined);
+      return (
+        <>
+          <FileToolbar {...props} save={{ onClick: () => saved(value), disabled: !value }} />
+          <input
+            aria-label="Typed"
+            value={draft ?? value}
+            onChange={e => setDraft(e.target.value)}
+            onBlur={drops ? () => setDraft(null) : commit}
+          />
+        </>
+      );
+    }
+    render(<Typed />);
+    const field = screen.getByRole('textbox', { name: 'Typed' });
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: '255' } });
+    press(field);
+    await later();
+    expect(saved.mock.calls).toEqual([['255']]);
+    expect(field).toHaveFocus();
+  });
 });

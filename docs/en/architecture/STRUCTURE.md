@@ -272,7 +272,7 @@ what it's pressed with, also on a Mac where that differs.
 1. Its entry in `SPECS`, under the place it works in.
 2. What it does, in `src-app/i18n/languages/en/docs-shortcuts.ts`. It doesn't compile without.
 3. Its handler asks `isShortcut(event, id)`, and the menu that shows it `shortcutKeys(id)`. Undo and
-   redo go through `ShortcutManager.registerListed`.
+   redo go through `ShortcutManager.registerListed`; Save's is the file row's (`use-save-key.ts`).
 4. Its presses in `shortcuts.test.ts`, with the Mac's keys.
 
 The documentation's page and its search have it from the list. The plain keys of a control (a

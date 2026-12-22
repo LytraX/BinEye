@@ -351,6 +351,21 @@ describe('the window', () => {
     expect(latest().win.document.title).toBe('b.bitsmixer.bineye · Sidebar');
   });
 
+  it('with no tab names BitsMixer, as it stays open beside Words; the panel needn’t', () => {
+    setup();
+    fireEvent.click(button());
+    ready();
+    act(() => {
+      for (const tabs of [sidebarTabs, windowTabs]) {
+        const { active } = tabs.state.tabs;
+        if (active !== null) tabs.close(active);
+      }
+    });
+    const says = (doc: Document) => doc.querySelector('[data-bm-sidebar-empty]')?.textContent;
+    expect(says(latest().win.document)).toBe('Select a monitor in BitsMixer to show it here.');
+    expect(says(document)).toBe('Select a monitor to show it here.');
+  });
+
   it('is drawn again after its own reload, its tabs and pins kept', () => {
     const [report, hex] = setup();
     fireEvent.click(button());
