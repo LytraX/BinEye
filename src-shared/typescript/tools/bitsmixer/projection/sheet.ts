@@ -131,8 +131,8 @@ export interface InputNode extends NamedNode {
   kind: 'input';
   source: string;
   /**
-   * The node's width and its field's greatest height, in CSS px (resizable). The field
-   * grows with its value up to that height, then scrolls. Absent: the defaults
+   * The node's width and its field's greatest height, in CSS px (resizable). Unless the height is
+   * exact, the field grows with its value up to it, then scrolls. Absent: the defaults
    */
   width?: number;
   height?: number;

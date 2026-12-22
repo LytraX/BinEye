@@ -2104,7 +2104,8 @@ bytes, under it 8.
   it. The face's ground fills what the lines don't: the placeholder stays at the top, Hex's rows
   stay whole, and a press under the last line puts the caret at the end of the value.
 - **The drag starts from the height shown,** so the field follows the pointer from its first pixel.
-  A drag of the width alone leaves the height automatic.
+  A drag of the width alone leaves the height automatic, also when the hand drifts up or down a
+  little: the height moves from 4 px on, or a tenth of the way sideways, 12 px at most.
 - **A double click on the corner** makes the height automatic again and keeps the width, one step to
   undo; it does nothing when it is automatic already. The List's corner does the same.
 
@@ -2501,7 +2502,7 @@ new frame.
   re-renders. The ports and the wires follow: the canvas measures the frame with its
   ResizeObserver.
 - **The sheet once, on release:** one `resizeNode`, so the document is marked changed once and undo
-  has one step; a press with no move writes nothing, and a drag of the width alone writes no height.
+  has one step; a press that moves under 3 px writes nothing, and a drag of the width alone writes no height.
   A drag ends on the button's release, the window
   losing focus, or the node going.
 - **Reads wait for the size** (`useSettled`): what a view asks the engine for by its size is keyed by

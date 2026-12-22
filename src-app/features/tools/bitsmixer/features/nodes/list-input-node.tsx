@@ -255,7 +255,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
         <span
           className={styles.resize}
           data-export="skip"
-          title={t('tools.bitsmixer.nodes.input.resize')}
+          title={t('tools.bitsmixer.nodes.input.resizeOrReset')}
           onMouseDown={corner.onResizeDown}
           onDoubleClick={corner.onResizeReset}
         />

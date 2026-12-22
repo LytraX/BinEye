@@ -242,9 +242,9 @@ describe('useCornerResize', () => {
     release();
     expect(write.mock.lastCall).toEqual(['n1', 350]);
     fireEvent.mouseDown(corner, { button: 0, clientX: 100, clientY: 100 });
-    move(100, 101);
+    move(100, 105);
     flushFrame();
-    expect(renders.at(-1)).toEqual({ w: 300, h: 121, resizing: true });
+    expect(renders.at(-1)).toEqual({ w: 300, h: 125, resizing: true });
     expect(corner.dataset.dragged).toBe('true');
     move(100, 90);
     release();
@@ -252,12 +252,44 @@ describe('useCornerResize', () => {
     expect(write).toHaveBeenCalledTimes(2);
   });
 
-  it('writes nothing for a press with no move', () => {
+  it('writes nothing for a press with no move, or a hand’s tremor', () => {
     const write = jest.fn();
     const { getByTestId } = render(<Harness write={write} renders={[]} />);
-    fireEvent.mouseDown(getByTestId('corner'), { button: 0, clientX: 100, clientY: 100 });
-    release();
+    for (const [x, y] of [
+      [100, 100],
+      [101, 102],
+    ]) {
+      fireEvent.mouseDown(getByTestId('corner'), { button: 0, clientX: 100, clientY: 100 });
+      move(x, y);
+      release();
+    }
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an automatic height', { grown: () => 120 }],
+    ['a height held short', { maxHeight: 150 }],
+  ])('%s: a drag sideways may drift, and one that turns down moves it', (_, props) => {
+    const write = jest.fn();
+    const { getByTestId } = render(<Harness write={write} renders={[]} {...props} />);
+    const corner = getByTestId('corner');
+    for (const [x, y] of [
+      [180, 102],
+      [250, 86],
+    ]) {
+      fireEvent.mouseDown(corner, { button: 0, clientX: 100, clientY: 100 });
+      move(x, y);
+      release();
+      expect(write.mock.lastCall).toEqual([
+        'n1',
+        200 + x,
+        ...(y === 86 ? [expect.any(Number)] : []),
+      ]);
+    }
+    fireEvent.mouseDown(corner, { button: 0, clientX: 100, clientY: 100 });
+    move(250, 89);
+    release();
+    expect(write.mock.lastCall).toEqual(['n1', 450]);
   });
 
   it('writes once to the sheet store by default: one change, one undo step', () => {
@@ -309,7 +341,7 @@ describe.each([
       return <Drawn node={useSheetStore(s => s.nodes.find(n => n.id === id)) as BmUiNode} />;
     }
     const { container } = render(<Shown />);
-    const corner = container.querySelector('[title="Drag to resize"]') as HTMLElement;
+    const corner = container.querySelector('[title^="Drag to resize"]') as HTMLElement;
     const drag = (x: number, y: number) => {
       fireEvent.mouseDown(corner, { button: 0, clientX: 0, clientY: 0 });
       move(x, y);
@@ -321,7 +353,7 @@ describe.each([
 
   it('dragged sideways changes the width alone', () => {
     const { now, drag } = shown();
-    drag(80, 0);
+    drag(80, 2);
     expect(now()).toMatchObject({ width: 680 });
     expect(now()).not.toHaveProperty('height');
   });

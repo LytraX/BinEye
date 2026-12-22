@@ -5,8 +5,8 @@
  *   set at most once per animation frame, so only that node re-renders and lays out at the new
  *   size. The canvas's ResizeObserver moves the ports and wires with the frame.
  * - **The sheet hears of it once,** on release: one `resizeNode`, so the document is marked
- *   changed once and undo has one step. A press with no move writes nothing, and a drag of the
- *   width alone leaves the height out.
+ *   changed once and undo has one step. A press with no move writes nothing, a hand's tremor
+ *   included, and a drag of the width alone leaves the height out.
  * - **An automatic height** (an Input's or a List's, until it is dragged) follows the content
  *   until the drag moves it; a double click on the corner makes a dragged one automatic again.
  * - **Reads wait for the size to settle** (`useSettled`): a view whose reads depend on its size
@@ -38,6 +38,15 @@ export interface CornerResize {
 
 /** How long the size stays still in a drag before the reads it needs are asked (ms) */
 export const SETTLE_MS = 180;
+
+/** Screen px the pointer moves before a press is a drag: a double click's presses are none */
+const DRAG_START = 3;
+
+/**
+ * Screen px up or down that change a height the drag would take from the content, or from a node
+ * that has more than it can show: a hand moving sideways drifts, the more the further it goes
+ */
+const heightPull = (sideways: number) => Math.min(12, Math.max(4, Math.abs(sideways) / 10));
 
 /**
  * The node's size and its corner handle. `size`: the node's, as saved; `min`: the least the drag
@@ -83,16 +92,22 @@ export function useCornerResize(
       const zoom = shell ? shell.getBoundingClientRect().width / shell.offsetWidth || 1 : 1;
       const start = { x: e.clientX, y: e.clientY };
       let next = { ...from, heightMoved: false };
+      let dragging = false;
+      let pulled = !latest.current.grown && saved.height <= most;
       let frame = 0;
       setLive(next);
       const move = (ev: MouseEvent) => {
         if ((ev.buttons & 1) === 0) return end();
-        const height = Math.min(
-          most,
-          Math.max(least.height, from.height + (ev.clientY - start.y) / zoom)
-        );
+        const dx = ev.clientX - start.x;
+        const dy = ev.clientY - start.y;
+        dragging ||= Math.hypot(dx, dy) >= DRAG_START;
+        if (!dragging) return;
+        pulled ||= Math.abs(dy) >= heightPull(dx);
+        const height = pulled
+          ? Math.min(most, Math.max(least.height, from.height + dy / zoom))
+          : from.height;
         next = {
-          width: Math.max(least.width, from.width + (ev.clientX - start.x) / zoom),
+          width: Math.max(least.width, from.width + dx / zoom),
           height,
           heightMoved: Math.round(height) !== Math.round(from.height),
         };
