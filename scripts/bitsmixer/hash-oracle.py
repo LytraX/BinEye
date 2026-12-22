@@ -758,10 +758,29 @@ def made():
         docs[f"{folder}/vectors/made.json"] = cases
     docs["hash/blake3/vectors/made.json"] = [
         {"name": "a 31-byte key is refused", "params": {"mode": "keyed", "key": hexv(bytes(31))},
-         "in": {"in": textv("abc")}, "error": {"key": "hash.blake3.digest.errors.keyLength", "values": {"length": "31"}}},
+         "in": {"in": textv("abc")}, "error": {"key": "engine.errors.constraintLen",
+                                               "values": {"name": "key", "actual": "31", "expected": "32"}}},
         {"name": "an empty key is refused", "params": {"mode": "keyed"},
-         "in": {"in": textv("abc")}, "error": {"key": "hash.blake3.digest.errors.keyLength", "values": {"length": "0"}}},
+         "in": {"in": textv("abc")}, "error": {"key": "engine.errors.constraintLen",
+                                               "values": {"name": "key", "actual": "0", "expected": "32"}}},
+        {"name": "a wired 5-byte key is refused", "params": {"mode": "keyed"},
+         "in": {"in": textv("abc"), "key": hexv(bytes(5))},
+         "error": {"key": "engine.errors.constraintLen",
+                   "values": {"name": "key", "actual": "5", "expected": "32"}}},
     ]
+    # The key is hidden in the other two modes, and its length isn't looked at there. The digests
+    # are test_vectors.json's for the 0-byte input
+    context = "BLAKE3 2019-12-27 16:29:52 test vectors context"
+    for mode, more, known in (
+        ("hash", {}, "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"),
+        ("derive", {"context": context}, "2cc39783c223154fea8dfb7c1b1660f2ac2dcbd1c1de8277b0b0dd39b7e50d7d"),
+    ):
+        docs["hash/blake3/vectors/made.json"] += [
+            {"name": f"{mode}: a hidden 5-byte key, typed", "params": {"mode": mode, "key": hexv(bytes(5)), **more},
+             "in": {"in": hexv(b"")}, "out": {"out": {"hex": known}}},
+            {"name": f"{mode}: a hidden 5-byte key, wired", "params": {"mode": mode, **more},
+             "in": {"in": hexv(b""), "key": hexv(bytes(5))}, "out": {"out": {"hex": known}}},
+        ]
     cases = []
     for i, h in enumerate(HASHES):
         key = random_bytes(20, 1900 + i)

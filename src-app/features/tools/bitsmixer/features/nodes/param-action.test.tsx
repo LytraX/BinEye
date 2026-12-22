@@ -412,6 +412,7 @@ describe('the length Generate gives a bytes field', () => {
   it.each([
     ['cipher.aes.encrypt', 'key', 20, 32],
     ['cipher.chacha20.crypt', 'nonce', 8, 12],
+    ['hash.blake3.digest', 'key', 16, 32],
     // Allowed, and longer than Generate's most
     ['cipher.aes.encrypt', 'nonce', 65, 12],
     ['kdf.pbkdf2.derive', 'salt', 65, 16],

@@ -560,6 +560,8 @@ describe('BitsMixer ops', () => {
       'text.ip.convert',
       'encode.mime.decode',
       'record.path.record',
+      // An item that By doesn't take: a float in a running AND
+      'list.accumulate.numbers',
       // A float where integers are taken, the highest bit of 0
       'math.bits.one',
       'math.bits.shift',

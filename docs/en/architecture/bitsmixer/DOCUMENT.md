@@ -876,7 +876,9 @@ document only if the writer keeps to these.
 2. **A new field an older build may ignore without harm: just add it.** On a wire, put it in a list on
    the sheet instead, as `twinSockets` is.
 3. **A new value or shape an older build would misread or refuse: a higher `kindVersion`** on that
-   node. The older build keeps that node as a frame and opens the rest.
+   node. The older build keeps that node as a frame and opens the rest. A new choice of an op's
+   parameter needs none: the older build says the choice it doesn't know, runs the rest, and saves
+   the choice as it was.
 4. **A new parameter's default must do what the op did before it.** Write the parameter only when it
    isn't the default, or an older build's engine refuses the node for nothing. (Today every
    parameter is written: the first op to gain one after a release has to see to it.)

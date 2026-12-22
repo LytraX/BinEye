@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "hash.blake3.digest",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "hash",
   "aliases": ["blake3", "b3", "hash", "keyed hash", "derive key", "kdf", "xof", "mac"],
@@ -32,6 +32,7 @@
       "control": "bytes",
       "action": "generate",
       "actionBytes": 32,
+      "constraint": { "len": 32 },
       "default": {
         "hex": ""
       },

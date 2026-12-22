@@ -16,9 +16,11 @@
         }
       },
       "error": {
-        "key": "hash.blake3.digest.errors.keyLength",
+        "key": "engine.errors.constraintLen",
         "values": {
-          "length": "31"
+          "name": "key",
+          "actual": "31",
+          "expected": "32"
         }
       }
     },
@@ -33,9 +35,111 @@
         }
       },
       "error": {
-        "key": "hash.blake3.digest.errors.keyLength",
+        "key": "engine.errors.constraintLen",
         "values": {
-          "length": "0"
+          "name": "key",
+          "actual": "0",
+          "expected": "32"
+        }
+      }
+    },
+    {
+      "name": "a wired 5-byte key is refused",
+      "params": {
+        "mode": "keyed"
+      },
+      "in": {
+        "in": {
+          "text": "abc"
+        },
+        "key": {
+          "hex": "0000000000"
+        }
+      },
+      "error": {
+        "key": "engine.errors.constraintLen",
+        "values": {
+          "name": "key",
+          "actual": "5",
+          "expected": "32"
+        }
+      }
+    },
+    {
+      "name": "hash: a hidden 5-byte key, typed",
+      "params": {
+        "mode": "hash",
+        "key": {
+          "hex": "0000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+        }
+      }
+    },
+    {
+      "name": "hash: a hidden 5-byte key, wired",
+      "params": {
+        "mode": "hash"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        },
+        "key": {
+          "hex": "0000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+        }
+      }
+    },
+    {
+      "name": "derive: a hidden 5-byte key, typed",
+      "params": {
+        "mode": "derive",
+        "key": {
+          "hex": "0000000000"
+        },
+        "context": "BLAKE3 2019-12-27 16:29:52 test vectors context"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2cc39783c223154fea8dfb7c1b1660f2ac2dcbd1c1de8277b0b0dd39b7e50d7d"
+        }
+      }
+    },
+    {
+      "name": "derive: a hidden 5-byte key, wired",
+      "params": {
+        "mode": "derive",
+        "context": "BLAKE3 2019-12-27 16:29:52 test vectors context"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        },
+        "key": {
+          "hex": "0000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2cc39783c223154fea8dfb7c1b1660f2ac2dcbd1c1de8277b0b0dd39b7e50d7d"
         }
       }
     }

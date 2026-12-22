@@ -1,7 +1,7 @@
 {
   "$schema": "../../op.schema.json",
   "id": "list.reduce.numbers",
-  "version": 1,
+  "version": 2,
   "paramsVersion": 1,
   "category": "list",
   "aliases": ["reduce", "aggregate", "fold", "total", "statistics", "summary"],
@@ -12,7 +12,22 @@
     {
       "id": "by",
       "type": "enum",
-      "values": ["sum", "product", "min", "max", "average", "median", "and", "or", "xor"],
+      "values": [
+        "sum",
+        "product",
+        "min",
+        "max",
+        "average",
+        "median",
+        "stdev",
+        "stdevSample",
+        "variance",
+        "varianceSample",
+        "distinct",
+        "and",
+        "or",
+        "xor"
+      ],
       "default": "sum",
       "control": "choice",
       "picks": {
@@ -22,6 +37,11 @@
         "max": ["max of", "maximum of", "largest", "highest"],
         "average": ["average", "mean", "avg"],
         "median": ["median", "middle"],
+        "stdev": ["standard deviation", "stdev", "std", "pstdev", "sigma", "σ", "spread"],
+        "stdevSample": ["sample standard deviation", "standard deviation of a sample", "stdev.s"],
+        "variance": ["variance", "var", "pvariance", "σ²"],
+        "varianceSample": ["sample variance", "variance of a sample", "var.s"],
+        "distinct": ["distinct", "count distinct", "count unique", "how many different"],
         "and": ["and of all", "and all"],
         "or": ["or of all", "or all"],
         "xor": ["xor of all", "xor all", "checksum xor"]

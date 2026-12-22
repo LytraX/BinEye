@@ -315,6 +315,10 @@ export default {
     eachCount: 'each · {{n}}',
     eachHint:
       'Runs once per item: {{ports}} gets a list, so this runs on each item and gives a list on each output. Single values apply to every item; two lists pair by position and must be the same length. An item’s error stops it and names the item',
+    // Pressed, on an Arithmetic that adds or multiplies each item of a list with nothing in B
+    eachSum: 'Runs for each item. To add all items together, use Reduce.',
+    eachProduct: 'Runs for each item. To multiply all items together, use Reduce.',
+    useReduce: 'Use Reduce',
     progress: '{{done}} of {{items}} items',
     // A chain run per item, on its ring and bar: "Strip PEM and decode: item 312 of 10,000"
     chainProgress: 'item {{item}} of {{items}}',
@@ -2033,6 +2037,7 @@ export default {
       copyHere: 'Use a copy here',
       newChain: 'New chain',
       insertParse: 'Insert parser',
+      useReduce: 'Use Reduce',
       openFormatView: 'Open as format view',
       source: 'Edit source',
       takeVersion: 'Take chain version',

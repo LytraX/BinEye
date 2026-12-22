@@ -11,11 +11,13 @@
 //   failing in the middle (the node stops and names it); an empty list; Skip; bypass and repeat on
 //   a list; a wired parameter from a list; the refusals; the cache per item (an item changed runs
 //   that item only); a 1 M-item list's cancel; the number value's reserved decimal kind.
+// - Running total: each item is what Reduce gives for the list up to it.
 #include "check.h"
 #include "graph_json.h"
 #include "engine/evaluator.h"
 #include "engine/list.h"
 #include "core/number.h"
+#include "core/numeric.h"
 #include "engine/run.h"
 #include "vectors.h"
 
@@ -23,10 +25,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <iterator>
 #include <map>
+#include <random>
 #include <string>
 #include <thread>
 
@@ -1119,6 +1123,131 @@ void exactListArithmetic(Tally& t, const std::string& spillRoot, std::ofstream* 
                 << "\n";
 }
 
+// Running total's item i is Reduce of the first i items, byte for byte: seeded lists of mixed kinds
+// and widths, for every By the two share. A beginning Reduce refuses (a float among AND's, a
+// product past 1024 bits) stops Running total with the same error.
+void runningTotals(Tally& t, const std::string& spillRoot, std::ofstream* report) {
+    Store store(liftStore(64u << 20, spillRoot));
+    const OpSpec& reduce = *findOp("list.reduce.numbers");
+    const OpSpec& running = *findOp("list.accumulate.numbers");
+    std::mt19937_64 rnd(1);
+    auto listOf = [&](const std::vector<Bytes>& items, size_t n) {
+        Bytes b = listBytes(ValueType::Number, {items.begin(), items.begin() + n});
+        return ropeFromBytes(store, b.data(), b.size());
+    };
+    // kinds: 0 chosen widths to 64 bits, 1 any width, 2 no chosen width, 3 floats too
+    auto number = [&](int kinds) {
+        if (kinds == 3 && rnd() % 3 == 0) {
+            static const double some[] = {0.1,  -2.5, 1e308,    -1e308,    5e-324, -0.0,
+                                          3.75, 1e16, INFINITY, -INFINITY, NAN,    7};
+            return numeric::floatValue(numeric::bitsOf(some[rnd() % 12]));
+        }
+        unsigned width = 8u << (rnd() % (kinds == 0 ? 4 : 8));
+        bool chosen = kinds == 0 || (kinds != 2 && rnd() % 2);
+        bool isSigned = rnd() % 2;
+        wide::Int v = wide::fromU64(rnd() % 4 ? rnd() : rnd() % 5);
+        if (width > 64 && rnd() % 2) v = wide::mul(v, wide::shiftLeft(v, width - 128));
+        return numeric::integerValue(wide::wrap(v, width, isSigned), width, isSigned, chosen);
+    };
+    auto run = [&](const OpSpec& op, const char* by, const Rope& in, std::string& error) {
+        error.clear();
+        try {
+            return runOp(store, op, {{"by", RawParam::ofString(by)}}, {{"in", in}}, RunOptions{})
+                .outputs.at(0);
+        } catch (const OpError& e) {
+            error = e.id().name;
+            return Rope{};
+        }
+    };
+    auto bytesOf = [](const Rope& r) {
+        Bytes b(static_cast<size_t>(r.size()));
+        if (!b.empty()) r.read(0, b.size(), b.data());
+        return b;
+    };
+    int items = 0, refused = 0;
+    bool all = true;
+    for (const char* by : {"sum", "product", "min", "max", "average", "and", "or", "xor"}) {
+        bool ok = true;
+        for (int k = 0; k < 48 && ok; ++k) {
+            std::vector<Bytes> xs;
+            for (size_t n = 1 + rnd() % 12; xs.size() < n;) xs.push_back(number(k % 4));
+            std::string stopped, why;
+            Rope got = run(running, by, listOf(xs, xs.size()), stopped);
+            std::vector<Bytes> totals;
+            if (stopped.empty()) totals = itemsOf(got);
+            for (size_t i = 0; i < xs.size() && ok; ++i) {
+                Bytes want = bytesOf(run(reduce, by, listOf(xs, i + 1), why));
+                if (!why.empty()) {
+                    ok = why == stopped;
+                    ++refused;
+                    break;
+                }
+                if (stopped.empty()) ok = i < totals.size() && totals[i] == want;
+                ++items;
+            }
+            ok = ok && (stopped.empty() ? totals.size() == xs.size() : stopped == why);
+        }
+        all = t.check(ok, std::string("Running total is Reduce of each beginning: ") + by) && all;
+    }
+    std::printf("Running total against Reduce: %d items, %d lists refused by both\n", items,
+                refused);
+    if (report && *report)
+        *report << json{{"op", "lift-edges"},
+                        {"case", "Running total is Reduce of each beginning"},
+                        {"result", {{"items", items}, {"refused", refused}}},
+                        {"checks", {{"ok", all}}}}
+                       .dump()
+                << "\n";
+
+    // A cancel stops it within a step
+    std::string big;
+    for (int i = 0; i < 1000000; ++i) big += std::to_string(i % 1000) + "\n";
+    Store large(liftStore(512u << 20, spillRoot));
+    SlicedExecutor exec(1, 256 * 1024);
+    Evaluator ev(large, exec);
+    Graph g;
+    addInputNode(g, "text",
+                 InputValue::bytes(large, reinterpret_cast<const uint8_t*>(big.data()), big.size(),
+                                   ValueType::Text));
+    addOpNode(g, "list", "list.make.lines", {{"itemType", RawParam::ofString("number")}});
+    addOpNode(g, "run", "list.accumulate.numbers");
+    g.connect({{"text", "out"}, {"list", "in"}});
+    g.connect({{"list", "out"}, {"run", "in"}});
+    ev.load(g);
+    ask(ev, "list");
+    Request rq;
+    rq.node = "run";
+    TicketPtr tk = ev.request(rq);
+    for (int k = 0; k < 3; ++k) exec.pump(1);
+    bool under = tk->outcome() == Ticket::Outcome::Pending;
+    tk->cancel();
+    size_t after = exec.pump(1000);
+    t.check(under && tk->outcome() == Ticket::Outcome::Cancelled && after == 0,
+            "a Running total of 1 M items stops at a cancel");
+    std::printf("Running total, 1 M items:");
+    Rope million = ask(ev, "list").value;
+    for (const char* by : {"sum", "average", "xor"}) {
+        std::string error;
+        auto t0 = std::chrono::steady_clock::now();
+        Rope got = run(running, by, million, error);
+        std::printf(" %s %.0f ms", by,
+                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0)
+                        .count());
+        t.check(error.empty() && list::Reader(got).count() == 1000000,
+                std::string("1 M running totals by ") + by);
+    }
+    for (const char* by : {"sum", "average", "stdev", "distinct"}) {
+        std::string error;
+        auto t0 = std::chrono::steady_clock::now();
+        run(reduce, by, million, error);
+        std::printf(", Reduce %s %.0f ms", by,
+                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0)
+                        .count());
+        t.check(error.empty(), std::string("Reduce of 1 M items by ") + by);
+    }
+    std::printf("\n");
+}
+
 void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillRoot,
                   std::ofstream* report) {
     std::vector<OpVectors> all = loadVectors(opsDir);
@@ -1156,6 +1285,7 @@ void runLiftTests(Tally& t, const std::string& opsDir, const std::string& spillR
     bigCancel(t, spillRoot, report);
     paramPortLists(t, spillRoot, report);
     exactListArithmetic(t, spillRoot, report);
+    runningTotals(t, spillRoot, report);
 }
 
 } // namespace bineye::bitsmixer::test

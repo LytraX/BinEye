@@ -1,6 +1,6 @@
 {
   "title": "Reduce",
-  "description": "One number from a list of numbers: its sum, product, smallest, largest, average or median, or the AND, OR or XOR of all its integers. Takes the list whole.",
+  "description": "One number from a list of numbers: its sum, product, smallest, largest, average or median, its variance or standard deviation, how many different numbers it has, or the AND, OR or XOR of all its integers. Takes the list whole.",
   "ports": {
     "in": { "label": "Numbers", "tooltip": "A list of numbers" },
     "out": { "label": "Result", "tooltip": "One number" }
@@ -8,7 +8,7 @@
   "params": {
     "by": {
       "label": "By",
-      "tooltip": "Sum and Product: ADD and MUL from the first item on, as a chain of Arithmetic nodes: integers are exact until a chosen width enters the fold, then wrap at the widest width so far. From the first float on, 64-bit floats. Min, Max: the item itself, compared by value (an integer and a float exactly; the first of equal ones; a NaN wins). Average and Median: a 64-bit float, the exact mean rounded once; a Median of an even count is the mean of the middle two. AND, OR, XOR: fold the items by the Bitwise rules. An empty list: Sum 0, Product 1, AND 255 (all ones at 8 bits), OR and XOR 0; Min, Max, Average and Median have no answer",
+      "tooltip": "Sum, Product: integers are exact until an item has a chosen width, then wrap at the widest width so far; from the first float on, 64-bit floats. Min, Max: the item itself; a NaN wins. Average, Median, Variance and Standard deviation: a 64-bit float, the exact value rounded once. A Median of an even count is the mean of the middle two. Variance and Standard deviation divide by the count; for a sample, by the count less 1. Distinct: how many different numbers (1 and 1.0 are one). AND, OR, XOR take integers. An empty list: Sum and Distinct 0, Product 1, AND 255, OR and XOR 0; the others have no answer",
       "values": {
         "sum": "Sum",
         "product": "Product",
@@ -16,6 +16,11 @@
         "max": "Max",
         "average": "Average",
         "median": "Median",
+        "stdev": "Standard deviation",
+        "stdevSample": "Standard deviation, sample",
+        "variance": "Variance",
+        "varianceSample": "Variance, sample",
+        "distinct": "Distinct",
         "and": "AND of all",
         "or": "OR of all",
         "xor": "XOR of all"
@@ -23,12 +28,14 @@
     }
   },
   "errors": {
-    "noItems": "The list is empty: Min, Max, Average and Median need at least one number",
+    "noItems": "The list is empty: Min, Max, Average, Median, Variance and Standard deviation need numbers",
+    "oneItem": "The list has one number: the variance and the standard deviation of a sample need at least two",
     "notInteger": "Item {{position}} is a float: AND, OR and XOR take integers"
   },
   "examples": {
     "sum-and-average": "The sum of integers is an integer, and Average gives a 64-bit float: 450 over 3 is 150.0.",
     "median-or-average": "The 400 pulls the average far above the other three, and the median, here halfway between the middle two, 12 and 14, stays near them.",
-    "sum-in-8-bits": "With each number at 8 bits, the sum has 8 bits too: 200 + 100 goes past 255, and 44 is left."
+    "sum-in-8-bits": "With each number at 8 bits, the sum has 8 bits too: 200 + 100 goes past 255, and 44 is left.",
+    "spread": "The eight readings are around 5, and typically 2 away from it; five of them are different numbers."
   }
 }

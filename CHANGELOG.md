@@ -17,7 +17,14 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer: *Generate* fills a key, an IV, a nonce or a salt with random bytes, on AES, DES, Blowfish
   and ChaCha20-Poly1305 encrypt, ChaCha20, RC4, HMAC, BLAKE2b, BLAKE2s, BLAKE3, PBKDF2, HKDF and
   scrypt. A field that already holds up to 64 bytes, of a length it takes, gets as many new ones.
-- BitsMixer: a DES key's length shows in red when it isn't the one its *Variant* takes.
+- BitsMixer: Reduce gives the *Standard deviation* and the *Variance* of a list, of all of it or of a
+  sample, and *Distinct*, how many different numbers it has.
+- BitsMixer: **Running total** gives the total after each item of a list: a sum, a product, the
+  smallest or largest so far, an average, or an AND, OR or XOR.
+- BitsMixer: an Arithmetic that adds or multiplies, with a list in *A* and nothing in *B*, offers
+  Reduce: press *each* beside its title, then *Use Reduce*, for the total of the whole list.
+- BitsMixer: a DES key's length shows in red when it isn't the one its *Variant* takes, and a BLAKE3
+  key's when it isn't 32 bytes.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 
 ### Fixed

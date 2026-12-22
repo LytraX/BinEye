@@ -3455,6 +3455,14 @@ list, so this runs on each item and gives a list on each output. Single values a
 two lists pair by position and must be the same length. An item's error stops it and names the
 item"). While it runs, the status's line says "URL decode: 3,412 of 10,000 items".
 
+On an Arithmetic that adds or multiplies, with a list in A and nothing in B, the badge can be pressed
+(`status/each-badge.tsx`), with the pointer or with Enter: what was meant is often the list's total.
+Its popover has one line and *Use Reduce* (`putReduce`, `insert-parse.ts`). Reduce, with *By* on Sum
+or Product, is put in the free place nearest under the Arithmetic. The list's wire moves to it, and so
+do the Arithmetic's outgoing wires whose port takes a number. One that only takes a list stays, and
+then the Arithmetic keeps the list in A as well. The Arithmetic itself stays. It's one step to undo. Nothing opens by itself, and in a
+chain that can't be changed the badge only has its hover.
+
 **A list's summary** (task 131 fix 1), the same words everywhere a list is summed up (its strip, an
 input row it's wired into, a wired number parameter, the Tree view's bar, a list pin's row): its
 count, never bytes. "list · 12 numbers", "list · 4 texts", "list · 3 bools", and for bytes, which

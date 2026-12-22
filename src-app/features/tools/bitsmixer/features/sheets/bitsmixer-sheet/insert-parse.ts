@@ -31,7 +31,10 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { MONITOR_IN, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
+import { specOf } from '@shared/tools/bitsmixer/ops';
+import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
+import { converterOf, liftedPorts, wiredInputType } from '@shared/tools/bitsmixer/edit/wires';
+import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
 
@@ -176,26 +179,24 @@ export async function parserFromEngine(from: PortRef): Promise<string> {
   }
 }
 
-/** Inserts `op` (a parser) between `from` and the Tree view `tree`; its id, or null when it couldn't */
-export function insertParseJson(
-  engine: Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'>,
-  from: PortRef,
-  tree: string,
-  op: string = PARSE_JSON,
-  sockets: EdgeSockets = {}
-): string | null {
-  nameHistoryEdit('insertParse');
-  const store = useSheetStore.getState();
-  const target = store.nodes.find(n => n.id === tree);
-  if (target?.kind !== 'monitor.tree') return null;
-  const rectOf = (id: string) => {
+type Canvas = Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'>;
+
+/** Each node's box on the sheet: as the canvas measured it, else by its estimated size */
+function rectsOn(engine: Canvas) {
+  return (id: string) => {
     const n = useSheetStore.getState().nodes.find(x => x.id === id);
     return engine.getNodeRect(id) ?? (n ? sheetNodeRect(n) : null);
   };
-  const size = estimatedSize({ kind: 'op', op });
-  const treeRect = rectOf(tree) ?? { x: target.x, y: target.y, width: 0, height: 0 };
-  const existing = store.nodes.flatMap(n => rectOf(n.id) ?? []);
-  // In the visible area when there's room there
+}
+
+/** The free spot nearest to `wanted`, in the visible area when there's room there */
+function freeNear(
+  engine: Canvas,
+  size: { width: number; height: number },
+  wanted: { x: number; y: number }
+): { x: number; y: number } {
+  const rectOf = rectsOn(engine);
+  const existing = useSheetStore.getState().nodes.flatMap(n => rectOf(n.id) ?? []);
   const rect = engine.getContainerRect();
   const { x, y, zoom } = engine.getViewport();
   const within = rect
@@ -206,12 +207,28 @@ export function insertParseJson(
         bottom: (rect.height - y) / zoom,
       }
     : undefined;
-  const at = findFreeNear(
-    size,
-    existing,
-    { x: Math.round(treeRect.x - size.width - GAP), y: Math.round(treeRect.y) },
-    { within }
-  );
+  return findFreeNear(size, existing, wanted, { within });
+}
+
+/** Inserts `op` (a parser) between `from` and the Tree view `tree`; its id, or null when it couldn't */
+export function insertParseJson(
+  engine: Canvas,
+  from: PortRef,
+  tree: string,
+  op: string = PARSE_JSON,
+  sockets: EdgeSockets = {}
+): string | null {
+  nameHistoryEdit('insertParse');
+  const store = useSheetStore.getState();
+  const target = store.nodes.find(n => n.id === tree);
+  if (target?.kind !== 'monitor.tree') return null;
+  const rectOf = rectsOn(engine);
+  const size = estimatedSize({ kind: 'op', op });
+  const treeRect = rectOf(tree) ?? { x: target.x, y: target.y, width: 0, height: 0 };
+  const at = freeNear(engine, size, {
+    x: Math.round(treeRect.x - size.width - GAP),
+    y: Math.round(treeRect.y),
+  });
   const id = store.addNode({ kind: 'op', op }, at);
   // Parse JSON in the dialect the file's name says
   if (op === PARSE_JSON) {
@@ -242,7 +259,7 @@ export const TEXT_TO_NUMBER = 'bridge.text.to-number';
  * node's id, or null when the wires can't be made
  */
 export function insertTextToNumber(
-  engine: Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'>,
+  engine: Canvas,
   from: PortRef,
   to: PortRef,
   sockets: EdgeSockets = {}
@@ -251,29 +268,13 @@ export function insertTextToNumber(
   const store = useSheetStore.getState();
   const target = store.nodes.find(n => n.id === to.node);
   if (!target) return null;
-  const rectOf = (id: string) => {
-    const n = useSheetStore.getState().nodes.find(x => x.id === id);
-    return engine.getNodeRect(id) ?? (n ? sheetNodeRect(n) : null);
-  };
+  const rectOf = rectsOn(engine);
   const size = estimatedSize({ kind: 'op', op: TEXT_TO_NUMBER });
   const targetRect = rectOf(to.node) ?? { x: target.x, y: target.y, width: 0, height: 0 };
-  const existing = store.nodes.flatMap(n => rectOf(n.id) ?? []);
-  const rect = engine.getContainerRect();
-  const { x, y, zoom } = engine.getViewport();
-  const within = rect
-    ? {
-        left: -x / zoom,
-        top: -y / zoom,
-        right: (rect.width - x) / zoom,
-        bottom: (rect.height - y) / zoom,
-      }
-    : undefined;
-  const at = findFreeNear(
-    size,
-    existing,
-    { x: Math.round(targetRect.x - size.width - GAP), y: Math.round(targetRect.y) },
-    { within }
-  );
+  const at = freeNear(engine, size, {
+    x: Math.round(targetRect.x - size.width - GAP),
+    y: Math.round(targetRect.y),
+  });
   const id = store.addNode({ kind: 'op', op: TEXT_TO_NUMBER }, at);
   const s = useSheetStore.getState();
   if (
@@ -293,20 +294,14 @@ export function insertTextToNumber(
  * (halfway, where it overlaps nothing), wired to both; the wire, and the chip with it, go. Removing
  * the node later leaves the two ends unconnected, never a wrong wire. The new node's id, or null
  */
-export function turnIntoNode(
-  engine: Pick<NodeCanvasEngine, 'getNodeRect' | 'getContainerRect' | 'getViewport'>,
-  edge: BmEdge
-): string | null {
+export function turnIntoNode(engine: Canvas, edge: BmEdge): string | null {
   const store = useSheetStore.getState();
   const live = store.edges.find(e => e.to.node === edge.to.node && e.to.port === edge.to.port);
   const conv = live ? converterOf(store, live) : null;
   const a = store.nodes.find(n => n.id === edge.from.node);
   const b = store.nodes.find(n => n.id === edge.to.node);
   if (!live || !conv || !a || !b) return null;
-  const rectOf = (id: string) => {
-    const n = useSheetStore.getState().nodes.find(x => x.id === id);
-    return engine.getNodeRect(id) ?? (n ? sheetNodeRect(n) : null);
-  };
+  const rectOf = rectsOn(engine);
   const size = estimatedSize({ kind: 'op', op: conv.op });
   const ra = rectOf(a.id) ?? { x: a.x, y: a.y, width: 0, height: 0 };
   const rb = rectOf(b.id) ?? { x: b.x, y: b.y, width: 0, height: 0 };
@@ -314,18 +309,7 @@ export function turnIntoNode(
     x: Math.round((ra.x + ra.width + rb.x) / 2 - size.width / 2),
     y: Math.round((ra.y + rb.y) / 2),
   };
-  const existing = store.nodes.flatMap(n => rectOf(n.id) ?? []);
-  const rect = engine.getContainerRect();
-  const { x, y, zoom } = engine.getViewport();
-  const within = rect
-    ? {
-        left: -x / zoom,
-        top: -y / zoom,
-        right: (rect.width - x) / zoom,
-        bottom: (rect.height - y) / zoom,
-      }
-    : undefined;
-  const at = findFreeNear(size, existing, mid, { within });
+  const at = freeNear(engine, size, mid);
   const { op, opVersion } = conv;
   const id = store.addNode({ kind: 'op', op, params: { ...conv.params }, opVersion }, at);
   const s = useSheetStore.getState();
@@ -339,5 +323,62 @@ export function turnIntoNode(
     useSheetStore.setState(st => ({ edges: [...st.edges.filter(e => e !== live), live] }));
     return null;
   }
+  return id;
+}
+
+const ARITHMETIC = 'math.arithmetic.two';
+const REDUCE = 'list.reduce.numbers';
+/** Arithmetic's operations that Reduce has over a whole list */
+const REDUCES: Record<string, 'sum' | 'product'> = { add: 'sum', mul: 'product' };
+
+/**
+ * What Reduce would do with the list an Arithmetic runs on, item by item: `sum` or `product` when a
+ * list of numbers is wired into its A, nothing into B, and it adds or multiplies; else null
+ */
+export function reduceFor(
+  sheet: Pick<BmSheet, 'nodes' | 'edges'>,
+  nodeId: string
+): 'sum' | 'product' | null {
+  const node = sheet.nodes.find(n => n.id === nodeId);
+  if (node?.kind !== 'op' || node.op !== ARITHMETIC) return null;
+  if (sheet.edges.some(e => e.to.node === nodeId && e.to.port === 'b')) return null;
+  if (!liftedPorts(sheet, nodeId).includes('a')) return null;
+  if (itemOf(wiredInputType(sheet, { node: nodeId, port: 'a' })) !== 'number') return null;
+  // A document may leave out a parameter at its default
+  const spec = specOf(node.op);
+  const { operation } = { ...(spec ? defaultParams(spec) : {}), ...node.params };
+  return (typeof operation === 'string' && REDUCES[operation]) || null;
+}
+
+/**
+ * *Use Reduce* on such an Arithmetic: a Reduce under it takes its place in the wires. The list is
+ * wired to it, and the wires after the Arithmetic that take one number move to it. One that takes
+ * only a list stays, and then the Arithmetic keeps its list too, or what follows it would have no
+ * value. The Arithmetic stays, with its settings. The Reduce's id, or null
+ */
+export function putReduce(engine: Canvas, nodeId: string): string | null {
+  const before = useSheetStore.getState();
+  const by = reduceFor(before, nodeId);
+  const node = before.nodes.find(n => n.id === nodeId);
+  const list = before.edges.find(e => e.to.node === nodeId && e.to.port === 'a');
+  if (!by || !node || !list) return null;
+  nameHistoryEdit('useReduce');
+  const added = { kind: 'op', op: REDUCE, params: { by } } as const;
+  const rect = rectsOn(engine)(nodeId) ?? { x: node.x, y: node.y, width: 0, height: 0 };
+  const id = before.addNode(
+    added,
+    freeNear(engine, estimatedSize(added), {
+      x: Math.round(rect.x),
+      y: Math.round(rect.y + rect.height + GAP),
+    })
+  );
+  const s = useSheetStore.getState();
+  if (!s.connect(list.from, { node: id, port: 'in' }, socketsOf(list))) {
+    s.removeNode(id);
+    return null;
+  }
+  for (const wire of before.edges.filter(e => e.from.node === nodeId))
+    s.connect({ node: id, port: 'out' }, wire.to, socketsOf(wire));
+  if (!useSheetStore.getState().edges.some(e => e.from.node === nodeId)) s.disconnect(list.to);
   return id;
 }

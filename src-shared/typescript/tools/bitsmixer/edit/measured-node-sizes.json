@@ -178,6 +178,7 @@
   "kdf.hkdf.derive": {"node":{"kind":"op","op":"kdf.hkdf.derive"},"width":407,"height":316,"ports":{"in":44,"salt":140,"info":184,"length":227,"out":293}},
   "kdf.pbkdf2.derive": {"node":{"kind":"op","op":"kdf.pbkdf2.derive"},"width":349,"height":302,"ports":{"in":44,"salt":76,"iterations":120,"length":214,"out":279}},
   "kdf.scrypt.derive": {"node":{"kind":"op","op":"kdf.scrypt.derive"},"width":349,"height":383,"ports":{"in":44,"salt":76,"n":120,"r":178,"p":236,"length":294,"out":360}},
+  "list.accumulate.numbers": {"node":{"kind":"op","op":"list.accumulate.numbers"},"width":300,"height":142,"ports":{"in":45,"out":120}},
   "list.choose.filter": {"node":{"kind":"op","op":"list.choose.filter"},"width":300,"height":162,"ports":{"in":45,"keep":73,"out":140}},
   "list.choose.sort": {"node":{"kind":"op","op":"list.choose.sort"},"width":300,"height":134,"ports":{"in":45,"out":112}},
   "list.choose.unique": {"node":{"kind":"op","op":"list.choose.unique"},"width":300,"height":106,"ports":{"in":45,"out":84}},
