@@ -7632,14 +7632,16 @@ field holds, when the constraint allows that length and it is 1 to 64, so a 16-b
 to another of 16. An empty field, one of a length the constraint refuses and one over 64 bytes get
 `actionBytes`, which must be a length the constraint allows (`checkOpSpecRules`). While the field is
 edited, what is typed counts if it reads as bytes of an allowed length; otherwise the stored value
-does.
+does. A pause in typing stores what reads as bytes, whatever its length.
 
 **A size that follows an enum** (`lenBy`, task 248): SLH-DSA's seed is 48, 72 or 96 bytes, by its
 parameter set. `"lenBy": { "param": "set", "len": { "sha2v128s": 48, … } }` on a bytes parameter
 gives a length for each of the enum's values, in place of `constraint` and `actionBytes`. The page
 reads it (`sizedParam` in `op-spec.ts`): the row's length and Generate's byte count are the chosen
 value's, and a stored value of another set's length shows red. The engine doesn't: the op checks the
-length itself, so a wired value is checked too and its error names the set. On a chain, a promoted
+length itself, so a wired value is checked too and its error names the set. DES's key follows
+*Variant* so (8, 16 or 24 bytes) and keeps a `constraint` with all three lengths, which the engine
+and the wires go by. On a chain, a promoted
 parameter follows the promoted enum, or has the inner value's fixed length when the enum stays
 inside (`projection/chain-interface.ts`).
 

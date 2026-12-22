@@ -54,7 +54,10 @@
       "type": "bytes",
       "control": "bytes",
       "action": "generate",
-      "actionBytes": 24,
+      "lenBy": {
+        "param": "variant",
+        "len": { "des": 8, "tdes2key": 16, "tdes3key": 24 }
+      },
       "default": {
         "hex": ""
       },

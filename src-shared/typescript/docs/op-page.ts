@@ -356,9 +356,12 @@ function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
       ],
     });
   }
+  const constraints = constraintFacts(param.constraint, param.type, texts);
   if (param.lenBy) {
-    const by = op.texts.params[param.lenBy.param];
-    limits.push({ name: facts.length, text: [fill(facts.lengthBy, { name: by.label })] });
+    const by = fill(facts.lengthBy, { name: op.texts.params[param.lenBy.param].label });
+    const lengths = constraints.find(fact => fact.name === facts.length);
+    if (lengths) lengths.text = [...lengths.text, `, ${by}`];
+    else limits.push({ name: facts.length, text: [by] });
   }
   const value =
     param.unit === 'bytes'
@@ -377,7 +380,7 @@ function paramField(op: DocOp, param: OpParam, tools: OpPageTools): Field {
     facts: [
       { name: facts.default, text: [shown] },
       ...limits,
-      ...constraintFacts(param.constraint, param.type, texts),
+      ...constraints,
       ...shownFact(op, param.visibleWhen, texts),
       ...(param.port ? [{ name: facts.wired, text: [portTypes(param.port, texts, app)] }] : []),
       ...(param.advanced ? [{ name: facts.moreOptions, text: [] }] : []),

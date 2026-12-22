@@ -53,6 +53,10 @@
       "id": "key",
       "type": "bytes",
       "control": "bytes",
+      "lenBy": {
+        "param": "variant",
+        "len": { "des": 8, "tdes2key": 16, "tdes3key": 24 }
+      },
       "default": {
         "hex": ""
       },

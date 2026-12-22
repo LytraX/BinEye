@@ -269,7 +269,8 @@ export const paramSchema = z.strictObject({
    * A bytes parameter whose exact length follows an enum parameter's value (SLH-DSA's seed, by its
    * set): a length for each of the enum's values. The page's length and Generate's byte count are
    * then the chosen value's (`sizedParam`), in place of `constraint` and `actionBytes`. Only the
-   * page reads it: the op checks the length itself, so its error names the value
+   * page reads it: the op checks the length itself, so its error names the value. A `constraint`
+   * beside it lists every value's length, for the engine and the wires (DES's key)
    */
   lenBy: z
     .strictObject({
@@ -805,8 +806,10 @@ export function checkOpSpecRules(spec: OpSpec): string[] {
       const by = spec.params.find(q => q.id === p.lenBy?.param);
       const lengths = Object.keys(p.lenBy.len);
       if (p.type !== 'bytes') say(`param "${p.id}": lenBy is a bytes param's`);
-      if (p.constraint || p.port?.constraint || p.actionBytes !== undefined)
-        say(`param "${p.id}": lenBy takes the place of the constraint and actionBytes`);
+      if (p.actionBytes !== undefined) say(`param "${p.id}": lenBy takes the place of actionBytes`);
+      const allowed = [p.constraint?.len, p.port?.constraint?.len];
+      if (Object.values(p.lenBy.len).some(len => !allowed.every(c => lengthOk(len, c))))
+        say(`param "${p.id}": lenBy has a length the constraint refuses`);
       if (by?.type !== 'enum') say(`param "${p.id}": lenBy needs an enum parameter`);
       else if (
         lengths.length !== by.values?.length ||

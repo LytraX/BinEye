@@ -302,7 +302,7 @@ const GENERATED = [
   ['cipher.chacha20.crypt', 'nonce', 12],
   ['cipher.chacha20.poly1305-encrypt', 'key', 32],
   ['cipher.chacha20.poly1305-encrypt', 'nonce', 12],
-  ['cipher.des.encrypt', 'key', 24],
+  ['cipher.des.encrypt', 'key', 8],
   ['cipher.des.encrypt', 'iv', 8],
   ['cipher.blowfish.encrypt', 'key', 16],
   ['cipher.blowfish.encrypt', 'iv', 8],
@@ -323,10 +323,14 @@ const SHOWN_BY: Record<string, Record<string, BmParam>> = {
 };
 
 /** The op's one field, holding `bytes` bytes of 0xaa */
-function bytesField(op: string, param: string, bytes: number) {
+function bytesField(
+  op: string,
+  param: string,
+  bytes: number,
+  others: Record<string, BmParam> = SHOWN_BY[`${op} ${param}`] ?? {}
+) {
   const id = sheet().addNode({ kind: 'op', op }, position);
-  for (const [other, value] of Object.entries(SHOWN_BY[`${op} ${param}`] ?? {}))
-    sheet().setParam(id, other, value);
+  for (const [other, value] of Object.entries(others)) sheet().setParam(id, other, value);
   const held = { hex: 'aa'.repeat(bytes) };
   sheet().setParam(id, param, held);
   const field = specOf(op)?.params.find(p => p.id === param);
@@ -392,6 +396,17 @@ describe('the length Generate gives a bytes field', () => {
     expect(field.stored()).not.toEqual(field.held);
     act(() => expect(applyHistory('undo')).toBe(true));
     expect(field.stored()).toEqual(field.held);
+  });
+
+  it.each([
+    ['des', 8],
+    ['tdes2key', 16],
+    ['tdes3key', 24],
+  ])('a DES key has the length of its variant, %s: %i', (variant, bytes) => {
+    // Held: the length of another variant
+    const field = bytesField('cipher.des.encrypt', 'key', bytes === 8 ? 24 : 8, { variant });
+    field.press();
+    expect(field.size()).toBe(bytes);
   });
 
   it.each([

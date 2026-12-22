@@ -289,9 +289,13 @@ describe('BitsMixer ops', () => {
       });
     const len = { ...seed.lenBy?.len };
     expect(broken({})).toEqual([]);
-    expect(broken({ constraint: { len: 48 } })).toContain(
-      'pq.slhdsa.keygen: param "seed": lenBy takes the place of the constraint and actionBytes'
-    );
+    expect(broken({ constraint: { len: [48, 72, 96] } })).toEqual([]);
+    expect(broken({ constraint: { len: 48 } })).toEqual([
+      'pq.slhdsa.keygen: param "seed": lenBy has a length the constraint refuses',
+    ]);
+    expect(broken({ actionBytes: 48 })).toEqual([
+      'pq.slhdsa.keygen: param "seed": lenBy takes the place of actionBytes',
+    ]);
     expect(broken({ lenBy: { param: 'seed', len } })).toEqual([
       'pq.slhdsa.keygen: param "seed": lenBy needs an enum parameter',
     ]);
