@@ -5,7 +5,10 @@
  *   set at most once per animation frame, so only that node re-renders and lays out at the new
  *   size. The canvas's ResizeObserver moves the ports and wires with the frame.
  * - **The sheet hears of it once,** on release: one `resizeNode`, so the document is marked
- *   changed once and undo has one step. A press with no move writes nothing.
+ *   changed once and undo has one step. A press with no move writes nothing, a hand's tremor
+ *   included, and a drag of the width alone leaves the height out.
+ * - **An automatic height** (an Input's or a List's, until it is dragged) follows the content
+ *   until the drag moves it; a double click on the corner makes a dragged one automatic again.
  * - **Reads wait for the size to settle** (`useSettled`): a view whose reads depend on its size
  *   (the Hex view's windows) asks for them on release, or after a short pause in the drag, and
  *   meanwhile lays out what it already holds.
@@ -25,34 +28,49 @@ export interface CornerResize {
   height: number;
   /** A drag is under way */
   resizing: boolean;
+  /** The height is the one of a drag, no longer the content's */
+  heightDragged: boolean;
   /** The handle's onMouseDown */
   onResizeDown: (e: React.MouseEvent) => void;
+  /** The handle's onDoubleClick, for a node whose height can be automatic */
+  onResizeReset: () => void;
 }
 
 /** How long the size stays still in a drag before the reads it needs are asked (ms) */
 export const SETTLE_MS = 180;
+
+/** Screen px the pointer moves before a press is a drag: a double click's presses are none */
+const DRAG_START = 3;
+
+/**
+ * Screen px up or down that change a height the drag would take from the content, or from a node
+ * that has more than it can show: a hand moving sideways drifts, the more the further it goes
+ */
+const heightPull = (sideways: number) => Math.min(12, Math.max(4, Math.abs(sideways) / 10));
 
 /**
  * The node's size and its corner handle. `size`: the node's, as saved; `min`: the least the drag
  * gives (the sheet clamps the same). `write` stands in for the sheet's `resizeNode` (tests).
  * `maxHeight`: the most the node can show (a field held short by a node below it): the drag starts
  * from the height shown, not a saved one past it, and never goes beyond it, so what's released is
- * what was shown
+ * what was shown. `grown`: given while the height is automatic, the height the content has on the
+ * screen, where a drag then starts; without one, it starts from the node's
  */
 export function useCornerResize(
   nodeId: string,
   size: NodeSize,
   min: NodeSize,
-  write: (id: string, width: number, height: number) => void = (id, w, h) =>
+  write: (id: string, width: number, height?: number) => void = (id, w, h) =>
     useSheetStore.getState().resizeNode(id, w, h),
-  maxHeight = Infinity
+  maxHeight = Infinity,
+  grown?: () => number
 ): CornerResize {
-  const [live, setLive] = useState<NodeSize | null>(null);
+  const [live, setLive] = useState<(NodeSize & { heightMoved: boolean }) | null>(null);
   // The drag's listeners, removed on release and when the node goes mid-drag
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
-  const latest = useRef({ size, min, write, maxHeight });
-  latest.current = { size, min, write, maxHeight };
+  const latest = useRef({ size, min, write, maxHeight, grown });
+  latest.current = { size, min, write, maxHeight, grown };
 
   const onResizeDown = useCallback(
     (e: React.MouseEvent) => {
@@ -65,7 +83,7 @@ export function useCornerResize(
       const most = Math.max(least.height, latest.current.maxHeight);
       const from = {
         width: Math.max(saved.width, least.width),
-        height: Math.min(most, Math.max(saved.height, least.height)),
+        height: Math.min(most, Math.max(latest.current.grown?.() ?? saved.height, least.height)),
       };
       // The canvas's zoom: the pointer moves in screen px, the node is sized in its own
       const shell = (e.currentTarget as HTMLElement).closest<HTMLElement>(
@@ -73,17 +91,25 @@ export function useCornerResize(
       );
       const zoom = shell ? shell.getBoundingClientRect().width / shell.offsetWidth || 1 : 1;
       const start = { x: e.clientX, y: e.clientY };
-      let next: NodeSize = { width: from.width, height: from.height };
+      let next = { ...from, heightMoved: false };
+      let dragging = false;
+      let pulled = !latest.current.grown && saved.height <= most;
       let frame = 0;
       setLive(next);
       const move = (ev: MouseEvent) => {
         if ((ev.buttons & 1) === 0) return end();
+        const dx = ev.clientX - start.x;
+        const dy = ev.clientY - start.y;
+        dragging ||= Math.hypot(dx, dy) >= DRAG_START;
+        if (!dragging) return;
+        pulled ||= Math.abs(dy) >= heightPull(dx);
+        const height = pulled
+          ? Math.min(most, Math.max(least.height, from.height + dy / zoom))
+          : from.height;
         next = {
-          width: Math.max(least.width, from.width + (ev.clientX - start.x) / zoom),
-          height: Math.min(
-            most,
-            Math.max(least.height, from.height + (ev.clientY - start.y) / zoom)
-          ),
+          width: Math.max(least.width, from.width + dx / zoom),
+          height,
+          heightMoved: Math.round(height) !== Math.round(from.height),
         };
         if (!frame) {
           frame = requestAnimationFrame(() => {
@@ -105,12 +131,10 @@ export function useCornerResize(
         // One render: the local size goes as the sheet's arrives (both batched)
         setLive(null);
         const w = Math.round(next.width);
-        const h = Math.round(next.height);
-        const heightMoved = h !== Math.round(from.height);
-        // A drag that changed only the width keeps the saved height: held short by a node below,
-        // the height shown isn't the node's, and the node grows back to it when the room returns
-        if (w !== Math.round(from.width) || heightMoved)
-          latest.current.write(nodeId, w, heightMoved ? h : Math.round(saved.height));
+        // A drag that changed only the width says nothing of the height: held short by a node
+        // below, or grown with its content, the height shown isn't the node's
+        if (next.heightMoved) latest.current.write(nodeId, w, Math.round(next.height));
+        else if (w !== Math.round(from.width)) latest.current.write(nodeId, w);
       }
       stop.current = detach;
       window.addEventListener('mousemove', move);
@@ -120,13 +144,21 @@ export function useCornerResize(
     [nodeId]
   );
 
+  const onResizeReset = useCallback(() => {
+    if (!latest.current.grown) useSheetStore.getState().resizeNode(nodeId, undefined, null);
+  }, [nodeId]);
+
+  const heightDragged = live?.heightMoved ?? false;
+  const liveHeight = grown && !heightDragged ? undefined : live?.height;
   // A saved size under the least (a document from before a node's least grew) is
   // laid out at the least; the document isn't written until the node is resized
   return {
     width: live?.width ?? Math.max(size.width, min.width),
-    height: live?.height ?? Math.max(size.height, min.height),
+    height: liveHeight ?? Math.max(size.height, min.height),
     resizing: live !== null,
+    heightDragged,
     onResizeDown,
+    onResizeReset,
   };
 }
 

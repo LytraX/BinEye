@@ -419,6 +419,8 @@ They make each change with the rules the canvas uses, from the same code:
   the nodes the canvas lets a user resize (`leastSizeOf` in `edit/node-sizes.ts`). Under the least the
   canvas goes to is refused with that least, and so is a size for a node that has none. `height` is the
   one the document keeps, the content's without the header; `describe_document` gives the whole node's.
+  An Input's is its field's exact height, as a drag of its corner gives (`exactHeights`, DOCUMENT.md);
+  a `width` alone leaves the height to the value.
 - A sheet no edit touched is written as the file had it, byte for byte (`manifestText` in
   `tools/edits.ts`): the manifest's reader puts keys in its own order, and an edit of one sheet
   doesn't rewrite the others. The container's other entries are copied (`docCompact`), and those

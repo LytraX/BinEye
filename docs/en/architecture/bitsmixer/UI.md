@@ -2093,17 +2093,30 @@ the file's `origin` (DOCUMENT.md), through edits too. Up to 4 KiB the bytes are 
 above they're an embedded entry (DOCUMENT.md, "Sources"). The engine gets typed bytes as a
 `{ hex }` input, an entry as `{ entry }`.
 
-**The node resizes** from its bottom-right corner: its width, and its field's greatest height
-(`width`, `height` on the node; 600 × 240 by default, at least 360 × 60). The field grows with
-the value up to that height, then scrolls (the wheel, the scrollbar); typing never makes the node
-taller than that. At 600 px a row holds 16 bytes, under it 8.
+**The node resizes** from its bottom-right corner: its width, and its field's height (`width`,
+`height` on the node; at least 360 px wide and one row high). At 600 px, the default, a row holds 16
+bytes, under it 8.
 
-**A growing Input never covers a node under it** (`free-room.ts`, `useRoomBelow` in
-`input-node.tsx`). The field grows only into the free room above the nearest node below it (one
+- **Until its height is dragged,** the field grows with the value up to a limit, then scrolls (the
+  wheel, the scrollbar). The limit is 240 px, or the `height` a document has (60 at least).
+- **Once it is dragged,** the field is exactly that high, whatever the value (`exactHeight`; in a
+  document the sheet's `exactHeights`, DOCUMENT.md). Typing, a loaded file and *Clear* don't change
+  it. The face's ground fills what the lines don't: the placeholder stays at the top, Hex's rows
+  stay whole, and a press under the last line puts the caret at the end of the value.
+- **The drag starts from the height shown,** so the field follows the pointer from its first pixel.
+  A drag of the width alone leaves the height automatic, also when the hand drifts up or down a
+  little: the height moves from 4 px on, or a tenth of the way sideways, 12 px at most.
+- **A double click on the corner** makes the height automatic again and keeps the width, one step to
+  undo; it does nothing when it is automatic already. The List's corner does the same.
+
+**An Input never covers a node under it** (`free-room.ts`, `useRoomBelow` in
+`input-node.tsx`), its height automatic or dragged. The field takes its height only into the free
+room above the nearest node below it (one
 whose top is lower than the Input's and whose span across overlaps it), 12 px short of it, and
 scrolls past that; never under one row. The room is measured again whenever a node moves or
-re-measures (the canvas's `subscribeLayout`), so the field grows once the node below is moved
-away, and the corner handle stops at it too. The sheet has no way of moving the nodes below a
+re-measures (the canvas's `subscribeLayout`), so the field takes the rest of its height once the
+node below is moved away, and the corner handle stops at it too. The sheet has no way of moving the
+nodes below a
 growing one (placement only finds a free spot for a new node), and moving the user's nodes would
 change their layout behind their back.
 
@@ -2489,7 +2502,8 @@ new frame.
   re-renders. The ports and the wires follow: the canvas measures the frame with its
   ResizeObserver.
 - **The sheet once, on release:** one `resizeNode`, so the document is marked changed once and undo
-  has one step; a press with no move writes nothing. A drag ends on the button's release, the window
+  has one step; a press that moves under 3 px writes nothing, and a drag of the width alone writes no height.
+  A drag ends on the button's release, the window
   losing focus, or the node going.
 - **Reads wait for the size** (`useSettled`): what a view asks the engine for by its size is keyed by
   the settled size, the one the drag started with until it pauses for 180 ms (`SETTLE_MS`) or ends.
@@ -2507,8 +2521,8 @@ new frame.
   - **Entropy view:** the chart is one canvas, drawn again at the new size each frame from the
     values it holds (the blocks' entropies or the 256 counts); nothing is read.
   - **Check view:** DOM rows, laid out at the new size each frame; nothing is read.
-  - **Input node:** its field at the new width and greatest height (it was already live, but
-    rendered on every mouse move rather than once a frame).
+  - **Input node:** its field at the new width, and at the new height once the drag moves it (`grown`
+    gives the hook the height shown while it is automatic).
 - **Measured** (task 156; a drag of about 2 s out and back, under a Performance trace): a Hex view
   of 256 MiB and a Tree view of a 13.5 MB Parse JSON record with rows open, in the desktop's
   Release build (WebView2, 2560 px wide) and in Chrome Beta on a production bundle. The longest
@@ -3650,7 +3664,8 @@ says what each does. Their hovers say a character is a code point and that no lo
   again as the text changes), and the mark layer scrolls with the text, so the mark stays under its
   line. The node resizes from its corner as the Input does (`useCornerResize`): its width, and the
   field's height (`height` in the document, the field's own, least 3 lines and 360 px wide). Until
-  it's resized the field grows with its lines, 3 to 12; either way only as far as the room above a
+  its height is dragged, and again after a double click on the corner, the field grows with its
+  lines, 3 to 12; either way only as far as the room above a
   node below it (the Input's `useRoomBelow`), past which it scrolls. Held short that way, a corner
   drag (the List's and the Input's) starts from the height shown and never goes past the room
   (`useCornerResize`'s `maxHeight`), so a drag up moves at once and what's released is what showed.

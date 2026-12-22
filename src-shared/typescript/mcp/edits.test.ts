@@ -1292,6 +1292,10 @@ describe('a wire that passes behind a node', () => {
 });
 
 describe('a node’s size', () => {
+  interface Sized {
+    exactHeights?: string[];
+    nodes: { id: string; height?: number }[];
+  }
   const VIEW = { do: 'add_node', sheet: 'Metadata', type: 'monitor.hex', as: 'v' };
 
   it('is given where the node is added, and later, one side on its own too', async () => {
@@ -1308,6 +1312,19 @@ describe('a node’s size', () => {
       { node: 'sheet-2/n1', nodes: ['sheet-2/meta'] },
       { node: 'sheet-2/meta', nodes: ['sheet-2/n1'] },
     ]);
+  });
+
+  it('of an Input is its field’s exact height; a width alone leaves that to its value', async () => {
+    const { manifest } = await edit(twoSheets(), [
+      { do: 'add_node', sheet: 'Main', type: 'input', as: 'tall', height: 300 },
+      { do: 'add_node', sheet: 'Main', type: 'input', as: 'wide', width: 500 },
+      { do: 'add_node', sheet: 'Main', type: 'input', as: 'later' },
+      { do: 'resize_node', node: 'later', height: 90 },
+    ]);
+    const sheet = sheetOf(manifest, 'Main') as unknown as Sized;
+    const [tall, wide, later] = sheet.nodes.slice(-3);
+    expect(sheet.exactHeights).toEqual([tall.id, later.id]);
+    expect([tall.height, wide.height, later.height]).toEqual([300, undefined, 90]);
   });
 
   it.each([

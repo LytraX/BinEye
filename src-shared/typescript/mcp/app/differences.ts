@@ -9,8 +9,17 @@ import { isObject } from '../protocol';
 
 /** The most changes a refusal names */
 const NAMED_MOST = 5;
-/** Where the user looks, and which ports a wire's entry is of: no part of their own */
-const LOOKS = new Set(['id', 'zoom', 'pan', 'nodes', 'edges', 'convertedEdges', 'twinSockets']);
+/** Where the user looks, and what is counted with the wires and the nodes: no part of their own */
+const LOOKS = new Set([
+  'id',
+  'zoom',
+  'pan',
+  'nodes',
+  'edges',
+  'convertedEdges',
+  'twinSockets',
+  'exactHeights',
+]);
 
 interface Part {
   /** Canonical, so two documents' are compared as text */
@@ -43,6 +52,7 @@ export function partsOf(text: string): Parts {
       called: () => say('mcp.edits.changed.sheet', { name }),
     });
     const names = new Map<string, string>();
+    const exact = new Set(Array.isArray(sheet.exactHeights) ? sheet.exactHeights : []);
     for (const node of objects(sheet.nodes)) {
       const id = said(node.id);
       const ref = `${on}/${id}`;
@@ -61,7 +71,11 @@ export function partsOf(text: string): Parts {
         });
       }
       parts.set(`node ${ref}`, {
-        text: canonicalJson(isCheck || rows === undefined ? rest : { ...rest, rows }),
+        text: canonicalJson({
+          ...rest,
+          ...(isCheck || rows === undefined ? {} : { rows }),
+          ...(exact.has(id) ? { exactHeight: true } : {}),
+        }),
         called: () => say('mcp.edits.changed.node', { node: words }),
         kind: [node.type, node.op, node.monitorType, node.chain].map(said).join(' '),
       });

@@ -218,7 +218,8 @@ the op's (below).
   any sheet reads goes from the next write, as a source whose last node is removed does.
 - **Node kinds:** `op` (any op), `source` (a File node; no `source` yet when no file is chosen),
   `input` (an Input node; `width` and `height`, task 114: the node's width and its field's greatest
-  height in CSS px, absent for the defaults), `monitor` with `monitorType: "hex"`, and (task 118)
+  height in CSS px, absent for the defaults; the field's exact height for a node in `exactHeights`,
+  below), `monitor` with `monitorType: "hex"`, and (task 118)
   `monitor` with `monitorType: "text"`, the text monitor:
 
   ```jsonc
@@ -620,6 +621,25 @@ the op's (below).
     stale entry.
   - Jest: `stores/twin-sockets.test.ts`.
 
+- **`exactHeights`** (optional): the ids of the sheet's Input nodes whose `height` is their field's
+  exact height, whatever the value. For any other Input `height` is the greatest the field grows to,
+  as it always was.
+
+  ```jsonc
+  "nodes": [{ "id": "n3", "type": "input", "x": 40, "y": 60, "source": "src-2", "width": 600, "height": 400 }],
+  "exactHeights": ["n3"]
+  ```
+
+  - **Written** only when a node has one: a drag of the corner's height, or an agent's `height`.
+  - **Why apart:** a node's field counts in a chain's hash, `width` and `height` excepted (the writer's
+    rules, below). An older BinEye would find another hash for a chain with such a field on an Input,
+    and take the chain for one changed outside BinEye. A chain's sheet has the list too, outside its hash.
+  - **An older BinEye** keeps the list as an unknown field, writes it back, and takes `height` as the
+    field's limit.
+  - **Read back,** an id of no Input of the sheet, or of one without a `height`, is dropped.
+  - A List's `height` is always exact and needs no entry.
+  - Jest: `stores/exact-heights.test.ts`.
+
 ### Chains
 
 An optional `chains` array holds a document's embedded definitions, including built-in chains.
@@ -639,7 +659,7 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
   "How to add a built-in chain".
 - A definition has `id`, `defVersion` (1), `hash`, `history`, `card`, `inputs`, `outputs`,
   `params`, `pair`, `sheet`, `sources` and `view`, and optionally `lastPorts` and `keptHere`. Its sheet holds `nodes`, `edges` and optional
-  `convertedEdges` and `twinSockets`. The viewport is `view: { zoom, pan: { x, y } }`.
+  `convertedEdges`, `twinSockets` and `exactHeights`. The viewport is `view: { zoom, pan: { x, y } }`.
 - `inputs` and `outputs` map each `port` to its `node`. A `chainInput` or `chainOutput` has
   `port`, `name`, `order` and `valueType` alongside its node id and position. An input may
   have an inline `default` and `test`, for example `{ "form": "text", "value": "PEM" }`.
@@ -683,7 +703,7 @@ port id (including types, defaults and tests), the promoted parameter ids and th
 references by port, promoted parameters by id, targets by node and parameter, and wires by
 their canonical JSON. Each wire starts at the upstream port reached through the reroutes.
 A converter travels with the receiving segment. Nested instances contribute their chain ids
-and hashes. The hash excludes layout, node sizes, reroutes, twin sockets, the viewport,
+and hashes. The hash excludes layout, node sizes, `exactHeights`, reroutes, twin sockets, the viewport,
 every node's `name` (of a kind this build doesn't know too), the order of the ports, the names and
 order of the promoted parameters, the card, lineage, `keptHere` and the inner op
 versions (including converters' versions).
@@ -877,7 +897,7 @@ document only if the writer keeps to these.
    `defVersion` rises only for a document, node or chain that uses what the older one can't read: a
    Tree view is `kindVersion` 2 only when a pin has a list type.
 2. **A new field an older build may ignore without harm: just add it.** On a wire, put it in a list on
-   the sheet instead, as `twinSockets` is.
+   the sheet instead, as `twinSockets` and `exactHeights` are.
 3. **A new value or shape an older build would misread or refuse: a higher `kindVersion`** on that
    node. The older build keeps that node as a frame and opens the rest. A new choice of an op's
    parameter needs none: the older build says the choice it doesn't know, runs the rest, and saves

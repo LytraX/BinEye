@@ -8,7 +8,7 @@
  * item with a line break in it can't be typed here: the hover says to use Split.
  * The node resizes from its corner, as the Input does: its width, and its field's height (the
  * field scrolls past it). Until it is resized, the field grows with its lines; either way only as
- * far as the room above a node below it.
+ * far as the room above a node below it. A double click on the corner lets it grow again.
  */
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import cc from 'classcat';
@@ -100,7 +100,8 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
     { width: node.width ?? INPUT_DEFAULT_SIZE.width, height: node.height ?? grown },
     LIST_INPUT_MIN_SIZE,
     undefined,
-    room
+    room,
+    node.height === undefined ? () => grown : undefined
   );
   const status = useEngineStore(s => s.status[node.id]);
   const result = useEngineStore(s => s.results[node.id]);
@@ -254,8 +255,9 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
         <span
           className={styles.resize}
           data-export="skip"
-          title={t('tools.bitsmixer.nodes.input.resize')}
+          title={t('tools.bitsmixer.nodes.input.resizeOrReset')}
           onMouseDown={corner.onResizeDown}
+          onDoubleClick={corner.onResizeReset}
         />
       </div>
     </BmNodeFrame>

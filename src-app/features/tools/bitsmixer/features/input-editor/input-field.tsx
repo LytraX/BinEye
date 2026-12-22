@@ -9,8 +9,8 @@
  *   ground; a click edits in place, the caret where it was clicked, a quiet amber frame while
  *   editing. Insert mode shows in the caret (a bar, not a box) and the line under it.
  *
- * Unlike a view, the face grows with the value up to the node's height, then scrolls; Escape
- * leaves the editing.
+ * Unlike a view, the face grows with the value up to the node's height, then scrolls, until the
+ * node is given a height of its own; Escape leaves the editing.
  */
 import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
@@ -54,6 +54,8 @@ export interface InputFieldProps {
   /** The field's width and its face's greatest height, in CSS px */
   width: number;
   maxHeight: number;
+  /** The face is `maxHeight` high, whatever the value */
+  fill?: boolean;
   /** A loaded file's name ("from <name>" in the bar), or null */
   from?: string | null;
   /** The value is a loaded file (Clear is offered even when it's empty) */
@@ -76,6 +78,7 @@ function InputFieldComponent({
   sourceId,
   width,
   maxHeight,
+  fill = false,
   from = null,
   loaded = false,
   onLoad,
@@ -209,6 +212,7 @@ function InputFieldComponent({
         encoding={look.encoding}
         width={width}
         maxHeight={maxHeight}
+        fill={fill}
         placeholder={placeholder}
         editing={editing}
         onEditing={setEditing}
@@ -225,6 +229,7 @@ function InputFieldComponent({
         encoding={look.encoding}
         width={width}
         maxHeight={maxHeight}
+        fill={fill}
         placeholder={placeholder}
         editing={editing}
         onEditing={setEditing}
@@ -464,7 +469,7 @@ function InputFieldComponent({
           editing && styles.faceEditing,
           problem?.error && styles.faceError,
         ])}
-        style={{ backgroundColor: HEX_COLORS.view }}
+        style={{ backgroundColor: HEX_COLORS.view, ...(fill ? { height: maxHeight } : {}) }}
         data-bm-input-face
       >
         {body}

@@ -499,6 +499,7 @@ export default {
       retry: 'Try again',
       loading: 'Reading…',
       resize: 'Drag to resize',
+      resizeOrReset: 'Drag to resize; double-click for the automatic height',
       // Its source isn't in the document: typing gives it a new, empty value
       absent: 'This Input’s value isn’t in the document: type a new one or load a file',
       // A state with no words of its own (never expected): the state's name, never nothing

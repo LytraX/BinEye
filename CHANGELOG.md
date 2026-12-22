@@ -38,6 +38,8 @@ own; their changes are listed under the release they lead to. Versions follow
   nodes takes the list an item at a time. Chains you already have stay as they are.
 - BitsMixer: a Diff that stopped at its limit of changed lines has no patch to copy or save, as it
   would hold only part of the changes.
+- BitsMixer: an Input keeps the height you drag it to, however short its value is. A double click on
+  its corner, or on a List's, lets it follow its value again.
 
 ### Fixed
 

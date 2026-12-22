@@ -7,7 +7,8 @@
  * Its body is an editor in place (`features/input-editor/`) under the monitors' bar: a small hex
  * editor, or a text area in an encoding, switched in the bar, where Load file… and Clear sit too.
  * A loaded file is edited there as well.
- * The node resizes from its corner: its width, and the field's greatest height.
+ * The node resizes from its corner: its width, and the field's height. Until the height is dragged
+ * the field grows with its value; a double click on the corner lets it grow again.
  */
 import React, {
   memo,
@@ -42,7 +43,12 @@ import {
   type InputNode as InputNodeModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { FIELD_LEAST } from '@shared/tools/bitsmixer/input-field-layout';
-import { INPUT_DEFAULT_SIZE, INPUT_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
+import {
+  hasExactHeight,
+  INPUT_DEFAULT_SIZE,
+  INPUT_LEAST_LIMIT,
+  INPUT_MIN_SIZE,
+} from '@shared/tools/bitsmixer/edit/node-sizes';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { freeRoomBelow } from './free-room';
 import { inputHeader } from './input-header';
@@ -132,21 +138,30 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   const name = (src?.ref as { name?: string | null } | undefined)?.name ?? null;
   const loaded = (src?.ref as { mode?: string } | undefined)?.mode === 'embedded' || name !== null;
   const width = node.width ?? INPUT_DEFAULT_SIZE.width;
-  const maxHeight = node.height ?? INPUT_DEFAULT_SIZE.height;
-  // The corner handle: the width and the field's greatest height; the field is laid
-  // out at the drag's size, the sheet hears of it on release
+  const exact = hasExactHeight(node);
+  // Exact, or the most the field grows to
+  const height = exact
+    ? (node.height ?? INPUT_DEFAULT_SIZE.height)
+    : Math.max(INPUT_LEAST_LIMIT, node.height ?? INPUT_DEFAULT_SIZE.height);
+  // The corner handle: the width and the field's height; the field is laid out at the drag's size,
+  // the sheet hears of it on release
   const room = useRoomBelow(node.id, bodyRef);
-  // A drag starts from the height the field may take, the room's cap included
+  // A drag starts from the height shown, the room's cap included
   const corner = useCornerResize(
     node.id,
-    { width, height: maxHeight },
+    { width, height },
     INPUT_MIN_SIZE,
     undefined,
-    room
+    room,
+    exact
+      ? undefined
+      : () =>
+          bodyRef.current?.querySelector<HTMLElement>('[data-bm-input-face]')?.offsetHeight ??
+          FIELD_LEAST
   );
   const shownWidth = corner.width;
-  // The field grows up to its greatest height, but only into the free room above the node below
-  // it; past that it scrolls, so a growing Input never covers a node placed under it
+  // The field takes its height only as far as the free room above the node below it; past that it
+  // scrolls, so an Input never covers a node placed under it
   const shownHeight = Math.min(corner.height, room);
 
   const anchorRefs = useMemo(
@@ -244,6 +259,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
             sourceId={node.source}
             width={shownWidth - 2}
             maxHeight={shownHeight}
+            fill={exact || corner.heightDragged}
             from={loaded ? name : null}
             loaded={loaded}
             onLoad={onLoad}
@@ -266,8 +282,9 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
         <span
           className={styles.resize}
           data-export="skip"
-          title={t('tools.bitsmixer.nodes.input.resize')}
+          title={t('tools.bitsmixer.nodes.input.resizeOrReset')}
           onMouseDown={corner.onResizeDown}
+          onDoubleClick={corner.onResizeReset}
         />
       </div>
     </BmNodeFrame>
