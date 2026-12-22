@@ -1,14 +1,17 @@
 /**
  * The files and inputs behind "N linked files need attention": a click on one shows its node, on
  * whichever sheet it is, and its action is the one the node's own popover offers first. Remove the
- * link stays in that popover: in a list, a misplaced click would empty a node nobody looks at.
+ * link stays in that popover: in a list, a misplaced click would empty a node nobody looks at. When
+ * several files are to be found, *Pick files…* takes them from one dialog.
  */
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TranslationKey } from '@i18n';
 import { formatSize } from '@shared/utils/format-size';
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { isVSCode } from '@utils/system';
 import { engineHost } from '@/bitsmixer/engine/engine-client';
+import { pickFiles } from '@/bitsmixer/features/document/links';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { act } from '@/bitsmixer/features/nodes/status/source-actions';
 import { needsAttention, sourceView } from '@/bitsmixer/features/nodes/status/source-model';
@@ -30,23 +33,39 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
   const places = [...tabs]
     .sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId))
     .flatMap(tab => tab.nodes.map(node => ({ tab, node, reads: nodeSources(node) })));
-  const rows = Object.entries(sources).filter(([, s]) => needsAttention(s));
+  const [picking, setPicking] = useState(false);
+  const [found, setFound] = useState<{ found: number; asked: number } | null>(null);
+  const rows = Object.entries(sources).flatMap(([id, s]) => {
+    if (!needsAttention(s)) return [];
+    const view = sourceView(s, {
+      host: isVSCode ? 'vscode' : engineHost(),
+      awaiting: 0,
+      size: formatSize,
+      time: iso => new Date(iso).toLocaleString(),
+    });
+    return [{ id, s, view, action: view?.actions.find(a => a !== 'removeLink') }];
+  });
+  const lost = rows.flatMap(({ id, action }) =>
+    action === 'locate' || action === 'pickAgain' ? [id] : []
+  );
+  const pick = async () => {
+    setPicking(true);
+    try {
+      const picked = await pickFiles(lost);
+      if (picked) setFound({ found: picked.found, asked: lost.length });
+    } finally {
+      setPicking(false);
+    }
+  };
   return (
     <div className={styles.review} data-bm-attention-list>
-      {rows.map(([id, s]) => {
+      {rows.map(({ id, s, view, action }) => {
         const at = places.find(p => p.reads.includes(id));
         const given = (s.ref as { name?: unknown }).name;
         const name = typeof given === 'string' && given ? given : at ? nodeTitle(at.node) : id;
-        const view = sourceView(s, {
-          host: isVSCode ? 'vscode' : engineHost(),
-          awaiting: 0,
-          size: formatSize,
-          time: iso => new Date(iso).toLocaleString(),
-        });
         const line = view?.lines[0];
         const why =
           line && tt(`tools.bitsmixer.sources.${line.key}` as TranslationKey, line.values);
-        const action = view?.actions.find(a => a !== 'removeLink');
         return (
           <div key={id} className={styles.reviewRow}>
             <button
@@ -80,6 +99,24 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
           </div>
         );
       })}
+      {(lost.length > 1 || found) && (
+        <div className={styles.attentionFoot}>
+          <span className={styles.attentionWhy} role="status" data-bm-files-found>
+            {found && t('tools.bitsmixer.sources.filesFound', found)}
+          </span>
+          {lost.length > 1 && (
+            <button
+              type="button"
+              className={styles.noticeAction}
+              disabled={picking}
+              data-bm-pick-files
+              onClick={() => void pick()}
+            >
+              {t('tools.bitsmixer.sources.pickFiles')}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

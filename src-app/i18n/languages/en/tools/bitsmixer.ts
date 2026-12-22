@@ -1962,6 +1962,10 @@ export default {
       error: 'Can’t be read',
       'unsupported-here': 'Can’t be read here',
     },
+    pickFiles: 'Pick files…',
+    filesFound: '{{found}} of {{asked}} files found',
+    locateTitle: 'Locate the linked file',
+    pickFilesTitle: 'Pick the linked files',
     // Some of them embedded (an embedded file, an Input node's data)
     attentionInputs: '{{count}} inputs need attention',
     attentionInputOne: 'An input needs attention',

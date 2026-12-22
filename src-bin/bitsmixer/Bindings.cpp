@@ -77,11 +77,18 @@ void setTestHandler(TestHandler handler) {
 void approvePickedFile(const std::string& dialogResultJson) {
     json_object* o = json_tokener_parse(dialogResultJson.c_str());
     if (!o) return;
-    json_object *ok = nullptr, *path = nullptr;
-    if (json_object_object_get_ex(o, "success", &ok) && json_object_get_boolean(ok) &&
-        json_object_object_get_ex(o, "path", &path) &&
-        json_object_get_type(path) == json_type_string) {
-        bineye::bitsmixer::host::EngineHost::instance().approvePath(json_object_get_string(path));
+    json_object *ok = nullptr, *path = nullptr, *paths = nullptr;
+    auto approve = [](json_object* one) {
+        if (json_object_get_type(one) == json_type_string)
+            bineye::bitsmixer::host::EngineHost::instance().approvePath(
+                json_object_get_string(one));
+    };
+    if (json_object_object_get_ex(o, "success", &ok) && json_object_get_boolean(ok)) {
+        if (json_object_object_get_ex(o, "path", &path)) approve(path);
+        if (json_object_object_get_ex(o, "paths", &paths) &&
+            json_object_get_type(paths) == json_type_array)
+            for (size_t i = 0; i < json_object_array_length(paths); ++i)
+                approve(json_object_array_get_idx(paths, i));
     }
     json_object_put(o);
 }

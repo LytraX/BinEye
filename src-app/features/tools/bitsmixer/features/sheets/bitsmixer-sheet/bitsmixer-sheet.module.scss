@@ -266,6 +266,21 @@
   font-size: 0.75rem;
 }
 
+// Under the files, in sight however many they are: how many were found, and the dialog for several
+.attentionFoot {
+  position: sticky;
+  // Over the list's own padding, where the rows would show under it
+  bottom: -6px;
+  background: var(--menu-bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 0 6px 6px;
+  margin-bottom: -6px;
+  border-top: 1px solid var(--joy-palette-divider);
+}
+
 // The empty sheet's hint, in the middle of the canvas
 .emptyHint {
   position: absolute;

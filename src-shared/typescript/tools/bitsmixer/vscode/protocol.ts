@@ -89,9 +89,10 @@ export type BmRequest =
   /**
    * The open dialog: a file for a File node, an Input node, or a link's Locate…; with `document`,
    * a BitsMixer document (a chain import), the dialog's filter named `document` (the app's words
-   * for the file type, as `title` is)
+   * for the file type, as `title` is). With `many`, several files may be picked, and the answer has
+   * each in `files`
    */
-  | { op: 'pick'; title: string; document?: string }
+  | { op: 'pick'; title: string; document?: string; many?: boolean }
   /**
    * The save dialog, for *Save the data as a file…*; with `document`, a BitsMixer document (a
    * chain export), the dialog's filter named `document`; with `filter`, another file type (a sheet
@@ -300,7 +301,12 @@ export function parseBmRequest(v: unknown): BmRequestMessage | null {
       case 'unsaved':
         return true;
       case 'pick':
-        return typeof v.title === 'string' && v.title.length <= 200 && isFilterName(v.document);
+        return (
+          typeof v.title === 'string' &&
+          v.title.length <= 200 &&
+          isFilterName(v.document) &&
+          (v.many === undefined || typeof v.many === 'boolean')
+        );
       case 'pickSave':
         return (
           typeof v.suggestedName === 'string' &&

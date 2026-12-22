@@ -79,6 +79,23 @@ std::string createPathResponse(bool success, const std::string& path, const std:
     return result;
 }
 
+std::string createPathsResponse(const std::vector<std::string>& paths) {
+    json_object* jobj = json_object_new_object();
+    json_object_object_add(jobj, "success", json_object_new_boolean(!paths.empty()));
+    if (paths.empty()) {
+        json_object_object_add(jobj, "error", json_object_new_string(FSB_ERROR_USER_CANCELLED));
+    } else {
+        json_object_object_add(jobj, "path", json_object_new_string(paths.front().c_str()));
+        json_object* all = json_object_new_array();
+        for (const auto& path : paths)
+            json_object_array_add(all, json_object_new_string(path.c_str()));
+        json_object_object_add(jobj, "paths", all);
+    }
+    std::string result(json_object_to_json_string(jobj));
+    json_object_put(jobj);
+    return result;
+}
+
 // The page asks for every file with "*.*" (a File node, an Input's Load file, a link), and the
 // dialogs add their own "All Files" entry: it's listed once. "*" counts too.
 [[maybe_unused]] static bool isAllFiles(const std::string& filterExtensions) {
@@ -127,13 +144,50 @@ static std::string utf8Of(const wchar_t* w) {
     return s;
 }
 
+// What a file dialog chose, as the page's answer: at the press of Open, or once it has closed. Empty
+// when the system gives no path for it
+static std::string chosenIn(IFileDialog* dialog, Pick pick) {
+    auto pathOf = [](IShellItem* item) {
+        std::string path;
+        PWSTR wide = nullptr;
+        if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &wide)) && wide) {
+            path = utf8Of(wide);
+            CoTaskMemFree(wide);
+        }
+        item->Release();
+        return path;
+    };
+    IShellItem* item = nullptr;
+    if (pick != Pick::files) {
+        if (FAILED(dialog->GetResult(&item)) || !item) return {};
+        const std::string path = pathOf(item);
+        return path.empty() ? path : createPathResponse(true, path);
+    }
+    std::vector<std::string> paths;
+    IFileOpenDialog* open = nullptr;
+    IShellItemArray* items = nullptr;
+    if (SUCCEEDED(dialog->QueryInterface(IID_PPV_ARGS(&open)))) {
+        DWORD count = 0;
+        if (SUCCEEDED(open->GetResults(&items)) && items) {
+            items->GetCount(&count);
+            for (DWORD i = 0; i < count; ++i)
+                if (SUCCEEDED(items->GetItemAt(i, &item)) && item) {
+                    std::string path = pathOf(item);
+                    if (!path.empty()) paths.push_back(std::move(path));
+                }
+            items->Release();
+        }
+        open->Release();
+    }
+    return paths.empty() ? std::string() : createPathsResponse(paths);
+}
+
 namespace {
 // Hears the press of Open: the path goes to the page then, not when Show() returns. Windows' dialog
 // takes 300 to 700 ms more to tear itself down after it, which the File node doesn't wait for.
 class OpenDialogEvents : public IFileDialogEvents {
 public:
-    explicit OpenDialogEvents(std::function<void(const std::string&)> onOk)
-        : onOk_(std::move(onOk)) {}
+    explicit OpenDialogEvents(std::function<void(IFileDialog*)> onOk) : onOk_(std::move(onOk)) {}
     HRESULT __stdcall QueryInterface(REFIID riid, void** out) override {
         if (riid == IID_IUnknown || riid == __uuidof(IFileDialogEvents)) {
             *out = static_cast<IFileDialogEvents*>(this);
@@ -147,15 +201,7 @@ public:
     ULONG __stdcall AddRef() override { return 2; }
     ULONG __stdcall Release() override { return 1; }
     HRESULT __stdcall OnFileOk(IFileDialog* dialog) override {
-        IShellItem* item = nullptr;
-        if (SUCCEEDED(dialog->GetResult(&item)) && item) {
-            PWSTR path = nullptr;
-            if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path) {
-                onOk_(utf8Of(path));
-                CoTaskMemFree(path);
-            }
-            item->Release();
-        }
+        onOk_(dialog);
         return S_OK;
     }
     HRESULT __stdcall OnFolderChanging(IFileDialog*, IShellItem*) override { return S_OK; }
@@ -171,7 +217,7 @@ public:
     }
 
 private:
-    std::function<void(const std::string&)> onOk_;
+    std::function<void(IFileDialog*)> onOk_;
 };
 } // namespace
 
@@ -186,15 +232,15 @@ static std::wstring existingFolder(const std::string& folder) {
 
 void showOpenDialogAsync(const std::string& filterName, const std::string& filterExtensions,
                          const std::string& folder, std::function<void(const std::string&)> done,
-                         bool pickFolder) {
+                         Pick pick) {
     const DialogOwner owner;
     owner.disableOther();
-    std::thread([owner, filterName, filterExtensions, folder, pickFolder,
+    std::thread([owner, filterName, filterExtensions, folder, pick,
                  done = std::move(done)] {
         // Answered once: at Open, or at the end (cancelled, or a dialog that failed)
         bool answered = false;
         auto answer = [&](const std::string& result) {
-            if (answered) return;
+            if (answered || result.empty()) return;
             answered = true;
             done(result);
         };
@@ -210,12 +256,14 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
             // "All Files", unless that's what was asked for
             if (types.empty() || !isAllFiles(filterExtensions))
                 types.push_back({L"All Files (*.*)", L"*.*"});
-            if (!pickFolder) dialog->SetFileTypes(static_cast<UINT>(types.size()), types.data());
+            if (pick != Pick::folder)
+                dialog->SetFileTypes(static_cast<UINT>(types.size()), types.data());
             FILEOPENDIALOGOPTIONS options = 0;
             dialog->GetOptions(&options);
             dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST |
                                FOS_NOCHANGEDIR |
-                               (pickFolder ? FOS_PICKFOLDERS : FOS_FILEMUSTEXIST));
+                               (pick == Pick::files ? FOS_ALLOWMULTISELECT : 0) |
+                               (pick == Pick::folder ? FOS_PICKFOLDERS : FOS_FILEMUSTEXIST));
             // The folder of the last file opened (the page keeps it): Windows' own memory is one
             // folder per executable name, shared by every dialog of every BinEye.exe
             std::wstring start = existingFolder(folder);
@@ -226,24 +274,14 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
                 at->Release();
             }
             OpenDialogEvents events(
-                [&](const std::string& path) { answer(createPathResponse(true, path)); });
+                [&](IFileDialog* chosen) { answer(chosenIn(chosen, pick)); });
             DWORD cookie = 0;
             bool advised = SUCCEEDED(dialog->Advise(&events, &cookie));
             // Owned by the window that asked, from this thread: Show disables it until the dialog
             // ends
             HRESULT shown = dialog->Show(owner.window());
-            if (SUCCEEDED(shown) && !answered) {
-                // Not heard at Open (no events): the result now
-                IShellItem* item = nullptr;
-                if (SUCCEEDED(dialog->GetResult(&item)) && item) {
-                    PWSTR path = nullptr;
-                    if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path) {
-                        answer(createPathResponse(true, utf8Of(path)));
-                        CoTaskMemFree(path);
-                    }
-                    item->Release();
-                }
-            }
+            // Not heard at Open (no events): the result now
+            if (SUCCEEDED(shown) && !answered) answer(chosenIn(dialog, pick));
             if (advised) dialog->Unadvise(cookie);
             dialog->Release();
         }
@@ -376,14 +414,15 @@ static NSModalResponse runPanel(NSSavePanel* panel) {
 
 std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
                            const std::string& filterExtensions, const std::string& folder,
-                           bool pickFolder) {
+                           Pick pick) {
+    const bool pickFolder = pick == Pick::folder;
     @autoreleasepool {
         NSOpenPanel* panel = [NSOpenPanel openPanel];
         if (NSURL* start = existingFolderURL(folder)) panel.directoryURL = start;
         [panel setCanChooseFiles:!pickFolder];
         [panel setCanChooseDirectories:pickFolder];
         [panel setCanCreateDirectories:pickFolder];
-        [panel setAllowsMultipleSelection:NO];
+        [panel setAllowsMultipleSelection:pick == Pick::files];
 
         // Parse extensions: "*.words.bineye;*.bineye" -> the allowed content types
         if (!pickFolder && !filterExtensions.empty()) {
@@ -394,6 +433,12 @@ std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
         }
 
         NSModalResponse response = runPanel(panel);
+
+        if (response == NSModalResponseOK && pick == Pick::files) {
+            std::vector<std::string> paths;
+            for (NSURL* one in [panel URLs]) paths.emplace_back([[one path] UTF8String]);
+            return createPathsResponse(paths);
+        }
 
         if (response == NSModalResponseOK) {
             NSURL* url = [[panel URLs] firstObject];
@@ -457,7 +502,8 @@ static void startIn(GtkWidget* dialog, const std::string& folder) {
 }
 
 std::string showOpenDialog(const std::string& filterName, const std::string& filterExtensions,
-                           const std::string& folder, bool pickFolder) {
+                           const std::string& folder, Pick pick) {
+    const bool pickFolder = pick == Pick::folder;
     std::string result;
 
     GtkWidget* dialog = gtk_file_chooser_dialog_new(
@@ -469,6 +515,7 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
         NULL
     );
     startIn(dialog, folder);
+    gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(dialog), pick == Pick::files);
 
     // Add file filter if provided; every file is the "All Files" filter below (GTK's "*.*" would
     // also leave out the names without a dot)
@@ -495,7 +542,14 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
 
     gint res = gtk_dialog_run(GTK_DIALOG(dialog));
 
-    if (res == GTK_RESPONSE_ACCEPT) {
+    if (res == GTK_RESPONSE_ACCEPT && pick == Pick::files) {
+        std::vector<std::string> paths;
+        GSList* names = gtk_file_chooser_get_filenames(GTK_FILE_CHOOSER(dialog));
+        for (GSList* one = names; one; one = one->next)
+            paths.emplace_back(static_cast<const char*>(one->data));
+        g_slist_free_full(names, g_free);
+        result = createPathsResponse(paths);
+    } else if (res == GTK_RESPONSE_ACCEPT) {
         char* filename = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
         result = createPathResponse(true, filename);
         g_free(filename);
@@ -593,7 +647,7 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
 
 #else
 // Fallback for unsupported platforms
-std::string showOpenDialog(const std::string&, const std::string&, const std::string&, bool) {
+std::string showOpenDialog(const std::string&, const std::string&, const std::string&, Pick) {
     return createPathResponse(false, "", FSB_ERROR_UNSUPPORTED_PLATFORM);
 }
 
@@ -723,11 +777,11 @@ void registerBindings(webview::webview& w) {
     // { success: false, error: code } results.
 
     // Show open file dialog
-    // Args: [filterName, filterExtensions]
+    // Args: [filterName, filterExtensions, folder, many]
     // Example: ["BinEye Files", "*.words.bineye;*.bineye"]
     // The open dialog's arguments
     auto openArgs = [](const std::string& args, std::string& filterName,
-                       std::string& filterExtensions, std::string& folder) {
+                       std::string& filterExtensions, std::string& folder, Pick& pick) {
         filterName = "All Files";
         filterExtensions = "*.*";
         if (args.empty() || args == "[]") return;
@@ -753,6 +807,8 @@ void registerBindings(webview::webview& w) {
                     folder = json_object_get_string(jfolder);
                 }
             }
+            if (len > 3 && json_object_get_boolean(json_object_array_get_idx(jarr, 3)))
+                pick = Pick::files;
         }
         if (jarr) json_object_put(jarr);
     };
@@ -761,7 +817,8 @@ void registerBindings(webview::webview& w) {
     BindingGuard::bindGuardedAsync(
         w, "showOpenDialog", [openArgs](const std::string& args, BindingGuard::Done done) {
             std::string filterName, filterExtensions, folder;
-            openArgs(args, filterName, filterExtensions, folder);
+            Pick pick = Pick::file;
+            openArgs(args, filterName, filterExtensions, folder, pick);
             showOpenDialogAsync(filterName, filterExtensions, folder,
                                 [done](const std::string& result) {
 #ifdef BINEYE_HAS_ENGINE
@@ -769,15 +826,16 @@ void registerBindings(webview::webview& w) {
                 BitsMixerBindings::approvePickedFile(result);
 #endif
                 done(result);
-            });
+            }, pick);
         });
 #else
     BindingGuard::bindGuarded(w, "showOpenDialog",
                               [openArgs](const std::string& args) -> std::string {
                                   std::string filterName, filterExtensions, folder;
-                                  openArgs(args, filterName, filterExtensions, folder);
+                                  Pick pick = Pick::file;
+                                  openArgs(args, filterName, filterExtensions, folder, pick);
                                   std::string result =
-                                      showOpenDialog(filterName, filterExtensions, folder);
+                                      showOpenDialog(filterName, filterExtensions, folder, pick);
 #ifdef BINEYE_HAS_ENGINE
                                   // A file the user picked may go to BitsMixer's engine (HOST.md,
                                   // "Files")
@@ -803,12 +861,12 @@ void registerBindings(webview::webview& w) {
 #ifdef _WIN32
     BindingGuard::bindGuardedAsync(
         w, "showFolderDialog", [folderArgs](const std::string& args, BindingGuard::Done done) {
-            showOpenDialogAsync("", "", folderArgs(args), std::move(done), true);
+            showOpenDialogAsync("", "", folderArgs(args), std::move(done), Pick::folder);
         });
 #else
     BindingGuard::bindGuarded(w, "showFolderDialog",
                               [folderArgs](const std::string& args) -> std::string {
-                                  return showOpenDialog("", "", folderArgs(args), true);
+                                  return showOpenDialog("", "", folderArgs(args), Pick::folder);
                               });
 #endif
 

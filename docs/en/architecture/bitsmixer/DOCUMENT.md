@@ -990,6 +990,16 @@ else "N linked files need attention", or "N inputs need attention" when some of 
 (an embedded file, an Input node's data): a list of them, of every sheet, each with what is wrong,
 its first action (never *Remove the link*) and a click that shows its node on its sheet.
 
+**Pick files…** (`pickFiles`, `features/document/links.ts`) ends that list when two rows or more have
+*Locate…* or *Pick again…*: one dialog for files that moved together. Each picked file goes to the
+link that asks for its name, or for the last part of its path; upper and lower case are the same on
+Windows and macOS only. When a name is asked for twice, or two picked files have it, the size and
+the fingerprint decide, and where they don't, neither link takes one. A file under the right name
+with other contents is taken and marked *different*, as *Locate…* does. A file nobody asks for is
+closed again and leaves nothing in the document, its approvals included (the desktop's native code
+approves for the session what its own dialog returned, one file or several). The list then shows what
+is still missing, and a line under it how many were found.
+
 **Change detection** (3.1 (b)): focus and visibility checks use the host's `stat` (desktop and
 VS Code) or `getFile()` (Chromium). A different size or modification time is `changed`. A touch
 with identical bytes counts. Gone is `missing`, and a missing link that's back is ready again.

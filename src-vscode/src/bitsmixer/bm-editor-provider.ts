@@ -335,16 +335,28 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
       case 'pick': {
         const picked = await vscode.window.showOpenDialog({
           title: req.title,
-          canSelectMany: false,
+          canSelectMany: req.many === true,
           defaultUri: doc.file ? vscode.Uri.file(path.dirname(doc.file)) : undefined,
           ...(req.document ? { filters: documentFilters(req.document) } : {}),
         });
-        const uri = picked?.[0];
-        if (!uri) return { cancelled: true };
-        if (uri.scheme !== 'file') throw new BmHostError('unsupported', 'only local files');
-        this.links.notePicked(uri.fsPath);
-        const opened = await files.open(uri.fsPath, !req.document);
-        return { ...opened, name: path.basename(uri.fsPath) };
+        if (!picked?.length) return { cancelled: true };
+        const openPicked = async (uri: vscode.Uri) => {
+          if (uri.scheme !== 'file') throw new BmHostError('unsupported', 'only local files');
+          this.links.notePicked(uri.fsPath);
+          const opened = await files.open(uri.fsPath, !req.document);
+          return { ...opened, name: path.basename(uri.fsPath) };
+        };
+        if (!req.many) return openPicked(picked[0]);
+        // One that can't be opened leaves the others: its link stays among those not found
+        const all = await Promise.all(
+          picked.map(uri =>
+            openPicked(uri).catch(error => {
+              bmLog().info(`a picked file can't be opened: ${String(error)}`);
+              return null;
+            })
+          )
+        );
+        return { files: all.filter(one => one !== null) };
       }
       case 'pickSave': {
         const target = await vscode.window.showSaveDialog({
