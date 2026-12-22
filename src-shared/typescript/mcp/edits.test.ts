@@ -1497,6 +1497,46 @@ describe('what a chain holds', () => {
     expect(joined).toContainEqual([idOf('encode.hex.encode'), held.outputs[0].node]);
   });
 
+  it('is removed whole by its name or its id once nothing uses it', async () => {
+    const { bytes, chain, instance } = await withChain();
+    const used = await edit(manifestOf(bytes), [{ do: 'remove_chain', chain: 'Reversed hex' }]);
+    expect(used.structuredContent.error?.text).toContain('The chain is used once: Main.');
+    expect(used.written).toBeUndefined();
+    for (const called of ['Reversed hex', chain]) {
+      const removed = await edit(manifestOf(bytes), [
+        { do: 'remove_node', sheet: 'Main', node: instance },
+        { do: 'remove_chain', chain: called },
+      ]);
+      expect(removed.structuredContent.error).toBeUndefined();
+      expect(removed.manifest.chains).toBeUndefined();
+      const after = await edit(removed.manifest, [{ do: 'remove_chain', chain: called }]);
+      expect(after.structuredContent.error?.text).toContain('it has no chains');
+    }
+    const unknown = await edit(manifestOf(bytes), [{ do: 'remove_chain', chain: 'Other' }]);
+    expect(unknown.structuredContent.error?.text).toContain('Its chains: “Reversed hex”.');
+  });
+
+  it('isn’t removed while another chain uses it, and goes after that one', async () => {
+    const { bytes, chain, instance } = await withChain();
+    const outer = await askOf(bytes, 'save_chain', {
+      revision: sha256(bytes),
+      nodes: [instance],
+      name: 'Outer',
+    });
+    const around = (outer.structuredContent as { instance: string }).instance;
+    const manifest = manifestOf(outer.log.written[DOC]);
+    const gone = { do: 'remove_node', sheet: 'Main', node: around };
+    const held = await edit(manifest, [gone, { do: 'remove_chain', chain }]);
+    expect(held.structuredContent.error?.text).toContain('The chain is used once: Outer.');
+    const both = await edit(manifest, [
+      gone,
+      { do: 'remove_chain', chain: 'Outer' },
+      { do: 'remove_chain', chain },
+    ]);
+    expect(both.structuredContent.error).toBeUndefined();
+    expect(both.manifest.chains).toBeUndefined();
+  });
+
   it('comes once with the whole document, however many nodes use it', async () => {
     const { bytes, chain } = await withChain();
     const twice = await edit(manifestOf(bytes), [

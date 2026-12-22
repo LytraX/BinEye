@@ -13,6 +13,7 @@ const COUNTED = [
   'sheetsAdded',
   'nodesRemoved',
   'sheetsRemoved',
+  'chainsRemoved',
   'nodesMoved',
   'nodesChanged',
   'wiresAdded',
@@ -40,7 +41,8 @@ function countIn(counts: Counts, before: CountedSheet, after: CountedSheet): voi
 export function agentStepName(
   agent: string,
   before: Readonly<Record<string, CountedSheet>>,
-  after: Readonly<Record<string, CountedSheet>>
+  after: Readonly<Record<string, CountedSheet>>,
+  chainsRemoved = 0
 ): string {
   const counts = Object.fromEntries(COUNTED.map(key => [key, 0])) as Counts;
   for (const [id, sheet] of Object.entries(after)) {
@@ -48,6 +50,7 @@ export function agentStepName(
     countIn(counts, before[id] ?? {}, sheet);
   }
   for (const id of Object.keys(before)) if (!after[id]) counts.sheetsRemoved++;
+  counts.chainsRemoved = chainsRemoved;
   const first = COUNTED.find(key => counts[key]);
   const what = first
     ? i18n.t(`ui.agents.step.${first}`, { count: counts[first] })

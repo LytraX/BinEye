@@ -4,6 +4,7 @@
  * canvas's rules (tools/bitsmixer/edit/document-edits.ts). All of them or none: the first that is
  * refused stops the call, and says which it was and why
  */
+import type { ChainDoc } from '../format/bitsmixer/schema';
 import type { EdgeSockets, PortRef } from '../domain/edges';
 import type { GivenEnds } from '../domain/wire-paths';
 import type { BmParam } from '../tools/bitsmixer/client/types';
@@ -96,6 +97,7 @@ const BM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   add_sheet: ['name', 'as'],
   rename_sheet: ['sheet', 'name'],
   remove_sheet: ['sheet'],
+  remove_chain: ['chain'],
 };
 
 export const BM_EDITS = Object.keys(BM_FIELDS);
@@ -202,6 +204,23 @@ class Calls {
 
   private sheetNames(): string {
     return this.doc.sheets.map(s => `“${s.displayName}”`).join(', ');
+  }
+
+  /** The id of a chain of the document, by its name or its id */
+  chainCalled(text: unknown): string {
+    if (typeof text !== 'string' || !text) return fail('mcp.edits.needsChain');
+    const { versions, unreadable } = edits.heldChains(this.doc);
+    const all = [...versions, ...(unreadable as Partial<ChainDoc>[])].flatMap(one =>
+      typeof one?.id === 'string' ? [{ id: one.id, name: one.card?.name ?? one.id }] : []
+    );
+    if (all.some(one => one.id === text)) return text;
+    const found = [...new Set(all.filter(one => sameName(one.name, text)).map(one => one.id))];
+    if (found.length === 1) return found[0];
+    if (found.length) return fail('mcp.edits.twoChains', { given: text, ids: found.join(', ') });
+    const names = [...new Set(all.map(one => `“${one.name}”`))];
+    return names.length
+      ? fail('mcp.edits.noChain', { given: text, chains: names.join(', ') })
+      : fail('mcp.edits.noChains', { given: text });
   }
 
   /** A node by `SHEET/NODE`, or in `sheet` (or the only sheet) by its id, its name or `as` */
@@ -556,6 +575,12 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       return edits.renameSheet(doc, calls.sheetCalled(edit.sheet), text(edit.name, 'name'));
     case 'remove_sheet':
       return edits.removeSheet(doc, calls.sheetCalled(edit.sheet));
+    case 'remove_chain':
+      return edits.removeChain(
+        doc,
+        calls.chainCalled(edit.chain),
+        say('tools.bitsmixer.picker.chains.unreadableHolder')
+      );
     default:
       return fail('mcp.edits.unknownEdit', { given: String(edit.do), edits: BM_EDITS.join(', ') });
   }

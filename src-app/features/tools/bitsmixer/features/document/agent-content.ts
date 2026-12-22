@@ -13,7 +13,7 @@ import { nextNodeId } from '@shared/tools/bitsmixer/edit/new-node';
 import type { ReadSheet } from '@shared/tools/bitsmixer/projection/read-manifest';
 import type { BmUiNode, SheetChains } from '@shared/tools/bitsmixer/projection/sheet';
 import { agentStepName } from '@features/agents/step-name';
-import { catalogueOf, useChainsStore } from '@/bitsmixer/stores/chains';
+import { catalogueOf, dropChain, heldChainIds, useChainsStore } from '@/bitsmixer/stores/chains';
 import {
   applyHistoryStep,
   recordAgentStep,
@@ -139,8 +139,19 @@ function sheetIn(
   };
 }
 
-/** The versions of chains the content has and the document lacks, added as the app's edits do */
-function bringChains(manifest: ReturnType<typeof fromManifest>['chains']): void {
+/** The document's chains that the content has no version of: an edit removed them */
+function removedChains(manifest: ReturnType<typeof fromManifest>['chains']): string[] {
+  const left = new Set(
+    manifest.entries.map(e =>
+      'definition' in e ? e.definition.id : (e.raw as { id?: unknown })?.id
+    )
+  );
+  return [...heldChainIds()].filter(id => !left.has(id));
+}
+
+/** The content's chains in the place of the document's, as the app's edits do it */
+function putChains(manifest: ReturnType<typeof fromManifest>['chains']): void {
+  removedChains(manifest).forEach(dropChain);
   const { versions, bases } = useChainsStore.getState();
   const have = new Set(versions.map(versionKey));
   const brought = manifest.entries.flatMap(entry =>
@@ -156,7 +167,7 @@ function putIn(
   forget: (source: string) => void
 ): void {
   flushShownSheet();
-  bringChains(read.chains);
+  putChains(read.chains);
   const before = useSourceStore.getState().sources;
   for (const id of Object.keys(before))
     if (sources[id]?.ref !== before[id].ref && !isEmbedded(sources[id]?.ref ?? {})) forget(id);
@@ -257,8 +268,13 @@ export function putAgentContent(
   const read = fromManifest(parsed.manifest satisfies ManifestDoc);
   const sources = sourcesIn(read.sources, document.runtimeOf);
   if (!sources) return wrong();
+  const { levels } = useOpenChain.getState();
+  const gone = removedChains(read.chains);
+  // Opened by itself, a chain has no node whose removal would close it
+  if (levels[0]?.instance === null && levels.some(l => gone.includes(l.chain.id)))
+    return i18n.t('tools.bitsmixer.picker.chains.deleteOpen');
   return recordAgentStep(
     () => putIn(read, sources, document.forget),
-    (before, after) => agentStepName(agent, before.sheets, after.sheets)
+    (before, after) => agentStepName(agent, before.sheets, after.sheets, gone.length)
   );
 }

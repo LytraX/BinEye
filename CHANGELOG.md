@@ -27,6 +27,7 @@ own; their changes are listed under the release they lead to. Versions follow
   key's when it isn't 32 bytes.
 - BitsMixer: a Diff gives its patch as an output, **patch**: wire it to a Text view, a Save to
   file or any node that takes a text.
+- Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 
 ### Changed
