@@ -227,8 +227,6 @@ it('fills a number field at rest without starting an edit', () => {
   fireEvent.keyDown(editor, { key: 'Escape' });
   expect(actionRow.querySelector('textarea')).toBeNull();
   expect(read()).toBe(11);
-  const dragged = jest.fn();
-  actionRow.addEventListener('mousedown', dragged);
   act(() => actionButton.focus());
   expect(read()).toBe(11);
   pressAction();

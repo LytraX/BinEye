@@ -1137,6 +1137,22 @@ describe('Expand', () => {
     expect(readsOf(e.sheet, [inner.definition], ['view', 'view2'])).toEqual(before);
   });
 
+  it('places the nodes it makes clear of a folded option its wires show', () => {
+    const op = { kind: 'op', op: 'cipher.rc4.crypt' } as const;
+    const rc4 = newNodeOf(op, { id: 'rc4', at: { x: 0, y: 0 }, nodes: [] }) as BmUiNode;
+    const text = input('text', 0, 195, 'abc');
+    const place = (edges: BmEdge[]) =>
+      expandEnvOf(
+        () => 'x',
+        () => 's'
+      )
+        .placer([rc4], edges)
+        .place(text);
+    // 195 is free under the folded node, and inside it once Drop's row is drawn
+    expect(place([])).toEqual({ x: 0, y: 195 });
+    expect(place([wire('number', 'rc4', 'drop')])).not.toEqual({ x: 0, y: 195 });
+  });
+
   it('throws on a taken instance id: the caller gives a free one', () => {
     expect(() => collapseSelection(sample(), ['xor'], env(sample(), 'rev'))).toThrow();
   });

@@ -51,12 +51,12 @@ export function expandEnvOf(
         },
         { id, at, nodes: [] }
       ) as BmUiNode,
-    placer: among => {
+    placer: (among, edges) => {
       // The rectangles once; each placed node joins them
-      const rects = among.map(sheetNodeRect);
+      const rects = among.map(node => sheetNodeRect(node, edges));
       return {
         place: node => {
-          const size = sheetNodeSize(node);
+          const size = sheetNodeSize(node, edges);
           const at = findFreeNear(size, rects, { x: node.x, y: node.y });
           rects.push({ ...at, ...size });
           return at;

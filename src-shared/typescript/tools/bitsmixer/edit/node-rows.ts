@@ -4,8 +4,9 @@
  * and the widths are the canvas's (bm-node.module.scss and the controls' own), which
  * measured-node-sizes.test.ts holds them to for every op.
  *
- * A wired row is taken as high as one that isn't, though a long text wired into a text parameter is
- * drawn up to two lines higher: what comes over a wire isn't known here.
+ * A wired row is taken as high as one that isn't, but for a number's, which is drawn as plain text. A
+ * long text wired into a text parameter is drawn up to two lines higher: what comes over a wire isn't
+ * known here.
  */
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
@@ -54,6 +55,8 @@ const ROW_SIDES = 32;
 const ROW_GAP = 16;
 /** From a tall row's top to the middle of its label's line, where its port is */
 const TALL_LABEL = 18;
+/** A wired number's row: the number as text, without the field */
+const WIRED_NUMBER = 32;
 
 /** A field's line past the first, and how many characters of it fit a line at its least width */
 const FIELD_LINE = 17.3;
@@ -181,9 +184,11 @@ function paramRow(
   id: string,
   label: string,
   value: BmParam | undefined,
-  form?: string
+  form: string | undefined,
+  wired: boolean
 ): Row {
   const { heightIn, ...control } = controlOf(op, p, value, form);
+  if (wired && p.control === 'number') control.height = WIRED_NUMBER;
   const beside = FRAME + ROW_SIDES + textWidth(label, 14) + ROW_GAP;
   return {
     id,
@@ -247,7 +252,8 @@ export function opRows(
           p.id,
           opText(spec.id, `params.${p.id}.label`),
           values[p.id],
-          forms[p.id]
+          forms[p.id],
+          wired.has(p.id)
         );
   const basic = [...spec.inputs.map(p => inputRow(p.id)), ...always.map(row)];
   const changed = folded.filter(p => !isDefaultValue(p, values[p.id]));
@@ -295,7 +301,8 @@ export function chainRows(
             p.id,
             chainPortLabel(definition, { port: p.id, name: p.name, param: true }),
             values[p.id],
-            forms[p.id]
+            forms[p.id],
+            wired.has(p.id)
           )
         ),
     ],

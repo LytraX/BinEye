@@ -489,9 +489,9 @@ describe('a folded option', () => {
     const folded = drawnAs(doc, id);
     wired(doc, number, id, 'drop');
     const { height, dropAt } = drawnAs(doc, id);
-    // The number field's row, under More options and over the result's strip of 42
-    expect(height - folded.height).toBe(58);
-    expect(dropAt).toBeGreaterThan(height - 42 - 58 - 4);
+    // The number's row as RC4 draws it, under More options and over the result's strip of 42
+    expect(height - folded.height).toBe(32);
+    expect(dropAt).toBeGreaterThan(height - 42 - 32 - 4);
     expect(dropAt).toBeLessThan(height - 42 - 4);
     edits.disconnect(doc, SHEET, { node: id, port: 'drop' });
     expect(drawnAs(doc, id)).toEqual(folded);
@@ -506,7 +506,7 @@ describe('a folded option', () => {
     edits.moveNode(doc, SHEET, made.id, 500, 0);
     expect(drawnAs(doc, made.id).height).toBe(173);
     wired(doc, made.number, made.id, 'drop');
-    expect(drawnAs(doc, made.id).height).toBeGreaterThan(220);
+    expect(drawnAs(doc, made.id).height).toBeGreaterThan(200);
   });
 });
 

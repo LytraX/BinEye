@@ -622,9 +622,12 @@ export interface ExpandEnv {
   encodes(text: string, encoding: string): boolean;
   /**
    * Places new nodes among these: each at the free place nearest its own, the ones placed before
-   * it taken too
+   * it taken too. A wire can show a row, so a node's size needs the sheet's wires as they will be
    */
-  placer(among: readonly BmUiNode[]): { place(node: BmUiNode): { x: number; y: number } };
+  placer(
+    among: readonly BmUiNode[],
+    edges: readonly BmEdge[]
+  ): { place(node: BmUiNode): { x: number; y: number } };
 }
 
 export interface Expanded {
@@ -1213,10 +1216,10 @@ export function expandInstance(
   }
 
   // The nodes Expand made, each at the free place nearest the one it was given
-  const placer = env.placer([
-    ...sheet.nodes.filter(n => n.id !== instanceId),
-    ...nodes.filter(n => !made.has(n.id)),
-  ]);
+  const placer = env.placer(
+    [...sheet.nodes.filter(n => n.id !== instanceId), ...nodes.filter(n => !made.has(n.id))],
+    edges
+  );
   for (let k = 0; k < nodes.length; k++) {
     const n = nodes[k];
     if (made.has(n.id)) nodes[k] = { ...n, ...placer.place(n) } as BmUiNode;
