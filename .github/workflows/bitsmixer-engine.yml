@@ -277,10 +277,9 @@ jobs:
     # Not on the weekly schedule: that one is the fuzz job's long run
     if: github.event.schedule != '17 12 * * 0'
     runs-on: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && 'bineye-linux' || 'ubuntu-22.04' }}
-    # About 5 minutes to the size step, then about half a minute a build on the self-hosted
-    # runner: a few changed ops take about 10 minutes in all. Every op's size (the manual
-    # run's sizes: all) builds the engine once per op, about 85 minutes there. GitHub's runners have
-    # fewer cores, so longer limits (360 is the most a job may have there)
+    # Every op's size (the manual run's sizes: all) builds the engine once per op, about 85 minutes
+    # on the self-hosted runner. GitHub's runners have fewer cores, so longer limits (360 is the most
+    # a job may have there)
     timeout-minutes: ${{ (((github.event_name == 'schedule' || github.event.repository.private) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && (inputs.runners || vars.RUNNERS || 'github') || 'github') == 'self' && (inputs.sizes == 'all' && 150 || 30) || (inputs.sizes == 'all' && 360 || 180) }}
     env:
       # The deadlines inside the job: each build of the engine and the vectors
@@ -350,10 +349,9 @@ jobs:
           path: ${{ runner.temp }}/report-wasm.jsonl
           retention-days: 7
 
-      # The whole engine, and the size each op adds: on a PR only the ops whose folder's code
-      # changed (comments aside) against the PR's base, or the manual run's `base`; the manual
-      # run's sizes: all measures every op.
-      - name: The size each op adds to the .wasm
+      # The engine built above against the PR's base's, or the manual run's `base`: one more build at
+      # most, none when the engine's code is the same. The manual run's sizes: all measures every op.
+      - name: The engine's size
         env:
           SIZES: ${{ inputs.sizes || 'changed' }}
           BASE: ${{ github.base_ref || inputs.base || 'master' }}
@@ -365,8 +363,8 @@ jobs:
             which=(--base "origin/$BASE")
           fi
           node scripts/bitsmixer/wasm-size.mjs --work "$RUNNER_TEMP/size" "${which[@]}" \
-            --vcpkg "$VCPKG_ROOT" --installed "$RUNNER_TEMP/vcpkg-wasm" | tee "$RUNNER_TEMP/size.txt"
-          grep -E '^(\||Measured|No op|OVER)' "$RUNNER_TEMP/size.txt" >> "$GITHUB_STEP_SUMMARY"
+            --built "$RUNNER_TEMP/wasm" --vcpkg "$VCPKG_ROOT" --installed "$RUNNER_TEMP/vcpkg-wasm" | tee "$RUNNER_TEMP/size.txt"
+          grep -E '^(\||The same|OVER)' "$RUNNER_TEMP/size.txt" >> "$GITHUB_STEP_SUMMARY"
 
   # In a job of its own, so that the WebAssembly one doesn't wait for the native ones
   compare:
