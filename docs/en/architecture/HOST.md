@@ -303,7 +303,8 @@ which reads the file at that moment and answers
   added, so on a reload (the error page's buttons, F5) an embedded copy would be the content from
   the launch, and the app would restore it and write it back over newer data.
 - The token is random per process and only in the init script, so other local programs and web
-  pages can't read the session through the server. In a debug build the response allows the Vite
+  pages can't read the session through the server. It is compared in a time that doesn't say how much
+  of a guess was right (`SameSecret.h`; its test is the target `same-secret-tests`). In a debug build the response allows the Vite
   origin (CORS); in a release build the page and the server share the origin.
 - The script is about 1 KB whatever the file's size. The response is the file plus ~30 bytes.
   Measured on a debug build (task 38): a session with 8 calculator sheets and 9 number sheets
