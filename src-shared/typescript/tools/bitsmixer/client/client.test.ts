@@ -233,6 +233,8 @@ describe('BmClient', () => {
       type: 'restart',
       restarts: 1,
       replayed: 3,
+      before: 3,
+      generation: c.generation,
     });
     expect(c.restarts).toBe(1);
   });

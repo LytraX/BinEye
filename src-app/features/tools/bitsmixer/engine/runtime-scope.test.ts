@@ -3,7 +3,7 @@ import { waitFor } from '@testing-library/react';
 import '@i18n';
 import { chainsOf, hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc, ManifestDoc } from '@shared/format/bitsmixer/schema';
-import type { BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
+import type { BmClientEvent, BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
 import { fromManifest } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -1135,6 +1135,26 @@ it('a strip given up with the node after it is asked for again', async () => {
   );
   expect(request).toHaveBeenCalledTimes(2);
   request.mockRestore();
+});
+
+describe('an engine started again, which counts its generations anew', () => {
+  const restart = (before: number, generation: number) => {
+    const [listener] = mockClient.on.mock.calls[0] as [(e: BmClientEvent) => void];
+    listener({ type: 'restart', restarts: 1, replayed: 1, before, generation });
+    return useEngineStore.getState().synced;
+  };
+  const synced = useEngineStore.getState().synced;
+  afterEach(() => useEngineStore.getState().setSynced(synced));
+
+  it('leaves the sheet in step, so a save doesn’t wait for an edit', () => {
+    useEngineStore.getState().setSynced(7);
+    expect(restart(7, 1)).toBe(1);
+  });
+
+  it('isn’t in step while an edit is on its way, even at the same number', () => {
+    useEngineStore.getState().setSynced(7);
+    expect(restart(8, 7)).toBe(0);
+  });
 });
 
 describe('the results a sheet edit keeps', () => {

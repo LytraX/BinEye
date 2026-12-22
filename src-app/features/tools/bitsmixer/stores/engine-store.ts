@@ -62,7 +62,7 @@ export interface EngineState {
   generation: number;
   /**
    * The generation the engine had when the sheet last synced (the runtime's refreshAll): a value
-   * can change only when this does
+   * can change only when this does, or when the engine restarted, which counts anew
    */
   synced: number;
   /**

@@ -28,8 +28,8 @@ own; their changes are listed under the release they lead to. Versions follow
 - BitsMixer: a Diff gives its patch as an output, **patch**: wire it to a Text view, a Save to
   file or any node that takes a text.
 - BitsMixer: *Pick files…*, at the end of the list of linked files that need attention, finds several
-  moved files at once: choose them together, and each goes to the input with its name.
-- BitsMixer: when several inputs were linked to the same file, *Pick files…* finds it for all of them.
+  moved files at once: choose them together, and each goes to the input with its name. A file that
+  several inputs were linked to goes to all of them.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 
@@ -46,6 +46,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 - BitsMixer: a Diff's Copy or Save stops and says so when one of its sides changes meanwhile. A large
   patch could start with one comparison and end with another.
+- BitsMixer: a monitor's Save no longer waits without an end when the engine had to start again since
+  the last edit.
 - BitsMixer: the patch that a Diff copies or saves is right when only one of the two files ends with a
   line break, and when one begins with a BOM: applied to A, it gives B.
 - BitsMixer: *Generate* on Random's *Seed* is on the field's own edge, beside its base, as it is on
