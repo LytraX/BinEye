@@ -321,10 +321,11 @@ export const DIFF_A = 'a';
 export const DIFF_B = 'b';
 export const DIFF_SAME = 'same';
 export const DIFF_CHANGES = 'changes';
+export const DIFF_PATCH = 'patch';
 
 /**
  * The Diff monitor (UI.md, "The Diff monitor"): two values compared, by lines or by bytes, with
- * two outputs, *same* and *changes*. Its numbers are the engine's line diff or byte diff, hidden
+ * three outputs, *same*, *changes* and *patch*. Its numbers are the engine's line diff or byte diff, hidden
  * (`<id>~diff`, projection/hidden-ids.ts). `mode` absent: chosen from the inputs (Lines when both
  * decode as text). The Lines options are its line diff's; line endings are ignored unless
  * `compareLineEndings` is set

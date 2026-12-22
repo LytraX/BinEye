@@ -31,7 +31,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { ReportRuntime } from './report-runtime';
 import { reportViewGraphKey } from '@shared/tools/bitsmixer/projection/report-view-options';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import type { BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
+import { DIFF_PATCH, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   TEMPLATE_OP,
   templatePortId,
@@ -71,7 +71,7 @@ import type {
 } from '@shared/tools/bitsmixer/client/types';
 import { converterReceiver, isConverterNode } from '@shared/tools/bitsmixer/projection/converters';
 import { isCheckStripNode } from '@shared/tools/bitsmixer/projection/check';
-import { isDiffPickNode } from '@shared/tools/bitsmixer/projection/diff';
+import { diffPatchOwner, isDiffPickNode } from '@shared/tools/bitsmixer/projection/diff';
 import { isProbeNode } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { valueKeys, windowValueKey } from './value-keys';
@@ -92,6 +92,12 @@ setChainTitleOfDiagnostic((id, definition) =>
 // What a Chain input feeds inside an instance says "no input" when its port has neither a wire
 // nor a default
 setBoundaryHasValue(chainInputHasValue);
+
+/** Whether this hidden op is a Diff's patch with a wire from it */
+function patchWired(sheet: BmSheet, id: string): boolean {
+  const diff = diffPatchOwner(id);
+  return diff !== null && sheet.edges.some(e => e.from.node === diff && e.from.port === DIFF_PATCH);
+}
 
 class Runtime {
   private started = false;
@@ -536,6 +542,7 @@ class Runtime {
     // A Text view's item of a list, the encodings its Auto found
     let steps = usePinDrafts.getState().steps;
     let detected = usePinDrafts.getState().detected;
+    let patches = usePinDrafts.getState().patches;
     usePinDrafts.subscribe(state => {
       if (
         state.drafts === drafts &&
@@ -543,7 +550,8 @@ class Runtime {
         state.queries === queries &&
         state.completes === completes &&
         state.steps === steps &&
-        state.detected === detected
+        state.detected === detected &&
+        state.patches === patches
       ) {
         return;
       }
@@ -553,6 +561,7 @@ class Runtime {
       completes = state.completes;
       steps = state.steps;
       detected = state.detected;
+      patches = state.patches;
       changed();
     });
     let sources = useSourceStore.getState().sources;
@@ -933,7 +942,8 @@ class Runtime {
     // A pin's has one: its row shows it, and downstream waits on it. So does a Text
     // view's item of a list: the view learns the item's size from it
     // A Check monitor's rows: the ops whose values its words read, and its summary
-    // A Diff monitor's outputs: a view wired to one waits for it
+    // A Diff monitor's outputs: a view wired to one waits for it. Its patch only while one is, as
+    // asking makes the whole patch
     // A record's JSON: a Text view shows it, and learns its size from its strip
     // A wire's converter: its chip shows its state and error, its port the value
     if (
@@ -942,6 +952,7 @@ class Runtime {
       !id.endsWith('~item') &&
       !isCheckStripNode(id) &&
       !isDiffPickNode(id) &&
+      !patchWired(currentSheet(), id) &&
       !isRecordJsonNode(id) &&
       !isConverterNode(id)
     )

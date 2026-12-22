@@ -24,7 +24,13 @@ import { nodeSpec, templateSlotOf } from '@shared/tools/bitsmixer/projection/tem
 import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
 import { passesThrough, typeGiven } from '@shared/tools/bitsmixer/projection/converters';
 import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
-import { DIFF_A, DIFF_B, DIFF_CHANGES, DIFF_SAME } from '@shared/tools/bitsmixer/projection/sheet';
+import {
+  DIFF_A,
+  DIFF_B,
+  DIFF_CHANGES,
+  DIFF_PATCH,
+  DIFF_SAME,
+} from '@shared/tools/bitsmixer/projection/sheet';
 import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import {
   listed,
@@ -126,7 +132,7 @@ function portLabel(node: BmUiNode, port: BmPort): string | undefined {
 export function diffPortName(id: string): string | undefined {
   if (id === DIFF_A || id === DIFF_B)
     return i18n.t(`tools.bitsmixer.nodes.diff.inputs.${id}` as TranslationKey);
-  if (id === DIFF_SAME || id === DIFF_CHANGES)
+  if (id === DIFF_SAME || id === DIFF_CHANGES || id === DIFF_PATCH)
     return sentence(i18n.t(`tools.bitsmixer.nodes.diff.outputs.${id}` as TranslationKey));
   return undefined;
 }

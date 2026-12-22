@@ -12,6 +12,7 @@ import { addListProducer, LIST_LINES_OP } from './list-producer';
 import { bytesToHex } from '../../../utils/hex';
 import { inlineBytes } from './inline-data';
 import type { OpLookup } from './ports';
+import type { PatchNames } from './diff';
 
 const projectedDefinitions = new WeakMap<BmChain, { definition: ChainDoc; sheet: BmSheet }>();
 
@@ -84,13 +85,14 @@ export function projectDefinition(
   specOf: OpLookup,
   /**
    * The definition's view, by its node ids: a Text view's list item and encoding, a Tree monitor's
-   * copy probe and its row menu's queries
+   * copy probe and its row menu's queries, the names in a Diff's copied patch
    */
   view: {
     steps?: Record<string, number>;
     detected?: Record<string, string>;
     probes?: Record<string, CopyProbe>;
     queries?: Record<string, readonly string[]>;
+    patches?: Record<string, PatchNames>;
   } = {}
 ): BmChain {
   const readSheet = documentSheetReader(specOf);

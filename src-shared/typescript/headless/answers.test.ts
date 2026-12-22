@@ -91,6 +91,12 @@ function lineDiff(
   };
 }
 
+/** What the patch's op gives: its text, and the hunks it wrote */
+const patchValues = (patch: string, hunks: number[][]): Record<string, StandInValue> => ({
+  'node~patch:out': utf8(patch),
+  'node~patch:patchHunks': u64s(...hunks.flat()),
+});
+
 /** The engine's answers on two texts: the view's line diff, its hunks given by hand */
 function linesValues(
   a: string,
@@ -124,7 +130,6 @@ describe('a Diff', () => {
       [14, 1, 14, 0],
       [20, 0, 19, 1],
     ];
-    const values = linesValues(TWENTY, CHANGED, hunks);
     const manifest = diffDocument(TWENTY, CHANGED, 'lines');
     // git diff --no-index -U3 A B, with its a/ and b/ names and its section heading left out
     const fromGit = [
@@ -150,6 +155,7 @@ describe('a Diff', () => {
       '+line21',
       '',
     ].join('\n');
+    const values = { ...linesValues(TWENTY, CHANGED, hunks), ...patchValues(fromGit, hunks) };
     const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
     expect(text.stdout).toBe(fromGit);
     expect(text.exitCode).toBe(0);
@@ -170,18 +176,6 @@ describe('a Diff', () => {
       },
     });
     expect(result.outputs[0]).not.toHaveProperty('shown');
-  });
-
-  it('says where a line has no newline at its end, as git does', async () => {
-    const [a, b] = ['one\ntwo\nthree', 'one\n2\nthree'];
-    const { stdout } = await runProgram(
-      { manifest: diffDocument(a, b, 'lines'), values: linesValues(a, b, [[1, 1, 1, 1]]) },
-      ['run', '/work/doc.bineye']
-    );
-    // git diff --no-index -U3 A B
-    expect(stdout).toBe(
-      '--- A\n+++ B\n@@ -1,3 +1,3 @@\n one\n-two\n+2\n three\n\\ No newline at end of file\n'
-    );
   });
 
   // A Diff that ignores nothing: each patch is `git diff --no-index -U3 A B` of the two files, its
@@ -238,7 +232,7 @@ describe('a Diff', () => {
       const manifest = form
         ? diffDocument(hex(a), hex(b), 'lines', form, exactly)
         : diffDocument(a, b, 'lines', 'text', exactly);
-      const values = linesValues(a, b, view);
+      const values = { ...linesValues(a, b, view), ...patchValues(git, view) };
       const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
       expect(text).toMatchObject({ stdout: git, exitCode: 0 });
       const { result } = await runDocument({ manifest, values });
@@ -316,13 +310,17 @@ describe('a Diff', () => {
       a: 'a\nx',
       b: 'a\nx\ny\n',
       view: [[2, 0, 2, 1]],
+      patchHunks: [[1, 1, 1, 2]],
       patch: '--- A\n+++ B\n@@ -1,2 +1,3 @@\n a\n-x\n\\ No newline at end of file\n+x\n+y\n',
       exact: true,
       stderr: '',
     },
   ])('gives a patch of its own hunks when it ignores line endings: $case', async c => {
     const manifest = diffDocument(c.a, c.b, 'lines');
-    const values = linesValues(c.a, c.b, c.view);
+    const values = {
+      ...linesValues(c.a, c.b, c.view),
+      ...patchValues(c.patch, c.patchHunks ?? c.view),
+    };
     const text = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
     expect(text).toMatchObject({ stdout: c.patch, stderr: c.stderr, exitCode: 0 });
     const { result } = await runDocument({ manifest, values });
@@ -334,30 +332,7 @@ describe('a Diff', () => {
     expect(result.outputs[0]).not.toHaveProperty('note');
   });
 
-  // Inputs of bytes, detected as UTF-8: the line diff skips each BOM. The patches are written by
-  // hand: a BOM is part of its side's first line
   const hex = (text: string) => Buffer.from(text).toString('hex');
-
-  it('takes a first line with a BOM out of the context when the diff paired it with a later one', async () => {
-    const [a, b] = ['﻿z\nx \n', '﻿x \n'];
-    const manifest = diffDocument(hex(a), hex(b), 'lines', 'hex');
-    // The diff, without the BOMs: z removed, then A's "x " kept equal with B's first line
-    const values = linesValues(a, b, [[0, 1, 0, 0]]);
-    const { stdout } = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
-    expect(stdout).toBe('--- A\n+++ B\n@@ -1,2 +1 @@\n-﻿z\n-x \n+﻿x \n');
-  });
-
-  it('gives a side that is a BOM alone as one line, the BOM, without a line break', async () => {
-    const [a, b] = ['﻿y\n', '﻿'];
-    const manifest = diffDocument(hex(a), hex(b), 'lines', 'hex');
-    // Without its BOM, B has no line at all
-    const values = {
-      ...linesValues(a, b, [[0, 1, 0, 0]]),
-      ...lineDiff('node~diff', [1, 0], [[0, 1, 0, 0]], null),
-    };
-    const { stdout } = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
-    expect(stdout).toBe('--- A\n+++ B\n@@ -1 +1 @@\n-﻿y\n+﻿\n\\ No newline at end of file\n');
-  });
 
   it('gives nothing for two sides that are the same, and ends with 0', async () => {
     const values = linesValues(TWENTY, TWENTY, []);
@@ -370,15 +345,16 @@ describe('a Diff', () => {
 
   it('writes the whole patch into a file, where JSON has 64 KB of it', async () => {
     const b = Array.from({ length: 10_000 }, (_, i) => `line ${i + 1}\n`).join('');
+    const manifest = diffDocument('', b, 'lines');
+    // diff -u of an empty file and B: one hunk that adds every line
+    const fromDiff = `--- A\n+++ B\n@@ -0,0 +1,10000 @@\n${b.replace(/^/gm, '+').slice(0, -1)}`;
     // The line index counts the newlines of each 64 KiB block
     const blocks = [0, 65_536].map(at => newlines(b.slice(at, at + 65_536)));
     const values = {
       ...linesValues('', b, [[0, 0, 0, 10_000]]),
       'node~b~lines:out': new Uint8Array(new Uint32Array(blocks).buffer),
+      ...patchValues(fromDiff, [[0, 0, 0, 10_000]]),
     };
-    const manifest = diffDocument('', b, 'lines');
-    // diff -u of an empty file and B: one hunk that adds every line
-    const fromDiff = `--- A\n+++ B\n@@ -0,0 +1,10000 @@\n${b.replace(/^/gm, '+').slice(0, -1)}`;
     expect(fromDiff.length).toBeGreaterThan(100_000);
     const { exitCode, log, stdout } = await runProgram({ manifest, values }, [
       ...['run', '/work/doc.bineye', '--out', 'Changes=/work/b.diff', '--allow-writes'],
@@ -407,7 +383,8 @@ describe('a Diff', () => {
       value: '10000',
       text: 'The diff stopped at its budget of changed lines: from line 11 of A and 11 of B, the lines aren’t compared',
     });
-    expect(result.outputs[0].diff).toMatchObject({ same: false });
+    // The lines past the stop aren't compared, so no patch can give B
+    expect(result.outputs[0].diff).toMatchObject({ same: false, patch: '' });
   });
 
   it('gives each differing row of bytes, and the sizes', async () => {

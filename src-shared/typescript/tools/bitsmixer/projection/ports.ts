@@ -13,6 +13,7 @@ import {
   DIFF_A,
   DIFF_B,
   DIFF_CHANGES,
+  DIFF_PATCH,
   DIFF_SAME,
   FILE_OUT,
   MONITOR_IN,
@@ -167,12 +168,13 @@ export function portRules(specOf: OpLookup) {
           { id: REPORT_HTML, direction: 'out', type: 'text' },
         ];
       case 'monitor.diff':
-        // Two values in, compared; whether they're the same and how many changes out
+        // Two values in, compared; whether they're the same, how many changes and the patch out
         return [
           { id: DIFF_A, direction: 'in', type: 'any' },
           { id: DIFF_B, direction: 'in', type: 'any' },
           { id: DIFF_SAME, direction: 'out', type: 'bool' },
           { id: DIFF_CHANGES, direction: 'out', type: 'number' },
+          { id: DIFF_PATCH, direction: 'out', type: 'text' },
         ];
       case 'monitor.check': {
         // Its letters (wired, or kept while a row uses them) and one empty port at the end; its two

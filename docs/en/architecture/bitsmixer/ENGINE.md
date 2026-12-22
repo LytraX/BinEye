@@ -3547,7 +3547,8 @@ a node's inputs before the wires out of it. Graph scenario `graphs/load-order.js
 The Diff monitor (UI.md, "The Diff monitor") compares two
 values by line or by byte. Its ops are **internal** (not in the picker): the monitor runs them
 hidden (`projection/diff.ts`): the line diff (`<monitor>~diff`), the byte diff (`<monitor>~bytes`),
-and a pick (`<monitor>~pick`) whose `same` and `changes` are the monitor's outputs.
+a pick (`<monitor>~pick`) whose `same` and `changes` are the monitor's outputs, and the patch
+(`<monitor>~patch`), its third.
 - **A side of bytes** gets a Detect encoding (`<monitor>~a~detect`): its `encoding` is wired into
   the line diff's *encodingA* (or *encodingB*) and into the side's line index (`bytes.lines.index`'s
   *encoding*), so the diff reads the side's own bytes in that encoding, no decoded copy. A text
@@ -3565,6 +3566,7 @@ and a pick (`<monitor>~pick`) whose `same` and `changes` are the monitor's outpu
 | **Line diff** (`text.diff.lines`) | The fewest lines to remove from A and add to make B: Myers' O(ND) algorithm, linear space (the middle snake, divide and conquer). A line ends after each LF in *Newline*'s unit (`byte`, `utf16le`, `utf16be`, `utf32le`, `utf32be`; the monitor always runs it on UTF-8). Options, all off: *Ignore white space* (Unicode's White_Space, anywhere in the line), *Ignore case* (simple case folding), *Ignore line endings* (a final LF, and a CR before it, aren't compared, so CRLF matches LF and a last line without one matches; a CR is an ending only before an LF, as the line index has it, so a last line ending in a lone CR keeps it). The ending is *Ignore line endings*' alone: with white space ignored and endings compared, CRLF and LF still differ. *Budget*: the most changed lines it finds (10,000 by default, 1 to 1,000,000). *encodingA*, *encodingB* (wired from a Detect encoding; empty: *Newline*'s unit): the side in that encoding: UTF-16 or UTF-32 in its unit and UTF-8 as it is, each after its BOM; any other through its decoder, a line at a time (a line's key is then its code points, as with an option on). *textA*, *textB* (optional bools, Auto's gates): one false, nothing is read: no hunks, a zero summary, `same` false. |
 | **Byte diff** (`bytes.diff.ranges`) | Where two values differ byte by byte at the same offset, no insertions: read side by side a span at a time, compared 64 bytes at a time, any size, memory flat. Only the common length is compared. *textA*, *textB* (optional bools, Auto's gates): every one wired true, the line diff answers and nothing is read. |
 | **Pick** (`text.diff.pick`) | The Diff's outputs: the line diff's `same` and `changes` when it ran (wired, and every gate wired true), else the byte diff's; `lines` (internal) says which. |
+| **Patch** (`text.diff.patch`) | The unified diff of the line diff's hunks, 3 lines of context: the `patch` output, what the view copies and saves, and what the command line gives. It is the only maker of one. *nameA*, *nameB*: the names in its first two lines (`A` and `B` for the output and the command line; the nodes' titles for the view, from an op of its own, `<monitor>~copy`, there while a copy or a save reads it). |
 
 **Line diff's work, in steps (so the web's one thread stays free; a cancel is checked between
 them and lands within one):**
@@ -3632,16 +3634,29 @@ them and lands within one):**
 - The byte diff has no error of its own (`errors: {}`); the line diff only `tooLarge`. A value
   upstream that fails fails them as any.
 
+**The patch** reads the hunks and streams its text, a piece a step; nothing is kept but the piece and
+the lines' offsets it's at. It is asked for only when something reads it.
+- **Applied to A it gives B**, when the diff ignores nothing. Two corrections of the hunks make it so
+  (`patchHunks`, internal, 32 bytes a hunk as the line diff's): a **BOM** is part of its side's first
+  line, though the diff skips it, so first lines that differ in one are removed and added; and two
+  **last lines** the diff keeps equal, one ending without a line break, go into a hunk too. With
+  something ignored, the context is A's lines.
+- **A UTF-8 side** is written with its own bytes, invalid ones and its BOM too; any other encoding's
+  lines as UTF-8, without its BOM.
+- **No hunk:** an empty text, also when only a BOM differs, as the Diff finds them the same.
+- **No patch, and why:** `bytes` (no line diff wired, or a gate not true) and `stopped` (the budget
+  stopped the diff: the lines after it aren't compared).
+
 **The oracle** (`scripts/bitsmixer/diff-oracle.py`, the standard library only, its own Myers, not
 `difflib`): the middle snake, trim, greedy reach and the stop as the C++ has them, and a proof of
 each answer apart from them: applying the hunks to A gives B (with no option, byte for byte;
 with options, key for key), and the edit count equals the fewest an independent greedy search
 finds; when it stopped, that search finds no path within the budget. `--check` / `--write` keep the
-committed vectors (`vectors/made.json`: 47 line cases, among them the three changed JSON values,
+committed vectors (`vectors/made.json`: 51 line cases, among them the three changed JSON values,
 CRLF against LF with and without the option and with white space ignored, UTF-16 and UTF-32,
 white space and case, empty
 values, one side empty, no final newline, invalid UTF-8, the paper's ABCABBA against CBABAC,
-budgets of 1, 3, 4, 11 and 12, 3,000 lines; 11 byte cases: both empty, equal, one byte, differing
+budgets of 1, 3, 4, 11 and 12, 3,000 lines; 13 byte cases: both empty, equal, one byte, differing
 bytes 15 and 16 bytes apart, either side longer, one side empty, every byte, a run across a 64-byte
 block's edge, differences in many blocks; and Auto's gates: both text, one empty, one false, for
 each diff). The line cases include a blank first line with white space ignored (an empty key).
@@ -3649,8 +3664,9 @@ each diff). The line cases include a blank first line with white space ignored (
 from a small alphabet, shuffles, repeats, CRLF and LF mixed, empty values, one side empty, no final
 newline, UTF-16 and UTF-32, each side in its own UTF encoding (*encodingA*, *encodingB*) with or
 without its BOM; random bytes with planted differences and sizes), proves each, and runs them through
-the runner with `--item op/text/diff-lines` (and `op/bytes/diff-ranges`); nothing generated is
-committed.
+the runner with `--item op/text/diff-lines` (and `op/bytes/diff-ranges`, `op/text/diff-patch`);
+nothing generated is committed. A patch is made by the script's own writer, and proved by `git apply`
+and GNU `patch`, where they are installed: applied to A, each gives B byte for byte.
 
 **Fuzz:** the per-op targets (`tests/fuzz_op.cpp`, `bm-fuzz-text_diff_lines`,
 `bm-fuzz-bytes_diff_ranges`): the parameters, the cut and both inputs from the fuzzer's bytes.

@@ -12,6 +12,7 @@ import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { usePinDrafts, type VersionView } from '@/bitsmixer/stores/pin-drafts';
 import { type PinDraft, type CopyProbe } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { sourcesWithValue, sourceValue, useSourceStore } from '@/bitsmixer/stores/source-store';
+import type { PatchNames } from '@shared/tools/bitsmixer/projection/diff';
 import type { CheckGraph } from '@shared/tools/bitsmixer/projection/check';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { inputDefault, listReadingParams } from '@shared/tools/bitsmixer/projection';
@@ -30,7 +31,8 @@ export function projectGraph(
   completes: Record<string, string> = usePinDrafts.getState().completes,
   steps: Record<string, number> = usePinDrafts.getState().steps,
   checks?: Map<string, CheckGraph>,
-  detected: Record<string, string> = usePinDrafts.getState().detected
+  detected: Record<string, string> = usePinDrafts.getState().detected,
+  patches: Record<string, PatchNames> = usePinDrafts.getState().patches
 ): BmGraph {
   return projection.projectGraph(sheet, valueOf, {
     drafts,
@@ -40,6 +42,7 @@ export function projectGraph(
     steps,
     checks,
     detected,
+    patches,
   });
 }
 
@@ -68,7 +71,8 @@ export function projectAlone(
     withViews ? drafts.completes : {},
     view.steps ?? {},
     undefined,
-    view.detected ?? {}
+    view.detected ?? {},
+    view.patches ?? {}
   );
   const nodes = { ...graph.nodes };
   let wires = [...(graph.wires ?? [])];

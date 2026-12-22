@@ -4319,10 +4319,13 @@ compared by line or by byte. It opens wider than other monitors (840 × 380) and
 corner (at least 400 × 200).
 
 - **Ports:** A and B on the left edge (each with its top-edge twin, as every monitor's input), and
-  the outputs on the right with their bottom twins, as Check's: `same` (bool) and `changes`
-  (number). They sit on two rows under the bar, A's row holding `same`, B's `changes`, each with its
-  source's title and its lines or size. The outputs are the hidden pick's (`<id>~pick`,
-  `wiredSource`, `engineEndOf`), so a Diff feeds a Check or a chain. **`changes` counts hunks**, in both modes:
+  the outputs on the right with their bottom twins, as Check's: `same` (bool), `changes`
+  (number) and `patch` (text). They sit on three rows under the bar, A's row holding `same`, B's
+  `changes`, each with its source's title and its lines or size; `patch` has the third, and
+  beside it why there is no patch ("only in Lines", "too many changes"), or "empty". `same`
+  and `changes` are the hidden pick's (`<id>~pick`), `patch` the patch op's (`<id>~patch`)
+  (`wiredSource`, `engineEndOf`), so a Diff feeds a Check or a chain. The runtime asks for the patch
+  only while a wire leaves it, as asking makes the whole of it. **`changes` counts hunks**, in both modes:
   each run of removed and added lines counts one however many lines it has, each range of differing
   bytes one (and one more when the sizes differ); past the line diff's budget, the hunks found up to
   where it stopped.
@@ -4408,10 +4411,12 @@ corner (at least 400 × 200).
   context; the size difference after the last row ("B is 12 bytes longer"). Bytes and offsets in
   lowercase, as the Hex view and its copy write them (`hexPairs`, `hexOffset`). The first 65,536
   ranges are read and shown; past them a row says so (`changes` counts them all).
-- **Copy and Save** (`diff-text.ts`): in Lines the unified diff (`--- A`, `+++ B`, `@@ -a,n +b,n @@`
-  groups with 3 lines of context, `\ No newline at end of file`, as `diff -u` writes it; the budget's
-  note at the end when it stopped); in Bytes each range's offsets and its bytes, `-` A's over `+` B's,
-  16 a line, at most 256 of a range, then the size difference. Copy shows only its ✓ and is capped at
+- **Copy and Save:** in Lines the engine's patch (`diff-patch.ts`; ENGINE.md, "The Diff monitor's
+  ops"), with the titles of A's and B's nodes in its first two lines: an op of the view's own
+  (`<id>~copy`, `usePinDrafts.patches`), in the graph while a copy or a save reads it. Nothing to copy
+  when nothing differs or the budget stopped the diff. In Bytes (`diff-text.ts`) each range's offsets
+  and its bytes, `-` A's over `+` B's, 16 a line, at most 256 of a range, then the size difference.
+  Copy shows only its ✓ and is capped at
   16 MiB as every monitor's; Save writes the text into the file a chunk at a time (`saveMonitorText`,
   `useMonitorTexts`: each open view, the node's and the sidebar's, holds its text, and the node
   menu's and the button's save use the one held last of those still open, so closing the sidebar
@@ -4421,8 +4426,9 @@ corner (at least 400 × 200).
   and the options that are on. The diff is never saved.
 - **Tests:** `diff-monitor.test.ts` (the rows, folding and context, unfolding, the stop, the pairs,
   the byte rows and their notes, previous and next, the marks, a line's cells and endings, every
-  row's ending drawn, endings in UTF-16 and UTF-32 units, the copy and save texts against `diff -u`'s
-  form, the graph for each mode and side, Auto's gates, the ports, the document);
+  row's ending drawn, endings in UTF-16 and UTF-32 units, the ranges' text,
+  the graph for each mode and side, Auto's gates, the ports, the document); `diff-patch.test.ts` (the
+  view's own patch op, there while a copy or a save reads it);
   `diff-monitor-node.test.tsx` (its size and options, the sides and outputs, the plain arrows, the ⋯
   menu, Cancelled and Run for its own cancel only, a refusal as its outputs' values, the save's
   text kept when the sidebar's view closes, reads asked again only while a status says running,

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The Diff monitor's ops' vectors (text.diff.lines, bytes.diff.ranges), from Python's standard
-library only.
+"""The Diff monitor's ops' vectors (text.diff.lines, bytes.diff.ranges, text.diff.patch), from
+Python's standard library only.
 
     python -I -B scripts/bitsmixer/diff-oracle.py --check     # checks the committed vectors
     python -I -B scripts/bitsmixer/diff-oracle.py --write     # writes them
@@ -23,15 +23,21 @@ library only.
   finds D, and removed + added must equal it (up to the stop point when the budget stopped it,
   and the whole's D must be over the budget then).
 - **Bytes:** a plain loop over the common length; differing runs closer than 16 bytes joined.
+- **The patch:** the diff written out as a list of lines, each kept, removed or added; a pair kept
+  equal becomes a removed and an added line when only one of the two has a line break, or a BOM.
+  The groups and their numbers are counted from that list, never taken from the hunks. Each patch
+  is applied here (this file's own reading of the unified format), and `--generated` has Git's own
+  `git apply` and, where there is one, GNU `patch` apply every one that says it's exact.
 
 The committed vectors are hand-written cases. `--generated` makes cases at test time (random lines
 from a small vocabulary, shuffles, repeats, CRLF and LF mixed, empty values, one side empty, no
 last newline, UTF-16 and UTF-32, each side in its own UTF encoding with or without its BOM,
-budgets) into a scratch ops folder of the two ops alone and runs
+budgets) into a scratch ops folder of the three ops alone and runs
 the engine's test runner on it (`--runner`: bm-engine-tests.exe, or bm-engine-tests.cjs with
 `--node`), so they're never committed.
 """
 import argparse
+import concurrent.futures
 import importlib.util
 import json
 import os
@@ -46,6 +52,7 @@ REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 OPS = os.path.join(REPO, "src-shared", "ops")
 LINES_DIR = os.path.join("text", "diff-lines")
 BYTES_DIR = os.path.join("bytes", "diff-ranges")
+PATCH_DIR = os.path.join("text", "diff-patch")
 BUDGET = 10000
 JOIN = 16
 
@@ -430,6 +437,167 @@ def diff_bytes(a, b):
     }
 
 
+# ---- the patch -----------------------------------------------------------------------------------
+
+NO_NEWLINE = b"\n\\ No newline at end of file\n"
+
+
+def written_lines(data, enc):
+    """A side as the patch writes it, line by line: a UTF-8 one's own bytes, any other as UTF-8
+    without its BOM (an error unit a U+FFFD); and whether its first line has a BOM"""
+    unit = ENCODINGS[enc] if enc else "byte"
+    if unit == "byte":
+        # A side whose encoding nobody detected is a text: its BOM is a character like any other
+        bom = bool(enc) and data.startswith(BOMS["byte"])
+        return split_lines(data, "byte"), bom
+    if data.startswith(BOMS[unit]):
+        data = data[len(BOMS[unit]):]
+    return [x.decode(CODECS[unit], "replace").encode("utf-8") for x in split_lines(data, unit)], False
+
+
+def unified(a, b, params, names=("A", "B")):
+    """The patch from a to b, and the hunks it has; the diff is `diff_lines`' own"""
+    found = diff_lines(a, b, params)
+    raw = bytes.fromhex(found["out"]["hex"])
+    hunks = [struct.unpack_from("<4Q", raw, i) for i in range(0, len(raw), 32)]
+    summary = struct.unpack("<8Q", bytes.fromhex(found["summary"]["hex"]))
+    assert not summary[5], "stopped: no patch"
+    if not hunks:
+        return b"", b""
+    la, bom_a = written_lines(a, params.get("encodingA", ""))
+    lb, bom_b = written_lines(b, params.get("encodingB", ""))
+    script, i, j = [], 0, 0
+    if (bom_a and len(a) == 3) or (bom_b and len(b) == 3):
+        # A BOM alone is a line the line diff never saw: nothing is kept
+        script = [("-", x) for x in la] + [("+", x) for x in lb]
+        i, j = len(la), len(lb)
+        hunks = []
+    for ha, han, hb, hbn in hunks + [(len(la), 0, len(lb), 0)] if hunks else []:
+        while i < ha:
+            x, y = la[i], lb[j]
+            broken = x.endswith(b"\n") != y.endswith(b"\n")
+            bom = (bom_a and i == 0) != (bom_b and j == 0)
+            script += [("-", x), ("+", y)] if broken or bom else [(" ", x)]
+            i, j = i + 1, j + 1
+        assert (i, j) == (ha, hb)
+        script += [("-", x) for x in la[ha:ha + han]] + [("+", x) for x in lb[hb:hb + hbn]]
+        i, j = i + han, j + hbn
+    # A run of changes: its removed lines, then its added ones
+    ordered, run = [], []
+    for row in script + [(" ", None)]:
+        if row[0] != " ":
+            run.append(row)
+            continue
+        ordered += [r for r in run if r[0] == "-"] + [r for r in run if r[0] == "+"]
+        run = []
+        if row[1] is not None:
+            ordered.append(row)
+    changed = [k for k, row in enumerate(ordered) if row[0] != " "]
+    shown = sorted({k for c in changed for k in range(max(0, c - 3), min(len(ordered), c + 4))})
+    out = [b"--- " + names[0].encode() + b"\n+++ " + names[1].encode() + b"\n"]
+    # Lines of a and of b before each row
+    before = [(0, 0)]
+    for kind, _ in ordered:
+        x, y = before[-1]
+        before.append((x + (kind != "+"), y + (kind != "-")))
+
+    def numbers(first, count):
+        return str(first + 1) if count == 1 else f"{first + (count > 0)},{count}"
+
+    k = 0
+    while k < len(shown):
+        e = k
+        while e + 1 < len(shown) and shown[e + 1] == shown[e] + 1:
+            e += 1
+        (a0, b0), (a1, b1) = before[shown[k]], before[shown[e] + 1]
+        out.append(f"@@ -{numbers(a0, a1 - a0)} +{numbers(b0, b1 - b0)} @@\n".encode())
+        for kind, line in ordered[shown[k]:shown[e] + 1]:
+            out.append(kind.encode() + line + (b"" if line.endswith(b"\n") else NO_NEWLINE))
+        k = e + 1
+    # The runs of changes, as the line diff writes its hunks
+    kept, k = [], 0
+    while k < len(ordered):
+        e = k
+        while e < len(ordered) and ordered[e][0] != " ":
+            e += 1
+        if e > k:
+            (a0, b0), (a1, b1) = before[k], before[e]
+            kept.append(u64s(a0, a1 - a0, b0, b1 - b0))
+        k = max(e, k + 1)
+    return b"".join(out), b"".join(kept)
+
+
+def apply_patch(a, patch):
+    """`a` with a patch applied, read from the patch's own text"""
+    if not patch:
+        return a
+    lines, rows = split_lines(a, "byte"), split_lines(patch, "byte")
+    out, at, k = [], 0, 2
+    while k < len(rows):
+        assert rows[k].startswith(b"@@ -"), rows[k]
+        old, new = rows[k].split(b" ")[1:3]
+        start, _, count = old[1:].partition(b",")
+        first = int(start) - (count != b"0")
+        out += lines[at:first]
+        at = first
+        k += 1
+        while k < len(rows) and not rows[k].startswith(b"@@ -"):
+            kind, line = rows[k][:1], rows[k][1:]
+            k += 1
+            if k < len(rows) and rows[k].startswith(b"\\"):
+                line, k = line[:-1], k + 1
+            if kind != b"+":
+                assert lines[at] == line, "the context isn't a's"
+                at += 1
+            if kind != b"-":
+                out.append(line)
+    return b"".join(out + lines[at:])
+
+
+def patch_case(name, a, b, names=None, gates=None, wired=True, error=None, **params):
+    """A case of the patch op: its sides, and the line diff's own answer as it's wired in"""
+    own = {k: v for k, v in params.items() if k.startswith("encoding")}
+    if names:
+        own.update(nameA=names[0], nameB=names[1])
+    ins = {"a": value(a), "b": value(b)}
+    if wired:
+        found = diff_lines(a, b, params)
+        ins.update(hunks=found["out"], summary=found["summary"])
+    case = {"name": name, "params": own, "in": with_gates(ins, gates or {})}
+    if error:
+        return {**case, "error": error}
+    text, hunks = unified(a, b, params, names or ("A", "B"))
+    if text and exact(a, b, params):
+        side_a, side_b = as_written(a, params, "A"), as_written(b, params, "B")
+        assert apply_patch(side_a, text) == side_b, name
+    return {**case, "out": {"out": value(text), "patchHunks": hexv(hunks)}}
+
+
+def as_written(data, params, which):
+    return b"".join(written_lines(data, params.get("encoding" + which, ""))[0])
+
+
+def exact(a, b, params):
+    """Whether the patch gives b byte for byte: nothing is ignored, or what is ignored doesn't
+    differ in a pair of lines kept equal but in having a line break"""
+    if not any(params.get(o) for o in ("ignoreWhitespace", "ignoreCase", "ignoreLineEndings")):
+        return True
+    la = written_lines(a, params.get("encodingA", ""))[0]
+    lb = written_lines(b, params.get("encodingB", ""))[0]
+    bom = BOMS["byte"]
+    raw = bytes.fromhex(diff_lines(a, b, params)["out"]["hex"])
+    i = j = 0
+    for k in list(range(0, len(raw), 32)) + [None]:
+        ha, han, hb, hbn = (len(la), 0, len(lb), 0) if k is None else struct.unpack_from("<4Q", raw, k)
+        while i < ha and j < hb:
+            x, y = la[i], lb[j]
+            if x.endswith(b"\n") == y.endswith(b"\n") and x.removeprefix(bom) != y.removeprefix(bom):
+                return False
+            i, j = i + 1, j + 1
+        i, j = ha + han, hb + hbn
+    return True
+
+
 # ---- the committed cases -------------------------------------------------------------------------
 
 def value(b):
@@ -618,6 +786,82 @@ def bytes_cases():
     return c
 
 
+def patch_cases():
+    t = str.encode
+    bom = BOMS["byte"]
+    utf8 = {"encodingA": "utf-8", "encodingB": "utf-8"}
+    ends = {"ignoreLineEndings": True}
+    c = []
+    c.append(patch_case("one line changed", t("a\nb\nc\n"), t("a\nB\nc\n")))
+    c.append(patch_case("equal: no text", t("a\nb\n"), t("a\nb\n")))
+    c.append(patch_case("both empty: no text", b"", b""))
+    c.append(patch_case("a empty: every line added", b"", t("x\ny\n")))
+    c.append(patch_case("b empty: every line removed", t("x\ny\nz\n"), b""))
+    c.append(patch_case("one line each, no line break in either", t("x"), t("y")))
+    c.append(patch_case("names given", t("a\n"), t("b\n"), names=("old name.txt", "Σ.txt")))
+    twenty = numbered(20)
+    c.append(patch_case("six equal lines between two changes: one group", t(twenty),
+                        t(twenty.replace("line 5\n", "5\n").replace("line 12\n", "12\n"))))
+    c.append(patch_case("seven equal lines between two changes: two groups", t(twenty),
+                        t(twenty.replace("line 5\n", "5\n").replace("line 13\n", "13\n"))))
+    c.append(patch_case("a line added at the start and one at the end", t(twenty),
+                        t("first\n" + twenty + "last\n")))
+    c.append(patch_case("the last line break added", t("a\nb"), t("a\nb\n")))
+    c.append(patch_case("the last line break removed", t("a\nb\n"), t("a\nb")))
+    c.append(patch_case("no last line break in either: context", t("a\nb"), t("A\nb")))
+    c.append(patch_case("line endings ignored, a last line without a break kept equal with one that has it",
+                        t("a\nb\nx"), t("A\nb\nx\n"), **ends))
+    c.append(patch_case("line endings ignored, a's last line kept equal with one inside b",
+                        t("a\nx"), t("A\nx\ny\n"), **ends))
+    c.append(patch_case("line endings ignored, b's last line kept equal with one inside a",
+                        t("a\nx\ny\nz\n"), t("A\nx"), **ends))
+    c.append(patch_case("line endings ignored, CRLF against LF: a's lines are the context",
+                        t("a\r\nb\r\nc\r\n"), t("a\nB\nc\n"), **ends))
+    c.append(patch_case("a BOM on one side: the first line is changed", bom + t("a\nb\nc\n"),
+                        t("a\nb\nC\n"), **utf8))
+    c.append(patch_case("a BOM on both sides: the first line is context", bom + t("a\nb\n"),
+                        bom + t("a\nB\n"), **utf8))
+    c.append(patch_case("a BOM, the first line kept equal with b's second", bom + t("a\nb\n"),
+                        t("new\na\nb\n"), **utf8))
+    c.append(patch_case("a BOM on b, its first line kept equal with a's second", t("z\nx \n"),
+                        bom + t("x \ny\n"), **utf8))
+    c.append(patch_case("a BOM alone against lines", bom, t("x\ny\n"), **utf8))
+    c.append(patch_case("lines against a BOM alone", t("x"), bom, **utf8))
+    c.append(patch_case("only a BOM differs: the Diff says same, no text", bom + t("a\n"), t("a\n"),
+                        **utf8))
+    c.append(patch_case("a text's BOM is a character", bom + t("a\nb\n"), t("a\nb\n")))
+    c.append(patch_case("UTF-16 LE with a BOM against UTF-8: written as UTF-8",
+                        BOMS["utf16le"] + "é\nb\n\U0001F600".encode("utf-16-le"), t("é\nB\n\U0001F600"),
+                        encodingA="utf-16le", encodingB="utf-8"))
+    c.append(patch_case("UTF-16 BE: a 0A byte inside a unit is no line break",
+                        "ਁ\na\n".encode("utf-16-be"), "ਁ\nb\n".encode("utf-16-be"),
+                        encodingA="utf-16be", encodingB="utf-16be"))
+    c.append(patch_case("UTF-16 LE: an odd last byte is a U+FFFD",
+                        "a\nb".encode("utf-16-le") + b"\x01", "a\nb".encode("utf-16-le"),
+                        encodingA="utf-16le", encodingB="utf-16le"))
+    c.append(patch_case("UTF-32, both orders",
+                        BOMS["utf32le"] + "x\ny\n".encode("utf-32-le"), "x\nz".encode("utf-32-be"),
+                        encodingA="utf-32le", encodingB="utf-32be"))
+    c.append(patch_case("invalid UTF-8 stays as its bytes", bytes.fromhex("41ff0a620a"),
+                        bytes.fromhex("41ff0a630a"), **utf8))
+    big_a = numbered(3000)
+    big_b = big_a.replace("line 700\n", "line 700!\n").replace("line 2999\n", "")
+    c.append(patch_case("3,000 lines, past the runner's pieces", t(big_a), t(big_b)))
+    one, zero, empty = bytes([1]), bytes([0]), b""
+    c.append(patch_case("gates both text", t("a\n"), t("b\n"), gates={"textA": one, "textB": one}))
+    none = "text.diff.patch.errors.bytes"
+    c.append(patch_case("no line diff wired: bytes are compared", t("a\n"), t("b\n"), wired=False,
+                        error=none))
+    c.append(patch_case("gate A false: bytes are compared", t("a\n"), t("b\n"),
+                        gates={"textA": zero}, error=none))
+    c.append(patch_case("gate B empty: bytes are compared", t("a\n"), t("b\n"),
+                        gates={"textA": one, "textB": empty}, error=none))
+    c.append(patch_case("the budget stopped the diff: no patch", t(numbered(5, "a")),
+                        t(numbered(5, "b")), budget=4,
+                        error={"key": "text.diff.patch.errors.stopped", "values": {"a": "3", "b": "3"}}))
+    return c
+
+
 SOURCE_LINES = ("Made: hand-written cases; every expected value from scripts/bitsmixer/diff-oracle.py "
                 "(Python's standard library): its own Myers in linear space, and each case proven by "
                 "applying the hunks to a (b again) and by the paper's greedy forward pass (the fewest "
@@ -627,7 +871,13 @@ SOURCE_BYTES = ("Made: hand-written cases; every expected value from scripts/bit
                 "(Python's standard library): a plain loop over the common length, runs closer than "
                 "16 bytes joined")
 
-FILES = {LINES_DIR: (SOURCE_LINES, lines_cases), BYTES_DIR: (SOURCE_BYTES, bytes_cases)}
+SOURCE_PATCH = ("Made: hand-written cases; every expected value from scripts/bitsmixer/diff-oracle.py "
+                "(Python's standard library): the unified format written from the diff's list of lines, "
+                "each exact patch applied to a (b again). Git's `git apply` and GNU patch apply the "
+                "generated ones (--generated)")
+
+FILES = {LINES_DIR: (SOURCE_LINES, lines_cases), BYTES_DIR: (SOURCE_BYTES, bytes_cases),
+         PATCH_DIR: (SOURCE_PATCH, patch_cases)}
 
 
 def docs():
@@ -753,6 +1003,93 @@ def generated_cases(count, seed):
     return lines, byte_cases
 
 
+def generated_patches(count, seed):
+    """Cases of the patch op: line ends, no last line break, BOMs, an empty side, a side in UTF-16 or
+    UTF-32; and for `git apply`, each that's exact: a, the patch, b"""
+    rng = random.Random(seed + 1)
+    cases, files, stops, sames = [], [], 0, 0
+    while len(cases) < count:
+        n = len(cases)
+        lines = gen_lines(rng, rng.choice([0, 1, 2, 5, 20, 60, 200]), crlf=rng.choice([0, 0, 0.3, 1]))
+        other = mutate(rng, lines, rng.randrange(1, 12))
+        if n % 8 == 0:
+            other = gen_lines(rng, rng.randrange(1, 9))
+            lines = []
+        elif n % 8 == 1:
+            lines, other = lines or ["x\n"], []
+        ta, tb = "".join(lines), "".join(other)
+        params = {}
+        sides = []
+        for which, text in (("A", ta), ("B", tb)):
+            if rng.random() < 0.4:
+                text = text[:-2] if text.endswith("\r\n") else text[:-1]
+            enc = rng.choice(["", "utf-8", "utf-8", "utf-8", "utf-16le", "utf-16be", "utf-32le",
+                              "utf-32be"])
+            u = ENCODINGS[enc] if enc else "byte"
+            if enc:
+                params["encoding" + which] = enc
+            sides.append((BOMS[u] if enc and rng.random() < 0.5 else b"") + text.encode(CODECS[u]))
+        if rng.random() < 0.3:
+            params["ignoreLineEndings"] = True
+        if rng.random() < 0.1:
+            params["ignoreWhitespace"] = True
+        a, b = sides
+        case = patch_case(f"generated {n} (seed {seed})", a, b, **params)
+        cases.append(case)
+        text, _ = unified(a, b, params)
+        if not text:
+            sames += 1
+        elif exact(a, b, params):
+            files.append((case["name"], as_written(a, params, "A"), text, as_written(b, params, "B")))
+    print(f"{len(cases)} patch cases generated: {len(files)} exact ones to apply, {sames} with no text")
+    return cases, files
+
+
+def outside(folder, files):
+    """Each patch applied by Git's `git apply` and by GNU patch, in folders of their own"""
+    work = os.path.join(os.path.abspath(folder), "apply")
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(work)
+    # Not a repository above the scratch folder, and no setting of the user's
+    env = {**os.environ, "GIT_CEILING_DIRECTORIES": work, "GIT_CONFIG_GLOBAL": os.devnull,
+           "GIT_CONFIG_NOSYSTEM": "1"}
+    tools = {"git": ["git", "-c", "core.autocrlf=false", "apply", "-p0", "p.diff"]}
+    if shutil.which("patch"):
+        tools["patch"] = ["patch", "--binary", "-s", "A", "p.diff"]
+
+    def one(job):
+        tool, (k, (name, a, text, b)) = job
+        at = os.path.join(work, f"{tool}{k}")
+        os.makedirs(at)
+        # `git apply` looks for the file by the patch's second name
+        target = "B" if tool == "git" else "A"
+        for file, data in ((target, a), ("p.diff", text)):
+            with open(os.path.join(at, file), "wb") as f:
+                f.write(data)
+        r = subprocess.run(tools[tool], cwd=at, env=env, capture_output=True, timeout=60)
+        # A file the patch leaves empty may be removed
+        made = b""
+        if os.path.exists(os.path.join(at, target)):
+            with open(os.path.join(at, target), "rb") as f:
+                made = f.read()
+        ok = r.returncode == 0 and made == b
+        return tool, ok, name, (r.stdout + r.stderr).decode("utf-8", "replace")
+
+    failed = 0
+    done = dict.fromkeys(tools, 0)
+    jobs = [(tool, x) for tool in tools for x in enumerate(files)]
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        for tool, ok, name, said in pool.map(one, jobs):
+            done[tool] += ok
+            if not ok:
+                failed += 1
+                if failed <= 10:
+                    print(f"{tool}: {name} doesn't give b: {said.strip()}")
+    print("applied, b byte for byte: " +
+          ", ".join(f"{tool} {n} of {len(files)}" for tool, n in done.items()))
+    return 1 if failed else 0
+
+
 def run_generated(folder, runner, node, count, seed):
     ops = os.path.join(os.path.abspath(folder), "ops")
     if os.path.exists(ops):
@@ -762,7 +1099,9 @@ def run_generated(folder, runner, node, count, seed):
             os.makedirs(ops, exist_ok=True)
             shutil.copy(os.path.join(OPS, f), os.path.join(ops, f))
     lines, byte_cases = generated_cases(count, seed)
-    for rel, cases in ((LINES_DIR, lines), (BYTES_DIR, byte_cases)):
+    patches, files = generated_patches(count, seed)
+    status = outside(folder, files)
+    for rel, cases in ((LINES_DIR, lines), (BYTES_DIR, byte_cases), (PATCH_DIR, patches)):
         dst = os.path.join(ops, rel)
         os.makedirs(os.path.join(dst, "vectors"), exist_ok=True)
         for f in ("op.json", "texts.en.json"):
@@ -773,9 +1112,8 @@ def run_generated(folder, runner, node, count, seed):
     print(f"{len(lines)} line cases and {len(byte_cases)} byte cases generated (seed {seed}), "
           "each proven by applying it and by the greedy pass")
     cmd = [runner] if not runner.endswith((".js", ".cjs")) else [node or "node", runner]
-    status = 0
     # Each op folder's vectors alone (the runner's items), with the generic checks on every case
-    for rel in (LINES_DIR, BYTES_DIR):
+    for rel in (LINES_DIR, BYTES_DIR, PATCH_DIR):
         item = "op/" + rel.replace(os.sep, "/")
         full = cmd + ["--ops", ops.replace(os.sep, "/"), "--vectors", "--item", item]
         print("$", " ".join(full), flush=True)

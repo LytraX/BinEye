@@ -198,7 +198,7 @@ describe('the Diff monitor’s node', () => {
     for (const cancelled of [[id], [inputs[1], id]]) {
       act(() => useEngineStore.getState().setCancelled(cancelled, true));
       // In its body, and as its outputs' values, quiet
-      expect(screen.getAllByText('Cancelled')).toHaveLength(3);
+      expect(screen.getAllByText('Cancelled')).toHaveLength(4);
       expect(
         document
           .querySelector('[data-bm-diff-output="same"]')

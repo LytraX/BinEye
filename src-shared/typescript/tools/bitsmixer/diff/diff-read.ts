@@ -55,6 +55,21 @@ export function clientReads(client: BmClient, signal?: AbortSignal): ReadWindow 
     client.request(node, port, offset, length, { priority: PRIORITY, signal }).result;
 }
 
+const PIECE = 1024 * 1024;
+
+/** A value of a hidden op from its start to its end, a piece at a time */
+export async function* valuePieces(
+  read: ReadWindow,
+  node: string,
+  port: string
+): AsyncGenerator<Uint8Array> {
+  for (let at = 0; ; at += PIECE) {
+    const { bytes } = await read(node, port, at, PIECE);
+    if (bytes.length) yield bytes;
+    if (bytes.length < PIECE) return;
+  }
+}
+
 /** A side's value as the diff read it: its line index and its blocks, its lines in `unit` */
 export class SideLines {
   private prefix: number[] | null = null;

@@ -43,13 +43,7 @@ import {
   type Hunk,
   type LinesSummary,
 } from '@shared/tools/bitsmixer/diff/diff-answer';
-import {
-  hunkGroups,
-  joinText,
-  rangesText,
-  unifiedText,
-  type SideSource,
-} from '@shared/tools/bitsmixer/diff/diff-text';
+import { joinPieces, rangesText, type SideSource } from '@shared/tools/bitsmixer/diff/diff-text';
 import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
 
 const node = (over: Partial<DiffMonitorNode> = {}): DiffMonitorNode => ({
@@ -348,22 +342,7 @@ describe('the changed characters of a pair', () => {
   });
 });
 
-/** A side's lines from a string, for the texts */
-function side(text: string): SideSource {
-  const bytes = new TextEncoder().encode(text);
-  const starts = [0];
-  bytes.forEach((b, i) => b === 0x0a && i + 1 < bytes.length && starts.push(i + 1));
-  return {
-    line: n => {
-      const end = n + 1 < starts.length ? starts[n + 1] : bytes.length;
-      return Promise.resolve({ bytes: bytes.subarray(starts[n], end), cut: false });
-    },
-    bytes: (s, e) => Promise.resolve(bytes.subarray(s, e)),
-  };
-}
-
 const words = {
-  stopped: (a: number, b: number) => `stopped at ${a} and ${b}`,
   cut: (s: number, a: number) => `${s} of ${a}`,
   longer: (s: 'a' | 'b', by: number) => `${s} +${by}`,
   more: (n: number) => `${n} more`,
@@ -542,95 +521,14 @@ describe('pairing a hunk’s lines', () => {
 });
 
 async function text(pieces: AsyncGenerator<Uint8Array>) {
-  return joinText(pieces, 1 << 20, () => new Error('too large'));
+  return new TextDecoder().decode(await joinPieces(pieces));
 }
 
 describe('the Diff monitor’s copy and save text', () => {
-  it('writes the unified diff as diff -u does', async () => {
-    const a = 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\n';
-    const b = 'a\nb\nc\nD\ne\nf\ng\nh\ni\nj\nk';
-    const hunks: Hunk[] = [
-      { a: 3, an: 1, b: 3, bn: 1 },
-      { a: 10, an: 0, b: 10, bn: 1 },
-    ];
-    const s = summary({ linesA: 10, linesB: 11, hunks: 2 });
-    const out = await text(
-      unifiedText(hunks, s, { a: side(a), b: side(b) }, { a: 'A', b: 'B' }, words)
-    );
-    expect(out).toBe(
-      [
-        '--- A',
-        '+++ B',
-        '@@ -1,10 +1,11 @@',
-        ' a',
-        ' b',
-        ' c',
-        '-d',
-        '+D',
-        ' e',
-        ' f',
-        ' g',
-        ' h',
-        ' i',
-        ' j',
-        '+k',
-        '\\ No newline at end of file',
-        '',
-      ].join('\n')
-    );
-  });
-
-  it('groups changes more than twice the context apart into separate hunks', () => {
-    const far = [
-      { a: 1, an: 1, b: 1, bn: 1 },
-      { a: 9, an: 1, b: 9, bn: 1 },
-    ];
-    expect(hunkGroups(far)).toHaveLength(2);
-    expect(hunkGroups([far[0], { a: 8, an: 1, b: 8, bn: 1 }])).toHaveLength(1);
-  });
-
-  it('names an empty range by the line before it', async () => {
-    const out = await text(
-      unifiedText(
-        [{ a: 1, an: 0, b: 1, bn: 1 }],
-        summary({ linesA: 1, linesB: 2, hunks: 1 }),
-        { a: side('x\n'), b: side('x\ny\n') },
-        { a: 'A', b: 'B' },
-        words
-      )
-    );
-    expect(out.split('\n')[2]).toBe('@@ -1 +1,2 @@');
-    const empty = await text(
-      unifiedText(
-        [{ a: 0, an: 0, b: 0, bn: 1 }],
-        summary({ linesA: 0, linesB: 1, hunks: 1 }),
-        { a: side(''), b: side('y\n') },
-        { a: 'A', b: 'B' },
-        words
-      )
-    );
-    expect(empty.split('\n')[2]).toBe('@@ -0,0 +1 @@');
-  });
-
-  it('ends with the budget’s note when it stopped', async () => {
-    const out = await text(
-      unifiedText(
-        [{ a: 0, an: 1, b: 0, bn: 1 }],
-        summary({ linesA: 3, linesB: 3, hunks: 1, stopped: true, stopA: 1, stopB: 1 }),
-        { a: side('a\nb\nc\n'), b: side('x\nb\nc\n') },
-        { a: 'A', b: 'B' },
-        words
-      )
-    );
-    expect(out.endsWith('stopped at 2 and 2\n')).toBe(true);
-    expect(out).toContain('@@ -1 +1 @@');
-  });
-
   it('writes the differing ranges with both sides’ bytes and the size difference', async () => {
     const a = new Uint8Array([1, 2, 3, 4]);
     const b = new Uint8Array([1, 9, 3, 4, 5]);
     const src = (x: Uint8Array): SideSource => ({
-      line: () => Promise.resolve({ bytes: x, cut: false }),
       bytes: (s, e) => Promise.resolve(x.subarray(s, e)),
     });
     const out = await text(
@@ -653,7 +551,6 @@ describe('the Diff monitor’s copy and save text', () => {
     const b = a.slice();
     b[0x1b] = 0xcd;
     const src = (x: Uint8Array): SideSource => ({
-      line: () => Promise.resolve({ bytes: x, cut: false }),
       bytes: (s, e) => Promise.resolve(x.subarray(s, e)),
     });
     const out = await text(
@@ -672,14 +569,11 @@ describe('the Diff monitor’s copy and save text', () => {
   });
 
   it('refuses a copy past its limit', async () => {
-    const big = unifiedText(
-      [{ a: 0, an: 1, b: 0, bn: 1 }],
-      summary({ linesA: 1, linesB: 1, hunks: 1 }),
-      { a: side('a'.repeat(100) + '\n'), b: side('b\n') },
-      { a: 'A', b: 'B' },
-      words
-    );
-    await expect(joinText(big, 50, () => new Error('too large'))).rejects.toThrow('too large');
+    async function* big() {
+      for (let i = 0; i < 3; i++) yield await Promise.resolve(new Uint8Array(20));
+    }
+    expect((await joinPieces(big(), 60)).length).toBe(60);
+    await expect(joinPieces(big(), 50, () => new Error('too large'))).rejects.toThrow('too large');
   });
 });
 
@@ -780,8 +674,53 @@ describe('the Diff monitor in the engine’s graph', () => {
       'd~a~lines',
       'd~b~lines',
       'd~diff',
+      'd~patch',
       'd~pick',
     ]);
+  });
+
+  it('makes the patch from the line diff, reading each side in the encoding detected', () => {
+    const g = projectGraph(sheet());
+    expect(g.nodes['d~patch']).toMatchObject({ op: 'text.diff.patch', params: {} });
+    const into = (id: string) =>
+      (g.wires ?? []).filter(w => w.to.startsWith(`${id}.`)).map(w => `${w.from} ${w.to}`);
+    expect(into('d~patch').sort()).toEqual([
+      'd~a~detect.encoding d~patch.encodingA',
+      'd~a~detect.found d~patch.textA',
+      'd~b~detect.encoding d~patch.encodingB',
+      'd~b~detect.found d~patch.textB',
+      'd~diff.out d~patch.hunks',
+      'd~diff.summary d~patch.summary',
+      'f.out d~patch.a',
+      'g.out d~patch.b',
+    ]);
+    // In Bytes there's no line diff to make it from, and the op says so
+    const bytes = projectGraph(sheet({ mode: 'bytes' }));
+    expect(bytes.nodes['d~patch']).toBeDefined();
+    expect((bytes.wires ?? []).some(w => w.to === 'd~patch.hunks')).toBe(false);
+  });
+
+  it('gives a wire from patch the patch’s op, and a copy its own with the nodes’ names', () => {
+    const base = sheet({ mode: 'lines' });
+    const g = projectGraph({
+      nodes: [
+        ...base.nodes,
+        { id: 'h', x: 0, y: 0, kind: 'op', op: 'hash.sha2.digest', params: {} },
+      ],
+      edges: [...base.edges, { from: { node: 'd', port: 'patch' }, to: { node: 'h', port: 'in' } }],
+    });
+    expect(g.wires).toContainEqual({ from: 'd~patch.out', to: 'h.in' });
+    expect(g.nodes['d~copy']).toBeUndefined();
+    const plan = (run: 'lines' | 'bytes') =>
+      diffPlan(node({ mode: run }), s => ({ kind: 'text', end: `${s}.out` }));
+    const names = { a: 'Old', b: 'New' };
+    const copy = diffGraph(node(), plan('lines'), () => 1, names);
+    expect(copy.nodes['d~copy']).toMatchObject({
+      op: 'text.diff.patch',
+      params: { nameA: 'Old', nameB: 'New' },
+    });
+    expect(copy.nodes['d~patch']).toMatchObject({ params: {} });
+    expect(diffGraph(node(), plan('bytes'), () => 1, names).nodes['d~copy']).toBeUndefined();
   });
 
   it('feeds its outputs to a Check and to an op', () => {
@@ -827,6 +766,7 @@ describe('the Diff monitor in the engine’s graph', () => {
       'd~diff',
       'd~bytes',
       'd~pick',
+      'd~patch',
       'd~a~detect',
       'd~a~lines',
       'd~b~detect',
@@ -834,12 +774,13 @@ describe('the Diff monitor in the engine’s graph', () => {
     ]);
   });
 
-  it('takes any value on A and B, and gives a bool and a number', () => {
+  it('takes any value on A and B, and gives a bool, a number and a text', () => {
     expect(portsOf(node())).toEqual([
       { id: 'a', direction: 'in', type: 'any' },
       { id: 'b', direction: 'in', type: 'any' },
       { id: 'same', direction: 'out', type: 'bool' },
       { id: 'changes', direction: 'out', type: 'number' },
+      { id: 'patch', direction: 'out', type: 'text' },
     ]);
   });
 });

@@ -426,7 +426,7 @@ the op's (below).
   - **`mode`** is `lines` or `bytes`; absent (or another value), the monitor chooses it (Lines when
     both values read as text). **`ignoreWhitespace`**, **`ignoreCase`**, **`compareLineEndings`**:
     `true` when on; line endings are ignored unless `compareLineEndings` is.
-    Its wires go to its ports `a` and `b`, and from `same` and `changes`.
+    Its wires go to its ports `a` and `b`, and from `same`, `changes` and `patch`.
   - **The diff is never saved:** it's its hidden ops' (UI.md, "The Diff monitor").
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
     build doesn't know `monitorType: "diff"`, and keeps it the same way, its wires with it. A

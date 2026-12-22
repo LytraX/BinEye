@@ -1,11 +1,10 @@
 /**
  * How the Diff monitor reads each side's lines: in the encoding its detection names (UTF-8 for a
- * text), and as UTF-8 for a copy, a save or a patch.
+ * text).
  */
-import { encodingOrDefault, replacedText, type TextEncoding } from '../encodings/encodings';
+import { encodingOrDefault, type TextEncoding } from '../encodings/encodings';
 import { BYTE_UNIT, lineUnitOf, type LineUnit } from './diff-answer';
-import type { SideLines, SideText } from './diff-read';
-import type { SideSource } from './diff-text';
+import type { SideText } from './diff-read';
 
 /** How a side's lines are read: its encoding, its code unit, whether its value may open with a BOM */
 export interface SideReading {
@@ -40,19 +39,4 @@ export function sideReading(detected: SideText | undefined): SideReading {
   if (!detected) return UTF8_READING;
   const enc = encodingOrDefault(detected.encoding || 'utf-8');
   return { enc, unit: lineUnitOf(enc.kind), bom: true };
-}
-
-const utf8 = new TextEncoder();
-
-/** A side's lines for the copy and the save: as UTF-8, whatever the side's encoding */
-export function utf8Source(r: SideLines, side: SideReading): SideSource {
-  if (side.enc.kind === 'utf-8' && !side.bom) return r;
-  return {
-    async line(n) {
-      const got = await r.line(n);
-      const bytes = got.bytes.subarray(n === 0 ? bomLength(got.bytes, side) : 0);
-      return { bytes: utf8.encode(replacedText(side.enc.decode(bytes))), cut: got.cut };
-    },
-    bytes: (start, end) => r.bytes(start, end),
-  };
 }
