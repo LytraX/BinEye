@@ -3,9 +3,8 @@
 The tool's parts in the app: the route and the sidebar entry, the sheet and its store, the
 client's lifetime, the glue to the engine, the node kinds, the hex monitor's windows, the status
 icon and progress, the picker, and the document's parts: the toolbar, the sources and their states,
-the Input node. Task 111 built the first screen; task 112 made the sheet a document, saved and
-opened, its inputs linked or embedded ([DOCUMENT.md](DOCUMENT.md): the format, saving per host,
-security).
+the Input node. The sheet's document, saved and opened, its inputs linked or embedded, is in
+[DOCUMENT.md](DOCUMENT.md) (the format, saving per host, security).
 
 The canvas, its nodes' chrome, ports, wires, placement and the minimap are the node canvas
 library's: [Node Canvas](../node-canvas/README.md). The engine is [ENGINE.md](ENGINE.md); the
@@ -37,15 +36,15 @@ src-app/features/tools/bitsmixer/
     types.ts             the sheet's nodes: op, file, input, monitor.hex, monitor.text,
                          monitor.tree (with its pins), and opaque (unknown kinds)
     sheet-store.ts       the sheet shown and its canvas state (zustand)
-    sheets-store.ts      the document's sheets: the tabs, the active one, the others as left (task 119)
+    sheets-store.ts      the document's sheets: the tabs, the active one, the others as left
     param-drafts.ts      the active sheet's parameter drafts: each one's problem and text
     source-store.ts      the sources: each one's reference, state and the engine's value for it
     engine-store.ts      what the engine says about each node: status, strip, cancelled
     doc-store.ts         the toolbar's state: the name, changes, a save under way, its message
-    bm-settings.ts       the tool's settings (task 114 fix 1)
+    bm-settings.ts       the tool's settings
     ports.ts             each kind's ports, and which may connect
-    pin-drafts.ts        a pin's path being typed, per Tree monitor; the pins' engine ids (task 120)
-    highlight.ts         the Tree monitor's selected range and a byte picked in a hex view (task 120)
+    pin-drafts.ts        a pin's path being typed, per Tree monitor; the pins' engine ids
+    highlight.ts         the Tree monitor's selected range and a byte picked in a hex view
   features/
     surface/             the document's toolbar, the sheet tabs (sheet-strip.tsx), the picker and the sheet
     sidebar/             the monitor sidebar: its tabs (tab-model.ts, sidebar-store.ts), the pins on the
@@ -71,15 +70,15 @@ src-app/features/tools/bitsmixer/
     nodes/               the node frame, the op node and its parameter rows, the file node, the
                          input node, the opaque node, the hex monitor, the result strip, the status
                          icon and the source status (status/)
-    input-editor/        the Input node's editor (task 114): the field, the hex editor, the text
+    input-editor/        the Input node's editor: the field, the hex editor, the text
                          area, the encoding chip (the encoding control), the line ends (their
                          kinds kept through an edit, the chip); the bytes it holds (a piece table),
                          its editing model, paste and copy, the value's manifest form (all four
                          pure and tested)
-    encoding-picker/     the encoding control (task 118): the trigger, the panel, its search (pure)
-    text/                the text monitor (task 118): its layout and scroll position (pure), its
+    encoding-picker/     the encoding control: the trigger, the panel, its search (pure)
+    text/                the text monitor: its layout and scroll position (pure), its
                          line index, its canvas view
-    tree/                the Tree monitor (task 120): the record's reads, the rows (pure), the
+    tree/                the Tree monitor: the record's reads, the rows (pure), the
                          view, what's open, the pins (their model is pure), the path field's
                          check, the key a pin by key uses, the deepest row of a byte
     hex/                 the hex monitor's windows (pure), the hook that reads them, the canvas
@@ -93,9 +92,9 @@ src-app/features/tools/bitsmixer/
     format.ts            sizes and hex as the tool writes them
 src-app/ui/controls/
   segmented/             the segmented control (new)
-  splitter/              the splitter (task 128): the picker's resizable edge
+  splitter/              the splitter: the picker's resizable edge
   bytes-field/           the bytes field (new) and its logic
-  edge-frame/            the edge (task 114 fix 1): Words' number input's frame, its chip pill and
+  edge-frame/            the edge: Words' number input's frame, its chip pill and
                          its corner button, shared by the number input and the Input field
 src-shared/typescript/tools/bitsmixer/edit/   the sheet's edit rules and the manifest's glue
                          (`manifest-glue.ts`), pure, shared with the MCP server's tools: the
@@ -110,7 +109,7 @@ The route `/tools/bitsmixer` loads `bitsmixer.tsx` with `React.lazy`, so it is a
 Words never loads BitsMixer or its engine. The sidebar's entry comes after Words', with
 `src-app/assets/bitsmixericon.svg`.
 
-## The start's loader (task 148)
+## The start's loader
 
 One line that says what the start is doing, over a slim bar, in the window's centre
 (`src-app/ui/start-loader/`, one for the whole app: Words, the index and BitsMixer all end it at
@@ -167,7 +166,7 @@ the document opens. BitsMixer's toolbar is in BitsMixer's chunk, so it can't com
 **A failure** says what failed, with Retry (a reload of the page), and stays: "The engine couldn't be
 loaded: its WebAssembly file didn't arrive" (the web's `.wasm`), "BitsMixer needs to be opened once
 while online before it works offline" (the web, offline with no `.wasm` kept yet, a first visit's
-background download not finished: HOST.md, "Web and PWA"; task 148 fixes 1 and 3), or "The engine didn't start". It
+background download not finished: HOST.md, "Web and PWA"), or "The engine didn't start". It
 comes from the runtime's `unavailable` (the engine's start failed) or its `failing` (two restarts
 in a row) before the engine has ever answered; after that the sheet's own notice says it
 (`engine-notice.tsx`). A `.wasm` that isn't WebAssembly (a server's page for a missing file) is
@@ -191,10 +190,10 @@ The glue and the `.wasm` come from the engine's WebAssembly build (`build-engine
 --target bm-engine-worker`, WEB.md) in `BINEYE_BM_WASM`, by default `build/bm-wasm`. A build
 without them warns and gives `null`: BitsMixer on the web then says its engine isn't in this
 build, and the desktop app, which runs its own engine process, is unaffected. The VS Code build
-carries them too since task 113: BitsMixer's editor runs the same worker in its webview
+carries them too: BitsMixer's editor runs the same worker in its webview
 ([VSCODE.md](VSCODE.md)).
 
-A build never ships a stale engine (task 113 fix 1). `build-engine.mjs` hashes the engine's sources
+A build never ships a stale engine. `build-engine.mjs` hashes the engine's sources
 before a WebAssembly build of `bm-engine-worker` starts and, when the build succeeds, writes
 `bm-engine-worker.stamp.json` beside the glue and the `.wasm`: that hash and the two files' own
 SHA-256 (`scripts/bitsmixer/lib/engine-stamp.ts`). The sources are every file under
@@ -218,7 +217,7 @@ built after the server started is found), the stamp is checked again, and the pa
 also watches the engine's sources: the first change that makes the engine stale says so once,
 with the rebuild command, until the engine changes. It never rebuilds the engine itself.
 
-**BitsMixer's modules are never hot-swapped** (task 141 fix 2, `scripts/bitsmixer/lib/hot-reload.ts`).
+**BitsMixer's modules are never hot-swapped** (`scripts/bitsmixer/lib/hot-reload.ts`).
 A change the dev server would apply as a hot update that runs any module under
 `src-app/features/tools/bitsmixer/` or `src-shared/typescript/tools/bitsmixer/` again (the module itself,
 or anything that imports one of them, however far up) reloads the page instead; the server logs
@@ -230,17 +229,17 @@ sheet stores and sharing the rest. The newer one's start gave up what the page h
 `page` op), its restore failed on the engine client's replay of the older one's containers, and
 its empty sheet emptied the shared sources' store. The older one, still subscribed, then wrote its
 sheets with no sources into the working copy; the next start opened that, and Save put it into the
-file. This is what lost the user's typed values in 141 fix 2: their desktop debug build loads its
-page from the dev server on the repo every agent edits. A reload loses nothing (the working copy
-has every change 300 ms after it). Two guards stand behind it in the page: a document started in a
-page retires the one before it (`claimPage`: a retired document never writes again), and the
-save's guard (DOCUMENT.md, "A node whose source is missing"). Only a dev page has hot updates: a
-built app (the web's, the desktop's Release, VS Code's) never ran two documents.
+file. A desktop debug build loads its page from the dev server too, so typed values can be lost that
+way. A reload loses nothing (the working copy has every change 300 ms after it). Two guards stand
+behind it in the page: a document started in a page retires the one before it (`claimPage`: a
+retired document never writes again), and the save's guard (DOCUMENT.md, "A node whose source is
+missing"). Only a dev page has hot updates: a built app (the web's, the desktop's Release, VS
+Code's) never ran two documents.
 
 The service worker precaches the worker and the glue with the rest of the app (`.mjs` in its
-patterns). Not the `.wasm` since task 148 fix 1: the page keeps it, after every start since fix 3, so
-BitsMixer works offline once BinEye has been opened online (HOST.md, "Web and PWA"). The desktop app embeds
-`dist/`, so it carries them too, unused. What they add (task 111, gzip 9):
+patterns). Not the `.wasm`: the page keeps it, after every start, so BitsMixer works offline once
+BinEye has been opened online (HOST.md, "Web and PWA"). The desktop app embeds `dist/`, so it
+carries them too, unused. What they add (gzip 9):
 
 | File                                   | Size                | Gzipped            |
 | -------------------------------------- | ------------------- | ------------------ |
@@ -271,19 +270,19 @@ an engine (`unavailable`), once.
 calculator store does: the nodes (`op`, `file`, `monitor.hex`), the edges (the library's
 `src-shared/typescript/domain/edges.ts`), the viewport, the z-order, the dragged connection, the hovered port, Space, and
 whether the sheet hides its speed notes. It lives as long as the page: leaving BitsMixer for Words
-and coming back keeps the sheet. Every change is written to the document's working copy (task 112,
-DOCUMENT.md); what isn't the manifest's (a drag under way, a hovered port) isn't.
+and coming back keeps the sheet. Every change is written to the document's working copy
+(DOCUMENT.md); what isn't the manifest's (a drag under way, a hovered port) isn't.
 
 - An op node keeps its op's id and every parameter's value, defaults filled in; a bytes
   parameter's form (hex or text) and whether its advanced parameters show are the node's too.
-- An op node may be bypassed (`bypass`, task 122, below in "Bypass"), and repeat (`repeat`,
-  task 123, below in "Repeat").
+- An op node may be bypassed (`bypass`, below in "Bypass"), and repeat (`repeat`, below in
+  "Repeat").
 - A file node and an input node name their **source** (`source`: its id); the source store holds
   it (below).
 - A monitor keeps its size. An opaque node keeps what the file had, unchanged (`extra`).
 - Fields the app doesn't know, on any node, are kept in `extra` and written back.
 
-**The view controls** (task 114 fix 1): a slim row over the sheet, at the right of the picker, as
+**The view controls**: a slim row over the sheet, at the right of the picker, as
 Words' calculator toolbar has them under its file row: _Reset Zoom_, _Center & Fit_, _Drag Lock_,
 _Export_ and the zoom in % (the sheet's settled zoom, `viewport.zoom`). They're the node canvas's
 (`features/node-canvas/ui/view-controls.tsx`), shared with Words. Drag Lock (dragging the sheet's
@@ -331,7 +330,7 @@ the toggles 28 px wide, the "⋯" 32 px. Where the window's button is in it, the
 of 280 px or less. The zoom chip and the legend come after the group (the view
 controls' `trail` slot), before the sidebar's toggle, so the Tab order is the order on screen.
 
-**The source store** (`source-store.ts`, task 112) holds each source: its reference (the
+**The source store** (`source-store.ts`) holds each source: its reference (the
 manifest's, written back as it was read), its state (DOCUMENT.md, "The states"), what the engine
 reads for it (`{ file }` or `{ entry }`, or nothing while it isn't ready), its resolved path, and
 the state's detail. The glue asks it each source's value (`sourceValue`).
@@ -346,7 +345,7 @@ re-render), its result strip, whether the user cancelled it, when its run starte
 spill and the sheet's notice. Each node's parts (its status icon, its bar, its strip) read only
 their own entries.
 
-## Sheets (task 119)
+## Sheets
 
 A document holds several sheets, each a tab, as Words' documents do (DOCUMENT.md, "The manifest").
 
@@ -383,14 +382,14 @@ viewport, its order of nodes (z), its next node id, and its parameters' drafts. 
    afresh, as node ids repeat between sheets) with its drafts, and the canvas takes its viewport.
 
 So each sheet comes back with its viewport, its node sizes and its drafts. The drafts (a refused
-text in a field, task 118 fix 1) keep their text now (`param-drafts.ts`); a text field drawn again
+text in a field) keep their text now (`param-drafts.ts`); a text field drawn again
 starts from it (`EdgeField`'s `initialDraft`). They aren't the document's: a reopen doesn't bring
 them back.
 
 **A hidden sheet computes nothing.** The engine has only the active sheet's graph: a switch is a
 `load` of the chosen sheet's graph (below, "The glue"); what the engine said about the nodes of the
 sheet before (statuses, strips, cancels) is forgotten. Its values stay in the engine's cache,
-which is keyed by content, so going back is mostly cache hits. Measured in Chrome Beta (task 119),
+which is keyed by content, so going back is mostly cache hits. Measured in Chrome Beta,
 from the click on the tab to the monitor drawn with the value, five rounds each:
 
 | Going back to                                              | 100 %                  | 200 %                  |
@@ -464,7 +463,7 @@ An unreadable definition keeps its saved sockets and wires on the canvas. The st
 node body show the document reader's reason. The frame of a readable outside edit shows a
 changed-definition status.
 
-### Per item, Repeat and Bypass on a chain (task 176)
+### Per item, Repeat and Bypass on a chain
 
 bitsmixer-chains.md 3.2 to 3.6; the engine's side is ENGINE.md's "Per item, Repeat and Bypass: the
 group node".
@@ -506,7 +505,7 @@ shows its item's (or its pass's) value. Nested instances that run per item show 
 The stepper keeps the latest known count while the next run is preparing its input. When the new
 count arrives, a step past it moves within it. Another instance stepped starts at its first item.
 
-### A chain's definition opened (task 172)
+### A chain's definition opened
 
 bitsmixer-chains.md 1.6 and 5.3. `stores/open-chain.ts` holds the levels; the canvas edits a
 definition as it edits a tab.
@@ -854,7 +853,7 @@ an instance, the card, the order in one edit and the pair, Collapse and Expand t
 the sources kept whole, refused edits putting the sheet back). VS Code's keybinding:
 `src-vscode/src/bitsmixer/keybindings.test.ts`.
 
-### The library and BinEye: marks, the update dialog, Add to library (task 174)
+### The library and BinEye: marks, the update dialog, Add to library
 
 bitsmixer-chains.md 1.7, 2.1–2.5, 5.2, 5.4. Each chain version of the document is compared with its
 source: the library for the user's chains, this BinEye's shipped version for a built-in one.
@@ -1000,7 +999,7 @@ codec's round trip), `features/library/chain-checks.test.ts` (a probe's test val
 passing and a failing check, a row that can't be checked, no checks), `status-model.test.ts` (each
 mark, its place between _Bypassed_ and _Spilling_, the lines without a glyph).
 
-### The picker's chains, the library's place, export and import (task 175)
+### The picker's chains, the library's place, export and import
 
 bitsmixer-chains.md 1.5, 1.7, 2.2, 2.4–2.7, 5.1, 5.4, 5.5.
 
@@ -1174,7 +1173,7 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   size (or "≥ 64 KiB" while the value is a prefix). An unchanged node is a cache hit. A strip whose
   value finishes later (a streaming prefix the full run of a whole op behind it completed) is asked
   once more, for its size.
-- **An edit elsewhere never touches a node's shown value** (task 125 fix 2). Adding or deleting
+- **An edit elsewhere never touches a node's shown value**. Adding or deleting
   a node, or changing another branch, changes nothing on a node whose inputs didn't change: no
   blank, no "running", no re-layout, nothing asked again. Each sync gives every engine node a
   **value key** (`engine/value-keys.ts`): a hash of the node as the engine has it and of
@@ -1210,7 +1209,7 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   cancellations downstream of it, including on a parked tab level. Text detection, stepping a
   view and editing a pin draft leave cancellations in place.
 
-## Ports (task 138)
+## Ports
 
 The one home of the ports' rules: every node kind, the picker and the canvas's legend follow them.
 **One meaning per visual cue:** the shape and fill say the type, the brightness says wired or not,
@@ -1229,13 +1228,12 @@ and in the picker (`glyphOf`, `portGlyph` in `node-ports.ts`; the library's `gly
 | a list of any of these                  | the item's shape with an outline of the same shape around it, 1 px of the node's ground between (`stacked`, `listOutlineShadow`); a port that takes any list: a circle with its outline |
 
 - **A parameter's port** is its type's shape: Length a circle, Key a filled square (today's
-  parameter ports are numbers and bytes). Before task 138 it was hollow until wired, which read as
-  text.
+  parameter ports are numbers and bytes). It's never hollow until wired: that reads as text.
 - **The Check's letters** take any type: circles, the free `+` port too. A letter kept for its rows
   after its wire was removed is a free port.
 - **The views' inputs** take any value and show their kind: the Hex view's a filled square (it
   shows bytes), the Text view's a hollow square (it shows text), the Tree view's the framed square.
-- **The List input's output** is a list of its item type, outlined (before 138 it had no outline).
+- **The List input's output** is a list of its item type, outlined.
 - **An output whose type follows its input** (Replace by regex, Matches regex, Find all on bytes
   or text) has the type it gives in the sheet; with nothing wired in, its first type (bytes).
 
@@ -1245,9 +1243,8 @@ its colour mixed with the node's ground, 55 % of the colour (`FREE_STRENGTH`, `m
 keep the node's ground inside. **The faded port is opaque**: nothing behind it (the node's border,
 a wire passing under it) shows through. The mix is computed in JS from the theme's colours (any
 WebView draws it, macOS 12's too); CSS `color-mix` only when a colour isn't a plain one. Never
-opacity: the first cut of task 138 used opacity, and the node's border line showed through a free
-port on the node's edge (the user's review, 2026-11-24). A dragged wire over a free port lights it
-at full strength in the hover colour, as it lights any port.
+opacity: with it the node's border line shows through a free port on the node's edge. A dragged wire
+over a free port lights it at full strength in the hover colour, as it lights any port.
 
 - **The same on every node kind**: an op's inputs, outputs and parameters, the views' inputs, the
   Check's letters and outputs, the inputs' outputs, a Tree view's pins.
@@ -1258,15 +1255,12 @@ at full strength in the hover colour, as it lights any port.
   `portGround`. No node kind has a rule of its own. Words' calculator does the same in its
   `NodeBody`.
 - **The library's component** (`connection-dot.tsx`): `PortShape` draws a port's shape anywhere
-  (on a node, in the picker, in the legend); `ConnectionDot` places one on a node. Its `wired`
-  replaced task 134 fix 1's `hollow`: nothing draws hollow for a state any more; hollow is only
-  the text shape.
+  (on a node, in the picker, in the legend); `ConnectionDot` places one on a node. Nothing draws
+  hollow for a state (`wired` only fades); hollow is only the text shape.
 
-**What changed from 134 fix 1's rule:** that rule drew a port that may be wired and isn't (a
-parameter, a Check letter) hollow, and filled once wired, while the type shapes stayed as they were.
-So hollow meant two things: on a Text view's input _text_, on a parameter _not wired_. A wired
-Text view looked unwired, a wired Check letter (a filled square) looked like bytes, and a free bytes
-input looked wired by the parameters' rule. Now the fill is only the type and the state is the
+**Why the fill never shows the state:** hollow would mean two things, on a Text view's input _text_
+and on a parameter _not wired_. A wired Text view would look unwired, a wired Check letter (a filled
+square) like bytes, and a free bytes input wired. So the fill is only the type and the state is the
 brightness, on every port.
 
 **Hovering a port says it in words** (`features/nodes/port-hover.ts`; the sentences around the types
@@ -1288,7 +1282,7 @@ sheet then (`BaseNode`'s `portHover`, `ConnectionDot`'s `hover`):
   something is wired here again.";
 - the types in words (`tools.bitsmixer.ports.types`): bytes, text, a number, true or false, a
   record, any value, a list of texts; several joined with "or" ("bytes or text"). A list's items
-  are the type's own words (`types.items`, task 138 fix 1): "a list of true or false", not the
+  are the type's own words (`types.items`): "a list of true or false", not the
   chip's "a list of bools".
 
 **The legend** (`sheets/bitsmixer-sheet/port-legend.tsx` gives the rows; the button, the panel and
@@ -1296,7 +1290,7 @@ the parts every tool has are the library's, [The ports' legend](../node-canvas/R
 a small `?` button at the end of the
 canvas's view bar, after the zoom chip, opens it. One panel on the menu's surface: each type's
 shape, a list's outline, a free port against a wired one, an input's and an output's colour, and a
-wire's converter chip. **The list row** (task 138 fix 1) says the outline goes on any shape: "A
+wire's converter chip. **The list row** says the outline goes on any shape: "A
 list: its item's shape, outlined", beside bytes', text's, true or false's and a number's shapes,
 each outlined, on one strip of node ground 2 px apart; each sample's hover is the ports' own words
 for that list ("A list of bytes", "A list of texts", "A list of true or false", "A list of
@@ -1317,7 +1311,7 @@ its first type, and its hover says both. Each glyph's hover is the port's first 
 false out."). Parameter ports aren't shown. The glyphs' ground is the panel's (a hovered entry's
 while hovered), for the inside of a hollow shape and a list's gap (`opSignature`, `kindSignature`).
 
-## Reroutes and drop-to-add (task 160)
+## Reroutes and drop-to-add
 
 **The Reroute** is a wire's dot: a bend the wire passes through — one input, any number of wires
 out — for untangling a long wire or splitting one wire to several nodes. It is the shared canvas's
@@ -1363,7 +1357,7 @@ below in the node-canvas README.
 canvas — clear of every port and node, after a real move — opens the tool's popover at the point
 instead of ending the wire (the canvas's `onDropOnEmpty` and `DropAddPopover`; node-canvas README
 "Junctions and drop-to-add" for the frame, and `canvas/drop-to-add.ts` for the one rule). Two
-drags are new wires and get here (task 160 fix 1):
+drags are new wires and get here:
 
 - **from an output**: the popover lists what could take what the wire carries. The line under the
   search says it ("The wire carries bytes"); each row is the node's title with the quiet word for
@@ -1374,8 +1368,8 @@ drags are new wires and get here (task 160 fix 1):
   itself; the popover lists what could feed that port ("The port wants a number", rows say
   "from Output"), and the choice's output is wired into it.
 
-A **picked-up standing wire** let go on empty canvas is not a new wire and never opens the popover
-(task 160 fix 1): it disconnects, exactly as it did before the popover existed — the canvas routes
+A **picked-up standing wire** let go on empty canvas is not a new wire and never opens the popover:
+it disconnects, exactly as it did before the popover existed — the canvas routes
 that release to the ordinary connection drop (`to: null` with the `pickedUp` port) and the tool's
 existing rule ends the wire.
 
@@ -1425,7 +1419,7 @@ picker's grouped order, offered from a right-click on a sheet and inside a defin
 `apply-drop-add.test.ts` covers the socket choice in both directions, the side fallback, and the
 placement and wire for each choice.
 
-## Twin sockets (task 165)
+## Twin sockets
 
 Every port has a second socket, its **twin**: an input's on the node's **top edge**, an output's
 (a Tree view's pins included) on its **bottom edge**. A wire chooses its socket at each end, so a
@@ -1475,7 +1469,7 @@ Jest: `stores/twin-sockets.test.ts` (sockets through a move, a reroute made and 
 document field), `stores/wired-ports.test.ts` (each socket its own wires), and the canvas's
 `geometry/twin-curve.test.ts` and `src-shared/typescript/domain/edge-sockets.test.ts`.
 
-## The monitor sidebar (task 202)
+## The monitor sidebar
 
 A collapsible panel after the canvas, in the picker's row, that shows one monitor at reading size
 beside the sheet. The page has it on every host (the desktop app, the web app and the PWA, VS
@@ -1836,21 +1830,21 @@ op-specific. Top to bottom:
 
 - **The input rows**: each input's label, its type and the size of what is wired in; its port at
   the node's left edge, anchored to the row, its type's shape, faded until wired ("Ports", above).
-  **A `text` wire into a `bytes` port** (an input or a wired parameter; task 120 fix 1) is taken
+  **A `text` wire into a `bytes` port** (an input or a wired parameter) is taken
   as the text's UTF-8 bytes: `canConnect` allows it (`inputTakes`, with `op-spec.ts`'s
-  `portTakes`), and so does the engine's graph check (ENGINE.md). Since task 136 the wire carries
-  an _Encode text_ chip, UTF-8 by default, and **`bytes` into a `text` port** is taken with a
-  _Decode text_ chip ("The converter on a wire", below). An input whose spec `accepts` another
-  type takes it as it is too.
+  `portTakes`), and so does the engine's graph check (ENGINE.md). The wire carries an _Encode text_
+  chip, UTF-8 by default, and **`bytes` into a `text` port** is taken with a _Decode text_ chip
+  ("The converter on a wire", below). An input whose spec `accepts` another type takes it as it is
+  too.
 - **The parameter rows**, in the spec's order: the label left, with the parameter's tooltip as its
   hover text (`HoverHint`), the control right. The `advanced` ones fold under _More options_, which
   names the changed ones that are folded away (a wired one's row stays: "A port follows its row",
   below); `visibleWhen` hides a row: shown while another parameter has a value (`equals`), or one of
-  several (`in`, task 132: `paramShown` in `op-spec.ts`; the engine drops a hidden one from the
+  several (`in`: `paramShown` in `op-spec.ts`; the engine drops a hidden one from the
   cache key the same way). A parameter with a `port` has its type's port at the row's left edge,
   faded until wired ("Ports", above); wired, the control shows the wired value, disabled (a bytes
   parameter shows the source's first bytes and its size).
-  - **By the port's type, whatever the control** (task 140 fix 1, `ParamRow`): a `bytes` port's
+  - **By the port's type, whatever the control** (`ParamRow`): a `bytes` port's
     row shows the bytes; a `number` port's the number (`WiredNumber`: "7" and its kind), a
     stepper's and a text field's too (Range's _From_, _Step_ and _To_, Within's _Tolerance_,
     Caesar's _Shift_); a `text` port's the text in the parameter's own field, disabled
@@ -1862,7 +1856,7 @@ op-specific. Top to bottom:
   - **A record dropped on a parameter that has words for it** (its texts' `fromRecord`) is refused
     with them added: Extract file's _Entry_, "This takes text; this wire carries a record. Pin the
     entry's name instead: in the Tree view, a pin on the entry's name row, not on the whole entry".
-- **A port follows its row** (task 133 fix 1; `param-rows.ts`, shared):
+- **A port follows its row** (`param-rows.ts`, shared):
   - **Level with its label:** a parameter's port is anchored to the row's label
     (`data-bm-param-label`, the ref `ParamRow` forwards; Query's _Expression_ label through
     `QueryField`'s `labelRef`), not to the whole row, so it sits on the label's line whatever the
@@ -1875,7 +1869,7 @@ op-specific. Top to bottom:
   - **A wired parameter's row is never hidden:** while its port has a wire, the row shows whatever
     hides it, and the setting that would hide it is locked (`hidingLocks`): its control is
     disabled, its hover "Up to is wired; remove the wire first". So a wire never disappears or is
-    ignored silently. A sheet saved that way by 133's builds loads with the row shown and the
+    ignored silently. A sheet saved that way (written by hand, say) loads with the row shown and the
     setting showing its saved value, locked; nothing is removed. (The engine follows the saved
     setting there, so the wire is ignored until it's removed or the setting changed back.) The ops:
     Slice list (_Up to_ by _To the end_), Slice bytes (_Length_ by _To the end_), Number to text
@@ -1890,7 +1884,7 @@ op-specific. Top to bottom:
     the window measured for the node (`document-edits.ts`).
   - `portsOf` (the model's ports, which typing and the wires' checks use) still lists every
     parameter's port, so a saved wire on a hidden row stays valid.
-- **What's wired in** (task 120 fix 2): the input rows' sizes and a wired parameter's value are
+- **What's wired in**: the input rows' sizes and a wired parameter's value are
   read from the wire's source result, `wiredSource` in `stores/ports.ts`
   (`features/nodes/use-wired-source.ts`): a Tree view's pin is its hidden op's result
   (`<tree>~pin~<pin>`), any other node its own. They had read the source node's id, so a Key wired
@@ -1898,7 +1892,7 @@ op-specific. Top to bottom:
   `text` shows its UTF-8 bytes (what goes in) and their size, in hex. A pin with no value shows its
   state instead ("the pin finds nothing"), never a stale value.
 - **The result strip** (`features/nodes/result-strip.tsx`), the output's port anchored to the
-  middle of its right edge. It has 10 px above and below its text (42 px at least, task 116 fix 2),
+  middle of its right edge. It has 10 px above and below its text (42 px at least),
   so the port stands 22 px above the node's bottom edge, clear of the corner and of a resizable
   node's handle (an op's, a File's and an Input's output alike).
   An op output's row says its output's name and what it gives on hover, as an input's row shows its
@@ -1918,7 +1912,7 @@ op-specific. Top to bottom:
   `output-names.test.tsx` checks every op). A chain instance of several outputs uses the chain's
   own names, cut at the strip's room and whole on hover. Query's Count and a parser's Comments
   rows start the same way. The Check and Diff views name their outputs in their own rows.
-- **The bottom edge, every node** (task 134 fix 1, the rule above made general): a node's last
+- **The bottom edge, every node** (the rule above made general): a node's last
   row keeps its port at least 22 px above the bottom edge, whatever that row is: a result strip,
   a parser's _Comments_ row (`.outputRow:last-child` takes the strip's 42 px; it was 15 px), the
   Check monitor's outputs (a strip: 10 px above _passed_ and below _failures_; _failures_ was
@@ -1949,7 +1943,7 @@ library's `UnknownNode`.
 
 #### Editing in place: `EdgeField`
 
-`ui/controls/edge-field/` (task 118 fix 1): the number input's way of editing (`CompactNumberInput`,
+`ui/controls/edge-field/`: the number input's way of editing (`CompactNumberInput`,
 the edge of `ui/controls/edge-frame/`) for a value typed as text. The text and bytes fields are
 built on it; neither opens the edit popper.
 
@@ -1979,9 +1973,9 @@ doesn't change. A custom alphabet the user set is kept.
 **What the engine gets while Custom isn't valid:** the page never sends a refused alphabet, so the
 engine has the last good one; the node's status (_Draft_) names it, by name when it's a standard
 one (_Until it's right, the output uses the Ripple alphabet: rpshnaf…_). A sheet with no custom
-alphabet (one from before task 118) sends none, and the engine takes the spec's default (Bitcoin's
-for Base58, RFC 4648's for Base64 and Base32): the field shows that default. A saved alphabet that
-isn't valid (a document written by hand) is sent, and the op refuses it with its own error.
+alphabet sends none, and the engine takes the spec's default (Bitcoin's for Base58, RFC 4648's for
+Base64 and Base32): the field shows that default. A saved alphabet that isn't valid (a document
+written by hand) is sent, and the op refuses it with its own error.
 
 #### The encoding control
 
@@ -1997,7 +1991,7 @@ component). Both open the same panel, on a Popper over the canvas:
 - **the common encodings as chips** (UTF-8, UTF-16LE, Latin-1, Windows-1252, 1253, 1251), while
   nothing is typed;
 - **the list**, every encoding of the table in its group (Unicode, ISO-8859, Windows, Mac, DOS,
-  KOI8, and since task 135 Japanese, Chinese, Korean, Thai): the name, and the short name beside
+  KOI8, Japanese, Chinese, Korean, Thai): the name, and the short name beside
   it; the current one marked. The list scrolls itself, never the page. The search also reads
   WHATWG's labels (`sjis`, `csbig5`, `x-euc-jp`, `ks_c_5601-1987`);
 - **a parameter's own choices** (its spec's `values`: Decode text's _Detect_, Fix mojibake's
@@ -2008,7 +2002,7 @@ picker waits for it before it sets the encoding, and a view or Input reading one
 until it's here (`useEncodingReady`), never a wrong decoding.
 
 It closes on a pick, on Escape (the focus back on the trigger) and on a press anywhere outside it
-and its trigger (114 fix 1's rule: the sheet keeps the focus where it was, so a close on blur
+and its trigger (the sheet keeps the focus where it was, so a close on blur
 isn't enough). An id the table doesn't have (a newer document's) shows as itself in the warning
 colour, its title saying so; it's never shown as another encoding. The search is
 `encoding-search.ts` (pure, tested); `encoding-chip.test.tsx` tests the panel's behaviour.
@@ -2023,7 +2017,7 @@ A file the user picks; its bytes on the output. _Choose a file…_ opens the des
 (its host approves the path for the engine, HOST.md "Files"), or the web's picker (Chromium's
 `showOpenFilePicker`, for a handle to keep; elsewhere the file input). The node shows the name,
 the size and its mode ("in the sheet" or "linked"). **The name and size open the source's
-popover** (task 139 fix 1), as the Input's "from <name>" mark does, and so does the mode word: the
+popover**, as the Input's "from <name>" mark does, and so does the mode word: the
 same `SourceStatus`, its hover a dotted underline (`flush`: no padding of its own, so the text
 stays where it was). **Only the name is cut** with an ellipsis (`.fileLine`, a flex row capped at
 320 px); the size and the mode word always show whole, down to the node's least width (300 px), so
@@ -2044,7 +2038,7 @@ opens a confirmation with _Embed_ and _Keep the link_. _Keep the link_ has focus
 Above 4 GiB the action is disabled. The popover explains the size limit and points to keeping the
 link or using _Save the data as a file…_ on a connected view.
 
-**Where the file lives** (task 114 fix 1; `sourceLocation`): the popover's block under its lines,
+**Where the file lives** (`sourceLocation`): the popover's block under its lines,
 for a linked file, an embedded one, and an Input node's loaded file:
 
 - **The full path**, selectable (a link's resolved path; an embedded source's `origin`, the file it
@@ -2052,7 +2046,7 @@ for a linked file, an embedded one, and an Input node's loaded file:
 - **Copy path**, and **Show in folder** where the host has a file manager to open: the desktop
   (`__bmReveal`, HOST.md "Files") and VS Code (`revealFileInOS`, VSCODE.md "Links"), through
   `features/document/reveal.ts`. The host shows only a path it knows, a file picked or loaded this
-  session or an approved link. **A path it doesn't know asks** (task 126), in the popover, with
+  session or an approved link. **A path it doesn't know asks**, in the popover, with
   the links' _Allow_: "Show C:\Work\AccessConverter in the file manager?" (a network path's
   question adds that opening it sends the user's sign-in there). _Allow_ approves the path for
   this document, as a link's _Allow_ does, then the host is asked again and decides; a refusal
@@ -2060,9 +2054,9 @@ for a linked file, an embedded one, and an Input node's loaded file:
 - **The web:** a browser gives the page no path. The block shows the name and one quiet line,
   "Picked in the browser: its folder isn't known to the page", and neither action.
 - _Locate…_ (a missing link) is as it was.
-- A sheet from before fix 1 has a name and no `origin`: the name only.
+- A source with a name and no `origin`: the name only.
 
-**An embedded source's actions** (task 126; DOCUMENT.md, "Embedded data read again"), in this
+**An embedded source's actions** (DOCUMENT.md, "Embedded data read again"), in this
 order, the file read again first: _Update from the file_ (the web without a kept handle: _Pick
 <name> again…_), _Link to this file_ (a File node's data, the desktop and VS Code), then _Save the
 data as a file…_ and _Link to a file instead_ (section 3's table). An Input's loaded file, typed
@@ -2075,23 +2069,21 @@ current data?" with _Link and use it_ or _Cancel_; or why not, in red. Done, the
 top left while sources need the user ("This sheet links to N files. Review…", its list with _Allow_,
 _Don't read_ and _Allow all_; or _Grant_). Never a modal: the sheet stays usable.
 
-**A file that didn't reopen** (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`, task 112 fix 1;
-the desktop): a card over the sheet saying why, with _Retry_, _Locate…_, _Open the unsaved edits_
-and _New sheet_ (DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save
-and Save As wait, because nothing done there could be kept. The reason comes from the host's error
+**A file that didn't reopen** (`features/sheets/bitsmixer-sheet/reopen-notice.tsx`; the desktop): a
+card over the sheet saying why, with _Retry_, _Locate…_, _Open the unsaved edits_ and _New sheet_
+(DOCUMENT.md, "Saving per host"). It covers the empty sheet in its place, and Save and Save As wait,
+because nothing done there could be kept. The reason comes from the host's error
 (`features/document/reopen-reason.ts`, tested).
 
 ### The input node
 
-Bytes the user types, pastes or loads (task 112), edited in place (task 114): a small hex editor
-or a text area under a bar, the monitors' own (task 221). _Load file…_ in the bar copies a file in
-and shows a quiet "from <name>" mark in the bar. _Load file…_ and _Update from the file_ both
-accept files up to the greater of 16 MiB and _Embed added files up to_. The mark opens
-the source's popover (task 114 fix 1): where the file was, Copy path, Show in folder (above).
-The source keeps
-the file's `origin` (DOCUMENT.md), through edits too. Up to 4 KiB the bytes are the manifest's (`inline`),
-above they're an embedded entry (DOCUMENT.md, "Sources"). The engine gets typed bytes as a
-`{ hex }` input, an entry as `{ entry }`.
+Bytes the user types, pastes or loads, edited in place: a small hex editor or a text area under a
+bar, the monitors' own. _Load file…_ in the bar copies a file in and shows a quiet "from <name>"
+mark in the bar. _Load file…_ and _Update from the file_ both accept files up to the greater of 16
+MiB and _Embed added files up to_. The mark opens the source's popover: where the file was, Copy
+path, Show in folder (above). The source keeps the file's `origin` (DOCUMENT.md), through edits too.
+Up to 4 KiB the bytes are the manifest's (`inline`), above they're an embedded entry (DOCUMENT.md,
+"Sources"). The engine gets typed bytes as a `{ hex }` input, an entry as `{ entry }`.
 
 **The node resizes** from its bottom-right corner: its width, and its field's height (`width`,
 `height` on the node; at least 360 px wide and one row high). At 600 px, the default, a row holds 16
@@ -2120,7 +2112,7 @@ nodes below a
 growing one (placement only finds a free spot for a new node), and moving the user's nodes would
 change their layout behind their back.
 
-#### The field: a view you type into (task 221)
+#### The field: a view you type into
 
 The field looks like the views it feeds: a Hex view or a Text view whose bytes can be typed.
 
@@ -2203,11 +2195,11 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
 - **Clear** gives the node a new, empty source and puts the focus in the new field's typing area,
   so a keyboard user types the new value at once.
 
-**The edge** (`ui/controls/edge-frame/`, task 114 fix 1) was taken out of Words' number input
+**The edge** (`ui/controls/edge-frame/`) was taken out of Words' number input
 (`CompactNumberInput`) for the Input's first field. Its mixins (`_edge-frame.scss`) hold the values
 (the frame's 4 px radius and colours in each state, the pill's 6 px radius and 0.7 rem chips, the
 7 px the strip is lifted by, the corner button), and its components (`EdgeFrame`, `EdgeStrip`,
-`EdgePill`, `EdgeChip`, `EdgeCorner`) draw them. The Input's field no longer uses it (task 221).
+`EdgePill`, `EdgeChip`, `EdgeCorner`) draw them. The Input's field no longer uses it.
 
 **Edge pills are an edit box's helpers and info, on its edge.** They aren't a general control:
 row pickers (a check's terms, a Tree row's kind, a slot's rules, a pin's type) keep their own
@@ -2223,7 +2215,7 @@ size of their own, or a ground on hover.
 
 A quiet line under the field says what needs saying: the paste hint, bytes not valid in the
 encoding, characters it can't hold (in red, the frame too), a large edit past the engine's 1 MiB
-waiting for its fold (task 115), and insert mode while typing in Hex (the caret is a bar then, not a
+waiting for its fold, and insert mode while typing in Hex (the caret is a bar then, not a
 box).
 
 **The encoding** is the encoding control ("The op node", "The encoding control"): it closes on
@@ -2291,7 +2283,7 @@ it too (`encoding-chip.test.tsx`).
 - Text takes values up to 1 MiB (in memory); a larger one is edited in Hex, and the TEXT chip,
   dimmed, says so on hover.
 
-#### Line ends in Text mode (`line-ends.ts`, `line-ends-chip.tsx`; task 218)
+#### Line ends in Text mode (`line-ends.ts`, `line-ends-chip.tsx`)
 
 A textarea's value holds LF alone: a browser turns CR LF and CR into LF as it takes a value, so
 writing the area's text back as the bytes turned every CR LF of a loaded file into LF at the first
@@ -2311,7 +2303,7 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
 - **A paste's line ends** become what Enter types: the browser hands the area a paste's CR LF and
   CR as LF already. A text copied or cut in the field and pasted back whole keeps its kinds (the
   field keeps the copied stretch's kinds; Ctrl+A, Ctrl+X, Ctrl+V gives the same bytes back).
-- **The field's own undo and redo are ours** (task 221; `use-line-ends-edit.ts`): Ctrl+Z, Ctrl+Y
+- **The field's own undo and redo are ours** (`use-line-ends-edit.ts`): Ctrl+Z, Ctrl+Y
   and Ctrl+Shift+Z in the area (Cmd on a Mac, by the key's place so any layout works), and the
   context menu's Undo (the browser's `historyUndo`, cancelled). One edit is one step: the stretch
   it replaced and what it typed, and the kinds of the line ends it took out and put in, so a step
@@ -2375,7 +2367,7 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
   `data-bm-input-keys`), which writes the text back whole with its line ends. The Report's marks,
   slots and commands work on the area's text (LF alone), so their places are the area's.
 
-#### The Input node's states (task 141 fix 2)
+#### The Input node's states
 
 An Input always says why it has no value, on the node; "no input" alone is never the answer.
 
@@ -2422,7 +2414,7 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
     value of the same size) takes the bytes again. The windowed path follows the same rule.
   - **An undo or a redo over the same entry** is taken from the base the editor holds at once
     (`withPatch`), when every base byte it needs is there; else the value is read again.
-- **Past 1 MiB, in windows, as a patch** (task 115), the same on every host:
+- **Past 1 MiB, in windows, as a patch**, the same on every host:
   - The editor draws the engine's 64 KB windows of the node's own value (`useHexWindows`, as the
     hex view). Its edits are a piece table over the value's **entry** (`PatchedBytes`). The base
     stays in the engine; the edits are a few bytes here. The editor never holds the value as text.
@@ -2454,16 +2446,13 @@ List’s items aren’t in the document: type new ones"; typing gives it a new s
     them `strict`): a base byte kept, or read while the engine reads this base with the patch
     its places come from. A window that may be of another value draws, but a key typed over one
     of its bytes is always an edit.
-  - Measured (task 115, 10 MiB, a byte typed over in the middle, a hex monitor on the Input gone to
+  - Measured (10 MiB, a byte typed over in the middle, a hex monitor on the Input gone to
     it): **from the second digit's key to the monitor showing the byte, 361 ms** in Chrome Beta and
     349 ms in the desktop app: the 300 ms delay and about 50–60 ms more. The monitor went from the
-    old byte to the new in one frame, with no frame of missing bytes. Task 114's way took 2.78 s from
-    the load's start to the commit, with the scroll, the click and the typing in between: each
-    commit read the whole value and wrote it into a private file.
-  - Before task 115 the web and VS Code wrote each commit's whole value into a file of the
-    origin's private file system (`edit-*.bin`), and the desktop showed such a value read-only. Those
-    files are gone; a start still sweeps the ones task 114's builds left (`web-storage.ts`
-    `sweepEdits`, until BitsMixer's first release).
+    old byte to the new in one frame, with no frame of missing bytes.
+  - A start sweeps the `edit-*.bin` files an early build left in the origin's private file system
+    (`web-storage.ts` `sweepEdits`).
+
 
 #### What the hex view would need for editing
 
@@ -2474,7 +2463,7 @@ The hex monitor shows any node's value; editing it is editing the source it come
   they are, and offer to edit them at their source.
 - The editor's parts are ready for it: the renderer draws the caret and the selection, the model
   and the piece table are the view's windows plus a patch.
-- **The engine part is done** (task 115): an input that is a patch over an entry or a file
+- **The engine part is done**: an input that is a patch over an entry or a file
   (`{ entry | file, patch }`), so an edit is a few bytes sent, and its fold into a new entry
   (`add` from `{ doc, entry, patch }` or `{ file, patch }`), which Save does. The Input node's
   large values use both. What's left is the monitor's side.
@@ -2489,7 +2478,7 @@ deleted, never run, written back unchanged. Its title is the op's, the chain's o
 words when this build has one, and its text says it needs a newer BinEye. With a name of its own, the
 title is the name and the text says the kind. Its menu has _Copy ID_.
 
-### The corner resize (task 156)
+### The corner resize
 
 The six resizable nodes (the Tree, Hex, Text, Entropy and Check views and the Input node) share one
 handler, `useCornerResize` (`features/nodes/use-corner-resize.ts`), each with its own least size.
@@ -2512,7 +2501,7 @@ new frame.
     asks nothing, and the windows it uncovers come on release (a 64 KB window holds 4,096 rows, so
     most drags need none). Its row width (16 bytes or 8, "The hex monitor") follows the drag too:
     it's the layout's, not the reads'; the windows are asked by bytes, so they're the same at
-    either width (task 156 fix 1).
+    either width.
   - **Tree view:** its rows follow; the rows a drag uncovers that aren't read yet say _Loading…_
     until it settles (`TreeView`'s `readHeight`). Without it, an engine reply landing mid-drag cost
     a frame in the desktop's Release build.
@@ -2523,11 +2512,10 @@ new frame.
   - **Check view:** DOM rows, laid out at the new size each frame; nothing is read.
   - **Input node:** its field at the new width, and at the new height once the drag moves it (`grown`
     gives the hook the height shown while it is automatic).
-- **Measured** (task 156; a drag of about 2 s out and back, under a Performance trace): a Hex view
+- **Measured** (a drag of about 2 s out and back, under a Performance trace): a Hex view
   of 256 MiB and a Tree view of a 13.5 MB Parse JSON record with rows open, in the desktop's
   Release build (WebView2, 2560 px wide) and in Chrome Beta on a production bundle. The longest
-  main-thread task was 10.3 ms (Release) and 12.2 ms (Chrome Beta); task 156's report has the
-  frames before and after.
+  main-thread task was 10.3 ms (Release) and 12.2 ms (Chrome Beta).
 
 ### The hex monitor
 
@@ -2545,7 +2533,7 @@ a quiet frame, and the bytes sit on the view’s own darker ground (`tools.bitsm
 the same item, and Save, from the bar or the node's menu, writes that item's bytes.
 
 **The view** (`features/hex/hex-view.tsx`) is one canvas, its rows drawn by
-`features/hex/hex-render.ts` (shared with the Input node's hex editor since task 114, which draws
+`features/hex/hex-render.ts` (shared with the Input node's hex editor, which draws
 them the same pixel for pixel), as the bits sheet's bitmaps are (`prepareCanvas` at the displayed
 resolution, the theme's colours, nothing in the DOM per byte): the column header, then per row the
 offset, 16 bytes in two groups of 8 and their text (printable ASCII, else a dot), or 8 bytes when
@@ -2554,9 +2542,9 @@ dimmer; a byte whose window hasn't come yet is a dim `··`; the byte under the 
 columns and its offset shows in the bar. The scrollbar is the minimaps' thumb: a drag or a click on
 the track moves the view. The wheel scrolls rows, here and not the canvas's zoom (a native listener
 stops it); the arrow keys, Page Up and Down, Home and End move it when it has the focus. The canvas
-keeps the rows it drew last (`bmRows`), which the task's checks read.
+keeps the rows it drew last (`bmRows`), for checks to read.
 
-**16 bytes a row, or 8** (task 156 fix 1): the Input node's rule, one function for both
+**16 bytes a row, or 8**: the Input node's rule, one function for both
 (`fitRowBytes` in `hex-layout.ts`). A row is 16 bytes when the
 16-byte layout (`hexLayout`: the offset, the bytes with the gap between their groups, the text,
 10 px each side) fits the canvas, else 8, and the header shows 8 columns. The width is measured from
@@ -2590,7 +2578,7 @@ asks them):
 - At most **64 windows** (4 MiB) are kept, least recently used first out, never one the view
   needs.
 - A new value (another source, or the source's strip asked again after an edit) forgets them.
-  **Of the same source, it doesn't blank the view** (task 116 fix 2; `ShownWindows` in
+  **Of the same source, it doesn't blank the view** (`ShownWindows` in
   `hex-windows.ts`):
   - what was drawn stays as a **stale layer**: the view draws a fresh window where there is one,
     else the stale one, with the old size and extent until the new ones are known;
@@ -2599,7 +2587,7 @@ asks them):
   - the layer goes when every visible window is fresh, on an error, after 1 s (`STALE_MS`), and at
     once when the source changes;
   - reads never see it: `window()` gives only windows asked for the value the engine has now (the
-    Input's editor reads its base bytes through it, 115's rule); only the drawing uses
+    Input's editor reads its base bytes through it); only the drawing uses
     `shownWindow()`;
   - measured: 0 blank frames while typing into a 3 KB and a 10 MiB Input, against 28 and 14 before.
 - **A value whose size isn't known** (a streaming prefix) grows as its windows come back full.
@@ -2608,7 +2596,7 @@ asks them):
 
 ### The text monitor
 
-`features/nodes/text-monitor-node.tsx` (`monitor.text`, task 118; `bitsmixer-nodes.md` 2.5): the value
+`features/nodes/text-monitor-node.tsx` (`monitor.text`; `bitsmixer-nodes.md` 2.5): the value
 wired into it as text, with line numbers, scrolled through the whole value. Like the hex monitor it
 reads the engine's 64 KB windows (`use-hex-windows.ts`, with its pins, priorities and stale layer)
 and never receives the whole value. Its parts are in `features/text/`: the layout
@@ -2619,13 +2607,13 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
   node (`encoding`, DOCUMENT.md). It changes what's shown, never the value. A `text` value is UTF-8
   (the selector shows it, locked); a `bytes` value is decoded here, in the page, with the encodings'
   table (`src-shared/typescript/tools/bitsmixer/encodings/`), the engine's table too. A new view is on
-  **Auto** (task 144, "The Text view's Auto"): the engine's Detect encoding names the encoding.
+  **Auto** ("The Text view's Auto"): the engine's Detect encoding names the encoding.
 - **A block at a time:** the view lays out one 64 KiB block (a window) on its own, with up to 3
   bytes of each neighbour. A character that starts in a block and ends in the next belongs to the
   block it starts in: that block reads the next one's first bytes, and the next block starts after
   them (`carryBytes` in `encodings.ts`: a UTF-8 sequence still incomplete at the edge, a UTF-16 high
   surrogate as the last unit). So a character split by the windows decodes once, whole. **A CJK
-  encoding** (task 135) can't be read from any byte: its block decodes from a context in the
+  encoding** can't be read from any byte: its block decodes from a context in the
   previous block (`contextStart`: after its last byte below 0x30, which no trail byte is, or from
   ISO-2022-JP's last escape sequence), and each character's bytes are kept (`decodeRange`'s starts
   and ends) for the highlights. Until a
@@ -2649,7 +2637,7 @@ the canvas view (`text-view.tsx`), the first two pure and tested.
 - **The bar:** the size and the lines (`42874 lines`, or `Counting lines… 3 MiB of 10 MiB`), the
   encoding, Go to line (the edit popper: a line number, or `0x…` for a byte offset), Start, End and
   Copy. The node's size is the corner handle's, as the hex monitor's (`TEXT_MONITOR_MIN_SIZE`): the
-  rows wrap again at the drag's width each frame (the corner resize, task 156).
+  rows wrap again at the drag's width each frame (the corner resize).
 - **Selection and copy:** a drag selects characters (Shift extends), Ctrl+A selects all, Ctrl+C or
   Copy copies the selection, or the whole value when nothing is selected: up to 16 MiB, read from
   the engine for the current value (never from a stale window) and decoded as shown.
@@ -2693,11 +2681,11 @@ the block`. A value whose size is known is counted to its last block; a stream, 
 - **While a block's count isn't known** (a large value early on), its lines show their byte offset
   (`0x…`, dimmer) in place of a number, and the bar says so (`0x…`, with the reason on hover). Go to
   line waits for the count to reach the line.
-- **Proved in Chrome Beta** against Node, which reads the whole file itself (`check-text.mjs` in
-  task 118's evidence): a 10 MiB UTF-8 text (42,874 lines, through Decode text) and a 10 MiB
-  Windows-1253 text (172,891 lines, as bytes with the monitor's selector), at the start, Go to line,
-  the middle by offset and the end: every numbered row's line, byte offset and text are Node's.
-- **No total that isn't one** (task 124 fix 1). A Text view wired to a record showed "1 line": the
+- **Proved in Chrome Beta** against Node, which reads the whole file itself: a 10 MiB UTF-8 text
+  (42,874 lines, through Decode text) and a 10 MiB Windows-1253 text (172,891 lines, as bytes with
+  the monitor's selector), at the start, Go to line, the middle by offset and the end: every
+  numbered row's line, byte offset and text are Node's.
+- **No total that isn't one**. A Text view wired to a record showed "1 line": the
   engine refused the index's wire (a `record` into a `bytes` input, `graphTypeMismatch`), the
   unwired op answered no counts, and the page took a short answer for the value's end. Now:
   - a record gets no index (it draws no text, below);
@@ -2711,7 +2699,7 @@ the block`. A value whose size is known is counted to its last block; a stream, 
   Proved in Chrome Beta on the compose-like file as bytes (113 lines), a typed text (4 lines) and a
   10 MiB text (137,623 lines, counted in the scenario from the text itself).
 
-### A record's preview and a Text view on a record (task 135 fix 1)
+### A record's preview and a Text view on a record
 
 A record keeps its input's bytes, so a Tree view's row can mark its range: that's internal. What
 the strip and a Text view show is the record as its JSON, what a Tree view reads
@@ -2725,7 +2713,7 @@ the engine runs it only when one of them asks).
   GroÃ«ten"encoding":"utf-8","sc…"). A count the strip says (Find all's and Find bytes' Matches,
   Query) keeps its room as a size does, the JSON after it.
 - **A Text view on a record shows the same JSON text** (UTF-8, locked), with its line index and
-  its tools, as any text. Before, a record's view drew no text (task 124 fix 1, below), and on an
+  its tools, as any text. Before, a record's view drew no text (below), and on an
   output that isn't its node's first (Detect encoding's Candidates; Find bytes' Matches had the
   same) it stayed on _Reading…_ for ever: the record's facts were read from the node's first
   output (Encoding's 5 bytes), so no trailer came. `useRecordFacts` now reads the record's own
@@ -2737,12 +2725,11 @@ the engine runs it only when one of them asks).
 
 ### A record in a Hex or Text view
 
-`features/nodes/record-in-view.tsx`, `record-facts.ts` (task 124 fix 1). Since task 135 fix 1 a
-Text view shows a record's JSON (above); what follows is the Hex view's, and an XML or HTML
-record's in either view. A `record` (a parser's
-output, a Query's, a record pin's) isn't text: its bytes are the text it was parsed from, then
-its index, and a Query's or a record pin's record carries the whole source. Shown as bytes or
-text, the source would pass for the value, and the index would follow it as noise.
+`features/nodes/record-in-view.tsx`, `record-facts.ts`. A Text view shows a record's JSON (above);
+what follows is the Hex view's, and an XML or HTML record's in either view. A `record` (a parser's
+output, a Query's, a record pin's) isn't text: its bytes are the text it was parsed from, then its
+index, and a Query's or a record pin's record carries the whole source. Shown as bytes or text, the
+source would pass for the value, and the index would follow it as noise.
 
 - **The view draws no bytes.** In their place, one quiet line in the view's own style (the empty
   view's): "Parsed YAML: 214 items from 3.2 KiB of text" (the trailer's format, item count and
@@ -2752,10 +2739,10 @@ text, the source would pass for the value, and the index would follow it as nois
   (`findFreeNear`, to its right, in the visible area when there's room) and wired from the output
   the view is wired from.
 - **The bar:** the record's chip (below). The tools for bytes (the encoding picker, locate, the jumps
-  to the start and the end, Copy) are hidden while the view shows a record (task 125: greyed, they
+  to the start and the end, Copy) are hidden while the view shows a record (greyed, they
   looked like tools that did nothing), and come back with a bytes or text wire. No windows are asked
   and no line index is added.
-- **An XML record** (task 125) has one action, Tree view: XML has no single JSON form, so Format
+- **An XML record** has one action, Tree view: XML has no single JSON form, so Format
   JSON isn't offered.
 - **Read with one window:** the record's last 96 bytes, its trailer and, before it, its root (the
   last item a parser or a Query writes). A root that isn't the last item gives no match count.
@@ -2764,17 +2751,16 @@ text, the source would pass for the value, and the index would follow it as nois
 view's bar, an op's input row such as Query's or Format JSON's): its format and items, "YAML ·
 214 items" (a Query's result: "12 matches"); the hover gives the sizes, "3.2 KiB of text, 6.6 KiB in
 all". The strip's preview, the start of the text, stays. The Tree view's bar keeps its format chip
-and the text's size, and counts **items** too (task 125: it said "values"), one word everywhere.
+and the text's size, and counts **items** too (it said "values"), one word everywhere.
 
-- **Plain values are as before:** a bytes or text wire into the same views, diffed against the code
-  before the fix in Chrome Beta at 100 % and 200 %, is pixel-identical (task 124 fix 1's evidence).
+
 - **Proved in Chrome Beta** at 100 % and 200 %: Parse YAML (a compose-like file in a File node),
   Parse JSON and Parse TOML into a Hex view, Parse YAML into a Text view, a Query's result into
   both; the actions; the strip's chip and its hover open.
 
 ### The Tree monitor
 
-`features/nodes/tree-monitor-node/`, `features/tree/` (task 120). A `record` (a parser's
+`features/nodes/tree-monitor-node/`, `features/tree/`. A `record` (a parser's
 output, a Query's, or a record pin's) folded, with its pins. Like the other monitors it never receives the
 value: it reads the record's layout through ordinary windows (ENGINE.md, "Records").
 
@@ -2830,17 +2816,17 @@ value: it reads the record's layout through ordinary windows (ENGINE.md, "Record
   from their place and use accessible names without hover tooltips. Use an anchored hint when
   an icon needs words, such as a sidebar pin that keeps a tab across sessions.
 - **A new value** (an edit upstream): the old rows stay as a stale layer until the new trailer and
-  the rows' items are read, or 1 s (as the hex monitor's, 116 fix 2: no blank frame). What was open
+  the rows' items are read, or 1 s (as the hex monitor's: no blank frame). What was open
   is opened again by position (`use-open-tree.ts`): the same shape opens the same rows.
 - **The polish of the other monitors:** the dark monitor header with the monitor's icon, the bar with
   the size and the values' count, the corner resize (at least 340 × 200; the rows follow the drag,
   the rows it uncovers are read once it settles), the input port anchored to the bar.
-- **Proved in Chrome Beta** at 100 % and 200 % (task 120's evidence): the user's case (Base64 of a
+- **Proved in Chrome Beta** at 100 % and 200 %: a common case (Base64 of a
   JSON, Base64 decode, Parse JSON, the Tree view, beside a hex view); the keys; 16 edits upstream
   80 ms apart drew 108 frames, none blank, the last value shown; a 101 MiB file of 9,000,006
   values: parsed and shown in 2.0 s, `users` (1,000,000 items) open in 75 ms, its middle in 79 ms.
 
-#### A built record (task 156)
+#### A built record
 
 **A parser's record** (Parse JSON, YAML, TOML, XML, HTML) indexes the text it parsed: its source is
 that text. **A built record** is one an op writes about its input: Parse media, List archive
@@ -2876,7 +2862,7 @@ a 2.5 MiB JPEG's record said "JSON 2.5 MiB" where Parse media's port said 6.1 Ki
 - **Parse JSON, XML, YAML, TOML and HTML** are as before: the format chip and the parsed text's
   size (Jest, and Chrome Beta's Parse JSON bar beside the build before).
 
-#### YAML and TOML (task 124)
+#### YAML and TOML
 
 The same view reads Parse YAML's and Parse TOML's records (ENGINE.md, "YAML and TOML in the
 layout"); the record's trailer says its format.
@@ -2906,12 +2892,12 @@ layout"); the record's trailer says its format.
 - **A parser's error** marks its byte: a hex or text monitor showing the bytes the parser read
   marks the error's offset (`parse-error-highlight.ts`), as a selected row's range is marked, for
   Parse JSON too.
-- **Proved in Chrome Beta** at 100 % and 200 % (task 124's evidence): a compose-like YAML file
+- **Proved in Chrome Beta** at 100 % and 200 %: a compose-like YAML file
   (anchors, an alias, a block scalar, a tag) and a pyproject-like TOML file to the Tree view with a
   pin and a Query; YAML → Format JSON; a parse error with its line and column, its byte marked in
   the hex view; a wire from a `.yaml` Input dropped on a Tree view inserting Parse YAML.
 
-#### XML (task 125)
+#### XML
 
 Parse XML's records (ENGINE.md, "XML in the layout"): XML's own nodes, not mapped onto JSON's.
 
@@ -2950,7 +2936,7 @@ Parse XML's records (ENGINE.md, "XML in the layout"): XML's own nodes, not mappe
   preselected when no neighbour (16 on each side) has the same key. The path field takes XPath,
   checked by the engine's own parser as it's typed (`record.path.check`'s _language_: `xpath`), its
   mistake underlined where it is.
-- **Proved in Chrome Beta** at 100 % and 200 % (task 125's evidence): a pom.xml-like file to the
+- **Proved in Chrome Beta** at 100 % and 200 %: a pom.xml-like file to the
   Tree view, the pin the tree writes on `/project/version` ("1.4.2"), the footer's XPath, the row
   menu (Copy XPath, the XPath queries with their counts, the white space toggle: 13 rows, 21 shown,
   13 again); Query `//dependency[scope='test']/artifactId` (2 matches); an SVG-like file's
@@ -2958,7 +2944,7 @@ Parse XML's records (ENGINE.md, "XML in the layout"): XML's own nodes, not mappe
   Hex view of the input; billion laughs refused with its reason; the record line in Text and Hex
   views with their byte tools hidden; Parse XML's note on an ISO-8859-1 declaration read as UTF-8.
 
-#### HTML (task 129)
+#### HTML
 
 Parse HTML's records (ENGINE.md, "HTML in the layout"): XML's kinds as a browser builds the tree,
 so the Tree view shows them as XML's (above), with these differences.
@@ -2995,14 +2981,14 @@ so the Tree view shows them as XML's (above), with these differences.
   table, read when shown): each error's name (the HTML Standard's for the tokenizer's, BitsMixer's
   for the tree construction's, said on hover) and its line, column and byte, "and N more" past
   them. Clicking one marks its byte in the hex and text monitors of the parser's input (the
-  highlight store's range, as a parser's own error is marked: 124 fix 1). The note after the chip
+  highlight store's range, as a parser's own error is marked). The note after the chip
   for a `<meta charset>` read as UTF-8 is Parse XML's ("Declared windows-1252, read as UTF-8").
 - **Highlighting:** an HTML record's offsets are its input's, as JSON's are, so a selected row
   marks its bytes in a Hex view of Parse HTML's input (the parsers in "Highlighting" below).
 - **A dropped wire** (insert-parse.ts): a name ending in `.html` or `.htm` inserts Parse HTML
   (`.xhtml` stays XML), else text that starts, after white space and a BOM, with `<!doctype html`
   or `<html`, ignoring case; checked before XML's look at the first bytes.
-- **Proved in Chrome Beta** at 100 % and 200 % (task 129's evidence, 15 checks each, no console
+- **Proved in Chrome Beta** at 100 % and 200 % (15 checks each, no console
   warning or error): a page with a nav, a table without `<tbody>` and with stray text, an unclosed
   `<p>` and a stray `</span>` dropped on a Tree view (Parse HTML inserted, `HTML`, the implied
   tbody, the moved text, "2 parse errors"); the list on hover and the `</span>`'s byte marked in a
@@ -3010,7 +2996,7 @@ so the Tree view shows them as XML's (above), with these differences.
   view); a pin on an href by its key; a windows-1252 page refused with the way round it, then
   through Decode text (the note, "Café" in the title); the Comments output (2) in a Tree view.
 
-#### Fields: Read PQ key (task 224)
+#### Fields: Read PQ key
 
 The same view reads a Fields record (format 8, ENGINE.md, "Fields in the layout"), Read PQ key's
 and Read format's: each row is a field a format description read, and its value is a range of the
@@ -3092,14 +3078,13 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   to the node's **Pins** section, under the tree: its state, its name (the path's last name, or
   `users[3]` for an array's item; a double-click renames it), its path, its value's start, its
   type's chip, × (removes it and its wires), and its port at the right edge. The ports sit on the
-  Pins rows, so they don't move as the tree scrolls or folds. **One set of columns** (task 132):
+  Pins rows, so they don't move as the tree scrolls or folds. **One set of columns**:
   the section is a grid and each row a subgrid of it, so the state, the name (as wide as the
   longest, up to 96 px, then cut with an ellipsis), the path, the value, copy, the actions (_Use the
   first_, _Make a Query_: empty on most rows, taking no room), the chip and × line up in every
-  row, for record and list pins; since task 120 each row was a flex row of its own, and a longer
-  name ("item 10" against "item 9") moved its row's path and value. The tree marks a pinned row (a thin
-  amber bar): a row whose path is a pin's, or the row a pin by key was made on while the value is
-  the same.
+  row, for record and list pins; as a flex row of its own, a longer name ("item 10" against "item
+  9") would move its row's path and value. The tree marks a pinned row (a thin amber bar): a row
+  whose path is a pin's, or the row a pin by key was made on while the value is the same.
 - **Inside an array** the pin asks (a small popover under the row): _by position_
   (`$.users[3].name`) or _by key_ (`$.users[?@.id==42].name`). The key is the item's member named
   `id`, `_id`, `uuid`, `key`, `code`, `slug`, then `name`, `title`, `username`, `login`, `email`, or
@@ -3113,8 +3098,8 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   `number`, true or false `bool`, an object or an array `record` (its sub-tree, for another Tree
   view or a pin of a pin), null `bytes`. The chip changes it; _raw bytes_ (the item's own bytes,
   zero copy) fits any item with bytes in the input. An object or an array a built record
-  wrote (Parse media's `tags`) has none: the pin's ⚠ says so (task 159; before, it gave `{}`). A number pin's chip shows its kind (`uint8`, `int16`, `binary64`; `u8`
-  and `i16` before task 131 fix 1).
+  wrote (Parse media's `tags`) has none: the pin's ⚠ says so. A number pin's chip shows its kind
+  (`uint8`, `int16`, `binary64`).
 - **In the engine** each pin is a hidden op (`<tree>~pin~<id>`, `record.path.<type>`, graph-glue.ts)
   wired from the record; a wire from the pin's port is that op's. The port's id is the pin's id,
   never its path, so editing the path keeps every wire. The runtime asks each pin's op a strip, as
@@ -3140,7 +3125,7 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   find nothing are listed over the tree, dashed, and a drop points the pin at the row's path by
   position, keeping its id, port and wires.
 - **Hex and text monitors** wired to a pin read its hidden op's value.
-- **Copying a pin** (task 120 fix 1): a copy button beside its value on the row's hover copies the
+- **Copying a pin**: a copy button beside its value on the row's hover copies the
   value; a right-click opens the rows' copy menu. Its key is the path's last name (`$.a.name`,
   `$['a b']`; off when the path ends otherwise), its path the pin's own. Its value and JSON come
   from the pin's item, which the engine finds: while it's asked, the glue adds `<tree>~copy`
@@ -3149,14 +3134,14 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   path instead: its match keeps the item's items, so Copy as JSON, and Copy value of a container,
   write JSON from them with the rows' writer (`pinBuiltCopy`, `builtJson`), and Copy value of a
   scalar gives its value as a row's does. A pin with no value has nothing to copy.
-- **The type menu** (task 120 fix 1): the type chip opens a menu over the canvas (a Popper at the
+- **The type menu**: the type chip opens a menu over the canvas (a Popper at the
   page's root, as the encoding control's panel), placed by the chip and flipped above it when
   there's no room below, so a node's edge never cuts it. The current type is marked; Up and Down,
   Home and End, Enter, Escape (the focus back on the chip); a press outside closes it. The node's
   other popovers (the encoding control, the status popovers, the edit popper) were already at the
   page's root.
 
-### JSONC, JSON5 and comments (task 127)
+### JSONC, JSON5 and comments
 
 - **Parse JSON's _Dialect_** is a segmented control (JSON, JSONC, JSON5), as Parse YAML's
   _Document_. The Tree view's format chip, the record's size chip and a record's line in a Hex or
@@ -3175,11 +3160,11 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   default, not saved, never counted in the bar's items, never selected (the keys pass over them);
   their range is on hover. The table is read whole once shown (at most 65,536 comments, 1 MiB);
   in a container of more than 65,536 children they aren't placed. XML has no toggle: its comments
-  are nodes, shown as task 125 made them.
+  are nodes, shown as the others.
 - **The dropped wire:** Parse JSON gets the dialect a file's name says: `.json5` JSON5; `.jsonc`,
   `tsconfig*.json`, `jsconfig.json`, `settings.json` and a `.json` in a `.vscode` folder JSONC;
   else JSON (`dialectForName`).
-- **Proved in Chrome Beta** at 100 % and 200 % (task 127's evidence): a `tsconfig.json` dropped on a
+- **Proved in Chrome Beta** at 100 % and 200 %: a `tsconfig.json` dropped on a
   Tree view (Parse JSON in JSONC, the chip JSONC, no comment row until the toggle, then 2 at the
   top and 4 with `compilerOptions` open, 10 items either way; "4 comments" on the port); a `.json5`
   file through Format JSON; strict JSON on it ("Comments aren't JSON: choose the JSONC or JSON5
@@ -3190,7 +3175,7 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
 
 A pin's path is edited in place, in its row (`path-field.tsx`): a click turns the field to an
 input in the same box; Enter or a press outside ends; Escape drops the draft. A small pencil at the
-path's end, on hover only, says it's editable (task 127).
+path's end, on hover only, says it's editable.
 
 - **One parser:** the draft goes to the pin drafts store (`stores/pin-drafts.ts`); the glue adds
   `<tree>~check` (`record.path.check`, no input) with it, and `use-path-check.ts` reads its answer
@@ -3203,17 +3188,17 @@ path's end, on hover only, says it's editable (task 127).
 
 ### Highlighting
 
-`stores/highlight.ts` (task 120, part 5; bitsmixer-nodes.md 5.4).
+`stores/highlight.ts` (part 5; bitsmixer-nodes.md 5.4).
 
 - **A row to its bytes:** the Tree monitor's selected row sets a range: its offset and length, and
-  the values it's in: the record, the records a Query read (its matches share their source, task
-  121), and the bytes its parser read (a record starts with them, so the offsets are the same in
-  all; `recordSources`). The parsers are every op whose spec has a `record` out of inputs that
-  aren't records (`parserOpIds` in `tools/bitsmixer/ops.ts`, task 129 fix 1): Parse JSON, YAML, TOML, XML
-  (its ranges are its input's UTF-16 bytes for a UTF-16 input) and HTML, and any parser to come.
-  A record output marked `ownBytes` (JWT Decode's and Verify's: read from base64url, or the op's
-  own words) isn't over its input, so its op isn't a parser (task 212).
-  The list was written by hand before, and left Parse XML out from task 125 to 129 fix 1.
+  the values it's in: the record, the records a Query read (its matches share their source), and the
+  bytes its parser read (a record starts with them, so the offsets are the same in all;
+  `recordSources`). The parsers are every op whose spec has a `record` out of inputs that aren't
+  records (`parserOpIds` in `tools/bitsmixer/ops.ts`): Parse JSON, YAML, TOML, XML (its ranges are
+  its input's UTF-16 bytes for a UTF-16 input) and HTML, and any parser to come. A record output
+  marked `ownBytes` (JWT Decode's and Verify's: read from base64url, or the op's own words) isn't
+  over its input, so its op isn't a parser.
+
   Deepest-row lookups start at a Query's list of matches by its first 256
   matches, which are in the query's order, not the source's; a Fields record's own list (Read
   format's errors, in the order the parse met them) is looked through to its end, a page of items
@@ -3238,22 +3223,22 @@ path's end, on hover only, says it's editable (task 127).
 ### The Query node
 
 An op node (`record.path.query`, ENGINE.md "Query") with its own expression row
-(`features/query/query-field.tsx`, task 121): every value a JSONPath finds in the record wired in.
-**Its default follows the format** (task 125 fix 1): the expression's default is empty, which
+(`features/query/query-field.tsx`): every value a JSONPath finds in the record wired in.
+**Its default follows the format**: the expression's default is empty, which
 means the root of the record wired in, `$` on JSON, YAML and TOML, `/` on XML. The field shows that
 root, so a new Query works on any tree with no error, and an untouched one follows a rewire (JSON
 to XML: `$` becomes `/`). An expression the user wrote is the parameter's value and never changes
 (typing the root itself leaves the default). **A root of the other language** is said so: `$` on
 XML, "`$` at 1 is JSONPath's root; XPath's is `/` (this tree is XML)", and `/` on JSON, YAML or TOML,
 "`/` at 1 is XPath's root; JSONPath's is `$`" (the field's message and the node's error).
-**The way back to the default** (task 127): an empty field (or white space only) is the default,
+**The way back to the default**: an empty field (or white space only) is the default,
 never refused: it becomes the parameter `''` a moment after the last key (Enter or leaving the field
 at once), and the field shows the root again once it's left; its placeholder is the root. The node's
 menu has **Reset expression** (greyed while it's the default), which does the same.
-**Query… in the Tree view's bar** (task 127): a new Query node, wired from the same record the Tree
+**Query… in the Tree view's bar**: a new Query node, wired from the same record the Tree
 view shows, placed beside it (`findFreeNear`) with its field focused and its root selected
 (`addQuery`'s `fresh`).
-**The default with the focus** (task 129 fix 1): the field is focused before the record's trailer
+**The default with the focus**: the field is focused before the record's trailer
 comes, so until the format is known the field shows no root, only its placeholder ("The record's
 root"), never JSON's `$` for an XML or HTML record. When the format comes, the field shows its
 root and keeps it selected, focused or not, as long as the user hasn't changed the text. Only a
@@ -3264,13 +3249,13 @@ error ("`$` at 1 is JSONPath's root…") says that _Reset expression_ goes back 
 that button beside it.
 
 The language is JSONPath for JSON, YAML and TOML (the record is one shape), and **XPath 1.0 on an
-XML record** (task 125; ENGINE.md, "XPath"): the field's draft is checked as XPath
+XML record** (ENGINE.md, "XPath"): the field's draft is checked as XPath
 (`record.path.check`'s _language_), and its hover says that an unprefixed name is in the root
 element's default namespace, so `/project/version` finds a pom.xml's version. An XPath that gives a
 string, a number or a bool (`count(//book)`) gives a tree of that one value, and the count 1: the
 Tree view shows it as one row, the value in its colour (a number's, a string's, a bool's).
 
-**On an HTML record** (task 129; ENGINE.md, "Query and the pins on HTML") the expression is a
+**On an HTML record** (ENGINE.md, "Query and the pins on HTML") the expression is a
 **CSS selector**, or **XPath** when it starts with `/`, `(` or a function call (`count(//a)`): no
 CSS selector starts that way, so there's no setting; the field's draft is checked in the language
 its text says (`record.path.check`'s _language_ `css` or `xpath`), its mistake underlined where it
@@ -3303,7 +3288,7 @@ node). An empty field is the root, `/`. The examples are CSS (`a[href^="https:"]
   line with a short description: `$.a.b`, `$.items[*].name`, `$..id`, `$.items[0:3]`,
   `$.items[-1]`, `$.items[?@.price < 10]`, `$.items[?@.tags[0] == 'x']`. A click puts it in the
   field (Up, Down and Enter too). No link to a website: the examples work with no network. The set
-  follows the format of the record wired in (task 124): for YAML a compose file's shape
+  follows the format of the record wired in: for YAML a compose file's shape
   (`$.services.*.image`, `$..image`, `$.services[?@.restart == 'always']`, `$[0]` with Document:
   All), for TOML a pyproject's (`$.project.dependencies[*]`, `$..version`, `$.tool.targets[-1]`),
   for XML a catalog's in XPath (`/catalog/book/title`, `//book[price>30]/title`,
@@ -3315,12 +3300,12 @@ node). An empty field is the root, `/`. The examples are CSS (`a[href^="https:"]
 #### Completion
 
 `features/query/completion-model.ts` (what), `query-completion.tsx` (the menu). On XML
-(`xpath-completion.ts`, task 125): after `/` or `//` the element names there, read from the
+(`xpath-completion.ts`): after `/` or `//` the element names there, read from the
 matches of that plain path with `*` (`/catalog/book/` reads `/catalog/book/*`; anywhere the path
 isn't plain, `//*`); after `@` the attribute names the same way; a word typed elsewhere (the start,
 after an operator, `(`, `[` or `,`) offers the names, the core functions (`count(`) and the axes
 (`following-sibling::`). The names are the first 256 matches' own, the most common first.
-On HTML written as CSS (`css-completion.ts`, task 129): after `.` the classes the document's
+On HTML written as CSS (`css-completion.ts`): after `.` the classes the document's
 elements have (`//@class`'s values, split at white space), after `#` its ids (`//@id`), after `[`
 its attributes' names (`//@*`), after `:` the pseudo-classes BitsMixer takes, and a word at the
 start or after a combinator, `,` or `(` its elements' names (`//*`): the completion's Query runs
@@ -3339,7 +3324,7 @@ these XPaths (Query on HTML takes them), the most common first. Written as XPath
   view's windows (`useRecord`: pages of items, 4 KiB blocks of names). The whole record never
   comes into the page.
 - **Keys:** Up and Down move; Enter, Tab or a click put the highlighted option in at the caret,
-  the focus staying in the field. **The list then closes** (task 129 fix 1), and the text is a
+  the focus staying in the field. **The list then closes**, and the text is a
   draft like any typed one (checked, then the parameter). It opens again only when the option
   ends where a new name starts (`[?@.` then a member, `child::` then a name), never on the name
   just put in: before, it opened again on it, so the next Enter or click put the same name in
@@ -3374,7 +3359,7 @@ For people who don't write JSONPath: each writes a raw expression the field then
 - **A pin that finds several values** offers "Make it a Query" beside "use the first": a Query node
   with the pin's path. The pin stays.
 
-**On XML** (task 125, `features/query/xml-queries.ts`): **This value** (the row's XPath);
+**On XML** (`features/query/xml-queries.ts`): **This value** (the row's XPath);
 **All like this** (its path with every place dropped, `/catalog/book/title`); **Where …** (for a
 leaf element or an attribute under a repeated element: that element filtered by the row's value,
 `/catalog/book[title='Solaris']`, and the same with the row's path below it); **Everything with
@@ -3388,15 +3373,14 @@ Parse TOML's, a Query's) into JSON text (YAML → JSON and TOML → JSON; `.inf`
 refused with its path), its style (Pretty, Minified) and, for pretty, its indent (2 spaces, 4 spaces, Tab)
 as segments; the indent row shows only for pretty. Its output is `text`, for a Text view.
 
-- **Proved in Chrome Beta** at 100 % and 200 % (task 121's evidence), the user's CV sheet first:
-  a right-click on `subject` → This value: a Query node, wired, `$.subject`, 1 match; Format JSON
-  pretty of it into a Text view, equal to json-oracle's layout. On a 104 MiB file of 1,000,000
-  users: All like this gives 1,000,000 matches (the menu's count in about 1.0 s, the node's then a
-  cache hit, about 0.1 s); Where role is 'dev' 285,714 (Python's); a filter typed over while it ran
-  gave the newer count 1.18 s after the keystroke, against 1.14 s for one alone, the page's frames
-  never more than 17 ms apart.
+- **Proved in Chrome Beta** at 100 % and 200 %, a real sheet first: a right-click on `subject` →
+  This value: a Query node, wired, `$.subject`, 1 match; Format JSON pretty of it into a Text view,
+  equal to json-oracle's layout. On a 104 MiB file of 1,000,000 users: All like this gives 1,000,000
+  matches (the menu's count in about 1.0 s, the node's then a cache hit, about 0.1 s); Where role is
+  'dev' 285,714 (Python's); a filter typed over while it ran gave the newer count 1.18 s after the
+  keystroke, against 1.14 s for one alone, the page's frames never more than 17 ms apart.
 
-### Conversions: Format YAML, Format TOML, XML to JSON (task 130)
+### Conversions: Format YAML, Format TOML, XML to JSON
 
 Three op nodes beside Format JSON (ENGINE.md, "Conversions"), each a record in and `text` out, for
 a Text view or the parser of the target (Parse YAML, Parse TOML, Parse JSON). The page needs no code
@@ -3416,24 +3400,22 @@ of its own for them: their rows come from the specs, their hovers from the texts
   pretty. _Convention_'s hover says what each loses (mixed content's order in xmltodict-style and
   BadgerFish; comments, processing instructions and the doctype in all three); _Always arrays
   for_'s that JsonML has no arrays to choose. The row is hidden for JsonML, where it would do
-  nothing (task 132: `visibleWhen` with `in`, xmltodict-style and BadgerFish).
+  nothing (`visibleWhen` with `in`, xmltodict-style and BadgerFish).
 - **Refusals** are the strip's error line, with the path: "The value at `$['build']['steps'][1]`
   is null, and TOML has no null"; XML or HTML into Format YAML or TOML: "Use XML to JSON first";
   JSON, YAML or TOML into XML to JSON: "This tree is JSON, not XML or HTML. Use Format JSON". Format
   JSON's own refusal of XML and HTML now names XML to JSON.
-- **A UTF-16 input's line** (task 130 part 0): a parser's strip shows its record's first line from
+- **A UTF-16 input's line**: a parser's strip shows its record's first line from
   the source alone (the bytes before its items), read as UTF-16 when the trailer says the input
-  was (Parse XML's and Parse HTML's); before, the line was those bytes read as UTF-8
-  (`��<NUL?NUL…`). `RecordFacts.utf16`, `firstLine(head, size, utf16)`.
-- **Proved in Chrome Beta 159** at 100 % and 200 % (task 130's evidence, 16 checks each): a
-  pom.xml through XML to JSON in each convention with _Always arrays for_ `dependency`, into Parse
-  JSON and a Tree view; an HTML table through JsonML (_Trim text_: the cells' end tags are left out,
-  so each cell's text runs to the next row with its line break); a docker-compose.yml through Format
-  TOML and a pyproject.toml through Format YAML, each equal to the text written by hand; a null
-  through Format TOML refused with its path; the UTF-16 lines of Parse XML and Parse HTML. No
-  console warning or error.
+  was (Parse XML's and Parse HTML's). `RecordFacts.utf16`, `firstLine(head, size, utf16)`.
+- **Proved in Chrome Beta 159** at 100 % and 200 % (16 checks each): a pom.xml through XML to JSON
+  in each convention with _Always arrays for_ `dependency`, into Parse JSON and a Tree view; an HTML
+  table through JsonML (_Trim text_: the cells' end tags are left out, so each cell's text runs to
+  the next row with its line break); a docker-compose.yml through Format TOML and a pyproject.toml
+  through Format YAML, each equal to the text written by hand; a null through Format TOML refused
+  with its path; the UTF-16 lines of Parse XML and Parse HTML. No console warning or error.
 
-### Lists (task 131)
+### Lists
 
 A `list<T>` (ENGINE.md, "Lists") on the sheet: its types, its wires, a node that runs per item, and
 the views on a list. The page reads a list through windows, never whole: its trailer (the last 64
@@ -3464,7 +3446,7 @@ its input's type. Memoised per sheet.
 - a list wire whose type no longer holds (an item type changed upstream) isn't sent to the engine;
   what it feeds waits as for an unplugged input.
 
-**The port glyph** (task 131 fix 1): a list's port is its item type's own glyph, unchanged at the
+**The port glyph**: a list's port is its item type's own glyph, unchanged at the
 anchor's centre, with a thin outline of the same shape around it, centred on the same point: a ring
 around a number's dot, a square frame around a bytes square, a diamond around a bool's diamond
 (`stacked`, `connection-dot.tsx`, `listOutlineShadow`; node-canvas/README.md, "Connection points"). Its
@@ -3486,7 +3468,7 @@ do the Arithmetic's outgoing wires whose port takes a number. One that only take
 then the Arithmetic keeps the list in A as well. The Arithmetic itself stays. It's one step to undo. Nothing opens by itself, and in a
 chain that can't be changed the badge only has its hover.
 
-**A list's summary** (task 131 fix 1), the same words everywhere a list is summed up (its strip, an
+**A list's summary**, the same words everywhere a list is summed up (its strip, an
 input row it's wired into, a wired number parameter, the Tree view's bar, a list pin's row): its
 count, never bytes. "list · 12 numbers", "list · 4 texts", "list · 3 bools", and for bytes, which
 have no noun of their own, "list · 4 items (bytes)"; an empty list "list · 0 texts". The items'
@@ -3499,10 +3481,9 @@ Skip left items out, its hover listing the first 16 with why (a run per item's f
 one's position (Values). Query's _Values_ has its own strip, between Count and the matches.
 
 **An input row with a list wired in** reads the summary in place of the port's type words ("list ·
-12 numbers"). Before fix 1 it read the type and a size, and the size was the source's first
-output's: Query's record ("list of numbers · 13.1 KiB" for 12 numbers). A wire's value is now read
-from its own output (`useWiredSource`'s `value`, `wiredSource`'s `port` and `first`): another
-output than the node's first (Query's Values, its Count) by its own window.
+12 numbers"). A wire's value is read from its own output (`useWiredSource`'s `value`,
+`wiredSource`'s `port` and `first`): another output than the node's first (Query's Values, its
+Count) by its own window.
 
 **Item errors:** "Item 7 of 12: not Base64 at byte 5", the op's message after the item's number
 (`errorText`, for any error with `item` and `items`). When the item is a range of a source (Split's
@@ -3534,7 +3515,7 @@ byte (`useItemErrorHighlight`, `listSources`).
 - **The Entropy view** steps through a list's items and measures the one shown (below, "The
   Entropy view"). **Save to file** refuses a list in words, as Diff does (below, "Save to file").
 
-**Pins on a list's rows** (task 131 fix 1): a row's pin button (on hover and on the selected row,
+**Pins on a list's rows**: a row's pin button (on hover and on the selected row,
 after its value, as on a record row) adds a pin named "item 8" whose path is the index, `[8]`; a
 negative index counts from the end (`[-1]`, the last), as Item at's does. Its port gives that item,
 of the list's item type (`flowOf` types a Tree view's pins from its input when that's a list), and
@@ -3545,7 +3526,7 @@ type chip shows the items' type (a number's kind once it has one, `binary64`), w
 choose. An index past the list's end is the record pin's "not in this data" (Item at's
 `outOfRange`), the wires staying. A pinned row has the record tree's mark at its left edge. Saved
 as a record pin is: its path and type (`[8]`, `number`), so the Tree view's `kindVersion` stays 1
-(2 only for a list-typed pin, task 131). "Pin a row (its pin button) to give its value out on a
+(2 only for a list-typed pin). "Pin a row (its pin button) to give its value out on a
 port" shows under any tree whose rows can be pinned, a record's or a list's, and not while the view
 shows no rows.
 
@@ -3555,16 +3536,16 @@ here is special but the strip. A Tree view's pin chip offers _list of text_, _nu
 and _raw bytes_ beside the single types: on an array, its items as a list (the hidden op
 `record.path.list`); its row says "list · 3 numbers 1".
 
-**The Chrome Beta proofs** (task 131's report, at 100 % and 200 %): a YAML file's comments through
+**The Chrome Beta proofs** (at 100 % and 200 %): a YAML file's comments through
 Query `$[*]` Values as text into a Tree view; a prices.xml's `//book/price` as numbers with a
 decimal comma (Skip and Stop); a log split by lines, URL decode on each, Join, a Text view, with the
 each badge; a list in the Hex and Text views with their steppers; an item's error marked in the
-input's Hex view; Text to number put between a list of texts and Item at's index. Fix 1's: the user's
-setup (Count "12", its row "list · 12 numbers"), a pin on row 8 of 12 prices (6.95 in a Text and a
-Hex view, its path edited to `[2]`, then `[20]`), Item at and Text to number showing numbers, lists
-of bytes and texts with their summaries, and the port sheet beside `1515c04`.
+input's Hex view; Text to number put between a list of texts and Item at's index; Count's "12", its
+row "list · 12 numbers"; a pin on row 8 of 12 prices (6.95 in a Text and a Hex view, its path edited
+to `[2]`, then `[20]`), Item at and Text to number showing numbers, lists of bytes and texts with
+their summaries, and the port sheet.
 
-### Numbers and bools (task 131 fix 1)
+### Numbers and bools
 
 A `number` or a `bool` is shown as its value everywhere, never as the bytes of its internal form
 (ENGINE.md, "The number value"): `utils/value-text.ts`, one formatter.
@@ -3579,30 +3560,28 @@ A `number` or a `bool` is shown as its value everywhere, never as the bytes of i
 - **Where:** output strips and hovers, input rows, wired number parameters, Tree rows and pin
   chips. List summaries show the item count and a value preview. A list's Tree rows show each
   item's own reading when its width was chosen.
-- **In a Hex or Text view** (and a list's item there; task 133 fix 1, `ScalarInView`): like Words'
+- **In a Hex or Text view** (and a list's item there; `ScalarInView`): like Words'
   numbers, the value large in monospace, centred, its kind small and quiet under it (`binary64`,
   `int16`, `bool`). Its size follows the view (`scalarLayout`): as large as fits the view's width
   and height on one line, from 14 to 48 px at 100 %; a longer value (a 1024-bit integer) stays at
   14 px and wraps by characters; past the view's lines it ends in an ellipsis, its full text on
   hover. It never overflows the view. The value is selectable text (a drag selects it, the node
   doesn't move). The bytes' tools stay hidden, but the view keeps a Copy (`ScalarCopy`, in both
-  views), which copies the value as shown, without its kind. Before, one line in the nodes' small
-  text ("Number: 6.95, binary64") sat in the middle of a view up to 700 px wide.
-  The Text view's line index isn't made for it: the index op takes bytes, and a number pin wired
-  into a Text view since task 120 had it refused by the engine (`graphTypeMismatch`).
+  views), which copies the value as shown, without its kind. The Text view's line index isn't made
+  for it: the index op takes bytes, and the engine would refuse a number (`graphTypeMismatch`).
 - A result keeps 132 bytes (`HEAD_BYTES`), so a number up to 1024 bits is read whole.
 
-### The text ops (task 132)
+### The text ops
 
 Trim, Pad text, Change case, Replace, Find all, Matches regex, Replace by regex (the _Text_
 category) and Find bytes (_Bytes_), from their specs as every op is; ENGINE.md, "The text ops",
 says what each does. Their hovers say a character is a code point and that no locale applies.
 
 - **Text in:** each takes a text, so bytes go through Decode text first: dragged over its port,
-  bytes are refused with the hint that says so (task 118's `decode`), and the ports' hovers say it
-  too. Since task 135 the regex ops (and Split's pattern) take bytes as well ("Encodings 2c"
-  below), their outputs following the input. On a list of texts each runs per item, with the _each_ badge; Find all and Find
-  bytes don't take a list (a list and a record for each value).
+  bytes are refused with the hint that says so (`decode`), and the ports' hovers say it too. The
+  regex ops (and Split's pattern) take bytes as well ("Encodings 2c" below), their outputs following
+  the input. On a list of texts each runs per item, with the _each_ badge; Find all and Find bytes
+  don't take a list (a list and a record for each value).
 - **The pattern** (the `regex` control, `features/nodes/regex-field.tsx`): one line of monospace
   in the edge's frame, as the Query node's field, typed live (the parameter a moment after the last
   key, Enter at once, Escape puts it back). A pattern RE2 refuses is the node's error: its
@@ -3629,7 +3608,7 @@ says what each does. Their hovers say a character is a code point and that no lo
   _Replace with_) are text fields; _Characters_ shows only for _These characters_
   (`visibleWhen`).
 
-## Numbers (task 133)
+## Numbers
 
 - **The Number input** (`features/nodes/number-input-node.tsx`, kind `input.number`, in the
   picker's _Inputs_): one number typed the calculator's way, in the calculator's own field (Words'
@@ -3674,7 +3653,7 @@ says what each does. Their hovers say a character is a code point and that no lo
   it zooms the canvas. The Chain input's list value keeps the framed, self-sizing field with its own
   grip.
 - **Wired integer parameters** (ENGINE.md, "Wired integer parameters"): every size, count, offset,
-  length, amount and shift has a port, faded until wired ("Ports"), as Item at's index has since 131; a wired
+  length, amount and shift has a port, faded until wired ("Ports"), as Item at's index has; a wired
   one shows the wire's number in place of the field. Out of range or a float is the node's error
   naming the parameter and the value.
 - **The Math ops' operation** is a select (five or more) or a segmented control (four or fewer), as
@@ -3686,12 +3665,12 @@ says what each does. Their hovers say a character is a code point and that no lo
 - **One value on a list port that takes one per item** (Filter's Keep) is refused at the drop with
   its own words: "Keep needs one true or false per item, and this wire carries one: wire a test run
   on the same list" (`perItem` in `stores/ports.ts`).
-- **The counter's delay** (part 0, `utils/use-steady-text.ts`): the Text view's line count is for
+- **The counter's delay** (`utils/use-steady-text.ts`): the Text view's line count is for
   large values. While a new value's lines are counted, the bar keeps what it showed (the last
   count, or nothing for a new source) and says "Counting lines…" only once counting has gone on for
   500 ms; between two chunks of a large value's count it doesn't blank (`use-line-index.ts` keeps
-  `counting` while more is asked). Stepping a list of short items shows no "Counting" at all (task
-  133's frame samples). The Hex view's bar and the strips were sampled the same way and don't flash.
+  `counting` while more is asked). Stepping a list of short items shows no "Counting" at all. The
+  Hex view's bar and the strips don't flash either.
 - **Change case's To** has five choices (Upper, Lower, Title, Upper first, Lower first): a select,
   as UI.md's segmented control takes two to four.
 
@@ -3759,7 +3738,7 @@ rows under `outline` with `treeVersion: 1`. An outline that breaks a row
 rule opens as an opaque node. The document preserves that node and its wire
 references on save.
 
-## The Template node (task 186)
+## The Template node
 
 The picker's **Template** in Text (`text.template.fill`) fills a text's slots with the values
 wired into them. A name is a letter or `_`, then letters, digits or `_`; the same name twice is
@@ -3832,7 +3811,7 @@ definition's wires. Inside a chain's definition, a right-click on the editor or 
 opens the promote menu with _Show on the chain_ greyed and the reason: _The slots come from the
 template, so it stays inside the chain_.
 
-## The Check monitor (task 134)
+## The Check monitor
 
 `features/check/` (the node, its pickers, its words), `stores/check.ts` (the rows, what each type
 offers, the hidden graph), `stores/check-results.ts`. A monitor (kind `monitor.check`, the picker's
@@ -3843,19 +3822,18 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
 - **Inputs:** letters `a`, `b`, `c`, … in the order they're wired, and one empty port at the end
   ("Wire anything here: it becomes input c"). Any type. The Inputs section shows each letter, its
   source's title, its type and its value's start (a strip: a number, a text in quotes, bytes as
-  hex); the ports sit on these rows. **A value from any output** (task 139 fix 1): a letter wired
+  hex); the ports sit on these rows. **A value from any output**: a letter wired
   from an op's second output (ML-KEM encapsulate's secret, AES encrypt's Tag, ML-DSA verify's
   Reason) reads that port's own window, as an op's input row does (`useWiredSource`, whose
   `usePortHead` asks 16 bytes of the port again when the node's value key changes); before, only a
   first output's value showed, from the strip's result, and such a row showed its type alone. An
   error on the source shows "no value"; a list or a record shows no value, as before. **The
   ports** are circles (any type), full while wired and faded when free (the `+` port) or kept
-  ("Ports"; `letterPorts`). 134 fix 1 drew a square, filled while wired and hollow when free,
-  which read as bytes and text; task 138 made them circles.
-  **A wire removed** (or its source deleted) keeps the letter while a row uses it: its port stays
-  (faded), the row says "b isn't wired", its rows aren't checked, _passed_
-  is false and _failures_ counts them; wiring anything there brings them back. A letter no row
-  uses goes with its wire.
+  ("Ports"; `letterPorts`). A square, filled while wired and hollow when free, would read as bytes
+  and text. **A wire removed** (or its source deleted) keeps the letter while a row uses it: its
+  port stays (faded), the row says "b isn't wired", its rows aren't checked, _passed_ is false and
+  _failures_ counts them; wiring anything there brings them back. A letter no row uses goes with its
+  wire.
 - **The bar:** "5 of 6 passed", then quietly "· 1 not checked", "· 2 off", "· checking…".
 - **A row is `[what] [quantifier] [is] [against]`,** one grid: every row is a subgrid of the
   rows' columns (as the Pins section's), so the chips line up at any zoom. Each part is a chip
@@ -3899,9 +3877,9 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
   first").
 - **Results:** a row's icon from Lucide (`LuCircleCheck` passed, `LuCircleX` failed,
   `LuCircleMinus` not checked or off, `LuCircleDashed` while it runs) in the theme's colours
-  (`tools.bitsmixer.check`), 16 px at 100 % (1rem, task 134 fix 1; it was 14), centred on the
-  row's chips. A failing row gets one line under it in our words, read from its
-  hidden ops (`use-row-facts.ts`, `check-words.ts`): "4.95 is not > 5"; "item 7 of 40: 4.95 is not
+  (`tools.bitsmixer.check`), 16 px at 100 % (1rem), centred on the row's chips. A failing row gets
+  one line under it in our words, read from its hidden ops (`use-row-facts.ts`, `check-words.ts`):
+  "4.95 is not > 5"; "item 7 of 40: 4.95 is not
   > 5" (the first item that decided, found by reading the test's bools a window at a time); "none
   > of 40 items is > 100"; "starts with 89 50 4E 46, not 89 50 4E 47"; "differ at byte 0x1F4: 3A, not
   > 3B" (Equal's Same for, then each side's byte there; for text, each side from the start of the
@@ -3910,7 +3888,7 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
   > op fails (a pattern RE2 refuses, a typed value that isn't a number) shows that error; a row whose
   > input's value failed upstream is not checked, saying so. The line is its own item of the row's
   > block (inside the chips' subgrid Chrome sized the row by its first line).
-- **A row is one block** (task 134 fix 1): its name's line, its chips and its failure line, a
+- **A row is one block**: its name's line, its chips and its failure line, a
   subgrid of the rows' columns with the chips' line a subgrid of it. Hovered and selected as one:
   one background from the row's left edge to its right (drawn by `::before`, 6 px past the icon
   and 4 px past the menu, behind the content), the Tree view's and the list tree's tones
@@ -3929,14 +3907,14 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
 - **Editing:** _+ Add a check_ (a row on the first wired input, its _is_ picker open); a row's ⋯
   menu (on hover, or a right-click): _Name…_, _Duplicate_, _Move up_, _Move down_, _Turn off_ (kept,
   greyed, not counted) or _Turn on_, _Remove_. **A name is a label, added to the row, never in
-  place of it** (task 134 fix 1; 134 showed the name instead of the chips, so a named row's check
-  could be seen only on hover and couldn't be changed): the name on its own small line above the
-  chips, quiet as a pin's name (11 px, semibold, grey), and the chips shown and editable as on
-  any row. A double-click on the name renames it (or on the _what_ chip, or the menu's _Name…_);
-  the field takes the name's line, the chips stay under it; an empty name removes it. Keys (the
-  node focused): Up and Down between rows, Enter opens the row's _is_. No Delete key. 64 rows at
-  most: _Add a check_ is greyed past it, saying why. The node resizes by its corner (400 × 200
-  at least: one input, the bar, a row and the outputs); the rows scroll past its height.
+  place of it** (in the chips' place it would leave a named row's check to be seen only on hover,
+  and not to be changed): the name on its own small line above the chips, quiet as a pin's name (11
+  px, semibold, grey), and the chips shown and editable as on any row. A double-click on the name
+  renames it (or on the _what_ chip, or the menu's _Name…_); the field takes the name's line, the
+  chips stay under it; an empty name removes it. Keys (the node focused): Up and Down between rows,
+  Enter opens the row's _is_. No Delete key. 64 rows at most: _Add a check_ is greyed past it,
+  saying why. The node resizes by its corner (400 × 200 at least: one input, the bar, a row and the
+  outputs); the rows scroll past its height.
 - **The outputs** sit at the bottom, their ports on the right, their values beside them: a strip,
   10 px above _passed_ and below _failures_, so _failures_' port stands 22 px above the bottom
   edge, clear of the handle ("The bottom edge, every node"). They're the summary's
@@ -3947,15 +3925,13 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
   the next frame (median of 20; no long animation frame). The node reads the engine store through
   one narrow selector (a letter per row), and each row gets the same props while its part of the
   hidden graph doesn't change.
-- **Proved in Chrome Beta** at 100 % and 200 % (task 134's evidence): the design's five examples
-  (a PNG, a JSON config, prices, a CTF, two 100 MB values), each passing and then made to fail; the
-  status popover; the highlights in a Hex and a Tree view; a wire removed and restored; a row turned
-  off, moved and named; the outputs into Text views; the pickers. Task 134 fix 1's (58 checks at
-  each scale): the user's sheet (a Reduce and a Tree view's pin into a Check, a named row), the
-  icons' size, a row selected by a chip and by its failure line, a named row edited through its
-  chips and renamed, the ports wired, free and kept, every node's bottom edge; side by side with
-  134's build, where only the Check, Parse JSON (+14 px) and the Tree view (+1 px) differ.
-- **Task 135's follow-ups** (134's report):
+- **Proved in Chrome Beta** at 100 % and 200 %: five examples (a PNG, a JSON config, prices, a CTF,
+  two 100 MB values), each passing and then made to fail; the status popover; the highlights in a
+  Hex and a Tree view; a wire removed and restored; a row turned off, moved and named; the outputs
+  into Text views; the pickers; a Reduce and a Tree view's pin into a Check; the icons' size, a row
+  selected by a chip and by its failure line, a named row edited through its chips and renamed, the
+  ports wired, free and kept, every node's bottom edge.
+- **Rows, moved and read:**
   - **A row dragged by its grip:** a grip (`LuGripVertical`) at the row's left edge, shown on
     hover (and hidden on every row while a drag is under way); the drop place is a line in the gap
     between two rows. Escape and a release outside the window cancel. The list scrolls on animation
@@ -3968,7 +3944,7 @@ hidden ops (ENGINE.md, "The Check monitor's ops").
     decimal mark (selects, as the List input's reader); the defaults aren't stored, so a row saved
     before reads as it did.
 
-## The converter on a wire (task 136)
+## The converter on a wire
 
 `bitsmixer-nodes.md` 1.2's design: a wire whose ends' types differ where the
 conversion needs a choice carries a converter, drawn as a chip on the wire
@@ -3979,11 +3955,10 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   _Invalid bytes: Error_ (the user, 2026-11-24), never _Detect_. Binary data is the chip's error,
   naming the first byte that isn't UTF-8 ("Not valid UTF-8: the byte 89 at offset 0"), never
   U+FFFD flowing on.
-- **`text` into a `bytes` port** (task 120 fix 1's `UTF-8` chip): an **Encode text** chip, UTF-8
-  by default, its encoding, _Unencodable_ and BOM changeable. **At UTF-8 without a BOM it's a
-  pass-through:** the glue wires the text straight into the port, as before, with no op and no
-  copy (a text is UTF-8 inside). Another encoding, or a BOM, runs Encode text. A document saved
-  before reads as this chip at UTF-8.
+- **`text` into a `bytes` port**: an **Encode text** chip, UTF-8 by default, its encoding,
+  _Unencodable_ and BOM changeable. **At UTF-8 without a BOM it's a pass-through:** the glue wires
+  the text straight into the port, as before, with no op and no copy (a text is UTF-8 inside).
+  Another encoding, or a BOM, runs Encode text. A document saved before reads as this chip at UTF-8.
 - **`record` into a bytes or text port:** a **JSON** chip runs Format JSON, minified by default.
   The popover has Style, Indent in Pretty mode, More options, and _Turn into a node_. Pretty with
   two spaces reads `JSON · 2`. XML and HTML show Format JSON's error and advice to use XML to
@@ -4032,7 +4007,7 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   the pass-through, gone when the types match and back with its defaults, Turn into a node, saved
   and read back, a newer converter kept and not run, an older document), `bm-settings.test.ts`.
 
-### Ignore case (task 141 fix 1)
+### Ignore case
 
 The against chip's editor has the row's case toggle (`CaseToggle`, `against-chip.tsx`), a
 Joy checkbox with its hover over it, wherever the row's test can fold (`caseFold` in
@@ -4047,7 +4022,7 @@ Joy checkbox with its hover over it, wherever the row's test can fold (`caseFold
 - **The row's line** says it: "(ignoring case)", "(ignoring ASCII case)".
 - Off, the hidden ops are those of before: no `ignoreCase` parameter is sent.
 
-## Hashes, checksums, HMAC and the KDFs (task 136)
+## Hashes, checksums, HMAC and the KDFs
 
 The ops are ENGINE.md's ("Hashes, checksums, HMAC and the KDFs"); the page draws them from their
 specs with the existing controls:
@@ -4071,7 +4046,7 @@ specs with the existing controls:
   it's FIPS 202's padding, not the original Keccak's; BLAKE2's and BLAKE3's that their keyed modes
   are MACs of their own (HMAC's says the same); CRC's that it's a number.
 
-## AES, ChaCha20 and the post-quantum ops (task 139)
+## AES, ChaCha20 and the post-quantum ops
 
 The ops are ENGINE.md's ("AES, ChaCha20 and the AEADs", "ML-KEM and ML-DSA"); the page draws them
 from their specs. What's new on the page:
@@ -4079,8 +4054,8 @@ from their specs. What's new on the page:
 - **The rows follow the mode.** AES encrypt's and AES decrypt's _Mode_ is a select (ECB, CBC, CTR,
   GCM, CFB, OFB); _IV_ is shown for CBC, CTR, CFB and OFB (CTR's first counter block), _Nonce_,
   _Associated data_ and the _Tag_ for GCM, _Padding_ for ECB and CBC (`visibleWhen`). A wired row is
-  never hidden (task 133 fix 1's rule).
-- **An output can follow a parameter too** (`visibleWhen` on an output, task 139): AES encrypt's
+  never hidden.
+- **An output can follow a parameter too** (`visibleWhen` on an output): AES encrypt's
   _Tag_ port and strip are drawn for GCM only, and always while it's wired (a wired Tag in CBC mode
   stays, empty). The engine gives it in every mode (empty where there's none).
 - **The AEADs' error:** a wrong tag (GCM, ChaCha20-Poly1305) is the decrypt node's error, "The tag
@@ -4101,11 +4076,11 @@ from their specs. What's new on the page:
 - **The category `pq`** ("Post-quantum", its colour `#a78bfa` in the category palette, between
   Key derivation and Compress in the picker) holds ML-KEM's and ML-DSA's ops.
 - **The category `pki`** ("Keys and certificates", its colour `#e879f9` in the category palette,
-  after Tokens in the picker; task 216) holds Parse X.509 and Public key; PEM and OID encode and
+  after Tokens in the picker) holds Parse X.509 and Public key; PEM and OID encode and
   decode are in Encode, Parse ASN.1 in Parse. Parse ASN.1's record is over its input, so a Tree
   row marks its element's bytes in a Hex view; Parse X.509's and Key details are `ownBytes`.
 - **The category `web`** ("Web values", its colour `#4ade80` in the category palette, after
-  Keys and certificates in the picker; task 217) holds Parse cookies, Compose cookie, Parse URI and
+  Keys and certificates in the picker) holds Parse cookies, Compose cookie, Parse URI and
   Compose URI (ENGINE.md, "Web values"). Their records are `ownBytes`; Cookies and Pairs are
   lists of records, so a Tree view shows them and Path record (`$[1]`) takes one.
 - **The picker** finds them by the specs' aliases: "aes", "rijndael", "gcm", "ctr", "cbc", "chacha",
@@ -4115,7 +4090,7 @@ from their specs. What's new on the page:
   wrong ciphertext gives a pseudo-random secret (implicit rejection), not an error; the keys' that a
   password goes through PBKDF2, scrypt or HKDF first.
 
-## Archives: List archive and Extract file (task 141)
+## Archives: List archive and Extract file
 
 The ops are ENGINE.md's ("Archives"); the page draws them from their specs. Both are in Compress,
 found by zip, unzip, tar, untar, archive, `.zip`, `.tar`, `.tar.gz`, tgz, jar, apk, docx.
@@ -4151,16 +4126,15 @@ found by zip, unzip, tar, untar, archive, `.zip`, `.tar`, `.tar.gz`, tgz, jar, a
 - **A stored entry's window is at once:** a Hex or Text view scrolled anywhere in a stored entry
   reads it straight from the archive (0.2 ms in the web worker for a window in the middle of 1 GiB).
   A compressed entry is decompressed once, its views reading the value.
-- **Proved in Chrome Beta** at 100 % and 200 % (task 141's evidence), 18 checks at each: a ZIP of
-  the task's own files (text deflated and bzip2'd, a stored 600 KB binary, a folder, an encrypted
-  entry) and the same files as a `.tar.gz`. Each was listed (Python's count), queried with
-  `$[*].name`, a pinned name extracted into a Text view (the file's bytes), a row's data marked in
-  the Hex view at Python's offset, a stored entry's window read alone, and the folder's and the
-  encrypted entry's errors shown in words; no console errors.
-- **Seen there, not this task's:** _Entry_, wired from a pin, keeps showing its own field (empty)
-  rather than the wired name. That's the page's parameter row; it's left as it is.
+- **Proved in Chrome Beta** at 100 % and 200 %, 18 checks at each: a ZIP of our own files (text
+  deflated and bzip2'd, a stored 600 KB binary, a folder, an encrypted entry) and the same files as
+  a `.tar.gz`. Each was listed (Python's count), queried with `$[*].name`, a pinned name extracted
+  into a Text view (the file's bytes), a row's data marked in the Hex view at Python's offset, a
+  stored entry's window read alone, and the folder's and the encrypted entry's errors shown in
+  words; no console errors.
+- _Entry_, wired from a pin, keeps showing its own field (empty) rather than the wired name.
 
-### Detect, the Password input (task 141 fix 1)
+### Detect, the Password input
 
 - **_Format_** has **Detect** first, the default for a new node. On Detect the strip says what was
   found, after the count (List archive) or the size (Extract file): _found: tar (ustar)_, _found:
@@ -4175,7 +4149,7 @@ found by zip, unzip, tar, untar, archive, `.zip`, `.tar`, `.tar.gz`, tgz, jar, a
 - Its errors in words: no password (naming the scheme), a wrong one, a failed code, strong
   encryption.
 
-### 7z and RAR (task 147)
+### 7z and RAR
 
 The ops are ENGINE.md's ("7z and RAR"); the page draws them from their specs, with these changes:
 
@@ -4204,7 +4178,7 @@ The ops are ENGINE.md's ("7z and RAR"); the page draws them from their specs, wi
   volume ("… or it's the first volume of a split 7z (.7z.001), whose other volumes aren't read
   here"), a RAR set's volumes, RAR's encrypted headers, RAR 1.4. The node's status popover shows
   them whole.
-- **Proved in Chrome Beta** at 100 % (task 147's evidence), 16 checks: the task's own 7z (7-Zip,
+- **Proved in Chrome Beta** at 100 %, 16 checks: a 7z of our own (7-Zip,
   LZMA2, solid) and RAR5 (stored, a comment), each through Detect into List archive, a Tree view,
   a pinned name into Extract file and a Text view (the file's bytes); the solid entry's `solid` and
   Extract file's hover; the RAR5's Archive output and its comment; a 7z whose header is encrypted,
@@ -4234,12 +4208,12 @@ them from their specs:
   "Wrong password, or notes.txt is damaged: 7z keeps no check of a password, so its data doesn't
   decode or its CRC-32 fails, and no byte of it is given". 7zAES over PPMd, BZip2, Deflate or BCJ2
   is refused naming the method; RAR's encrypted entries as before.
-- **Proved in Chrome Beta** at 100 % (fix 1's evidence): libarchive's
+- **Proved in Chrome Beta** at 100 %: libarchive's
   `test_read_format_rar_unicode.rar` through List archive into a Tree view, its entry with
   `nameHex` and the Entries hover; Extract file by _Index_ into a Hex view; an encrypted 7z into
   Extract file with its password and a Text view; the wrong password's words.
 
-## Compression, Entropy and Strings (task 140)
+## Compression, Entropy and Strings
 
 The ops are ENGINE.md's ("Compression, Entropy and Strings"); the page draws them from their specs.
 What's new on the page:
@@ -4248,11 +4222,12 @@ What's new on the page:
   are segmented; the compressors' _Level_, _Preset_ and _Block size_ are steppers in their ranges
   (Deflate 0 to 9, Zstandard 1 to 19, XZ 0 to 9 with _Extreme_, bzip2 1 to 9); XZ's _Check_ (CRC64,
   CRC32, SHA-256, None) is a select shown for xz only (`visibleWhen`); Zstandard's _Checksum_ a
-  toggle. Every decompressor has **Most output** among its advanced rows (4 GiB by default since
-  task 140 fix 1, below the web's 8 GiB spill so a bomb stops in its words; 1 byte to 1 TiB, a
-  number field in bytes; `shared-params.json`'s `mostOutput`, Extract file's too); its hover says why it's there: compressed data can expand
-  thousands of times, and a few KB made on purpose can stand for terabytes. Past it the node's
-  error says so in words ("…a few bytes that expand this far may be a decompression bomb").
+  toggle. Every decompressor has **Most output** among its advanced rows (4 GiB by default, below
+  the web's 8 GiB spill so a bomb stops in its words; 1 byte to 1 TiB, a number field in bytes;
+  `shared-params.json`'s `mostOutput`, Extract file's too); its hover says why it's there:
+  compressed data can expand thousands of times, and a few KB made on purpose can stand for
+  terabytes. Past it the node's error says so in words ("…a few bytes that expand this far may be a
+  decompression bomb").
 - **The errors in words,** each with its offset: a stream that isn't the format says what its first
   bytes are when their header proves it ("This isn't gzip: it starts with 78 9C, which is zlib's
   header"); a truncated stream ("The gzip data ends early: the input stops at byte 77, inside a
@@ -4274,14 +4249,13 @@ What's new on the page:
 - **The Extract category** (`extract`, "Extract", its colour `#60a5fa` in the category palette)
   sits between Analyse and Parse in the picker. Its words are its heading's hover: "Things found by
   scanning bytes that have no known structure: printable strings".
-- **The categories' words** (task 140): every op category's heading in the picker has a hover that
+- **The categories' words**: every op category's heading in the picker has a hover that
   says what its ops are (`picker.categoryHints`), on the heading's toggle with Fold or Unfold under
   it, and on the heading alone while searching.
-- **A setting that would hide a wired output is locked** (task 140 part 0, as task 133 fix 1 locks
-  one that would hide a wired parameter's row): AES encrypt's _Mode_ while its _Tag_ output is
-  wired, so a wired Tag can't be left drawn and empty in another mode. Its control is disabled, and
-  its hover names the output: "Tag is wired; remove the wire first" (`hidingLocks`, with the node's
-  wired outputs). Removing the wire frees it.
+- **A setting that would hide a wired output is locked** (as one that would hide a wired parameter's
+  row is): AES encrypt's _Mode_ while its _Tag_ output is wired, so a wired Tag can't be left drawn
+  and empty in another mode. Its control is disabled, and its hover names the output: "Tag is wired;
+  remove the wire first" (`hidingLocks`, with the node's wired outputs). Removing the wire frees it.
 
 ### The Entropy view
 
@@ -4330,7 +4304,7 @@ wired into it, or of its byte frequency.
   bytes (the last one short); Block size's forms and range; the hidden ops in the engine's graph
   for each mode, none with nothing wired; the port; the document's form and its defaults left out,
   a newer `kindVersion` opaque.
-- **Proved in Chrome Beta** at 100 % and 200 % (task 140's evidence): a 3 MiB file of text, a
+- **Proved in Chrome Beta** at 100 % and 200 %: a 3 MiB file of text, a
   gzip-compressed part, zero bytes and random bytes: the bars (about 3.8, 8, 0, 8), the whole
   entropy equal to the page's own Math.log2 count, a hover, a click marking the block in a Hex
   view, the Frequency mode and its hover's count.
@@ -4776,7 +4750,7 @@ list. Pick an item with Item at, or put the items together with Join." The words
 status under the bar and **Write**'s unavailable reason; the size chip isn't shown, and nothing is
 written.
 
-## Encodings 2c (task 135)
+## Encodings 2c
 
 - **The encoding picker's groups:** Japanese (Shift_JIS, EUC-JP, ISO-2022-JP), Chinese (GBK,
   gb18030, Big5), Korean (EUC-KR), Thai (windows-874), after KOI8 ("The encoding control").
@@ -4801,14 +4775,14 @@ written.
   the pattern's characters are bytes (`\x89PNG`), a character past U+00FF is the field's error,
   and the templates are offered on bytes as on text. Find all's _Matches_ on bytes highlight the
   matched bytes in a Hex view.
-- **Proved in Chrome Beta** at 100 % and 200 % (task 135's evidence, 19 checks at each scale and
-  part 0's 11): a row dragged, a _starts with_ failure highlighted, a typed number with a group
-  separator; a Shift*JIS file decoded; EUC-KR typed in the Input and read back in the Text view;
-  Detect encoding on a Big5 and a windows-1251 file with the Candidates in a Tree view; Decode text
-  on \_Detect*, its strip, its hover and a click fixing the encoding; Fix mojibake once and twice;
-  Find all `\x89PNG` on a file with PNGs inside, the matches in a Hex view.
+- **Proved in Chrome Beta** at 100 % and 200 % (30 checks at each scale): a row dragged, a _starts
+  with_ failure highlighted, a typed number with a group separator; a Shift*JIS file decoded; EUC-KR
+  typed in the Input and read back in the Text view; Detect encoding on a Big5 and a windows-1251
+  file with the Candidates in a Tree view; Decode text on \_Detect*, its strip, its hover and a
+  click fixing the encoding; Fix mojibake once and twice; Find all `\x89PNG` on a file with PNGs
+  inside, the matches in a Hex view.
 
-## Auto encoding, sizes and Strings' cap (task 144)
+## Auto encoding, sizes and Strings' cap
 
 ### The Text view's Auto
 
@@ -4861,7 +4835,7 @@ read here`. Nothing is guessed past the detector's answer.
   the value in the largest IEC unit that divides it (`1 GiB`, `1,536 KiB`, `-2 KiB`), written as is
   (never upper-cased), a little brighter than the other chips; nothing when no unit divides it. It
   follows the text being typed. The pill stays on one line then, wider than the field if it must.
-- **A wired parameter** shows the wire's value as before (140 fix 1), with its unit after its kind
+- **A wired parameter** shows the wire's value, with its unit after its kind
   (`4096 uint32 | 4 KiB`), never editable.
 
 ### Strings past Most matches
@@ -4875,7 +4849,7 @@ read here`. Nothing is guessed past the detector's answer.
   and the note in about 4 s in Chrome Beta (WebAssembly) and 25 s on the desktop (native, a Debug
   build).
 
-## The legacy hashes and ciphers (task 146)
+## The legacy hashes and ciphers
 
 The ops are ENGINE.md's ("The legacy algorithms"); the page draws them from their specs, as AES's.
 
@@ -4889,7 +4863,7 @@ The ops are ENGINE.md's ("The legacy algorithms"); the page draws them from thei
   key of another variant's length is the node's error in words ("3DES with three keys takes a
   key of 24 bytes: this one is 16 bytes").
 - **Blowfish encrypt and Blowfish decrypt:** _Mode_, _Key_, _IV_, _Padding_, as DES's. The key takes
-  1 to 72 bytes (task 146 fix 1): its hover says the standard's range is 4 to 56 bytes (32 to 448
+  1 to 72 bytes: its hover says the standard's range is 4 to 56 bytes (32 to 448
   bits), that 1 to 3 and 57 to 72 are taken because other tools take them, and that past 56 bytes
   a key doesn't add strength in every bit. A key of 0 or 73 bytes is the node's error in words
   ("Key is 73 bytes; it must be 1 to 72"). No note in the status for a key outside 4 to 56.
@@ -4910,7 +4884,7 @@ The ops are ENGINE.md's ("The legacy algorithms"); the page draws them from thei
 - **Bypass and repeat** work on all four cipher ops: DES's declare their pair (in → out), since
   their _Weak key_ output is internal.
 
-## The fast hashes (task 149)
+## The fast hashes
 
 The ops are ENGINE.md's ("The fast hashes"); the page draws them from their specs, beside the other
 Hash ops.
@@ -4934,7 +4908,7 @@ Hash ops.
   "xxhsum", "murmur", "murmurhash", "mmh3", "fnv", "fnv1a", "fowler noll vo", and "fast hash",
   "non-cryptographic" and "checksum" for all three.
 
-## Prefixes and integers past 2^53 (task 150)
+## Prefixes and integers past 2^53
 
 ### Number fields read 0x, 0b and 0o
 
@@ -4945,7 +4919,7 @@ Hash ops.
   (`0xFFFF_FFFF`, and `1_000` in the field's own base), as C++, Python and JavaScript write them.
   Exact at any width (BigInt).
 - **After the field's own forms:** a text the field's base reads as it is stays the field's, so
-  `0b12` in a hex field is 0xB12 (as task 144's `1B` is 0x1B) and `0x…` in a hex field is its own.
+  `0b12` in a hex field is 0xB12 (as `1B` is 0x1B) and `0x…` in a hex field is its own.
   A prefix is read when the field's base can't read the text. With `sizeUnits`, sizes come after
   the prefixes.
 - **The base chip:** on commit the prefix's base becomes the field's (`onBaseChange` with 16, 2 or
@@ -4955,11 +4929,10 @@ Hash ops.
 - **Refused in words,** in every integer field: the pill says `not hex` (`not binary`,
   `not octal`), `no digits` or `no units` in red while it's typed (as short as a size's word: the
   pill is the field's width and is cut past it), and the owner hears why
-  (`onTextProblem`, which replaces 144's `onSizeProblem`). A BitsMixer parameter's hover says it
-  before the range: "0x1G isn't a base-16 number: G isn't one of its digits", "0x has no digits
-  after its prefix", "0x10 MiB: a size takes no prefix (type 16 MiB, or 0x1000000)". A value past
-  the range is the field's, as for any number ("… is outside 0 to 18446744073709551615: the node
-  keeps …").
+  (`onTextProblem`). A BitsMixer parameter's hover says it before the range: "0x1G isn't a base-16
+  number: G isn't one of its digits", "0x has no digits after its prefix", "0x10 MiB: a size takes
+  no prefix (type 16 MiB, or 0x1000000)". A value past the range is the field's, as for any number
+  ("… is outside 0 to 18446744073709551615: the node keeps …").
 
 ### Integers past 2^53
 
@@ -4975,11 +4948,11 @@ Hash ops.
 - **Allowed to 2^64 − 1:** xxHash's and Random's _Seed_ (to 2^64 − 1), Counter's _Start_ (to
   2^64 − 1) and _Step_ (−2^63 to 2^63 − 1). The fields are 168 px: 20 decimal digits fit at the
   smallest font.
-- **Old documents** load unchanged: their JSON numbers are read as before, and 149's decimal seed
+- **Old documents** load unchanged: their JSON numbers are read as before, and a decimal string
   (`"18446744073709551615"`) is one of `readInt`'s forms. No migration: an old value's stored form
   is still valid.
 
-## Parse media (task 145)
+## Parse media
 
 **Parse media** is in Parse. The picker finds it by metadata, exif, xmp, iptc, gps, photo, camera,
 image info, tags, mediainfo, forensics, and each format's name and extensions.
@@ -5007,7 +4980,7 @@ image info, tags, mediainfo, forensics, and each format's name and extensions.
 A damaged file still gives its tree, with `warnings` (a PNG's bad CRC names the chunk and its
 offset).
 
-**The proofs** (task 145 fix 1, Chrome Beta at 100 % and 200 %, 16 checks each, no console error).
+**The proofs** (Chrome Beta at 100 % and 200 %, 16 checks each, no console error).
 The expected values come from Node, reading the files themselves:
 
 - **A JPEG made by WIC** (with GPS and an IFD1 thumbnail) in a File node → Parse media → a Tree
@@ -5026,7 +4999,7 @@ The expected values come from Node, reading the files themselves:
 - A warning's row names bytes of the record's own block, past the file: a warning has no range in
   the input.
 
-### Audio (task 157)
+### Audio
 
 The picker also finds Parse media by audio, music, song, id3, cover art, album art, duration, and
 each audio format's name and extensions. Its _Format_ gains MP3, FLAC, Ogg, WAV, AIFF and M4A,
@@ -5057,7 +5030,7 @@ reading the files themselves):
 - **An MP3 that loses sync:** its one warning's row says "Not in the input: Parse media wrote it",
   and the file's Hex view marks nothing.
 
-### Video (task 158)
+### Video
 
 The picker also finds Parse media by video, movie, codec, resolution, frame rate, location, and
 each video format's name and extensions. Its _Format_ gains MP4, MOV, 3GP, Matroska, WebM, AVI and
@@ -5090,7 +5063,7 @@ reading the files themselves):
   RIFF): "from 1 GiB of AVI"; `duration.decimal` pinned → 12, dmlh's 300 frames × avih's 40,000
   µs as Node reads them; the record in 141 ms from the wire (measured in the page).
 
-### The Text encoding, Fix mojibake's chosen pair, the pins (task 159)
+### The Text encoding, Fix mojibake's chosen pair, the pins
 
 Parse media's _More options_ gain **Text encoding**: "As the specs say" (the default), or an
 encoding of the engine's table, with the control Fix mojibake's encodings use. It reads the text the
@@ -5124,7 +5097,7 @@ Node, which decodes the file's own bytes with `TextDecoder('windows-1253')`:
 - **C:** the raw bytes pin's ⚠ and the text pin's ⚠ give the words above (`notInInput`,
   `treeAsText`).
 
-### ASF, WMV and WMA (task 161)
+### ASF, WMV and WMA
 
 The picker also finds Parse media by asf, wmv, wma and Windows Media. Its _Format_ gains ASF, WMV
 and WMA (one family: any of them reads the others), whose labels the Tree view's bar names a
@@ -5212,16 +5185,13 @@ actions, and its keyboard focus draws a ring (the icon at full strength).
 | 12       | Stale                                                               | later: lazy evaluation                                                                                                                                                                                                        | a dot                                  |
 | —        | No input                                                            | `engine.errors.inputMissing`: no glyph, the strip says "no input"                                                                                                                                                             | none                                   |
 
-**A node's busy state ends with its run** (task 135 fix 1; `stores/engine-store.ts`, `endRuns` and
+**A node's busy state ends with its run** (`stores/engine-store.ts`, `endRuns` and
 `engineGone`; `engine-store.test.ts`). A node is busy (the ring, the header's 2 px bar) only while a
-run of it is live. Before, the page left a node busy until the same engine's worker posted a later
-status for it, and two orders of messages never brought one: the worker went while the node ran
-(the transport terminates it when a cancelled request passes its 1 s deadline, as a long Fix
-mojibake's cancel did, and on a crash) and the next engine's run was quick (a run under a pump's
-8 ms posts no status at all); and Cancel, which only cancelled the strips' requests. The user's
-Detect encoding and Fix mojibake kept spinning, and Cancel didn't stop them. The bug was there
-before task 135 (`f963ef7b`'s page, the same steps on Find bytes, logs `repro-gone-f963ef7b.txt`).
-Now, whatever order the messages come in:
+run of it is live. The page can't wait for the same engine's worker to post a later status, as two
+orders of messages never bring one: the worker goes while the node runs (the transport terminates it
+when a cancelled request passes its 1 s deadline, and on a crash) and the next engine's run is quick
+(a run under a pump's 8 ms posts no status at all); and a Cancel that cancels only the strips'
+requests. So, whatever order the messages come in:
 
 - the engine goes (`engine-gone`): every run it had is over, a running node's status unknown
   until the next engine says;
@@ -5253,7 +5223,7 @@ the run's line ("AES-CBC decrypt: 412 MiB of 1.5 GiB, about 3 s left", the time 
 its click cancels (the runtime's cancel). A node waiting on another dims its strip and says which
 ("waiting for AES-CBC decrypt").
 
-A document that bypasses an op that can't be (task 122) shows the engine's `bypassNoPair` as an
+A document that bypasses an op that can't be shows the engine's `bypassNoPair` as an
 input error, in the page's words ("Bypassed, but it can't be (bytes in, record out): it gives no
 value until it's turned on"), with _Turn on_ in its line. Repeat's `repeatNoPair` is the same, with
 _Turn off_.
@@ -5263,7 +5233,7 @@ _Turn off_.
 `tools/bitsmixer/ops.ts`; a `{{name}}` that is one of the op's parameters or ports reads as its label). An
 error never breaks the sheet: it is the node's, and the rest goes on.
 
-## Bypass (task 122)
+## Bypass
 
 `bitsmixer-nodes.md` 2.10: a bypassed op doesn't run, and its main input passes to its main output
 unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
@@ -5272,7 +5242,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   input and one output of the same type (inferred: XOR, Reverse, every codec, bytes to bytes), or
   the spec's `passThrough` (declared: Concat `a → out`, Query `in → out`). Any other op can't be
   bypassed, and its reason comes from its ports: "bytes in, record out" (Parse JSON), "nothing goes
-  in to pass on" (a generator). `text` into a `bytes` port (task 120 fix 1) doesn't make a pair.
+  in to pass on" (a generator). `text` into a `bytes` port doesn't make a pair.
   `op-spec.test.ts` lists every op as inferred, declared or none with its reason, so a new op
   fails until its pair is known.
 - **The node's menu** (`features/nodes/node-menu.tsx`): the header's More button (⋮, on hover) or
@@ -5287,7 +5257,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
 - **The shortcut: Alt+B** on the selected nodes (`bypass-toggle.ts`, matched by the key's place,
   `KeyB`, in the app's list, STRUCTURE.md "To add a shortcut"; so macOS's Option+B is the same key). Chosen as no one else's: the app and Words have no
   Alt+B; VS Code binds Ctrl+B (the side bar) and Ctrl+Shift+B (build) but not Alt+B, and its
-  webview passes it to the page (checked in Insiders 1.147, task 122); a letter on its own stays
+  webview passes it to the page (checked in Insiders 1.147); a letter on its own stays
   free for typing into a selected node (keyboard insertion, 4.6). Never while typing in a field.
 - **Several at once:** on when any of them that can be bypassed isn't, else off. The ones that
   can't are skipped, and a quiet notice along the canvas's bottom says how many ("1 node skipped:
@@ -5310,7 +5280,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   node with `bypassNoPair`, the nodes after it say it failed, the rest runs, and its status offers
   _Turn on_. The glue keeps its wires so its error reaches them.
 
-## Repeat (task 123)
+## Repeat
 
 `bitsmixer-nodes.md` 2.7: a node's op runs again on its own output, its repeat pair's output (bypass's
 pair, on a pure op) feeding the pair's input, until a pass fails, nothing changes, or N times. A
@@ -5321,29 +5291,28 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
   engine's rule). Every op with a pair is pure today; the specs' test says so.
 - **The node's menu:** _Repeat…_ under _Bypass_, greyed with bypass's reason ("bytes in, record
   out") when the op can't repeat. It opens **the Repeat popover** right of the node
-  (`repeat-popover.tsx`, the app's menu surface) and changes nothing (fix 1: it used to start a run
-  with the defaults at once). The popover's choices are **a draft**: _Repeat_ (a node not repeating)
-  or _Apply_ (one repeating, offered only when the draft differs) puts it on the nodes, once, so
-  stepping Max from 2 to 5 runs one run, not four. Escape or a press anywhere else discards it.
-  The draft starts from the node's mode, or from the op's default: _until it fails_ where some
-  inputs fail the op (`failsOnInput`, a decoder), else _N times_ with N = 2 (an encoder). Its
-  rows:
+  (`repeat-popover.tsx`, the app's menu surface) and changes nothing. The popover's choices are **a
+  draft**: _Repeat_ (a node not repeating) or _Apply_ (one repeating, offered only when the draft
+  differs) puts it on the nodes, once, so stepping Max from 2 to 5 runs one run, not four. Escape or
+  a press anywhere else discards it. The draft starts from the node's mode, or from the op's
+  default: _until it fails_ where some inputs fail the op (`failsOnInput`, a decoder), else _N
+  times_ with N = 2 (an encoder). Its rows:
   - _Until:_ It fails / Nothing changes / N times (the segmented control). On an op that never
     fails, _It fails_ is shown greyed (the control's `off` option) with its reason on hover: "Base64
     encode accepts any input, so it never fails". Where a parameter decides which inputs fail
     (`failsWith`), its hint says so: "Strict decides which inputs fail";
-  - _Max:_ the pass limit, a whole number from 1 to 1,000,000, in a `NumberField` (fix 2,
-    `ui/controls/number-field/`: the `EdgeField` with a small pair of spin buttons inside its
+  - _Max:_ the pass limit, a whole number from 1 to 1,000,000, in a `NumberField`
+    (`ui/controls/number-field/`: the `EdgeField` with a small pair of spin buttons inside its
     frame's right edge). A button steps by one; held, it repeats after 0.4 s, then faster. A button
-    is disabled at its bound, doesn't take the focus from the text and isn't in the tab order.
-    Keys, at rest or while typing: Up/Down step by one, Shift+Up/Down and PageUp/PageDown by ten,
-    Home/End go to 1 and 1,000,000; Enter confirms a typed number, Escape puts the value back (and
-    leaves the popover open; the next Escape closes it). **The wheel** steps only while the field
-    has the focus, so scrolling over the popover never changes it; then the wheel is the field's
-    and the canvas doesn't zoom. A typed number out of range is red with "A whole number from 1 to
-    1000000" on hover and isn't taken; a step is clamped to the range. Every change is the
-    draft's, like the other rows;
-  - _Size limit_ (fix 3): the mode's `maxSize`, in the same `NumberField` with the row's own
+    is disabled at its bound, doesn't take the focus from the text and isn't in the tab order. Keys,
+    at rest or while typing: Up/Down step by one, Shift+Up/Down and PageUp/PageDown by ten, Home/End
+    go to 1 and 1,000,000; Enter confirms a typed number, Escape puts the value back (and leaves the
+    popover open; the next Escape closes it). **The wheel** steps only while the field has the
+    focus, so scrolling over the popover never changes it; then the wheel is the field's and the
+    canvas doesn't zoom. A typed number out of range is red with "A whole number from 1 to 1000000"
+    on hover and isn't taken; a step is clamped to the range. Every change is the draft's, like the
+    other rows;
+  - _Size limit_: the mode's `maxSize`, in the same `NumberField` with the row's own
     reading, showing and steps (`features/nodes/repeat-size.ts`; the field knows no units).
     - **Empty is the default**, the larger of 64 MiB and 4 times the input, shown as "Default (64
       MiB)"; emptying the field takes the size limit off the mode.
@@ -5377,7 +5346,7 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
 - **The badge:** a quiet `×3` in the header before the status icon (the output's side of the title),
   in the icon's 60 %: the last pass that counts, or the pass under way while it runs; `×` before a
   run. It opens the status popover. Its 16 px box is centred on the title's text, level with the
-  icon (`vertical-align: text-top`, fix 2: on the baseline the smaller figure sat 2.5 px low).
+  icon (`vertical-align: text-top`: on the baseline the smaller figure would sit 2.5 px low).
 - **The passes** (the status popover's _repeat_ line, `repeat-passes.tsx`): why it stopped ("Pass 4
   failed, so pass 3 is the last: Not Base64: …", "Pass 6 isn't readable text, so pass 5 is the
   last", "3 passes, as set"), then one row per pass: its number, size and first 16 bytes. A pass
@@ -5392,7 +5361,7 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
 - **The pass limit:** stopping at `max` under _It fails_ or _Nothing changes_ is 2.7's limit error
   (the engine's cut `passes`): "Stopped at 64 passes, this node's limit: it gives the last of them",
   with _Run with 10×_ (Max × 10, up to 1,000,000). The last pass is kept.
-- **The size limit** (fix 1): a pass over the repeat's size limit isn't kept (the engine's cut
+- **The size limit**: a pass over the repeat's size limit isn't kept (the engine's cut
   `passSize`): "Pass 54 would be over 64 MiB, this node's size limit, so pass 53 is the last", with
   _Run with 10×_, which saves `maxSize` (ten times the limit) with the mode.
 - **It's an edit** like bypass: `"repeat"` on the node (DOCUMENT.md), marked `*`; changing the pass
@@ -5401,7 +5370,7 @@ node's mode, like bypass, not a node with an inner chain: its parameters and wir
 - **A document repeating an op that can't** opens as it is: the engine fails the node with
   `repeatNoPair` ("Repeats, but it can't (bytes in, record out): it gives no value until repeat is
   off"), and its status offers _Turn off_. So does one asking _until it fails_ of an op that never
-  fails (`repeatNeverFails`, fix 1).
+  fails (`repeatNeverFails`).
 
 ## The picker
 
@@ -5423,19 +5392,19 @@ After Extract, three sections group the structured-data ops in this order:
 Search matches every word in titles, ids and `aliases`, then in descriptions (the shared
 `sidebar-search.ts`, tested): a title that starts with the query first, then a word of a title ("json" finds Parse
 JSON), then an alias, then the rest; while searching the groups come in the order of their best
-match (task 120 fix 1). Each entry shows its title, its category's colour and its signature, the
-input and output ports' glyphs drawn by the canvas's port component ("Ports", task 138). A click
+match. Each entry shows its title, its category's colour and its signature, the
+input and output ports' glyphs drawn by the canvas's port component ("Ports"). A click
 adds the node in a free spot of the visible area (`findFreePosition`); a drag places it where it's
 dropped on the sheet; Enter in the search adds the first match. The inputs (the File node) and the
 monitors come first, each in a group of its own with its own colour: the inputs light
 (`categories.input`), the monitors the dark slate of their headers with a light outline. Tree
 view's entry says under its title "Wire it after a parser" (one line at 100 %), and its hover names
 the parsers there are, from the ops (`parserTitles`: the ops with a `record` out of an input that
-isn't one: Parse JSON, Parse YAML and Parse TOML since task 124), so it grows as parsers come. Tree view's own texts say "a parser's
-output, such as Parse JSON's": its input's hover, its empty node, and a refused drop's hint
-(task 121).
+isn't one: Parse JSON, Parse YAML, Parse TOML and the others), so it grows as parsers come. Tree
+view's own texts say "a parser's output, such as Parse JSON's": its input's hover, its empty node,
+and a refused drop's hint.
 
-**Each monitor has its own icon** (task 120 fix 2; `features/nodes/monitor-icon.tsx`), so they can
+**Each monitor has its own icon** (`features/nodes/monitor-icon.tsx`), so they can
 be told apart at a glance: Hex view a grid of cells (`LuGrid3X3`), Text view lines of text
 (`LuAlignLeft`), Tree view a branching tree (`LuListTree`), one set of Lucide's outline icons. In
 the picker each is in place of the monitor's colour bar, in the monitors' outline colour, taking the
@@ -5447,12 +5416,12 @@ the eye, with the view-only words still on its hover. The inputs and the ops kee
 the title text's centre line by one rule, whatever glyph is inside (a monitor's icon, the chain mark
 of an instance, a Chain input or a Chain output). No node sets an offset of its own.
 
-**The list scrolls inside the window** at every height (task 120 fix 1): the column's flex chain
+**The list scrolls inside the window** at every height: the column's flex chain
 has `min-height: 0` down to the list (otherwise the sheet area can grow to the
 list's whole height, past the window), the app's `FlexyScrollbar` is shown while it overflows (the
 native one hidden), and a fade at its bottom says there's more below.
 
-**The panel resizes, closes and folds** (task 128), so a list that grows stays usable; search is
+**The panel resizes, closes and folds**, so a list that grows stays usable; search is
 still the main way to an op:
 
 - **The width:** the panel's right edge is the app's splitter (`ui/controls/splitter`,
@@ -5496,21 +5465,21 @@ still the main way to an op:
   all of a profile's BitsMixer editors, kept across closing an editor and reloading the window), and
   a key of the storage file on the desktop. Changing them never makes a document dirty.
 
-**A wire dropped where it can't go** (task 120 fix 1): while a wire is over a port it can't go into,
+**A wire dropped where it can't go**: while a wire is over a port it can't go into,
 the port is drawn refused and a hint by it says why and what fits (`drop-hint.tsx`, from
 `dropRefusal` in `stores/ports.ts`): "This takes bytes or text; this wire carries a record", Decode
 text for bytes into text (with _Converters_ off: on, that wire gets a Decode text
 chip), a loop. A `bytes` or `text` wire over a Tree view offers a parser
 instead, and dropping it there puts that parser between them, wired, where it overlaps no node
 (`insert-parse.ts`: to the Tree view's left at its top, else the nearest free spot,
-`findFreeNear`, in view when there's room). **Which parser** (task 124): Parse JSON, unless the
+`findFreeNear`, in view when there's room). **Which parser**: Parse JSON, unless the
 data clearly is YAML or TOML: the name of the file the wire comes from (a File node's or an
 Input's loaded file, through the ops before it), `.yaml` or `.yml` Parse YAML, `.toml` Parse
 TOML; else its first bytes (an Input's own, or 4 KiB the engine gives for the wire), their first
 line that isn't blank or a comment: `---`, `%YAML`, `- item` or `key: value` is YAML, `key = value`
 or a `[table]` followed by one is TOML, anything else JSON. The hint says so ("a parser … Parse
 JSON, or Parse YAML or Parse TOML when the data is one"); when neither the name nor an Input's own
-bytes say, the drop asks the engine for the first bytes, then inserts. **Parse XML** (task 125)
+bytes say, the drop asks the engine for the first bytes, then inserts. **Parse XML**
 for a name ending in `.xml`, `.svg`, `.xsd`, `.xsl`, `.xslt`, `.pom`, `.csproj` and the like
 (project files, `.plist`, `.rss`, `.atom`, `.xaml`, `.resx`, `.kml`, `.gpx`, ...), else for text
 whose first thing is `<?xml`, a comment, the doctype or a tag, or UTF-16 with a BOM and a `<`.
@@ -5528,7 +5497,7 @@ words count a folder as a file. The desktop's webview gives the page no path for
 engine opens only what the host opened, so there the open dialog stays the way in: the sheet takes
 no drop there, nor in VS Code (`DROP_FILES`), on an Input either.
 
-### Pins (task 141 fix 1)
+### Pins
 
 Any entry, an op or a source or a view, can be pinned: a pin (`LuPin`, the Tree view's pin, its
 size and its amber) on the row's right at its hover or focus, or **P** on a focused row. The
@@ -5538,7 +5507,7 @@ pin, shown on a pinned row always, as its mark. Nothing is pinned by default. Th
 `bm-settings`'s `picker.pinned` (the settings storage: the desktop's storage file, localStorage
 on the web and in VS Code's webview, as the rest of the picker's settings).
 
-## The dialogs' folders (task 141 fix 1)
+## The dialogs' folders
 
 Every BinEye dialog, Words' and BitsMixer's (`utils/dialog-folders.ts`, installed at start in
 `main.tsx`):
@@ -5590,10 +5559,10 @@ doesn't match.
 BitsMixer's lines are under the row (the progress bar, the message). The message is always in words (`docErrorText`):
 a container's refusal by its code, a host's or the engine's by theirs (`engine-gone`,
 `not-approved`, `not-found`, `open-failed`, ...), anything else as "That didn't work. The details
-are in the log." The error's own text goes to the log (task 114: "this desktop host opens no
+are in the log." The error's own text goes to the log ("this desktop host opens no
 documents" reached the toolbar as it was).
 
-**A desktop host that doesn't match the page** (task 114; HOST.md, "The page and the host"): New,
+**A desktop host that doesn't match the page** (HOST.md, "The page and the host"): New,
 Open, Save, Save As and Close are off, nothing about documents runs, and one quiet line at the sheet's
 top left (`features/sheets/bitsmixer-sheet/host-notice.tsx`) says "This BinEye app is older than
 this page. Rebuild the app." (or newer: "Rebuild the page."), "Open and Save are off until they
@@ -5612,7 +5581,7 @@ the chosen view into the file. The unsaved indicator tracks
 edits such as adding, moving, resizing or removing a node, changing a wire, parameter, value or
 pin, adding, renaming, reordering or closing a sheet, and changing the speed notes setting.
 
-**In VS Code** (task 113, [VSCODE.md](VSCODE.md)) VS Code owns the file: its tab and dirty dot,
+**In VS Code** ([VSCODE.md](VSCODE.md)) VS Code owns the file: its tab and dirty dot,
 Save, Save As and Revert. Progress and document messages appear as needed. Open and New use VS
 Code's dialogs.
 
@@ -5667,48 +5636,47 @@ windows writing at once can lose an id, which leaves a container behind, and nev
 The sheet is the library's `NodeCanvas` (`features/sheets/bitsmixer-sheet/bitsmixer-sheet.tsx`):
 dragging a node, panning and zooming write to the DOM through the engine, and the store hears of a
 gesture once it ends (`onNodeMove`, the viewport's commit). The engine sheet subscription skips its
-graph projection when the node positions are the only change. Task 111 counted 0 React renders during
-each of the three.
+graph projection when the node positions are the only change. Measured: 0 React renders during each
+of the three.
 
 ## Tests
 
 Jest: `graph-glue.test.ts` (the projection and the edits' order, and that the edits applied give
 the new graph), `sheet-store.test.ts` (nodes, validity, wired parameters, the engine store's
 merge), `hex-windows.test.ts` (windows for a scroll, a jump, a resize, the end; offsets; the
-scrollbar; the LRU), `status-model.test.ts` (the states and their priority), `sidebar-search.test.ts` (task 128: the
-groups, open or folded, across a search and its clearing, a new category open),
-`format.test.ts`, the controls' `bytes-value.test.ts`, `segmented.test.tsx` and `splitter.test.tsx`
-(task 128: the clamp, the keys, a drag, the double-click, a pane shown smaller);
-`bm-settings.test.ts` (task 128: the picker's fields read and merged over the defaults); task 114's
+scrollbar; the LRU), `status-model.test.ts` (the states and their priority),
+`sidebar-search.test.ts` (the groups, open or folded, across a search and its clearing, a new
+category open), `format.test.ts`, the controls' `bytes-value.test.ts`, `segmented.test.tsx` and
+`splitter.test.tsx` (the clamp, the keys, a drag, the double-click, a pane shown smaller);
+`bm-settings.test.ts` (the picker's fields read and merged over the defaults); the
 `features/input-editor/` tests (`patched-bytes.test.ts`: overwrite, insert, delete, a windowed base;
-task 115: the engine's `patch-vectors.json` word for word, random edits to a patch and back, the
-fold in steps, a base offset's place in the value; `hex-edit-model.test.ts`: nibbles, insert,
-Backspace and Delete, the selection, moves, paste; `paste.test.ts`: the hex forms and plain text;
+the engine's `patch-vectors.json` word for word, random edits to a patch and back, the fold in
+steps, a base offset's place in the value; `hex-edit-model.test.ts`: nibbles, insert, Backspace and
+Delete, the selection, moves, paste; `paste.test.ts`: the hex forms and plain text;
 `input-value.test.ts`: the manifest's forms; `encoding-chip.test.tsx`: the menu closes on a press
-outside it, on Escape and on a pick) and the encodings' `encodings.test.ts`; task 112's
-`manifest-glue.test.ts` (the sheet to the manifest and back, unknown parts kept) and
-`source-model.test.ts` (each state's glyph, line and actions; the review line; fix 1: where the file
-lives, a link, a loaded file with and without a path, an old sheet), with the format's
-`schema.test.ts` (DOCUMENT.md). Task 114 fix 1 adds `bm-settings.test.ts` (Drag Lock, read,
-written, an unreadable value), the client's `desktop.test.ts` (`revealFile`: a path the host refuses
-is an error) and the extension's `links-host.test.ts` (`known`: a picked file, an approved link,
-nothing else).
+outside it, on Escape and on a pick) and the encodings' `encodings.test.ts`; `manifest-glue.test.ts`
+(the sheet to the manifest and back, unknown parts kept) and `source-model.test.ts` (each state's
+glyph, line and actions; the review line; where the file lives, a link, a loaded file with and
+without a path, an old sheet), with the format's `schema.test.ts` (DOCUMENT.md).
+`bm-settings.test.ts` has Drag Lock too (read, written, an unreadable value); then the client's
+`desktop.test.ts` (`revealFile`: a path the host refuses is an error) and the extension's
+`links-host.test.ts` (`known`: a picked file, an approved link, nothing else).
 
-Task 122 adds `stores/bypass.test.ts`: which nodes can be bypassed, the toggle of several, the
+`stores/bypass.test.ts`: which nodes can be bypassed, the toggle of several, the
 engine's graph (`bypass`, the other outputs' wires left out, `setBypass` edits both ways), the
 selection, `missingInput` through a bypassed node, the manifest's field and the status icon's
 state; `op-spec.test.ts` knows every op's pair.
 
-Task 123 adds `stores/repeat.test.ts`: which nodes can repeat, a selection, the mode as a document
+`stores/repeat.test.ts`: which nodes can repeat, a selection, the mode as a document
 has it (each field checked), the engine's graph (`repeat`, `setRepeat` on, for another pass and
 off), the sheet's changes, the strip's pass note, the status icon's states (the passes, the pass
-limit with _Run with 10×_, _Turn off_); `op-spec.test.ts` says every op with a pair is pure. Fix 2
-adds `ui/controls/number-field/number-field.test.tsx` (the keys, the bounds and the clamp, the
-buttons disabled at their bound, a held button, the wheel ignored without the focus, Escape) and a
-`repeat-popover.test.tsx` case for Max (a step is the draft's; Escape while typing keeps the
+limit with _Run with 10×_, _Turn off_); `op-spec.test.ts` says every op with a pair is pure.
+`ui/controls/number-field/number-field.test.tsx` (the keys, the bounds and the clamp, the buttons
+disabled at their bound, a held button, the wheel ignored without the focus, Escape), and
+`repeat-popover.test.tsx` has a case for Max (a step is the draft's; Escape while typing keeps the
 popover open).
 
-Task 138 adds `ui/connection-dot.test.tsx` cases (a free port is its colour mixed with the node's
+The ports: `ui/connection-dot.test.tsx` (a free port is its colour mixed with the node's
 ground, opaque, never opacity; the outline fades with it; text's and a record's inside stay the
 ground; the mix's values and its `color-mix` fallback), `stores/wired-ports.test.ts` (an edge in, an
 edge out, a parameter's edge, a kept Check letter, a converter's wire, the stable key),
@@ -5716,15 +5684,15 @@ edge out, a parameter's edge, a kept Check letter, a converter's wire, the stabl
 each port's shape, list outline, strength and hover) and `features/picker/picker-glyphs.test.tsx`
 (the picker's glyphs: the port component, the List input's outline, colours by side, full strength,
 the hovers; the legend: every shape, free and wired, the sides, the chip, Escape and a press
-outside; task 138 fix 1: the list row's four outlined shapes and their hovers, each the ports' own
-words for that list, and every type row in the hovers' words).
+outside; the list row's four outlined shapes and their hovers, each the ports' own words for that
+list, and every type row in the hovers' words).
 
-The task's browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the
-render counts) are scripts in its folder, not CI.
+The browser and desktop checks (the chain against known bytes, 2 GiB, the errors, the render counts)
+aren't in CI.
 
 ## Not here yet
 
 Words links, the `url` and `clipboard` sources, _Freeze
-output_, file watchers, format detection and its badge, keyboard insertion and auto layout, undo, iteration (Map, Try range, and Repeat over a group:
-task 123 made Repeat a node's mode), recorders,
-side effects, the other controls of 4.2, and the monitors other than hex and text.
+output_, file watchers, format detection and its badge, keyboard insertion and auto layout, undo,
+iteration (Map, Try range, and Repeat over a group: Repeat is a node's mode), recorders, side
+effects, the other controls of 4.2, and the monitors other than hex and text.
