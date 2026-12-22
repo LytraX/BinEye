@@ -4,7 +4,7 @@ import { keysText } from './keys';
 import { settingLink } from './settings-page';
 import { shortcutNamed } from './shortcuts-page';
 
-const NAMES = { Escape: 'Esc', Drag: 'drag', Click: 'click' };
+const NAMES = { Escape: 'Esc', Drag: 'drag', Click: 'click', Wheel: 'wheel' };
 const screen = {
   ui: { settings: { title: 'Settings' }, sheetExport: { scaleSetting: 'PNG export scale' } },
   tools: { words: { settings: { title: 'Words' } } },
@@ -23,6 +23,7 @@ it.each([
   [{ id: 'history.redo' }, 'Ctrl+Shift+Z (Cmd+Shift+Z on macOS)'],
   [{ id: 'selection.clear' }, 'Esc'],
   [{ id: 'canvas.pan' }, 'Space+drag'],
+  [{ id: 'canvas.zoom' }, 'Ctrl+wheel (Cmd+wheel on macOS)'],
   [{ keys: 'Ctrl+S' }, 'Ctrl+S (Cmd+S on macOS)'],
   // The key of that name on a Mac too
   [{ keys: 'Control+Click' }, 'Ctrl+click'],

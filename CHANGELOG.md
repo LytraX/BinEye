@@ -12,6 +12,10 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ## Unreleased
 
+### Added
+
+- On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
+
 ### Fixed
 
 - BitsMixer: *Generate* on Random's *Seed* is on the field's own edge, beside its base, as it is on

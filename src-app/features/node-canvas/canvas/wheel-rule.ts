@@ -6,7 +6,8 @@
  *   can scroll in the wheel's direction (its `overflow` auto, scroll or overlay on that axis, and
  *   not already at that end) gets the wheel: the browser scrolls it, the canvas does nothing.
  *   `deltaY` is checked on the y axis, `deltaX` (a horizontal wheel, Shift+wheel) on the x axis.
- * - **Ctrl+wheel always zooms** (a trackpad's pinch arrives as one too), even over a scroller.
+ * - **Ctrl+wheel always zooms** (a trackpad's pinch arrives as one too), and Cmd+wheel on a Mac,
+ *   even over a scroller.
  * - **An element can opt out** with `data-canvas-wheel="zoom"`: the walk stops there and the
  *   canvas zooms.
  * - **The end of a scroll isn't a zoom:** while a wheel gesture that scrolled goes on (wheel events
@@ -85,13 +86,13 @@ export interface WheelGesture {
 export function wheelAction(
   gesture: WheelGesture,
   now: number,
-  ctrl: boolean,
+  zooms: boolean,
   hasScroller: boolean
 ): WheelAction {
   const same = now - gesture.last < GESTURE_GAP_MS;
   gesture.last = now;
   if (!same) gesture.scrolled = false;
-  if (ctrl) return 'zoom';
+  if (zooms) return 'zoom';
   if (hasScroller) {
     gesture.scrolled = true;
     return 'scroll';

@@ -74,7 +74,13 @@ const SPECS = {
   'docs.search': { place: 'documentation', keys: ['/'], with: ['Shift'] },
 
   'canvas.pan': { place: 'sheet', keys: ['Space+Drag'], with: ANY },
-  'canvas.zoom': { place: 'sheet', keys: ['Control+Wheel'], with: ANY },
+  // Control on a Mac too: a trackpad's pinch arrives as Ctrl and the wheel
+  'canvas.zoom': {
+    place: 'sheet',
+    keys: ['Control+Wheel'],
+    mac: ['Ctrl+Wheel', 'Control+Wheel'],
+    with: ANY,
+  },
   'wire.reroute': { place: 'sheet', keys: ['Alt+Click', 'Double-click'], with: ANY },
   'reroute.fine': { place: 'sheet', keys: ['Shift+Drag'], with: ANY },
 

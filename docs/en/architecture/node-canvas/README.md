@@ -209,8 +209,8 @@ leave a session stuck.
     gets the wheel: no `preventDefault`, no zoom, the browser scrolls it (an Input node's textarea,
     any scrolling list in a node). `deltaY` on the y axis, `deltaX` (a horizontal wheel,
     Shift+wheel) on the x axis.
-  - **Ctrl+wheel always zooms**, a trackpad's pinch too (it arrives with `ctrlKey`), even over a
-    scroller.
+  - **Ctrl+wheel always zooms**, a trackpad's pinch too (it arrives with `ctrlKey`), and on a Mac
+    Cmd+wheel (`canvas.zoom` in `shortcuts.ts`), even over a scroller.
   - **The end of a scroll isn't a zoom:** while a wheel gesture that scrolled goes on (events less
     than 300 ms apart, `GESTURE_GAP_MS`), a wheel with nothing left to scroll is swallowed (no zoom,
     and the page doesn't scroll); after a 300 ms pause, a new gesture zooms. 300 ms: a mouse wheel's
