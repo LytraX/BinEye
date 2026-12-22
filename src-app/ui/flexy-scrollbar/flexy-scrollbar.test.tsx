@@ -8,6 +8,14 @@ import { useRef, useState } from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 import { FlexyScrollbar } from './flexy-scrollbar';
 
+let mockOnMac = false;
+jest.mock('@ui/menu/utils', () => ({
+  ...jest.requireActual<object>('@ui/menu/utils'),
+  get shownOnMac() {
+    return mockOnMac;
+  },
+}));
+
 const observed: Element[] = [];
 let resized: () => void = () => undefined;
 
@@ -127,3 +135,13 @@ it('the wheel over the track scrolls the box, Ctrl+wheel goes on to what zooms',
   expect(fireEvent.wheel(bar, { deltaY: 40, ctrlKey: true })).toBe(true);
   expect(outer).toHaveBeenCalledTimes(1);
 });
+
+it.each([true, false])(
+  'Cmd and the wheel over the track goes on to what zooms on a Mac: %s',
+  mac => {
+    mockOnMac = mac;
+    const { container } = render(<Strip />);
+    const bar = track(container) as HTMLElement;
+    expect(fireEvent.wheel(bar, { deltaY: 40, metaKey: true })).toBe(mac);
+  }
+);

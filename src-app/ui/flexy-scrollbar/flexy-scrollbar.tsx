@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useImperativeHandle } from 'react';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
+import { shownOnMac } from '@ui/menu/utils';
 import { ownerWindowOf } from '@ui/owner-window';
 import cc from 'classcat';
 import styles from './flexy-scrollbar.module.scss';
@@ -244,10 +246,10 @@ export function FlexyScrollbar({
       }
     };
 
-    // Mouse wheel support for horizontal scrolling on track. Ctrl+wheel (a trackpad's pinch comes
-    // as one) isn't a scroll: it goes on to whatever zooms (a canvas around the content)
+    // Mouse wheel support for horizontal scrolling on track. The zoom's wheel (a trackpad's
+    // pinch comes as one) isn't a scroll: it goes on to whatever zooms (a canvas around the content)
     const handleTrackWheel = (e: WheelEvent) => {
-      if (!content || e.ctrlKey) return;
+      if (!content || isShortcut(e, 'canvas.zoom', shownOnMac)) return;
       e.preventDefault();
       e.stopPropagation();
       if (isHorizontal) {
