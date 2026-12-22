@@ -5,15 +5,20 @@
 import type { NodeDrawing } from '@shared/domain/wire-paths';
 import { unnamedNodeTitle } from '@shared/tools/bitsmixer/node-titles';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
-import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { wiredInto } from '@shared/tools/bitsmixer/param-rows';
+import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { estimatedSize, type SizeFacts } from './node-sizes';
 import { portHeight, VIEWS } from './port-places';
 import { hasTwinSockets, portsOf } from './wires';
 
-export const bmDrawing = (sourceOf: SizeFacts['sourceOf']): NodeDrawing<BmUiNode> => ({
-  size: node => estimatedSize(node, { sourceOf }),
+/** `edges`: the sheet's wires, as a wired option's row is drawn though the others are folded */
+export const bmDrawing = (
+  sourceOf: SizeFacts['sourceOf'],
+  edges: readonly BmEdge[]
+): NodeDrawing<BmUiNode> => ({
+  size: node => estimatedSize(node, { sourceOf, wired: wiredInto(edges, node.id) }),
   ports: portsOf,
-  portHeight,
+  portHeight: (node, height) => portHeight(node, height, wiredInto(edges, node.id)),
   title: node =>
     givenName(node) ??
     unnamedNodeTitle(node, 'source' in node && node.source ? sourceOf?.(node.source) : undefined),

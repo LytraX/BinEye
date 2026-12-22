@@ -4,16 +4,23 @@
  * parameter's port has a wire, the setting that would hide its row is locked: its control is
  * disabled, and its hover names the wired rows. So is a setting that would hide a wired output.
  * A sheet saved with a wire on a hidden row (an older build's) shows the row, and the setting its
- * saved value, locked; nothing is removed.
+ * saved value, locked; nothing is removed. The options folded under More options follow the same
+ * rule: a wired one's row stays there while the others fold away, their ports with them.
  */
+import { edgesByReceiver, portKey, type Edge } from '@shared/domain/edges';
 import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { opText } from '@shared/tools/bitsmixer/ops';
-import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
+import type { OpParam, OpSpec } from '@shared/tools/bitsmixer/op-spec';
 
 /** A wired parameter's port: by its id (the map op-node.tsx keeps, or any set of ids) */
-interface Wired {
+export interface Wired {
   has(id: string): boolean;
 }
+
+/** The ports of a node that these wires go into */
+export const wiredInto = (edges: readonly Edge[], node: string): Wired => ({
+  has: port => edgesByReceiver(edges).has(portKey({ node, port })),
+});
 
 /**
  * The ids of the parameters whose rows are shown, in the spec's order; an internal one never (the
@@ -27,6 +34,34 @@ export function rowsShown(
   return spec.params
     .filter(p => !p.internal && (paramShown(spec, p, values) || (!!p.port && wired.has(p.id))))
     .map(p => p.id);
+}
+
+/** A node's parameters by where their rows are, each in the spec's order */
+export interface ParamRows {
+  /** Over More options */
+  basic: OpParam[];
+  /** Drawn under More options: all of them while it is open, else the wired ones */
+  options: OpParam[];
+  /** Folded away under it: no row, so no port */
+  folded: OpParam[];
+}
+
+/** The rows a node draws, with More options `open` or not */
+export function paramRows(
+  spec: Pick<OpSpec, 'params'>,
+  values: Readonly<Record<string, unknown>>,
+  wired: Wired,
+  open: boolean
+): ParamRows {
+  const ids = new Set(rowsShown(spec, values, wired));
+  const shown = spec.params.filter(p => ids.has(p.id));
+  const drawn = (p: OpParam) => open || (!!p.port && wired.has(p.id));
+  const advanced = shown.filter(p => p.advanced);
+  return {
+    basic: shown.filter(p => !p.advanced),
+    options: advanced.filter(drawn),
+    folded: advanced.filter(p => !drawn(p)),
+  };
 }
 
 /**

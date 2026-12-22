@@ -10,14 +10,11 @@ export { ARRANGE_GAP } from '@shared/domain/arrange';
 type SourceOf = SizeFacts['sourceOf'];
 type Sheet = Pick<BmSheet, 'nodes' | 'edges'>;
 
-export const rectOf = (node: BmUiNode, sourceOf: SourceOf) =>
-  layout.rectOf(node, bmDrawing(sourceOf));
-
 export const arrangedPlaces = (sheet: Sheet, sourceOf: SourceOf) =>
-  layout.arrangedPlaces(sheet, bmDrawing(sourceOf));
+  layout.arrangedPlaces(sheet, bmDrawing(sourceOf, sheet.edges));
 
 export const arrangedAmong = (sheet: Sheet, ids: readonly string[], sourceOf: SourceOf) =>
-  layout.arrangedAmong(sheet, ids, bmDrawing(sourceOf));
+  layout.arrangedAmong(sheet, ids, bmDrawing(sourceOf, sheet.edges));
 
 export const placeNear = (
   node: BmUiNode,
@@ -25,4 +22,4 @@ export const placeNear = (
   edges: BmSheet['edges'],
   sourceOf: SourceOf,
   given?: (edge: BmEdge) => GivenEnds | null
-) => layout.placeNear(node, others, edges, bmDrawing(sourceOf), given);
+) => layout.placeNear(node, others, edges, bmDrawing(sourceOf, edges), given);

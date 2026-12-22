@@ -55,9 +55,18 @@ interface NumberParamFieldProps {
   form?: ParamForm;
   /** Another input decides it: shown, not editable */
   locked: boolean;
+  /** The parameter's action, in the field's pill */
+  edgeAction?: React.ReactNode;
 }
 
-export function NumberParamField({ nodeId, param, value, form, locked }: NumberParamFieldProps) {
+export function NumberParamField({
+  nodeId,
+  param,
+  value,
+  form,
+  locked,
+  edgeAction,
+}: NumberParamFieldProps) {
   const { t } = useTranslation();
   const range = useMemo(() => rangeOf(param), [param]);
   const signed = isSigned(range);
@@ -126,6 +135,7 @@ export function NumberParamField({ nodeId, param, value, form, locked }: NumberP
           noWrap
           fixedWidth={FIELD_WIDTH}
           locked={locked}
+          edgeAction={edgeAction}
           invalid={pending !== null}
           onChange={onChange}
           onBaseChange={locked ? undefined : onBaseChange}

@@ -64,7 +64,10 @@ beforeAll(() => {
 
 beforeEach(() => useSheetStore.getState().reset());
 
-it('gives every port of every op the element of its row', () => {
+it.each([
+  ['open', true],
+  ['folded', false],
+])('gives every port of every op the element of its row, its options %s', (_, open) => {
   const missing: string[] = [];
   let anchored = 0;
   for (const op of allOps()) {
@@ -72,8 +75,7 @@ it('gives every port of every op the element of its row', () => {
     const id = useSheetStore
       .getState()
       .addNode({ kind: 'op', op: op.id, params: {} }, { x: 0, y: 0 });
-    // The folded rows too: an advanced parameter can have a port
-    useSheetStore.getState().setAdvanced(id, true);
+    useSheetStore.getState().setAdvanced(id, open);
     const node = useSheetStore.getState().nodes[0] as never;
     const Node = OpNode as unknown as React.ComponentType<Record<string, unknown>>;
     const { container, unmount } = render(

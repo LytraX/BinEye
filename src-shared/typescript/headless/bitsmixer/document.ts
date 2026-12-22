@@ -9,6 +9,7 @@ import { kindTitle, opaqueKind } from '../../tools/bitsmixer/node-titles';
 import { chainPortLabel } from '../../tools/bitsmixer/chain-texts';
 import { definitionSheet } from '../../tools/bitsmixer/edit/chain-sheet';
 import { estimatedSize } from '../../tools/bitsmixer/edit/node-sizes';
+import { wiredInto } from '../../tools/bitsmixer/param-rows';
 import { chainPorts } from '../../tools/bitsmixer/projection/chain-interface';
 import { givenName } from '../../tools/bitsmixer/projection/node-names';
 import { engineRepeat } from '../../tools/bitsmixer/projection/repeat-form';
@@ -185,7 +186,10 @@ class BitsMixerDocument implements OpenDocument {
         id: sheet.id,
         name: sheet.displayName,
         nodes: sheet.nodes.map(node => {
-          const { width, height } = estimatedSize(node, { sourceOf: this.refOf });
+          const { width, height } = estimatedSize(node, {
+            sourceOf: this.refOf,
+            wired: wiredInto(sheet.edges, node.id),
+          });
           return { ...this.graphNode(node), x: node.x, y: node.y, width, height };
         }),
         wires: wiresOf(sheet.edges),

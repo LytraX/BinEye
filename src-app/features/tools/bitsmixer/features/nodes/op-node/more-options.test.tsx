@@ -1,4 +1,7 @@
-/** A folded *More options* names the options that aren't at their default */
+/**
+ * More options folded: it names the options that aren't at their default, and an option's row and
+ * port go away with it, but for a wired one's
+ */
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { i18n } from '@i18n';
@@ -6,8 +9,12 @@ import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { OpNode } from './op-node';
 
+let mockPorts: string[] = [];
 jest.mock('@features/node-canvas/nodes/base-node', () => ({
-  BaseNode: (p: { children: React.ReactNode }) => <div>{p.children}</div>,
+  BaseNode: (p: { children: React.ReactNode; connectionDefinitions: { id: string }[] }) => {
+    mockPorts = p.connectionDefinitions.map(d => d.id);
+    return <div>{p.children}</div>;
+  },
 }));
 jest.mock('@features/node-canvas/engine/engine-context', () => ({
   useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
@@ -80,4 +87,46 @@ it('names what is changed under it, only while it is folded', () => {
   expect(fold({ ...word, order: 'big' })).toBe('More options');
   expect(fold({ ...word, order: 'little' })).toBe('More optionsByte order');
   expect(fold({ ...word, order: 'little' }, true)).toBe('Fewer options');
+});
+
+describe('an option with a port', () => {
+  const Node = OpNode as unknown as React.ComponentType<Record<string, unknown>>;
+  const drawn = (id: string) => {
+    const node = useSheetStore.getState().nodes.find(n => n.id === id);
+    const { container, unmount } = render(<Node node={node} {...frame} />);
+    const rows = [...container.querySelectorAll('[data-bm-param]')].map(
+      row => (row as HTMLElement).dataset.bmParam
+    );
+    const words = screen.getByRole('button', { name: /(More|Fewer) options/ }).textContent;
+    unmount();
+    return { rows, ports: mockPorts, words };
+  };
+
+  it.each([
+    ['cipher.aes.encrypt', { mode: 'gcm', tagLength: 12 }, 'tagLength', 'Tag length'],
+    ['cipher.chacha20.crypt', { counter: 1 }, 'counter', 'Counter'],
+    ['cipher.rc4.crypt', { drop: 768 }, 'drop', 'Drop'],
+    ['list.split.split', { limit: 5 }, 'limit', 'Most items'],
+  ])('%s: folds away with its port, and stays while it is wired', (op, params, option, label) => {
+    const store = useSheetStore.getState();
+    const number = store.addNode({ kind: 'input.number' }, { x: 0, y: 0 });
+    const id = store.addNode({ kind: 'op', op, params } as never, { x: 400, y: 0 });
+
+    const folded = drawn(id);
+    expect(folded.rows).not.toContain(option);
+    expect(folded.ports).not.toContain(option);
+    expect(folded.words).toBe(`More options${label}`);
+
+    expect(store.connect({ node: number, port: 'out' }, { node: id, port: option })).toBe(true);
+    const wired = drawn(id);
+    expect(wired.rows).toEqual([...folded.rows, option]);
+    expect(wired.ports).toContain(option);
+    expect(wired.words).toBe('More options');
+
+    store.disconnect({ node: id, port: option });
+    expect(drawn(id)).toEqual(folded);
+
+    store.setAdvanced(id, true);
+    expect(drawn(id).ports).toContain(option);
+  });
 });

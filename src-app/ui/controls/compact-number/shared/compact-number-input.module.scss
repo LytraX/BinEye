@@ -181,9 +181,9 @@
   color: #ef4444;
 }
 
-// A pill with a size chip stays on one line, wider than the field if it must, as its chips are
-// short words: "1,536 KiB | BASE 10 | SIGNED" mustn't break inside a chip
-.pillSizes {
+// A pill with a size chip, or the field's action, stays on one line, wider than the field if it
+// must, as its chips are short words: "1,536 KiB | BASE 10 | SIGNED" mustn't break inside a chip
+.pillOneLine {
   white-space: nowrap;
 }
 

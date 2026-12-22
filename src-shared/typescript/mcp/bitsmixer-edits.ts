@@ -141,7 +141,7 @@ export interface BmApplied {
 const placedIn = (doc: edits.EditedDocument): PlacedDocument<BmUiNode, BmEdge> => ({
   sheet(id) {
     const on = doc.sheets.find(s => s.id === id);
-    return on && { ...on, drawing: bmDrawing(edits.sourcesOf(doc)) };
+    return on && { ...on, drawing: bmDrawing(edits.sourcesOf(doc), on.edges) };
   },
   touched: () => doc.sheets.flatMap(({ id }) => (doc.touched.has(id) ? [id] : [])),
   move: (sheet, id, x, y) => edits.moveNode(doc, sheet, id, x, y),

@@ -3,7 +3,7 @@ import type { ConnectionPointDefinition, PortDescription } from '@shared/domain/
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { hidingLocks, rowsShown } from '@shared/tools/bitsmixer/param-rows';
+import { hidingLocks, paramRows } from '@shared/tools/bitsmixer/param-rows';
 import { converterOf, flowOf, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { typeGiven } from '@shared/tools/bitsmixer/projection/converters';
 import { portGlyph } from './port-glyph';
@@ -42,18 +42,26 @@ export function useVisiblePortRows(
   values: Readonly<Record<string, BmParam>>,
   wired: ReadonlyMap<string, string>,
   wiredOuts: ReadonlySet<string>,
-  label?: (field: string) => string
+  {
+    label,
+    open = true,
+  }: {
+    label?: (field: string) => string;
+    /** More options is open; a node without it draws every row it shows */
+    open?: boolean;
+  } = {}
 ) {
-  // The rows shown: a wired parameter's row always, whatever hides it; and the
+  // The rows drawn: a wired parameter's row always, whatever hides it or folds it away; and the
   // settings that would hide one, or a wired output, locked with their labels
-  const shownKey = rowsShown(spec, values, wired).join('|');
-  const shownIds = useMemo(() => new Set(shownKey.split('|')), [shownKey]);
+  const rows = paramRows(spec, values, wired, open);
+  const drawnKey = [...rows.basic, ...rows.options].map(p => p.id).join('|');
+  const drawnIds = useMemo(() => new Set(drawnKey.split('|')), [drawnKey]);
   const locks = useMemo(
     () => hidingLocks(spec, wired, wiredOuts, label),
     [spec, wired, wiredOuts, label]
   );
 
-  return { shownIds, locks };
+  return { rows, drawnIds, locks };
 }
 
 export function usePortAnchors(ports: readonly string[]) {
