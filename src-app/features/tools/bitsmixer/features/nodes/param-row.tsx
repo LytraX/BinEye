@@ -16,7 +16,6 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { AmountStepper } from '@ui/controls/amount-stepper/amount-stepper';
 import { BytesField } from '@ui/controls/bytes-field/bytes-field';
 import { TextField } from '@ui/controls/text-field/text-field';
-import { EdgePill } from '@ui/controls/edge-frame/edge-frame';
 import { bytesToHex } from '@shared/utils/hex';
 import { RegexField } from './regex-field';
 import { DatePatternField } from './date-pattern-field';
@@ -559,6 +558,7 @@ export const ParamRow = memo(function ParamRow({
           value={value}
           form={storedForm}
           locked={off}
+          edgeAction={action}
         />
       );
       break;
@@ -623,12 +623,7 @@ export const ParamRow = memo(function ParamRow({
           <HoverHint hint={() => t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy })} />
         </span>
       ) : (
-        <span
-          className={cc([styles.control, param.control === 'number' && action && styles.action])}
-        >
-          {control}
-          {param.control === 'number' && action && <EdgePill inline>{action}</EdgePill>}
-        </span>
+        <span className={styles.control}>{control}</span>
       )}
     </div>
   );

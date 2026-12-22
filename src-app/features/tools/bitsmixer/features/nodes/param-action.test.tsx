@@ -187,6 +187,7 @@ function setup({ op, edit, action, original, draft, promoted }: (typeof cases)[n
   };
   return {
     actionButton,
+    actionRow: row(actionId),
     before,
     editId,
     editor,
@@ -221,9 +222,28 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+it('fills a number field at rest without starting an edit', () => {
+  const { actionButton, actionRow, editor, pressAction, read } = setup(cases[4]);
+  fireEvent.keyDown(editor, { key: 'Escape' });
+  expect(actionRow.querySelector('textarea')).toBeNull();
+  expect(read()).toBe(11);
+  const dragged = jest.fn();
+  actionRow.addEventListener('mousedown', dragged);
+  act(() => actionButton.focus());
+  expect(read()).toBe(11);
+  pressAction();
+  expect(read()).not.toBe(11);
+  expect(actionRow.querySelector('textarea')).toBeNull();
+  act(() => expect(applyHistory('undo')).toBe(true));
+  expect(read()).toBe(11);
+  expect(applyHistory('undo')).toBe(false);
+});
+
 describe.each(cases)('$op $edit (promoted: $promoted)', fields => {
-  it('renders the parameter action as an edge pill', () => {
-    const { actionButton } = setup(fields);
+  it('renders the parameter action as the first item of the field’s own pill', () => {
+    const { actionButton, actionRow } = setup(fields);
+    expect(actionRow.querySelectorAll('.pill')).toHaveLength(1);
+    expect(actionButton.closest('.pill')?.firstElementChild).toBe(actionButton);
     expect(actionButton).toHaveClass('chipButton', 'chipVerbatim');
     expect(actionButton.closest('.pill')).toBeInTheDocument();
     expect(actionButton).not.toHaveAttribute('data-bm-node-action');

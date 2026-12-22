@@ -4710,7 +4710,11 @@ the file popover with the available path. **Write** replaces the whole file each
 Text actions in node bodies and bars, such as **Load file…**, **Query…**, and **Write**, use the
 shared outlined `NodeActionButton`, with its hover, keyboard focus, pressed state, and unavailable
 reasons. Parameter helpers such as **Generate** and **Set to now** use `EdgeChip` in the field’s
-edge pill, including when a chain exposes the parameter.
+edge pill, including when a chain exposes the parameter. It is the pill's first item: `edgeAction`
+of `BytesField`, `TextField` and `CompactNumberInput`. A number field's pill shows at rest, hovered
+and while editing, as the bytes field's does (`EdgeStrip`, fainter while editing). Pressing the
+action starts no edit, and the draft being typed is replaced. A wired parameter has no action, and
+in a sheet that can't be edited it is disabled.
 The menu offers **Choose another file…** and **Forget the file**. An unavailable value and a write
 in progress each give a disabled reason. A successful write says “Written <size> at <time>”.
 Progress and cancellation use the monitor save notice. Failures use the same wording on the

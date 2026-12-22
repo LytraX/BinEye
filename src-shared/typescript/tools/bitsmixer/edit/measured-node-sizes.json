@@ -156,7 +156,7 @@
   "generate.fill.zeros": {"node":{"kind":"op","op":"generate.fill.zeros"},"width":300,"height":136,"ports":{"size":48,"out":114}},
   "generate.list.range": {"node":{"kind":"op","op":"generate.list.range"},"width":323,"height":174,"ports":{"from":48,"to":80,"step":112,"out":152}},
   "generate.qr.make": {"node":{"kind":"op","op":"generate.qr.make"},"width":300,"height":408,"ports":{"in":45,"image":344,"text":386}},
-  "generate.random.bytes": {"node":{"kind":"op","op":"generate.random.bytes"},"width":323,"height":194,"ports":{"size":48,"seed":107,"out":173}},
+  "generate.random.bytes": {"node":{"kind":"op","op":"generate.random.bytes"},"width":300,"height":194,"ports":{"size":48,"seed":106,"out":172}},
   "generate.uuid.make": {"node":{"kind":"op","op":"generate.uuid.make"},"width":323,"height":330,"ports":{"seed":214,"out":266,"bytes":308}},
   "hash.adler32.checksum": {"node":{"kind":"op","op":"hash.adler32.checksum"},"width":300,"height":106,"ports":{"in":45,"out":84}},
   "hash.blake2.blake2b": {"node":{"kind":"op","op":"hash.blake2.blake2b"},"width":349,"height":232,"ports":{"in":45,"length":76,"key":134,"out":210}},

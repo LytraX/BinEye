@@ -10,6 +10,13 @@ sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get 
 own; their changes are listed under the release they lead to. Versions follow
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- BitsMixer: *Generate* on Random's *Seed* is on the field's own edge, beside its base, as it is on
+  the other fields that have it. The node is a little narrower.
+
 ## 4.3.0 – 2026-12-22
 
 The big news is **BitsMixer**, a second tool beside Words. Put a file, a text or some bytes on a

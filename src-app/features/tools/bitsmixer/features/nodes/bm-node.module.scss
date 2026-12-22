@@ -119,11 +119,6 @@
   flex: 1;
 }
 
-.action {
-  align-items: center;
-  gap: 6px;
-}
-
 // A setting that would hide a wired parameter's row: disabled, its hover on the
 // whole control (a disabled control gets no pointer events of its own)
 .controlLocked {

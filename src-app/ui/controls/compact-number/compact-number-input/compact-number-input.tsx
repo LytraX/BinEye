@@ -43,6 +43,7 @@ function CompactNumberInputComponent({
   colorLabel,
   showBits = true,
   widthChip,
+  edgeAction,
   keepPillOnBitHover = false,
   showBase = false,
   showSign = true,
@@ -182,11 +183,16 @@ function CompactNumberInputComponent({
       )}
       {!isEditing && cut && clippedAction?.()}
       {showAnalysis && (
-        <EdgeStrip editing={isEditing}>
+        <EdgeStrip
+          editing={isEditing}
+          // A press on the action isn't a drag of the node
+          onMouseDown={edgeAction ? e => e.stopPropagation() : undefined}
+        >
           <EdgePill
-            className={sizeChip ? styles.pillSizes : undefined}
+            className={sizeChip || edgeAction ? styles.pillOneLine : undefined}
             corner={<CompactNumberCopy text={displayValue.toString()} />}
           >
+            {edgeAction}
             {hoveredBit !== null && !keepPillOnBitHover ? (
               <span>BIT {hoveredBit + 1}</span>
             ) : (

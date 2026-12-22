@@ -148,7 +148,7 @@ function controlOf(op: string, p: OpParam, value: BmParam | undefined, form?: st
     case 'bytes':
       return { width: 275, height: 44 + (bytesLines(value, form) - 1) * FIELD_LINE };
     case 'number':
-      return { width: 168 + (p.action ? 72 : 0), height: 58 };
+      return { width: 168, height: 58 };
     case 'regex':
       return { width: 202, height: 34 };
     case 'datePattern':
