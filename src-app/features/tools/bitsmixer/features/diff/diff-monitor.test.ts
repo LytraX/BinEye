@@ -10,11 +10,12 @@ import {
 } from '@shared/tools/bitsmixer/projection/diff';
 import type {
   BmSheet,
+  BmUiNode,
   CheckMonitorNode,
   DiffMonitorNode,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { summaryId } from '@shared/tools/bitsmixer/projection/check';
-import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import { nodeToDoc, sheetFromDoc, sheetToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { projectGraph as project } from '@/bitsmixer/engine/graph-glue';
 import { portsOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
@@ -817,6 +818,25 @@ describe('the Diff monitor in a document', () => {
   it('reads an unknown mode as chosen for it, and keeps a newer kind opaque', () => {
     const doc = { ...(nodeToDoc(node()) as object), mode: 'words' };
     expect(nodeFromDoc(doc as never)).toEqual(node());
-    expect(nodeSchemaOf({ type: 'monitor', monitorType: 'diff', kindVersion: 2 })).toBeNull();
+    expect(nodeSchemaOf({ type: 'monitor', monitorType: 'diff', kindVersion: 3 })).toBeNull();
+  });
+
+  it('is version 2 only while a wire takes its patch, through a reroute too', () => {
+    const reroute = { id: 'r', kind: 'reroute', x: 0, y: 0 } as BmUiNode;
+    const saved = (port: string) => {
+      const sheet = {
+        ...{ id: 's', displayName: 'S', viewport: { x: 0, y: 0, zoom: 1 }, hideSpeedNotes: false },
+        nodes: [node(), reroute],
+        edges: [{ id: 'e', from: { node: 'd', port }, to: { node: 'r', port: 'in' } }],
+      };
+      return sheetToDoc(sheet, undefined);
+    };
+    expect(saved('changes').nodes[0]).toMatchObject({ kindVersion: 1 });
+    const doc = saved('patch');
+    expect(doc.nodes[0]).toMatchObject({ kindVersion: 2 });
+    const read = sheetFromDoc(doc);
+    expect(read.nodes[0]).toEqual(node());
+    expect(read.edges).toHaveLength(1);
+    expect(sheetToDoc({ ...read, id: 's', displayName: 'S' }, doc)).toEqual(doc);
   });
 });

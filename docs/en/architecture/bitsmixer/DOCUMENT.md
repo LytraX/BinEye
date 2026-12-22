@@ -427,6 +427,9 @@ the op's (below).
     both values read as text). **`ignoreWhitespace`**, **`ignoreCase`**, **`compareLineEndings`**:
     `true` when on; line endings are ignored unless `compareLineEndings` is.
     Its wires go to its ports `a` and `b`, and from `same`, `changes` and `patch`.
+  - **`kindVersion` 1, or 2 while a wire takes its `patch`**: a build without that port would run
+    nothing on the whole sheet for a wire from it. It keeps the Diff as an opaque frame with its wires
+    instead, and the rest of the sheet runs. Without such a wire, the document reads as before.
   - **The diff is never saved:** it's its hidden ops' (UI.md, "The Diff monitor").
   - **Another `kindVersion`** is a newer BinEye's: an opaque frame, written back unchanged; an older
     build doesn't know `monitorType: "diff"`, and keeps it the same way, its wires with it. A
