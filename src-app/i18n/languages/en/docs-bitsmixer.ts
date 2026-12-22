@@ -364,6 +364,7 @@ const texts: BitsmixerDocsTexts = {
       limits: [
         'Lines stops after 10,000 changed lines, and says where it stopped. Then there is no patch.',
         'With line endings, spaces or case ignored, the patch leaves those differences out, so it may not give B byte for byte.',
+        'The patch is UTF-8 text, also when A and B are UTF-16.',
         'Bytes shows the first 65,536 ranges that differ.',
       ],
       captions: {

@@ -692,7 +692,8 @@ export default {
         changesHint:
           'How many changes: each run of removed and added lines counts one, or each range of differing bytes (and one more when the sizes differ); when the line diff stops at its budget, the runs found up to there',
         patch: 'patch',
-        patchHint: 'The changes as a text, a unified diff: applied to A, it gives B. Only in Lines',
+        patchHint:
+          'The changes as a text, a unified diff to apply to A. What the Diff ignores isn’t in it. Only in Lines',
         // In its value's place: why there is no patch, or that it's empty
         patchEmpty: 'empty',
         patchBytes: 'only in Lines',
