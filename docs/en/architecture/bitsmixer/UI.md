@@ -4440,8 +4440,9 @@ corner (at least 400 × 200).
   (`<id>~copy`, `usePinDrafts.patches`), in the graph while a copy or a save reads it. Nothing to copy
   when nothing differs or the budget stopped the diff. In Bytes (`diff-text.ts`) each range's offsets
   and its bytes, `-` A's over `+` B's, 16 a line, at most 256 of a range, then the size difference.
-  Copy shows only its ✓ and is capped at
-  16 MiB as every monitor's; Save writes the text into the file a chunk at a time (`saveMonitorText`,
+  Both are read in pieces, and a side that changes between two of them stops the copy or the save
+  ("One value" in [Saving a monitor's data](#saving-a-monitors-data)). Copy shows only its ✓ and is
+  capped at 16 MiB as every monitor's; Save writes the text into the file a chunk at a time (`saveMonitorText`,
   `useMonitorTexts`: each open view, the node's and the sidebar's, holds its text, and the node
   menu's and the button's save use the one held last of those still open, so closing the sidebar
   leaves the node's), suggesting `<A> - <B>.diff` (or `.txt`).
@@ -4679,8 +4680,8 @@ The Save actions show why they are unavailable when the input has no value, fail
   engine's `fileWrite` (ENGINE.md, "Documents"), written at its offset before the next is read,
   so a value of hundreds of MiB is never held whole. A window read or written when the engine
   restarted (`engine-gone`) is tried again, as the monitors' reads.
-- **One value:** the file holds the value as it was at its first window: the save keeps the
-  value's key (`value-keys.ts`) from that read. An edit that changes it while the save runs (a
+- **One value** (`steady-reads.ts`): the file holds the value as it was at its first window: the
+  save keeps the value's key (`value-keys.ts`) from that read. An edit that changes it while the save runs (a
   parameter upstream), seen as a new key or a window ending `stale`, fails the save: "The data
   wasn't saved: the value changed while it was being saved. The partial file was removed." Only
   the first window is read again after an edit, before anything is written. The keys change only

@@ -10,6 +10,7 @@ import {
   useMonitorTexts,
   type MonitorText,
 } from '@/bitsmixer/features/save/save-monitor';
+import { SaveValueChanged } from '@/bitsmixer/features/save/save-value';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import {
@@ -487,5 +488,43 @@ describe('the Diff monitor’s reads', () => {
     update();
     await screen.findAllByText(/A read or write failed/);
     expect(screen.queryByText('Same')).toBeNull();
+  });
+
+  it('end a copy in Bytes when a side changes between two of its ranges', async () => {
+    const BLOCK = 64 * 1024;
+    let filled = 0x11;
+    const words = (...n: number[]) => new Uint8Array(new BigUint64Array(n.map(BigInt)).buffer);
+    CLIENT = {
+      generation: 0,
+      request: (node: string, port: string, _offset: number, length: number) => ({
+        result: Promise.resolve({
+          bytes: !node.endsWith('~bytes')
+            ? new Uint8Array(length).fill(filled)
+            : port === 'summary'
+              ? words(2 * BLOCK, 2 * BLOCK, 2, 2)
+              : words(0, 1, BLOCK, BLOCK + 1),
+          size: 2 * BLOCK,
+        }),
+      }),
+    };
+    const { id, update } = wiredDiff();
+    act(() => {
+      useSheetStore.getState().setDiffView(id, { mode: 'bytes' });
+      useEngineStore.setState({ keys: { [`${id}~bytes`]: 'k1' } });
+    });
+    update();
+    await screen.findByText('2 changes');
+    const pieces = useMonitorTexts.getState().texts[id]?.pieces?.() as AsyncGenerator<Uint8Array>;
+    const next = async () => Buffer.from((await pieces.next()).value as Uint8Array).toString();
+    await next(); // the names
+    await next();
+    expect(await next()).toContain('  11');
+    filled = 0x22;
+    await act(async () => {
+      useEngineStore.setState({ keys: { [`${id}~bytes`]: 'k2' } });
+      await new Promise(r => setTimeout(r, 50));
+    });
+    await next(); // the second range's offsets, read with the ranges
+    await expect(next()).rejects.toBeInstanceOf(SaveValueChanged);
   });
 });

@@ -44,6 +44,8 @@ own; their changes are listed under the release they lead to. Versions follow
 
 ### Fixed
 
+- BitsMixer: a Diff's Copy or Save stops and says so when one of its sides changes meanwhile. A large
+  patch could start with one comparison and end with another.
 - BitsMixer: the patch that a Diff copies or saves is right when only one of the two files ends with a
   line break, and when one begins with a BOM: applied to A, it gives B.
 - BitsMixer: *Generate* on Random's *Seed* is on the field's own edge, beside its base, as it is on

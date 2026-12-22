@@ -64,6 +64,7 @@ import { MonitorCopyButton, useMonitorCopy } from '@/bitsmixer/features/nodes/mo
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
 import { useMonitorTexts, type MonitorText } from '@/bitsmixer/features/save/save-monitor';
+import { SaveValueChanged } from '@/bitsmixer/features/save/save-value';
 import { suggestedName } from '@shared/tools/bitsmixer/save-name';
 import { hexCharWidth, fitHexLayout } from '@/bitsmixer/features/hex/hex-render';
 import { COPY_MAX } from '@/bitsmixer/features/tree/copy';
@@ -106,8 +107,8 @@ import {
   type SideLines,
   type SideText,
 } from '@shared/tools/bitsmixer/diff/diff-read';
-import { joinPieces, rangesText, type DiffTextWords } from '@shared/tools/bitsmixer/diff/diff-text';
-import { patchPieces } from './diff-patch';
+import { joinPieces, type DiffTextWords } from '@shared/tools/bitsmixer/diff/diff-text';
+import { patchPieces, rangesPieces } from './diff-patch';
 import {
   DiffView,
   diffRowsFor,
@@ -435,8 +436,8 @@ export function DiffMonitorView({
     !!current?.error ||
     detectionFailed;
   const fresh =
-    liveResult && liveReadings
-      ? { result: liveResult, readings: liveReadings, run: plan.run }
+    liveResult && liveReadings && epoch !== undefined
+      ? { result: liveResult, readings: liveReadings, run: plan.run, key: epoch }
       : null;
   const [held, setHeld] = useState<typeof fresh>(null);
   if (fresh && (held?.result !== fresh.result || held.readings !== fresh.readings)) setHeld(fresh);
@@ -444,6 +445,7 @@ export function DiffMonitorView({
   // A mode picked (the chip) shows at once: the last answer stays only under the same choice
   const shown = fresh ?? (blocked || held?.run !== plan.run ? null : held);
   const result = shown?.result ?? null;
+  const resultKey = shown?.key;
   const readings = shown?.readings ?? liveReadings;
   // The mode drawn: the answer's, else the one chosen; unknown while Auto's detections are read
   const shownMode: DiffMode | null = result?.mode ?? mode;
@@ -762,15 +764,21 @@ export function DiffMonitorView({
       if (!result.hunks.length || result.summary.stopped) return null;
       return () => patchPieces(node.id, names);
     }
-    if (!readers) return null;
-    return () => rangesText(result.ranges, result.summary, result.cut, readers, names, textWords);
+    if (!readers || resultKey === undefined) return null;
+    return () => rangesPieces(node.id, resultKey, { a: endA, b: endB }, result, names, textWords);
     // names: the titles, as words
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [node.id, result, readers, names.a, names.b, textWords]);
+  }, [node.id, result, resultKey, readers, endA, endB, names.a, names.b, textWords]);
   const copy = useMonitorCopy({
     read: pieces
-      ? async () =>
-          utf8.decode(await joinPieces(pieces(), COPY_MAX, () => new RowValueError('tooLarge')))
+      ? async () => {
+          try {
+            const max = () => new RowValueError('tooLarge');
+            return utf8.decode(await joinPieces(pieces(), COPY_MAX, max));
+          } catch (e) {
+            throw e instanceof SaveValueChanged ? new RowValueError('changed') : e;
+          }
+        }
       : null,
   });
   const saveName = suggestedName(
