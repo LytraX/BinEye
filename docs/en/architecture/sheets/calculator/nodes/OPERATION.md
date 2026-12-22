@@ -1,7 +1,7 @@
 # Operation Nodes
 
-Status: Approved (the user, 2026-11-03). Implemented in 4.1.0: tasks 72-76, PRs #39-#43, and the docs
-in task 77. See [Implementation](#implementation).
+Status: Approved (the user, 2026-11-03). Implemented in 4.1.0 (PRs #39-#43). See
+[Implementation](#implementation).
 
 Changed after approval (the user, 2026-11-03): the arithmetic headers carry upper-case mnemonics
 (`ADD`, `SUB`, `MUL`, `DIV`, `MOD`, `NEG`, `ABS`, `MIN`, `MAX`) instead of symbols (F6); the flag
@@ -243,8 +243,7 @@ does not re-render.
 
 **Number nodes are the only sources of a sign.** A Number's `compute` reads it from its sign map
 (`isTopSigned`, `tools/words/node-types/number/model.ts`), the check 2.0's `isNumberNodeSigned` made, and every
-other node's result sign comes from the rule above instead of from a lookup. (`isNumberNodeSigned`
-lost its last caller in task 75 and was removed in task 77.)
+other node's result sign comes from the rule above instead of from a lookup.
 
 ### Where a 2.0 file changes
 
@@ -906,7 +905,7 @@ header, the export. A menu of symbols alone is a puzzle (`BIT`? `PARITY`?), so a
 | the symbol | `tools.words.nodes.operations.<id>`, unchanged, so no existing node's header or export text moves |
 | the name | `tools.words.nodes.operationNames.<id>`, new, in [i18n](#8-i18n) |
 | the entry's text | one string: `t(entry.labelKey) + '  ' + t(entry.nameKey)`, one expression at `palette-menu.tsx:65` |
-| the fields | `nameKey?: TranslationKey` on `PaletteItem` (since task 110 the node canvas library's `features/node-canvas/kinds/types.ts`), carried onto `PaletteEntry` (`PaletteEntryBase`, `features/node-canvas/kinds/palette.ts`) by `entriesOf` (the library's `paletteEntriesOf`) |
+| the fields | `nameKey?: TranslationKey` on `PaletteItem` (the node canvas library's `features/node-canvas/kinds/types.ts`), carried onto `PaletteEntry` (`PaletteEntryBase`, `features/node-canvas/kinds/palette.ts`) by `entriesOf` (the library's `paletteEntriesOf`) |
 
 Two keys rather than one key holding `+  Add`: the symbol is already the header of every stored node,
 and a word in it would change what those nodes show. An entry without a `nameKey` renders as it does
@@ -1439,32 +1438,31 @@ taking that task last, so that a phase which tightens can drop it without touchi
 
 ## Implementation
 
-Five tasks and a docs task, sized in the report's split. All six are done, in 4.1.0:
+Five parts and their docs, all in 4.1.0:
 
-1. **Foundation.** Done: task 72, PR #39. `signed` on `ComputedValue` and in `sameValue`; `1` in the
+1. **Foundation.** PR #39. `signed` on `ComputedValue` and in `sameValue`; `1` in the
    two value lists; the consumer tests of the 1-bit table in [1-bit values](#1-bit-values); the
    shared helpers (`widthOf`, `widen`, `amountFor`, `targetFor`, `flagsFor`); `operations.ts` with
    the seven existing operations moved in unchanged; the five palette menus, their `operationNames`
    keys and the `nameKey` field; the port tooltips and the `CY` / `BW` / `OV` labels. Small and wide
-   rather than large: no display guard turned out to be needed, but every later task reads
+   rather than large: no display guard turned out to be needed, but every later part reads
    `ComputedValue`.
-2. **Arithmetic.** Done: task 73, PR #40. `add`, `sub`, `mul`, `div`, `mod`, `negate`, `absolute`,
+2. **Arithmetic.** PR #40. `add`, `sub`, `mul`, `div`, `mod`, `negate`, `absolute`,
    `min`, `max`; Grow by default with the per-node "Wrap at input width" switch and the `wrap?`
    field (F6-F8); flags with their row-anchored ports, option rows and copy text, Wrap mode only;
    invalid division by zero.
-3. **Bits.** Done: task 74, PR #41. `rotate-left`, `rotate-right`, the counting operations including
+3. **Bits.** PR #41. `rotate-left`, `rotate-right`, the counting operations including
    `highest-bit`, `parity`, `bit-test`, the amount control (including its disabled, clamped state),
    and the amount path for the three existing shifts.
-4. **Compare, width and sign.** Done: task 75, PR #42. The four comparisons by value, `sign-extend`,
+4. **Compare, width and sign.** PR #42. The four comparisons by value, `sign-extend`,
    `zero-extend`, `truncate`, `resize`, `as-signed`, `as-unsigned`, the target-width control and
    `targetBits`, and the `>>` sign change in a commit of its own.
-5. **Switch and LED monitor.** Done: task 76, PR #43. The Switch kind end to end as [The Switch
+5. **Switch and LED monitor.** PR #43. The Switch kind end to end as [The Switch
    node](#10-the-switch-node) lists it, its schema and `KNOWN_NODE_TYPES` line and its own fixture,
    the Boolean monitor node, in and out, and the monitor's line in MONITOR.md. The two together,
    because one is the other's test.
-6. **Help and export docs.** Done: task 77. The words help page, `EXPORT.md`, the VS Code README
-   line, and the kind line in [NODE_KINDS.md](../NODE_KINDS.md#kinds) for the Switch (task 76 added
-   it). Rides along with 4.
+6. **Help and export docs.** The words help page, `EXPORT.md`, the VS Code README
+   line, and the kind line in [NODE_KINDS.md](../NODE_KINDS.md#kinds) for the Switch.
 
-Each task carries its own tests. The test strategy, the reference for each formula, and the browser
+Each part has its own tests. The test strategy, the reference for each formula, and the browser
 checks are in the report.

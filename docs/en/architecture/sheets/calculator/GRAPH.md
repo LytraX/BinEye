@@ -58,7 +58,7 @@ operation and invariant.
 ### Sockets
 
 Every port of a known kind has a second socket, its
-[twin](../../node-canvas/README.md#twin-sockets-task-165): an input's on the node's top edge, an
+[twin](../../node-canvas/README.md#twin-sockets): an input's on the node's top edge, an
 output's on its bottom edge. A wire keeps which one it's on at each end (`fromTwin`, `toTwin`), and
 that's all a socket is: the port is one, so an input still has one wire whichever socket it's on, and
 values, validity, loops and hovers never read the flags.

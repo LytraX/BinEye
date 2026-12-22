@@ -40,8 +40,7 @@ Every addition is a new value of the stored `operation` field, so a build that d
 node whole and computes nothing through it ([Format](#7-format)). The icons are display only: they store
 nothing, move no port and change no node's size.
 
-The visual proposals are in the task 79 report: screenshots of the icons in the running app, master beside
-them, the menus, the toolbar and the export.
+
 
 ---
 
@@ -61,7 +60,7 @@ From spec 1 and the user's later decisions, none reopened here:
   `MUX`.
 - **Labels are not translated** (OPERATION.md): port labels are raw ASCII marks, and the tooltips are the
   translated half.
-- **UI** (the user's reviews of tasks 73-78):
+- **UI** (the user's reviews of the 4.1.0 operations):
   - options sit in one right-aligned column under the value;
   - text uses Joy `text-primary` / `text-tertiary`, never `--node-text-color`;
   - controls stay at their normal size, and existing components are reused;
@@ -192,14 +191,16 @@ NodeShell root  (position: absolute, placed by the engine)
   element with `overflow: hidden`). It is `position: absolute; top: 6px; right: 8px; opacity: 0.6;
   pointer-events: none`, with `aria-hidden="true"`.
 - **No element gets `position` that it does not have today.** The kind's container stays static, so the
-  icon's containing block is BaseNode's `.container` (`nodes/base/base-node.module.scss`, the node canvas library's `features/node-canvas/nodes/base-node.module.scss` since task 110, already
-  `position: relative`). The spinner positions against that same element, and that element does not
-  clip. Measured: the icon's `offsetParent` is BaseNode's `.container` on every node checked.
-- **This is the opposite of task 73's F4.** There, `position: relative` on the kind's container made the
-  `overflow: hidden` element the spinner's containing block, so the spinner's left half, hanging past the
-  edge, was clipped. Here nothing becomes a containing block, so the spinner keeps its containing block
-  and both its buttons. The icon is a leaf with nothing positioned inside it, and it lies wholly inside
-  the body, 6 px and 8 px in from its edges, so the `overflow: hidden` ancestor never cuts it.
+  icon's containing block is BaseNode's `.container` (`nodes/base/base-node.module.scss`, the node
+  canvas library's `features/node-canvas/nodes/base-node.module.scss`, already `position:
+  relative`). The spinner positions against that same element, and that element does not clip.
+  Measured: the icon's `offsetParent` is BaseNode's `.container` on every node checked.
+- **`position: relative` on the kind's container would cut the spinner.** It makes the
+  `overflow: hidden` element the spinner's containing block, so the spinner's left half, hanging
+  past the edge, is clipped. Here nothing becomes a containing block, so the spinner keeps its
+  containing block and both its buttons. The icon is a leaf with nothing positioned inside it, and
+  it lies wholly inside the body, 6 px and 8 px in from its edges, so the `overflow: hidden`
+  ancestor never cuts it.
 - **It takes no layout space**, so it cannot move anything. Measured with the app's engine: every node's
   size and every dot's screen position are identical with and without the icon. The checked nodes were the
   1-bit AND, NOT, the 8-bit AND, the 6-input OR, `<<` and ROL with their option rows, and the 1024-bit AND.
@@ -387,7 +388,7 @@ spec's work.
 | --- | --- |
 | `MenuItemProps` (`src-app/ui/menu/types.ts:19-29`) | `symbol?: ReactNode`; `menu-item.tsx` draws a fixed-width column before the label when an item has one. `label` stays a string, because it is the submenu path key (`menu-item.tsx:20`) |
 | `menu.module.scss` | the column (73 px, centred) and the chip class |
-| `PaletteItem` / `PaletteEntry` (`node-types/types.ts`, `node-types/palette.ts`; since task 110 their fields are the node canvas library's, `features/node-canvas/kinds/`) | `icon?: ComponentType` beside `nameKey`, carried by `entriesOf` |
+| `PaletteItem` / `PaletteEntry` (`node-types/types.ts`, `node-types/palette.ts`; their fields are the node canvas library's, `features/node-canvas/kinds/`) | `icon?: ComponentType` beside `nameKey`, carried by `entriesOf` |
 | `palette-menu.tsx:63-69` | an entry with a `nameKey` renders `symbol` = its icon or a chip of `t(labelKey)`, and `label` = `t(nameKey)` |
 | `operation/palette.ts` | `icon` on the gates, the composites, the shifts and the rotates |
 
@@ -763,13 +764,12 @@ written out as booleans rather than with the BigInt operator the code uses.
 
 ### Browser checks
 
-Chrome Beta, a scratch profile, the agent's own dev server (task 76's wrapper config, so the user's :5173
-stays untouched).
+Chrome Beta, a scratch profile, a dev server on a port of its own.
 
 1. **Nothing moves.** Take one document with every gate and shift (AND / OR / XOR at 2, 4 and 6 inputs;
    NOT; the three shifts; ROL and ROR with their rows; 1-, 8- and 1024-bit values). For every node, compare
    the size and each `[data-point-id]`'s screen rect with `master`'s, and take a side-by-side screenshot
-   per node (task 73 F5's method). Both spinner buttons must be present and work.
+   per node. Both spinner buttons must be present and work.
 2. **The corner icon.** Check its clearance to every leaf box at 2 and 6 inputs and at 1, 8 and 1024 bits
    (the longest decimal), with the header hovered. Its `offsetParent` must be BaseNode's `.container`.
 3. **Truth tables.** Wire two Switches into each of the seven gates, each into an LED, and screenshot all
@@ -781,9 +781,9 @@ stays untouched).
    - All five menus open; every chip fits the 73 px column; the names line up.
    - A click adds the node, and dragging a button opens its menu at the drop point.
    - The toolbar is unchanged: `Logic` and `Bits` are text only, bar 1 unchanged (334.5 px measured).
-6. **A 2.0 build reading a 4.1 file.** Build `v2.0.0` from `git archive` in the scratchpad (task 76's
-   method) and open the fixture. Expect six frames named `operation.<id>`, the LEDs fed by them at `?`,
-   nothing refused, and, after a 2.0 save, every node and edge back unchanged.
+6. **A 2.0 build reading a 4.1 file.** Build `v2.0.0` from `git archive` in a scratch folder and
+   open the fixture. Expect six frames named `operation.<id>`, the LEDs fed by them at `?`, nothing
+   refused, and, after a 2.0 save, every node and edge back unchanged.
 7. **`minSize`** stays 360 x 146 for the operation kind, since the icon changes nothing. The MUX at 6 data
    inputs is measured.
 
@@ -794,20 +794,20 @@ stays untouched).
 - OPERATION.md: "Logic" and "The palette" link here.
 - DOCUMENT_V2.md: the wording in [Format](#7-format).
 - EXPORT.md: the "inline `<svg>` (icons)" row reads "(icons, the gate icons)".
-- NODE_KINDS.md: its palette table still says `operation` is "one button per entry" (stale since task 72);
+- NODE_KINDS.md: its palette table still says `operation` is "one button per entry" (stale);
   update it with the menus and the symbol column.
 
-### Tasks
+### Parts
 
-| # | Task | Size | Contents |
+| # | Part | Size | Contents |
 | --- | --- | --- | --- |
 | 1 | **NAND, NOR, XNOR** | S | the ids, functions and tests, ports, i18n, the Logic menu entries (text for now), the gate part of the fixture, DOCUMENT_V2.md; browser checks 3 (gates) and 6 |
 | 2 | **Corner icons** | S | `gate-icon.tsx` for the gates, shifts and rotates; the corner `span` on those nodes; browser checks 1, 2 and 4 |
 | 3 | **Menus and toolbar** | M | the menu's symbol column and chip, `icon` on palette entries; browser check 5 |
 | 4 | **Composites** | M | `half-adder`, `full-adder`, `mux`: functions with the identity tests, ports, the anchored carry row, MUX's height, their icons, copy text, the composite part of the fixture; browser checks 3 (composites), 4 and 6 again; the help and docs lines |
 
-Order: 1, 2, 3, 4. Task 3 uses task 2's icons, and task 4 uses both. Task 1 is useful on its own, and a
-phase that tightens can stop after any task.
+Order: 1, 2, 3, 4. Part 3 uses the icons of part 2, and part 4 uses both. Part 1 is useful on its
+own, and a phase that tightens can stop after any part.
 
 ---
 

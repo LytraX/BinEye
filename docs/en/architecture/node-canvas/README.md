@@ -1,9 +1,10 @@
 # Node Canvas
 
 The node canvas library: one node system shared by BinEye's node tools. Words' calculator sheet
-and BitsMixer's sheet (task 111, [BitsMixer UI](../bitsmixer/UI.md)) use it. It holds the canvas (zoom, pan, minimap), ports, wires and
-dragging, the node chrome, the edge list, the kind registry's types, placement and SVG/PNG export.
-**Each tool keeps its own evaluator, value types, validity, kinds and stores.**
+and BitsMixer's sheet ([BitsMixer UI](../bitsmixer/UI.md)) use it. It holds the canvas (zoom, pan,
+minimap), ports, wires and dragging, the node chrome, the edge list, the kind registry's types,
+placement and SVG/PNG export. **Each tool keeps its own evaluator, value types, validity, kinds and
+stores.**
 
 Read this before changing anything under `src-app/features/node-canvas/` or
 `src-app/ui/controls/`, and before building a tool on them. Words' side is in
@@ -20,13 +21,13 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 
 | Folder (`src-app/features/node-canvas/`) | What |
 | --- | --- |
-| `engine/` | `NodeCanvasEngine` (viewport, node geometry, line paths; plain TypeScript, no React), `NodeCanvasEngineProvider`, `useNodeCanvasEngine()`, `useNodeLayout(nodeId)`, `placeNodeWithPortAt` ([below](#junctions-and-drop-to-add-task-160)) |
+| `engine/` | `NodeCanvasEngine` (viewport, node geometry, line paths; plain TypeScript, no React), `NodeCanvasEngineProvider`, `useNodeCanvasEngine()`, `useNodeLayout(nodeId)`, `placeNodeWithPortAt` ([below](#junctions-and-drop-to-add)) |
 | `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, drop-to-add release — its rule in `drop-to-add.ts`, wire gestures, Space); where a dropped wire's node goes (`drop-place.ts`) and what counts as empty canvas (`empty-canvas.ts`); `ConnectionState`, `DropOnEmpty`, `dropToAddRelease` |
-| `geometry/` | Where a row's ports go (`row-anchors.ts`, `row-port-layout.ts`) and a row's drag (`use-row-drag.ts`). Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), twin socket ids (`twinPortId`, [below](#twin-sockets-task-165)) and `getDistance` are `domain/ports.ts`, anchored positions `domain/anchor-positioning.ts`, the curve's path (`getCurvedPath`, along the ports' outward directions) `domain/wire-curve.ts` and the twins' places along the top edge `domain/twin-places.ts`, all in `src-shared/typescript/`: a kind's model declares its ports with them, and an agent's edits work out where a wire runs |
-| `graph/` | Which of a node's ports have a wire (`wired-ports.ts`). The edge list and its indexes (`edges.ts`, [below](#the-graph)) and a junction's edits of it (`junction-edges.ts`, [below](#junctions-and-drop-to-add-task-160)) are in `src-shared/typescript/domain/`, with `placement.ts` |
-| `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add-task-160)), whose ports are `domain/junction-ports.ts` in `src-shared/typescript/` |
+| `geometry/` | Where a row's ports go (`row-anchors.ts`, `row-port-layout.ts`) and a row's drag (`use-row-drag.ts`). Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), twin socket ids (`twinPortId`, [below](#twin-sockets)) and `getDistance` are `domain/ports.ts`, anchored positions `domain/anchor-positioning.ts`, the curve's path (`getCurvedPath`, along the ports' outward directions) `domain/wire-curve.ts` and the twins' places along the top edge `domain/twin-places.ts`, all in `src-shared/typescript/`: a kind's model declares its ports with them, and an agent's edits work out where a wire runs |
+| `graph/` | Which of a node's ports have a wire (`wired-ports.ts`). The edge list and its indexes (`edges.ts`, [below](#the-graph)) and a junction's edits of it (`junction-edges.ts`, [below](#junctions-and-drop-to-add)) are in `src-shared/typescript/domain/`, with `placement.ts` |
+| `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add)), whose ports are `domain/junction-ports.ts` in `src-shared/typescript/` |
 | `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`), the Export menu (`ExportMenu`) with its settings row (`png-scale-setting.tsx`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
-| `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add-task-160)) |
+| `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add)) |
 | `minimap/` | `NodeCanvasMinimap` and `useNodeCanvasMinimap` |
 | `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`, over the models' in `src-shared/typescript/domain/node-models.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
 | `export/` | The export pipeline: the scene, the DOM walker, SVG rendering, rasterising, fonts, canvas drawers, the watermark, the metadata and saving per host ([Export](../sheets/calculator/EXPORT.md#architecture)) |
@@ -74,7 +75,7 @@ overlays (the minimap: NodeCanvas's children, outside the world layer)
 
 Lines and nodes share one transform, so they can't drift apart. The export walker and the e2e
 scripts find the layers by their attributes: `data-node-canvas-container`, `data-node-canvas-edges`
-and `data-node-canvas-node` (the node's id). They were `data-calculator-*` before task 111.
+and `data-node-canvas-node` (the node's id).
 
 ### Who writes what
 
@@ -202,7 +203,7 @@ leave a session stuck.
 - **Wheel zoom**: native non-passive listener (so it can `preventDefault`), factor proportional to
   `deltaY` (~10% per mouse wheel notch, smooth on trackpads), `engine.zoomAt` keeps the point
   under the cursor fixed and stops at 100% when crossing it.
-- **The wheel rule** (`canvas/wheel-rule.ts`, task 125 fix 1): what's under the pointer scrolls when
+- **The wheel rule** (`canvas/wheel-rule.ts`): what's under the pointer scrolls when
   it can, else the canvas zooms. One rule in the canvas, not a handler per element:
   - **The walk:** from the event's target up to the container, the first element that can scroll in
     the wheel's direction (`overflow` auto, scroll or overlay on that axis, not already at that end)
@@ -226,11 +227,12 @@ leave a session stuck.
 - **Connections**: mousedown on a dot starts a connection (`onConnectionStateChange`); the preview
   path is written directly; hit-testing uses `engine.getWorldPorts()` within `DOT_HOVER_RADIUS`
   (15 px). Dragging from a connected receiver picks up its existing line. An *empty* receiver drags
-  too (task 160): the wire is drawn backwards from it, and its drop can pick what feeds it. The
+  too: the wire is drawn backwards from it, and its drop can pick what feeds it. The
   hovered receiver is reported by its `portKey` (`onHoveredPortChange`). On release,
   `onConnectionDrop` says where it ended, unless it ended back on the receiver it was picked up
-  from — or, since task 160, unless `onDropOnEmpty` is given and the release was on empty canvas
-  after a real move clear of every node (see [Junctions and drop-to-add](#junctions-and-drop-to-add-task-160)).
+  from — or unless `onDropOnEmpty` is given and the release was on empty canvas
+  after a real move clear of every node (see [Junctions and
+  drop-to-add](#junctions-and-drop-to-add)).
 
 Mousedown that starts a pan or node drag calls `preventDefault()` (and blurs the focused element,
 since focus no longer moves). Without it, a fast drag can start a native text-selection drag that
@@ -311,8 +313,8 @@ A tool's sheet mounts one engine per sheet and the canvas inside it:
 | `onNodeDragStart(nodeId)` | A node drag starts (bring the node to the front) |
 | `onNodeMove(nodeId, x, y)` | A dragged node is dropped at a new top-left corner |
 | `onConnectionDrop({ from, to, pickedUp })` | A dragged connection is released: `to` is the receiver under it (`null` on empty canvas), `pickedUp` the receiver it was dragged off (`null` for a new one). The tool connects when its validity allows, and drops a picked-up line it didn't reconnect |
-| `onDropOnEmpty({ port, world, client })` | (task 160) A **new** connection drag released on empty canvas, clear of every port and node, after a real move. `port` is the port it started from (an output, or an empty input drawn backwards), `world`/`client` the release point. When it's given, the tool owns that release (`onConnectionDrop` isn't called): it opens its [drop-to-add](#junctions-and-drop-to-add-task-160) popover. A release that **picked up** a standing wire is not this gesture (task 160 fix 1, `canvas/drop-to-add.ts`): it goes to `onConnectionDrop` with `to: null` and disconnects |
-| `onEdgeMake(edge, world, client)` | (task 160) A wire's line was double-clicked, or Alt-clicked: the tool makes its junction there. Absent: the gesture does nothing |
+| `onDropOnEmpty({ port, world, client })` | A **new** connection drag released on empty canvas, clear of every port and node, after a real move. `port` is the port it started from (an output, or an empty input drawn backwards), `world`/`client` the release point. When it's given, the tool owns that release (`onConnectionDrop` isn't called): it opens its [drop-to-add](#junctions-and-drop-to-add) popover. A release that **picked up** a standing wire is not this gesture (`canvas/drop-to-add.ts`): it goes to `onConnectionDrop` with `to: null` and disconnects |
+| `onEdgeMake(edge, world, client)` | A wire's line was double-clicked, or Alt-clicked: the tool makes its junction there. Absent: the gesture does nothing |
 
 The canvas reads the latest props when an event happens, so the tool's callbacks needn't be
 stable; Words' are module-level functions over its stores. Deleting a node, its More menu and a
@@ -513,7 +515,7 @@ in world coordinates:
 The tool feeds it the visible area from the engine (Words: `getOptimalNodePosition`,
 `sheets/calculator-sheet/utils.ts`).
 
-`findFreeNear(size, existing, preferred, { within })` (task 120 fix 1) finds the free spot nearest
+`findFreeNear(size, existing, preferred, { within })` finds the free spot nearest
 a given one, in the same rings in every direction: for a node put beside others (BitsMixer's Parse
 JSON inserted before a Tree view). Spots inside `within` (the visible area) come first; when none
 is free, any spot.
@@ -556,13 +558,13 @@ What a node's component does for it:
 The pipeline, the kinds' part, what is each tool's own and the tests are in
 [Export](../sheets/calculator/EXPORT.md).
 
-## Junctions and drop-to-add (task 160)
+## Junctions and drop-to-add
 
 A **junction** is a dot a wire passes through — one input, any number of wires out — and
 **drop-to-add** is what a wire let go on empty canvas can become. Both are the canvas's, so every
 tool's junctions look and behave the same; what a junction *means* (its name, its rules, its
 document, its engine) stays the tool's. Both tools call the junction **Reroute**
-([BitsMixer's](../bitsmixer/UI.md#reroutes-and-drop-to-add-task-160),
+([BitsMixer's](../bitsmixer/UI.md#reroutes-and-drop-to-add),
 [Words'](../sheets/calculator/nodes/REROUTE.md)); nothing here imports them.
 
 **Geometry.** `junctionPortDefs` projects each socket's angle onto the 32 px disc. The measured
@@ -588,7 +590,7 @@ seeks transmitters. A completed connection always reaches the tool with the tran
 junction and `junctionCornerAt(point)` is where that junction goes, its middle on the point.
 `dissolveNodeEdges(edges, id)` removes a junction's edges by carrying the wire that entered through to
 everything that left — deleting a dot never deletes a wire. A dot with nothing entering has nothing to
-carry on, and its outgoing wires leave with it. Both keep the [twin sockets](#twin-sockets-task-165) a
+carry on, and its outgoing wires leave with it. Both keep the [twin sockets](#twin-sockets) a
 wire has at its far ends. `sourceThroughJunctions` finds the port a wire really starts at, through any
 number of junctions, and `edgesThroughJunctions` is the whole list with the junctions taken out.
 
@@ -597,7 +599,7 @@ after moving more than 10 px from its start, over the canvas (`overCanvas`: not 
 toolbar or the minimap) and not over any node (a node's element, or its header grown by the ports'
 14 px reach), calls `onDropOnEmpty` instead of `onConnectionDrop` — the tool
 owns the release. Which release that is, one pure rule says (`canvas/drop-to-add.ts`'s
-`dropToAddRelease`, task 160 fix 1): only a **new** wire — an output's, or an empty input's drawn
+`dropToAddRelease`): only a **new** wire — an output's, or an empty input's drawn
 backwards — asks the tool; a release that had **picked up** a standing wire never opens a popover,
 it goes to `onConnectionDrop` as before the popover existed (`to: null`, the tool ends the wire).
 Double-clicking or Alt-clicking a wire's line calls `onEdgeMake` with the edge and the point in
@@ -630,18 +632,19 @@ entry only when it is that, and nothing when nothing is found), Escape or a clic
 entries are `DropEntry`s the tool built: `key`, `title`, an `icon` (the tool's glyph), a `detail`
 line (the landing port: `ui.dropAdd.into`, `ui.dropAdd.from`), `pinned` (offered above the rest, wherever the
 search stands — both tools pin Reroute first) and `disabled` (with the reason as its detail). Each
-row lays those out in one line (task 160 fix 1): the title, the quiet detail right after it, and
+row lays those out in one line: the title, the quiet detail right after it, and
 the `icon` at the row's right in a fixed glyph column all rows share, so the column lines down the
 list and the titles start at one edge. The `carrying` line under the search says what the drag
 carries, in the tool's words (`ui.dropAdd.carrying`, `ui.dropAdd.wanted`). An empty list shows a quiet "Nothing fits here". The frame knows no
 tool, no types and no ordering of its own.
 
 **The search** is the popover's own, or the tool's where its entries have one (`search`: Words passes
-the sidebar's, which finds `<<` and `+`). The popover's (`picker/search.ts`, task 160): `PickerEntry` (title, aliases),
-`searchEntries`/`rank` (every word of the query must be present; a title that starts with the query
-leads, then the earliest find), and `hasAll`/`wordsOf` under a tool's own filtering. The popover
-searches with it. The operations sidebar's search (`src-shared/typescript/utils/sidebar-search.ts`) is richer: it reads
-the descriptions too, and orders the groups.
+the sidebar's, which finds `<<` and `+`). The popover's (`picker/search.ts`): `PickerEntry` (title,
+aliases), `searchEntries`/`rank` (every word of the query must be present; a title that starts with
+the query leads, then the earliest find), and `hasAll`/`wordsOf` under a tool's own filtering. The
+popover searches with it. The operations sidebar's search
+(`src-shared/typescript/utils/sidebar-search.ts`) is richer: it reads the descriptions too, and
+orders the groups.
 
 **What the tool supplies** — the whole interface between a canvas and its junctions:
 
@@ -657,22 +660,22 @@ the descriptions too, and orders the groups.
 | A wire of nothing: quick add | `handleContextMenu`, `everyCandidate` | the same hook |
 
 Jest: `domain/junction-edges.test.ts` (the dissolve, the split, a wire's real start, the twin sockets kept),
-`geometry/ports.test.ts` (port normals, the curve's handles, the pre-task-160 curve unchanged),
-`nodes/junction-node.test.tsx` (task 160 fix 1: the dot's size, its ground press starting the
-move, the menu opening on the right-click only, selection reaching the shell),
-`canvas/drop-to-add.test.ts` (task 160 fix 1: the release rule — new wires ask the tool,
-picked-up wires disconnect), `src-app/ui/menu/menu-item.test.tsx` (the SVG tick column and its
-reservation, the SVG submenu arrow), and BitsMixer's own `stores/reroute.test.ts`,
-`engine/graph-glue-reroute.test.ts`, `features/document/manifest-reroute.test.ts`,
-`features/sheets/bitsmixer-sheet/drop-add.test.tsx`, `apply-drop-add.test.ts`, and Words'
-`node-types/reroute/reroute.test.ts` and `sheets/calculator-sheet/drop-add.test.tsx`.
+`geometry/ports.test.ts` (port normals, the curve's handles, the curve of two side ports as it
+always was), `nodes/junction-node.test.tsx` (the dot's size, its ground press starting the move, the
+menu opening on the right-click only, selection reaching the shell), `canvas/drop-to-add.test.ts`
+(the release rule — new wires ask the tool, picked-up wires disconnect),
+`src-app/ui/menu/menu-item.test.tsx` (the SVG tick column and its reservation, the SVG submenu
+arrow), and BitsMixer's own `stores/reroute.test.ts`, `engine/graph-glue-reroute.test.ts`,
+`features/document/manifest-reroute.test.ts`, `features/sheets/bitsmixer-sheet/drop-add.test.tsx`,
+`apply-drop-add.test.ts`, and Words' `node-types/reroute/reroute.test.ts` and
+`sheets/calculator-sheet/drop-add.test.tsx`.
 
-## Twin sockets (task 165)
+## Twin sockets
 
 A tool can give every port a **twin socket**: a second dot for the same port, an input's on the
 node's top edge and an output's on its bottom edge, so a wire can leave or enter vertically while
 the node keeps its layout. Both tools turn them on: BitsMixer
-([UI.md](../bitsmixer/UI.md#twin-sockets-task-165)) and Words' calculator, on every kind it knows
+([UI.md](../bitsmixer/UI.md#twin-sockets)) and Words' calculator, on every kind it knows
 ([Graph](../sheets/calculator/GRAPH.md#sockets)).
 
 - **Turning them on.** Pass `twinSockets: { wired, titleRef?, inset? }` to `BaseNode`. `wired` holds
@@ -705,8 +708,7 @@ the node keeps its layout. Both tools turn them on: BitsMixer
   input like any other; a release that never moved clear of the press keeps the wire as it is.
 - **The curve rule.** `getCurvedPath` takes `twin` on an end: that end's handle runs along its
   axis, `min(|dy| × 0.5, 100)`. Every other end keeps `min(|dx| × 0.5, 100)`, so side ports and
-  junction sockets draw exactly as before (task 165's proof compares their path strings against
-  f98a7e77).
+  junction sockets draw as they do without twins.
 
 Jest: `geometry/twin-curve.test.ts`, `domain/edge-sockets.test.ts`.
 
@@ -720,17 +722,17 @@ rule keeps them free of Words' code.
 | --- | --- |
 | `amount-stepper/` | `AmountStepper`: − and + around an amount, disabled while an input decides it |
 | `borderless-select/` | the `.select` style that blends a Joy `Select` into a node body |
-| `compact-number/` | `CompactNumberInput` / `CompactNumberView`: bases, width and sign chips, the bit strip, float lines (`shared/float-text.ts`, which Words' bits sheet shares). The input's `spin` prop (task 123 fix 3, off by default; the Bit Range Selector's fields): Up/Down while typed, Shift by `bigStep`, and the wheel while it has the focus, clamped and taken at once; nothing drawn |
+| `compact-number/` | `CompactNumberInput` / `CompactNumberView`: bases, width and sign chips, the bit strip, float lines (`shared/float-text.ts`, which Words' bits sheet shares). The input's `spin` prop (off by default; the Bit Range Selector's fields): Up/Down while typed, Shift by `bigStep`, and the wheel while it has the focus, clamped and taken at once; nothing drawn |
 | `bits-mapper/` | `BitsMapper`: a grid of bits to pick or show |
 | `bit-range-selector/` | `BitRangeSelector`: ranges of bits as offset and length |
 | `color-controls/` | `ColorCircle`, `ColorSlider`, `ColorView` |
 | `hint-tooltip/` | `HoverHint` and `HintOverlay`: a hint shown on hover |
-| `segmented/` | `Segmented` (task 111): 2 to 4 short options in one outline, in the amount stepper's look; a radio group (the arrow keys move the choice; `stepOption` is tested) |
-| `edge-field/` | `EdgeField` (task 118 fix 1): a value typed as text, edited in place in the edge (`edge-frame/`), as the number input is: a click turns the same frame to its editor (Enter confirms, Escape cancels, a press outside confirms), the check runs as it's typed, a refused text stays red as a draft and isn't sent, the chips sit on the edge |
-| `bytes-field/` | `BytesField` (task 111): a value of bytes as hex in 4-byte groups (or text, with `\xNN` for bytes that aren't text), HEX and TEXT chips and a length chip, red when a length constraint fails; edited in place (`EdgeField`, task 118 fix 1). Its logic (`bytes-value.ts`: parsing, the text form, lengths) is tested |
-| `text-field/` | `TextField` (task 118): a text value (a separator, a custom alphabet), edited in place (`EdgeField`), on one line or in several (its LINES chip); a one-line field refuses a line break; its length chip counts against a needed length |
-| `splitter/` | `Splitter` (task 128): the handle on a pane's edge that resizes it, between `min` and `max`, for a pane beside another (`orientation: 'vertical'`, the default) or above one (`'horizontal'`), on the pane's end edge (the default) or start edge. It holds no size: its owner gives `value` and gets every new size, clamped and whole (`clampSize`). A strip 7 px wide laid over the pane's border (the pane is `position: relative`), so it moves nothing; a quiet line on hover (after 150 ms), in the focus colour while dragging or focused by the keyboard. A drag moves the edge by the pointer's travel in CSS pixels; from its first move a cover over the page keeps the cursor and takes the pointer, so nothing under it pans, hovers or selects. A double-click goes back to `defaultValue`. Focusable, `role="separator"` with `aria-valuenow`/`min`/`max`; Left and Right (Up and Down for a horizontal one) step by `step` (16), Home and End go to the limits (`sizeForKey`). When its owner shows the pane smaller than `value` (capped by the room there is), a drag or a key starts from the size shown. Used by BitsMixer's picker; the pointer doesn't focus it. Tested (`splitter.test.tsx`) |
-| `number-field/` | `NumberField` (task 123 fix 2): a whole number between `min` and `max`, edited in place (`EdgeField`: its `keyStep`, `trailing` and `handleRef`), with spin buttons inside the frame's right edge (held, they repeat; disabled at their bound; out of the tab order). Up/Down step, Shift or PageUp/PageDown by ten steps, Home/End go to the bounds; the wheel steps only while the field has the focus. A typed number out of range is red with the range and isn't sent; a step is clamped. Its owner can give its own reading, showing and step (`parse`, `format`, `stepTo`), an empty value (`optional`, with a `placeholder`) and a hover (`hint`; task 123 fix 3). Used by BitsMixer's Repeat popover (*Max*, and *Size limit*: hex and units, doubled and halved) |
+| `segmented/` | `Segmented`: 2 to 4 short options in one outline, in the amount stepper's look; a radio group (the arrow keys move the choice; `stepOption` is tested) |
+| `edge-field/` | `EdgeField`: a value typed as text, edited in place in the edge (`edge-frame/`), as the number input is: a click turns the same frame to its editor (Enter confirms, Escape cancels, a press outside confirms), the check runs as it's typed, a refused text stays red as a draft and isn't sent, the chips sit on the edge |
+| `bytes-field/` | `BytesField`: a value of bytes as hex in 4-byte groups (or text, with `\xNN` for bytes that aren't text), HEX and TEXT chips and a length chip, red when a length constraint fails; edited in place (`EdgeField`). Its logic (`bytes-value.ts`: parsing, the text form, lengths) is tested |
+| `text-field/` | `TextField`: a text value (a separator, a custom alphabet), edited in place (`EdgeField`), on one line or in several (its LINES chip); a one-line field refuses a line break; its length chip counts against a needed length |
+| `splitter/` | `Splitter`: the handle on a pane's edge that resizes it, between `min` and `max`, for a pane beside another (`orientation: 'vertical'`, the default) or above one (`'horizontal'`), on the pane's end edge (the default) or start edge. It holds no size: its owner gives `value` and gets every new size, clamped and whole (`clampSize`). A strip 7 px wide laid over the pane's border (the pane is `position: relative`), so it moves nothing; a quiet line on hover (after 150 ms), in the focus colour while dragging or focused by the keyboard. A drag moves the edge by the pointer's travel in CSS pixels; from its first move a cover over the page keeps the cursor and takes the pointer, so nothing under it pans, hovers or selects. A double-click goes back to `defaultValue`. Focusable, `role="separator"` with `aria-valuenow`/`min`/`max`; Left and Right (Up and Down for a horizontal one) step by `step` (16), Home and End go to the limits (`sizeForKey`). When its owner shows the pane smaller than `value` (capped by the room there is), a drag or a key starts from the size shown. Used by BitsMixer's picker; the pointer doesn't focus it. Tested (`splitter.test.tsx`) |
+| `number-field/` | `NumberField`: a whole number between `min` and `max`, edited in place (`EdgeField`: its `keyStep`, `trailing` and `handleRef`), with spin buttons inside the frame's right edge (held, they repeat; disabled at their bound; out of the tab order). Up/Down step, Shift or PageUp/PageDown by ten steps, Home/End go to the bounds; the wheel steps only while the field has the focus. A typed number out of range is red with the range and isn't sent; a step is clamped. Its owner can give its own reading, showing and step (`parse`, `format`, `stepTo`), an empty value (`optional`, with a `placeholder`) and a hover (`hint`). Used by BitsMixer's Repeat popover (*Max*, and *Size limit*: hex and units, doubled and halved) |
 
 The controls' texts are under `controls.*` (`src-app/i18n/languages/en/controls.ts`).
 
