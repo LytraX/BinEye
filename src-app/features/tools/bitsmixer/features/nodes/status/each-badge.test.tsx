@@ -68,6 +68,15 @@ describe('the each badge', () => {
     expect(badge().getAttribute('role')).toBe(by && 'button');
   });
 
+  it('can be pressed in a document that leaves out the operation, ADD', () => {
+    const a = arithmetic();
+    wire(listInput(), a, 'a');
+    useSheetStore.setState(s => ({
+      nodes: s.nodes.map(n => (n.id === a && n.kind === 'op' ? { ...n, params: {} } : n)),
+    }));
+    expect(reduceFor(sheet(), a)).toBe('sum');
+  });
+
   it('opens nothing with B wired, with the list in B, or on another op', () => {
     const list = listInput();
     const both = arithmetic();
@@ -127,10 +136,8 @@ describe('Use Reduce', () => {
     const list = listInput();
     const a = arithmetic({ operation: 'mul' });
     const text = add({ kind: 'op', op: 'bridge.number.to-text' }, 800);
-    const count = add({ kind: 'op', op: 'list.shape.count' }, 800, 300);
     wire(list, a, 'a');
     wire(a, text, 'in');
-    wire(a, count, 'in');
     resetHistory();
     const before = { nodes: sheet().nodes, edges: sheet().edges };
 
@@ -145,8 +152,6 @@ describe('Use Reduce', () => {
     expect(reduce.params.by).toBe('product');
     expect(intoNode(reduce.id)).toEqual([[list, 'in']]);
     expect(intoNode(text)).toEqual([[reduce.id, 'in']]);
-    // Count takes only a list: its wire stays on the Arithmetic, which is as it was but for its A
-    expect(intoNode(count)).toEqual([[a, 'in']]);
     expect(intoNode(a)).toEqual([]);
     expect(sheet().nodes.find(n => n.id === a)).toEqual(before.nodes.find(n => n.id === a));
     // Under the Arithmetic, over nothing
@@ -157,5 +162,24 @@ describe('Use Reduce', () => {
     act(() => void applyHistory('undo'));
     expect(sheet().nodes).toEqual(before.nodes);
     expect(sheet().edges).toEqual(before.edges);
+  });
+
+  it('leaves the list on the Arithmetic too when what follows it takes only a list', () => {
+    const list = listInput();
+    const a = arithmetic();
+    const text = add({ kind: 'op', op: 'bridge.number.to-text' }, 800);
+    const count = add({ kind: 'op', op: 'list.shape.count' }, 800, 300);
+    wire(list, a, 'a');
+    wire(a, text, 'in');
+    wire(a, count, 'in');
+    show(a);
+    fireEvent.click(badge());
+    fireEvent.click(screen.getByRole('button', { name: 'Use Reduce' }));
+
+    const reduce = sheet().nodes.find(n => n.kind === 'op' && n.op === 'list.reduce.numbers')!;
+    expect(intoNode(reduce.id)).toEqual([[list, 'in']]);
+    expect(intoNode(text)).toEqual([[reduce.id, 'in']]);
+    expect(intoNode(count)).toEqual([[a, 'in']]);
+    expect(intoNode(a)).toEqual([[list, 'a']]);
   });
 });

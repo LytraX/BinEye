@@ -31,6 +31,8 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { MONITOR_IN, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
+import { specOf } from '@shared/tools/bitsmixer/ops';
+import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { converterOf, liftedPorts, wiredInputType } from '@shared/tools/bitsmixer/edit/wires';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
@@ -342,14 +344,17 @@ export function reduceFor(
   if (sheet.edges.some(e => e.to.node === nodeId && e.to.port === 'b')) return null;
   if (!liftedPorts(sheet, nodeId).includes('a')) return null;
   if (itemOf(wiredInputType(sheet, { node: nodeId, port: 'a' })) !== 'number') return null;
-  const { operation } = node.params;
+  // A document may leave out a parameter at its default
+  const spec = specOf(node.op);
+  const { operation } = { ...(spec ? defaultParams(spec) : {}), ...node.params };
   return (typeof operation === 'string' && REDUCES[operation]) || null;
 }
 
 /**
- * *Use Reduce* on such an Arithmetic: a Reduce under it takes its place in the wires. The list's
- * wire goes to it, and so do the wires after the Arithmetic that take one number; one that takes
- * only a list stays. The Arithmetic stays too, with its settings. The Reduce's id, or null
+ * *Use Reduce* on such an Arithmetic: a Reduce under it takes its place in the wires. The list is
+ * wired to it, and the wires after the Arithmetic that take one number move to it. One that takes
+ * only a list stays, and then the Arithmetic keeps its list too, or what follows it would have no
+ * value. The Arithmetic stays, with its settings. The Reduce's id, or null
  */
 export function putReduce(engine: Canvas, nodeId: string): string | null {
   const before = useSheetStore.getState();
@@ -372,8 +377,8 @@ export function putReduce(engine: Canvas, nodeId: string): string | null {
     s.removeNode(id);
     return null;
   }
-  s.disconnect(list.to);
   for (const wire of before.edges.filter(e => e.from.node === nodeId))
     s.connect({ node: id, port: 'out' }, wire.to, socketsOf(wire));
+  if (!useSheetStore.getState().edges.some(e => e.from.node === nodeId)) s.disconnect(list.to);
   return id;
 }

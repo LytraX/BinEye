@@ -3459,8 +3459,8 @@ On an Arithmetic that adds or multiplies, with a list in A and nothing in B, the
 (`status/each-badge.tsx`), with the pointer or with Enter: what was meant is often the list's total.
 Its popover has one line and *Use Reduce* (`putReduce`, `insert-parse.ts`). Reduce, with *By* on Sum
 or Product, is put in the free place nearest under the Arithmetic. The list's wire moves to it, and so
-do the Arithmetic's outgoing wires whose port takes a number; one that only takes a list stays. The
-Arithmetic stays too, with nothing in A. It's one step to undo. Nothing opens by itself, and in a
+do the Arithmetic's outgoing wires whose port takes a number. One that only takes a list stays, and
+then the Arithmetic keeps the list in A as well. The Arithmetic itself stays. It's one step to undo. Nothing opens by itself, and in a
 chain that can't be changed the badge only has its hover.
 
 **A list's summary** (task 131 fix 1), the same words everywhere a list is summed up (its strip, an
