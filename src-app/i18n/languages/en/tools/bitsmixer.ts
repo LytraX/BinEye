@@ -134,8 +134,6 @@ export default {
       math: 'Arithmetic, comparisons and bit tests on numbers',
     },
   },
-  // The monitor sidebar after the sheet (UI.md, "The monitor sidebar"): monitors at reading size,
-  // in tabs
   // What only BitsMixer's monitor sidebar says; the rest is ui.monitorSidebar
   sidebar: {
     // The sidebar's own window

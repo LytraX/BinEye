@@ -178,15 +178,18 @@
   color: var(--tab-accent, currentColor);
 }
 
-.temporary .title {
-  font-style: italic;
-}
-
 // A title too long for the tab is cut with "…" (the tab's hover text reads it whole)
 .title {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.temporary .title {
+  font-style: italic;
+  // An italic's last letter leans out of its box, which would cut it
+  padding-inline-end: 2px;
+  margin-inline-end: -2px;
 }
 
 // What tells two tabs of one title apart: quiet, after the title, cut before it is
