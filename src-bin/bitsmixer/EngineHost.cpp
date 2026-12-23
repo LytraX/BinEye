@@ -107,6 +107,20 @@ std::string hostError(const std::string& code, const std::string& message,
     return r.dump();
 }
 
+// An error that names a file for the page to show, as `values.<name>`
+std::string errorWithPath(const std::string& code, const std::string& message, const char* name,
+                          const std::string& path) {
+    Json values = Json::object();
+    values.set(name, path);
+    Json e = Json::object();
+    e.set("code", code).set("message", message).set("values", values.o);
+    values.o = nullptr;
+    Json r = Json::object();
+    r.setB("ok", false).set("error", e.o);
+    e.o = nullptr;
+    return r.dump();
+}
+
 double msSince(Clock::time_point t) {
     return std::chrono::duration<double, std::milli>(Clock::now() - t).count();
 }
@@ -181,7 +195,12 @@ struct EngineHost::Impl {
         std::string destination; // The bound path, when the open file is its staging file
         unsigned destinationMode = 0;
         bool finishing = false;
+        // Its staging file is being copied into the destination: only that copy's thread removes
+        // the record and the file, which is the only whole one until the end
+        bool copying = false;
     };
+    int copies = 0; // the threads that copy; shutdown() waits for them
+    std::condition_variable copied;
     std::set<std::string> saveApproved; // paths from the save dialog
     std::string workDir;
     std::string libraryDir; // the chain library (Library.h)
@@ -315,6 +334,7 @@ struct EngineHost::Impl {
         {
             std::lock_guard<std::mutex> l(mu);
             for (auto& [path, rec] : files) {
+                if (rec.f.handle == -1) continue; // a save being finished
                 fileList.emplace_back(rec.id, rec.f.handle);
                 stamps.push_back(rec.f.stamp);
                 sizes.push_back(rec.f.size);
@@ -1103,7 +1123,11 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             }
             {
                 std::lock_guard<std::mutex> l(d->mu);
-                gone.swap(d->files);
+                for (auto it = d->files.begin(); it != d->files.end();) {
+                    const auto next = std::next(it);
+                    if (!it->second.copying) gone.insert(d->files.extract(it));
+                    it = next;
+                }
             }
             for (auto& [path, rec] : gone) {
                 closeOpened(rec.f);
@@ -1250,7 +1274,65 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(hostError("not-approved", "only a bound save target can be finished"));
             return;
         }
-        auto finish = [d, done, temp, id, epoch, commit, saveConflict](const std::string&) {
+        // What a commit that replaced nothing answers; `removeStaging` false when the staging file
+        // is the only whole one
+        auto refusal = [](AtomicFile::ReplaceResult result, const std::string& path,
+                          const std::string& error, bool& removeStaging) {
+            if (result == AtomicFile::ReplaceResult::locked)
+                return hostError("save-file-open", error);
+            if (result != AtomicFile::ReplaceResult::kept)
+                return hostError("save-destination", error);
+            removeStaging = false;
+            return errorWithPath("save-stage-kept", error, "path", path);
+        };
+        // The staging file's bytes into a destination that can't be replaced, on a thread of its
+        // own: a large file takes as long as its disk or its network does
+        auto copyInto = [d, done, id, saveConflict, refusal](const Impl::FileRec& rec,
+                                                             const std::string& temp) {
+            std::thread([d, done, id, saveConflict, refusal, destination = rec.destination,
+                         staged =
+                             AtomicFile::StagingFile{u8path(temp), rec.destinationMode}]() mutable {
+                std::string reply = kOk;
+                bool removeStaging = true;
+                for (int attempt = 0;; ++attempt) {
+                    // Held until the destination is open, so no reader arrives in between
+                    std::unique_lock<std::mutex> l(d->mu);
+                    if (const char* conflict = saveConflict(destination, id)) {
+                        reply = hostError(conflict, "the destination is open in BinEye");
+                        break;
+                    }
+                    std::string error;
+                    const auto result = AtomicFile::copyStaged(staged, u8path(destination), &error,
+                                                               [&l] { l.unlock(); });
+                    if (result == AtomicFile::ReplaceResult::replaced) break;
+                    if (result == AtomicFile::ReplaceResult::locked && attempt < 9) {
+                        l.unlock();
+                        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                        continue;
+                    }
+                    reply = refusal(result, u8string(staged.path), error, removeStaging);
+                    break;
+                }
+                if (removeStaging) {
+                    std::error_code ec;
+                    fs::remove(staged.path, ec);
+                }
+                {
+                    std::lock_guard<std::mutex> l(d->mu);
+                    for (auto it = d->files.begin(); it != d->files.end(); ++it) {
+                        if (it->second.id != id) continue;
+                        d->files.erase(it);
+                        break;
+                    }
+                }
+                done(reply);
+                std::lock_guard<std::mutex> l(d->mu);
+                --d->copies;
+                d->copied.notify_all();
+            }).detach();
+        };
+        auto finish = [d, done, temp, id, epoch, commit, saveConflict, refusal,
+                       copyInto](const std::string&) {
             std::string reply = kOk;
             // Hold the registry for each replacement, but let other operations run between tries.
             for (int attempt = 0;; ++attempt) {
@@ -1270,31 +1352,23 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                     } else {
                         const auto result = AtomicFile::replaceStaged(
                             {u8path(temp), rec.destinationMode}, u8path(rec.destination), &error);
-                        const bool locked = result == AtomicFile::ReplaceResult::locked;
-                        if ((locked || result == AtomicFile::ReplaceResult::accessDenied) &&
+                        const bool denied = result == AtomicFile::ReplaceResult::accessDenied;
+                        if ((denied || result == AtomicFile::ReplaceResult::locked) &&
                             attempt < 9) {
                             l.unlock();
                             std::this_thread::sleep_for(std::chrono::milliseconds(20));
                             continue;
                         }
-                        if (result == AtomicFile::ReplaceResult::kept) {
-                            Json values = Json::object();
-                            values.set("path", temp);
-                            Json detail = Json::object();
-                            detail.set("code", "save-stage-kept")
-                                .set("message", error)
-                                .set("values", json_object_get(values.o));
-                            Json failed = Json::object();
-                            reply = failed.setB("ok", false)
-                                        .set("error", json_object_get(detail.o))
-                                        .dump();
-                            removeStaging = false;
-                        } else if (result == AtomicFile::ReplaceResult::replaced) {
-                            removeStaging = false;
-                        } else {
-                            reply =
-                                hostError(locked ? "save-file-open" : "save-destination", error);
+                        if (denied || result == AtomicFile::ReplaceResult::unsupported) {
+                            rec.copying = true;
+                            ++d->copies;
+                            copyInto(rec, temp);
+                            return;
                         }
+                        if (result == AtomicFile::ReplaceResult::replaced)
+                            removeStaging = false;
+                        else
+                            reply = refusal(result, temp, error, removeStaging);
                     }
                 }
                 d->files.erase(it);
@@ -2105,7 +2179,9 @@ void EngineHost::shutdown() {
         if (inst->reader.joinable()) inst->reader.join();
     }
     d->joinGraveyard();
-    std::lock_guard<std::mutex> l(d->mu);
+    std::unique_lock<std::mutex> l(d->mu);
+    // A copy stopped here would leave the user's file half old and half new, and nobody to say so
+    d->copied.wait(l, [d] { return d->copies == 0; });
     for (auto& [path, rec] : d->files) {
         closeOpened(rec.f);
         if (!rec.destination.empty()) {

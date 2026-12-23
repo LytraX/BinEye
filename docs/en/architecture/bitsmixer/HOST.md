@@ -171,6 +171,22 @@ under a short name when the file's own leaves no room for the suffix. The two di
 - A save through the dialog first opens the file that's there for writing, and closes it. One that
   another program holds, or that's read-only, is refused then, not after its data was written.
 
+**A file that can be written but not replaced.** A replacement needs more rights than writing: on
+Windows to change the file's permissions and to delete it, on POSIX to change its folder (a sticky
+folder keeps somebody else's file from it). Some file systems can't do it at all, such as a WSL
+folder seen from Windows. The host then copies the staged bytes into the file, cuts it to its new
+length, flushes it and removes the staged file. The file keeps its identity, its owner and all its
+rights. `REPLACEFILE_IGNORE_MERGE_ERRORS` would get past the first of these on Windows, but the file
+would lose the permissions given to it alone.
+
+- On Windows the copy needs the file to itself: one that any program has open is refused with
+  `save-file-open`. POSIX shows only another BinEye that writes it.
+- A copy that fails before its first byte changes nothing. One that fails midway keeps the staged file
+  and answers `save-stage-kept` with its path. That file has no process in its name, so no sweep
+  removes it.
+- The copy runs on a thread of its own, without the registry's lock. A page's start leaves it alone,
+  and the app's close waits for its end: the staged file is the only whole one until then.
+
 Successful replacement keeps the POSIX mode or the Windows ACL and attributes.
 The replacement takes the staged file's owner and group. POSIX ACLs and extended attributes,
 including macOS tags, are lost. A new POSIX file receives the usual mode from `0666` and the process

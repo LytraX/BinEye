@@ -10,6 +10,7 @@
 // temporary file available for recovery. The random part prevents a leftover file from blocking a
 // new write. The folder's owner can sweep abandoned staging files.
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -27,15 +28,30 @@ struct StagingFile {
 std::filesystem::path destination(const std::filesystem::path& chosen, std::error_code& error);
 StagingFile reserve(const std::filesystem::path& target, std::error_code& error);
 bool stagingDenied(const std::error_code& error);
-enum class ReplaceResult { replaced, locked, accessDenied, kept, failed };
+// `accessDenied` and `unsupported`: the target is as it was, but it can't be replaced; `kept`: the
+// staged file is the only whole one
+enum class ReplaceResult { replaced, locked, accessDenied, unsupported, kept, failed };
 ReplaceResult replaceStaged(const StagingFile& temp, const std::filesystem::path& target,
                             std::string* error);
+// The way when a replacement is refused, as it needs more rights than writing: the staged file's
+// bytes, written over the target's. `opened` runs once the target is open and nobody else can
+// write it. The staged file is renamed first, in `temp` too, to a name `sweepAbandoned` leaves:
+// it's the only whole one until the end. `replaced`: the caller removes it; `kept`: the copy
+// stopped midway; anything else: the target is as it was
+ReplaceResult copyStaged(StagingFile& temp, const std::filesystem::path& target, std::string* error,
+                         const std::function<void()>& opened);
 void sweepAbandoned(const std::filesystem::path& target);
 
-#if defined(_WIN32) && defined(BM_SAVE_TARGET_TEST_HOOKS)
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+#ifdef _WIN32
 using ReplaceFileHook = unsigned long (*)(const std::filesystem::path&,
                                           const std::filesystem::path&);
 void setReplaceFileHook(ReplaceFileHook hook);
+#endif
+// Before each piece `copyStaged` writes, with the bytes written so far: false fails the write
+void setCopyHook(std::function<bool(uint64_t)> hook);
+// True: `reserve` answers as a folder that allows no new file does
+void setStagingDenied(bool denied);
 #endif
 
 // The bytes written to `target` whole. `beforeReplace` runs once the temp file is whole and
