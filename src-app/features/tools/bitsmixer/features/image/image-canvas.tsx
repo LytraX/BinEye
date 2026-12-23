@@ -144,7 +144,7 @@ function ImageCanvasComponent({ width, height, picture, dims, scale, resetKey }:
 
   return (
     <canvas
-      data-node-control
+      data-node-control={pannable ? '' : undefined}
       ref={canvasRef}
       data-bm-image-canvas
       style={{ display: 'block', cursor: pannable ? 'grab' : 'default' }}
