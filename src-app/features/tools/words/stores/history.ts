@@ -14,7 +14,8 @@ import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import type { SheetId } from '@shared/tools/words/domain/sheet';
 import { defaultSheetView } from '@shared/format/session';
 import { portKey } from '@shared/domain/edges';
-import { createHistory } from '@features/history/history';
+import { selectionAfterStep } from '@features/node-canvas/canvas/selection';
+import { createHistory, type HistoryDirection } from '@features/history/history';
 import { isVSCode } from '@utils/system';
 import { nodeTitle } from '@shared/tools/words/node-titles';
 import { useBitsStore } from './bits-store';
@@ -45,7 +46,11 @@ interface Where {
   to: SheetId | null;
   /** The shown calculator's nodes it's about */
   nodes: string[];
+  /** What an undo and a redo of it select */
+  selects: Record<HistoryDirection, string[]>;
 }
+
+const NO_SELECTION: Where['selects'] = { undo: [], redo: [] };
 
 interface Seen {
   content: DocumentData;
@@ -61,7 +66,8 @@ function capture(): Seen {
 }
 
 function describe(before: Seen, after: Seen): { name: StepName } & Where {
-  const { action, subject, nodes } = describeChange(before.content, after.content, after.shown);
+  const change = describeChange(before.content, after.content, after.shown);
+  const { action, subject, nodes, own } = change;
   return {
     name: {
       action,
@@ -73,6 +79,7 @@ function describe(before: Seen, after: Seen): { name: StepName } & Where {
     from: before.shown,
     to: after.shown,
     nodes,
+    selects: selectionAfterStep(own),
   };
 }
 
@@ -93,13 +100,15 @@ const core = createHistory<Seen, DocumentData, StepName, Where>({
     from: shown,
     to: shown,
     nodes: [],
+    selects: NO_SELECTION,
   }),
   restore(step, direction) {
     const nodes =
       direction === 'undo'
         ? restore(step.before, step.from, step.nodes)
         : restore(step.after, step.to, step.nodes);
-    useCalculatorStore.setState({ selected: [...nodes] });
+    const selected = step.selects[direction].filter(id => nodes.includes(id));
+    useCalculatorStore.setState({ selected });
     return nodes;
   },
   closed: changed => {
@@ -182,10 +191,8 @@ export function recordAgentStep(
   const step = core.record(
     () => void restore(content, shown, []),
     (before, after) => ({
+      ...describe(before, after),
       name: { action: 'agent', subject: name(before.content, after.content) },
-      from: before.shown,
-      to: after.shown,
-      nodes: describeChange(before.content, after.content, after.shown).nodes,
     })
   );
   return step?.id ?? null;

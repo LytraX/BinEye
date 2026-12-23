@@ -338,8 +338,9 @@ describe('the selection', () => {
     applyHistory('undo');
     expect(text()).toBe(before);
     expect(steps().undo).toBeUndefined();
-    expect(selected()).toEqual(expect.arrayContaining(['add', 'dot', 'value']));
+    expect(selected()).toEqual(['add', 'dot', 'value']);
     applyHistory('redo');
+    expect(selected()).toEqual([]);
     expect(text()).toBe(after);
     expect(steps().redo).toBeUndefined();
   });
@@ -406,5 +407,35 @@ describe('the selection', () => {
     store().select('dot', false);
     applyHistory('undo');
     expect(selected()).toEqual(['add']);
+  });
+
+  it('is not the nodes whose wires alone the step changed, though the sheet shows them', () => {
+    const shown: string[][] = [];
+    const stop = onHistoryRestore(ids => shown.push([...ids].sort()));
+    const wire = calculator().edges[0];
+    const ends = [wire.from.node, wire.to.node].sort();
+    doc().disconnectReceiver('ca', wire.to);
+    flushHistory();
+    for (const direction of ['undo', 'redo'] as const) {
+      store().select('shift', false);
+      applyHistory(direction);
+      expect(selected()).toEqual([]);
+    }
+    expect(shown).toEqual([ends, ends]);
+    applyHistory('undo');
+    store().removeNodes([wire.from.node]);
+    flushHistory();
+    applyHistory('undo');
+    expect(selected()).toEqual([wire.from.node]);
+    applyHistory('redo');
+    expect(selected()).toEqual([]);
+    stop();
+  });
+
+  it('is the number whose own sheet a step changed, once', () => {
+    doc().setNumberValue('na', 9n);
+    flushHistory();
+    applyHistory('undo');
+    expect(store().selected).toEqual(['link']);
   });
 });

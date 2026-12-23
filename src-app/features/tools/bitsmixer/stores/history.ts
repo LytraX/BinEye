@@ -20,6 +20,7 @@ import {
 import { isElement } from '@ui/owner-window';
 import { withTemplateRule } from '@shared/tools/bitsmixer/edit/template-edits';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { selectionAfterStep } from '@features/node-canvas/canvas/selection';
 import { catalogueOf, useChainsStore, type ChainsState } from './chains';
 import { setHistoryHint } from './history-hint';
 import {
@@ -31,7 +32,7 @@ import {
   type HistoryLevel,
 } from './open-chain';
 import { EMPTY_DRAFTS, useParamDrafts } from './param-drafts';
-import { flushShownSheet, useSheetStore } from './sheet-store';
+import { flushShownSheet, useSheetStore, type SheetAction } from './sheet-store';
 import { nextNodeId } from '@shared/tools/bitsmixer/edit/new-node';
 import {
   heldActive,
@@ -81,8 +82,13 @@ interface EditName {
 interface Where {
   from: Place;
   to: Place;
+  /** The nodes it's about, those whose wires alone changed too */
   nodes: string[];
+  /** What an undo and a redo of it select */
+  selects: Record<HistoryDirection, string[]>;
 }
+
+const NO_SELECTION: Where['selects'] = { undo: [], redo: [] };
 
 export type HistoryStep = Step<HistorySnapshot, EditName, Where>;
 export type { HistoryDirection, HistoryOutcome };
@@ -108,8 +114,13 @@ const core = createHistory<Observed, HistorySnapshot, EditName, Where>({
       : undefined,
   restore: (step, direction) => {
     const undoing = direction === 'undo';
-    const nodes = !undoing && !step.after.sheets[step.from.tab] ? [] : step.nodes;
-    return restore(undoing ? step.before : step.after, undoing ? step.from : step.to, nodes);
+    const closes = !undoing && !step.after.sheets[step.from.tab];
+    return restore(
+      undoing ? step.before : step.after,
+      undoing ? step.from : step.to,
+      closes ? [] : step.nodes,
+      closes ? [] : step.selects[direction]
+    );
   },
   excess: stepsOverBytes,
 });
@@ -480,6 +491,11 @@ function settleEverywhere(
   );
 }
 
+const WIRE_ACTIONS: ReadonlySet<string> = new Set([
+  'connect',
+  'disconnect',
+] satisfies SheetAction[]);
+
 /** What a step is called, where it happened and the nodes it's about */
 function describe(
   previous: Observed,
@@ -524,14 +540,16 @@ function describe(
   }
   const previousNodes = new Map(beforeNodes.map(node => [node.id, node]));
   const nextNodes = new Map(afterNodes.map(node => [node.id, node]));
-  const changed = [
-    ...afterNodes.filter(node => {
-      const previous = previousNodes.get(node.id);
-      return !previous || !sameNode(node, previous);
-    }),
-    ...beforeNodes.filter(node => !nextNodes.has(node.id)),
-  ];
+  const added = afterNodes.filter(node => !previousNodes.has(node.id));
+  const removed = beforeNodes.filter(node => !nextNodes.has(node.id));
+  const edited = afterNodes.filter(node => {
+    const previous = previousNodes.get(node.id);
+    return previous && !sameNode(node, previous);
+  });
+  const changed = [...added, ...edited, ...removed];
+  const ids = (nodes: BmUiNode[]) => nodes.map(node => node.id);
   const affected = new Set(changed.map(node => node.id));
+  const wired = new Set<string>();
   for (const [first, second] of [
     [beforeEdges, afterEdges],
     [afterEdges, beforeEdges],
@@ -540,21 +558,35 @@ function describe(
     const keys = new Set(second.map(canonicalJson));
     for (const edge of first) {
       if (keys.has(canonicalJson(edge))) continue;
-      affected.add(edge.from.node);
-      affected.add(edge.to.node);
+      wired.add(edge.from.node).add(edge.to.node);
     }
   }
+  for (const id of wired) affected.add(id);
+  // A wire can change its node (a Check's inputs, a Chain input's type): the node only follows it
+  const follows = !hint || added.length || removed.length || WIRE_ACTIONS.has(hint.action);
+  const own = {
+    added: ids(added),
+    removed: ids(removed),
+    edited: ids(edited).filter(id => !follows || !wired.has(id)),
+  };
   if (from.tab === to.tab && from.levels.length === next.place.levels.length) {
     for (const node of afterNodes) {
       const first = previous.sourceRefs[node.id];
       const second = next.sourceRefs[node.id];
       if (!sameValue(first, second)) {
         affected.add(node.id);
+        if (previousNodes.has(node.id) && !own.edited.includes(node.id)) own.edited.push(node.id);
         if (!hint) hint = { action: 'source', subject: nodeTitle(node) };
       }
     }
   }
-  return { name: nameWithSubject(hint, changed), from, to, nodes: [...affected] };
+  return {
+    name: nameWithSubject(hint, changed),
+    from,
+    to,
+    nodes: [...affected],
+    selects: selectionAfterStep(own),
+  };
 }
 
 function outsideBuiltIns(place: Place): Place {
@@ -575,7 +607,7 @@ function describeTyping(
     const node = shown.find(candidate => candidate.id === id);
     name = { action: 'edit', subject: node ? nodeTitle(node) : undefined };
   }
-  return { name, from: place, to: place, nodes: [] };
+  return { name, from: place, to: place, nodes: [], selects: NO_SELECTION };
 }
 
 /** The document's content as it is now, with no step closed or made (for checks) */
@@ -593,6 +625,7 @@ export function recordRestoreStep(fileContent: HistorySnapshot): HistoryStep {
     from: place,
     to: place,
     nodes: [],
+    selects: NO_SELECTION,
   }));
 }
 
@@ -657,8 +690,13 @@ export function restoredSources(snapshot: HistorySnapshot): Record<string, Sourc
   );
 }
 
-/** Puts a step's content back; gives the step's nodes the sheet then shows */
-function restore(snapshot: HistorySnapshot, place: Place, ids: string[]): string[] {
+/** Puts a step's content back and selects `selects`; gives those of `ids` the sheet then shows */
+function restore(
+  snapshot: HistorySnapshot,
+  place: Place,
+  ids: readonly string[],
+  selects: readonly string[]
+): string[] {
   flushShownSheet();
   const { activeId, held } = useSheetsStore.getState();
   const root = heldActive();
@@ -684,14 +722,14 @@ function restore(snapshot: HistorySnapshot, place: Place, ids: string[]): string
     }
   });
   const sheet = useSheetStore.getState();
-  const selected = sheet.nodes.filter(node => ids.includes(node.id)).map(node => node.id);
+  const shown = sheet.nodes.map(node => node.id);
   useSheetStore.setState({
-    selected,
+    selected: shown.filter(id => selects.includes(id)),
     connectionState: null,
     hoveredPortKey: null,
     hoveredTwin: false,
   });
-  return selected;
+  return shown.filter(id => ids.includes(id));
 }
 
 /** A new node's measured port can finish its placement after the edit has been captured. */

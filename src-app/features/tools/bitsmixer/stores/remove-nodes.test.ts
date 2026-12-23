@@ -1,7 +1,13 @@
 /** Several nodes deleted at once, as one step of the history */
 import '@i18n';
 import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
-import { applyHistory, flushHistory, historyActionLabel, useHistoryStore } from './history';
+import {
+  applyHistory,
+  flushHistory,
+  historyActionLabel,
+  onHistoryRestore,
+  useHistoryStore,
+} from './history';
 import { setEditGuard, useSheetStore } from './sheet-store';
 import { useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
@@ -55,8 +61,9 @@ it('takes the nodes, the wires between them and those to others; one undo, one r
   applyHistory('undo');
   expect({ ids: ids(), wires: wires(), sources: sources() }).toEqual(before);
   expect(useHistoryStore.getState().undo?.id).toBe(step);
-  expect(sheet().selected).toEqual(expect.arrayContaining([input, op]));
+  expect(sheet().selected).toEqual([input, op]);
   applyHistory('redo');
+  expect(sheet().selected).toEqual([]);
   expect([ids(), wires(), sources()]).toEqual([[dot, view], [], []]);
   expect(useHistoryStore.getState().redo).toBeUndefined();
 });
@@ -65,6 +72,47 @@ it('a Reroute among them is only a bend: the wire goes on to the node that stays
   const { input, dot, op, view } = chain();
   sheet().removeNodes([dot, view]);
   expect([ids(), wires()]).toEqual([[input, op], [`${input}>${op}`]]);
+});
+
+it('an undo or a redo of a wire selects neither end, and still shows both', () => {
+  const { op, view } = chain();
+  const shown: string[][] = [];
+  const stop = onHistoryRestore(ids => shown.push([...ids]));
+  sheet().disconnect({ node: view, port: 'in' });
+  flushHistory();
+  for (const direction of ['undo', 'redo'] as const) {
+    sheet().select(op, false);
+    applyHistory(direction);
+    expect(sheet().selected).toEqual([]);
+  }
+  expect(shown).toEqual([
+    [op, view],
+    [op, view],
+  ]);
+  stop();
+});
+
+it('a Check whose inputs follow its wires is not selected with them, but by its own edit', () => {
+  const input = add({ kind: 'input' });
+  const check = add({ kind: 'monitor.check' });
+  flushHistory();
+  const inputs = () => sheet().nodes.find(node => node.id === check);
+  const without = inputs();
+  sheet().connect({ node: input, port: 'out' }, { node: check, port: 'a' });
+  flushHistory();
+  expect(inputs()).not.toEqual(without);
+  applyHistory('undo');
+  expect(sheet().selected).toEqual([]);
+  applyHistory('redo');
+  expect(sheet().selected).toEqual([]);
+  sheet().removeNodes([input]);
+  flushHistory();
+  applyHistory('undo');
+  expect(sheet().selected).toEqual([input]);
+  sheet().moveNode(check, 50, 50);
+  flushHistory();
+  applyHistory('undo');
+  expect(sheet().selected).toEqual([check]);
 });
 
 it('a source goes with the last of the nodes that read it', () => {
