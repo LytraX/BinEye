@@ -143,6 +143,18 @@ describe('Delete', () => {
     expect(does.remove).toHaveBeenCalledTimes(1);
   });
 
+  it('does nothing after a button in a node that took no focus, until the next press', () => {
+    const press = (element: HTMLElement) => {
+      fireEvent.pointerDown(element);
+      fireEvent.pointerUp(element);
+      key('Delete');
+    };
+    press(screen.getByText('In the node'));
+    expect(does.remove).not.toHaveBeenCalled();
+    press(screen.getByText('More'));
+    expect(does.remove).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['Text', 'In the node'])('does nothing after %s is left, until the next press', name => {
     const left = name === 'Text' ? screen.getByLabelText(name) : screen.getByText(name);
     click(left);

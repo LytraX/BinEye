@@ -124,7 +124,9 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
       last.pressed = true;
       const held = document.activeElement;
       if (!isElement(target) || (held !== document.body && held?.contains(target))) return;
-      if (canvas.current?.contains(target)) last.onCanvas = true;
+      // A button in a node's body can keep the focus from moving to it, or go with its press
+      if (canvas.current?.contains(target))
+        last.onCanvas = !target.closest(BUTTONS) || !!target.closest('[data-header-action]');
       else if (target.closest('main')) last.onCanvas = false;
     };
     const onFocus = ({ target }: Event) => {
