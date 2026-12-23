@@ -73,6 +73,48 @@ export const rightClick = (element: HTMLElement) => {
 };
 export const menuItem = (name: string) =>
   screen.queryAllByRole('menuitem').find(item => item.textContent.startsWith(name));
+/** The open menu's items, without their shortcuts, a greyed one with its reason */
+const menuItems = () =>
+  screen.queryAllByRole('menuitem').map(item => {
+    const texts = [...item.querySelectorAll('span, div')].filter(
+      part => !part.children.length && part.textContent !== ''
+    );
+    return item.getAttribute('aria-disabled') === 'true'
+      ? `${texts.map(part => part.textContent).join(', ')} (greyed)`
+      : texts[0].textContent;
+  });
+
+/** The menu of each of these nodes, selected with `other`, begins with `block`; alone it has none */
+export function expectBlockOnEvery(
+  nodes: readonly { id: string; kind: string }[],
+  other: string,
+  block: readonly string[]
+) {
+  for (const { id, kind } of nodes) {
+    click(gripOf(other));
+    click(gripOf(id), { shiftKey: true });
+    rightClick(gripOf(id));
+    const items = menuItems();
+    expect({ kind, items: items.slice(0, block.length) }).toEqual({ kind, items: block });
+    // Its own come after them, without a *Bypass* of its own, and no key named beside its *Delete*
+    expect({ kind, copyId: items.lastIndexOf('Copy ID') >= block.length }).toEqual({
+      kind,
+      copyId: true,
+    });
+    const own = screen.getAllByRole('menuitem').slice(block.length);
+    expect(own.filter(item => /DELETE|^Bypass|^Turn on/.test(item.textContent))).toEqual([]);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    click(gripOf(id));
+    rightClick(gripOf(id));
+    const alone = menuItems();
+    expect({ kind, both: alone.filter(item => block.includes(item)) }).toEqual({
+      kind,
+      both: block.filter(item => item.startsWith('Select connected')),
+    });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+  }
+}
 
 export function menuOfSeveral(sheet: () => SheetOfThree) {
   const selected = () => [...sheet().selected()].sort();
@@ -98,6 +140,17 @@ export function menuOfSeveral(sheet: () => SheetOfThree) {
       expect(selected()).toEqual([sheet().a, sheet().c].sort());
       fireEvent.click(menuItem(CONNECTED) as HTMLElement);
       expect(selected()).toEqual([sheet().a, sheet().b, sheet().c].sort());
+    });
+
+    it('Delete the selected nodes takes them all, in one step, and no other', () => {
+      click(gripOf(sheet().a));
+      click(gripOf(sheet().b), { shiftKey: true });
+      rightClick(gripOf(sheet().b));
+      fireEvent.click(menuItem('Delete the selected nodes') as HTMLElement);
+      expect(sheet().nodes()).toHaveLength(1);
+      expect(sheet().nodes()[0].id).toBe(sheet().c);
+      sheet().history('undo');
+      expect(sheet().nodes()).toHaveLength(3);
     });
 
     it('is greyed when it would add nothing', () => {

@@ -5,11 +5,14 @@ import { MemoryRouter } from 'react-router';
 import {
   boxSelects,
   dragsSeveral,
+  expectBlockOnEvery,
   menuOfSeveral,
   nodeElement,
   setUpPage,
 } from '@features/node-canvas/canvas/several-nodes-test-utils';
 import type { CalculatorSheetV2 } from '@shared/format/words';
+import { NODE_MODELS } from '@shared/tools/words/node-types/models';
+import type { NodeKindModel } from '@shared/tools/words/node-types/model-types';
 import { createCalculatorSheet } from '@shared/tools/words/edit/sheets';
 import {
   applyHistory,
@@ -86,3 +89,30 @@ const three = () => ({
 dragsSeveral(three);
 boxSelects(three);
 menuOfSeveral(three);
+
+it('every kind of node offers the same for a selection it is in', () => {
+  const kinds = Object.values(NODE_MODELS) as NodeKindModel[];
+  const at = { x: 900, y: 100 };
+  const nodes = kinds.map(({ kind, ...model }) => ({
+    node: model.create(at, kind === 'number' ? { refId: null } : { operation: 'bitwise-and' }),
+    kind,
+  }));
+  const unknown = { id: 'later', type: 'monitor', monitorType: 'graph', ...at };
+  act(() => {
+    for (const { node } of nodes) store().addNode(node);
+    useDocumentStore.setState(state => ({
+      sheets: {
+        ...state.sheets,
+        calc: { ...sheet(), nodes: [...sheet().nodes, unknown] } as never,
+      },
+    }));
+  });
+  const all = [
+    ...nodes.map(({ node, kind }) => ({ id: node.id, kind })),
+    { id: 'later', kind: '?' },
+  ];
+  expectBlockOnEvery(all, 'add', [
+    'Select connected nodes, Nothing to add (greyed)',
+    'Delete the selected nodes',
+  ]);
+});

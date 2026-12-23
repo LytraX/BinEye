@@ -40,7 +40,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
       : null
   );
 
-  const identity = useIdentityItems(node ?? null, hideMoreMenu);
+  const { several, block, identity } = useIdentityItems(node ?? null, hideMoreMenu);
   const isOpened = Boolean(anchorEl) && active && node != null;
 
   const handleCopyValues = () => {
@@ -73,6 +73,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
 
   return (
     <ContextMenu anchorEl={place} open={isOpened} onClose={hideMoreMenu}>
+      {block}
       <ContextMenu.Item
         label={t('ui.copyAllValues')}
         show={copyText !== undefined}
@@ -103,7 +104,8 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
       {identity}
       <ContextMenu.Item
         label={t('ui.remove')}
-        keys={shortcutKeys('selection.delete')}
+        // The key deletes all that are selected
+        keys={several ? undefined : shortcutKeys('selection.delete')}
         onAction={handleRemoveNode}
       />
     </ContextMenu>

@@ -1,7 +1,11 @@
-/** What a tool offers for its selected nodes, in the menu of each of them */
+/**
+ * What a tool offers for its selected nodes. The menu of each of them has it all, whatever its kind;
+ * a node alone has only what makes sense for one.
+ */
 import type { ReactElement } from 'react';
 import i18n from 'i18next';
 import { connectedNodes, type Edge } from '@shared/domain/edges';
+import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
 
 export interface SelectionAction {
@@ -38,6 +42,53 @@ export function connectAction(
   };
 }
 
+/** The selected nodes away, as the Delete key does it */
+export function deleteAction(
+  ids: readonly string[],
+  remove: (ids: readonly string[]) => void,
+  refused?: SelectionAction['refused']
+): SelectionAction {
+  return {
+    id: 'delete',
+    label: i18n.t('ui.selection.delete'),
+    keys: shortcutKeys('selection.delete'),
+    refused,
+    run: () => remove(ids),
+  };
+}
+
+/** How a tool's selected nodes are offered what they can do */
+export interface SelectionOffer {
+  selected(): readonly string[];
+  /** For several nodes */
+  actions(ids: readonly string[]): SelectionAction[];
+  /** For a node alone, among its own items */
+  alone(ids: readonly string[]): SelectionAction;
+}
+
+export interface NodeSelectionItems {
+  /** The node is one of several selected: what its menu offers for them comes first */
+  several: boolean;
+  block: ReactElement[];
+  own: ReactElement[];
+}
+
+export function nodeSelectionItems(
+  offer: SelectionOffer,
+  nodeId: string,
+  close: () => void
+): NodeSelectionItems {
+  const selected = offer.selected();
+  const item = (action: SelectionAction) => selectionActionItem(action, close);
+  if (selected.length < 2 || !selected.includes(nodeId))
+    return { several: false, block: [], own: [item(offer.alone([nodeId]))] };
+  return {
+    several: true,
+    block: [...offer.actions(selected).map(item), <ContextMenu.Divider key="selection-divider" />],
+    own: [],
+  };
+}
+
 export function selectionActionItem(action: SelectionAction, close: () => void): ReactElement {
   const { id, label, keys, refused } = action;
   return (
@@ -48,6 +99,7 @@ export function selectionActionItem(action: SelectionAction, close: () => void):
       detail={refused?.detail}
       hint={refused?.hint}
       keys={refused ? undefined : keys}
+      data={{ 'data-selection-action': id }}
       onAction={() => {
         close();
         action.run();

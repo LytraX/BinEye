@@ -46,7 +46,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   // The node's formats, a Number's or a Number Link's own
   const numberNode = isValueNumberNode(node) || isReference ? node : null;
   const refId = isReference && node ? node.refId : null;
-  const identity = useIdentityItems(node ?? null, hideMoreMenu);
+  const { several, block, identity } = useIdentityItems(node ?? null, hideMoreMenu);
   const isOpened = Boolean(anchorEl) && active;
 
   const handleCopyValue = () => {
@@ -89,6 +89,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
 
   return (
     <ContextMenu anchorEl={place} open={isOpened} onClose={hideMoreMenu}>
+      {block}
       <ContextMenu.Item
         label={t('ui.copyValue')}
         disabled={clipboardRefused}
@@ -145,7 +146,8 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
       {identity}
       <ContextMenu.Item
         label={t('ui.remove')}
-        keys={shortcutKeys('selection.delete')}
+        // The key deletes all that are selected
+        keys={several ? undefined : shortcutKeys('selection.delete')}
         onAction={handleRemoveNode}
       />
     </ContextMenu>

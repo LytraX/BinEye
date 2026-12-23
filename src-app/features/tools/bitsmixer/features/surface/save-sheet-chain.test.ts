@@ -4,13 +4,14 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { addVersions } from '@/bitsmixer/features/library/library-actions';
-import { saveSheetChain } from './save-sheet-chain';
+import { saveSelectionChain, saveSheetChain } from './save-sheet-chain';
 
 jest.mock('@/bitsmixer/features/library/library-actions', () => ({
   addVersions: jest.fn().mockResolvedValue(undefined),
 }));
 
-it('opens a card for the sheet and adds its copy through the library without changing the document', async () => {
+beforeEach(() => {
+  jest.mocked(addVersions).mockClear();
   useSheetsStore.getState().loadAll(
     [
       {
@@ -24,6 +25,22 @@ it('opens a card for the sheet and adds its copy through the library without cha
     ],
     'tab'
   );
+});
+
+it('gives a selection the name of a new chain, and takes its nodes alone', async () => {
+  const other = useSheetStore.getState().addNode({ kind: 'input' }, { x: 300, y: 0 });
+  const sheet = useSheetStore.getState();
+  saveSelectionChain(['reverse']);
+  expect(useDialogStore.getState()).toMatchObject({ open: true });
+  await useDialogStore.getState().onConfirm?.();
+  const [[[chain]]] = jest.mocked(addVersions).mock.calls;
+  expect(chain.card).toEqual({ name: 'Chain 1' });
+  expect(chain.sheet.nodes.map(node => node.id)).toContain('reverse');
+  expect(chain.sheet.nodes.map(node => node.id)).not.toContain(other);
+  expect(useSheetStore.getState()).toBe(sheet);
+});
+
+it('opens a card for the sheet and adds its copy through the library without changing the document', async () => {
   const sheet = useSheetStore.getState();
   const tabs = useSheetsStore.getState();
   const versions = useChainsStore.getState().versions;

@@ -32,8 +32,11 @@ function setup() {
       turn,
       reset,
       address: id => `sheet-1/${id}`,
-      connected: (_, close) =>
-        selectionActionItem({ id: 'connected', label: 'Connected', run: jest.fn() }, close),
+      selection: (_, close) => ({
+        several: false,
+        block: [],
+        own: [selectionActionItem({ id: 'connected', label: 'Connected', run: jest.fn() }, close)],
+      }),
     },
     page: '/help/en/reference/words/calculator/wiring/reroute',
     onDelete,

@@ -61,6 +61,7 @@ import {
   collapseAllIds,
   collapseSelection,
   expandInstance,
+  type Collapsed,
   type CollapseSheet,
 } from '@shared/tools/bitsmixer/edit/collapse';
 import { newChainCopy } from './chain-copy';
@@ -115,13 +116,21 @@ export function newDefinition(
   );
 }
 
-function prepareCollapse(
+interface CollapseOptions {
+  /** The nodes are of the definition shown, whose sources have ids of its own */
+  inDefinition: boolean;
+  /** They stay on their sheet, so what the definition shows of them can stay too */
+  copy?: boolean;
+  name: string;
+  useMeasuredBounds?: boolean;
+}
+
+/** The nodes as a new chain, or why they can't be one, in words */
+function tryCollapse(
   sheet: CollapseSheet,
   ids: readonly string[],
-  inDefinition: boolean,
-  name: string,
-  useMeasuredBounds = false
-) {
+  { inDefinition, copy = false, name, useMeasuredBounds = false }: CollapseOptions
+): { refused: string } | (Collapsed & { nextId: number }) {
   const sources = useSourceStore.getState().sources;
   const localIds = inDefinition ? shownLocalIds() : new Map<string, string>();
   const taken = new Set(sheet.nodes.map(n => n.id));
@@ -138,7 +147,7 @@ function prepareCollapse(
         return source && heldSource(source);
       },
       localIds,
-      promoted: inDefinition ? promotedTargets() : undefined,
+      promoted: inDefinition && !copy ? promotedTargets() : undefined,
       typeWords: type => typeWords(asTr(i18n.t.bind(i18n)), type),
       nodeTitle,
       measured: node => {
@@ -152,16 +161,33 @@ function prepareCollapse(
       },
     })
   );
-  if ('refusal' in result) {
-    sayRefused(wordsOf(result.refusal));
-    return null;
-  }
+  if ('refusal' in result) return { refused: wordsOf(result.refusal) };
   const own = chainRefusal(result.definition, useChainsStore.getState().versions, { isEffectOp });
-  if (own) {
-    sayRefused(wordsOf(own));
-    return null;
-  }
+  if (own) return { refused: wordsOf(own) };
   return { ...result, nextId: nextId + 1 };
+}
+
+/** `tryCollapse`, its refusal said */
+function prepareCollapse(...args: Parameters<typeof tryCollapse>) {
+  const result = tryCollapse(...args);
+  if (!('refused' in result)) return result;
+  sayRefused(result.refused);
+  return null;
+}
+
+/** Why these nodes of the shown sheet can't become a chain, nor be copied into one; null: they can */
+export function collapseRefused(ids: readonly string[]): {
+  collapse: string | null;
+  copy: string | null;
+} {
+  const sheet = useSheetStore.getState();
+  const inDefinition = isOpen();
+  const refused = (copy: boolean) => {
+    const result = tryCollapse(sheet, ids, { inDefinition, copy, name: newChainName() });
+    return 'refused' in result ? result.refused : null;
+  };
+  const copy = refused(true);
+  return { copy, collapse: inDefinition ? refused(false) : copy };
 }
 
 /** Move the selection into a new definition and open its instance for editing. */
@@ -172,7 +198,11 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
   }
   commitPendingTyping();
   const store = useSheetStore.getState();
-  const result = prepareCollapse(store, ids, isOpen(), newChainName(), true);
+  const result = prepareCollapse(store, ids, {
+    inDefinition: isOpen(),
+    name: newChainName(),
+    useMeasuredBounds: true,
+  });
   if (!result) return false;
   nameHistoryEdit('collapse');
   const chains = useChainsStore.getState();
@@ -226,8 +256,33 @@ export function chainFromSheet(tabId: string, onOmitted?: (text: string) => void
   if (!tab) return null;
   const sheet = { nodes: [...tab.nodes], edges: [...tab.edges] };
   const name = [...tab.place].slice(0, CHAIN_NAME_MAX).join('').trim() || newChainName();
-  const shown = !isOpen() && useSheetsStore.getState().activeId === tabId;
-  const result = prepareCollapse(sheet, collapseAllIds(sheet), false, name, shown);
+  return copied(sheet, collapseAllIds(sheet), onOmitted, {
+    inDefinition: false,
+    name,
+    useMeasuredBounds: !isOpen() && useSheetsStore.getState().activeId === tabId,
+  });
+}
+
+/** These nodes of the shown sheet, or of the definition shown, copied into a chain */
+export function chainFromSelection(
+  ids: readonly string[],
+  onOmitted?: (text: string) => void
+): ChainDoc | null {
+  commitPendingTyping();
+  return copied(useSheetStore.getState(), ids, onOmitted, {
+    inDefinition: isOpen(),
+    name: newChainName(),
+    useMeasuredBounds: true,
+  });
+}
+
+function copied(
+  sheet: CollapseSheet,
+  ids: readonly string[],
+  onOmitted: ((text: string) => void) | undefined,
+  options: CollapseOptions
+): ChainDoc | null {
+  const result = prepareCollapse(sheet, ids, { ...options, copy: true });
   if (!result) return null;
   const note = omittedOutputText(result.omitted);
   if (note) onOmitted?.(note);

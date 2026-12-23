@@ -14,6 +14,8 @@ import { goTo, openAlone, openInstance, useOpenChain } from './open-chain';
 import {
   collapse,
   collapseAll,
+  collapseRefused,
+  chainFromSelection,
   chainFromSheet,
   duplicateChain,
   expand,
@@ -534,6 +536,50 @@ describe('Collapse and Expand on the page', () => {
     expect(sheetState()).toEqual(before);
     expect(useChainsStore.getState().versions).toBe(versions);
     expect(shownVersion()).toBeUndefined();
+  });
+
+  /** A definition without what is new in each */
+  const body = (chain: ChainDoc | null | undefined) => ({ ...chain, id: '', hash: '' });
+
+  it('copies a selection into the chain that Collapse makes of it, the sheet unchanged', () => {
+    const ids = ['rev', 'hx2', 'rev2'];
+    const before = sheetState();
+    const versions = useChainsStore.getState().versions;
+    const copy = chainFromSelection(ids);
+    expect(copy?.card.name).toBe('Chain 1');
+    expect(copy?.sheet.nodes.filter(n => ids.includes(n.id))).toHaveLength(3);
+    expect(sheetState()).toEqual(before);
+    expect(useChainsStore.getState().versions).toBe(versions);
+    expect(collapse(ids)).toBe(true);
+    expect(body(copy)).toEqual(body(shownVersion()));
+  });
+
+  it('copies a selection of an open definition, an input’s source with it', () => {
+    openInstance('n5');
+    const key = useSheetStore.getState().addNode({ kind: 'input', mode: 'hex' }, { x: 0, y: 300 });
+    useSheetStore.getState().connect({ node: key, port: 'out' }, { node: 'x2', port: 'key' });
+    const shown = shownVersion();
+    const copy = chainFromSelection([key, 'x2', 'b64']);
+    expect(copy?.sources).toHaveLength(1);
+    expect(shownVersion()).toBe(shown);
+    expect(collapse([key, 'x2', 'b64'])).toBe(true);
+    expect(body(copy)).toEqual(body(shownVersion()));
+  });
+
+  it('says beforehand why a selection can’t be a chain, and says nothing in the toolbar', () => {
+    expect(collapseRefused(['rev', 'rev2'])).toEqual({ collapse: null, copy: null });
+    const { collapse: why, copy } = collapseRefused(['hx', 'hx2']);
+    expect(why).toMatch(/^Select an op, an input or a chain/);
+    expect(copy).toBe(why);
+    // What the chain shows of a node stays with it: a copy can be taken
+    openInstance('n5');
+    showOnChain('x1', 'key', 'Key');
+    expect(collapseRefused(['x1', 'x2'])).toEqual({
+      collapse: expect.stringMatching(/Key is shown on this chain/),
+      copy: null,
+    });
+    expect(chainFromSelection(['x1', 'x2'])?.params).toEqual([]);
+    expect(useDocStore.getState().message).toBeNull();
   });
 
   it('gives two duplicates separate names and empty histories', () => {

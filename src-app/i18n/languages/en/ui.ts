@@ -184,6 +184,7 @@ export default {
   selection: {
     connected: 'Select connected nodes',
     connectedNone: 'Nothing to add',
+    delete: 'Delete the selected nodes',
   },
   // A junction node's menu (features/node-canvas/nodes/junction-node.tsx)
   junction: {

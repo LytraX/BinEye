@@ -9,7 +9,7 @@ import { nodeAddress } from '@/bitsmixer/stores/node-name';
 import { wiredPortsKey, wiredPortsOf } from '@features/node-canvas/graph/wired-ports';
 import type { RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodePage } from './node-page';
-import { connectedItem } from './selection-actions';
+import { selectionItems } from './selection-actions';
 import { nodePortHover } from './port-hover';
 
 const NODE_BACKGROUND = themeColor('tools.bitsmixer.nodes.background');
@@ -53,7 +53,7 @@ export function RerouteNodeView({ node, onClick, ...rest }: RerouteNodeViewProps
         turn: id => useSheetStore.getState().rotateReroutes([id]),
         reset: id => useSheetStore.getState().setRerouteDirections(id, DEFAULT_JUNCTION_DIRECTIONS),
         address: nodeAddress,
-        connected: connectedItem,
+        selection: selectionItems,
       }}
       page={nodePage(node)}
       onAngleChange={(id, port, angle) =>

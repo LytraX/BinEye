@@ -6,6 +6,7 @@ import {
   boxSelects,
   click,
   dragsSeveral,
+  expectBlockOnEvery,
   gripOf,
   menuOfSeveral,
   moveTo,
@@ -32,6 +33,10 @@ jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true }
 jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
 // It measures the page with Vite's `import.meta`
 jest.mock('./export-sheet', () => ({ saveShownSheet: jest.fn() }));
+jest.mock('@/bitsmixer/engine/engine-client', () => ({
+  ...jest.requireActual<object>('@/bitsmixer/engine/engine-client'),
+  engineClient: () => new Promise(() => undefined),
+}));
 jest.mock('@features/node-canvas/export/rasterize', () => ({ reducedPngScale: () => null }));
 
 const sheet = useSheetStore.getState;
@@ -95,6 +100,55 @@ dragsSeveral(three);
 boxSelects(three);
 menuOfSeveral(three);
 
+it('every kind of node offers the same for a selection it is in', () => {
+  const kinds = ['file', 'input', 'input.number', 'input.list', 'reroute', 'tree'];
+  const views = ['hex', 'text', 'tree', 'check', 'entropy', 'diff', 'report', 'image'];
+  act(() => {
+    for (const kind of [...kinds, ...views.map(view => `monitor.${view}`)])
+      add({ kind } as NewNode, 700);
+    add({ kind: 'op', op: 'encode.base64.encode' }, 700);
+    const raw = { id: 'n99', type: 'monitor', monitorType: 'graph', x: 0, y: 0 };
+    const opaque = { id: 'n99', kind: 'opaque', x: 700, y: 100, raw } as unknown as BmUiNode;
+    const chain = { ...passing(), id: `ch-${'1'.repeat(32)}` };
+    const definition = { ...chain, hash: hashChain(chain) };
+    const instance = { id: 'n98', kind: 'chain', definition, params: {}, x: 700, y: 100 };
+    const chainRaw = { id: 'n98', type: 'chain', chain: chain.id, hash: definition.hash };
+    useChainsStore.getState().setVersions({ versions: [definition], bases: {} });
+    useSheetStore.setState({
+      nodes: [
+        ...sheet().nodes,
+        opaque,
+        { ...instance, raw: { ...chainRaw, params: {} } } as unknown as BmUiNode,
+      ],
+    });
+  });
+  const others = sheet().nodes.filter(node => ![op, dot, hex].includes(node.id));
+  expect(others).toHaveLength(17);
+  for (const node of others) {
+    // The two that can be bypassed, with the op selected beside them
+    const count = node.kind === 'op' || node.kind === 'chain' ? 2 : 1;
+    expectBlockOnEvery([node], op, [
+      'Collapse selection into a chain',
+      'Save selection as a chain in the library…',
+      `Bypass the ${count} selected`,
+      'Select connected nodes, Nothing to add (greyed)',
+      'Delete the selected nodes',
+    ]);
+  }
+});
+
+it('what can’t be done to the selection is greyed, and says why', () => {
+  let view = '';
+  act(() => void (view = add({ kind: 'monitor.hex' }, 700)));
+  expectBlockOnEvery([{ id: view, kind: 'monitor.hex' }], dot, [
+    'Collapse selection into a chain, Can’t be a chain (greyed)',
+    'Save selection as a chain in the library…, Can’t be a chain (greyed)',
+    'Bypass, No eligible nodes (greyed)',
+    'Select connected nodes, Nothing to add (greyed)',
+    'Delete the selected nodes',
+  ]);
+});
+
 it('what follows a monitor selected alone hears of a box once, at its release', () => {
   const heard = jest.fn();
   const stop = onNodeSelect(heard);
@@ -109,9 +163,10 @@ it('what follows a monitor selected alone hears of a box once, at its release', 
   stop();
 });
 
-it('in a built-in chain’s definition a drag is refused with one flash, and a click selects', async () => {
-  const at = (x: number) => ({ x, y: 100 });
-  const definition = {
+const at = (x: number) => ({ x, y: 100 });
+
+function passing(): ChainDoc {
+  return {
     id: 'encode.demo.pass',
     defVersion: 1,
     hash: '',
@@ -120,7 +175,6 @@ it('in a built-in chain’s definition a drag is refused with one flash, and a c
     inputs: [{ port: 'i1', node: 'c1' }],
     outputs: [{ port: 'o1', node: 'c2' }],
     params: [],
-    pair: null,
     sheet: {
       nodes: [
         { id: 'c1', type: 'chainInput', port: 'i1', name: 'In', order: 0, valueType: 'bytes' },
@@ -128,9 +182,14 @@ it('in a built-in chain’s definition a drag is refused with one flash, and a c
       ].map((node, i) => ({ ...node, ...at(i * 300) })),
       edges: [{ from: { node: 'c1', port: 'out' }, to: { node: 'c2', port: 'in' } }],
     },
+    pair: null,
     sources: [],
     view: { zoom: 1, pan: { x: 0, y: 0 } },
   } as unknown as ChainDoc;
+}
+
+it('in a built-in chain’s definition a drag is refused with one flash, and a click selects', async () => {
+  const definition = passing();
   const chain = { ...definition, hash: hashChain(definition) };
   act(() => {
     useChainsStore.getState().setVersions({ versions: [chain], bases: {} });
