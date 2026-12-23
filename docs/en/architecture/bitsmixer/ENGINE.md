@@ -5970,9 +5970,9 @@ words in `archive_bench.cpp`'s header). No tool here writes a compressed RAR: no
 
 Gzip -9 of the web worker's `.wasm`, built from `f5254ed2` and from this tree, each from a copy at a
 path of the same length (assert texts carry the source paths): **1,761,926 → 1,865,235 bytes,
-+103,309 (103.3 KB)**, under the brief's stop of 150 KB. libarchive's readers are about 58.7 KB of
-it (the measurement above); the rest is the engine's own: the 7z and RAR indexes, the libarchive
-glue, 7zAES for a header, the Archive output and the ops' new words.
++103,309 (103.3 KB)**. libarchive's readers are about 58.7 KB of it (the measurement above); the
+rest is the engine's own: the 7z and RAR indexes, the libarchive glue, 7zAES for a header, the
+Archive output and the ops' new words.
 
 
 ## Names that can't be read, and 7z's encrypted entries
@@ -7193,8 +7193,8 @@ decrypt, shaped as AES's.
 
 **HMAC (version 2) and PBKDF2 (version 2)** gain `md4`, `ripemd160` and `whirlpool` at the end of
 *Hash*'s values (so the earlier values keep their indexes, and a saved sheet reads as before). HKDF
-didn't change (the brief named only these two). HMAC-RIPEMD-160 is RFC 2286's; HMAC on Whirlpool
-pads its key to Whirlpool's 64-byte block.
+didn't change. HMAC-RIPEMD-160 is RFC 2286's; HMAC on Whirlpool pads its key to Whirlpool's 64-byte
+block.
 
 ### Where the algorithms come from: OpenSSL's default provider, and the engine's own code
 
@@ -7392,9 +7392,9 @@ offer them (none is a keyed hash of that kind).
 | MurmurHash3 | `hash.murmur3.digest` | Austin Appleby's x86_32, x86_128, x64_128, the engine's own (`bineye/hash/murmur3.h`) | *Variant* (`x86v32` the default, `x86v128`, `x64v128`); *Seed*, a 32-bit `int` with a number port |
 | FNV | `hash.fnv.digest` | Fowler, Noll and Vo's FNV-1 and FNV-1a, 32 and 64 bits, the engine's own (`bineye/hash/fnv.h`) | *Variant* (`fnv1v32`, `fnv1av32` the default, `fnv1v64`, `fnv1av64`) |
 
-The enums' ids are lower-case letters and digits (the generator's C++ identifiers), not the brief's
-`xxh3-64` or `x86-32`; their labels are XXH3-64, x86_32, FNV-1a 32 and so on. Every op is
-streaming, `since` 4.3.0, version 1.
+The enums' ids are lower-case letters and digits (the generator's C++ identifiers), so `xxh3v64` and
+`x86v32`; their labels are XXH3-64, x86_32, FNV-1a 32 and so on. Every op is streaming, `since`
+4.3.0, version 1.
 
 ### The outputs, as other tools show them
 
@@ -7418,10 +7418,10 @@ streaming, `since` 4.3.0, version 1.
   4294967296: XXH32 takes a seed from 0 to 4294967295 (0xFFFFFFFF)").
 - **MurmurHash3's *Seed*** is an `int` 0 to 4294967295; a wired number out of that range or a
   float is the engine's `wiredRange` or `wiredFloat`.
-- **XXH3's custom secret** isn't offered (the brief's question): no tool people compare with takes
-  one on its command line (`xxhsum` has no seed or secret option either), and a secret is 136 bytes
-  or more of a program's own; whoever uses one hashes their own data with it. If it's wanted, it's a
-  *Secret* bytes parameter on XXH3's two variants (`XXH3_*_reset_withSecret`).
+- **XXH3's custom secret** isn't offered: no tool people compare with takes one on its command line
+  (`xxhsum` has no seed or secret option either), and a secret is 136 bytes or more of a program's
+  own; whoever uses one hashes their own data with it. If it's wanted, it's a *Secret* bytes
+  parameter on XXH3's two variants (`XXH3_*_reset_withSecret`).
 
 ### Streaming
 

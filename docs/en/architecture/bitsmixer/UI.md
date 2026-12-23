@@ -146,8 +146,8 @@ the `.wasm` is most of the start). Then the loader goes.
 stylesheet's arrival), so a warm start
 never shows it; once shown, at least 300 ms (`MIN_SHOWN_MS`), so it doesn't blink. The numbers come
 from LOADING.md ("The loader's numbers"): a warm Windows start paints its tool 290 to 650 ms after
-the HTML, the Mac's 90 to 330 ms, so 300 ms (the brief's first guess) would have flashed it on
-most warm Windows starts; a cold one paints at 580 to 960 ms.
+the HTML, the Mac's 90 to 330 ms, so 300 ms would have flashed it on most warm Windows starts; a
+cold one paints at 580 to 960 ms.
 
 **Before React:** index.html draws the first stage itself, in `#root`, with no script
 (`src-shared/typescript/ui/start-loader-html.ts`, which VS Code's page uses too). Its look,
