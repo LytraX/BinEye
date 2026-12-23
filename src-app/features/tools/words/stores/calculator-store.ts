@@ -24,8 +24,14 @@ import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value
 import type { JunctionDirections } from '@shared/format/common/junction';
 import type { EdgeSockets, PortRef } from '@shared/domain/edges';
 import { junctionCornerAt } from '@shared/domain/junction-edges';
+import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
-import { selectionLeft, selectionWith } from '@features/node-canvas/canvas/selection';
+import {
+  broughtToFront,
+  selectionLeft,
+  selectionWith,
+} from '@features/node-canvas/canvas/selection';
+import type { NodeMove } from '@features/node-canvas/canvas/use-node-drag';
 import {
   isReferencedNumberNode,
   isValueNumberNode,
@@ -41,7 +47,10 @@ import type { NewWire } from '@shared/tools/words/edit/calculator-sheet';
 import { mergeLowBits } from '@shared/tools/words/edit/number-sheet';
 
 interface MoreMenuContext {
+  /** The node's More button */
   anchorEl: HTMLElement | null;
+  /** Where the menu shows: at the button, or at the pointer */
+  place: ReturnType<typeof virtualAnchor> | HTMLElement | null;
   node: CalculatorNode | null;
 }
 
@@ -77,6 +86,8 @@ interface CalculatorStore extends CalculatorState {
   /** Turn Reroutes a quarter, clockwise, in one change */
   turnReroutes: (ids: readonly CalculatorNodeId[]) => void;
   updateNodePosition: (nodeId: CalculatorNodeId, x: number, y: number) => void;
+  /** Move several nodes, in one change */
+  moveNodes: (moves: readonly NodeMove[]) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
   /** Remove several nodes with their wires, in one change */
   removeNodes: (ids: readonly CalculatorNodeId[]) => void;
@@ -162,10 +173,14 @@ interface CalculatorStore extends CalculatorState {
   setHoveredPointId: (id: string | null) => void;
   setSpacePressed: (pressed: boolean) => void;
   bringNodeToFront: (nodeId: CalculatorNodeId) => void;
+  /** Several nodes, which keep their order among themselves */
+  bringAllToFront: (ids: readonly CalculatorNodeId[]) => void;
   /** Select a node; `add`: Shift or Ctrl held, the node joins the selection or leaves it */
   select: (nodeId: CalculatorNodeId, add: boolean) => void;
+  setSelected: (ids: CalculatorNodeId[]) => void;
   clearSelection: () => void;
-  showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
+  /** `at`: a right-click's place; without one the button opens the menu, and closes it */
+  showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode, at?: Point) => void;
   hideMoreMenu: () => void;
 }
 
@@ -176,7 +191,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   spacePressed: false,
   nodeZIndexStack: [],
   selected: [],
-  moreMenu: { anchorEl: null, node: null },
+  moreMenu: { anchorEl: null, place: null, node: null },
 });
 
 const documentStore = () => useDocumentStore.getState();
@@ -239,7 +254,11 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
     },
 
     updateNodePosition(nodeId, x, y) {
-      documentStore().moveNode(get().sheetId, nodeId, x, y);
+      get().moveNodes([{ id: nodeId, x, y }]);
+    },
+
+    moveNodes(moves) {
+      documentStore().moveNodes(get().sheetId, moves);
     },
 
     removeNode(nodeId) {
@@ -436,14 +455,12 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
     },
 
     bringNodeToFront(nodeId) {
-      set(state => {
-        if (state.nodeZIndexStack[state.nodeZIndexStack.length - 1] === nodeId) {
-          return state;
-        }
-        const nodeZIndexStack = state.nodeZIndexStack.filter(id => id !== nodeId);
-        nodeZIndexStack.push(nodeId);
-        return { nodeZIndexStack };
-      });
+      get().bringAllToFront([nodeId]);
+    },
+
+    bringAllToFront(ids) {
+      const nodeZIndexStack = broughtToFront(get().nodeZIndexStack, ids);
+      if (nodeZIndexStack !== get().nodeZIndexStack) set({ nodeZIndexStack });
     },
 
     select(nodeId, add) {
@@ -451,25 +468,24 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
       if (selected !== get().selected) set({ selected });
     },
 
+    setSelected(selected) {
+      set({ selected });
+    },
+
     clearSelection() {
       if (get().selected.length > 0) set({ selected: [] });
     },
 
-    showMoreMenu(anchorEl, node) {
+    showMoreMenu(anchorEl, node, at) {
+      const shown = !at && get().moreMenu.anchorEl === anchorEl ? null : anchorEl;
       set({
-        moreMenu: {
-          anchorEl: get().moreMenu.anchorEl === anchorEl ? null : anchorEl,
-          node,
-        },
+        moreMenu: { anchorEl: shown, place: at && shown ? virtualAnchor(at) : shown, node },
       });
     },
 
     hideMoreMenu() {
       set({
-        moreMenu: {
-          anchorEl: null,
-          node: null,
-        },
+        moreMenu: { anchorEl: null, place: null, node: null },
       });
     },
   };
@@ -513,7 +529,7 @@ export function getCalculatorNodes(): CalculatorNode[] {
 }
 
 export function useCalculatorNodeMoreMenu() {
-  const { anchorEl, node } = useCalculatorStore(state => state.moreMenu);
+  const { anchorEl, place, node } = useCalculatorStore(state => state.moreMenu);
   const hideMoreMenu = useCalculatorStore(state => state.hideMoreMenu);
-  return { anchorEl, node, hideMoreMenu };
+  return { anchorEl, place, node, hideMoreMenu };
 }

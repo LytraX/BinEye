@@ -26,7 +26,7 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | `geometry/` | Where a row's ports go (`row-anchors.ts`, `row-port-layout.ts`) and a row's drag (`use-row-drag.ts`). Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), twin socket ids (`twinPortId`, [below](#twin-sockets)) and `getDistance` are `domain/ports.ts`, anchored positions `domain/anchor-positioning.ts`, the curve's path (`getCurvedPath`, along the ports' outward directions) `domain/wire-curve.ts` and the twins' places along the top edge `domain/twin-places.ts`, all in `src-shared/typescript/`: a kind's model declares its ports with them, and an agent's edits work out where a wire runs |
 | `graph/` | Which of a node's ports have a wire (`wired-ports.ts`). The edge list and its indexes (`edges.ts`, [below](#the-graph)) and a junction's edits of it (`junction-edges.ts`, [below](#junctions-and-drop-to-add)) are in `src-shared/typescript/domain/`, with `placement.ts` |
 | `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add)), whose ports are `domain/junction-ports.ts` in `src-shared/typescript/` |
-| `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`), the Export menu (`ExportMenu`) with its settings row (`png-scale-setting.tsx`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
+| `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`, with `CanvasDragToggle` in them), the Export menu (`ExportMenu`) with its settings row (`png-scale-setting.tsx`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
 | `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add)) |
 | `minimap/` | `NodeCanvasMinimap` and `useNodeCanvasMinimap` |
 | `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`, over the models' in `src-shared/typescript/domain/node-models.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
@@ -82,7 +82,7 @@ and `data-node-canvas-node` (the node's id).
 | Thing | Owner | Never |
 | --- | --- | --- |
 | World layer `transform` | `engine.setViewport` | React style |
-| Node root `transform` | `engine.setNodePosition` (via `NodeShell`) | React `left/top/transform` on the node root |
+| Node root `transform` | `engine.setNodePosition` (via `NodeShell`), `setNodePositions` in a drag | React `left/top/transform` on the node root |
 | Line `d` attribute | engine (`attachEdge`, node move/re-measure) | React props |
 | Connection preview `d` | `NodeCanvas`'s pointer handlers | React state per mouse move |
 | Which nodes/lines exist, colours, validity, z-order | React (the tool's store) | engine |
@@ -197,9 +197,22 @@ window `mousemove`/`mouseup` listeners that also end on a move without the prima
 `dragstart` and on window `blur`. A missed `mouseup` (for example a native drag taking over) can't
 leave a session stuck.
 
-- **Node drag** (header mousedown): `engine.setNodePosition` on every move; `onNodeMove` once, on
-  drop.
-- **Pan** (Space + drag, or dragging empty canvas with Drag Lock): `engine.setViewport`.
+- **Node drag** (header mousedown, `canvas/use-node-drag.ts`): the node pressed, or all the selected
+  when it is one of them. `engine.setNodePositions` on every move; `onNodesMove` once, on drop.
+  Several start to move 4 px from the press, one alone at once
+  ([Selection](#selection)).
+- **A drag on the empty canvas** pans with _Move_ and draws a selection box with _Select_, the two
+  buttons of the toolbar (`ui/canvas-drag-toggle.tsx`, the setting `dragLock`: true is _Move_). With
+  Shift it draws a box in both, with Space it pans in both.
+- **Selection box** (`canvas/use-selection-box.ts`): selects the nodes it touches, by the engine's
+  rectangles. With Shift they join those selected before it; without, they alone are selected. The
+  frame's place and size are written to the DOM, and a cover over the page keeps the cursor, so no node
+  reacts to the pointer meanwhile.
+- **Pan**: `engine.setViewport`.
+- **The cursor** says what a drag would do: a hand where it pans, a crosshair where it draws a box.
+  The canvas has it from two attributes, `data-node-canvas-drag` and `data-shift-held`; the second is
+  written at the key (`canvas/use-shift-mark.ts`), so Shift draws no node again. Nodes, wires and what
+  floats over the canvas keep their own.
 - **Wheel zoom**: native non-passive listener (so it can `preventDefault`), factor proportional to
   `deltaY` (~10% per mouse wheel notch, smooth on trackpads), `engine.zoomAt` keeps the point
   under the cursor fixed and stops at 100% when crossing it.
@@ -259,9 +272,12 @@ export registers its drawer (`registerCanvasExport`, `export/canvas-export.ts`,
    viewport are document data.
 5. Treat `node.x/y` as the top-left corner everywhere.
 6. Size canvases with `prepareCanvas` and a scale from `useCanvasScale`.
-7. Start pointer interactions with `startPointerSession` and `preventDefault` the mousedown that
+7. Don't give a node's content `box-sizing: inherit`, or any other `inherit` of a property that isn't
+   inherited by itself, on `*`: the browser then works out the style of the whole content each time
+   the node moves. `nodes.module.scss` takes the baseline's away.
+8. Start pointer interactions with `startPointerSession` and `preventDefault` the mousedown that
    starts them.
-8. Import nothing from a tool: the library takes what it needs through props, callbacks and type
+9. Import nothing from a tool: the library takes what it needs through props, callbacks and type
    parameters.
 
 ## A tool's API
@@ -286,7 +302,8 @@ A tool's sheet mounts one engine per sheet and the canvas inside it:
   spacePressed={spacePressed} dragLock={dragLock} connectionState={connectionState}
   containerRef={containerRef}
   onSpacePressedChange={...} onConnectionStateChange={...} onHoveredPortChange={...}
-  onNodeDragStart={...} onNodeMove={...} onConnectionDrop={...}
+  selection={selection} sheetKey={sheetId}
+  onNodesToFront={...} onNodesMove={...} onConnectionDrop={...}
 >
   <MyMinimap containerRef={containerRef} />
 </NodeCanvas>
@@ -300,8 +317,10 @@ A tool's sheet mounts one engine per sheet and the canvas inside it:
 | `edgeLabel(edge)` | Optional: something at a line's middle, or `null` (BitsMixer's `UTF-8` chip). Above the lines, below the nodes; the engine places it (`attachEdgeLabel`) whenever it writes the line, at the curve's middle (`getCurveMidpoint`), and it centres itself there |
 | `background` | The canvas's background colour |
 | `renderScale` | The scale the nodes' canvases render at: the settled zoom |
-| `spacePressed`, `dragLock` | Space is held (dragging anywhere pans); dragging the empty canvas pans |
+| `spacePressed`, `dragLock` | Space is held (dragging anywhere pans); dragging the empty canvas pans, or draws a selection box when it's false |
 | `connectionState` | The connection being dragged; the line it was picked up from is hidden meanwhile |
+| `selection` | The tool's selection (`CanvasSelection`: `selected`, `set`, and `settled`, once at a box's end) |
+| `sheetKey` | Another value when another sheet is shown: node ids can repeat from sheet to sheet |
 | `containerRef` | The container element for the tool (its minimap) |
 | `children` | Overlays inside the container, outside the world layer |
 
@@ -310,8 +329,9 @@ A tool's sheet mounts one engine per sheet and the canvas inside it:
 | `onSpacePressedChange(pressed)` | Space goes down (on every key repeat) or up, outside text fields |
 | `onConnectionStateChange(state)` | A connection drag starts (`state`) or ends (`null`) |
 | `onHoveredPortChange(portKey)` | The receiver a dragged connection hovers changes (`null`: none) |
-| `onNodeDragStart(nodeId)` | A node drag starts (bring the node to the front) |
-| `onNodeMove(nodeId, x, y)` | A dragged node is dropped at a new top-left corner |
+| `onNodesToFront(ids)` | A drag of these nodes starts, or one of several selected is clicked: they come to the front, in the order they had |
+| `onNodesMove(moves)` | The dragged nodes are dropped: `{ id, x, y }` of each one's new top-left corner. One change of the document |
+| `onNodeDragRefused()` | Given while the sheet is read-only: called when a drag starts, and nothing moves |
 | `onConnectionDrop({ from, to, pickedUp })` | A dragged connection is released: `to` is the receiver under it (`null` on empty canvas), `pickedUp` the receiver it was dragged off (`null` for a new one). The tool connects when its validity allows, and drops a picked-up line it didn't reconnect |
 | `onDropOnEmpty({ port, world, client })` | A **new** connection drag released on empty canvas, clear of every port and node, after a real move. `port` is the port it started from (an output, or an empty input drawn backwards), `world`/`client` the release point. When it's given, the tool owns that release (`onConnectionDrop` isn't called): it opens its [drop-to-add](#junctions-and-drop-to-add) popover. A release that **picked up** a standing wire is not this gesture (`canvas/drop-to-add.ts`): it goes to `onConnectionDrop` with `to: null` and disconnects |
 | `onEdgeMake(edge, world, client)` | A wire's line was double-clicked, or Alt-clicked: the tool makes its junction there. Absent: the gesture does nothing |
@@ -723,6 +743,18 @@ never an edit). What a press and a key do to it is here, for every tool:
 | `canvas/node-surface.ts` | `isSurface(element, canvas)`: the canvas's or a node's own, not a control |
 | `canvas/selection-keys.ts` | `useSelectionKeys({ canvas, selection })`: Delete, Escape, F2 and Alt+R. `before` and `after` are for the tool's own keys, `covered` for what is open over its sheet |
 | `nodes/selected-outline.ts` | `selectedOutline(color)`: the outline of a selected node. An outline, not a border: it changes no size |
+| `canvas/use-node-drag.ts`, `canvas/use-selection-box.ts` | The drag of the selected nodes, and the box |
+| `nodes/selection-actions.tsx` | `SelectionAction`, one thing to do with the selected nodes: its words, its keys, and why it can't. The tool makes the list (`features/nodes/selection-actions.ts` in BitsMixer, `nodes/base/selection-actions.ts` in Words); `nodeSelectionItems` makes the menus' block of it |
+| `ui/selection-bar.tsx` | `SelectionBar`: the same list as a bar, while two or more are selected |
+
+**What a press on a header or a Reroute's dot does:**
+
+| The press | Released without a drag | Dragged |
+| --- | --- | --- |
+| Plain, on a node that isn't selected | It alone is selected, at the press | It alone moves |
+| Plain, on one of several selected | It alone is selected, at the release | All the selected move |
+| Shift or Ctrl (Cmd), on a node that isn't selected | It joins, at the press | All the selected move |
+| Shift or Ctrl (Cmd), on a selected node | It leaves, at the release | All the selected move |
 
 - **Delete acts only when the keys are the sheet's.** The rules are in BitsMixer's
   [Keys](../bitsmixer/UI.md#a-chains-definition-opened). A control that takes Delete or Backspace
@@ -734,7 +766,20 @@ never an edit). What a press and a key do to it is here, for every tool:
   event is none. In a header, a button is the node's own.
 - **A press on the canvas lets go of a focus held beside it** (a sheet tab, a side panel): the canvas
   cancels the browser's own focus move, and the next Delete would close the tab.
-- The export draws no outline: neither tool's picture shows what is selected.
+- **Escape** during a drag puts the nodes back, selected as they were; during a box it brings back the
+  selection from before the press. Nothing else that Escape closes hears it. A drag that loses the
+  window's focus is dropped where it is. A node taken away meanwhile (an undo, an agent's edit) stays
+  away, and the others move.
+- **Every node of a selection of several has the same block in its menu**, and the bar shows those of
+  its actions that have a `bar`. The ⋮ button selects its node alone, so the block for several is
+  reached by a right-click. An action that can't be done is greyed with its reason.
+- **_Select connected nodes_** follows the wires both ways, however far (`connectedNodes`,
+  `src-shared/typescript/domain/edges.ts`).
+- **The bar keeps the sheet's keys**: a press on it moves neither the focus nor the selection. It
+  sits at the bottom centre, left of the minimap when there is no room beside it, with icons alone on
+  a narrow canvas. It isn't there during a gesture (`engine.setBusy`), but keeps its place, so a notice
+  above it stays where it is.
+- The export draws no outline, box or bar: neither tool's picture shows what is selected.
 
 ## Controls
 

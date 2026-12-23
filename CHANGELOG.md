@@ -35,6 +35,19 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - Words: nodes of a calculator sheet can be selected, as in BitsMixer: click one, and Shift+click or
   Ctrl+click (Cmd on a Mac) to select more. F2 renames the selected node, Alt+R turns the selected
   Reroutes a quarter, and Escape clears the selection.
+- Selected nodes move together: drag any of them by its header, in a calculator sheet and in BitsMixer.
+- Shift and a drag on the empty sheet draw a box, and the nodes it touches are selected.
+- *Move* and *Select* in the toolbar of a calculator sheet and of BitsMixer choose what a drag on the
+  empty sheet does without Shift: *Move* moves the sheet, *Select* draws a box and selects the nodes it
+  touches. The pointer shows which one it is.
+- Escape during a drag of nodes puts them back where they were.
+- *Select connected nodes*, in every node's menu, selects all that the node is wired to.
+- A bar at the bottom of the sheet has what can be done with the selected nodes, while two or more are:
+  in BitsMixer, collapse them into a chain, save them to the library as one, bypass and delete them; in
+  Words, select what they are wired to and delete them. The menu of each of them has the same.
+- BitsMixer: *Save selection as a chain in the library…* keeps the selected nodes as a chain, and the
+  sheet stays as it is.
+- Words: a right-click on a node's header opens its menu.
 - Delete deletes the selected nodes, in a calculator sheet and in BitsMixer, and Undo brings them back
   in one step. On a Mac Backspace does too.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
@@ -42,6 +55,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 ### Changed
 
+- *Move* and *Select* replace *Drag Lock* in the toolbar. Your choice is kept: on is *Move*, off is
+  *Select*. In the settings it is *Drag moves the sheet*.
 - BitsMixer: a chain made from nodes that work on a list takes a single value too, when each of the
   nodes takes the list an item at a time. Chains you already have stay as they are.
 - BitsMixer: a Diff that stopped at its limit of changed lines has no patch to copy or save, as it

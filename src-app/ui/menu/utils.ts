@@ -40,8 +40,8 @@ const { os } = detectPlatform();
 export const shownOnMac = os === 'macos';
 
 /**
- * A shortcut as the system writes it: "Ctrl+Shift+Z", "⌘⇧Z". `nameOf`: how a key is written;
- * `system`: another one than the reader's
+ * A shortcut as the system writes it: "Ctrl+Shift+Z", "⌘⇧Z", or modifiers alone: "Shift", "⇧".
+ * `nameOf`: how a key is written; `system`: another one than the reader's
  */
 export function formatShortcut(
   shortcut: readonly string[],
@@ -52,6 +52,10 @@ export function formatShortcut(
   const symbols = keySymbols[system] ?? keySymbols.linux;
   const parts: string[] = [];
   let currentGroup: string[] = [];
+  const endGroup = () => {
+    parts.push(currentGroup.join(system === 'macos' ? '' : '+'));
+    currentGroup = [];
+  };
 
   for (const part of shortcut) {
     const key = part.toLowerCase();
@@ -60,10 +64,10 @@ export function formatShortcut(
       currentGroup.push(symbols?.[key] || key);
     } else {
       currentGroup.push(nameOf(part));
-      parts.push(currentGroup.join(system === 'macos' ? '' : '+'));
-      currentGroup = [];
+      endGroup();
     }
   }
+  if (currentGroup.length > 0) endGroup();
 
   return parts.join(' ');
 }

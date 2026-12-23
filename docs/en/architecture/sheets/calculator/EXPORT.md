@@ -483,8 +483,8 @@ red dots and lines, labels and the title come from the DOM.
 
 The menu is the library's (`ui/export-menu.tsx`) and looks the same in both tools. BitsMixer's bar can
 be as narrow as 240 px, with both sidebars open: there the button shows an icon in place of its word,
-then the zoom goes, then the gaps narrow (`bitsmixer-sheet.module.scss`), so Export is always in
-reach. Words' bar doesn't get that narrow.
+then the zoom goes, then _Move_ and _Select_ go into the "⋯" menu, then the gaps narrow
+(`bitsmixer-sheet.module.scss`), so Export is always in reach. Words' bar doesn't get that narrow.
 
 The toolbar is one row at any width now, since the nodes are added from the
 [operations sidebar](../../node-canvas/README.md#the-operations-sidebar): the view controls that
@@ -495,15 +495,15 @@ The two Export buttons become one menu button, so the toolbar fits one row again
 1584 px.
 
 ```
-… [Reset Zoom][Center & Fit][Drag Lock]  [Export ▾]  (46%)
-                                          ┌─────────────────────────┐
-                                          │ Export as SVG…          │
-                                          │ Export as PNG…          │
-                                          │ ─────────────────────── │
-                                          │ PNG scale               │
-                                          │  ( ) 1×  (•) 2×  ( ) 3× │
-                                          │  ( ) 4×                 │
-                                          └─────────────────────────┘
+… [Move][Select]  [Reset Zoom][Center & Fit]  [Export ▾]  (46%)
+                                              ┌─────────────────────────┐
+                                              │ Export as SVG…          │
+                                              │ Export as PNG…          │
+                                              │ ─────────────────────── │
+                                              │ PNG scale               │
+                                              │  ( ) 1×  (•) 2×  ( ) 3× │
+                                              │  ( ) 4×                 │
+                                              └─────────────────────────┘
 ```
 
 - Joy `Dropdown` + `MenuButton` (size `sm`, outlined, as the other toolbar groups), disabled when

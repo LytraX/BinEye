@@ -3,11 +3,9 @@
  * follows the pointer and which counts when it's let go over the sheet's canvas.
  */
 import { useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { isDragFrom } from '../canvas/pointer-session';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { Point } from '@shared/domain/geometry';
-
-/** A drag must move this far before it's a drag, not a click */
-const DRAG_THRESHOLD = 4;
 
 /** Where an entry was let go on the canvas */
 export interface EntryDrop {
@@ -28,13 +26,11 @@ export function useEntryDrag<E>(
     if (e.button !== 0) return;
     e.preventDefault();
     const row = e.currentTarget;
-    const start = { x: e.clientX, y: e.clientY };
+    const start = { clientX: e.clientX, clientY: e.clientY };
     let dragging = false;
     const move = (ev: MouseEvent) => {
       if ((ev.buttons & 1) === 0) return end(ev);
-      if (!dragging && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > DRAG_THRESHOLD) {
-        dragging = true;
-      }
+      if (isDragFrom(start, ev)) dragging = true;
       if (dragging) setGhost({ entry, x: ev.clientX, y: ev.clientY });
     };
     const end = (ev: MouseEvent) => {

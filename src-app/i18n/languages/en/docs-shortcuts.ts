@@ -79,6 +79,7 @@ const shortcuts: ShortcutsTexts = {
     'canvas.pan': 'Pan the sheet, from anywhere on it',
     'canvas.zoom': 'Zoom, even over something that scrolls',
     'selection.add': 'Add the node to the selection, or take it out',
+    'selection.box': 'Draw a box on the empty canvas: the nodes it touches join the selection',
     'selection.clear': 'Clear the selection',
     'selection.delete': 'Delete the selected nodes, with the focus on the sheet',
     'node.rename': 'Rename the selected node',

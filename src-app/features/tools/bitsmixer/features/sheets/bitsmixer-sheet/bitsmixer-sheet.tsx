@@ -26,7 +26,14 @@ import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
-import { onlySelected, selectOnPress, takeFocus } from '@features/node-canvas/canvas/selection';
+import {
+  onlySelected,
+  pressesSeveral,
+  selectOnPress,
+  takeFocus,
+  type CanvasSelection,
+} from '@features/node-canvas/canvas/selection';
+import type { NodeMove } from '@features/node-canvas/canvas/use-node-drag';
 import {
   inField,
   popupOpen,
@@ -43,7 +50,7 @@ import { PortLegend } from './port-legend';
 import { saveShownSheet } from './export-sheet';
 import { shownCanvas } from './shown-sheet';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
-import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { onBeforeLoad, selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
@@ -100,6 +107,8 @@ import { ReopenNotice } from './reopen-notice';
 import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
 import { SaveNotice } from './save-notice';
+import { SelectionBar } from '@features/node-canvas/ui/selection-bar';
+import { selectionActions } from '@/bitsmixer/features/nodes/selection-actions';
 import { toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
@@ -127,13 +136,20 @@ function handleHoveredPortChange(key: string | null, twin?: boolean) {
   useSheetStore.getState().setHoveredPortKey(key, twin);
 }
 
-function handleNodeDragStart(nodeId: string) {
-  useSheetStore.getState().bringToFront(nodeId);
+function handleNodesToFront(ids: readonly string[]) {
+  useSheetStore.getState().bringAllToFront(ids);
 }
 
-function handleNodeMove(nodeId: string, x: number, y: number) {
-  useSheetStore.getState().moveNode(nodeId, x, y);
+function handleNodesMove(moves: readonly NodeMove[]) {
+  useSheetStore.getState().moveNodes(moves);
 }
+
+const CANVAS_SELECTION: CanvasSelection = {
+  color: themeColor('tools.bitsmixer.nodes.selected'),
+  selected: () => useSheetStore.getState().selected,
+  set: ids => useSheetStore.getState().setSelected(ids),
+  settled: selectionSettled,
+};
 
 const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
   getNodes: () => useSheetStore.getState().nodes,
@@ -149,29 +165,6 @@ const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
   nodeSize: sheetNodeSize,
   nodeColor: nodeAccent,
 };
-
-/** A drag must move this far before it's a drag, not a click */
-const DRAG_THRESHOLD = 4;
-
-/**
- * A built-in chain's definition is read-only: a press on a header that moves is refused (the bar's
- * line flashes once); a click still selects
- */
-function refuseDrag(e: React.MouseEvent): void {
-  if (e.button !== 0) return;
-  const start = { x: e.clientX, y: e.clientY };
-  const move = (ev: MouseEvent) => {
-    if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) <= DRAG_THRESHOLD) return;
-    end();
-    refuse();
-  };
-  const end = () => {
-    window.removeEventListener('mousemove', move);
-    window.removeEventListener('mouseup', end);
-  };
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', end);
-}
 
 /** Ctrl+G: the selection into one chain (the node menu's *Collapse selection into a chain*) */
 function collapseByKey(target: EventTarget | null): boolean {
@@ -251,6 +244,18 @@ function draggingFiles(e: React.DragEvent): boolean {
  */
 // The desktop gives no path for a drop, and VS Code's webview takes files from its own dialog
 const DROP_FILES = !hasDesktopHost(globalThis) && !isVSCode;
+
+/** On its own, as the sheet isn't drawn again by a selection; a change of the sheet draws both */
+function BmSelectionBar() {
+  const selected = useSheetStore(s => s.selected);
+  return (
+    <SelectionBar
+      count={selected.length}
+      actions={() => selectionActions(selected)}
+      onClear={() => useSheetStore.getState().clearSelection()}
+    />
+  );
+}
 
 export function BitsMixerSheet() {
   const { t } = useTranslation();
@@ -386,8 +391,9 @@ export function BitsMixerSheet() {
     e.stopPropagation();
     if (shownReadOnly()) refuse();
   }, []);
-  const handleClick = useCallback((_e: React.MouseEvent, nodeId: string) => {
-    useSheetStore.getState().bringToFront(nodeId);
+  const handleClick = useCallback((e: React.MouseEvent, nodeId: string) => {
+    const store = useSheetStore.getState();
+    if (!pressesSeveral(e, nodeId, store.selected)) store.bringToFront(nodeId);
   }, []);
   useSelectionKeys(
     useMemo(
@@ -556,7 +562,7 @@ export function BitsMixerSheet() {
       activePortKey: ownPort(activePortKey),
       dotRadius: DOT_RADIUS,
       zIndex: zIndexes.get(node.id) ?? 0,
-      onDragStart: readOnly ? refuseDrag : handlers.onDragStart,
+      onDragStart: handlers.onDragStart,
       onConnectionMouseDown: readOnly ? refusedConnection : handlers.onConnectionMouseDown,
       onDelete: handleDelete,
       onClick: handleClick,
@@ -756,13 +762,18 @@ export function BitsMixerSheet() {
         onSpacePressedChange={handleSpacePressedChange}
         onConnectionStateChange={handleConnectionStateChange}
         onHoveredPortChange={handleHoveredPortChange}
-        onNodeDragStart={handleNodeDragStart}
-        onNodeMove={handleNodeMove}
+        sheetKey={loads}
+        selection={CANVAS_SELECTION}
+        onNodesToFront={handleNodesToFront}
+        onNodesMove={handleNodesMove}
+        // A built-in chain's definition: a click still selects, a drag flashes the bar's line
+        onNodeDragRefused={readOnly ? refuse : undefined}
         onConnectionDrop={handleConnectionDrop}
         onDropOnEmpty={handleDropOnEmpty}
         onEdgeMake={handleEdgeMake}
       >
         <NodeCanvasMinimap containerRef={containerRef} nodes={MINIMAP_NODES} />
+        <BmSelectionBar />
         <EngineNotice />
         <SourceNotice />
         <ReopenNotice />

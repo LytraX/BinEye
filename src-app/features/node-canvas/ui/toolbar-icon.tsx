@@ -1,7 +1,7 @@
 /**
  * An icon button of a sheet's toolbar (a panel's toggle, its search) with its hover text, shown on
- * hover and keyboard focus, filled while what it opens is open, as the toolbar's toggles (Drag
- * Lock) are while on.
+ * hover and keyboard focus, filled while what it opens is open, as the toolbar's toggles are while
+ * on.
  */
 import type { ComponentProps, ReactNode } from 'react';
 import { IconButton } from '@mui/joy';
@@ -19,11 +19,14 @@ const on = (theme: Theme) => ({
 
 export function ToolbarIcon({
   label,
+  hint = label,
   shown = false,
   children,
   ...rest
 }: {
   label: string;
+  /** The hover's text, when it says more than the label */
+  hint?: string;
   shown?: boolean;
   children: ReactNode;
 } & ComponentProps<typeof IconButton>) {
@@ -35,7 +38,7 @@ export function ToolbarIcon({
       {...rest}
     >
       {children}
-      <HoverHint hint={() => label} />
+      <HoverHint hint={() => hint} />
     </IconButton>
   );
 }

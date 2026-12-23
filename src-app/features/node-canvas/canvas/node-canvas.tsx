@@ -23,7 +23,11 @@ import styles from './node-canvas.module.scss';
 import { scrollerFor, wheelAction, type WheelGesture } from './wheel-rule';
 import { dropToAddRelease } from './drop-to-add';
 import { overCanvas } from './empty-canvas';
+import { useShiftMark } from './use-shift-mark';
 import { useSpacePan } from './use-space-pan';
+import { preventSelectionStart, trackPointer, type PointerSession } from './pointer-session';
+import { useNodeDrag, type NodeDragProps } from './use-node-drag';
+import { useSelectionBox } from './use-selection-box';
 
 /** A connection dot's radius, in CSS px */
 export const DOT_RADIUS = 6;
@@ -86,7 +90,7 @@ export interface DropOnEmpty {
   client: { x: number; y: number };
 }
 
-export interface NodeCanvasProps<N extends CanvasNode> {
+export interface NodeCanvasProps<N extends CanvasNode> extends NodeDragProps {
   /** The shown sheet's nodes, in drawing order */
   nodes: readonly N[];
   /** The shown sheet's edges (with the twin sockets they use, when the tool has twins) */
@@ -112,7 +116,7 @@ export interface NodeCanvasProps<N extends CanvasNode> {
   renderScale: number;
   /** Space is held: dragging anywhere pans */
   spacePressed: boolean;
-  /** Dragging the empty canvas pans */
+  /** A drag on the empty canvas pans; false: it draws a selection box */
   dragLock: boolean;
   /** The connection being dragged (its line, if it had one, is hidden meanwhile) */
   connectionState: ConnectionState | null;
@@ -127,10 +131,6 @@ export interface NodeCanvasProps<N extends CanvasNode> {
    * pointer is on its twin socket
    */
   onHoveredPortChange: (portKey: string | null, twin?: boolean) => void;
-  /** A node drag started (bring it to the front) */
-  onNodeDragStart: (nodeId: string) => void;
-  /** A dragged node was dropped at a new top-left corner */
-  onNodeMove: (nodeId: string, x: number, y: number) => void;
   /**
    * A dragged connection was released anywhere but back on the receiver it was picked up from
    * (that keeps it as it is): connect it if `to` accepts it, otherwise drop a picked-up one
@@ -157,47 +157,6 @@ export interface NodeCanvasProps<N extends CanvasNode> {
   ) => void;
   /** Overlays inside the container, outside the world layer (the minimap) */
   children?: React.ReactNode;
-}
-
-/**
- * Track the pointer on window until the primary button is released; returns a function that
- * cancels tracking. Also ends when the release can't be seen directly (a native drag took over, or
- * the window lost focus), so a session can never stay stuck.
- */
-function trackPointer(onMove: (e: MouseEvent) => void, onEnd: (event: Event) => void) {
-  const end = (event: Event) => {
-    cancel();
-    onEnd(event);
-  };
-  const handleMove = (e: MouseEvent) => {
-    if ((e.buttons & 1) === 0) {
-      end(e);
-      return;
-    }
-    onMove(e);
-  };
-  const cancel = () => {
-    window.removeEventListener('mousemove', handleMove);
-    window.removeEventListener('mouseup', end);
-    window.removeEventListener('dragstart', end);
-    window.removeEventListener('blur', end);
-  };
-  window.addEventListener('mousemove', handleMove);
-  window.addEventListener('mouseup', end);
-  window.addEventListener('dragstart', end);
-  window.addEventListener('blur', end);
-  return cancel;
-}
-
-/**
- * Prevent text selection / native drag on a mouse down that starts a pan or drag (a native drag
- * swallows the mouse up). Preventing it also stops focus moving, so blur explicitly instead.
- */
-function preventSelectionStart(e: React.MouseEvent) {
-  e.preventDefault();
-  if (document.activeElement instanceof HTMLElement) {
-    document.activeElement.blur();
-  }
 }
 
 /** A port a dragged connection hovers, and whether on its twin socket */
@@ -236,6 +195,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   const containerRef = props.containerRef ?? ownContainerRef;
   const worldRef = useRef<HTMLDivElement>(null);
   const previewPathRef = useRef<SVGPathElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const cancelPointerRef = useRef<(() => void) | null>(null);
   // The mouse-up that ended the last pointer session, so its release point (and what was under
   // it) can be judged where the session ends (drop-to-add)
@@ -248,7 +208,6 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     return () => window.removeEventListener('mouseup', remember, { capture: true });
   }, []);
   const [isPanning, setIsPanning] = useState(false);
-  const [isOverNode, setIsOverNode] = useState(false);
 
   // The latest props, for the stable handlers (they read them when the event happens)
   const propsRef = useRef(props);
@@ -305,56 +264,25 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   useEffect(() => () => cancelPointerRef.current?.(), []);
 
   const startPointerSession = useCallback(
-    (onMove: (e: MouseEvent) => void, onEnd: (event: Event) => void) => {
+    (session: PointerSession) => {
       cancelPointerRef.current?.();
-      cancelPointerRef.current = trackPointer(onMove, event => {
+      cancelPointerRef.current = trackPointer(session, () => {
         cancelPointerRef.current = null;
-        onEnd(event);
+        engine.setBusy(false);
       });
     },
-    []
+    [engine]
   );
+  const setBusy = useCallback(() => engine.setBusy(true), [engine]);
 
   // --- Keyboard ---
 
   useSpacePan(containerRef, pressed => propsRef.current.onSpacePressedChange(pressed));
+  useShiftMark(containerRef);
 
   // --- Node handlers (stable) ---
 
-  // Drag a node by its header. The engine moves it; the tool is told once, on drop.
-  const handleNodeDragStart = useCallback(
-    (e: React.MouseEvent, nodeId: string) => {
-      if (e.button !== 0 || propsRef.current.spacePressed) return;
-      e.stopPropagation();
-      preventSelectionStart(e);
-
-      const start = engine.getNodePosition(nodeId);
-      if (!start) return;
-
-      propsRef.current.onNodeDragStart(nodeId);
-
-      const pointer = engine.screenToWorld(e.clientX, e.clientY);
-      const offsetX = pointer.x - start.x;
-      const offsetY = pointer.y - start.y;
-      let position = start;
-      let moved = false;
-
-      startPointerSession(
-        ev => {
-          const world = engine.screenToWorld(ev.clientX, ev.clientY);
-          position = { x: world.x - offsetX, y: world.y - offsetY };
-          moved = true;
-          engine.setNodePosition(nodeId, position.x, position.y);
-        },
-        () => {
-          if (moved) {
-            propsRef.current.onNodeMove(nodeId, position.x, position.y);
-          }
-        }
-      );
-    },
-    [engine, startPointerSession]
-  );
+  const handleNodeDragStart = useNodeDrag(engine, propsRef, startPointerSession, setBusy);
 
   // Drag a new connection from a transmitter, or an existing one off a receiver. An input with
   // nothing on it drags too: its wire is drawn backwards, and its drop can pick what
@@ -417,8 +345,8 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         if (near) engine.setNodeAttribute(near, TWINS_NEAR_ATTRIBUTE, targetType);
       };
 
-      startPointerSession(
-        ev => {
+      startPointerSession({
+        onMove(ev) {
           pointer = engine.screenToWorld(ev.clientX, ev.clientY);
           lastClient = { x: ev.clientX, y: ev.clientY };
           updatePreview();
@@ -451,7 +379,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
             }
           }
         },
-        event => {
+        onEnd(event) {
           previewPathRef.current?.setAttribute('d', '');
           showTwinsNear(null);
 
@@ -538,10 +466,11 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
 
           propsRef.current.onConnectionStateChange(null);
           propsRef.current.onHoveredPortChange(null);
-        }
-      );
+        },
+      });
+      setBusy();
     },
-    [engine, startPointerSession]
+    [engine, startPointerSession, setBusy]
   );
 
   const handlers = useMemo<NodeCanvasHandlers>(
@@ -554,6 +483,8 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
 
   // --- Canvas handlers ---
 
+  const startBox = useSelectionBox(engine, boxRef, propsRef, startPointerSession, setBusy);
+
   const handleContainerMouseDown = (e: React.MouseEvent) => {
     // React bubbles events from portals (a node's select list or menu) up the component tree to
     // here; they aren't on the canvas
@@ -561,7 +492,8 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
 
     if (e.button !== 0) return;
 
-    // Pan with space held, or by dragging the empty canvas when drag lock is enabled
+    if (!spacePressed && startBox(e)) return;
+
     if (!spacePressed && !(dragLock && !isInsideNode(e.target))) return;
 
     preventSelectionStart(e);
@@ -571,24 +503,15 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     const startY = e.clientY;
     setIsPanning(true);
 
-    startPointerSession(
-      ev =>
+    startPointerSession({
+      onMove: ev =>
         engine.setViewport({
           x: start.x + ev.clientX - startX,
           y: start.y + ev.clientY - startY,
           zoom: start.zoom,
         }),
-      () => setIsPanning(false)
-    );
-  };
-
-  // Track whether the pointer is over a node (cursor styling when drag lock is enabled)
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!dragLock || isPanning) return;
-    const overNode = isInsideNode(e.target);
-    if (overNode !== isOverNode) {
-      setIsOverNode(overNode);
-    }
+      onEnd: () => setIsPanning(false),
+    });
   };
 
   return (
@@ -596,18 +519,11 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       ref={containerRef}
       data-node-canvas-container="true"
       className={styles.container}
-      style={
-        {
-          '--node-canvas-background': background,
-          cursor: isPanning
-            ? 'grabbing'
-            : spacePressed || (dragLock && !isOverNode)
-              ? 'grab'
-              : 'default',
-        } as React.CSSProperties
+      data-node-canvas-drag={
+        isPanning ? 'panning' : spacePressed ? 'pans-all' : dragLock ? 'pans' : 'selects'
       }
+      style={{ '--node-canvas-background': background } as React.CSSProperties}
       onMouseDown={handleContainerMouseDown}
-      onMouseMove={handleMouseMove}
       onContextMenu={e => {
         // A popover of a node's is a portal elsewhere: its text keeps the browser's menu
         if (e.currentTarget.contains(e.target as Node)) e.preventDefault();
@@ -686,6 +602,14 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         </HintLayer.Provider>
       </div>
 
+      <div
+        ref={boxRef}
+        hidden
+        className={styles.selectionBox}
+        style={{ '--selection-color': props.selection.color } as React.CSSProperties}
+        data-node-canvas-box
+      />
+      <div className={styles.boxCover} />
       {children}
     </div>
   );

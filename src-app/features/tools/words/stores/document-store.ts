@@ -90,6 +90,7 @@ interface DocumentActions {
   /** Add a node and its wire to a node of the sheet, in one change */
   addWiredNode: (sheetId: SheetId, node: NodeV2, wire: NewWire) => void;
   moveNode: (sheetId: SheetId, nodeId: string, x: number, y: number) => void;
+  moveNodes: (sheetId: SheetId, moves: readonly calculatorModel.NodePlace[]) => void;
   /** Remove a node and its edges; a Reroute's wires carry on without it */
   removeNode: (sheetId: SheetId, nodeId: string) => void;
   removeNodes: (sheetId: SheetId, ids: readonly string[]) => void;
@@ -266,6 +267,8 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.addWiredNode(sheet, node, wire)),
       moveNode: (sheetId, nodeId, x, y) =>
         calculator(sheetId, sheet => calculatorModel.moveNode(sheet, nodeId, x, y)),
+      moveNodes: (sheetId, moves) =>
+        calculator(sheetId, sheet => calculatorModel.moveNodes(sheet, moves)),
       removeNode: (sheetId, nodeId) =>
         calculator(sheetId, sheet => calculatorModel.removeNode(sheet, nodeId)),
       removeNodes: (sheetId, ids) =>

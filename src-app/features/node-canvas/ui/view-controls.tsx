@@ -1,16 +1,17 @@
 /**
  * A node sheet's view controls, taken out of Words' calculator toolbar so every
- * sheet has them: Reset Zoom, Center & Fit, the Drag Lock toggle (the caller keeps it, in its
- * tool's settings), and the zoom chip (the sheet's settled zoom, in %). Both act on the sheet's
- * canvas engine (`useNodeCanvasEngine`).
+ * sheet has them: what a drag on the empty canvas does (the caller keeps it, in its tool's
+ * settings), Reset Zoom, Center & Fit, and the zoom chip (the sheet's settled zoom, in %). They act
+ * on the sheet's canvas engine (`useNodeCanvasEngine`).
  *
  * One line whatever the room: the labels never wrap; the controls that don't fit the row, from the last, go
  * into a "⋯" menu at the group's end (the shared menu: the actions, and the toggles ticked).
  *
  * `start` and `end`: a tool's own controls at the row's two ends (the panels' toggles), before
  * the group and at the row's far end, with `trail` between the group and the end (the zoom, Words'
- * Export, BitsMixer's legend), so the keys meet them in the order they're seen. They are the row's, never hidden in
- * the "⋯" menu: the group fits the room they leave.
+ * Export, BitsMixer's legend), so the keys meet them in the order they're seen. They are the row's,
+ * never hidden in the "⋯" menu: the group fits the room they leave. *Move* and *Select* go into the menu
+ * last, when nothing but the "⋯" is left of the group and the row still has no room.
  */
 import React, {
   useCallback,
@@ -26,9 +27,10 @@ import { LuEllipsis } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import { useNodeCanvasEngine } from '../engine/engine-context';
+import { CanvasDragToggle, useCanvasDrags } from './canvas-drag-toggle';
 import { useFit } from './use-fit';
 
-/** A tool's own setting beside Drag Lock (BitsMixer's *Insert converters on wires*) */
+/** A tool's own setting in the group (BitsMixer's *Insert converters on wires*) */
 export interface ViewToggle {
   value: string;
   label: string;
@@ -38,10 +40,10 @@ export interface ViewToggle {
 }
 
 export interface ViewControlsProps {
-  /** Drag Lock is on: dragging the sheet's empty ground pans it (off: only with Space held) */
+  /** A drag on the empty canvas pans it; false: it draws a selection box */
   dragLock: boolean;
   onDragLockChange: (on: boolean) => void;
-  /** The tool's own toggles, after Drag Lock; the caller keeps them, in its tool's settings */
+  /** The tool's own toggles, the group's last; the caller keeps them, in its tool's settings */
   toggles?: readonly ViewToggle[];
   /** The row's first controls, before the group */
   start?: ReactNode;
@@ -77,9 +79,9 @@ export function ViewControls({
   const controls: Control[] = [
     { value: 'action:reset-zoom', label: t('ui.viewControls.resetZoom') },
     { value: 'action:center-fit', label: t('ui.viewControls.centerFit') },
-    { value: 'drag-lock', label: t('ui.viewControls.dragLock'), on: dragLock },
     ...toggles.map(tg => ({ value: tg.value, label: tg.label, hint: tg.hint, on: tg.on })),
   ];
+  const drags = useCanvasDrags();
   const fit = useFit(controls.length);
   const shown = controls.slice(0, fit.count);
   const hidden = controls.slice(fit.count);
@@ -94,7 +96,6 @@ export function ViewControls({
   const act = (value: string, on: boolean) => {
     if (value === 'action:center-fit') engine.fitToContent();
     else if (value === 'action:reset-zoom') engine.resetViewport();
-    else if (value === 'drag-lock') onDragLockChange(on);
     else toggles.find(tg => tg.value === value)?.onChange(on);
   };
 
@@ -163,6 +164,12 @@ export function ViewControls({
           {start}
         </div>
       )}
+      <CanvasDragToggle
+        ref={fit.first}
+        hidden={!fit.firstFits}
+        pans={dragLock}
+        onPansChange={onDragLockChange}
+      />
       {body}
       {trail}
       {end && (
@@ -195,6 +202,16 @@ export function ViewControls({
         onClose={() => setMenuOpen(false)}
         placement="bottom-end"
       >
+        {!fit.firstFits &&
+          drags.map(({ pans, label, hint }) => (
+            <ContextMenu.Item
+              key={label}
+              label={label}
+              hint={hint}
+              checked={pans === dragLock}
+              onAction={() => onDragLockChange(pans)}
+            />
+          ))}
         {hidden.map(c => (
           <ContextMenu.Item
             key={c.value}

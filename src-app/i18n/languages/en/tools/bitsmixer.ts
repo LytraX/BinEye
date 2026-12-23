@@ -2377,6 +2377,10 @@ export default {
   collapse: {
     omittedOutputs: 'Outputs left inside the chain: {{ports}}',
     selection: 'Collapse selection into a chain',
+    selectionShort: 'Collapse into a chain',
+    saveSelection: 'Save selection as a chain in the library…',
+    saveSelectionShort: 'Save to library…',
+    cant: 'Can’t be a chain',
     all: 'Collapse all into a chain',
     saveAsChain: 'Save as a chain in the library…',
     expand: 'Expand',
@@ -2765,8 +2769,8 @@ export default {
   settings: {
     title: 'BitsMixer',
     sheet: 'Sheet',
-    dragLock: 'Drag Lock',
-    dragLockHint: 'Dragging the sheet’s empty ground pans it. Off, it pans only with Space held.',
+    dragLock: 'Drag moves the sheet',
+    dragLockHint: 'Off, a drag on the empty sheet selects nodes, and Space with a drag moves it.',
     converters: 'Converters',
     convertersHint:
       'A wire from bytes into a port that takes text gets a Decode text chip. Off, the wire is refused.',

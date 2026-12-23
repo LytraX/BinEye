@@ -2,7 +2,7 @@ import { useState } from 'react';
 import i18n from 'i18next';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import { chainFromSheet } from '@/bitsmixer/stores/chain-actions';
+import { chainFromSelection, chainFromSheet } from '@/bitsmixer/stores/chain-actions';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { addVersions } from '@/bitsmixer/features/library/library-actions';
 import { Note } from './note';
@@ -34,10 +34,19 @@ function SheetChainCard({
   );
 }
 
-/** Name the snapshot before giving it to the library's add workflow. */
 export function saveSheetChain(tabId: string): void {
+  saveCopy(onOmitted => chainFromSheet(tabId, onOmitted));
+}
+
+/** The nodes of the shown sheet with these ids */
+export function saveSelectionChain(ids: readonly string[]): void {
+  saveCopy(onOmitted => chainFromSelection(ids, onOmitted));
+}
+
+/** Name the snapshot before giving it to the library's add workflow. */
+function saveCopy(take: (onOmitted: (text: string) => void) => ChainDoc | null): void {
   let notice: string | undefined;
-  const chain = chainFromSheet(tabId, text => (notice = text));
+  const chain = take(text => (notice = text));
   if (!chain) return;
   const { openDialog, closeDialog } = useDialogStore.getState();
   const versions = useChainsStore.getState().versions;

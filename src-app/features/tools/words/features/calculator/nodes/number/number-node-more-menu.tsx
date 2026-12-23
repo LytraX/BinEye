@@ -31,7 +31,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const unlinkNumberNode = useCalculatorStore(state => state.unlinkNumberNode);
   const removeNode = useCalculatorStore(state => state.removeNode);
   const updateNumberNodeConverters = useCalculatorStore(state => state.updateNumberNodeConverters);
-  const { anchorEl, node: menuNode, hideMoreMenu } = useCalculatorNodeMoreMenu();
+  const { anchorEl, place, node: menuNode, hideMoreMenu } = useCalculatorNodeMoreMenu();
 
   // The live node from the store, so the formats picker follows each change (as the monitor's)
   const calculatorSheetId = useCalculatorStore(state => state.sheetId);
@@ -46,7 +46,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   // The node's formats, a Number's or a Number Link's own
   const numberNode = isValueNumberNode(node) || isReference ? node : null;
   const refId = isReference && node ? node.refId : null;
-  const identity = useIdentityItems(node ?? null, hideMoreMenu);
+  const { several, block, identity } = useIdentityItems(node ?? null, hideMoreMenu);
   const isOpened = Boolean(anchorEl) && active;
 
   const handleCopyValue = () => {
@@ -88,7 +88,8 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   };
 
   return (
-    <ContextMenu anchorEl={anchorEl} open={isOpened} onClose={hideMoreMenu}>
+    <ContextMenu anchorEl={place} open={isOpened} onClose={hideMoreMenu}>
+      {block}
       <ContextMenu.Item
         label={t('ui.copyValue')}
         disabled={clipboardRefused}
@@ -145,7 +146,8 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
       {identity}
       <ContextMenu.Item
         label={t('ui.remove')}
-        keys={shortcutKeys('selection.delete')}
+        // The key deletes all that are selected
+        keys={several ? undefined : shortcutKeys('selection.delete')}
         onAction={handleRemoveNode}
       />
     </ContextMenu>

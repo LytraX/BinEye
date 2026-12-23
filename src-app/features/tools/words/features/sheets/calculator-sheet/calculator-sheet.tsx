@@ -15,11 +15,23 @@ import {
   useNodeCanvasEngine,
 } from '@features/node-canvas/engine/engine-context';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
-import { onlySelected, selectOnPress, takeFocus } from '@features/node-canvas/canvas/selection';
+import {
+  onlySelected,
+  pressesSeveral,
+  selectOnPress,
+  takeFocus,
+  type CanvasSelection,
+} from '@features/node-canvas/canvas/selection';
+import type { NodeMove } from '@features/node-canvas/canvas/use-node-drag';
 import { useSelectionKeys, type SheetSelection } from '@features/node-canvas/canvas/selection-keys';
+import { CANVAS_NODE, HEADER } from '@features/node-canvas/canvas/node-surface';
+import { nodeMenuControl } from '@features/node-canvas/nodes/copy-id-item';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import { MonitorNodeMoreMenu } from '@/words/features/calculator/nodes/monitor/monitor-node-more-menu';
+import { selectionActions } from '@/words/features/calculator/nodes/base/selection-actions';
+import { SelectionBar } from '@features/node-canvas/ui/selection-bar';
+import { SELECTED } from '@/words/features/calculator/nodes/base/node-frame';
 import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
 import {
   nodeInvalidPorts,
@@ -105,13 +117,19 @@ function handleHoveredPortChange(key: string | null) {
   useCalculatorStore.getState().setHoveredPointId(key);
 }
 
-function handleNodeDragStart(nodeId: string) {
-  useCalculatorStore.getState().bringNodeToFront(nodeId);
+function handleNodesToFront(ids: readonly string[]) {
+  useCalculatorStore.getState().bringAllToFront(ids);
 }
 
-function handleNodeMove(nodeId: string, x: number, y: number) {
-  useCalculatorStore.getState().updateNodePosition(nodeId, x, y);
+function handleNodesMove(moves: readonly NodeMove[]) {
+  useCalculatorStore.getState().moveNodes(moves);
 }
+
+const CANVAS_SELECTION: CanvasSelection = {
+  color: SELECTED,
+  selected: () => useCalculatorStore.getState().selected,
+  set: ids => useCalculatorStore.getState().setSelected(ids),
+};
 
 /** The sheet's selection, for the keys that every node canvas has */
 function selection(): SheetSelection {
@@ -136,6 +154,31 @@ function selection(): SheetSelection {
 /** A double-click or an Alt-click on a line makes a Reroute in it, where the pointer was */
 function handleEdgeMake(edge: Edge, world: Point) {
   useCalculatorStore.getState().splitEdge(edge.to, world);
+}
+
+/** A right-click on a node's header opens the menu of its More button, where the pointer is */
+function openHeaderMenu(e: React.MouseEvent<HTMLElement>) {
+  const { target, currentTarget } = e;
+  // In a popover of the header, a portal, the browser's own menu copies the text selected there
+  if (!(target instanceof Element) || !currentTarget.contains(target)) return;
+  const id = target.closest(HEADER)?.closest(CANVAS_NODE)?.getAttribute('data-node-canvas-node');
+  const node = getCalculatorNodes().find(n => n.id === id);
+  const button = node && nodeMenuControl(node.id);
+  if (!node || !button) return;
+  e.preventDefault();
+  useCalculatorStore.getState().showMoreMenu(button, node, { x: e.clientX, y: e.clientY });
+}
+
+/** On its own, as the sheet isn't drawn again by a selection; a change of the sheet draws both */
+function CalculatorSelectionBar() {
+  const selected = useCalculatorStore(state => state.selected);
+  return (
+    <SelectionBar
+      count={selected.length}
+      actions={() => selectionActions(selected)}
+      onClear={() => useCalculatorStore.getState().clearSelection()}
+    />
+  );
 }
 
 function CalculatorSheetInner({ ref }: SheetProps) {
@@ -256,8 +299,9 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     useCalculatorStore.getState().removeNode(nodeId);
   }, []);
 
-  const handleNodeClick = useCallback((_e: React.MouseEvent, nodeId: string) => {
-    useCalculatorStore.getState().bringNodeToFront(nodeId);
+  const handleNodeClick = useCallback((e: React.MouseEvent, nodeId: string) => {
+    const { selected, bringNodeToFront } = useCalculatorStore.getState();
+    if (!pressesSeveral(e, nodeId, selected)) bringNodeToFront(nodeId);
   }, []);
 
   const { onDropOnEmpty, onContextMenu, popover } = useDropAdd();
@@ -318,7 +362,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       <CalculatorSidebar />
       <div
         className={styles.column}
-        onContextMenu={onContextMenu}
+        onContextMenu={e => {
+          openHeaderMenu(e);
+          onContextMenu(e);
+        }}
         onPointerDownCapture={e => {
           takeFocus(e.target);
           selectOnPress(e, useCalculatorStore.getState());
@@ -341,13 +388,16 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           onSpacePressedChange={handleSpacePressedChange}
           onConnectionStateChange={handleConnectionStateChange}
           onHoveredPortChange={handleHoveredPortChange}
-          onNodeDragStart={handleNodeDragStart}
-          onNodeMove={handleNodeMove}
+          sheetKey={sheetId}
+          selection={CANVAS_SELECTION}
+          onNodesToFront={handleNodesToFront}
+          onNodesMove={handleNodesMove}
           onConnectionDrop={handleConnectionDrop}
           onDropOnEmpty={onDropOnEmpty}
           onEdgeMake={handleEdgeMake}
         >
           <CalculatorMinimap containerRef={containerRef} />
+          <CalculatorSelectionBar />
         </NodeCanvas>
         {popover}
       </div>

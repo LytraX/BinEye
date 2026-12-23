@@ -98,6 +98,13 @@ const CHANGES: Record<
   turnReroute: [s => actions.turnReroute(s, 'dot')],
   turnReroutes: [s => actions.turnReroutes(s, ['dot'])],
   moveNode: [s => actions.moveNode(s, 'and', 50, 60)],
+  moveNodes: [
+    s =>
+      actions.moveNodes(s, [
+        { id: 'and', x: 50, y: 60 },
+        { id: 'shl', x: 90, y: 60 },
+      ]),
+  ],
   removeNode: [s => actions.removeNode(s, 'shl'), ['shl input-a', 'trunc input-a']],
   removeNodes: [
     s => actions.removeNodes(s, ['shl', 'trunc']),

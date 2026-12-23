@@ -9,12 +9,14 @@ import { SettingSwitch } from './setting-switch';
 describe('SettingSwitch', () => {
   it('is a switch with its state, flipped by a click', () => {
     const onChange = jest.fn();
-    const { rerender } = render(<SettingSwitch checked label="Drag Lock" onChange={onChange} />);
-    const sw = screen.getByRole('switch', { name: 'Drag Lock' });
+    const { rerender } = render(
+      <SettingSwitch checked label="Drag moves the sheet" onChange={onChange} />
+    );
+    const sw = screen.getByRole('switch', { name: 'Drag moves the sheet' });
     expect(sw).toBeChecked();
     fireEvent.click(sw);
     expect(onChange).toHaveBeenCalledWith(false);
-    rerender(<SettingSwitch checked={false} label="Drag Lock" onChange={onChange} />);
+    rerender(<SettingSwitch checked={false} label="Drag moves the sheet" onChange={onChange} />);
     expect(sw).not.toBeChecked();
   });
 

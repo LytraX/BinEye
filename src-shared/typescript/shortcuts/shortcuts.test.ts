@@ -55,6 +55,7 @@ const PRESSES: Record<ShortcutId, { yes: string[]; no: string[] }> = {
     yes: ['shift+mouse', 'ctrl+mouse', 'meta+mouse', 'ctrl+shift+mouse', 'alt+shift+mouse'],
     no: ['mouse', 'alt+mouse'],
   },
+  'selection.box': { yes: ['shift+mouse', 'ctrl+shift+mouse'], no: ['mouse', 'ctrl+mouse'] },
   'selection.clear': { yes: ['Escape', 'alt+Escape'], no: ['Esc', 'Delete'] },
   'selection.delete': {
     yes: ['Delete'],
@@ -123,6 +124,7 @@ it('no two of one place have the same keys, but those that the focus or the sele
   expect(new Set(twice.map(String))).toEqual(
     new Set([
       'fields.edit,fields.keep',
+      'reroute.fine,selection.box',
       'selection.clear,drag.cancel',
       'sidebar.first,sidebar.add',
       'wire.reroute,node.name',

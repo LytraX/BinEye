@@ -84,6 +84,8 @@ const SPECS = {
   'wire.reroute': { place: 'sheet', keys: ['Alt+Click', 'Double-click'], with: ANY },
   'reroute.fine': { place: 'sheet', keys: ['Shift+Drag'], with: ANY },
   'selection.add': { place: 'sheet', keys: ['Shift+Click', 'Ctrl+Click'], with: ANY },
+  // On the empty canvas; on a Reroute's direction handle the same drag is `reroute.fine`
+  'selection.box': { place: 'sheet', keys: ['Shift+Drag'], with: ANY },
   'selection.clear': { place: 'sheet', keys: ['Escape'], with: ANY },
   // A Mac's Delete key is the one with ⌫, which the browser calls Backspace
   'selection.delete': { place: 'sheet', keys: ['Delete'], mac: ['Delete', 'Backspace'] },

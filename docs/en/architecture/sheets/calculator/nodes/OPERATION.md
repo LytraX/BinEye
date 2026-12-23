@@ -1301,7 +1301,7 @@ A click on the switch or on either word flips the node; the rest of the body doe
 | a click fighting a drag | a node is dragged **by its header** and nowhere else: the header's own `onMouseDown` calls `onDragStart` (`nodes/base/node-header.tsx:45-51`), and the sheet's handler says so in its comment, "Drag a node by its header" (`features/sheets/calculator-sheet/calculator-sheet.tsx:364-367`). A mousedown in the body never starts a move, which is what leaves the body free to be a button |
 | a click also doing something else | it brings the node to the front, which is what a click on any node does (`calculator-sheet.tsx:277-279`, `handleNodeClick`, reached through the node canvas library's `NodeShell`, `features/node-canvas/nodes/node-shell.tsx`) |
 | space held to pan | the toggle ignores the click while `spacePressed`, the prop the sheet already hands every node (`calculator-sheet.tsx:573`) and the header honours for the same reason (`node-header.tsx:48`) |
-| the drag lock setting | it never reaches this: a mousedown inside a node does not pan the canvas in either setting (`calculator-sheet.tsx:536`, `isInsideNode`), and locked is the default (`stores/words-settings.ts:25`) |
+| the `dragLock` setting | it never reaches this: a mousedown inside a node neither pans the canvas nor draws a box in either setting (`calculator-sheet.tsx:536`, `isInsideNode`), and panning is the default (`stores/words-settings.ts:25`) |
 | the toggle's mousedown bubbling out | it stops propagation on mouse down, the pattern the Number node uses for the one action in its body (`nodes/number/number-node.tsx:79-85`) |
 
 `create()` writes `on: false`. A node that lights an LED the moment it is dropped answers a question the

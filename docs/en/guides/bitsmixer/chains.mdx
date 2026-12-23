@@ -15,8 +15,9 @@ This one gives the fingerprint of some bytes, in the form `64:ec:88:…`.
 1. Type `Hello world` into an <Node id="bitsmixer/input" />. Wire it to <Op id="hash.sha2.digest" />, then to
    <Op id="encode.hex.encode" />, and that to a <Node id="bitsmixer/monitor.text" />.
 2. On the Hex encode, set **Separator** to `Colon (de:ad)`.
-3. Press the SHA-2's title, then <Keys id="selection.add" /> on the Hex encode's. Both are selected.
-4. Press <Keys id="chain.collapse" />.
+3. Hold Shift and drag a box over the SHA-2 and the Hex encode, from an empty part of the sheet. The box selects
+   every node that it touches.
+4. Press **Collapse into a chain** in the bar at the bottom, or <Keys id="chain.collapse" />.
 
 The two nodes are now one, and you are looking inside it. A **Chain input** and a **Chain output** stand where the
 wires came in and went out. Wire the last node to something before you make the chain, or it has no output.
@@ -45,6 +46,8 @@ differ, the chain's title shows a small mark. Press it to choose:
 - **Push to library**: the library takes your change.
 - **Keep it here**: only this document has it.
 - **Revert to the library's**: your change goes.
+
+To keep some nodes as a chain and leave the sheet as it is, select them and press **Save to library…** in the bar.
 
 <Note>
 In the browser the library is part of the site's data, and clearing that data deletes it. **Export…** in the

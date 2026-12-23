@@ -281,7 +281,7 @@
             "default": true,
             "scope": "application",
             "order": 1,
-            "markdownDescription": "**Drag Lock** on calculator sheets: dragging the sheet's empty ground pans it. Off, the sheet pans only with Space held. The sheet's toolbar has the same toggle."
+            "markdownDescription": "**Drag moves the sheet**, on calculator sheets. Off, a drag on the empty sheet selects nodes, and Space with a drag moves it. The sheet's toolbar has the same choice."
           },
           "bineye.words.calculator.exportPngScale": {
             "type": "integer",
@@ -316,7 +316,7 @@
             "default": true,
             "scope": "application",
             "order": 1,
-            "markdownDescription": "**Drag Lock** on BitsMixer sheets: dragging the sheet's empty ground pans it. Off, the sheet pans only with Space held. The sheet's toolbar has the same toggle."
+            "markdownDescription": "**Drag moves the sheet**, on BitsMixer sheets. Off, a drag on the empty sheet selects nodes, and Space with a drag moves it. The sheet's toolbar has the same choice."
           },
           "bineye.bitsmixer.sheet.converters": {
             "type": "boolean",

@@ -91,9 +91,12 @@ The selected nodes are `selected` in `calculator-store`: view state, neither sav
 document. The clicks, the keys and the outline are the node canvas's
 ([Selection](../../node-canvas/README.md#selection)), the same as in BitsMixer:
 
-- `removeNodes(ids)` and `turnReroutes(ids)` are one change of the document, however many nodes: one
-  undo step. `removeNodes` does for each node what `removeNode` does, so a Reroute's wire is carried
+- `removeNodes(ids)`, `turnReroutes(ids)` and `moveNodes(moves)` are one change of the document, however
+  many nodes: one undo step. `removeNodes` does for each node what `removeNode` does, so a Reroute's wire is carried
   through.
+- The selection's own actions, in every node's menu and in the bar, are _Select connected nodes_ and
+  _Delete the selected nodes_ (`nodes/base/selection-actions.ts`). A right-click on a header opens the
+  node's menu at the pointer; its ⋮ button opens the same one.
 - A node that is gone leaves the selection. Another sheet shown empties it. An undo or a redo selects
   the nodes it brings back, moves or changes, never those whose wires alone it changes; nothing when it
   only takes nodes away or changes wires. It still pans to all of them.

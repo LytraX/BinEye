@@ -1,0 +1,98 @@
+// The row the bar is centred in. The right side never gets narrower than the minimap in the corner,
+// so on a narrow canvas the bar moves to the left of it
+.place {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 12px;
+  z-index: 15;
+  display: flex;
+  container-type: inline-size;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1 1 0;
+  }
+
+  &::after {
+    min-width: 208px;
+  }
+}
+
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  pointer-events: auto;
+  animation: selectionBarIn 0.15s ease-out;
+}
+
+@keyframes selectionBarIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.count {
+  padding: 0 8px;
+  color: var(--joy-palette-text-secondary);
+  font-size: var(--joy-fontSize-sm);
+  white-space: nowrap;
+}
+
+.divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background-color: var(--joy-palette-neutral-outlinedBorder);
+}
+
+.button {
+  position: relative;
+}
+
+// The words alone, and where they have no room the icon alone
+.worded > svg {
+  display: none;
+}
+
+@mixin icons-alone {
+  .bar {
+    --flat-button-inset: 6px;
+  }
+
+  .count {
+    padding: 0 5px 0 6px;
+  }
+
+  .divider {
+    margin: 0 1px;
+  }
+
+  .worded > svg {
+    display: block;
+  }
+
+  .worded > span {
+    display: none;
+  }
+}
+
+@container (max-width: 500px) {
+  @include icons-alone;
+}
+
+.long {
+  @container (max-width: 700px) {
+    @include icons-alone;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
+}

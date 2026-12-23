@@ -1,12 +1,15 @@
 import type { ReactElement } from 'react';
 import type { TranslationKey } from '@i18n';
 import { ContextMenu } from '@ui/menu';
+import type { NodeSelectionItems } from './selection-actions';
 
 export interface JunctionMenuActions {
   turn: (nodeId: string) => void;
   reset: (nodeId: string) => void;
   /** What *Copy ID* copies: the sheet's id and the node's */
   address: (nodeId: string) => string;
+  /** What it offers for the selection the junction is in */
+  selection: (nodeId: string, close: () => void) => NodeSelectionItems;
 }
 
 export function junctionMenuItems(
@@ -21,7 +24,9 @@ export function junctionMenuItems(
   onDelete: () => void,
   close: () => void
 ) {
+  const { several, block, own } = actions.selection(nodeId, close);
   return [
+    ...block,
     <ContextMenu.Item
       key="turn"
       label={t('ui.junction.turn')}
@@ -40,12 +45,14 @@ export function junctionMenuItems(
       }}
     />,
     <ContextMenu.Divider key="divider" />,
+    ...own,
     copyId,
     documentation,
     <ContextMenu.Item
       key="delete"
       label={deleteLabel}
-      keys={deleteKeys}
+      // The key deletes all that are selected
+      keys={several ? undefined : deleteKeys}
       onAction={() => {
         close();
         onDelete();

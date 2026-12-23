@@ -133,6 +133,8 @@ export class NodeCanvasEngine {
   private commitTimer: ReturnType<typeof setTimeout> | null = null;
   private viewportListeners = new Set<(viewport: Viewport) => void>();
   private layoutListeners = new Set<() => void>();
+  private busy = false;
+  private busyListeners = new Set<() => void>();
 
   private nodes = new Map<string, NodeEntry>();
   private edges = new Map<string, EdgeEntry>();
@@ -306,6 +308,20 @@ export class NodeCanvasEngine {
     return () => this.viewportListeners.delete(listener);
   }
 
+  /** A drag of nodes, a wire or a selection box is under way */
+  readonly isBusy = (): boolean => this.busy;
+
+  setBusy(busy: boolean): void {
+    if (busy === this.busy) return;
+    this.busy = busy;
+    for (const listener of this.busyListeners) listener();
+  }
+
+  readonly subscribeBusy = (listener: () => void): (() => void) => {
+    this.busyListeners.add(listener);
+    return () => this.busyListeners.delete(listener);
+  };
+
   /**
    * Cancel a pending viewport commit and return the viewport it would have committed. Used on
    * sheet switch so the old sheet's viewport is not written to the new sheet.
@@ -389,14 +405,38 @@ export class NodeCanvasEngine {
 
   setNodePosition(id: string, x: number, y: number) {
     const entry = this.ensureNode(id);
+    if (!this.placeNode(entry, x, y)) return;
+    this.updateNodeEdges(entry);
+    this.layoutListeners.forEach(listener => listener());
+  }
+
+  /** Several nodes at once: a wire between two of them is drawn once, and the minimap told once */
+  setNodePositions(places: readonly { id: string; x: number; y: number }[]) {
+    const wires = new Set<EdgeEntry>();
+    let moved = false;
+    for (const { id, x, y } of places) {
+      const entry = this.nodes.get(id);
+      if (!entry || !this.placeNode(entry, x, y)) continue;
+      moved = true;
+      for (const key of entry.edges) {
+        const edge = this.edges.get(key);
+        if (edge) wires.add(edge);
+      }
+    }
+    if (!moved) return;
+    wires.forEach(edge => this.updateEdge(edge));
+    this.layoutListeners.forEach(listener => listener());
+  }
+
+  /** False: it is there already */
+  private placeNode(entry: NodeEntry, x: number, y: number): boolean {
     // A position set by hand (a drag, a move) cancels a place still waiting for measurement
     entry.align = null;
-    if (entry.x === x && entry.y === y) return;
+    if (entry.x === x && entry.y === y) return false;
     entry.x = x;
     entry.y = y;
     this.applyNodePosition(entry);
-    this.updateNodeEdges(entry);
-    this.layoutListeners.forEach(listener => listener());
+    return true;
   }
 
   getNodePosition(id: string): { x: number; y: number } | null {

@@ -2,7 +2,7 @@
  * The panels' toggles in the canvas toolbar (UI.md, "The monitor sidebar"): the operations panel's
  * and its search at the row's start, the monitor sidebar's at its far end. A collapsed panel takes
  * no width; the same button opens and closes it, its icon and hover text saying which. What's open
- * has its button filled, as the toolbar's toggles (Drag Lock) are while on.
+ * has its button filled, as the toolbar's toggles are while on.
  * - **Search** opens the operations panel with its search box focused (focused again when the
  *   panel is open already).
  * - **The sidebar's toggle** opened from the keys moves the focus into the panel (its active tab, or

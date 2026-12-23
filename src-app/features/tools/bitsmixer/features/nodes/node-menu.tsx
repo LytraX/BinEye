@@ -2,15 +2,14 @@
  * An op node's menu: its header's More button, or a right-click on its header. The
  * app's `ContextMenu`, as the Tree view's copy menu opens it. Its items:
  * - *Bypass* or *Turn on* (bitsmixer-nodes.md 2.10), greyed with the reason when the op can't be
- *   bypassed; on a node of a selection of several, it toggles the selection;
+ *   bypassed;
  * - *Repeat…*: its popover by the node (repeat-popover.tsx), a draft that changes
  *   nothing until its *Repeat* or *Apply*; greyed with the reason when the op can't repeat.
  *   On a selection, the draft goes to the nodes that can repeat, and a quiet notice counts the
  *   others. No shortcut: the popover's choices need it open anyway.
  * - *Reset expression* on a Query node: back to its default, the root of the record
  *   wired in; greyed while it's there.
- * - *Collapse selection into a chain* (Ctrl+G) on a node of a selection of several, and *Expand* on
- *   a chain's instance (bitsmixer-chains.md 1.6).
+ * - *Expand* on a chain's instance (bitsmixer-chains.md 1.6).
  * - On a chain's instance, its mark's actions by its case against its source (5.2): *Review
  *   update…*, *Push to library*, *Keep it here*, *Revert*, *Add to library* (never for a built-in
  *   chain), *Use a copy here*; and *Export…*, its version as a document (2.7).
@@ -18,15 +17,19 @@
  * the sidebar's window; and *Save the data as a file…*: the value wired into it, greyed with the
  * reason when there's no value or it failed (save-monitor.ts).
  *
- * Every node's menu ends with *Copy ID* and *Documentation*, under *Rename…* where the node has a
- * name that can be changed (not in a built-in chain's definition). A chain has no page of its own.
+ * On a node of a selection of several, every kind's menu begins with what is offered for all of them
+ * (selection-actions.ts), and a node's own *Bypass* gives its place to theirs.
+ *
+ * Every node's menu ends with *Select connected nodes* (a node alone), *Copy ID* and *Documentation*,
+ * with *Rename…* where the node has a name that can be changed (not in a built-in chain's
+ * definition). A chain has no page of its own.
  */
 import { useTranslation } from 'react-i18next';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
 import { bypassReason, repeatReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { bypassToggle, canBypass, isBypassed } from '@shared/tools/bitsmixer/edit/bypass';
+import { canBypass, isBypassed } from '@shared/tools/bitsmixer/edit/bypass';
 import { canRepeat, repeatApply } from '@shared/tools/bitsmixer/edit/repeat';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { resetQuery } from '@/bitsmixer/features/query/query-field';
@@ -38,7 +41,7 @@ import { nodeAddress } from '@/bitsmixer/stores/node-name';
 import { canRename } from '@shared/tools/bitsmixer/edit/node-name';
 import { useCopyIdItem } from '@features/node-canvas/nodes/copy-id-item';
 import { documentationItem } from '@features/node-canvas/nodes/documentation-item';
-import { collapse, expand } from '@/bitsmixer/stores/chain-actions';
+import { expand } from '@/bitsmixer/stores/chain-actions';
 import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useLineage } from '@/bitsmixer/stores/library-store';
 import { chainActions } from '@/bitsmixer/features/library/chain-menu';
@@ -51,6 +54,7 @@ import { hasSidebarWindow, openSidebarWindow } from '@/bitsmixer/features/sideba
 import { useInWindowLabel } from '@/bitsmixer/features/sidebar/sidebar-window-state';
 import { isMonitorNode } from './node-look';
 import { nodePage } from './node-page';
+import { selectionItems } from './selection-actions';
 import type { ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isHTMLElement } from '@ui/owner-window';
 
@@ -143,7 +147,10 @@ export function NodeMenu({
   if (!at || !node) return null;
   const anchorEl = isHTMLElement(at.anchor) ? at.anchor : virtualAnchor(at.anchor);
 
+  const { several, block, own } = selectionItems(nodeId, onClose);
+
   const identity = [
+    ...own,
     ...(canRename(node) && !readOnly
       ? [
           <ContextMenu.Item
@@ -164,6 +171,7 @@ export function NodeMenu({
     const { choice, reason, choose, forget } = saveDestination;
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        {block}
         {choice && (
           <ContextMenu.Item
             label={t(
@@ -202,6 +210,7 @@ export function NodeMenu({
     const saveBlocked = blocked ?? (item === null ? 'noItem' : null);
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        {block}
         {node.kind === 'monitor.report' && (
           <ContextMenu.Item
             label={t('tools.bitsmixer.sidebar.show')}
@@ -266,6 +275,7 @@ export function NodeMenu({
   if (node.kind !== 'op' && node.kind !== 'chain') {
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        {block}
         {ownItems.map(({ label, onAction }) => (
           <ContextMenu.Item
             key={label}
@@ -282,38 +292,8 @@ export function NodeMenu({
     );
   }
 
-  // A node of a selection of several: the selection into one chain
-  const several = selected.length > 1 && selected.includes(nodeId);
-  const collapseItem = several ? (
-    <ContextMenu.Item
-      label={t('tools.bitsmixer.collapse.selection')}
-      keys={shortcutKeys('chain.collapse')}
-      onAction={() => {
-        onClose();
-        collapse(selected);
-      }}
-    />
-  ) : null;
-
-  // A node of a selection of several: the item is the selection's
   let item: MenuAction;
-  if (several) {
-    const nodes = useSheetStore.getState().nodes.filter(n => selected.includes(n.id));
-    const toggle = bypassToggle(nodes);
-    item = {
-      label: t(
-        toggle.on
-          ? 'tools.bitsmixer.nodes.menu.bypassSelected'
-          : 'tools.bitsmixer.nodes.menu.turnOnSelected',
-        { count: toggle.ids.length }
-      ),
-      disabled: toggle.ids.length === 0,
-      ...(toggle.ids.length === 0 && {
-        detail: t('tools.bitsmixer.nodes.menu.noneCanBypass'),
-        hint: t('tools.bitsmixer.nodes.menu.noneCanBypassHint'),
-      }),
-    };
-  } else if (isBypassed(node)) {
+  if (isBypassed(node)) {
     item = { label: t('tools.bitsmixer.nodes.menu.turnOn'), disabled: false };
   } else {
     const allowed = canBypass(node);
@@ -350,7 +330,7 @@ export function NodeMenu({
     };
   }
 
-  const bypassItem = (
+  const bypassItem = !several && (
     <ContextMenu.Item
       label={item.label}
       disabled={item.disabled}
@@ -359,7 +339,7 @@ export function NodeMenu({
         ? { detail: item.detail }
         : { keys: shortcutKeys('node.bypass') })}
       onAction={() => {
-        toggleBypassOf(several ? selected : [nodeId]);
+        toggleBypassOf([nodeId]);
         onClose();
       }}
     />
@@ -381,6 +361,7 @@ export function NodeMenu({
   if (node.kind === 'chain') {
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+        {block}
         <ContextMenu.Item
           label={t('tools.bitsmixer.chainEdit.open')}
           keys={shortcutKeys('chain.open')}
@@ -405,7 +386,6 @@ export function NodeMenu({
             expand(nodeId);
           }}
         />
-        {collapseItem}
         <ContextMenu.Divider />
         {chainActions(asTr(t), {
           place: 'instance',
@@ -434,10 +414,9 @@ export function NodeMenu({
 
   return (
     <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
+      {block}
       {bypassItem}
       {repeatItem}
-      {several && <ContextMenu.Divider />}
-      {collapseItem}
       {/* No fragment: the menu gives each of its children its context */}
       {node.op === QUERY_OP && !several && <ContextMenu.Divider />}
       {node.op === QUERY_OP && !several && (
