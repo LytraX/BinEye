@@ -11,15 +11,9 @@ import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import { NodeCanvasEngineProvider } from '../engine/engine-context';
 import { createReveal } from './reveal';
 import { SidebarTabs } from './sidebar-store';
-import {
-  createSidebarWindow,
-  FRAME,
-  PLACE_POLL_MS,
-  PLACING_MS,
-  READY,
-  READY_WAIT_MS,
-} from './sidebar-window';
+import { createSidebarWindow, PLACE_POLL_MS, PLACING_MS, READY_WAIT_MS } from './sidebar-window';
 import { SidebarWindowControls, useSidebarWindowItem } from './sidebar-window-controls';
+import { fakeWindows, windowReady as ready, type OpenedWindow } from './sidebar-window-test-utils';
 import { createSidebarWindowState, followingTabs, isWindowOpen } from './sidebar-window-state';
 import { SidebarWindowView, useSidebarWindowHost } from './sidebar-window-view';
 
@@ -94,53 +88,8 @@ function makeTool(name: string) {
   return { state, tabs, kept, closed, sidebarWindow, running, draws, Tool };
 }
 
-interface Opened {
-  name: string;
-  features: string;
-  win: Window;
-  at: { screenX: number; screenY: number; outerWidth: number; outerHeight: number };
-  focus: jest.Mock;
-}
-let opened: Opened[];
-let blocked: boolean;
-
-function openWindow(_url: string, name: string, features: string): Window | null {
-  if (blocked) return null;
-  const frame = document.createElement('iframe');
-  document.body.append(frame);
-  const win = frame.contentWindow as Window;
-  const n = (key: string) => Number(new RegExp(`${key}=(-?\\d+)`).exec(features)?.[1]);
-  const at = {
-    screenX: n('left'),
-    screenY: n('top'),
-    outerWidth: n('width') + FRAME.width,
-    outerHeight: n('height') + FRAME.height,
-  };
-  let closed = false;
-  const focus = jest.fn();
-  for (const key of Object.keys(at) as (keyof typeof at)[])
-    Object.defineProperty(win, key, { configurable: true, get: () => at[key] });
-  Object.defineProperty(win, 'closed', { configurable: true, get: () => closed });
-  Object.assign(win, {
-    focus,
-    close: () => void (closed = true),
-    moveTo: (x: number, y: number) => Object.assign(at, { screenX: x, screenY: y }),
-    resizeTo: (w: number, h: number) => Object.assign(at, { outerWidth: w, outerHeight: h }),
-  });
-  opened.push({ name, features, win, at, focus });
-  return win;
-}
-
-const ready = (win: Window) =>
-  act(() => {
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        data: READY,
-        origin: location.origin,
-        source: win as unknown as MessageEventSource,
-      })
-    );
-  });
+let opened: OpenedWindow[];
+let open: jest.SpyInstance;
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 const textIn = (win: Window) => win.document.querySelector('[data-shows]')?.textContent;
 
@@ -150,12 +99,12 @@ const buttons = () => screen.getAllByRole('button', { hidden: true });
 
 beforeEach(async () => {
   jest.useFakeTimers();
-  opened = [];
-  blocked = false;
+  const windows = fakeWindows();
+  opened = windows.opened;
   snacks.length = 0;
   device.clear();
   forgetScreens();
-  jest.spyOn(window, 'open').mockImplementation(openWindow as typeof window.open);
+  open = jest.spyOn(window, 'open').mockImplementation(windows.open);
   jest.spyOn(window.screen, 'availWidth', 'get').mockReturnValue(1920);
   jest.spyOn(window.screen, 'availHeight', 'get').mockReturnValue(1040);
   one = makeTool('one');
@@ -189,7 +138,7 @@ afterEach(() => {
 });
 
 /** Both tools' windows, open and drawn */
-async function openBoth(): Promise<[Opened, Opened]> {
+async function openBoth(): Promise<[OpenedWindow, OpenedWindow]> {
   for (const { sidebarWindow } of [one, two]) {
     act(() => sidebarWindow.open());
     ready(opened[opened.length - 1].win);
@@ -283,12 +232,11 @@ it('says in the button and the menu’s item which of them is open', () => {
 });
 
 it('says when the browser blocks it, or its page never comes, and tries again', async () => {
-  blocked = true;
+  open.mockReturnValueOnce(null);
   act(() => one.sidebarWindow.open());
   expect(snacks).toEqual([
     'The browser blocked the sidebar’s window. Allow pop-ups for this site, then open it again.',
   ]);
-  blocked = false;
   act(() => one.sidebarWindow.open());
   await wait(READY_WAIT_MS + PLACE_POLL_MS);
   expect(snacks[1]).toBe('The sidebar’s window could not be loaded.');

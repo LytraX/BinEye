@@ -9,6 +9,18 @@ export default {
   closeSheetLinks_one: 'This will break {{count}} Number Link.',
   closeSheetLinks_other: 'This will break {{count}} Number Links.',
   numberReferences: 'Number References',
+  // What only Words' monitor sidebar says; the rest is ui.monitorSidebar
+  sidebar: {
+    // The sidebar's own window
+    window: {
+      title: '{{name}} · Words sidebar',
+      // No document is open
+      titleAlone: 'Words sidebar',
+      // It stays open beside BitsMixer, whose monitors it doesn't show
+      empty: 'Select a monitor in Words to show it here.',
+      noSheet: 'No calculator sheet is shown. Show one in Words to see its monitors here.',
+    },
+  },
   // What a step of the undo did; a sheet's or a node's name follows ("Undo Move ADD")
   history: {
     edit: 'Edit',

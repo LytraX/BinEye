@@ -1,7 +1,8 @@
 /**
  * The pinned monitors on this device (docs/en/architecture/formats/OTHER_PERSISTED_DATA.md): which
  * sheets are kept, values that this version can't use, and several windows of the desktop app that
- * pin, unpin, close and lock tabs on several sheets at the same moment, by seeded random sequences.
+ * pin, unpin, close and lock tabs in the panel and in the sidebar's own window, on several sheets at
+ * the same moment, by seeded random sequences.
  */
 import { SidebarTabs } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 import { createDesktopStorage } from '@utils/store/desktop-storage';
@@ -9,7 +10,7 @@ import type { SettingsHost } from '@utils/store/settings';
 import { desktopSettingsHost } from '@utils/store/settings/desktop-host';
 import { createMonitorPinsStore, PINNED_SHEETS_MAX, PINS_KEY, pinsBackend } from './monitor-pins';
 
-type Stored = Record<string, { at: number; pins: string[] }>;
+type Stored = Record<string, { at: number; pins?: string[]; windowPins?: string[] }>;
 
 /** The app's storage file, and windows on it whose writes take a while */
 class Device {
@@ -66,10 +67,10 @@ describe('the sheets kept', () => {
     const { setPins } = createMonitorPinsStore(device.host()).getState();
     const ids = Array.from({ length: PINNED_SHEETS_MAX + 3 }, (_, i) => `s${i}`);
     for (const id of ids) {
-      setPins(id, ['a']);
+      setPins(id, 'panel', ['a']);
       jest.advanceTimersByTime(10);
       // Changed again and again, so never the oldest
-      setPins('s0', ['a', id]);
+      setPins('s0', 'panel', ['a', id]);
       jest.advanceTimersByTime(10);
     }
     await settle();
@@ -80,12 +81,32 @@ describe('the sheets kept', () => {
   it('has no entry for a sheet without pins', async () => {
     const device = new Device({ kept: { at: 1, pins: ['a'] } });
     const { setPins } = createMonitorPinsStore(device.host()).getState();
-    setPins('s', ['a']);
+    setPins('s', 'panel', ['a']);
     await settle();
     expect(Object.keys(device.sheets)).toEqual(['kept', 's']);
-    setPins('s', []);
+    setPins('s', 'panel', []);
     await settle();
     expect(device.sheets).toEqual({ kept: { at: 1, pins: ['a'] } });
+  });
+
+  it('has one entry for the pins of both places, which stays while one of them has any', async () => {
+    const device = new Device();
+    const store = createMonitorPinsStore(device.host());
+    const panel = pinsBackend(store);
+    const own = pinsBackend(store, 'window');
+    await panel.write('words', 's', ['a']);
+    await own.write('words', 's', ['b..lock']);
+    await settle();
+    const at = expect.any(Number) as number;
+    expect(device.sheets).toEqual({ s: { at, pins: ['a'], windowPins: ['b..lock'] } });
+    await panel.write('words', 's', []);
+    await settle();
+    expect(device.sheets).toEqual({ s: { at, windowPins: ['b..lock'] } });
+    await expect(panel.read('words', 's')).resolves.toBeNull();
+    await expect(own.read('words', 's')).resolves.toEqual(['b..lock']);
+    await own.write('words', 's', []);
+    await settle();
+    expect(device.sheets).toEqual({});
   });
 
   it('writes nothing until something is pinned', async () => {
@@ -104,6 +125,7 @@ describe('values this version did not write', () => {
     ['no pins', { at: 1 }],
     ['an empty list', { at: 1, pins: [] }],
     ['a pin that is no text', { at: 1, pins: ['a', 5] }],
+    ['a pin of the window’s that is no text', { at: 1, pins: ['a'], windowPins: [5] }],
     ['a list', ['a']],
     ['nothing', null],
   ])('leaves out an entry with %s, and keeps the others', async (_name, entry) => {
@@ -118,7 +140,7 @@ describe('values this version did not write', () => {
     const newer = { at: 1, pins: ['a'], width: 300 };
     device.file[PINS_KEY] = JSON.stringify({ version: 9, sheets: { s: newer, t: newer }, more: 1 });
     const { setPins } = createMonitorPinsStore(device.host()).getState();
-    setPins('s', ['a', 'b']);
+    setPins('s', 'panel', ['a', 'b']);
     await settle();
     expect(device.sheets).toEqual({ s: { ...newer, at: 1_000_000, pins: ['a', 'b'] }, t: newer });
   });
@@ -127,7 +149,7 @@ describe('values this version did not write', () => {
     const device = new Device();
     device.file[PINS_KEY] = '{"sheets":[]}';
     const { setPins } = createMonitorPinsStore(device.host()).getState();
-    setPins('s', ['a']);
+    setPins('s', 'panel', ['a']);
     await settle();
     expect(Object.keys(device.sheets)).toEqual(['s']);
     const aside = Object.keys(device.file).find(key => key.startsWith(`${PINS_KEY}.unreadable.`));
@@ -152,13 +174,19 @@ describe('several windows at the same moment', () => {
 
   const open = (device: Device) => {
     const host = device.host();
-    const tabs = new SidebarTabs(pinsBackend(createMonitorPinsStore(host)));
-    const show = (sheet: string) =>
-      tabs.show({ doc: '1', sheet, level: '' }, id => MONITORS.includes(id));
-    return { tabs, show, shown: host.shown };
+    const store = createMonitorPinsStore(host);
+    const places = {
+      pins: new SidebarTabs(pinsBackend(store)),
+      windowPins: new SidebarTabs(pinsBackend(store, 'window')),
+    };
+    const show = (sheet: string) => {
+      for (const tabs of Object.values(places))
+        tabs.show({ doc: '1', sheet, level: '' }, id => MONITORS.includes(id));
+    };
+    return { places, show, shown: host.shown };
   };
-  /** What a window's tabs are, as they'd be stored */
-  const pinsOf = ({ tabs }: ReturnType<typeof open>) => {
+  /** What a place's tabs are, as they'd be stored */
+  const pinsOf = (tabs: SidebarTabs) => {
     const { pinned, active, locked } = tabs.state.tabs;
     return pinned.map(id => (locked && id === active ? `${id}..lock` : id));
   };
@@ -184,17 +212,22 @@ describe('several windows at the same moment', () => {
       const at = Date.now();
       windows.forEach((w, i) => {
         for (let n = 1 + next(3); n > 0; n--) {
-          const before = pinsOf(w).join();
+          const place = next(2) ? 'pins' : 'windowPins';
+          const tabs = w.places[place];
+          const before = pinsOf(tabs).join();
           const action = ACTIONS[next(ACTIONS.length)];
           const id = MONITORS[next(MONITORS.length)];
-          if (action === 'pin') w.tabs.choose(id);
-          if (action === 'lock' || action === 'unlock') w.tabs.setLocked(action === 'lock');
-          else w.tabs[action](id);
-          const pins = pinsOf(w);
-          log.push(`window ${i} on ${order[i]}: ${action} ${id} → ${pins.join()}`);
+          if (action === 'pin') tabs.choose(id);
+          if (action === 'lock' || action === 'unlock') tabs.setLocked(action === 'lock');
+          else tabs[action](id);
+          const pins = pinsOf(tabs);
+          log.push(`window ${i} on ${order[i]}, ${place}: ${action} ${id} → ${pins.join()}`);
           if (pins.join() === before) continue;
+          const entry = { ...expected[order[i]], at };
+          if (pins.length) entry[place] = pins;
+          else delete entry[place];
           delete expected[order[i]];
-          if (pins.length) expected[order[i]] = { at, pins };
+          if (entry.pins ?? entry.windowPins) expected[order[i]] = entry;
         }
       });
       await settle();
@@ -219,13 +252,14 @@ describe('several windows at the same moment', () => {
     for (const sheet of SHEETS) {
       fresh.show(sheet);
       await settle();
-      expect(pinsOf(fresh)).toEqual(expected[sheet]?.pins ?? []);
+      for (const place of ['pins', 'windowPins'] as const)
+        expect(pinsOf(fresh.places[place])).toEqual(expected[sheet]?.[place] ?? []);
     }
   });
 
   const sorted = (sheets: Stored) =>
     Object.entries(sheets)
       .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([id, { at, pins }]) => [id, at, pins]);
+      .map(([id, { at, pins, windowPins }]) => [id, at, pins, windowPins]);
   const news = (sheets: Stored) => sorted(sheets).filter(([id]) => !String(id).startsWith('old'));
 });

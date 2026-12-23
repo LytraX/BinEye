@@ -27,16 +27,20 @@ export const documentUndo = (isEditing: boolean) => ({
   'data-document-undo': isEditing ? undefined : true,
 });
 
-/** Undo's keys, the gestures and the typing that make steps, and the Edit menu, while Words shows */
-export const { useControls: useHistoryControls } = createHistoryControls({
-  history: {
-    useStore: useHistoryStore,
-    startTyping: historyTyping,
-    finishTyping: finishHistoryTyping,
-    typingTarget: historyTypingTarget,
-    flush: flushHistory,
-  },
-  run: runHistory,
-  documentKeys: 'data-document-undo',
-  gestures: { hold: holdHistory, changes: historyChanges },
-});
+/**
+ * Undo's keys, the gestures and the typing that make steps, and the Edit menu: in the page while Words
+ * shows, and in another window that Words draws into
+ */
+export const { useControls: useHistoryControls, installWindow: installWindowHistory } =
+  createHistoryControls({
+    history: {
+      useStore: useHistoryStore,
+      startTyping: historyTyping,
+      finishTyping: finishHistoryTyping,
+      typingTarget: historyTypingTarget,
+      flush: flushHistory,
+    },
+    run: runHistory,
+    documentKeys: 'data-document-undo',
+    gestures: { hold: holdHistory, changes: historyChanges },
+  });

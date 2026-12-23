@@ -8,7 +8,6 @@ import {
   getBitsMapperCanvasSize,
 } from '@ui/controls/bits-mapper/bits-mapper';
 import type { CalculatorSheetV2 } from '@shared/format/words';
-import { createCalculatorSheet } from '@shared/tools/words/edit/sheets';
 import {
   applyHistory,
   flushHistory,
@@ -23,6 +22,7 @@ import { useHistoryStore } from '@/words/stores/history';
 import { createMonitorPinsStore, PINS_KEY, pinsBackend } from '@/words/stores/monitor-pins';
 import { setMonitorsSetting } from '@/words/stores/words-settings';
 import { Surface } from '@/words/features/surface/surface';
+import { calc, layOut, monitorSheets, node } from './monitor-sidebar-test-utils';
 
 jest.mock('@/words/features/main-toolbar', () => ({ MainToolbar: () => null }));
 // It measures the page with Vite's `import.meta`
@@ -39,40 +39,7 @@ let A = '';
 let B = '';
 const writeText = jest.fn((_text: string) => Promise.resolve());
 
-const node = (id: string, type: string, more = {}) => ({ id, type, x: 0, y: 0, ...more });
-const number = (id: string, int: bigint, intResolution: number, more = {}) =>
-  node(id, 'number', { refId: null, int, intResolution, signMap: {}, ...more });
-const wire = (from: string, to: string) => ({
-  id: `${from}-${to}`,
-  from: { node: from, port: 'output' },
-  to: { node: to, port: 'input' },
-});
-const calc = (id: string, nodes: object[], edges: object[] = []) => ({
-  ...createCalculatorSheet(id, id),
-  nodes,
-  edges,
-});
-const DOCUMENT = () => [
-  calc(
-    A,
-    [
-      number('n', 0x12345678n, 32),
-      number('wide', 5n, 1024, { name: 'Wide' }),
-      node('num', 'monitor', { monitorType: 'number' }),
-      node('num2', 'monitor', { monitorType: 'number' }),
-      node('bits', 'monitor', { monitorType: 'bits' }),
-      node('col', 'monitor', { monitorType: 'color' }),
-      node('led', 'monitor', { monitorType: 'led' }),
-      node('free', 'monitor', { monitorType: 'number', name: 'Free' }),
-    ],
-    [wire('n', 'num'), wire('wide', 'num2'), wire('n', 'bits'), wire('n', 'col'), wire('n', 'led')]
-  ),
-  calc(
-    B,
-    [number('m', 1n, 8), node('other', 'monitor', { monitorType: 'led' })],
-    [wire('m', 'other')]
-  ),
-];
+const DOCUMENT = () => monitorSheets(A, B);
 
 const load = (sheets: object[] = DOCUMENT(), active = A) =>
   act(() => {
@@ -107,33 +74,7 @@ const undo = () => {
 };
 
 beforeAll(() => {
-  window.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
-  window.ResizeObserver ??= class {
-    observe = () => undefined;
-    unobserve = () => undefined;
-    disconnect = () => undefined;
-  };
-  window.matchMedia ??= (() => ({
-    matches: false,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  })) as unknown as typeof window.matchMedia;
-  // What isn't hidden is on the screen (a closed select's list is hidden)
-  jest.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
-    const hidden = this.closest('[style*="display: none"]');
-    return (hidden ? [] : [{}]) as unknown as DOMRectList;
-  });
-  for (const [name, get] of [
-    ['clientWidth', () => width],
-    ['clientHeight', () => 600],
-  ] as const)
-    Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get });
-  // A canvas that takes every call, so its size is the one it would be drawn at
-  jest
-    .spyOn(HTMLCanvasElement.prototype, 'getContext')
-    .mockImplementation(
-      () => new Proxy({}, { get: () => () => ({ addColorStop: () => undefined }) }) as never
-    );
+  layOut(window, () => width);
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
 });
 afterAll(() => jest.restoreAllMocks());

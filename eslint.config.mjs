@@ -254,7 +254,7 @@ export default tseslint.config(
     // (`useOwnerWindow()`, `ownerWindowOf(el)` from ui/owner-window), never the global one. A use
     // that is the main page's on purpose says why in an eslint-disable-next-line comment
     files: SIDEBAR_REACH,
-    ignores: ['**/*.test.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*-test-utils.{ts,tsx}'],
     rules: {
       'no-restricted-properties': [
         'error',

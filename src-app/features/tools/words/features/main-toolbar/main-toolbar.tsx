@@ -5,6 +5,7 @@ import { FileToolbar } from '@ui/file-toolbar/file-toolbar';
 import { historyButton } from '@features/history/history-buttons';
 import { useRecentMenu } from '@features/recent/use-recent-menu';
 import { accentStyle, toolIcon } from '@features/welcome/kind-appearance';
+import { useSidebarWindow } from '@/words/features/calculator/monitor-sidebar/sidebar-window-state';
 import { runHistory } from '@/words/features/history-controls';
 import { historyActionLabel, useHistoryStore, useViewStateStore } from '@/words/stores';
 import { useViewChangesStore } from '@/words/stores/view-changes-store';
@@ -34,6 +35,7 @@ export function MainToolbar() {
   // The names, not the steps: the row is drawn again only when a button says something else
   const undo = useHistoryStore(s => s.undo && historyActionLabel(s.undo.name));
   const redo = useHistoryStore(s => s.redo && historyActionLabel(s.redo.name));
+  const itsWindow = useSidebarWindow(s => s.win);
 
   // Words has a document whenever it's shown (ensureDocument)
   if (isVSCode || !documentFile) return null;
@@ -59,7 +61,11 @@ export function MainToolbar() {
       open={{ onClick: () => void handleOpenPress(), menu: recentMenu }}
       // A view change (a pan, a zoom) offers Save without marking the document, and a document with
       // no file yet can always be given one
-      save={{ onClick: handleSavePress, disabled: !isUnsaved && !viewChanged && !isNew }}
+      save={{
+        onClick: handleSavePress,
+        disabled: !isUnsaved && !viewChanged && !isNew,
+        itsWindow,
+      }}
       saveAs={{ onClick: handleSaveAsPress }}
       undo={historyButton({ direction: 'undo', step: undo, run: runHistory })}
       redo={historyButton({ direction: 'redo', step: redo, run: runHistory })}
