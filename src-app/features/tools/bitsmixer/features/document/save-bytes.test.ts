@@ -1,8 +1,9 @@
 /**
  * Saving bytes into a file the user chooses (`saveBytesAs`): the choice comes first in every
  * host, only the picker's own cancel is a cancel, each save has its own scratch file, a save that
- * doesn't finish leaves no partial file where it can and says what it left, a picker that wants a new click waits for one,
- * and the web's copy into the chosen file reports its bytes and stops when asked.
+ * doesn't finish leaves no partial file where it can and says what it left, a picker that wants a
+ * new click waits for one, and the web's copy into the chosen file reports its bytes and stops when
+ * asked.
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { addOwnerWindow, type OwnerWindow } from '@ui/owner-window';
