@@ -146,7 +146,7 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
   else reads `2`. Before 2.x it was optional (written once a scale was chosen); a value without it
   reads `2`. VS Code: `bineye.words.calculator.exportPngScale`.
 - `sheets.calculator.picker`: the calculator's operations sidebar
-  ([Palette](../sheets/calculator/NODE_KINDS.md#palette-palette)), app state, never in the document.
+  ([Palette](../sheets/calculator/NODE_KINDS.md#palette)), app state, never in the document.
   The fields and their limits are BitsMixer's `picker`'s, below. `folded` has group keys (`number`,
   `mapper`, `operation-math`, ...; the Pinned group's is `pinned`), `pinned` entry keys (a kind, or
   `<kind>.<variant>`: `monitor.led`, `operation.add`). A key this version doesn't know is kept. A

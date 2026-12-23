@@ -2,19 +2,18 @@
 
 How the web app and the VS Code webview run BitsMixer's engine (ENGINE.md): the same C++ as the
 desktop's, compiled to WebAssembly, in a worker, behind the same client interface as the desktop's
-engine process (HOST.md). The decisions behind it are task 103's measurements (`bitsmixer.md`
-14.5.3); task 109 built it.
+engine process (HOST.md). The decisions behind it come from measurements in the browsers.
 
-**It ships with the app's web build** since BitsMixer's first UI (task 111): the build bundles the
+**It ships with the app's web build** since BitsMixer's first UI: the build bundles the
 worker and copies the engine's glue and `.wasm` (from the engine's WebAssembly build) into `dist/`
 as hashed assets. The service worker precaches the worker and the glue; the page keeps the
-`.wasm` after every start (HOST.md, "Web and PWA"; task 148 fixes 1 and 3). The `.vsix` carries
-them too since task 113, for BitsMixer's editor in VS Code ([VSCODE.md](VSCODE.md)). The self-test
-still builds into a folder of its own (below).
+`.wasm` after every start (HOST.md, "Web and PWA"). The `.vsix` carries them too, for BitsMixer's
+editor in VS Code ([VSCODE.md](VSCODE.md)). The self-test still builds into a folder of its own
+(below).
 
 Not here yet: pthreads and the site's COOP/COEP headers (below), sources beyond the user's local
 files. The document (its working copy in OPFS, Save per browser, the links' handles) is
-DOCUMENT.md (task 112).
+DOCUMENT.md.
 
 ## The layout
 
@@ -48,10 +47,10 @@ compiled-code cache uses a streaming response with a resource URL, whereas both 
 hosts instantiate from an `ArrayBuffer`. A second start can still compile code on first use.
 [V8's WebAssembly compilation pipeline](https://v8.dev/docs/wasm-compilation-pipeline)
 
-The first graph edit that looks up an op loads only that op's metadata (ENGINE.md). Before task 163,
-that call lazily compiled the generated constructor for all 156 specifications. The constructor's
-body took around 1 ms in Chrome Beta while V8 spent about a second compiling it. Each op now has
-its own short loader. The same lookup applies when a saved graph already refers to one or more ops.
+The first graph edit that looks up an op loads only that op's metadata (ENGINE.md). One generated
+constructor for all the specifications would cost about a second there: its body takes around 1 ms
+in Chrome Beta, but V8 compiles all of it first. So each op has its own short loader. The same
+lookup applies when a saved graph already refers to one or more ops.
 
 ## One thread, in slices
 
@@ -77,8 +76,8 @@ run of six, four slices took 58–506 ms, 14–20 s into the run; the cause wasn
 five runs had none over 16 ms). With a disk `File` in Chrome, 0.2 % of the slices pass 10 ms: each
 1 MiB read of a `File` (`FileReaderSync`) takes about 3.6 ms and makes a new buffer, and the
 worker's garbage collection lands in a slice about every half second. The longest is 15–20 ms in
-most runs, and one slice of 31–45 ms in 3 runs of 9, early in Base64's reads. Before task 109 a whole op ran as one
-slice: Reverse of 1.5 GiB was one slice of 1.5 s.
+most runs, and one slice of 31–45 ms in 3 runs of 9, early in Base64's reads. A whole op as one
+slice would block for as long as it runs: Reverse of 1.5 GiB was one slice of 1.5 s.
 
 ## The protocol (version 2)
 
@@ -103,8 +102,8 @@ From the worker, besides replies: `{ t: "event", event: { event: "status", ... }
 `hello` of another version gets `{ ok: false, error: { code: "protocol" } }` and the worker closes,
 as the desktop's engine exits with code 2. Each version:
 
-- **1** (task 109): the messages above.
-- **2** (task 112): `file`'s `writable`; the document commands. A container's refusal is
+- **1**: the messages above.
+- **2**: `file`'s `writable`; the document commands. A container's refusal is
   `{ ok: false, error: { code: "document", reason } }`, as on the desktop.
 
 **Hostile input.** The worker checks every message before it acts (`checkToWorker`): its type, an
@@ -115,7 +114,7 @@ nothing when it has no usable id, and the worker goes on. The self-test sends 29
 
 **A window's bytes** are copied out of the engine's rope into one buffer in WebAssembly memory,
 then into a buffer of the worker's own, which is transferred to the page: two copies of at most
-4 MiB, about 0.2 ms for a kept 64 KB window end to end (task 103: 0.04–0.12 ms for the bare hop).
+4 MiB, about 0.2 ms for a kept 64 KB window end to end (0.04–0.12 ms for the bare hop).
 
 ## The transport
 
@@ -127,9 +126,9 @@ runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
   it again under the same ids, before anything else, and the transport emits `started` with the
   worker's number as its `pid`.
 - **Its own messages' ids** (commands, files, cancels, `hello`, `bye`) count from 2^40, apart
-  from the client's request ids (`rid`, from 1): before task 113 a command and a window request
-  could share an id, and so a waiter, and one of them was never answered (a sheet's edits stopped
-  behind a strip's request in VS Code). A second call under an id that's under way is refused.
+  from the client's request ids (`rid`, from 1): with one count, a command and a window request
+  could share an id, and so a waiter, and one of them would never be answered. A second call under
+  an id that's under way is refused.
 - **The worker is gone** after a `fatal` message, an `error` event, or a `terminate()` of the
   transport's. As on the desktop, the `gone` event comes first, then every pending call ends with
   `engine-gone` (`crash`, or `killed` for a terminate). The next call starts a new worker, and the
@@ -139,7 +138,7 @@ runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
   cancelled request isn't answered in `cancelDeadlineMs` (1 s), the transport terminates the
   worker: the last resort, for a slice that never ends. A view's own cancel, of a window scrolled
   past, only waits its turn, so reading a value never ends a long signature. Chrome keeps a terminated busy worker's
-  OPFS handles locked for about 2 s (task 103), and the next worker's start waits for an input's
+  OPFS handles locked for about 2 s, and the next worker's start waits for an input's
   handle: it retries for up to 10 s, whatever the error's name (Chrome says
   `NoModificationAllowedError`, Safari another). The self-test measures it with a slice stalled
   for 5 s: 1.0 s to `engine-gone`, and the next request 10–14 ms later. A document's write that
@@ -155,9 +154,9 @@ runs over it as over the desktop's routes. `maxPiece` is 4 MiB.
   (`resolve()`), and the worker opens it. A handle outside the origin's OPFS can't reach the worker
   there.
 
-What changed in the client for the web (task 109):
+What changed in the client for the web:
 
-- (task 112) `openFile(source, { writable })` for a document's working copy or scratch file in
+- `openFile(source, { writable })` for a document's working copy or scratch file in
   OPFS; `closeFile(id)` gives its handle back, so the page can remove or move the file.
 - `BmTransport.openFile` and `BmClient.openFile` take `string | BmFileSource` (`Blob` or
   `FileSystemFileHandle`): the desktop takes a path the user picked, the web the file itself.
@@ -176,13 +175,13 @@ to Emscripten's POSIX layer, and the store has no spill there.
 
 - a `File` or `Blob`: read in slices with `FileReaderSync`;
 - an OPFS file: through its `FileSystemSyncAccessHandle`, read and written straight into
-  WebAssembly memory; a writable one (a document, task 112) also takes `length`, `truncate` and
+  WebAssembly memory; a writable one (a document) also takes `length`, `truncate` and
   `flush` (the container's save flushes before its directory, and a writable open cuts a torn
   tail off);
 - the spill file, under the name the store asks for.
 
 A file comes to the engine open, as a handle (`FileSource::adopt`), with its **change stamp**: its
-name, size and `lastModified` (task 107 keys file inputs by it). An OPFS sync access handle is
+name, size and `lastModified` (file inputs are keyed by it). An OPFS sync access handle is
 exclusive, so one file can be open in one worker at a time.
 
 **Small file reads.** `platform_web.cpp` caches eight aligned 64 KiB blocks in WebAssembly, a
@@ -212,11 +211,10 @@ step ends, including on failure or cancellation.
 The store gets the folder's name (`StoreConfig::spillFolder`) and neither sweeps nor names one
 itself. OPFS has no delete-on-close and removing an entry is asynchronous, so "closing" the spill
 file truncates it, which frees the space at once; the worker removes its folder at `bye`, and a
-dead worker's folder goes at the next start's sweep. Spill writes and reads run at 1.6–9.9 GB/s
-(task 103).
+dead worker's folder goes at the next start's sweep. Spill writes and reads run at 1.6–9.9 GB/s.
 
 **The disk cap holds.** The store's `spillLimit` (8 GiB by default in the transport) bounds the
-spill: Safari grows its quota without limit (task 103), so the browser's quota can't be the limit.
+spill: Safari grows its quota without limit, so the browser's quota can't be the limit.
 Past the cap, the store drops whole cached values, and when nothing more can go, the node gets
 `engine.errors.limitSpill`. A spill write the browser refuses (Chrome throws `QuotaExceededError`
 at the quota, Firefox writes short) is a node error too; it reads as `engine.errors.limitMemory`
@@ -230,8 +228,8 @@ today, without the browser's reason.
   fragments it. Only buffers of the chunk size are pooled; a short chunk's buffer (a value's last
   chunk, a preview's flush, a chunk read back from the spill at its own size) goes back to malloc,
   and before malloc gives a short one, one pooled buffer goes back to it. Without that, pooled
-  buffers and short chunks together passed the budget and the memory sat at its maximum (task 109:
-  113 MB pooled beside 401 MB of chunks).
+  buffers and short chunks together passed the budget and the memory sat at its maximum (113 MB
+  pooled beside 401 MB of chunks).
 - **Kept results make room for an op's own memory** (ENGINE.md, "The core"): it counts in the
   store's budget, so idle chunks are evicted, and the pooled buffers given back, before it's
   allocated. One the 512 MiB can't hold with every idle chunk gone is refused first, and the
@@ -241,7 +239,7 @@ today, without the browser's reason.
   `engine.errors.outOfMemory` (the self-test fills the memory and checks it), and anything that
   aborts is a trap: the worker says `fatal` and the page starts another.
 
-## The chain library (task 171)
+## The chain library
 
 The library of chains (bitsmixer-chains.md 2.6) is in the origin's private file system,
 `bitsmixer/library/` beside the working copies' `bitsmixer/docs/`: `chains/<chain id>.json`, one
@@ -267,25 +265,24 @@ shares; HOST.md, "The chain library").
   the library again at once and says so (`onChange`, `elsewhere`).
 - **Persistent storage**: at a page's first write it asks the browser to keep the origin's storage
   (`navigator.storage.persist()`), unless `persisted()` says it's kept already. Chrome Beta 159
-  answered `false` for `http://localhost` in a fresh profile (task 171): the browser decides by its
+  answered `false` for `http://localhost` in a fresh profile: the browser decides by its
   own measures (an installed app, the site's engagement), so the library's place says what clearing
   site data does (spec 2.6), whatever the answer.
 - **Clearing site data** deletes the library with the working copies (spec 2.6). The library's
   place says it in a line at its foot: "Kept in this browser. Clearing this site's data deletes it:
   export it to keep a copy."
-- **Export and import** (task 175): an export is written into a scratch file in the private file
+- **Export and import**: an export is written into a scratch file in the private file
   system by the engine (`docCreate`, `docSave`), then into the user's file through
   `showSaveFilePicker` (Chromium) or as a download (Firefox, Safari), as *Save the data as a file*
   does; the scratch file goes a minute later. An import reads a `File` from `showOpenFilePicker` or
   a file input, through the engine's `docOpen`.
 
-Proven (task 171, Chrome Beta 159, two tabs, an isolated profile): a write in one tab seen in the
+Proven (Chrome Beta 159, two tabs, an isolated profile): a write in one tab seen in the
 other 9.3 ms after it; a stale write answered `changed` with revision 2; two writes of one chain at
 once, one `changed`; two chains at once, both written; remove and restore, each seen in the other
-tab; a file of a newer version listed with its words and not written over. Fix 1: scenario 7
-(read in one tab, removed and added again in the other, then the stale write) answered `changed`
-with the new chain's token, and the new chain stayed. Fix 2: the same cases again, and the other tab
-was told 10 ms after a write.
+tab; a file of a newer version listed with its words and not written over. A stale write (read in
+one tab, removed and added again in the other, then written) answered `changed` with the new chain's
+token, and the new chain stayed. The other tab was told 10 ms after a write.
 
 ## Save to file
 
@@ -295,7 +292,7 @@ permission directly on the handle. Each Write stages the value in private storag
 to the chosen file. Save As copies bindings to the saved file's entry. Open keeps the entries
 separate. Firefox and Safari download a new file each time **Write** is pressed.
 
-The same IndexedDB map holds the monitor sidebar's pins (task 202; DOCUMENT.md, "The per-device
+The same IndexedDB map holds the monitor sidebar's pins (DOCUMENT.md, "The per-device
 map") under the same entry: a string of monitor ids beside the handles, read and written by
 `webPins` and `setWebPins`, copied on Save As and pruned on open with the destinations. A document
 opened without a handle (a dropped file, Firefox and Safari) has no entry: its pins are the
@@ -340,10 +337,10 @@ copy itself), and 4 % of the slices passed 10 ms (the longest 17.6 ms).
 
 **One script for every host** (`selftest/script.ts`): the desktop's page (HOST.md) and the web's
 (`web/selftest-page.ts`) each give it a host: the client over their transport, the 2 GiB input,
-and their own failures. The shared steps: task 107's chain on the 2 GiB input; 16 windows of the
-input against the generator; previews and an undo; prefix windows; the full run and Reverse
-against AES-CBC; kept, sought and cold 64 KB windows; cancels; the frame gaps at 4 windows per
-frame against the idle and allocation controls (task 108 fix 1).
+and their own failures. The shared steps: the desktop self-test's chain on the 2 GiB input; 16
+windows of the input against the generator; previews and an undo; prefix windows; the full run and
+Reverse against AES-CBC; kept, sought and cold 64 KB windows; cancels; the frame gaps at 4 windows
+per frame against the idle and allocation controls.
 
 The web's own steps:
 

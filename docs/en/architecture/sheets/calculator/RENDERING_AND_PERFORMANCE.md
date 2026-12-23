@@ -35,7 +35,7 @@ The sheet passes `NodeCanvas` the shown sheet's nodes and edges, its interaction
 
 `renderNode` gives each node its kind's component with its value, invalid ports, z-index and the canvas's handlers. The minimap is the canvas container's child.
 
-**The operations sidebar** ([Palette](NODE_KINDS.md#palette-palette)) is the canvas's sibling and takes no props (`CalculatorSidebar`, memoized): dragging a node, panning and zooming render none of its rows, and resizing it renders neither the canvas nor the toolbar.
+**The operations sidebar** ([Palette](NODE_KINDS.md#palette)) is the canvas's sibling and takes no props (`CalculatorSidebar`, memoized): dragging a node, panning and zooming render none of its rows, and resizing it renders neither the canvas nor the toolbar.
 
 ## Placing new nodes
 
@@ -60,7 +60,8 @@ The sheet (`nodes`, `edges`, `zoom`, `pan`) is document data in the document sto
 - node components don't subscribe to the whole node list; handlers that need other nodes read them when the event happens (`getCalculatorNodes()`), and a mapper subscribes to the edges only;
 - the canvas's handlers (`onDragStart`, `onConnectionMouseDown`) are stable, and the More menu's open node reaches only the headers (Words' `NodeHeader`).
 
-Editing one Number node in a 22-node sheet re-renders that node and the nodes whose shown value changed (task 16 measured 4 of 22; before, all 22).
+Editing one Number node in a 22-node sheet re-renders that node and the nodes whose shown value
+changed (measured: 4 of 22).
 
 Nodes have no connections: each connection is one edge in `edges`, changed only through the graph module ([Graph and Values](GRAPH.md)). `edges` is immutable, so lines, values and validity are memoized on `nodes` and `edges` identity; there is no version counter. Each line is keyed by its receiver's `portKey`.
 

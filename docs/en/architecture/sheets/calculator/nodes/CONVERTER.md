@@ -1,6 +1,6 @@
 # Converter Nodes
 
-Status: Approved (2026-10-28), built (task 23)
+Status: Approved (2026-10-28), built
 
 A converter takes one value and sends one value of the same kind of data, transformed: the bytes
 reversed, for now. Converters are one in, one out; nodes that join several values into one are

@@ -5,7 +5,7 @@
 import '@i18n';
 import { TextDecoder, TextEncoder } from 'node:util';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import { focusCheck, locate, pickFiles, resolveOne } from './links';
+import { focusCheck, locate, pickFiles, reload, resolveOne } from './links';
 import * as vs from './vscode-host';
 
 const mockDocs = { host: 'desktop', docId: 'test-doc' };
@@ -16,15 +16,29 @@ jest.mock('./web-storage', () => ({
   hasFilePickers: () => true,
   putHandle: (_doc: string, id: string, handle: unknown) =>
     Promise.resolve(void mockHandles.set(id, handle)),
-  getHandle: () => Promise.resolve(null),
-  removeEditorEntry: jest.fn(() => Promise.resolve()),
+  getHandle: (_doc: string, id: string) => Promise.resolve(mockHandles.get(id) ?? null),
+  removeEditorEntry: (name: string) => Promise.resolve(void mockEditor.delete(name)),
 }));
 const mockCopied: string[] = [];
+/** VS Code: the files of the editor's folder */
+const mockEditor = new Set<string>();
 jest.mock('./vscode-pick', () => ({
   ...jest.requireActual('./vscode-pick'),
   copyPicked: (o: { path: string; name: string; token: string }) => {
     mockCopied.push(o.path);
-    return Promise.resolve({ ...o, source: o.path, copy: `copy-${o.name}`, vscodeFile: o.token });
+    const copy = `copy-${o.name}`;
+    mockEditor.add(copy);
+    return Promise.resolve({ ...o, source: { name: o.path }, copy, vscodeFile: o.token });
+  },
+  copyPickedAgain: (picked: { copy: string }) => {
+    const copy = `${picked.copy}-again`;
+    mockEditor.add(copy);
+    return Promise.resolve({ ...picked, copy });
+  },
+  copyOpened: (o: { token: string }, kind: string) => {
+    const name = `${kind}-${o.token}`;
+    mockEditor.add(name);
+    return Promise.resolve({ handle: { name: o.token.replace('t:', '') }, name });
   },
 }));
 
@@ -32,18 +46,29 @@ jest.mock('./vscode-pick', () => ({
 const mockDisk = new Map<string, string>();
 const mockOpened: string[] = [];
 const mockClosed: string[] = [];
+/** The files open now. A path has one opening, as the desktop's host does; a File or a handle has
+ * one for each time it's opened: `a.bin`, `a.bin#2` */
+const mockOpen = new Set<string>();
 jest.mock('@/bitsmixer/engine/runtime', () => {
   const client = {
     openFile: (from: string | { name: string }) => {
-      const file = typeof from === 'string' ? from : from.name;
-      const held = mockDisk.get(file);
+      const name = typeof from === 'string' ? from : from.name;
+      const held = mockDisk.get(name);
       if (held === undefined) return Promise.reject(new Error('gone'));
+      const again = mockOpened.filter(o => o.split('#')[0] === name).length;
+      const file = typeof from === 'string' || !again ? name : `${name}#${again + 1}`;
       mockOpened.push(file);
+      mockOpen.add(file);
       return Promise.resolve({ file, size: held.length });
     },
-    fileQuick: (file: string) => Promise.resolve({ quick: `q:${mockDisk.get(file)}` }),
+    fileQuick: (file: string) =>
+      Promise.resolve({ quick: `q:${mockDisk.get(file.split('#')[0])}` }),
     fileStamp: () => Promise.resolve('1'),
-    closeFile: (file: string) => Promise.resolve(void mockClosed.push(file)),
+    closeFile: (file: string) => {
+      mockClosed.push(file);
+      mockOpen.delete(file);
+      return Promise.resolve();
+    },
   };
   return { runtime: { ensureClient: () => Promise.resolve(client) } };
 });
@@ -80,6 +105,12 @@ const now = () =>
     ])
   );
 
+/** The files the links that are ready read, which must be all that is open */
+const read = () =>
+  Object.values(useSourceStore.getState().sources).flatMap(s =>
+    s.state === 'ready' ? [(s.value as { file: string }).file] : []
+  );
+
 const picks = (...paths: string[]) =>
   showOpenDialog.mockResolvedValue({ success: true, path: paths[0], paths });
 
@@ -90,6 +121,8 @@ beforeEach(() => {
   useSourceStore.getState().reset();
   mockDisk.clear();
   mockHandles.clear();
+  mockEditor.clear();
+  mockOpen.clear();
   for (const list of [mockOpened, mockClosed, mockCopied]) list.length = 0;
   showOpenDialog.mockReset();
   mockDocFile.mockReset().mockResolvedValue({});
@@ -118,8 +151,8 @@ it('gives each link the file of its name, one of other contents too, and leaves 
     c: 'C:/new/c.bin different',
     d: 'missing',
   });
-  // The one no link asks for isn't read, nor approved for the document
-  expect(mockOpened).not.toContain('C:/new/else.bin');
+  // The one that is no link's is closed again, and not approved for the document
+  expect([...mockOpen]).not.toContain('C:/new/else.bin');
   const approved = mockDocFile.mock.calls.flatMap(([r]: [{ op: string; path: string }]) =>
     r.op === 'linkCreated' ? [r.path] : []
   );
@@ -128,7 +161,7 @@ it('gives each link the file of its name, one of other contents too, and leaves 
 
 it('minds the case of a name where the system does', async () => {
   platform.mockReturnValue('Linux x86_64');
-  link('b', 'b.bin', 'bbb');
+  link('b', 'b.bin', 'was');
   picks('C:/new/B.BIN');
   expect(await pickFiles(['b'])).toEqual({ found: 0 });
   expect(now()).toEqual({ b: 'missing' });
@@ -154,10 +187,127 @@ describe('two links of one name', () => {
     expect(mockClosed).toEqual(['C:/one/same.bin']);
   });
 
-  it('leave a file that could be either’s', async () => {
-    link('two', 'same.bin', 'first');
+  it('leave a file of their size when neither has a fingerprint to compare', async () => {
+    for (const id of ['one', 'two']) {
+      link(id, 'same.bin', 'first');
+      const { ref } = useSourceStore.getState().sources[id];
+      Object.assign((ref as { fingerprint: object }).fingerprint, { quick: null });
+    }
     picks('C:/one/same.bin');
     expect(await pickFiles(['one', 'two'])).toEqual({ found: 0 });
+  });
+
+  it('keep the file open that a third link reads', async () => {
+    link('three', 'same.bin', 'third');
+    mockDisk.set('C:/three/same.bin', 'third');
+    picks('C:/three/same.bin');
+    expect(await pickFiles(['three'])).toEqual({ found: 1 });
+    expect(await pickFiles(['one', 'two'])).toEqual({ found: 0 });
+    expect([...mockOpen]).toEqual(['C:/three/same.bin']);
+  });
+});
+
+describe('two links of one file', () => {
+  beforeEach(() => {
+    link('one', 'same.bin', 'first');
+    link('two', 'same.bin', 'first');
+  });
+
+  const remove = (id: string) => useSourceStore.getState().remove(id);
+
+  it('both take it on the desktop, whose host has one opening of a path', async () => {
+    picks('C:/one/same.bin');
+    expect(await pickFiles(['one', 'two'])).toEqual({ found: 2 });
+    expect(now()).toEqual({ one: 'C:/one/same.bin', two: 'C:/one/same.bin' });
+    expect(mockClosed).toEqual([]);
+    // A reload is a new opening, and leaves the other link's
+    mockDocFile.mockImplementation((r: { op: string }) => {
+      if (r.op !== 'resolve') return Promise.resolve({});
+      mockDisk.set('f9', 'first');
+      return Promise.resolve({ state: 'ready', file: 'f9', size: 5 });
+    });
+    await reload('one');
+    expect(now()).toEqual({ one: 'f9', two: 'C:/one/same.bin' });
+    remove('one');
+    expect([...mockOpen]).toEqual(read());
+  });
+
+  it('take the first picked of two copies', async () => {
+    mockDisk.set('C:/two/same.bin', 'first');
+    picks('C:/two/same.bin', 'C:/one/same.bin');
+    expect(await pickFiles(['one', 'two'])).toEqual({ found: 2 });
+    expect(now()).toEqual({ one: 'C:/two/same.bin', two: 'C:/two/same.bin' });
+    expect([...mockOpen]).toEqual(['C:/two/same.bin']);
+  });
+
+  it('each open it on the web, and the compare’s opening closes', async () => {
+    mockDocs.host = 'web';
+    mockDisk.set('same.bin', 'first');
+    const handle = { getFile: () => Promise.resolve(new File(['first'], 'same.bin')) };
+    Object.assign(window, { showOpenFilePicker: () => Promise.resolve([handle]) });
+    try {
+      expect(await pickFiles(['one', 'two'])).toEqual({ found: 2 });
+    } finally {
+      Reflect.deleteProperty(window, 'showOpenFilePicker');
+    }
+    expect(now()).toEqual({ one: 'same.bin#2', two: 'same.bin#3' });
+    expect([...mockOpen]).toEqual(read());
+    expect([...mockHandles.keys()]).toEqual(['one', 'two']);
+    await reload('one');
+    expect(now()).toEqual({ one: 'same.bin#4', two: 'same.bin#3' });
+    remove('one');
+    expect(mockOpen).toContain(read()[0]);
+  });
+
+  it('each have a copy of it in VS Code', async () => {
+    mockDocs.host = 'vscode';
+    const path = 'C:/one/same.bin';
+    const file = { token: `t:${path}`, path, name: 'same.bin', mtime: '', size: 5 };
+    const asked = jest
+      .mocked(vs.request)
+      .mockImplementation(req =>
+        Promise.resolve(
+          req.op === 'pick'
+            ? { files: [file] }
+            : req.op === 'resolve'
+              ? { state: 'ready', token: file.token, size: 5 }
+              : {}
+        )
+      );
+    asked.mockClear();
+    expect(await pickFiles(['one', 'two'])).toEqual({ found: 2 });
+    expect(now()).toEqual({ one: path, two: `${path}#2` });
+    expect([...mockOpen]).toEqual(read());
+    expect([...mockEditor]).toEqual(['copy-same.bin', 'copy-same.bin-again']);
+    expect(mockCopied).toEqual([path]);
+    // A reload closes the link's own copy and removes it, and the other link's stays
+    await reload('one');
+    expect(now()).toEqual({ one: `${path}#3`, two: `${path}#2` });
+    expect([...mockOpen].sort()).toEqual(read().sort());
+    expect([...mockEditor]).toEqual(['copy-same.bin-again', `link-t:${path}`]);
+    remove('one');
+    expect(mockOpen).toContain(read()[0]);
+  });
+});
+
+describe('a file that was renamed', () => {
+  it('goes to every link that had it, by its contents', async () => {
+    link('one', 'was.bin', 'zzz');
+    link('two', 'was.bin', 'zzz');
+    link('a', 'a.bin', 'aaa');
+    picks('C:/new/else.bin', 'C:/new/a.bin');
+    expect(await pickFiles(['one', 'two', 'a'])).toEqual({ found: 3 });
+    expect(now()).toEqual({ one: 'C:/new/else.bin', two: 'C:/new/else.bin', a: 'C:/new/a.bin' });
+  });
+
+  it('isn’t taken for the link’s by its size alone', async () => {
+    link('one', 'was.bin', 'yyy');
+    link('two', 'was.bin', 'zzz');
+    const { ref } = useSourceStore.getState().sources.two;
+    Object.assign((ref as { fingerprint: object }).fingerprint, { quick: null });
+    picks('C:/new/else.bin');
+    expect(await pickFiles(['one', 'two'])).toEqual({ found: 0 });
+    expect([...mockOpen]).toEqual([]);
   });
 });
 
@@ -200,7 +350,7 @@ it('keeps the file given while the old place was looked at', async () => {
 it('asks the browser for several files, and keeps their handles', async () => {
   mockDocs.host = 'web';
   link('a', 'a.bin', 'aaa');
-  link('b', 'b.bin', 'bbb');
+  link('b', 'b.bin', 'bbbb');
   mockDisk.set('a.bin', 'aaa').set('x.bin', 'x');
   const handle = (name: string) => ({
     getFile: () => Promise.resolve(new File([mockDisk.get(name) as string], name)),
@@ -220,7 +370,7 @@ it('asks the browser for several files, and keeps their handles', async () => {
 
 it('links the other files when the browser can’t read one, and says so when it reads none', async () => {
   mockDocs.host = 'web';
-  link('a', 'a.bin', 'aaa');
+  link('a', 'a.bin', 'aaaa');
   link('b', 'b.bin', 'bbb');
   mockDisk.set('b.bin', 'bbb');
   const gone = { getFile: () => Promise.reject(new Error('gone')) };

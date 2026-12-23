@@ -84,7 +84,7 @@ binary formats. Built (kind `selector.bit-range`, in the sidebar's Selectors gro
   rows. A new range starts right after the last range's end, with the same length, clamped (bits
   0–7 when there is none). Without an input the rows stay editable and "No input connected" shows
   under them. Rows can't be reordered or named.
-- **Keys and wheel** (task 123 fix 3, a trial): while a start or length is being typed, Up/Down
+- **Keys and wheel** (a trial): while a start or length is being typed, Up/Down
   step it by one and Shift+Up/Down by 8, and the mouse wheel steps it by one (Shift: 8). Each step
   is clamped to the limits above (start 0 to 1023, length 1 to 1024 minus the start) and taken at
   once, as Enter would take it; the typing goes on. The wheel is the field's only while it has the

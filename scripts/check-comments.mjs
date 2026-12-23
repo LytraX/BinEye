@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// No task references in comments: code comments say what the code does and why, in cause and
-// effect; which task wrote them belongs in the commit messages. Fails with file:line and the
-// line's text for each task reference (the word task, then its number) in a comment of the
-// app's, the shared code's, the native host's, the extension's, the scripts' and the build's
-// sources.
-// Strings, URLs and identifiers aren't comments and aren't read (scripts/utils/comments.ts).
+// No task references in comments and in the documentation: code comments and pages say what the
+// code does and why, in cause and effect; which task wrote it belongs in the commit messages.
+// Fails with file:line and the line's text for each task reference (the word task, then its
+// number) in a comment of the app's, the shared code's, the native host's, the extension's, the
+// scripts' and the build's sources, and anywhere in a page of docs/en, whose readers don't have the
+// tasks.
+// In the sources, strings, URLs and identifiers aren't comments and aren't read
+// (scripts/utils/comments.ts).
 //
 //   npm run check-comments            every file in scope
 //   node scripts/check-comments.mjs <file...>   only these
@@ -15,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { syntaxOf, taskReferences } from './utils/comments.ts';
+import { syntaxOf, taskReferences, taskReferencesInPage } from './utils/comments.ts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -30,7 +32,11 @@ const SCOPE = [
   'cmake',
   '.github',
   'CMakeLists.txt',
+  'docs/en',
 ];
+
+/** A page of the documentation, read whole */
+const isPage = file => /^docs\/en\/.*\.mdx?$/.test(file);
 
 /** Code that isn't ours: third-party sources and test suites, kept as their authors wrote them */
 const THIRD_PARTY = [
@@ -70,7 +76,7 @@ const files = (
   given.length
     ? given.map(f => path.relative(root, path.resolve(f)).split(path.sep).join('/'))
     : filesInScope()
-).filter(f => syntaxOf(f));
+).filter(f => isPage(f) || syntaxOf(f));
 let count = 0;
 for (const file of files) {
   let text;
@@ -79,7 +85,10 @@ for (const file of files) {
   } catch {
     continue; // listed but deleted in the working tree
   }
-  for (const f of taskReferences(text, syntaxOf(file), file)) {
+  const found = isPage(file)
+    ? taskReferencesInPage(text)
+    : taskReferences(text, syntaxOf(file), file);
+  for (const f of found) {
     console.log(`${file}:${f.line}: ${f.text}`);
     count++;
   }
@@ -87,8 +96,8 @@ for (const file of files) {
 const ms = Math.round(performance.now() - started);
 if (count) {
   console.error(
-    `\n${count} task reference(s) in comments (${files.length} files, ${ms} ms). Say what the code does and why instead; the task belongs in the commit message.`
+    `\n${count} task reference(s) in comments and pages (${files.length} files, ${ms} ms). Say what the code does and why instead; the task belongs in the commit message.`
   );
   process.exit(1);
 }
-console.log(`No task references in comments (${files.length} files, ${ms} ms)`);
+console.log(`No task references in comments and pages (${files.length} files, ${ms} ms)`);

@@ -101,8 +101,16 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
       })}
       {(lost.length > 1 || found) && (
         <div className={styles.attentionFoot}>
-          <span className={styles.attentionWhy} role="status" data-bm-files-found>
-            {found && t('tools.bitsmixer.sources.filesFound', found)}
+          <span
+            className={styles.attentionWhy}
+            role="status"
+            data-bm-files-found
+            data-short={(found && found.found < found.asked) || undefined}
+          >
+            {found &&
+              (found.found
+                ? t('tools.bitsmixer.sources.filesFound', found)
+                : t('tools.bitsmixer.sources.filesNoMatch'))}
           </span>
           {lost.length > 1 && (
             <button

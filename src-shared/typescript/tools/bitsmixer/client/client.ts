@@ -554,9 +554,16 @@ export class BmClient {
       if (!this.graph) return;
       let r = await this.command({ cmd: 'load', graph: this.graph });
       for (const edit of this.edits) r = await this.command({ cmd: 'edit', edit });
+      const before = this.gen;
       this.gen = Number(r.generation);
       this.restartCount++;
-      this.emit({ type: 'restart', restarts: this.restartCount, replayed: 1 + this.edits.length });
+      this.emit({
+        type: 'restart',
+        restarts: this.restartCount,
+        replayed: 1 + this.edits.length,
+        before,
+        generation: this.gen,
+      });
     } catch (error) {
       this.needsReplay = true;
       throw error;

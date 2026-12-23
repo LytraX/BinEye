@@ -73,9 +73,8 @@ no ports and no value; its edges are kept but not drawn.
 The same frame shows a node whose kind the format knows but the app hasn't registered yet: the
 document store holds it as a known node (read and written with its fields), `kindOf` returns
 `null` because `NODE_MODELS` has no entry, and every lookup (`modelOf`, `definitionOf`, ports,
-values) treats it as unknown. No such kind is left: the last one, the Endianness Converter,
-was registered in task 23. Registering such a kind keeps a stored node's edges: they were in the
-store all along, and its ports now draw them.
+values) treats it as unknown. No such kind is left. Registering such a kind keeps a stored node's
+edges: they were in the store all along, and its ports now draw them.
 
 ## Layers
 
@@ -208,7 +207,7 @@ Converter); the full one is in the row's hover and the search finds it.
 
 The same entries are offered on the canvas, with the sidebar's names, icons and search, in its order
 (`sheets/calculator-sheet/drop-add.tsx`, `use-drop-add.tsx`; the popover and the placing are the
-[library's](../../node-canvas/README.md#junctions-and-drop-to-add-task-160)):
+[library's](../../node-canvas/README.md#junctions-and-drop-to-add)):
 
 - **A right-click** offers them all and adds the chosen one there, as an entry dropped there.
 - **A new wire let go** offers those with a port that takes it, the [Reroute](nodes/REROUTE.md) first.
@@ -356,7 +355,7 @@ and 8 existing files: `models.ts`, `registry.ts`, the i18n file, `nodes.ts`, `sc
 `monitor-node.tsx` (its body, with its `.module.scss`), `MONITOR.md`, `DOCUMENT_V2.md`, plus tests. With data of its own (the Bit Range Selector's ranges, a Composer's parts) add
 `serialize.ts`, and the edit function and action for that data.
 
-Giving a declared kind data of its own and a body (the Bit Range Selector, task 19) touched 14
+Giving a declared kind data of its own and a body (the Bit Range Selector) touched 14
 existing files and 4 new ones, plus tests:
 
 - predicted: its `model.ts` and `definition.ts` (and a new `ranges.ts` for its pure helpers), `schema.ts`,
@@ -373,18 +372,18 @@ existing files and 4 new ones, plus tests:
 - nothing in `models.ts`, `registry.ts`, `palette.ts`, the toolbar, the menus, drag-drop, the
   minimap or `export-sheet.ts` (a kind's sidebar item was in its `definition.ts` then).
 
-Port tooltips (`description`, the same task) were shared work: `connection-helpers.ts`,
+Port tooltips (`description`) were shared work: `connection-helpers.ts`,
 `connection-dot.tsx`, `base-node.tsx` (the port type and the last two are the node canvas
-library's since task 110), and the Integer Words `ports.ts`, `model.ts` and
+library's), and the Integer Words `ports.ts`, `model.ts` and
 `use-selector-node-handler.ts`.
 
-Giving a declared kind its body (the Bits Monitor, task 17) touched its `model.ts` and
+Giving a declared kind its body (the Bits Monitor) touched its `model.ts` and
 `definition.ts` (`copyText`, comments), the type's component and its `.module.scss`, a `readOnly`
 prop on the reused `BitsMapper`, `MONITOR.md` and a test: nothing in `models.ts`, `registry.ts`, the
 toolbar, palette, minimap, export or the stored form.
 
 Two new **types** with their toolbar groups and colours, and the first kind of one of them (the
-Color RGBA Composer, task 21), touched 15 existing files and 6 new ones, plus tests:
+Color RGBA Composer), touched 15 existing files and 6 new ones, plus tests:
 
 - format: `schema.ts` (types, subtypes with `missingIsOpaque`, two schemas), `serialize.ts`,
   `index.ts`, `nodes.ts`, a fixture and its README row, `DOCUMENT_V2.md`;
@@ -397,7 +396,7 @@ Color RGBA Composer, task 21), touched 15 existing files and 6 new ones, plus te
 - nothing in the toolbar, menus, drag-drop, minimap or `export-sheet.ts`.
 
 Registering a kind the format already knows, with data of its own and a body (the Integer Words
-Composer, task 22), touched 9 existing files and 4 new ones, plus tests:
+Composer), touched 9 existing files and 4 new ones, plus tests:
 
 - the kind: `composer-integer-words/words.ts`, `model.ts` and `definition.ts`; one line each in
   `models.ts` and `registry.ts`; the Color RGBA Composer's palette `order` (Integer Words comes
@@ -409,11 +408,10 @@ Composer, task 22), touched 9 existing files and 4 new ones, plus tests:
 - tests: the kind's `composer-integer-words.test.ts` (new), `models.test.ts`, the edit function's,
   the document store's and the calculator store's tests;
 - nothing in the format, `serialize.ts`, the fixtures, `palette.ts`, the toolbar, the menus,
-  drag-drop, the minimap or `export-sheet.ts` (the format and the fixture came with the type, task
-  21).
+  drag-drop, the minimap or `export-sheet.ts` (the format and the fixture came with the type).
 
 Registering a kind the format already knows, without data, with a body and a more menu (the
-Endianness Converter, task 23), touched 5 existing files and 4 new ones, plus tests:
+Endianness Converter), touched 5 existing files and 4 new ones, plus tests:
 
 - the kind: `converter-endianness/model.ts` and `definition.ts`; one line each in `models.ts` and
   `registry.ts`; the i18n file;

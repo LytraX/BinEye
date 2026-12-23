@@ -263,8 +263,17 @@ export type BmClientEvent =
   | { type: 'status'; generation: number; nodes: Record<string, BmNodeStatus> }
   | { type: 'engine-started'; pid: number; startMs: number; starts: number }
   | { type: 'engine-gone'; reason: BmGoneReason; exitCode: number; detail: Record<string, unknown> }
-  /** The engine was started again, and the graph sent to it again */
-  | { type: 'restart'; restarts: number; replayed: number };
+  /**
+   * The engine was started again, and the graph sent to it again. A new engine counts its
+   * generations anew: `generation` is the graph's now, `before` what it was in the engine that went
+   */
+  | {
+      type: 'restart';
+      restarts: number;
+      replayed: number;
+      before: number;
+      generation: number;
+    };
 
 /**
  * What the web gives the engine for a file (WEB.md): a File the user picked (an input, a drop),

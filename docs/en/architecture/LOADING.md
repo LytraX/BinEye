@@ -1,10 +1,10 @@
 # The app's start
 
 How long BinEye takes to start on each host, which steps the time goes to, what the app does at
-its start and why, and how to measure it again. Measured in task 148 (November 2026) on one
+its start and why, and how to measure it again. Measured in November 2026 on one
 Windows 11 PC (WebView2 157, Chrome Beta 159), an M4 Mac mini (macOS 26, WKWebView) and the
 Ubuntu 24.04 Hyper-V VM (WebKitGTK under Xvfb: software rendering, for comparison only). The
-loader that shows these steps is in [bitsmixer/UI.md](bitsmixer/UI.md#the-starts-loader-task-148).
+loader that shows these steps is in [bitsmixer/UI.md](bitsmixer/UI.md#the-starts-loader).
 
 ## The stages
 
@@ -34,7 +34,8 @@ new WebView2 data folder. *Warm*: the second start. The starts: `fresh` (a first
 Welcome screen), Words with one empty sheet or 8 sheets, BitsMixer with one empty sheet or 8
 sheets of 5 nodes (both unsaved: the working copy is restored).
 
-**The Release build** (its page built in), before and after task 148's changes:
+**The Release build** (its page built in), before and after the work on the start (both before
+4.3.0):
 
 | start | takes input, before | takes input, after |
 | --- | ---: | ---: |
@@ -69,12 +70,11 @@ BitsMixer with 8 sheets, cold, step by step:
 **The three biggest costs:**
 - before: the main bundle's download (2.7 s), BitsMixer's chunk (1.8 s), the window (0.75 s);
 - after: the window (0.7–0.8 s: the process, WebView2's environment and browser process; shown at
-  about 0.12 s since task 148 fix 2, below), the
-  first paint on a cold WebView2 profile (React's commit to the tool's frame, 0.4–0.5 s; 0.13–0.19
-  s warm: the GPU process starts on the critical path), and the main bundle (its download 0.1 s,
-  its evaluation 40 ms).
+  about 0.12 s with the early window, below), the first paint on a cold WebView2 profile (React's
+  commit to the tool's frame, 0.4–0.5 s; 0.13–0.19 s warm: the GPU process starts on the critical
+  path), and the main bundle (its download 0.1 s, its evaluation 40 ms).
 
-### Since task 148 fix 2: the window before the web view
+### The window before the web view
 
 The window is shown as the process starts (HOST.md, "The window's start"; the webview fork's
 `early_window`): BinEye's title, icon, size and the page's background, while WebView2 starts inside
@@ -93,11 +93,10 @@ it. Same setup and profiles as above, the Release build, 5 runs each, from the p
   warm starts didn't move. These are 5 runs with wide spreads, and the "after" runs were made before
   the cloaking was added. The likely cost: WebView2 now starts its browser and GPU processes under a
   shown window. It's not confirmed: measure it again before a release.
-- **Frames** (task 148 fix 2's evidence): no white frame, and the window's place and size don't
-  change, from its first frame to the page. In Windows' dark mode WebView2 shows its own `#121212`
-  for about 0.5 s between the window's background and the page. In a light WebView2
-  (`--blink-settings=preferredColorScheme=1`), 148's build showed white for its first 2 frames and
-  this one shows none.
+- **Frames**: no white frame, and the window's place and size don't change, from its first frame to
+  the page. In Windows' dark mode WebView2 shows its own `#121212` for about 0.5 s between the
+  window's background and the page. In a light WebView2 (`--blink-settings=preferredColorScheme=1`),
+  the build before the early window showed white for its first 2 frames, and this one shows none.
 - **Linux (the Ubuntu VM, Xvfb):** the window shows 180–520 ms after the process starts. WebKitGTK
   creates its view at once and the window shows at the app's `set_size`, so there's no wait to
   move; the GTK backend didn't change. macOS's whole start is 0.6 s.
@@ -112,7 +111,7 @@ BitsMixer, 500 for Words, from `localhost`.
 
 A dev server that has just started transforms every module on the first page (3.5 to 3.8 s before
 the main bundle is evaluated); one that has served the page already answers in 0.5 s. The Debug
-build's own numbers didn't change with task 148 (1.7 to 2.8 s with a warm Vite).
+build's own numbers didn't change with the work on the start (1.7 to 2.8 s with a warm Vite).
 
 ## Desktop, macOS and Linux
 
@@ -177,20 +176,19 @@ is 5.5 KB bigger (2.1 KB gzipped: the loader and the start's marks).
 **The service worker on a first visit** precached the whole app (8 MB, the `.wasm` among it) while
 the page loaded. A Words visit downloaded the `.wasm` (5 MB of its 6.5) without using it, and every
 deploy that changed the engine downloaded it again for everyone. A cold BitsMixer visit did *not*
-download it twice, as this page said before task 148 fix 1: Chrome's HTTP cache makes a second
-request for the same URL wait for the first, so the worker's copy was a 145-byte revalidation,
-unthrottled and on Slow 4G alike.
+download it twice: Chrome's HTTP cache makes a second request for the same URL wait for the first,
+so the worker's copy was a 145-byte revalidation, unthrottled and on Slow 4G alike.
 
-### Since task 148 fix 1: the `.wasm` out of the precache
+### The `.wasm` out of the precache
 
 The worker no longer precaches the `.wasm`; the page keeps it at BitsMixer's first start (HOST.md,
 "Web and PWA"). Same setup as above (Chrome Beta, `vite preview`, CDP's conditions on every target),
-148's build against this one, measured the same day.
+the build with the `.wasm` in the precache against the one without, measured the same day.
 
 **Bytes from the network** (every target: the page, the service worker, the engine's worker; CDP's
 `Network` events, a request seen through two sessions counted once):
 
-| visit | 148 | fix 1 |
+| visit | precached | not precached |
 | --- | ---: | ---: |
 | Words, first visit (no throttling; Slow 4G the same) | 6,477,325 | 1,476,111 |
 | BitsMixer, first visit (the `.wasm` once in both) | 6,473,328 | 6,473,739 |
@@ -200,7 +198,7 @@ The worker no longer precaches the `.wasm`; the page keeps it at BitsMixer's fir
 
 **Timings**, ms from the navigation, takes input / engine ready, median of 5 (Slow 4G: 3):
 
-| start | 148 | fix 1 |
+| start | precached | not precached |
 | --- | ---: | ---: |
 | Words, no throttling, cold | 200 | 195 |
 | Words, no throttling, warm | 248 | 230 |
@@ -214,9 +212,9 @@ The worker no longer precaches the `.wasm`; the page keeps it at BitsMixer's fir
 The starts barely change: each target has a link of its own in CDP's throttling, so the worker's
 precache never slowed the page's downloads here. On a real link, which the two share, a Words
 visit no longer shares it with 5 MB it doesn't need. **The offline worker is ready sooner**: on Slow
-4G, the three cold Words runs (each waiting for the worker before its warm run) took 182 s with 148's
-build and 94 s with this one, about 29 s less per visit. A warm BitsMixer start reads the `.wasm`
-from the page's cache where it read it from the precache: no difference measured.
+4G, the three cold Words runs (each waiting for the worker before its warm run) took 182 s with the
+precached build and 94 s with the other, about 29 s less per visit. A warm BitsMixer start reads the
+`.wasm` from the page's cache where it read it from the precache: no difference measured.
 
 ## VS Code
 
@@ -231,14 +229,14 @@ user-data folder; warm: the same folder again), milliseconds from the launch, me
 | BitsMixer, 8 sheets, warm | 532 | 2,087 | 3,005 | 2,918 |
 
 VS Code's own start and its webview's take 2.1 to 2.9 s; the app adds 0.5 s (Words) to 0.9 s
-(BitsMixer: its engine's worker and `.wasm` from the extension's folder). Task 148 changed nothing
-measurable there.
+(BitsMixer: its engine's worker and `.wasm` from the extension's folder). The work on the start
+changed nothing measurable there.
 
 ## The loader's numbers
 
-The loader ([bitsmixer/UI.md](bitsmixer/UI.md#the-starts-loader-task-148)) takes its timing and its
-weights from these runs (Windows' Release after task 148, from the HTML's end to the tool's first
-frame, median (min–max)):
+The loader ([bitsmixer/UI.md](bitsmixer/UI.md#the-starts-loader)) takes its timing and its
+weights from these runs (Windows' Release after the work on the start, from the HTML's end to the
+tool's first frame, median (min–max)):
 
 | start | cold | warm |
 | --- | ---: | ---: |
@@ -263,7 +261,7 @@ restored sheet to its frame 145); the web's from [The web](#the-web).
   start, at brotli's highest quality, for WebView2 (it asks for `br`): 2.7 s for the 1.4 MB main
   bundle, 1.8 s for BitsMixer's 1 MB chunk. `vcpkg.json` takes cpp-httplib without it (and the
   three brotli DLLs go). The page is on the machine; compression saves nothing there.
-- **Windows shows the window before WebView2 is ready** (task 148 fix 2): its title, icon, size and
+- **Windows shows the window before WebView2 is ready**: its title, icon, size and
   the page's background from its first frame, and WebView2 starts inside it. The app appears about
   0.65 s sooner; the start itself isn't shorter.
 - **The origin changes at each start** (`localhost:<random port>`, HOST.md "The UI's origin"), so
@@ -284,21 +282,22 @@ restored sheet to its frame 145); the web's from [The web](#the-web).
   (`vite preview`, the site's `.htaccess`): the engine's client checks the bytes are WebAssembly,
   and the start's loader says the file didn't arrive, with Retry. Before, the worker failed to
   compile the page and started again, and again.
-- **The web's `.wasm` is kept at its first use, not precached** (task 148 fix 1; HOST.md, "Web and
+- **The web's `.wasm` is kept at its first use, not precached** (HOST.md, "Web and
   PWA"): a visit that never opens BitsMixer never downloads it, and a deploy downloads it again
   only for those who used BitsMixer (the new worker's install). The page keeps it, since a first
   visit's page isn't the worker's yet.
-- **Every web start keeps the `.wasm` once the start is over** (task 148 fix 3): in the
+- **Every web start keeps the `.wasm` once the start is over**: in the
   background, after the tool takes input and at an idle moment, at low priority, when this build's
   copy isn't kept. So every tool works offline once BinEye has been opened online. A first visit
-  to Words still downloads it (6.5 MB in all, as before fix 1), but after the start: on Slow 4G
+  to Words still downloads it (6.5 MB in all), but after the start: on Slow 4G
   the start's requests end at 3.9 s, Words takes input at 4.0 s, and the `.wasm` goes from 4.0 to
   33.6 s. The start doesn't change: Words cold, 202 → 200 ms with no throttling and 3,966 → 3,968
-  ms on Slow 4G (fix 1 → fix 3, medians of 5 and 3). A second start fetches nothing.
+  ms on Slow 4G (without the background download → with it, medians of 5 and 3). A second start
+  fetches nothing.
 - **Nothing else runs before the first frame** that it doesn't need: the engine only for
   BitsMixer, the byte count only on the web.
 
-## Tools kept alive (task 151)
+## Tools kept alive
 
 **A tool stays mounted once it has been visited** (`src-app/ui/app-layout.tsx`). Every route under
 `/tools/<tool>` (Words, BitsMixer: `src-shared/typescript/domain/tools.ts`) is mounted at its
@@ -331,7 +330,7 @@ without its fade-in.
   made while hidden, and a waiting open request is handled. The route's fade
   (`AnimationLayout`'s CSS animation) plays again: an element that goes from `display: none` to
   shown starts its CSS animations again.
-- **Task 111's rule holds:** a tool never visited isn't mounted, so a session that only uses Words
+- **Only what's visited:** a tool never visited isn't mounted, so a session that only uses Words
   never loads BitsMixer's chunk.
 - **VS Code:** its editors show one tool each. The same layout keeps that tool mounted while
   Help shows.
@@ -448,7 +447,7 @@ with its own profile and CDP (`chrome.ps1`). `measure-web.mjs <cdp> <origin> <la
 and 6×; Slow 4G with 4×) and path: *cold* (the HTTP cache, Cache Storage and the service worker
 cleared; the origin's other storage kept, so a document stays), *warm* (the service worker's
 precache) and a *hard reload* (`ignoreCache`).
-- **The bytes and the offline cases** (task 148 fix 1): `proof.mjs <case> <out>` starts its own
+- **The bytes and the offline cases**: `proof.mjs <case> <out>` starts its own
   `vite preview` and a fresh Chrome Beta profile per case, and counts each target's bytes from the
   network (the worker's target answers through two CDP sessions: count a request once).
   `FIX1_NET=slow4g` throttles every target. On Windows, keep the profile's path short: past 260
@@ -467,7 +466,7 @@ WebKit's folders of that bundle id removed, since WebKit keeps them in the real 
 `posix-runs.mjs` pairs each start with its timeline. On macOS the app is started with `open -n`:
 started from ssh behind other windows, WebKit stops its frames and App Nap its timers.
 
-**The switch and a tool's memory** (task 151):
+**The switch and a tool's memory**:
 - **The measuring script:** `m151.mjs <cdp port> <origin> <label> <out> large|empty [--file <256
   MiB file>]`, with `--profile <Chrome profile>`, `--prod` (a production page: Words' document
   copied into its storage by `lsdump.mjs`) or `--desktop <WebView2 folder> --pid <pid>`.

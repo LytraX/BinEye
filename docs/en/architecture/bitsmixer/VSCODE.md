@@ -2,10 +2,9 @@
 
 How the VS Code extension opens `*.bitsmixer.bineye` sheets: a binary custom editor whose webview
 runs the app's BitsMixer page with its engine in a worker, as the web does
-([WEB.md](WEB.md)), and an extension host that owns the file. Task 113 built it, from the design
-of task 104 (`bitsmixer-sources.md` 5.4, 6, 7 and decision 9, in the plans folder) with two
-changes the engine's single thread forced (below, "Saving"). The document's format and its rules
-are [DOCUMENT.md](DOCUMENT.md); Words' editor is unchanged ([HOST.md](../HOST.md#vs-code)).
+([WEB.md](WEB.md)), and an extension host that owns the file. The engine's single thread shapes how
+it saves (below, "Saving"). The document's format and its rules are [DOCUMENT.md](DOCUMENT.md);
+Words' editor is unchanged ([HOST.md](../HOST.md#vs-code)).
 
 ## The layout
 
@@ -44,7 +43,7 @@ src-app/features/tools/bitsmixer/features/document/
 - **Its own CSP** (`app-html.ts`, only for this editor): Words' plus the tool's chunk from the
   resource origin, `blob:` for the worker and its glue, `worker-src blob:`, `img-src blob:` beside
   Words' `data:` (which the Image view's SVGs use, UI.md "The Image view") and `'wasm-unsafe-eval'` (WEB.md, "VS Code").
-- **The `.vsix` carries the engine** since task 113: the worker, its glue and the `.wasm` (from
+- **The `.vsix` carries the engine**: the worker, its glue and the `.wasm` (from
   `BINEYE_BM_WASM`, as the web build). The page fetches the worker and the glue and makes `blob:`
   URLs of them; the `.wasm` goes in the worker's `hello`. The `.vsix` went from 964,737 bytes (vsce
   counted 29 files) to 1,745,761 bytes (33): the `.wasm` (1,683,674 bytes; 640 KB gzipped), the
@@ -64,9 +63,9 @@ which doesn't change. Every message is a `{ type, ... }` object:
 
 | Kind                       | Shape                                                                             |                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }`     | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit` (step ID, label, and whether the document differs from its file), `unsaved`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export, task 175; `pick` with `many` answers `files`, those of them that opened; `pickSave` also with `filter`, the name and the extensions of another file type, for a sheet's SVG or PNG), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal` (task 114 fix 1), `library` (task 171) |
+| request (page → extension) | `{ type: 'bm', id, op, ... }`, answered by `{ type: 'bmReply', id, ok, ... }`     | `ready` (with `BM_VSCODE_PROTOCOL`), `open` (the document or the backup), `read`, `close`, `edit` (step ID, label, and whether the document differs from its file), `unsaved`, `pick` and `pickSave` (each with `document`, the dialog filter's name in the page's words, for a chain import or export; `pick` with `many` answers `files`, those of them that opened; `pickSave` also with `filter`, the name and the extensions of another file type, for a sheet's SVG or PNG), `writeFile`, `resolve`, `allow`, `linkCreated`, `stat`, `reveal`, `library` |
 | ask (extension → page)     | `{ type: 'bmAsk', id, op, ... }`, answered by `{ type: 'bmAnswer', id, ok, ... }` | `save`, `saved`, `backup`, `revert`, `history` (step ID and direction; answered with whether the page did it, what it did, and whether the document differs from its file), `pull` (a piece of a file the page serves), `release`                                                                                                                                                                                          |
-| event (extension → page)   | `{ type: 'bmEvent', event, ... }`                                                 | `trust`, `focus`, `sweep`, `library` (task 171)                                                                                                                                                                                                                                                                                                                                                                            |
+| event (extension → page)   | `{ type: 'bmEvent', event, ... }`                                                 | `trust`, `focus`, `sweep`, `library`                                                                                                                                                                                                                                                                                                                                                                            |
 
 - **Hostile input:** each side checks every field before it acts. A malformed request or ask that
   has an id is answered with `bad-request` or `bad-ask`, so nothing waits forever for it. Tokens
@@ -84,10 +83,10 @@ which doesn't change. Every message is a `{ type, ... }` object:
    untitled sheet), the workspace's trust, the platform, the file's size and time, and the backup
    VS Code restores, if any. For an untitled sheet that is an example of the documentation it also has
    `start`, the sheet's manifest as JSON ([HOST.md](../HOST.md#the-documentations-panel)).
-2. **The document's file is copied into the page's private file system,** as task 109's copy:
-   the extension reads it with Node `fs` (`open`, then `read` 4 MiB at a time, 4 in flight) and the
-   page writes each piece into a file of its editor's folder (`base-<n>`). The engine opens the copy
-   read-only as the document's **base**: its embedded inputs are read from it in place.
+2. **The document's file is copied into the page's private file system** (WEB.md): the extension
+   reads it with Node `fs` (`open`, then `read` 4 MiB at a time, 4 in flight) and the page writes
+   each piece into a file of its editor's folder (`base-<n>`). The engine opens the copy read-only
+   as the document's **base**: its embedded inputs are read from it in place.
 3. An empty file and an untitled sheet are a new sheet. One with a `start` is that sheet, counts as
    changed and has nothing to undo.
 
@@ -175,7 +174,7 @@ compacts and the extension writes**; there's no appended save:
    the new file (`approvalsCopy` on the desktop; an Open never copies them), and VS Code reopens the
    sheet on the new file.
 
-Measured (task 113, VS Code Insiders 1.147, this PC's NVMe, an installed `.vsix`; the extension's
+Measured (VS Code Insiders 1.147, this PC's NVMe, an installed `.vsix`; the extension's
 log):
 
 | Sheet                                                  | Bytes      | Compact  | Copy     | Flush   | Rename | All           |
@@ -220,7 +219,7 @@ records and side files itself after Save, Save As and Revert (VS Code didn't del
 sheet's backup after its Save As), the record a restore came from once the next backup is written,
 and, at the first backup in a folder each session, side files no record names (a crash's).
 
-Measured (task 113): on a sheet with 16 MiB embedded and saved, an edit's backup was 1,588 bytes,
+Measured: on a sheet with 16 MiB embedded and saved, an edit's backup was 1,588 bytes,
 the next 1,763 bytes appended; a 400 KB file embedded without saving was appended once (407,622
 bytes), and the edit after it appended 2,599 bytes; the first backup after a restore wrote 0 bytes.
 Most backups took 23–42 ms (120 ms for an untitled sheet's first with 16 MiB embedded). A window reload and a quit with hot exit each brought the edits back.
@@ -230,7 +229,7 @@ Most backups took 23–42 ms (120 ms for an untitled sheet's first with 16 MiB e
 The working copy, the base, the saves on their way out and the links' copies live in the page's
 private file system. **Every BitsMixer editor has the same origin,** in every workspace and window,
 across reloads and restarts (`vscode-webview://0q6cfvmv8l7vq159007su81ngk3s400ld7qtujdosk8fd9gpi7p0`
-in task 113's profile; VS Code keeps a webview's origin per extension and view type). VS Code keeps
+in one profile; VS Code keeps a webview's origin per extension and view type). VS Code keeps
 it under `<user data>/WebStorage/<bucket>/FileSystem/` (`<user data>` is `%APPDATA%\Code - Insiders`
 for the user's Insiders), one file per OPFS file.
 
@@ -242,7 +241,7 @@ for the user's Insiders), one file per OPFS file.
   (`sweep`), and each removes, 3 s later, every folder no lock holds. Each editor's start does the
   same, for what a crash or the last closed editor left.
 - **What it costs:** a link's copy is its size, for as long as the editor is open, and until the
-  next BitsMixer editor opens after the last one closes. Measured (task 113): 2,164,742,792 bytes on
+  next BitsMixer editor opens after the last one closes. Measured: 2,164,742,792 bytes on
   disk with a 2 GiB link open beside a 16 MiB sheet; 16,849,077 bytes 3 s after that editor closed;
   the same after the last editor closed; 70,439 bytes once a new sheet opened. The engine's spill
   folders (`bm-spill-*`) are swept by each worker's start (WEB.md).
@@ -261,7 +260,7 @@ timestamp and a `.corrupt` suffix, and the node reports that the device's file c
 be read. Read failures are retried briefly and leave the map in place. A successful read or write
 clears the recovery notice.
 
-The same map holds the monitor sidebar's pins (task 202; DOCUMENT.md, "The per-device map"),
+The same map holds the monitor sidebar's pins (DOCUMENT.md, "The per-device map"),
 under the same owner: the page's requests `saveNodePins` (`{ doc, sheet }`, answered `{ pins }`)
 and `saveNodeSetPins` (`{ doc, sheet, pins }`), and `saveNodePrune`'s optional `pins` (each
 sheet's monitor ids). Pins are reading state, not a write: they aren't gated by workspace trust.
@@ -283,9 +282,9 @@ without the dot, letters and digits), before anything is built, so a cancel cost
 page serves the file it made and `writeFile` pulls it, piece by piece, into the token's file. The
 `filter` is an optional field, so the protocol's version is unchanged.
 
-## The chain library (task 171)
+## The chain library
 
-**Export and import** (task 175) use the editor's existing file requests, each with `document:
+**Export and import** use the editor's existing file requests, each with `document:
 true` (the dialogs' filter is the BitsMixer document's; the field is optional, so the protocol's
 version is unchanged): an export is `pickSave`, the document written by the engine into the
 editor's folder, then `writeFile` from that token, as _Save the data as a file_ is; an import is
@@ -339,21 +338,20 @@ HOST.md, "The chain library").
   `vite build --mode vscode-library-probe` only (`tools/bitsmixer/library/probe-mode.ts`): a
   production build has none of it, whatever the environment or a `.env` file says.
 
-Proven (task 171, Insiders, a scratch VSIX and profile): two editors of one window, a write in one
+Proven (Insiders, a scratch VSIX and profile): two editors of one window, a write in one
 seen in the other at once; another window told when it was focused; a stale write answered
 `changed`; two writes of one chain at once, one `changed`; two chains at once, both; remove and
 restore; a third window's extension host killed while it held the lock: the old file intact, its
 temp file left, another window's write waited 9.4 s and went on once the lock file was 10.08 s
-old, and the next open removed the temp file. Fix 1: scenario 7 answered `changed`; a window paused
-15 s while it held the lock kept it (the lock file was never older than 1.18 s), and another
-window's write went on only after it (15.1 s); a holder's extension host killed while it held the
-lock: taken over 9.87 s later. The same races against 171's code: the stale write passed, two
-takers were inside at once in 5 of 20 rounds, and a holder past 10 s had a second writer join it.
-Fix 2: three windows (three extension hosts) opened the library at once over a dead lock (a
-minute old) and each wrote a chain, three rounds: the dead lock was taken over at once, the three
-writes went one at a time (never more than one temp file; each began after the one before it
-ended), and no lock or takeover file was left. The takeover's interleavings are replayed step by
-step in `library-host.test.ts` through an injected `LockFs`.
+old, and the next open removed the temp file. A chain removed and added again elsewhere: the stale
+write answered `changed`. A window paused 15 s while it held the lock kept it (the lock file was
+never older than 1.18 s), and another window's write went on only after it (15.1 s); a holder's
+extension host killed while it held the lock: taken over 9.87 s later. Three windows (three
+extension hosts) opened the library at once over a dead lock (a minute old) and each wrote a chain,
+three rounds: the dead lock was taken over at once, the three writes went one at a time (never more
+than one temp file; each began after the one before it ended), and no lock or takeover file was
+left. The takeover's interleavings are replayed step by step in `library-host.test.ts` through an
+injected `LockFs`.
 
 ## Links (bitsmixer-sources.md 6, 7)
 
@@ -368,7 +366,7 @@ rules.ts` is `Links.cpp`'s classify and `EngineHost.cpp`'s resolve ported, with 
   - the real path counts (`fs.realpath.native`): a link whose real path differs asks again;
   - nothing is read, not even stat'ed, before approval.
 - **Approvals** are in the extension's global storage (`<globalStorage>/bitsmixer/approvals.json`),
-  keyed as on the desktop since task 112 fix 1: the document's id and the real path of its file (an
+  keyed as on the desktop: the document's id and the real path of its file (an
   untitled sheet's: its URI). An Open never copies them; Save As does. A link the user makes from
   the extension's dialog is approved as it's made, its real path too.
 - **A link's bytes are copied into the editor's folder** when it resolves (its File node's strip
@@ -383,14 +381,14 @@ rules.ts` is `Links.cpp`'s classify and `EngineHost.cpp`'s resolve ported, with 
 - **VS Code's own guard:** the extension host refuses a UNC host its setting
   `security.allowedUNCHosts` doesn't list, before any network access; such a link is `blocked` with
   that reason once the user allows it.
-- **Show in folder** (task 114 fix 1, the `reveal` request): VS Code's `revealFileInOS` on a path
+- **Show in folder** (the `reveal` request): VS Code's `revealFileInOS` on a path
   the extension knows (`LinksHost.known`): a file its open dialog gave or a save went to this
   session, an allowed network link, or a link this document's approvals hold. Any other path is
   refused (`not-approved`), whatever the page names (`links-host.test.ts`). Proven in Insiders: a
   file loaded into an Input node, then _Show in folder_ by a real click: Explorer opened on its
-  folder with the file selected. Since task 126 a refused path asks in the popover, and _Allow_
+  folder with the file selected. A refused path asks in the popover, and _Allow_
   (`allow`) approves it for the document before the `reveal` is asked again.
-- **An embedded source's file read again** (task 126; DOCUMENT.md, "Embedded data read again"):
+- **An embedded source's file read again** (DOCUMENT.md, "Embedded data read again"):
   _Update from the file_ and _Link to this file_ resolve the `origin` through `resolve`, as a link,
   and the file it lets through is copied in for the engine. A file picked in the extension's
   dialog to embed is approved for the document as it's picked (`linkCreated`). Proven in Insiders
@@ -399,7 +397,7 @@ rules.ts` is `Links.cpp`'s classify and `EngineHost.cpp`'s resolve ported, with 
   opened Explorer without a question; with the origin pointed at a file never picked there, _Show
   in folder_ asked, _Allow_ opened Explorer, and _Update from the file_ then read it without
   asking (`sources/src-1/3.bin`).
-- **States reached in VS Code** (task 113): `changed` (and _Reload_), `missing` (and _Locate…_
+- **States reached in VS Code**: `changed` (and _Reload_), `missing` (and _Locate…_
   through the extension's dialog), `awaiting-approval` (a foreign sheet, a copied sheet, Restricted
   Mode), `unsupported-here` (`C:\CON`), `blocked` (a file another process held exclusively; the
   network host VS Code refused).
@@ -417,7 +415,7 @@ The extension declares `untrustedWorkspaces: { supported: "limited" }`.
 - **Trusting the workspace lifts it at once,** without reopening: the extension sends `trust`, and
   the page resolves the links again.
 
-Proven (task 113): a sheet's approved link and a foreign sheet's links waited in an untrusted
+Proven: a sheet's approved link and a foreign sheet's links waited in an untrusted
 folder; a link to a nonexistent path stayed `awaiting-approval` (a stat would have made it
 `missing`), a file held exclusively by another process stayed `awaiting-approval` (an open would
 have made it `blocked`), the DNS cache gained no entry for the network host, and the private file
@@ -425,7 +423,7 @@ system held no copy of the 64 MiB link. After _Trust_, the approved link was `re
 foreign sheet's links asked as any foreign sheet's do.
 
 **Remote workspaces** (SSH, WSL, containers): the extension host and its paths are the remote's,
-so a link saved there names remote paths. Nothing is built for them; not checked in task 113.
+so a link saved there names remote paths. Nothing is built for them, and it isn't checked.
 
 ## New sheets
 

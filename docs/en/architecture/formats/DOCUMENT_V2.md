@@ -445,7 +445,7 @@ writes against a frozen copy of 1.5.4's schema.
 | --- | --- |
 | Codec: `parseDocument`, `serializeDocument`, `toDocumentJson`, `detectDocumentVersion`, `upgradeV1ToV2` | `src-shared/typescript/format/words/` (plain TypeScript and zod/mini, no app imports) |
 | v2 schema and domain types (the schema's output: plain data, `bigint` integers) | `src-shared/typescript/format/words/schema.ts` |
-| Integers: `readInt`, `maskInt`, `intToHex`; `IntSchema` (every document format's, task 152) | `src-shared/typescript/format/common/` (`int-value.ts`, `int-schema.ts`) |
+| Integers: `readInt`, `maskInt`, `intToHex`; `IntSchema` (every document format's) | `src-shared/typescript/format/common/` (`int-value.ts`, `int-schema.ts`) |
 | Unknown fields and `kindVersion` (BitsMixer's documents too) | `src-shared/typescript/format/common/` (`extra-fields.ts`, `kind-version.ts`) |
 | v1 reading schema (frozen) | `src-shared/typescript/format/__frozen__/document-v1.ts` |
 | Error messages | `src-shared/typescript/tools/words/document-loader.ts` (`tryLoadDocumentData`) |

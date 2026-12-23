@@ -144,7 +144,7 @@ jobs:
       - name: Format
         run: node scripts/bitsmixer/check-format.mjs
 
-      # No task references in the comments (checks.yml runs it too, in npm run check)
+      # No task references in the comments and the docs (checks.yml runs it too, in npm run check)
       - name: Comments
         run: node scripts/check-comments.mjs
 

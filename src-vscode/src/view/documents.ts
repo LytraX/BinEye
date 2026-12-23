@@ -1,5 +1,5 @@
 /**
- * The BinEye view's data (docs/en/architecture/HOST.md#the-bineye-view): the workspace's
+ * The BinEye view's data (docs/en/architecture/HOST.md#the-documents-view): the workspace's
  * `*.bineye` documents as a flat list, and the New/Open flows. No `vscode` import: the view's
  * VS Code side is `documents-view.ts`, so the list and the dialog rules are tested alone.
  *

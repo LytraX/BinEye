@@ -684,6 +684,10 @@ class Runtime {
         // Never started at all: the start's loader says so, with Retry
         reportStartFailure(`the engine stopped: ${e.reason}`);
       }
+    } else if (e.type === 'restart') {
+      // The keys are still the graph's if they were before. If an edit was on its way they aren't,
+      // and the new count could reach the old number by chance: 0 is no graph's
+      store.setSynced(store.synced === e.before ? e.generation : 0);
     }
   }
 

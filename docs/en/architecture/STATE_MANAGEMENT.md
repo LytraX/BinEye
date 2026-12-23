@@ -127,7 +127,7 @@ The active sheet's store gets the sheet when the sheet becomes active (`setActiv
 | VS Code sync           | a step that closed with a change, in VS Code | sends `documentChanged` (the serialized document and the revision of the last `loadDocument`); nothing before the first `loadDocument` ([Hosts](HOST.md#vs-code))                                                                                                                                                                                                                                                                                                                         |
 | Unsaved flag           | a document change, outside VS Code           | sets `isUnsaved`; a step that closes, an undo and a redo set it to whether the document differs from what was saved                                                                                                                                                                                                                                                                                                                                                                       |
 
-**Looking around isn't an edit** (task 120 fix 1). A calculator sheet's pan and zoom live in the
+**Looking around isn't an edit**. A calculator sheet's pan and zoom live in the
 document, but a change of only those (`isViewOnlyChange`: every other field of every sheet the
 same object) is kept and written by the next save, or sent with the next real change in VS Code;
 it neither sets `isUnsaved` (no `*`, no question before a discard) nor sends `documentChanged` by
@@ -167,7 +167,7 @@ this window had. `src-app/utils/store/session-place.ts` does this for both tools
   window's own key. The next start by the user takes it in as its own session, unsaved, when that window
   is gone and the user's session holds no unsaved changes (`takeLeft`). Otherwise it waits for a later start.
 
-**The last tool** (task 129 fix 1; `src-app/features/index-controller/`). A launch at `/` on the
+**The last tool** (`src-app/features/index-controller/`). A launch at `/` on the
 desktop or the installed web app, without a file, reopens the tool the user last had open
 (`reopenRouteOnLaunch` in `start-route.ts`, once per launch; later visits to `/` show the index):
 

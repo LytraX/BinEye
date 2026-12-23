@@ -100,7 +100,7 @@ The type-check covers the VS Code extension too, so its packages come first:
 ```sh
 npm ci --prefix src-vscode   # once
 npm run typecheck       # TypeScript (tsc --noEmit), the app's and the extension's
-npm run check-comments  # no task references in the comments (below)
+npm run check-comments  # no task references in the comments and the docs (below)
 npm run check-docs      # the documentation's pages: links, guides, text forms
 npm run check           # these, the ops' texts, lint and the tests, side by side
 ```
@@ -130,10 +130,12 @@ in public trackers; a `TODO` without a task number. Test titles follow the same 
 they check.
 
 `npm run check-comments` (`scripts/check-comments.mjs`, run by `npm run check` and in CI) fails on a
-task reference in a comment ("task 12", "Task 160 fix 1", "tasks 157–161") with its `file:line`, in
-every language of `src-app`, `src-shared`, `src-bin`, `src-cli`, `src-vscode`, `scripts`, `cmake`, `.github`
-and `CMakeLists.txt`; strings, URLs and identifiers aren't comments and aren't read. History
-wording can't be told from a pattern: the reviews hold it.
+task reference (the word and its number, a fix round's included) in a comment, with its `file:line`,
+in every language of `src-app`, `src-shared`, `src-bin`, `src-cli`, `src-vscode`, `scripts`,
+`cmake`, `.github` and `CMakeLists.txt`; strings, URLs and identifiers aren't comments and aren't
+read. It reads the pages of `docs/en` too, whole: headings, links and code blocks as well, since a
+page's reader has no list of the tasks. History wording can't be told from a pattern: the reviews hold
+it.
 
 ## Building the extension
 

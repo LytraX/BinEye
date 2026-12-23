@@ -1966,6 +1966,7 @@ export default {
     },
     pickFiles: 'Pick files…',
     filesFound: '{{found}} of {{asked}} files found',
+    filesNoMatch: 'No matching file',
     locateTitle: 'Locate the linked file',
     pickFilesTitle: 'Pick the linked files',
     // Some of them embedded (an embedded file, an Input node's data)

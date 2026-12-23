@@ -21,8 +21,8 @@ the app start and work offline. It is the only host with one.
   caching rule and fetches only the site's own files. Navigations get the precached `index.html`
   (the router takes it from there), except `/downloads/…` and `/docs/…`, which always go to the
   network: they are the server's own folders, not app routes.
-- **The engine's `.wasm` (5 MB) isn't precached; the page keeps it** (task 148 fix 1), and every
-  start keeps it once the start is over (fix 3), so every tool works offline once BinEye has been
+- **The engine's `.wasm` (5 MB) isn't precached; the page keeps it**, and every
+  start keeps it once the start is over, so every tool works offline once BinEye has been
   opened online:
   - **After every start** (`src-app/features/tools/bitsmixer/engine/wasm-background.ts`, from
     `main.tsx`): a start of any tool, in a tab or the installed app, downloads it in the
@@ -43,12 +43,11 @@ the app start and work offline. It is the only host with one.
     serves the app; never the dev server's, the desktop's or VS Code's.
   - **At an update** (`src-app/public/sw-handoff.js`): the new worker's install fetches the new
     build's `.wasm` only when `bineye-engine` holds another build's, so it's there offline after
-    the Reload. Since fix 3 that's everyone who has opened BinEye once the background download
-    finished. A failed fetch doesn't
-    fail the install: BitsMixer then downloads it at its next start. The activation removes every
-    other build's copy. The build writes the cache's name and the `.wasm`'s path into
-    `sw-handoff.js` (`bineye-sw-engine` in `vite.config.ts`).
-  - **Offline with no copy kept** (since fix 3, only a first visit that goes offline before the
+    the Reload. That's everyone who has opened BinEye once the background download
+    finished. A failed fetch doesn't fail the install: BitsMixer then downloads it at its next
+    start. The activation removes every other build's copy. The build writes the cache's name and
+    the `.wasm`'s path into `sw-handoff.js` (`bineye-sw-engine` in `vite.config.ts`).
+  - **Offline with no copy kept** (only a first visit that goes offline before the
     background download finished), BitsMixer needs one start online first. The start's loader says
     "BitsMixer needs to be opened once while online before it works offline", with Retry (the
     sheet's notice says the same). It's told from the browser being offline (`navigator.onLine`)
@@ -102,8 +101,8 @@ The host (`src-bin/bineye.cpp`) starts an embedded HTTP server, opens a webview 
 3. **The webview.**
    - **Windows:** the window appears as it's created, with BinEye's title and icon, its size
      (800 × 600) and the page's background (`app.yaml`'s `styles.app.bgcolor`, which CMake passes
-     as `BINEYE_APP_BGCOLOR`). WebView2's environment and controller then start inside it (task 148
-     fix 2: the webview fork's `early_window`, set before the webview is created).
+     as `BINEYE_APP_BGCOLOR`). WebView2's environment and controller then start inside it (the
+     webview fork's `early_window`, set before the webview is created).
      - The window is cloaked (`DWMWA_CLOAK`) while it's shown and paints its background. Windows'
        open animation would otherwise fade in its unpainted, white surface.
      - WebView2's `DefaultBackgroundColor` is the same colour, so nothing white shows before the
@@ -126,9 +125,7 @@ The host (`src-bin/bineye.cpp`) starts an embedded HTTP server, opens a webview 
   early window before it throws, and the app says what happened in a message box and quits with 1.
   - No runtime is found before any window, so the box comes at once.
   - A runtime that's there but fails is tried again by the library, 60 times with 200 ms between
-    tries. The early window stays, empty, until it gives up (8 to 69 s in task 148 fix 2's test).
-  Before task 148 fix 2 the exception was uncaught, and the process ended silently a few seconds
-  later (`0xC0000409`) with no window.
+    tries. The early window stays, empty, until it gives up (8 to 69 s when measured).
 - **The user closed the early window before WebView2 was ready:** a quiet exit, with 0.
 
 ### The UI's origin
@@ -181,7 +178,7 @@ which uses the webview's async bind form: the C++ body's result resolves the pro
 exception the body lets out - a failure nobody expected - is caught there and becomes a promise
 **rejection** with `{ error: string }` (free text, for the console and the page's own handling).
 Without the guard an escaping exception would leave the webview library uncaught and abort the
-process (a markdown link with a refused scheme used to kill the whole app, task 68's H1). So a
+process (a markdown link with a refused scheme used to kill the whole app). So a
 binding can fail a page in exactly two ways: a `{ success: false, error: code }` result for an
 expected failure, or a rejection for everything else. The app catches the rejections that matter:
 a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
@@ -307,7 +304,7 @@ which reads the file at that moment and answers
   of a guess was right (`SameSecret.h`; its test is the target `same-secret-tests`). In a debug build the response allows the Vite
   origin (CORS); in a release build the page and the server share the origin.
 - The script is about 1 KB whatever the file's size. The response is the file plus ~30 bytes.
-  Measured on a debug build (task 38): a session with 8 calculator sheets and 9 number sheets
+  Measured on a debug build: a session with 8 calculator sheets and 9 number sheets
   (one 1024-bit) is 33 KB and reads in ~70 ms; a 5 MB value reads in ~360 ms.
 - A missing file reads as `{}` at load. A later read (`readStorage`) of a missing file, or of one
   kept aside as unreadable, answers "nothing to take in", so a window never drops what it holds
@@ -344,7 +341,7 @@ object through `writeStorage` after a change (`src-app/utils/store/desktop-stora
 
 **Two windows.** Each window reads the file when it loads and then writes its whole object. The
 file is never corrupted: writes are atomic, and the temp files are per process. Two windows writing
-as fast as they can, while the file was read in a loop, gave no unreadable read (task 38).
+as fast as they can, while the file was read in a loop, gave no unreadable read.
 
 **Two windows, kept in step.** A window reads the file again (`window.bineye.readStorage(since)`,
 a synchronous request) when it gets the focus or shows again (once for both events of one focus),
@@ -412,7 +409,7 @@ No ⌘N/⌘O/⌘S items on purpose: opening goes through the index page or the d
 and ⌘S is the page's own shortcut (`use-save-key.ts`), so those keys have no native item and reach
 the page. The app's own shortcuts keep working: ⌘S/⌘O/⌘N are not claimed, and Undo/Redo are responder-validated so they
 are disabled outside a text editor and let ⌘Z/⇧⌘Z through to the page. Measured with a test-build
-key logger on macOS 26 (task 59): the page receives ⌘S/⌘O/⌘N and, over the canvas, ⌘Z/⇧⌘Z; inside a
+key logger on macOS 26: the page receives ⌘S/⌘O/⌘N and, over the canvas, ⌘Z/⇧⌘Z; inside a
 text field the Edit keys act as standard field editing (⌘Z there undoes the typing, not the
 app's calculator undo).
 
@@ -420,7 +417,7 @@ app's calculator undo).
 
 **The handshake.** A session change is written 250 ms after the change, and flushed when the page
 is hidden. A binding call made then (`pagehide`) doesn't complete before the window goes away:
-a change closed 2 ms later was lost every time (task 38). So the host asks first
+a change closed 2 ms later was lost every time. So the host asks first
 (`WindowClose.cpp`), on every platform:
 
 1. The window's first close request doesn't close. The host calls `window.bineye.beforeClose()` in
@@ -443,7 +440,7 @@ to the front and waits for the answer with no time limit. Asked to close again, 
 
 **The entry points.** **Windows:** the first `WM_CLOSE` (the X button, Alt+F4, the taskbar) - a
 change closed 2–3 ms after it was made was kept every time; the window closes ~120 ms after the
-request (task 38). **macOS:** the window's close button (`windowShouldClose:` on the window's
+request. **macOS:** the window's close button (`windowShouldClose:` on the window's
 delegate) and ⌘Q / any `terminate:` (`applicationShouldTerminate:` on the application delegate).
 The webview's delegates implement neither, so AppKit used to close at once; both are added to the
 delegate classes at runtime where missing - the pattern of [opening a
@@ -452,9 +449,8 @@ through the same door the request came in: with a quit request through
 `replyToApplicationShouldTerminate:`, with a close request by closing the window, which ends
 the run loop. **Linux:** the window's `delete-event`
 (the X button, Alt+F4); returning `TRUE` holds the close, and `gtk_window_close` follows when the
-page answers (or on the timeout). Measured on macOS and Linux with task 38's change-and-close
-a few ms later runs (task 61): the change is kept every time with the handshake, and lost without
-it.
+page answers (or on the timeout). Measured on macOS and Linux by changing a sheet and closing the
+window a few ms later: the change is kept every time with the handshake, and lost without it.
 
 **Reloads.** The error page's "Start with an empty session" waits for the file write before it
 reloads. A reload the user starts (F5) relies on the `pagehide` flush reaching the host before the
@@ -768,7 +764,7 @@ editor's job is to keep every BinEye webview of a document showing that text, an
 app's edits into it without overwriting anyone else's.
 
 The editor, the [New command](#new-documents), the [Documents view](#the-documents-view) and the
-language are what the extension contributes for Words. Since task 113 it also opens BitsMixer's
+language are what the extension contributes for Words. Since 4.3.0 it also opens BitsMixer's
 sheets (`*.bitsmixer.bineye`) in a **binary** custom editor of their own,
 `bineye.bitsmixer.editor`, whose webview runs the app's BitsMixer page and its engine: VS Code
 owns the file's lifecycle, the extension reads and writes it with Node `fs`, and its messages are
@@ -835,7 +831,7 @@ BitsMixer's editor adds what its engine needs (bitsmixer/VSCODE.md). The documen
 
 The dev-server page has the same directives with the dev server's origin in place of `cspSource`
 (`script-src` also allows that origin, since its modules are separate files), plus the HMR socket
-(`ws://…`, or `wss://` for https) in `connect-src`. Checked in VS Code Insiders 1.145 (task 42): an
+(`ws://…`, or `wss://` for https) in `connect-src`. Checked in VS Code Insiders 1.145: an
 installed `.vsix` shows no CSP message through open, edit, undo, save, SVG and PNG export, copy and
 a new document, and an inline script or an outside image injected into the page is refused.
 
@@ -866,12 +862,12 @@ title's book opens too ([below](#the-documentations-panel)).
 - **Icon:** `assets/bineye-activitybar.svg`, a monochrome knockout badge (the 1.x glyph with the
   window cut out) using `currentColor`, as the Activity Bar guidelines ask; VS Code renders
   container icons as a mask image, so only its silhouette matters.
-- **BitsMixer's sheets** (task 113): the same glob lists them; a sheet's row has BitsMixer's icon
+- **BitsMixer's sheets**: the same glob lists them; a sheet's row has BitsMixer's icon
   and opens in BitsMixer's editor, any other file Words' (`editorFor` in `documents.ts`, by the
   file's name). *Open Document…* chooses the editor the same way. "New BitsMixer Sheet" is in the
   view's menu and its welcome content (bitsmixer/VSCODE.md, "New sheets").
 
-Checked in VS Code Insiders 1.145 (task 57): listing and exclusions in a single- and a multi-root
+Checked in VS Code Insiders 1.145: listing and exclusions in a single- and a multi-root
 workspace, welcome in both base themes, row click, watcher add/delete, Refresh, both New buttons
 and the palette titles by hand, and all of it in [the smoke test](../../../scripts/e2e/README.md#vscode-smokemjs-the-extension-in-vs-code-insiders).
 
@@ -1019,7 +1015,7 @@ export by its own protocol ([VS Code](bitsmixer/VSCODE.md#exporting-a-sheet)).
     vscode.dev.
 - **Bytes:** webview messages carry typed arrays as they are (VS Code 1.57 and later), so
   `bytes` is a `Uint8Array`, with no base64; the guard requires one. Checked in VS Code Insiders
-  1.145 with a 4 MB PNG (task 41).
+  1.145 with a 4 MB PNG.
 - Error codes are the desktop's (`HostErrorCodes`): `invalid-arguments` and `file-write-failed`.
 
 ### Settings
@@ -1137,7 +1133,7 @@ editor (`vscode.openWith` with the editor's view type).
   `openTextDocument({ language, content })` makes an untitled document without one. 1.x and the
   first 2.0 builds used such URIs; the documents hot exit keeps from them keep their URIs.
 
-**"New BitsMixer Sheet"** (`bineye.bitsmixer.newSheet`, task 113) is the other way round: a binary
+**"New BitsMixer Sheet"** (`bineye.bitsmixer.newSheet`) is the other way round: a binary
 custom editor's untitled document comes only from an `untitled:` URI, so it opens one with
 `vscode.openWith`; its first Save is a Save As with VS Code's dialog (bitsmixer/VSCODE.md, "New
 sheets").
@@ -1149,7 +1145,7 @@ settings may name it, and it isn't shown anywhere.
 
 **Default editor.** The custom editor has `priority: "default"`, so a `.words.bineye` file opens in
 BinEye from the explorer, Quick Open and the command line, with no `workbench.editorAssociations`
-(checked with an installed `.vsix` in a fresh profile, task 43). In an Extension Development Host,
+(checked with an installed `.vsix` in a fresh profile). In an Extension Development Host,
 a file opened while the window starts (on the command line, or a tab restored from the last
 session) opens as text: VS Code resolves it before the development extension's contributions are
 registered, and a tab restored as text stays text. Reopen it with BinEye, or open it after start.

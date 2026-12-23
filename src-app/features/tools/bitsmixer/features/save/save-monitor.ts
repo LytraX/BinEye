@@ -32,7 +32,6 @@ import { wiredPort, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
-import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
@@ -45,14 +44,12 @@ import {
   SaveValueChanged,
   type SaveBlocked,
 } from './save-value';
+import { retrying, steadyReads } from './steady-reads';
 import { saveNoticeOf, type SaveOffer, type SaveRun } from './save-notice-store';
 
 const PRIORITY = 3;
 /** A save's progress shows once it has run this long */
 export const PROGRESS_AFTER_MS = 1000;
-/** A window read or written again after the engine restarted, or the first read after an edit */
-const RETRIES = 20;
-const RETRY_MS = 50;
 
 /**
  * A failed save in words: "The data wasn’t saved: …" with the engine's words for its error (the
@@ -348,48 +345,6 @@ export function monitorSaveBlocked(monitor: string, input?: BmEdge['to']): SaveB
   });
 }
 
-/**
- * Resolves once no edit is in flight: the engine's graph is the one the last sync took the keys
- * from (the store's `synced` is the client's generation). A stop rejects it with its reason
- */
-function settled(client: BmClient, signal?: AbortSignal): Promise<void> {
-  const done = () => client.generation === useEngineStore.getState().synced;
-  if (done()) return Promise.resolve();
-  if (signal?.aborted) return Promise.reject(signal.reason as Error);
-  return new Promise((resolve, reject) => {
-    const stopped = () => {
-      off();
-      reject(signal?.reason as Error);
-    };
-    const unsubscribe = useEngineStore.subscribe(() => {
-      if (!done()) return;
-      off();
-      resolve();
-    });
-    function off() {
-      unsubscribe();
-      signal?.removeEventListener('abort', stopped);
-    }
-    signal?.addEventListener('abort', stopped, { once: true });
-  });
-}
-
-const gone = (e: unknown) => e instanceof BmError && e.code === 'engine-gone';
-const stale = (e: unknown) => e instanceof BmError && e.code === 'stale';
-const pause = () => new Promise(resolve => setTimeout(resolve, RETRY_MS));
-
-/** A read or write of a window, again after an engine restart, as monitors do */
-async function retrying<T>(work: () => Promise<T>): Promise<T> {
-  for (let n = 0; ; n++) {
-    try {
-      return await work();
-    } catch (e) {
-      if (!gone(e) || n >= RETRIES) throw e;
-      await pause();
-    }
-  }
-}
-
 let runsMade = 0;
 
 /** A save's run in its window's notice: shown after a second, its Cancel stopping the save */
@@ -447,12 +402,8 @@ function ownName(monitor: string, input?: BmEdge['to']): string | undefined {
 
 /**
  * Saves the monitor's value as a file the user chooses; the path where the host gives one. The
- * file holds one value: the key the value had at its first window. An edit that changes it (its
- * key, or a window ending stale) fails the save, and the file is removed as any failed save's.
- * The keys change only when a sync ends, and a window asked after an edit reached the engine is
- * the new value's, so a window counts only when no edit was in flight while it was read (the
- * generation unchanged and synced); otherwise the save waits for the sync, compares the keys and
- * reads the window again.
+ * file holds one value, the one its first window was read from (steady-reads.ts): an edit that
+ * changes it fails the save, and the file is removed as any failed save's.
  */
 async function prepareMonitorSave(
   monitor: string,
@@ -469,44 +420,17 @@ async function prepareMonitorSave(
   const readWindow = async (offset: number, length: number) => {
     const at = (item?.offset ?? 0) + offset;
     const asked = item ? Math.max(0, Math.min(length, item.length - offset)) : length;
-    const w = await retrying(
-      () => client.request(v.node, v.port, at, asked, { priority: PRIORITY }).result
-    );
+    const w = await client.request(v.node, v.port, at, asked, { priority: PRIORITY }).result;
     return item ? { ...w, size: item.length } : w;
   };
-  /** A window read with no edit in flight from its ask to its answer, or null */
-  const settledWindow = async (offset: number, length: number) => {
-    const asked = client.generation;
-    const window = await readWindow(offset, length);
-    return client.generation === asked && asked === useEngineStore.getState().synced
-      ? window
-      : null;
-  };
-  // The first window names the file's type; it's written first, not read again. Its key is the
-  // value's: one taken with no edit in flight, read again if an edit came meanwhile
-  await settled(client, signal);
-  let key = keyNow();
-  let head: Awaited<ReturnType<typeof readWindow>> | null = null;
-  for (let n = 0; ; n++) {
-    try {
-      head = await settledWindow(0, SAVE_CHUNK);
-      if (head && keyNow() === key) break;
-    } catch (e) {
-      if (!stale(e) || n >= RETRIES) throw e;
-    }
-    if (n >= RETRIES) throw new SaveValueChanged();
-    await pause();
-    await settled(client, signal);
-    key = keyNow();
-  }
-  const same = () => {
-    if (keyNow() !== key) throw new SaveValueChanged();
-  };
+  const steady = steadyReads(client, keyNow, { signal });
+  // The first window names the file's type; it's written first, not read again
+  const head = await steady.first(() => readWindow(0, SAVE_CHUNK));
   const size = head.size;
   const whole = head.bytes.length < SAVE_CHUNK || (size !== null && size <= SAVE_CHUNK);
   const own = title ?? ownName(monitor, input);
   const name = suggestedName(own, v.upstream, extensionOf(head.bytes, whole));
-  return { client, settledWindow, same, size, bytes: head.bytes, name };
+  return { readWindow, steady, size, bytes: head.bytes, name };
 }
 
 export async function monitorSaveName(monitor: string, title?: string): Promise<string> {
@@ -534,7 +458,7 @@ export async function writeMonitorValue(
   const stop = new AbortController();
   const prepared = await prepareMonitorSave(monitor, title, stop.signal, input, item);
   if (!prepared) return null;
-  const { client, settledWindow, same, size, bytes, name } = prepared;
+  const { readWindow, steady, size, bytes, name } = prepared;
   let run: ReturnType<typeof startRun> | null = null;
   let written: number | null = null;
   const finish = (saving: Promise<string | null>) =>
@@ -549,21 +473,9 @@ export async function writeMonitorValue(
       run = startRun(size, stop, win);
       const counted = run;
       written = await copyInChunks(
-        async (offset, length) => {
-          try {
-            for (;;) {
-              const window = await settledWindow(offset, length);
-              same();
-              if (window) return window.bytes;
-              await settled(client, stop.signal);
-              same();
-            }
-          } catch (e) {
-            throw stale(e) ? new SaveValueChanged() : e;
-          }
-        },
+        async (offset, length) => (await steady.next(() => readWindow(offset, length))).bytes,
         async (at, bytes, last) => {
-          same();
+          steady.same();
           await retrying(() => c.fileWrite(file, at, bytes, last));
           counted.wrote(at + bytes.length);
         },

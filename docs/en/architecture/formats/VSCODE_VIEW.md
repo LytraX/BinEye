@@ -2,7 +2,7 @@
 
 What a BinEye editor in VS Code keeps in its webview state: the active sheet and the number sheets'
 focus, scroll and flags. VS Code only. The document is never stored here: it always comes from the
-text document ([Hosts](../HOST.md#vs-code)). Introduced in 2.0 (task 40); it replaces the copy of
+text document ([Hosts](../HOST.md#vs-code)). Introduced in 2.0; it replaces the copy of
 the session that 1.x (`bits-sheets-storage`) and the 2.0 development builds (`bineye.session`) kept
 in the webview state.
 

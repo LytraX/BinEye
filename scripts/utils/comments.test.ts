@@ -5,7 +5,14 @@
  * language the check reads; the same words in a string, a URL, an identifier or JSX text are not.
  * And the code without its comments, which the proofs compare, keeps everything else.
  */
-import { codeWithoutComments, commentsOf, sameCode, syntaxOf, taskReferences } from './comments';
+import {
+  codeWithoutComments,
+  commentsOf,
+  sameCode,
+  syntaxOf,
+  taskReferences,
+  taskReferencesInPage,
+} from './comments';
 
 const refs = (text: string, file: string) => {
   const syntax = syntaxOf(file);
@@ -118,6 +125,41 @@ describe('the references it flags', () => {
       [1, 'task t3'],
       [1, 'task-12'],
     ]);
+  });
+});
+
+describe('a page of the documentation', () => {
+  const page = (text: string) =>
+    taskReferencesInPage(text).map(f => [f.line, f.match.toLowerCase()]);
+
+  it('its prose, headings, links, tables and code', () => {
+    const text = [
+      '## Twin sockets (task 165)',
+      '',
+      'See [below](#twin-sockets-task-165). **Task 12:** a build before task 13 fix 1.',
+      '| `a` | since tasks 14–16 |',
+      '```',
+      'ports.ts   the ports (task 17)',
+      '```',
+    ].join('\n');
+    expect(page(text)).toEqual([
+      [1, 'task 165'],
+      [3, 'task-165'],
+      [3, 'task 12'],
+      [3, 'task 13'],
+      [4, 'tasks 14'],
+      [6, 'task 17'],
+    ]);
+  });
+
+  it('one wrapped over two lines, in a quote and in bold, with CRLF', () => {
+    expect(page('one\r\nthe first (task\r\n  160)\r\n')).toEqual([[2, 'task 160']]);
+    expect(page('> the first (task\n> 161)')).toEqual([[1, 'task 161']]);
+    expect(page('the first, task **162**')).toEqual([[1, 'task 162']]);
+  });
+
+  it('not the word alone, a number alone, or a longer word', () => {
+    expect(page('A guide is for a task.\n\n2 GiB, a multitasking PC 3, step 4')).toEqual([]);
   });
 });
 

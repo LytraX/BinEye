@@ -2,7 +2,7 @@
 
 A dot in a wire: it bends the wire, and splits it to any number of nodes. It's BitsMixer's Reroute in
 the calculator. The dot, its knobs and its menu are the node canvas library's
-([Junctions and drop-to-add](../../../node-canvas/README.md#junctions-and-drop-to-add-task-160));
+([Junctions and drop-to-add](../../../node-canvas/README.md#junctions-and-drop-to-add));
 this page is what it means in Words.
 
 | | |

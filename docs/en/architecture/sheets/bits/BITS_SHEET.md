@@ -1,9 +1,9 @@
 # Bits ("Number") Sheet
 
 What the bits sheet does, as of `feature/bits-sheet` after R5b (the move onto the document
-store, task 34). Before R5b it was R5b's checklist; R5b kept every item, except where a decision
+store). Before R5b it was R5b's checklist; R5b kept every item, except where a decision
 changed it (marked **(R5b)**). Items marked **(bug B*n*)** look unintended; the bug list with
-steps and causes is in the bits audit report (task 32). Where the persisted format is involved,
+steps and causes is in the bits audit report. Where the persisted format is involved,
 the formats are authoritative: [Document v2](../../formats/DOCUMENT_V2.md#number-sheet) and
 [Session v2](../../formats/SESSION_V2.md).
 
@@ -76,7 +76,7 @@ between number sheets shows the other sheet in the same view.
 | **Formats** (chips; click opens the picker) | The formats shown under each block's main input. Picker: `A2` … `A64` (an integer in that base) and the float formats `FLOAT`, `BF16` and `E5M2` (see [Float lines](#float-lines)); a click toggles one; the list is kept sorted (the float formats first, in that order, then other names, then the `A` entries by base). **Reset** removes the setting (the defaults `A2`, `A8`, `A16` apply); **Clear** sets none (the chip area shows "None"). Saved as `converters`. The calculator's pickers (Number node, Number monitor) offer `FLOAT` alone |
 | **Rows** (multi-select chips) | Row visibility: one entry per integer size below the resolution (`Int <bits>`) and `Color 32`. Removing a chip hides that row, adding it shows it. The resolution's own row is not listed and is always shown. Saved as `numberDefinitions` |
 
-The names follow D13 **(task 37, Q4)**: the formats are stored as `converters` and the rows as
+The names follow D13 **(Q4)**: the formats are stored as `converters` and the rows as
 `numberDefinitions`; the stored names didn't change. The labels are translated
 (`tools.words.converters.many`, `tools.words.numberRows`); the Number monitor's formats picker has
 the same title.
@@ -101,7 +101,7 @@ leftmost and its header says `1`. Inside a block the bit grid runs the other way
 significant bit on the left.
 
 Every block has a minimum width of `bits / 8 × 140` px (a colour byte 140 px; a colour block its
-four bytes, 560 px, plus its 1 px right border, set explicitly **(task 36)**: its automatic minimum
+four bytes, 560 px, plus its 1 px right border, set explicitly: its automatic minimum
 depended on its own width), so **every row of a sheet has the same minimum width, resolution / 8 ×
 140 px** (1,120 px at 64 bits, 17,920 px at 1024; the colour row 1 px more per border, 17,951 px).
 Rows grow to fill wider windows. A row that scrolls has every block at its minimum width, so a
@@ -110,7 +110,7 @@ sheet keeps one "rows scroll" flag (`hasHorizontalScroll`) for all of them.
 
 **Single-block rows** (the resolution's own word, and any row with one block) render the block's
 header, main input, toolbar and format inputs into the portal box above the row, so they stay in
-view while the bit grid scrolls. Only the bit grid stays in the scrolling row. **(task 37, B4)**
+view while the bit grid scrolls. Only the bit grid stays in the scrolling row. **(B4)**
 The portal box is the group's state (a callback ref), so they render there from the block's
 first commit: the block's first render leaves them out until the box is attached, and the box's
 update renders them in it before the frame is painted. They never render in the row first, so
@@ -123,9 +123,9 @@ From top to bottom:
 1. **Header**: the 1-based block number (`index + 1`), the sign label `"<bits> S"` or
    `"<bits> U"`, and `"LO:<2×bits>"` for even indexes or `"HI:<2×bits>"` for odd ones (which half
    of the next larger word it is). The resolution's own word (its row has one block) is no half
-   of a larger word: its header shows only the number and the sign label **(task 37, B17)**.
+   of a larger word: its header shows only the number and the sign label **(B17)**.
 2. **Main input**: the word in decimal, two's complement when the word is signed, centred.
-   **(task 37, B5)** The input is about as wide as its text (`--chars` characters of 1ch, the
+   **(B5)** The input is about as wide as its text (`--chars` characters of 1ch, the
    font's digit width, plus half a character each side); its band (the background across the
    block) is its container's, so it looks as before. In a row that scrolls, the main input of a
    block wider than the row's visible part keeps in view:
@@ -177,7 +177,7 @@ From top to bottom:
    - Other converter names, and `A` bases outside 2–64 (`A0`, `A1`, `A65`), are not shown, like
      unknown names; they stay in `converters` and are saved. The Number Monitor does the same.
    - Entries naming the same format (`A16` and `a16`, `F` and `FLOAT`; only a hand-edited file
-     has them) show one input, at the first entry's place **(task 37)**; the stored list keeps
+     has them) show one input, at the first entry's place; the stored list keeps
      them all.
 5. **Bit grid** (canvas): one cell per bit, most significant on the left, each labelled with its
    1-based bit number (`bitIndex + 1`); labels of 100 and more are drawn rotated. Words of 128
@@ -197,7 +197,7 @@ From top to bottom:
      of their own: with accelerated canvases a 1024-bit sheet had ~97 layers and every changed
      frame paid ~60 ms of layerization. Other canvases of the app (the calculator's) are
      accelerated.
-   - **Canvas setup (task 36).** Drawing a grid reads nothing from the layout, so mounting a
+   - **Canvas setup.** Drawing a grid reads nothing from the layout, so mounting a
      sheet forces no layout per grid (it forced one per canvas: 261 on show, 524 on open):
      - Size: one `ResizeObserver` for every grid of the app (`grid-size-observer.ts`), registered
        in a layout effect. Its first callback, after the layout and before the paint of the
@@ -358,7 +358,7 @@ MAX buttons.
   The rows moved by the sync don't sync back. Each moved row's own position is saved too.
 - **Saved positions**: 300 ms after a row (or the sheet) last scrolled, its position is written to
   the session: `scroll.blocks["<type>:<bits>"]` and `scroll.vertical`, as a ratio 0–1 of the
-  scroll range (the unit Session v2 specifies). **(task 35)**:
+  scroll range (the unit Session v2 specifies):
   - Only user scrolls (and the ScrLock syncs they cause) write. Mounting, showing a sheet,
     resizing and resolution changes write nothing, so a saved position of a row that fits now
     stays saved. `null` isn't written.
@@ -391,7 +391,7 @@ as the scrollbar of their scroller:
 - A minimap collapses to zero size when its content fits.
 - The thumb shows the visible part (at least 20 px); dragging it scrolls, a click on the track
   jumps there.
-- **Geometry (task 35).** A row's boxes come from its block count: the blocks of a row all have
+- **Geometry.** A row's boxes come from its block count: the blocks of a row all have
   `flex: 1` and the same minimum width, so box `i` of `n` is at `i / n` and `1 / n` long, at any
   width. The vertical minimap measures its groups' offsets, but only when a group is added or
   removed (a `childList` observer on the scroller, not its subtree) or a group's size changes
@@ -404,7 +404,7 @@ as the scrollbar of their scroller:
 
 ## What is rendered
 
-**(task 36)** A row renders only the blocks in or near its visible part; a spacer of the right
+A row renders only the blocks in or near its visible part; a spacer of the right
 width stands for each run of the others, so the row's width, its scroll range and its minimap are
 exactly as with every block rendered. At 1024 bits (1,490 px of row in view) 37–51 of the 287
 blocks are rendered, depending on the scroll positions: 1 of 1 in the 1024-bit row, 2 of 2 at 512,
@@ -426,7 +426,7 @@ at 8, and 4–6 of the 32 colour blocks.
 - **Mount**: before the scroller has a size, the first window is estimated from the row's saved
   position and the last width a row scroller had (or the window's width), so a restored row mounts
   its blocks at the restored position, not at the start.
-- **Showing a sheet (task 37)**: when a sheet is shown (`restoreKey` changes), the window is
+- **Showing a sheet**: when a sheet is shown (`restoreKey` changes), the window is
   estimated again from the row's saved position and its width, in the same render. So switching
   sheets renders the blocks of the restored position once, not the previous position's blocks
   first (at 1024 bits, with the rows of one sheet at their ends and the other's at their starts:
@@ -449,7 +449,7 @@ at 8, and 4–6 of the 32 colour blocks.
   the rendered blocks through their selectors; a block that mounts later reads the current value.
 - **Unmounting**: a block that leaves the window unmounts (its canvases and listeners go), except
   the focused one.
-- **What a block renders (task 37, P6)**: a block and its boxes are plain elements with static
+- **What a block renders (P6)**: a block and its boxes are plain elements with static
   classes (SCSS modules) and CSS variables, not MUI `Box`es with `sx` objects: `NumContainer`,
   the group's boxes, the colour block's boxes. An unfocused block's toolbar has no button group
   (an empty box takes its place), and the "more" menu is rendered only while it is open. At 1024
@@ -478,7 +478,7 @@ Choosing a resolution:
 - While hidden behind a calculator sheet the view stays mounted and costs little **(R5b, Q10)**:
   a Number Link edit re-renders only the blocks whose word changed (for one bit, 8 integer
   blocks and 1 colour block), and edits to other sheets re-render nothing. The minimaps don't
-  react to it (task 35).
+  react to it.
 
 ## Empty and edge states
 
