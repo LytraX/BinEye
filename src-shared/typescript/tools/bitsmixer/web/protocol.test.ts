@@ -1,4 +1,11 @@
-import { BM_WORKER_PROTOCOL, checkToWorker, fileStamp, idOf, WORKER_MAX_PIECE } from './protocol';
+import {
+  BM_WORKER_PROTOCOL,
+  checkToWorker,
+  fileStamp,
+  idOf,
+  MAX_STRETCH,
+  WORKER_MAX_PIECE,
+} from './protocol';
 
 const hello = {
   t: 'hello',
@@ -11,6 +18,7 @@ const hello = {
 };
 
 const request = { t: 'request', id: 7, node: 'aes', offset: 0, length: 65536 };
+const write = { t: 'write', id: 8, node: 'aes', offset: 0, length: MAX_STRETCH, file: 'f1', at: 0 };
 
 describe('the worker protocol: checkToWorker', () => {
   it('takes well-formed messages', () => {
@@ -20,6 +28,8 @@ describe('the worker protocol: checkToWorker', () => {
     expect(checkToWorker({ ...request, port: 'out', priority: -3, pin: true })).toBeNull();
     expect(checkToWorker({ ...request, length: WORKER_MAX_PIECE })).toBeNull();
     expect(checkToWorker({ ...request, offset: 2 ** 53 - 1 - 65536 })).toBeNull();
+    expect(checkToWorker(write)).toBeNull();
+    expect(checkToWorker({ ...write, port: 'out', priority: 1, length: 0, last: true })).toBeNull();
     expect(checkToWorker({ t: 'command', id: 2, cmd: { cmd: 'stats' } })).toBeNull();
     expect(checkToWorker({ t: 'cancel', id: 3, rid: 7 })).toBeNull();
     expect(checkToWorker({ t: 'file', id: 4, file: 'f1', source: new Blob(['x']) })).toBeNull();
@@ -58,6 +68,15 @@ describe('the worker protocol: checkToWorker', () => {
     ['a port that is not a string', { ...request, port: 7 }],
     ['a priority that is not an integer', { ...request, priority: 'x' }],
     ['a pin that is not a bool', { ...request, pin: 'yes' }],
+    ['a write over 64 MiB', { ...write, length: MAX_STRETCH + 1 }],
+    ['a write past 2^53 of the value', { ...write, offset: 2 ** 53 - 5 }],
+    ['a write past 2^53 of the file', { ...write, at: 2 ** 53 - 5 }],
+    ['a write without its place', { ...write, at: undefined }],
+    ['a write into a path', { ...write, file: '../a' }],
+    ['a write of no node', { ...write, node: undefined }],
+    ['a write with a port that is not a string', { ...write, port: 7 }],
+    ['a write with a priority that is not an integer', { ...write, priority: 1.5 }],
+    ['a write whose end is not a bool', { ...write, last: 1 }],
     ['a command that is not an object', { t: 'command', id: 1, cmd: 'load' }],
     ['a command without a name', { t: 'command', id: 1, cmd: { cmd: 7 } }],
     ['a cancel without a rid', { t: 'cancel', id: 1, rid: -1 }],

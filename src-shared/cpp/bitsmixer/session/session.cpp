@@ -40,6 +40,7 @@ std::vector<uint8_t> hexValue(const std::string& s) {
 }
 
 constexpr size_t kContentPiece = 64 * 1024;
+constexpr uint64_t kMaxStretch = 64u << 20; // a write's window
 
 std::string asHex(const std::vector<uint8_t>& bytes) {
     std::string result(bytes.size() * 2, '0');
@@ -76,10 +77,15 @@ Session::Session(const SessionConfig& config) {
         std::lock_guard<std::mutex> l(listenerMu_);
         if (listener_) listener_();
     });
+    writes_ = std::make_unique<ValueWrites>(!config.sliced, [this] {
+        std::lock_guard<std::mutex> l(listenerMu_);
+        if (listener_) listener_();
+    });
 }
 
 Session::~Session() {
     eval_->setListener({});
+    writes_.reset();
     {
         std::lock_guard<std::mutex> l(mu_);
         pending_.clear();
@@ -115,6 +121,12 @@ bool Session::removeFile(const std::string& id) {
         // The same file open under another id (two documents of it): its values still serve that
         for (const auto& [other, entry] : files_) another = another || entry.stamp == stamp;
     }
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        for (auto& [rid, p] : pending_)
+            if (p.write && p.write->fileId == id) cancelPending(p);
+    }
+    writes_->cancelFile(id);
     // Its values may hold chunks that read it, and a long-lived host's next file has a new stamp:
     // what was worked out from it would only fill the cache
     if (!another) eval_->cache().dropSource("bm.file:" + stamp);
@@ -404,49 +416,142 @@ void Session::request(uint64_t rid, const Request& rq, uint64_t tag) {
     TicketPtr t = eval_->request(rq);
     {
         std::lock_guard<std::mutex> l(mu_);
-        pending_[rid] = Pending{std::move(t), tag, rq.node};
+        pending_[rid] = Pending{std::move(t), tag, rq.node, nullptr};
     }
     std::lock_guard<std::mutex> l(listenerMu_);
     if (listener_) listener_();
 }
 
+std::shared_ptr<const FileSource> Session::saveTarget(const std::string& id) const {
+    std::lock_guard<std::mutex> l(filesMu_);
+    auto it = files_.find(id);
+    if (it == files_.end()) throw FormError("unknown file id");
+    if (!it->second.saveTarget || !it->second.file)
+        throw doc::ContainerError("notSaveTarget",
+                                  "a value is written only into a file opened to save into");
+    return it->second.file;
+}
+
+void Session::write(uint64_t rid, const json& cmd, uint64_t tag) {
+    auto count = [&](const char* name) {
+        if (!cmd.contains(name) || !cmd[name].is_number_unsigned())
+            throw FormError(std::string("valueWrite: ") + name + " is a number >= 0");
+        return cmd[name].get<uint64_t>();
+    };
+    auto text = [&](const char* name) {
+        if (!cmd.contains(name) || !cmd[name].is_string())
+            throw FormError(std::string("valueWrite: ") + name + " is a string");
+        return cmd[name].get<std::string>();
+    };
+    Pending p;
+    p.tag = tag;
+    p.write = std::make_shared<ValueWrite>();
+    p.write->fileId = text("file");
+    p.write->at = count("at");
+    if (cmd.contains("last")) {
+        if (!cmd["last"].is_boolean()) throw FormError("valueWrite: last is a bool");
+        p.write->last = cmd["last"].get<bool>();
+    }
+    Request rq;
+    rq.offset = count("offset");
+    rq.length = count("length");
+    if (rq.length > kMaxStretch) throw FormError("valueWrite: length is at most 64 MiB");
+    if (rq.offset > UINT64_MAX - rq.length || p.write->at > UINT64_MAX - rq.length)
+        throw FormError("valueWrite: a range past 2^64");
+    if (rq.length) {
+        rq.node = text("node");
+        if (cmd.contains("port")) rq.port = text("port");
+        if (cmd.contains("priority")) {
+            if (!cmd["priority"].is_number_integer()) throw FormError("valueWrite: priority");
+            rq.priority = cmd["priority"].get<int>();
+        }
+        if (cmd.contains("item")) rq.item = count("item");
+        if (cmd.contains("pass")) rq.pass = count("pass");
+    }
+    // Refused now, not after a value that takes minutes
+    (void)saveTarget(p.write->fileId);
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        if (pending_.count(rid)) throw FormError("valueWrite: this id is pending already");
+    }
+    p.node = rq.node;
+    if (rq.length) p.ticket = eval_->request(rq);
+    {
+        std::lock_guard<std::mutex> l(mu_);
+        pending_[rid] = std::move(p);
+    }
+    std::lock_guard<std::mutex> l(listenerMu_);
+    if (listener_) listener_();
+}
+
+void Session::cancelPending(const Pending& p) {
+    if (p.write) p.write->cancelled = true;
+    if (p.ticket) p.ticket->cancel();
+}
+
+void Session::startWrites() {
+    std::lock_guard<std::mutex> l(mu_);
+    for (auto& [rid, p] : pending_) {
+        if (!p.write || p.writing) continue;
+        if (p.ticket && p.ticket->outcome() != Ticket::Outcome::Value) continue;
+        ValueWrite& w = *p.write;
+        p.writing = true;
+        if (w.cancelled) {
+            w.finished = true;
+            continue;
+        }
+        try {
+            w.file = saveTarget(w.fileId);
+            if (p.ticket) w.window = p.ticket->window();
+            writes_->add(p.write);
+        } catch (const std::exception&) {
+            w.file.reset();
+            w.failure = std::current_exception();
+            w.finished = true;
+        }
+    }
+}
+
 bool Session::cancel(uint64_t rid) {
-    TicketPtr t;
+    Pending p;
     {
         std::lock_guard<std::mutex> l(mu_);
         auto it = pending_.find(rid);
         if (it == pending_.end()) return false;
-        t = it->second.ticket;
+        p = it->second;
     }
-    t->cancel();
+    cancelPending(p);
     std::lock_guard<std::mutex> l(listenerMu_);
     if (listener_) listener_();
     return true;
 }
 
 size_t Session::cancelNode(const std::string& node) {
-    std::vector<TicketPtr> some;
+    std::vector<Pending> some;
     {
         std::lock_guard<std::mutex> l(mu_);
         std::string inside = node + "/";
         for (auto& [rid, p] : pending_) {
-            if (p.node == node || p.node.compare(0, inside.size(), inside) == 0)
-                some.push_back(p.ticket);
+            if (p.node == node || p.node.compare(0, inside.size(), inside) == 0) some.push_back(p);
         }
     }
-    for (auto& t : some) t->cancel();
+    for (auto& p : some) cancelPending(p);
     std::lock_guard<std::mutex> l(listenerMu_);
     if (listener_) listener_();
     return some.size();
 }
 
 std::vector<Completion> Session::takeCompletions() {
+    startWrites();
     std::vector<Completion> out;
     std::lock_guard<std::mutex> l(mu_);
     for (auto it = pending_.begin(); it != pending_.end();) {
         const TicketPtr& t = it->second.ticket;
-        auto outcome = t->outcome();
-        if (outcome == Ticket::Outcome::Pending) {
+        const ValueWrite* w = it->second.write.get();
+        auto outcome = t ? t->outcome() : Ticket::Outcome::Value;
+        // A write whose window came just now is the next call's to start
+        const bool writes = w && outcome == Ticket::Outcome::Value;
+        if (outcome == Ticket::Outcome::Pending || (writes && !w->finished)) {
             ++it;
             continue;
         }
@@ -454,7 +559,13 @@ std::vector<Completion> Session::takeCompletions() {
         c.rid = it->first;
         c.tag = it->second.tag;
         c.outcome = outcome;
-        if (outcome == Ticket::Outcome::Value) {
+        if (w) {
+            c.isWrite = true;
+            c.failure = w->failure;
+            c.written = w->written;
+            if (w->cancelled && !w->failure) c.outcome = Ticket::Outcome::Cancelled;
+            if (t) c.size = t->valueSize();
+        } else if (outcome == Ticket::Outcome::Value) {
             c.window = t->window();
             c.size = t->valueSize();
             try {
@@ -463,7 +574,7 @@ std::vector<Completion> Session::takeCompletions() {
                 // A tail read can fail independently of the requested window.
             }
         }
-        c.status = t->status();
+        if (t) c.status = t->status();
         out.push_back(std::move(c));
         it = pending_.erase(it);
     }
@@ -506,7 +617,16 @@ json Session::formatsToJson(const detect::Result& result) {
 
 size_t Session::pump(size_t chunks) {
     auto* sliced = dynamic_cast<SlicedExecutor*>(exec_.get());
-    return sliced ? sliced->pump(chunks) : 0;
+    if (!sliced) return 0;
+    startWrites();
+    // A piece of a write and the evaluator's slices take turns, so neither waits for the other
+    if (!wrote_ && writes_->step()) {
+        wrote_ = true;
+        return 1;
+    }
+    wrote_ = false;
+    const size_t used = sliced->pump(chunks);
+    return used ? used : (writes_->step() ? 1 : 0);
 }
 
 json Session::errorJson(const std::string& key, const std::vector<ErrorValue>& values,

@@ -18,6 +18,7 @@
 #include "engine/executor.h"
 #include "core/platform.h"
 #include "core/rope.h"
+#include "session/replies.h"
 #include "session/session.h"
 
 #include <emscripten/emscripten.h>
@@ -260,6 +261,21 @@ EMSCRIPTEN_KEEPALIVE const char* bm_request(double rid, const char* text) {
     return std::strcmp(r, "{\"ok\":true}") == 0 ? out("") : r;
 }
 
+// A stretch of a node's output into a save target, as write `rid` (Session::write) -> "" when it's
+// pending, else the error reply. Its answer comes from bm_take(), a cancel names it as a request.
+EMSCRIPTEN_KEEPALIVE const char* bm_write(double rid, const char* text) {
+    if (!safeId(rid)) return out(errorReply("bad-request", "a request id is 1..2^53").dump());
+    const char* r = guarded([&]() -> json {
+        if (!g_session) return errorReply("bad-command", "the engine isn't started");
+        json j = json::parse(text);
+        if (!j.is_object()) return errorReply("bad-json", "a write is a JSON object");
+        auto id = static_cast<uint64_t>(rid);
+        g_session->write(id, j, id);
+        return json{{"ok", true}};
+    });
+    return std::strcmp(r, "{\"ok\":true}") == 0 ? out("") : r;
+}
+
 // Cancels a pending request: it completes as cancelled. 1 if it was pending.
 EMSCRIPTEN_KEEPALIVE int bm_cancel(double rid) {
     if (!g_session || !safeId(rid)) return 0;
@@ -267,11 +283,19 @@ EMSCRIPTEN_KEEPALIVE int bm_cancel(double rid) {
 }
 
 // The requests finished since the last call: [{ rid, ok, outcome, state, length?, size?, cut?,
-// error?, repeat? }]. A value's window waits in the engine for bm_window_copy().
+// error?, repeat? }], and a write's reply with its `rid` and `write`. A value's window waits in the
+// engine for bm_window_copy().
 EMSCRIPTEN_KEEPALIVE const char* bm_take() {
     json all = json::array();
     if (!g_session) return out(all.dump());
     for (auto& c : g_session->takeCompletions()) {
+        if (c.isWrite) {
+            json r = bineye::bitsmixer::writeReply(c);
+            r["rid"] = c.rid;
+            r["write"] = true;
+            all.push_back(std::move(r));
+            continue;
+        }
         json r{{"rid", c.rid},
                {"ok", true},
                {"outcome", outcomeName(c.outcome)},

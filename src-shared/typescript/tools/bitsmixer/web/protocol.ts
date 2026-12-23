@@ -11,10 +11,13 @@
  */
 
 /** Raised on any change to the messages or their fields; the worker refuses a page of another */
-export const BM_WORKER_PROTOCOL = 2;
+export const BM_WORKER_PROTOCOL = 3;
 
 /** The largest window one reply carries: the client cuts larger ones into pieces */
 export const WORKER_MAX_PIECE = 4 << 20;
+
+/** The longest stretch one write takes (the engine's own limit, session.cpp) */
+export const MAX_STRETCH = 64 << 20;
 
 /** Ids and offsets are JavaScript numbers: exact up to 2^53 */
 export const MAX_SAFE = Number.MAX_SAFE_INTEGER;
@@ -69,6 +72,19 @@ export type ToWorker =
       item?: number;
       pass?: number;
     }
+  /** A stretch of a node's output into a save target's file; a cancel names it as a request */
+  | {
+      t: 'write';
+      id: number;
+      node: string;
+      port?: string;
+      offset: number;
+      length: number;
+      priority?: number;
+      file: string;
+      at: number;
+      last?: boolean;
+    }
   | { t: 'cancel'; id: number; rid: number }
   /**
    * A file the user picked: a File (read with FileReaderSync) or an OPFS file handle. Where the
@@ -83,7 +99,7 @@ export type ToWorker =
       opfsPath?: string[];
       /** An OPFS file opened for writing too: a document's working copy */
       writable?: boolean;
-      /** An OPFS file the user chose to save data into: the only kind fileWrite writes */
+      /** An OPFS file the user chose to save data into: the only kind a save writes */
       saveTarget?: boolean;
     }
   | { t: 'test'; id: number; test: WorkerTest; ms?: number; name?: string; size?: number }
@@ -104,6 +120,11 @@ function isId(v: unknown): v is number {
 function isCount(v: unknown, max = MAX_SAFE): v is number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= max;
 }
+
+const isPriority = (v: unknown) =>
+  typeof v === 'number' && Number.isSafeInteger(v) && Math.abs(v) <= 2 ** 31 - 1;
+
+const FILE_ID = /^[A-Za-z0-9_.-]{1,64}$/;
 
 const TESTS: WorkerTest[] = ['trap', 'abort', 'fill', 'release', 'stall', 'generate', 'opfs'];
 
@@ -146,20 +167,25 @@ export function checkToWorker(m: unknown): string | null {
       if (!isCount(o.length, WORKER_MAX_PIECE) || o.length === 0)
         return 'request: length is 1..4 MiB';
       if (o.offset > MAX_SAFE - o.length) return 'request: offset + length is past 2^53';
-      if (
-        o.priority !== undefined &&
-        (typeof o.priority !== 'number' ||
-          !Number.isSafeInteger(o.priority) ||
-          Math.abs(o.priority) > 2 ** 31 - 1)
-      )
-        return 'request: priority';
+      if (o.priority !== undefined && !isPriority(o.priority)) return 'request: priority';
       if (o.pin !== undefined && typeof o.pin !== 'boolean') return 'request: pin';
       if (o.format !== undefined && typeof o.format !== 'boolean') return 'request: format';
+      return null;
+    case 'write':
+      if (typeof o.node !== 'string' || o.node.length > 1024) return 'write: node';
+      if (o.port !== undefined && (typeof o.port !== 'string' || o.port.length > 1024))
+        return 'write: port';
+      if (typeof o.file !== 'string' || !FILE_ID.test(o.file)) return 'write: file';
+      if (!isCount(o.length, MAX_STRETCH)) return 'write: length is 0..64 MiB';
+      if (!isCount(o.offset, MAX_SAFE - o.length)) return 'write: offset + length is past 2^53';
+      if (!isCount(o.at, MAX_SAFE - o.length)) return 'write: at + length is past 2^53';
+      if (o.priority !== undefined && !isPriority(o.priority)) return 'write: priority';
+      if (o.last !== undefined && typeof o.last !== 'boolean') return 'write: last';
       return null;
     case 'cancel':
       return isId(o.rid) ? null : 'cancel: rid';
     case 'file': {
-      if (typeof o.file !== 'string' || !/^[A-Za-z0-9_.-]{1,64}$/.test(o.file))
+      if (typeof o.file !== 'string' || !FILE_ID.test(o.file))
         return 'file: an id of 1..64 letters, digits, _ . -';
       if (o.writable !== undefined && typeof o.writable !== 'boolean') return 'file: writable';
       if (o.saveTarget !== undefined && typeof o.saveTarget !== 'boolean')

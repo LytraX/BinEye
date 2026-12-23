@@ -16,6 +16,7 @@ import type {
   BmPieceReply,
   BmPieceRequest,
   BmTransport,
+  BmWritePiece,
 } from './types';
 
 type Json = Record<string, unknown>;
@@ -63,9 +64,9 @@ export const SHARED_SLOT = 4 << 20;
  * host's `kBindingsVersion` (src-bin/bitsmixer/Bindings.h), raised with it. 3: the
  * host's engine takes a patched input, which this page sends for a large Input value's edits.
  * 4: the working copies are named by the document's file (`docPath`), and `workMove`.
- * 5: the chain library (`library`)
+ * 5: the chain library (`library`). 7: `__bmCommand` takes `valueWrite`
  */
-export const BM_HOST_BINDINGS = 6;
+export const BM_HOST_BINDINGS = 7;
 
 /** How the host's bindings compare with this page's: the same, older (or without a version), newer */
 export type HostMatch = 'same' | 'older' | 'newer';
@@ -124,6 +125,11 @@ abstract class DesktopTransport implements BmTransport {
   }
 
   abstract piece(req: BmPieceRequest): Promise<{ reply: BmPieceReply; bytes: Uint8Array }>;
+
+  async write(req: BmWritePiece): Promise<BmPieceReply> {
+    const reply = await this.command({ cmd: 'valueWrite', ...req });
+    return reply as unknown as BmPieceReply;
+  }
 
   cancel(rid: number): void {
     void this.win.__bmCancel(rid);

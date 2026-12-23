@@ -79,7 +79,7 @@ worker's garbage collection lands in a slice about every half second. The longes
 most runs, and one slice of 31–45 ms in 3 runs of 9, early in Base64's reads. A whole op as one
 slice would block for as long as it runs: Reverse of 1.5 GiB was one slice of 1.5 s.
 
-## The protocol (version 2)
+## The protocol (version 3)
 
 `web/protocol.ts`. One message per `postMessage`, each with an `id`; the worker's reply carries it.
 The commands and their replies are HOST.md's, as JSON; what differs is what a worker can do: no
@@ -90,8 +90,9 @@ frames, no shared memory, no OS handles.
 | `hello` | `protocol`, `budget`, `spillLimit`, `glue` (the Emscripten glue's URL), `wasm` (its bytes), `test?` | `{ ok, folder, sweep, estimate, ms }`; the first message |
 | `command` | `cmd`: `{ cmd: load \| edit \| status \| stats \| closeFile \| doc… \| fileQuick, ... }` (HOST.md), or `slices` (the worker's slice numbers) | the engine's reply |
 | `request` | `id` is the request's own; `node`, `port?`, `offset`, `length` (≤ 4 MiB), `priority?`, `pin?` | `{ ok, outcome, state, length, size, cut?, error? }` and the window's bytes as a transferred `ArrayBuffer` |
-| `cancel` | `rid`: the request's id | `{ found }`; the request then ends as `cancelled` |
-| `file` | `file` (its id in the graph), and `source`: a `File` or an OPFS `FileSystemFileHandle`, or `opfsPath`: the file's path in the origin's OPFS, for a browser that can't post the handle (Safari); `writable?` (an OPFS file only: a document the engine writes), `saveTarget?` (an OPFS file a save fills: writable, and the only kind `fileWrite` takes) | `{ ok, size, stamp }` |
+| `write` | `id` is the write's own; `node`, `port?`, `offset`, `length` (≤ 64 MiB), `priority?`, `file`, `at`, `last?`: HOST.md's `valueWrite` | `{ ok, outcome, state, written, size, cut?, error? }`, once it's written |
+| `cancel` | `rid`: the request's or the write's id | `{ found }`; it then ends as `cancelled` |
+| `file` | `file` (its id in the graph), and `source`: a `File` or an OPFS `FileSystemFileHandle`, or `opfsPath`: the file's path in the origin's OPFS, for a browser that can't post the handle (Safari); `writable?` (an OPFS file only: a document the engine writes), `saveTarget?` (an OPFS file a save fills: writable, and the only kind `write` and `fileWrite` take) | `{ ok, size, stamp }` |
 | `test` | `test`: `trap`, `abort`, `fill`, `release`, `stall`, `generate`, `opfs`; only for a worker whose hello said `test` | per test |
 | `bye` | | `{ ok }`; the worker removes its OPFS folder, releases its lock and closes |
 
@@ -105,9 +106,10 @@ as the desktop's engine exits with code 2. Each version:
 - **1**: the messages above.
 - **2**: `file`'s `writable`; the document commands. A container's refusal is
   `{ ok: false, error: { code: "document", reason } }`, as on the desktop.
+- **3**: `write`.
 
 **Hostile input.** The worker checks every message before it acts (`checkToWorker`): its type, an
-id of 1..2^53, every field's type and range, offsets and lengths against 2^53 and 4 MiB, a file id
+id of 1..2^53, every field's type and range, offsets and lengths against 2^53 and the largest window or stretch, a file id
 of letters and digits, a source that is a `File` or an OPFS handle. The engine checks requests
 again (`worker_main.cpp`). A bad message gets `{ ok: false, error: { code: "bad-command" } }`, or
 nothing when it has no usable id, and the worker goes on. The self-test sends 29 such messages.

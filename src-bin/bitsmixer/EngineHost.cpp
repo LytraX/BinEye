@@ -187,7 +187,7 @@ struct EngineHost::Impl {
         std::string id;
         OpenedFile f;
         bool writable = false;   // a document's file
-        bool saveTarget = false; // a file the user chose to save data into (fileWrite's)
+        bool saveTarget = false; // a file the user chose to save data into
         std::string destination; // The bound path, when the open file is its staging file
         unsigned destinationMode = 0;
         bool created = false; // the chosen file itself, made for the save: it goes when that fails
@@ -657,20 +657,28 @@ void EngineHost::command(const std::string& json, ReplyFn done) {
         "load",      "edit",       "status",       "stats",          "cancelNode",
         "closeFile", "stageInput", "releaseInput", "readInputBytes", "docOpen",
         "docCreate", "docSave",    "docInfo",      "docClose",       "docCompact",
-        "docExport", "fileQuick",  "fileWrite",    "fileStamp"};
+        "docExport", "fileQuick",  "fileWrite",    "fileStamp",      "valueWrite"};
     if (!in.isObject() || !allowed.count(cmd)) {
         done(hostError("bad-command", "not a command the page may send: " + cmd));
         return;
     }
+    // A write is answered when it's done and can be cancelled, as a window request
+    uint64_t pageRid = 0;
+    if (cmd == "valueWrite" && (!in.u64("rid", pageRid) || pageRid == 0)) {
+        done(hostError("bad-request", "a write needs its rid"));
+        return;
+    }
     auto* d = impl_.get();
-    d->post([d, json, done]() mutable {
+    d->post([d, json, pageRid, done]() mutable {
         auto inst = d->ensureStarted();
         if (!inst) {
             done(hostError("engine-gone", "the engine could not start", "start", 0));
             return;
         }
         uint64_t id = d->nextId++;
-        d->register_(inst, id, Impl::Pending{std::move(done)});
+        Impl::Pending p{std::move(done)};
+        p.pageRid = pageRid;
+        d->register_(inst, id, std::move(p));
         d->send(inst, Kind::Command, id, json);
     });
 }
@@ -1410,8 +1418,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     if (op == "open") {
         std::string path = in.str("path");
         bool create = flag("create");
-        // A save target (target "save"): data saved into a file the save dialog gave; the engine's
-        // fileWrite writes nothing else
+        // A save target (target "save"): data saved into a file the save dialog gave; the engine
+        // writes data into nothing else
         const bool saveTarget = in.str("target") == "save";
         bool approved;
         {

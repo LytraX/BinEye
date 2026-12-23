@@ -226,6 +226,12 @@ export interface BmWindow {
   formats?: import('../../../format/detection/types').FormatDetection;
 }
 
+/** A stretch the engine wrote: its bytes (fewer than asked where the value ends), the value's size */
+export interface BmWritten {
+  written: number;
+  size: number | null;
+}
+
 /** A pending request: its result, and its cancel */
 export interface BmRequest {
   readonly id: number;
@@ -293,7 +299,7 @@ export interface BmFileRef {
 /** Opening a file: `writable` for a document's container (a working copy, the user's sheet) */
 export interface BmOpenOptions {
   writable?: boolean;
-  /** A file the user chose to save data into: writable, and the only kind fileWrite writes */
+  /** A file the user chose to save data into: writable, and the only kind a save writes */
   saveTarget?: boolean;
 }
 
@@ -370,12 +376,30 @@ export interface BmPieceRequest {
   pass?: number;
 }
 
+/**
+ * A stretch of a node's output, written by the engine into a file opened to save into: at `at`,
+ * where the file is cut first. `last` flushes the file; its length may be 0, with nothing read
+ */
+export interface BmWritePiece {
+  rid: number;
+  node: string;
+  port?: string;
+  offset: number;
+  length: number;
+  priority?: number;
+  file: string;
+  at: number;
+  last?: boolean;
+}
+
 /** The engine's reply to a window request (the host's own errors share the shape) */
 export interface BmPieceReply {
   ok: boolean;
   outcome?: 'value' | 'error' | 'cancelled' | 'stale';
   state?: BmNodeState;
   length?: number;
+  /** A write's: the bytes it put in the file */
+  written?: number;
   size?: number;
   cut?: { limit: string; value: string };
   repeat?: BmRepeatFacts;
@@ -401,7 +425,9 @@ export interface BmTransport {
   command(cmd: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** One window: its reply and its bytes (empty unless the outcome is a value) */
   piece(req: BmPieceRequest): Promise<{ reply: BmPieceReply; bytes: Uint8Array }>;
-  /** Cancels a pending piece by its rid */
+  /** One stretch written into a save target: answered when it's in the file */
+  write(req: BmWritePiece): Promise<BmPieceReply>;
+  /** Cancels a pending piece or write by its rid */
   cancel(rid: number): void;
   /**
    * The user stopped the work: an engine that can't take the cancels up in time is replaced. Only

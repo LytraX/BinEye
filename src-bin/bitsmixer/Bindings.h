@@ -10,7 +10,7 @@
 // Bindings (all async, JSON in and out):
 //   __bmInfo()            the route, the scheme, the slot size, the engine's state, and the
 //                         bindings' version (kBindingsVersion)
-//   __bmCommand(cmd)      load, edit, status, stats, closeFile
+//   __bmCommand(cmd)      load, edit, status, stats, closeFile, valueWrite
 //   __bmRead(req)         E only: { rid, node, port, offset, length, priority, pin, dst, cap }
 //   __bmCancel(rid)       the page's request id
 //   __bmOpenFile(path)    a file the user picked (the open dialog), opened for the engine
@@ -45,7 +45,8 @@ constexpr const char* kScheme = "bineye-bm";
 //   `work` would hand a copy of a file its original's working copy, which the page now opens.
 // - 5: __bmDocFile's `library`, the chain library (Library.h).
 // - 6: __bmHistoryMenu, the macOS Edit menu state.
-constexpr int kBindingsVersion = 6;
+// - 7: __bmCommand takes `valueWrite`, which __bmCancel cancels by its `rid`.
+constexpr int kBindingsVersion = 7;
 
 struct Options {
     // The page origins allowed to use the scheme: the app's (the embedded server, or Vite's in a

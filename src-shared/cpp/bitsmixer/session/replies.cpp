@@ -73,6 +73,23 @@ json completionReply(const Completion& c, uint64_t capacity) {
     return r;
 }
 
+json writeReply(const Completion& c) {
+    if (c.failure) {
+        try {
+            std::rethrow_exception(c.failure);
+        } catch (const OpError&) {
+            // The value's bytes couldn't be read
+            return failedWindowReply(json::object());
+        } catch (...) {
+            return caughtErrorReply();
+        }
+    }
+    json r = completionReply(c, 0);
+    r.erase("length");
+    if (c.outcome == Ticket::Outcome::Value) r["written"] = c.written;
+    return r;
+}
+
 json failedWindowReply(const json& reply) {
     json r{{"ok", true}, {"outcome", "error"}, {"state", "error"}};
     try {

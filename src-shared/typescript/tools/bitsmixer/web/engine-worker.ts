@@ -38,6 +38,7 @@ interface EngineModule {
   _bm_shutdown(): void;
   _bm_command(json: number): number;
   _bm_request(rid: number, json: number): number;
+  _bm_write(rid: number, json: number): number;
   _bm_cancel(rid: number): number;
   _bm_take(): number;
   _bm_window_ptr(): number;
@@ -47,7 +48,7 @@ interface EngineModule {
   _bm_busy(): number;
   _bm_status(): number;
   _bm_heap(): number;
-  /** `access`: 0 read-only, 1 writable, 2 a save target (writable, and fileWrite's to write) */
+  /** `access`: 0 read-only, 1 writable, 2 a save target (writable, and a save's to write) */
   _bm_add_file(id: number, handle: number, size: number, stamp: number, access: number): number;
   _bm_test_trap(): void;
   _bm_test_abort(): void;
@@ -496,8 +497,10 @@ function deliver(): void {
   const done = JSON.parse(m.UTF8ToString(m._bm_take())) as Json[];
   for (const r of done) {
     const rid = Number(r.rid);
+    const write = r.write === true;
     delete r.rid;
-    if (r.outcome !== 'value') {
+    delete r.write;
+    if (write || r.outcome !== 'value') {
       reply(rid, r);
       continue;
     }
@@ -687,6 +690,14 @@ async function handle(m: ToWorker): Promise<void> {
       }
       deliver(); // a cached window is there at once
       schedule();
+      return;
+    }
+    case 'write': {
+      const { t: _t, id, ...rq } = m;
+      void _t;
+      const err = call(p => engine._bm_write(id, p), JSON.stringify(rq));
+      if (err) reply(id, parse(err));
+      else schedule();
       return;
     }
     case 'cancel':
