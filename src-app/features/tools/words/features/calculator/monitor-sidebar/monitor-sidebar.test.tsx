@@ -268,6 +268,22 @@ describe('the tabs', () => {
     expect(names()).toEqual(['Number Monitor', 'LED Monitor']);
   });
 
+  it('a view shown again is where it was scrolled to; a tab closed forgets it', () => {
+    select('num2');
+    pin();
+    fireEvent.scroll(view(), { target: { scrollTop: 300 } });
+    select('led');
+    expect(view().scrollTop).toBe(0);
+    fireEvent.click(tabs()[0]);
+    expect(view().scrollTop).toBe(300);
+
+    select('bits');
+    fireEvent.scroll(view(), { target: { scrollTop: 200 } });
+    select('led');
+    select('bits');
+    expect(view().scrollTop).toBe(0);
+  });
+
   it('are no edit: no unsaved mark and no undo step', () => {
     act(() => flushHistory());
     act(() => useViewStateStore.setState({ isUnsaved: false }));

@@ -2,7 +2,7 @@
  * The calculator's monitor sidebar: the shared one (features/node-canvas/monitor-sidebar/) with the
  * sheet's monitors. Its width and whether it's open are preferences (words-settings.ts).
  */
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@i18n';
@@ -98,6 +98,8 @@ export const CalculatorMonitorSidebar = memo(function CalculatorMonitorSidebar()
     calculator.picker.open ? calculator.picker.width : 0
   );
   const focusAsk = useFocusAsks();
+  /** How far down each open tab's view is, by its key */
+  const [scrolled] = useState(() => new Map<string, number>());
   useEffect(() => startMonitorTabs(), []);
 
   const sheetId = useSidebar(monitorTabs, s => s.shown?.sheet ?? '');
@@ -127,15 +129,27 @@ export const CalculatorMonitorSidebar = memo(function CalculatorMonitorSidebar()
         const { node, output } = of(id);
         return node ? { node, output } : null;
       }}
-      view={id => {
+      view={(id, keys) => {
         const { kind, wired } = of(id);
         return (
           kind && (
             <MonitorViewBox id={id} kind={kind} wired={wired}>
-              {box => <MonitorView sheetId={sheetId} id={id} kind={kind} width={box.width} />}
+              {box => (
+                <MonitorView
+                  sheetId={sheetId}
+                  id={id}
+                  kind={kind}
+                  width={box.width}
+                  scrolled={scrolled}
+                  viewKey={keys.view}
+                />
+              )}
             </MonitorViewBox>
           )
         );
+      }}
+      onOpenTabs={isOpen => {
+        for (const key of [...scrolled.keys()]) if (!isOpen(key)) scrolled.delete(key);
       }}
       onReveal={id => reveal.onCanvas(engine, id)}
       settings={settings}

@@ -3,7 +3,7 @@
  * under a bar with its value's width, a Number's formats and Copy. It reads its monitor and its value
  * alone, so nothing else on the sheet draws it.
  */
-import { memo, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuChevronDown, LuCopy } from 'react-icons/lu';
 import { useShallow } from 'zustand/react/shallow';
@@ -35,6 +35,9 @@ interface MonitorViewProps {
   kind: MonitorKind;
   /** The panel's content, in CSS px */
   width: number;
+  /** Where the view's scroll position is kept while its tab is open, under `viewKey` */
+  scrolled: Map<string, number>;
+  viewKey: string;
 }
 
 const nodeIn = (state: DocumentData, sheetId: SheetId, id: CalculatorNodeId) =>
@@ -56,6 +59,8 @@ export const MonitorView = memo(function MonitorView({
   id,
   kind,
   width,
+  scrolled,
+  viewKey,
 }: MonitorViewProps) {
   const settings = useDocumentStore(
     useShallow(state => monitorSettings(nodeIn(state, sheetId, id) ?? ({ id } as CalculatorNode)))
@@ -64,6 +69,9 @@ export const MonitorView = memo(function MonitorView({
     state => selectSheetValues(state, sheetId).nodeValues.get(id) ?? null
   );
   const content = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (content.current) content.current.scrollTop = scrolled.get(viewKey) ?? 0;
+  }, [scrolled, viewKey]);
   const { t } = useTranslation();
   return (
     <>
@@ -81,7 +89,13 @@ export const MonitorView = memo(function MonitorView({
       </div>
       <div className={styles.frame}>
         {/* A press in the view gives it the focus, so the keys are the panel's and not the sheet's */}
-        <div ref={content} className={styles.body} tabIndex={-1} data-words-monitor-view={kind}>
+        <div
+          ref={content}
+          className={styles.body}
+          tabIndex={-1}
+          data-words-monitor-view={kind}
+          onScroll={e => scrolled.set(viewKey, e.currentTarget.scrollTop)}
+        >
           <MonitorBody {...settings} kind={kind} value={value} room={width} />
         </div>
         <FlexyScrollbar contentRef={content} orientation="vertical" overlay visibleWhileScrolling />
