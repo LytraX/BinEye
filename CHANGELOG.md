@@ -5,10 +5,12 @@ Microsoft Store app. The VS Code extension has its own changelog:
 [src-vscode/CHANGELOG.md](src-vscode/CHANGELOG.md).
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/): one `## X.Y.Z – date`
-heading per release, newest first, with `### Added`, `### Changed`, `### Fixed` and `### Removed`
-sections (only the ones a release needs). Release candidates (`X.Y.Z-rc.N`) get no heading of their
-own; their changes are listed under the release they lead to. Versions follow
-[semantic versioning](https://semver.org/).
+heading per release, newest first, with `### Added`, `### Changed`, `### Changes for scripts`,
+`### Fixed` and `### Removed` sections (only the ones a release needs). Release candidates
+(`X.Y.Z-rc.N`) get no heading of their own; their changes are listed under the release they lead to.
+
+The major version changes with a significant step for BinEye, such as a rewrite. A minor version may
+change what scripts rely on, which is listed under *Changes for scripts*. A patch version only fixes.
 
 ## Unreleased
 
@@ -43,6 +45,12 @@ own; their changes are listed under the release they lead to. Versions follow
   that took half a minute now takes less than a second.
 - BitsMixer: an Input keeps the height you drag it to, however short its value is. A double click on
   its corner, or on a List's, lets it follow its value again.
+
+### Changes for scripts
+
+- `bineye-cli` with nothing after it shows its help on the standard output and ends with 0, not with 2
+  on the error output, and `-h` is the same as `--help`. A script whose whole command comes from an
+  empty variable no longer fails: write the command itself in the script, as in `bineye-cli run "$FILE"`.
 
 ### Fixed
 
