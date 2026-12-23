@@ -82,6 +82,21 @@ export function useSidebar<Mode extends string, T>(
   return useStore(tabs.store, pick);
 }
 
+/** What the reader did on a sheet while its stored pins were read */
+interface Meanwhile {
+  asked: boolean;
+  lock?: boolean;
+}
+
+/** A sheet's pins as read, some without their monitor, and the tabs before and after them */
+interface Waiting {
+  scope: string;
+  stored: readonly string[];
+  meanwhile: Meanwhile;
+  before: SheetTabs;
+  after: SheetTabs;
+}
+
 export class SidebarTabs<Mode extends string = never> {
   readonly store: StoreApi<SidebarState<Mode>> = createStore<SidebarState<Mode>>()(() => ({
     shown: null,
@@ -100,7 +115,9 @@ export class SidebarTabs<Mode extends string = never> {
    * The stored pins being read for a sheet shown for the first time, and what the reader did there
    * meanwhile: asked for something by name, and the lock chosen
    */
-  private reading = new Map<string, { asked: boolean; lock?: boolean }>();
+  private reading = new Map<string, Meanwhile>();
+  /** The sheets with a stored pin whose monitor isn't there, until it comes or the pins change */
+  private waiting = new Map<string, Waiting>();
   private lastScope: string | null = null;
   private live: (id: string) => boolean = () => false;
 
@@ -121,13 +138,13 @@ export class SidebarTabs<Mode extends string = never> {
    * and the monitors passed with the switch can still be the sheet left's
    */
   show(sheet: ShownSheet, live: (id: string) => boolean): void {
-    this.live = live;
     const { shown, tabs } = this.state;
     const key = keyOf(sheet);
     if (shown && keyOf(shown) === key) {
-      this.set(pruneTabs(tabs, live));
+      this.setLive(live);
       return;
     }
+    this.live = live;
     if (shown) this.session.set(keyOf(shown), tabs);
     const kept = this.session.get(key);
     this.store.setState({ shown: sheet, tabs: kept ?? NO_TABS });
@@ -139,6 +156,7 @@ export class SidebarTabs<Mode extends string = never> {
   /** The monitors there are changed (a delete, an undo, a load) */
   setLive(live: (id: string) => boolean): void {
     this.live = live;
+    this.showArrived();
     this.set(pruneTabs(this.state.tabs, live));
   }
 
@@ -294,6 +312,8 @@ export class SidebarTabs<Mode extends string = never> {
     // Nothing stored yet and no pins: nothing to write
     if ((this.written.get(wkey) ?? '') === value) return;
     this.written.set(wkey, value);
+    const { shown } = this.state;
+    if (shown) this.waiting.delete(keyOf({ doc: shown.doc, sheet, level: '' }));
     const prev = this.queue.get(wkey) ?? Promise.resolve();
     const next = prev
       .then(() => this.backend.write(scope, sheet, pins))
@@ -313,33 +333,73 @@ export class SidebarTabs<Mode extends string = never> {
       .catch(() => null)
       .then(stored => {
         this.reading.delete(key);
-        this.written.set(`${scope}\n${sheet.sheet}`, (stored ?? []).join(' '));
-        const shown = this.state.shown;
+        const { shown } = this.state;
         const here = shown && keyOf(shown) === key;
-        const tabs = here ? this.state.tabs : (this.session.get(key) ?? NO_TABS);
-        const live = here ? this.live : () => true;
-        const read = (stored ?? []).map(entry =>
-          readPinEntry(entry, here ? this.live : () => false, this.modes)
-        );
-        const restored = restoredTabs(
-          read.map(pin => pin.id),
-          live,
-          read.find(pin => pin.locked)?.id
-        );
-        // The stored modes first, so a tab is never drawn without its own
-        const modes = { ...this.state.modes };
-        for (const { id, mode } of read) {
-          const at = tabKey(sheet, id);
-          if (mode && restored.pinned.includes(id) && !this.picked.has(at)) modes[at] = mode;
-        }
-        this.store.setState({ modes });
-        const merged = mergedTabs(restored, tabs, meanwhile.asked, meanwhile.lock);
-        if (here) this.set(merged);
-        else this.session.set(key, merged);
+        const made = here ? this.state.tabs : (this.session.get(key) ?? NO_TABS);
+        const merged = this.restore(sheet, scope, stored ?? [], made, meanwhile);
         if (here) this.persist();
         // The sheet left meanwhile: what was chosen on it is written all the same
         else if (shown?.doc === sheet.doc && this.backend.scope() === scope)
           this.write(sheet.sheet, this.entries(sheet, merged));
       });
+  }
+
+  /** A sheet's stored pins put with the tabs `made` on it */
+  private restore(
+    sheet: ShownSheet,
+    scope: string,
+    stored: readonly string[],
+    made: SheetTabs,
+    meanwhile: Meanwhile
+  ): SheetTabs {
+    const { shown } = this.state;
+    const key = keyOf(sheet);
+    const here = shown && keyOf(shown) === key;
+    const read = stored.map(entry =>
+      readPinEntry(entry, here ? this.live : () => false, this.modes)
+    );
+    const restored = restoredTabs(
+      read.map(pin => pin.id),
+      here ? this.live : () => true,
+      read.find(pin => pin.locked)?.id
+    );
+    // The stored modes first, so a tab is never drawn without its own
+    const modes = { ...this.state.modes };
+    for (const { id, mode } of read) {
+      const at = tabKey(sheet, id);
+      if (mode && restored.pinned.includes(id) && !this.picked.has(at)) modes[at] = mode;
+    }
+    this.store.setState({ modes });
+    // A pin whose monitor isn't here counts as written: an older copy of the document that is only
+    // looked at (a diff's left side) leaves the pins of the newer one
+    const there = stored.filter((_, i) => restored.pinned.includes(read[i].id));
+    this.written.set(`${scope}\n${sheet.sheet}`, there.join(' '));
+    const after = mergedTabs(restored, made, meanwhile.asked, meanwhile.lock);
+    if (there.length < stored.length)
+      this.waiting.set(key, { scope, stored, meanwhile, before: made, after });
+    else this.waiting.delete(key);
+    if (here) this.set(after);
+    else this.session.set(key, after);
+    return after;
+  }
+
+  /** The stored pins whose monitors have come since they were read, shown */
+  private showArrived(): void {
+    const { shown, tabs } = this.state;
+    const waiting = shown && this.waiting.get(keyOf(shown));
+    if (!waiting || this.backend.scope() !== waiting.scope) return;
+    const { stored, before, after, meanwhile } = waiting;
+    const come = stored
+      .map(entry => readPinEntry(entry, this.live, this.modes).id)
+      .some(id => this.live(id) && !after.pinned.includes(id));
+    if (!come) return;
+    const untouched = sameTabs(tabs, after);
+    this.restore(
+      shown,
+      waiting.scope,
+      stored,
+      untouched ? before : tabs,
+      untouched ? meanwhile : { asked: true }
+    );
   }
 }

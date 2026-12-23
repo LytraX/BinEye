@@ -623,3 +623,49 @@ describe('the lock on the view shown', () => {
     expect(tabs.state.tabs).toEqual(NO_TABS);
   });
 });
+
+describe('a stored pin whose monitor isn’t on the sheet', () => {
+  const SHEET: ShownSheet = { doc: 'd', sheet: 's1', level: '' };
+  const without = (id: string) => id !== 'm3' && MONITORS.includes(id);
+  const all = (id: string) => MONITORS.includes(id);
+  const opened = async () => {
+    const d = new Device();
+    d.scopeNow = () => 'file';
+    d.stored.set('file', new Map([['s1', ['m3', 'm4']]]));
+    const tabs = new SidebarTabs(d);
+    tabs.show(SHEET, without);
+    await settle();
+    expect(tabs.state.tabs.pinned).toEqual(['m4']);
+    expect(d.pins('file', 's1')).toEqual(['m3', 'm4']);
+    return { d, tabs };
+  };
+
+  it('stays on the device, and has its tab when the monitor comes', async () => {
+    const { d, tabs } = await opened();
+    tabs.show(SHEET, all);
+    await settle();
+    expect(tabs.state.tabs).toMatchObject({ pinned: ['m3', 'm4'], active: 'm3' });
+    expect(d.pins('file', 's1')).toEqual(['m3', 'm4']);
+  });
+
+  it('leaves the tab chosen meanwhile shown when the monitor comes', async () => {
+    const { tabs } = await opened();
+    tabs.choose('m5');
+    tabs.show(SHEET, all);
+    expect(tabs.state.tabs).toMatchObject({
+      pinned: ['m3', 'm4'],
+      temporary: 'm5',
+      active: 'm5',
+    });
+  });
+
+  it('goes when the sheet’s pins change', async () => {
+    const { d, tabs } = await opened();
+    tabs.choose('m5');
+    tabs.pin('m5');
+    await settle();
+    expect(d.pins('file', 's1')).toEqual(['m4', 'm5']);
+    tabs.show(SHEET, all);
+    expect(tabs.state.tabs.pinned).toEqual(['m4', 'm5']);
+  });
+});

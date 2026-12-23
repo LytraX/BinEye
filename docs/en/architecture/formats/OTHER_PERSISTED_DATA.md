@@ -183,9 +183,9 @@ calculator's monitor sidebar, on this device.
   (`src-shared/typescript/domain/pin-entry.ts`): `..lock` after the one that the view is locked on.
 - A Words document has no id of its own, but its sheets' ids stay the same from the first save on. So
   the pins of an unsaved document are kept too, and **two copies of a file share their pins**.
-- An entry that isn't of this form is left out; other fields in one are kept. A monitor that is no longer
-  on its sheet loses its pin when the sheet is shown. A sheet that isn't in the open document keeps its
-  entry.
+- An entry that isn't of this form is left out; other fields in one are kept. A pin whose monitor
+  isn't on its sheet stays stored until that sheet's pins change, so opening an older copy of a file
+  keeps the pins. A sheet that isn't in the open document keeps its entry.
 - Nothing of it is in the document or its session: pinning is no edit.
 
 ### BitsMixer settings: `tool-bitsmixer-settings`

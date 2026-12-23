@@ -243,6 +243,24 @@ describe('the tabs', () => {
     );
   });
 
+  it('stay as they are when an older copy without one of the monitors is only looked at', async () => {
+    const mine = DOCUMENT();
+    select('num');
+    pin();
+    select('led');
+    pin();
+    await pinsStored(A, ['num', 'led']);
+    const [first, ...others] = DOCUMENT();
+    load([
+      { ...first, nodes: first.nodes.filter(n => (n as { id: string }).id !== 'led') },
+      ...others,
+    ]);
+    await waitFor(() => expect(names()).toEqual(['Number Monitor']));
+    load(mine);
+    await waitFor(() => expect(names()).toEqual(['Number Monitor', 'LED Monitor']));
+    expect(stored()?.[A]?.pins).toEqual(['num', 'led']);
+  });
+
   it('a document opened again starts from its pins alone, on its first one', async () => {
     const mine = DOCUMENT();
     select('num');
