@@ -1,0 +1,178 @@
+/**
+ * The keys of a sheet's selection, for every tool on the node canvas: Delete, Escape, F2 and Alt+R.
+ * A tool adds its own around them (BitsMixer's bypass and chains).
+ *
+ * Delete takes nodes away, so it asks for more than the others do: the keys must be the canvas's
+ * (`keysAreCanvas`), nothing may be open over the sheet and no button of the mouse held. Anywhere
+ * else it does nothing, and a control with a Delete of its own keeps it.
+ */
+import { type RefObject, useEffect } from 'react';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
+import { shownOnMac } from '@ui/menu/utils';
+import { modalOpen } from '@ui/modal-open';
+import { isElement } from '@ui/owner-window';
+import { popoverOpen } from '@ui/popover/popover';
+import { isTyping } from '@utils/typing-target';
+import { CANVAS_NODE } from './selection';
+
+/** What a click focuses that's no field: a button, a link, a menu's item */
+export const BUTTONS = 'button, [role="button"], a, [role="menuitem"]';
+
+/**
+ * Controls whose own Escape and F2 they are, buttons or not: a sheet tab (its rename), the picker's
+ * list (Escape clears its search or closes it)
+ */
+const OWN_KEYS = '[role="tab"], [data-picker-list-wrap]';
+
+/**
+ * The focus is in a field (typed into, or its frame left by Escape inside a node) or on a control
+ * with keys of its own (`OWN_KEYS`): Escape and F2 are that one's. A button, a link or a node
+ * itself never keeps them: a click there leaves Escape going up and F2 renaming
+ */
+export function inField(target: EventTarget | null): boolean {
+  if (isTyping(target)) return true;
+  if (!isElement(target)) return false;
+  if (target.closest(OWN_KEYS)) return true;
+  if (target.closest(BUTTONS)) return false;
+  const node = target.closest(CANVAS_NODE);
+  return !!node && node !== target;
+}
+
+/**
+ * A popover or a menu is open (a node's status, its menu, Repeat…, a chip's choices): it takes
+ * Enter and Escape for itself
+ */
+export function popupOpen(): boolean {
+  // A closed select keeps its list mounted, hidden: only one shown counts
+  return [
+    ...document.querySelectorAll(
+      '[role="menu"], [role="dialog"], [role="listbox"], [data-bm-popover-keep]'
+    ),
+  ].some(e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
+}
+
+/** Anything at all is open over the sheet, those without a role too */
+export const sheetCovered = (): boolean =>
+  popupOpen() ||
+  popoverOpen() ||
+  modalOpen() ||
+  document.querySelector('[data-drop-add-popover]') !== null;
+
+/** The sheet is on the screen: not behind another sheet or another page */
+function isShown(canvas: HTMLElement): boolean {
+  return (
+    canvas.getClientRects().length > 0 &&
+    getComputedStyle(canvas).visibility !== 'hidden' &&
+    !canvas.closest('[aria-hidden="true"]')
+  );
+}
+
+/**
+ * Whether the element is the canvas's own: it, a node, or a button of a node's header; not what is
+ * in a node (a field, a view's row)
+ */
+const isCanvasOwn = (element: Element, canvas: HTMLElement): boolean =>
+  canvas.contains(element) &&
+  (element === canvas || element.matches(CANVAS_NODE) || !!element.closest('[data-header-action]'));
+
+/** Where the user last was in the page, by a press or by the focus, and whether a press is held */
+interface LastPlace {
+  onCanvas: boolean;
+  pressed: boolean;
+}
+
+/**
+ * Whether a key is pressed on the canvas. With the focus nowhere, the last place was the canvas: a
+ * field left by Enter or a tab closed leaves the focus nowhere too, and the next key isn't the
+ * sheet's
+ */
+function keysAreCanvas(target: EventTarget | null, canvas: HTMLElement, last: LastPlace): boolean {
+  if (!isElement(target)) return false;
+  if (target === document.body || target === document.documentElement) return last.onCanvas;
+  return isCanvasOwn(target, canvas);
+}
+
+export interface SheetSelection {
+  selected: readonly string[];
+  clear(): void;
+  remove(ids: readonly string[]): void;
+  /** Renames the node selected alone, in place; false when it has no name to change */
+  rename(): boolean;
+  /** Turns the selected reroutes a quarter; false when none is selected */
+  turn(): boolean;
+}
+
+interface SelectionKeysOptions {
+  canvas: RefObject<HTMLElement | null>;
+  selection: () => SheetSelection;
+  /** What is open takes Escape and F2 for itself */
+  covered?: () => boolean;
+  /** The tool's own keys, asked first and last; true when they took the press */
+  before?: (e: KeyboardEvent) => boolean;
+  after?: (e: KeyboardEvent) => void;
+}
+
+/** `options`: a stable object */
+export function useSelectionKeys(options: SelectionKeysOptions): void {
+  useEffect(() => {
+    const { canvas, selection, covered = sheetCovered, before, after } = options;
+    const last: LastPlace = { onCanvas: false, pressed: false };
+
+    // A menu or a dialog is drawn outside the page: a press there says nothing of the place, nor
+    // does the focus, but in a field
+    const onPress = ({ target }: Event) => {
+      last.pressed = true;
+      const held = document.activeElement;
+      if (!isElement(target) || (held !== document.body && held?.contains(target))) return;
+      if (canvas.current?.contains(target)) last.onCanvas = true;
+      else if (target.closest('main')) last.onCanvas = false;
+    };
+    const onFocus = ({ target }: Event) => {
+      if (!isElement(target) || !canvas.current) return;
+      if (target.closest('main') || isTyping(target))
+        last.onCanvas = isCanvasOwn(target, canvas.current);
+    };
+    const onRelease = () => {
+      last.pressed = false;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTyping(e.target)) return;
+      const element = canvas.current;
+      if (!element || !isShown(element)) return;
+      if (before?.(e)) return;
+      const nodes = selection();
+      if (isShortcut(e, 'selection.delete', shownOnMac)) {
+        if (nodes.selected.length === 0 || e.repeat || last.pressed) return;
+        if (!keysAreCanvas(e.target, element, last) || sheetCovered()) return;
+        e.preventDefault();
+        nodes.remove(nodes.selected);
+      } else if (isShortcut(e, 'reroute.turn')) {
+        if (nodes.turn()) e.preventDefault();
+      } else if (isShortcut(e, 'selection.clear') && covered()) {
+        // An open popover or menu takes Escape itself
+      } else if (isShortcut(e, 'selection.clear') && nodes.selected.length > 0) {
+        nodes.clear();
+      } else if (isShortcut(e, 'node.rename') && !covered() && !inField(e.target)) {
+        if (nodes.rename()) e.preventDefault();
+      } else {
+        after?.(e);
+      }
+    };
+
+    window.addEventListener('pointerdown', onPress, true);
+    window.addEventListener('pointerup', onRelease, true);
+    window.addEventListener('pointercancel', onRelease, true);
+    window.addEventListener('blur', onRelease);
+    window.addEventListener('focusin', onFocus, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPress, true);
+      window.removeEventListener('pointerup', onRelease, true);
+      window.removeEventListener('pointercancel', onRelease, true);
+      window.removeEventListener('blur', onRelease);
+      window.removeEventListener('focusin', onFocus, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [options]);
+}

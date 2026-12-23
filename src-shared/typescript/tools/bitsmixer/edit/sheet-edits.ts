@@ -164,6 +164,10 @@ export function nodeRemoved(sheet: SheetGraph, id: string): SheetGraph {
   };
 }
 
+/** The sheet without these nodes and their wires (`nodeRemoved`, for each) */
+export const nodesRemoved = (sheet: SheetGraph, ids: readonly string[]): SheetGraph =>
+  ids.reduce(nodeRemoved, sheet);
+
 /** An op's parameter, or a chain instance's promoted one; nothing for another node */
 export function paramSet(nodes: BmUiNode[], id: string, param: string, value: BmParam): BmUiNode[] {
   return mapNode(nodes, id, n =>

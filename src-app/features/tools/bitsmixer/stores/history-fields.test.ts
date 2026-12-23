@@ -118,6 +118,7 @@ const sheetActions = [
   'moveNode',
   'removeCheckRow',
   'removeNode',
+  'removeNodes',
   'removePin',
   'renameTemplateSlot',
   'reset',

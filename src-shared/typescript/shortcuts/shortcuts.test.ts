@@ -56,6 +56,10 @@ const PRESSES: Record<ShortcutId, { yes: string[]; no: string[] }> = {
     no: ['mouse', 'alt+mouse'],
   },
   'selection.clear': { yes: ['Escape', 'alt+Escape'], no: ['Esc', 'Delete'] },
+  'selection.delete': {
+    yes: ['Delete'],
+    no: ['Backspace', 'shift+Delete', 'ctrl+Delete', 'alt+Delete', 'meta+Delete'],
+  },
   'node.rename': { yes: ['F2', 'shift+F2'], no: ['F3'] },
   // A Mac types ∫ with Option, and a Greek layout has another letter there
   'node.bypass': {
@@ -89,6 +93,12 @@ it('redo has one way on a Mac', () => {
   expect(isShortcut(press('meta+shift+Z'), 'history.redo', true)).toBe(true);
 });
 
+it('a Mac deletes with both its Delete keys, and with neither while another key is held', () => {
+  const deletes = (text: string) => isShortcut(press(text), 'selection.delete', true);
+  expect(['Delete', 'Backspace'].map(deletes)).toEqual([true, true]);
+  expect(['meta+Backspace', 'alt+Backspace', 'shift+Backspace'].some(deletes)).toBe(false);
+});
+
 it('the sheet zooms with Cmd or Ctrl on a Mac, and with Ctrl alone elsewhere', () => {
   const zooms = (text: string, onMac: boolean) => isShortcut(press(text), 'canvas.zoom', onMac);
   for (const held of ['meta+mouse', 'meta+shift+mouse', 'ctrl+mouse'])
@@ -113,7 +123,7 @@ it('no two of one place have the same keys, but those that the focus or the sele
   expect(new Set(twice.map(String))).toEqual(
     new Set([
       'fields.edit,fields.keep',
-      'selection.clear,chain.leave',
+      'selection.clear,drag.cancel',
       'sidebar.first,sidebar.add',
       'wire.reroute,node.name',
     ])

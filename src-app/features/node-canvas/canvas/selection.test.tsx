@@ -1,0 +1,142 @@
+/** What a press on a sheet does to its selection, over a store of the test's own */
+import { fireEvent, render, screen } from '@testing-library/react';
+import { createPortal } from 'react-dom';
+import {
+  onlySelected,
+  selectionLeft,
+  selectionWith,
+  selectOnMouseDown,
+  takeFocus,
+} from './selection';
+
+let selected: string[];
+let spacePressed: boolean;
+
+const store = () => ({
+  selected,
+  spacePressed,
+  select(id: string, add: boolean) {
+    selected = selectionWith(selected, id, add);
+  },
+  clearSelection() {
+    selected = [];
+  },
+});
+
+function Sheet() {
+  return (
+    <main>
+      <button role="tab">Tab</button>
+      <input aria-label="Name" />
+      <aside data-side-panel>
+        <input aria-label="Search" />
+      </aside>
+      <div
+        onMouseDownCapture={e => {
+          takeFocus(e.target);
+          selectOnMouseDown(e, store());
+        }}
+      >
+        <button>View</button>
+        <div data-node-canvas-container data-testid="canvas">
+          {['a', 'b', 'c'].map(id => (
+            <div key={id} data-node-canvas-node={id} data-testid={id}>
+              <input aria-label={`Field ${id}`} />
+            </div>
+          ))}
+        </div>
+        {createPortal(<p>Menu</p>, document.body)}
+      </div>
+    </main>
+  );
+}
+
+const press = (element: HTMLElement, options = {}) => fireEvent.mouseDown(element, options);
+const node = (id: string) => screen.getByTestId(id);
+
+beforeEach(() => {
+  selected = [];
+  spacePressed = false;
+  render(<Sheet />);
+});
+
+it('a click selects a node alone; Shift, Ctrl or Cmd adds it or takes it away', () => {
+  press(node('a'));
+  press(node('b'));
+  expect(selected).toEqual(['b']);
+  press(node('a'), { shiftKey: true });
+  press(node('c'), { ctrlKey: true });
+  expect(selected).toEqual(['b', 'a', 'c']);
+  press(node('b'), { metaKey: true });
+  expect(selected).toEqual(['a', 'c']);
+  press(node('c'));
+  expect(selected).toEqual(['c']);
+});
+
+it('a right-click keeps the selection of a selected node, and selects another alone', () => {
+  selected = ['a', 'b'];
+  press(node('b'), { button: 2 });
+  expect(selected).toEqual(['a', 'b']);
+  press(node('c'), { button: 2 });
+  expect(selected).toEqual(['c']);
+});
+
+it('the empty canvas clears it with the first button alone, and a pan with Space keeps it', () => {
+  selected = ['a'];
+  const canvas = screen.getByTestId('canvas');
+  press(canvas, { button: 2 });
+  press(canvas, { button: 1 });
+  spacePressed = true;
+  press(canvas);
+  press(node('b'));
+  expect(selected).toEqual(['a']);
+  spacePressed = false;
+  press(canvas);
+  expect(selected).toEqual([]);
+});
+
+it('a field of a selected node keeps the selection, Shift held or not; another’s selects it', () => {
+  selected = ['a', 'b'];
+  press(screen.getByLabelText('Field a'));
+  press(screen.getByLabelText('Field a'), { shiftKey: true });
+  expect(selected).toEqual(['a', 'b']);
+  press(screen.getByLabelText('Field c'));
+  expect(selected).toEqual(['c']);
+});
+
+it('a press beside the canvas or in a menu is none on the sheet', () => {
+  selected = ['a'];
+  press(screen.getByText('View'));
+  press(screen.getByText('Menu'));
+  expect(selected).toEqual(['a']);
+});
+
+it('a press on the canvas lets go of a tab’s focus and a side panel’s, not of a field’s', () => {
+  const canvas = screen.getByTestId('canvas');
+  for (const [held, kept] of [
+    [screen.getByRole('tab'), false],
+    [screen.getByLabelText('Search'), false],
+    [screen.getByLabelText('Name'), true],
+    [screen.getByLabelText('Field a'), true],
+  ] as const) {
+    held.focus();
+    press(screen.getByText('View'));
+    expect(held).toHaveFocus();
+    press(canvas);
+    expect(document.activeElement === held).toBe(kept);
+  }
+});
+
+it('keeps the same array where nothing changes', () => {
+  const now = ['a'];
+  expect(selectionWith(now, 'a', false)).toBe(now);
+  expect(selectionLeft(now, () => true)).toBe(now);
+  expect(selectionLeft(['a', 'b'], id => id === 'b')).toEqual(['b']);
+});
+
+it('one node selected is the only one, two are none', () => {
+  const nodes = [{ id: 'a' }, { id: 'b' }];
+  expect(onlySelected(['b'], nodes)).toBe(nodes[1]);
+  expect(onlySelected(['a', 'b'], nodes)).toBeUndefined();
+  expect(onlySelected([], nodes)).toBeUndefined();
+});

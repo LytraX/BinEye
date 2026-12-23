@@ -18,6 +18,10 @@ import { NodeMenu, type NodeMenuAt } from './node-menu';
 import styles from './bm-node.module.scss';
 import type { OpaqueNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { treeDocumentProblem } from '@shared/format/bitsmixer/schema';
+import { themeColor } from '@shared/theme/theme';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+
+const SELECTED = themeColor('tools.bitsmixer.nodes.selected');
 
 function OpaqueChain(props: BmNodeProps<OpaqueNode>) {
   const { node } = props;
@@ -62,6 +66,7 @@ function OpaqueChain(props: BmNodeProps<OpaqueNode>) {
 function OpaqueFrameComponent(props: BmNodeProps<OpaqueNode>) {
   const { t } = useTranslation();
   const [menuAt, setMenuAt] = useState<NodeMenuAt | null>(null);
+  const selected = useSheetStore(s => s.selected.includes(props.node.id));
   const raw = props.node.raw as Record<string, unknown>;
   if (raw.type === 'chain') return <OpaqueChain {...props} />;
   const kind = opaqueKind(raw);
@@ -79,6 +84,7 @@ function OpaqueFrameComponent(props: BmNodeProps<OpaqueNode>) {
           setMenuAt({ anchor: { x: e.clientX, y: e.clientY } });
         }}
         moreOpen={menuAt !== null}
+        selectedColor={selected ? SELECTED : undefined}
         text={
           treeProblem
             ? t('tools.bitsmixer.nodes.treeBuilder.brokenOutline', {

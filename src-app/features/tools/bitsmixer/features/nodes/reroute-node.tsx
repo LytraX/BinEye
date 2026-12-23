@@ -60,6 +60,7 @@ export function RerouteNodeView({ node, onClick, ...rest }: RerouteNodeViewProps
           .setRerouteDirections(id, port === 'in' ? { angleIn: angle } : { angleOut: angle })
       }
       turnKeys={shortcutKeys('reroute.turn')}
+      deleteKeys={shortcutKeys('selection.delete')}
       deleteLabel={t('tools.bitsmixer.nodes.reroute.delete')}
       onDelete={() => useSheetStore.getState().removeNode(node.id)}
       onClick={onClick}

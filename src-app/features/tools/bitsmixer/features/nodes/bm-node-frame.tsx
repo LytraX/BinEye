@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
 import { themeColor } from '@shared/theme/theme';
 import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import { selectedOutline } from '@features/node-canvas/nodes/selected-outline';
 import { LuEllipsisVertical, LuX } from 'react-icons/lu';
 import { CopyIndicator } from '@ui/copy-feedback';
 import { CutHint } from '@ui/controls/hint-tooltip';
@@ -177,9 +178,7 @@ export function BmNodeFrame({
           '--node-text-color': bypassed ? BYPASSED_TEXT : textColor,
           ...(width !== undefined ? { width: `${width}px` } : {}),
           ...(minWidth !== undefined ? { minWidth: `${minWidth}px` } : {}),
-          ...(selected
-            ? { outline: `1.5px solid ${SELECTED}`, outlineOffset: '3px', borderRadius: '9px' }
-            : {}),
+          ...(selected ? selectedOutline(SELECTED) : {}),
         } as React.CSSProperties
       }
     >

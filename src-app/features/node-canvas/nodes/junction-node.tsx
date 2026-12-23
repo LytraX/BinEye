@@ -4,6 +4,7 @@ import { useTranslation } from '@i18n';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { NodeShell } from './node-shell';
+import { selectedOutline } from './selected-outline';
 import { BaseNode } from './base-node';
 import { junctionPortDefs, snapJunctionAngle } from '@shared/domain/junction-ports';
 import { type JunctionPort } from '@shared/format/common/junction';
@@ -47,6 +48,8 @@ export interface JunctionDotProps {
   onDelete: () => void;
   /** *Turn a quarter* with this shortcut worded beside it, or `null` for none */
   turnKeys?: string[] | null;
+  /** The shortcut worded beside *Delete* */
+  deleteKeys?: string[];
   /** *Delete*, in the tool's words (e.g. *Delete reroute*) */
   deleteLabel?: string;
   /** Draw the selection outline and expose the direction handles. */
@@ -73,6 +76,7 @@ export function JunctionDot({
   onDelete,
   onAngleChange,
   turnKeys,
+  deleteKeys,
   deleteLabel,
   selected,
   selectedColor,
@@ -179,11 +183,7 @@ export function JunctionDot({
           width: `${JUNCTION_SIZE}px`,
           height: `${JUNCTION_SIZE}px`,
           ...(selected
-            ? {
-                outline: `1.5px solid ${selectedColor ?? 'var(--node-accent-color, #64748b)'}`,
-                outlineOffset: '3px',
-                borderRadius: '50%',
-              }
+            ? selectedOutline(selectedColor ?? 'var(--node-accent-color, #64748b)', '50%')
             : {}),
         } as React.CSSProperties
       }
@@ -257,6 +257,7 @@ export function JunctionDot({
             copyId,
             documentationItem(page, () => setMenuAt(null)),
             deleteLabel ?? t('ui.junction.delete'),
+            deleteKeys,
             onDelete,
             () => setMenuAt(null)
           )}

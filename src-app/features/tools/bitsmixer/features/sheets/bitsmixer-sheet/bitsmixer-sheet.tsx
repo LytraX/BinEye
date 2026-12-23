@@ -26,6 +26,13 @@ import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
+import { onlySelected, selectOnMouseDown, takeFocus } from '@features/node-canvas/canvas/selection';
+import {
+  inField,
+  popupOpen,
+  useSelectionKeys,
+  type SheetSelection,
+} from '@features/node-canvas/canvas/selection-keys';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
@@ -81,7 +88,7 @@ import { applyDropAdd } from './apply-drop-add';
 import { dropConnection } from './connection-drop';
 import { onHistoryRestore } from '@/bitsmixer/stores/history';
 import { OutputMenu, outputAt, type OutputMenuAt } from '@/bitsmixer/features/sidebar/output-menu';
-import { inField, onControl } from './sheet-keys';
+import { onControl } from './sheet-keys';
 import { dropOnTree } from '@/bitsmixer/features/tree-builder/tree-wire-drop';
 import { DropHint } from './drop-hint';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
@@ -166,25 +173,6 @@ function refuseDrag(e: React.MouseEvent): void {
   window.addEventListener('mouseup', end);
 }
 
-/** The node selected alone, if one is */
-function onlySelected(store: ReturnType<typeof useSheetStore.getState>): BmUiNode | undefined {
-  const only = store.selected.length === 1 ? store.selected[0] : null;
-  return only ? store.nodes.find(n => n.id === only) : undefined;
-}
-
-/**
- * A popover or a menu is open (a node's status, its menu, Repeat…, a chip's choices): it takes
- * Enter and Escape for itself
- */
-function popupOpen(): boolean {
-  // A closed select keeps its list mounted, hidden: only one shown counts
-  return [
-    ...document.querySelectorAll(
-      '[role="menu"], [role="dialog"], [role="listbox"], [data-bm-popover-keep]'
-    ),
-  ].some(e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
-}
-
 /** Ctrl+G: the selection into one chain (the node menu's *Collapse selection into a chain*) */
 function collapseByKey(target: EventTarget | null): boolean {
   const store = useSheetStore.getState();
@@ -193,112 +181,61 @@ function collapseByKey(target: EventTarget | null): boolean {
   return true;
 }
 
-/**
- * The selection's keys: Alt+B toggles bypass on the selected nodes, Alt+R turns the
- * selected reroutes a quarter, Ctrl+G collapses the selection into a chain, Escape clears the
- * selection. Only while the sheet is
- * shown (mounted), and never while typing in a field. In VS Code, Ctrl+G is the extension's
- * keybinding (Go to Line elsewhere): its command comes as the page's command, not as this key
- */
-function useSelectionKeys() {
-  useEffect(
-    () =>
-      onPageCommand(command => {
-        if (command === 'collapse') collapseByKey(document.activeElement);
-      }),
-    []
-  );
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || isTyping(e.target)) return;
-      const store = useSheetStore.getState();
-      if (isShortcut(e, 'node.bypass')) {
-        e.preventDefault();
-        if (store.selected.length > 0) toggleBypassOf(store.selected);
-      } else if (isShortcut(e, 'chain.collapse')) {
-        if (!isVSCode && collapseByKey(e.target)) e.preventDefault();
-      } else if (isShortcut(e, 'reroute.turn')) {
-        // The menu's *Turn a quarter*
-        const dots = store.selected.filter(
-          id => store.nodes.find(n => n.id === id)?.kind === 'reroute'
-        );
-        if (dots.length > 0) {
-          e.preventDefault();
-          store.rotateReroutes(dots);
-        }
-      } else if (isShortcut(e, 'selection.clear') && popupOpen()) {
-        // An open popover or menu takes Escape itself
-      } else if (isShortcut(e, 'selection.clear') && store.selected.length > 0) {
-        store.clearSelection();
-      } else if (isShortcut(e, 'chain.leave') && isOpen() && !inField(e.target)) {
-        // Inside a chain's definition: up one level, a button focused or not. A field left by
-        // Escape keeps the focus, so the next Escape there is the field's, never the level's
-        e.preventDefault();
-        up();
-      } else if (isShortcut(e, 'chain.open') && !popupOpen() && !onControl(e.target)) {
-        // A selected chain instance opens
-        const node = onlySelected(store);
-        if (node?.kind === 'chain') {
-          e.preventDefault();
-          openInstance(node.id);
-        }
-      } else if (isShortcut(e, 'node.rename') && !popupOpen() && !inField(e.target)) {
-        // A selected node's name, a chain port's, or an instance's chain's, renamed in place
-        const node = onlySelected(store);
-        if (node && (node.kind === 'chain' || canRename(node))) {
-          e.preventDefault();
-          requestRename(node.id);
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-}
-
-/**
- * In VS Code, a press on the sheet gives the page the focus when it hasn't it: the canvas's own
- * presses cancel the browser's focus move (no text selection while dragging), and the host's keys
- * for the page (Ctrl+G) go to the editor that has the focus. For the same reason a press on the
- * canvas lets go of a focus held in a side panel (the monitor sidebar's tabs): the keys pressed
- * next are the sheet's, and Delete acts on the sheet, not on the focused tab
- */
-function takeFocus(target: EventTarget) {
-  if (isVSCode && !document.hasFocus()) window.focus();
-  const held = document.activeElement;
-  if (
-    held instanceof HTMLElement &&
-    held.closest('[data-side-panel]') &&
-    target instanceof Element &&
-    target.closest('[data-node-canvas-container]')
-  )
-    held.blur();
-}
-
-/**
- * The selection, from every mouse down on the sheet, seen before the canvas takes it
- * (a header's drag stops the event): a click on a node selects it, Shift or Ctrl (Cmd) adds it or
- * takes it away; a right-click keeps a selection the node is in, so its menu acts on the
- * selection; a click on the empty canvas clears. A pan with Space changes nothing
- */
-function selectOnMouseDown(e: React.MouseEvent<HTMLElement>) {
-  const target = e.target;
-  // From a portal (a node's menu or popover), or off the canvas (the view bar): not a click here
-  if (!(target instanceof Element) || !e.currentTarget.contains(target)) return;
-  if (!target.closest('[data-node-canvas-container]')) return;
+/** The sheet's selection, for the keys that every node canvas has */
+function selection(): SheetSelection {
   const store = useSheetStore.getState();
-  if (store.spacePressed) return;
-  const nodeId = target.closest('[data-node-canvas-node]')?.getAttribute('data-node-canvas-node');
-  if (!nodeId) {
-    if (e.button === 0) store.clearSelection();
-    return;
+  return {
+    selected: store.selected,
+    clear: () => store.clearSelection(),
+    remove: ids => store.removeNodes(ids),
+    // A node's name, a chain port's, or an instance's chain's
+    rename() {
+      const node = onlySelected(store.selected, store.nodes);
+      if (!node || (node.kind !== 'chain' && !canRename(node))) return false;
+      requestRename(node.id);
+      return true;
+    },
+    turn() {
+      const dots = store.selected.filter(
+        id => store.nodes.find(n => n.id === id)?.kind === 'reroute'
+      );
+      if (dots.length > 0) store.rotateReroutes(dots);
+      return dots.length > 0;
+    },
+  };
+}
+
+/**
+ * Alt+B toggles bypass on the selected nodes, Ctrl+G collapses the selection into a chain. In VS
+ * Code, Ctrl+G is the extension's keybinding (Go to Line elsewhere): its command comes as the page's
+ * command, not as this key
+ */
+function selectionKey(e: KeyboardEvent): boolean {
+  if (isShortcut(e, 'node.bypass')) {
+    e.preventDefault();
+    const { selected } = useSheetStore.getState();
+    if (selected.length > 0) toggleBypassOf(selected);
+    return true;
   }
-  if (e.button === 2) {
-    if (!store.selected.includes(nodeId)) store.select(nodeId, false);
-  } else if (e.button === 0) {
-    // In a field, Shift extends the text's selection: the node stays in the selection it's in
-    if (isTyping(target) && store.selected.includes(nodeId)) return;
-    store.select(nodeId, isShortcut(e, 'selection.add'));
+  if (!isShortcut(e, 'chain.collapse')) return false;
+  if (!isVSCode && collapseByKey(e.target)) e.preventDefault();
+  return true;
+}
+
+/** With nothing for the selection to do, Escape leaves a chain's definition and Enter opens one */
+function chainKey(e: KeyboardEvent): void {
+  if (isShortcut(e, 'chain.leave') && isOpen() && !inField(e.target)) {
+    // Up one level, a button focused or not. A field left by Escape keeps the focus, so the next
+    // Escape there is the field's, never the level's
+    e.preventDefault();
+    up();
+  } else if (isShortcut(e, 'chain.open') && !popupOpen() && !onControl(e.target)) {
+    const { selected, nodes } = useSheetStore.getState();
+    const node = onlySelected(selected, nodes);
+    if (node?.kind === 'chain') {
+      e.preventDefault();
+      openInstance(node.id);
+    }
   }
 }
 
@@ -452,7 +389,25 @@ export function BitsMixerSheet() {
   const handleClick = useCallback((_e: React.MouseEvent, nodeId: string) => {
     useSheetStore.getState().bringToFront(nodeId);
   }, []);
-  useSelectionKeys();
+  useSelectionKeys(
+    useMemo(
+      () => ({
+        canvas: containerRef,
+        selection,
+        covered: popupOpen,
+        before: selectionKey,
+        after: chainKey,
+      }),
+      []
+    )
+  );
+  useEffect(
+    () =>
+      onPageCommand(command => {
+        if (command === 'collapse') collapseByKey(document.activeElement);
+      }),
+    []
+  );
 
   // --- drop-to-add: a wire let go on empty canvas opens the popover there ---
   const pickerEntries = useEntries();
@@ -744,7 +699,7 @@ export function BitsMixerSheet() {
       data-bitsmixer-sheet
       onMouseDownCapture={e => {
         takeFocus(e.target);
-        selectOnMouseDown(e);
+        selectOnMouseDown(e, useSheetStore.getState());
       }}
       onContextMenu={handleContextMenu}
       onDragOver={onDragOver}

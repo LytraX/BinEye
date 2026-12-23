@@ -7,6 +7,7 @@ import { CutHint } from '@ui/controls/hint-tooltip';
 import { CopyIndicator } from '@ui/copy-feedback';
 import { NodeHeader } from './node-header';
 import { NodeShell } from './node-shell';
+import { selectedOutline } from './selected-outline';
 import type { NodeProps } from './types';
 import nodesStyles from './nodes.module.scss';
 import styles from './unknown-node.module.scss';
@@ -22,6 +23,8 @@ export interface UnknownNodeProps extends NodeProps {
   onMore?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   /** A right-click on its header, where the tool's nodes open their menu with one */
   onHeaderContextMenu?: (e: React.MouseEvent) => void;
+  /** Selected: the outline in this colour */
+  selectedColor?: string;
   /** Whether that menu is open */
   moreOpen?: boolean;
 }
@@ -38,6 +41,7 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
   onMore,
   onHeaderContextMenu,
   moreOpen = false,
+  selectedColor,
   zIndex,
   onDelete,
   onClick,
@@ -50,8 +54,9 @@ const UnknownNodeComponent: React.FC<UnknownNodeProps> = ({
         '--node-text-color': themeColor('nodeCanvas.nodes.text'),
         '--node-background-color': themeColor('nodeCanvas.nodes.background'),
         '--node-accent-color': themeColor('nodeCanvas.lines.normal'),
+        ...(selectedColor ? selectedOutline(selectedColor) : {}),
       }) as React.CSSProperties,
-    []
+    [selectedColor]
   );
 
   return (
