@@ -344,6 +344,18 @@ describe('the selection', () => {
     expect(steps().redo).toBeUndefined();
   });
 
+  it('a Reroute deleted with others carries its wire through to what is left', () => {
+    doc().addNode('ca', { id: 'dot2', type: 'reroute', angleIn: 180, angleOut: 0, x: 9, y: 9 });
+    doc().addNode('ca', { id: 'sum', type: 'operation', operation: 'add', x: 20, y: 9 });
+    doc().connect('ca', { node: 'value', port: 'output' }, { node: 'dot2', port: 'in' });
+    doc().connect('ca', { node: 'dot2', port: 'out' }, { node: 'sum', port: 'input-b' });
+    store().removeNodes(['dot2', 'add']);
+    expect(calculator().edges.find(e => e.to.node === 'sum')).toMatchObject({
+      from: { node: 'value', port: 'output' },
+      to: { node: 'sum', port: 'input-b' },
+    });
+  });
+
   it('is no edit: no step, no unsaved mark', () => {
     store().select('add', false);
     store().select('dot', true);

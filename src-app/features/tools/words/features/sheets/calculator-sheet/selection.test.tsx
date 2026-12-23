@@ -163,3 +163,8 @@ it('its menus show the keys', () => {
   expect(screen.getByRole('menuitem', { name: /Rename/ })).toHaveTextContent('F2');
   expect(screen.getByRole('menuitem', { name: /Remove/ })).toHaveTextContent('DELETE');
 });
+
+it('a Reroute’s menu shows the key', () => {
+  fireEvent.contextMenu(node('dot').querySelector('[data-junction]') as HTMLElement);
+  expect(screen.getByRole('menuitem', { name: /Delete reroute/ })).toHaveTextContent('DELETE');
+});
