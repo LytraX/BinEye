@@ -1,9 +1,10 @@
 /**
  * Saving bytes into a file the user chooses (`saveBytesAs`): the choice comes first in every
  * host, only the picker's own cancel is a cancel, each save has its own scratch file, a save that
- * doesn't finish removes the file it was writing, a picker that wants a new click waits for one,
+ * doesn't finish leaves no partial file where it can and says what it left, a picker that wants a new click waits for one,
  * and the web's copy into the chosen file reports its bytes and stops when asked.
  */
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { addOwnerWindow, type OwnerWindow } from '@ui/owner-window';
 import { saveBytesAs, SaveFailed, SaveNeedsClick } from './links';
 
@@ -321,8 +322,13 @@ describe('saving bytes on the web with pickers', () => {
 });
 
 describe('saving bytes on the desktop', () => {
+  /** What the host answers to `open`, and to an op that fails */
+  let opening: Record<string, unknown>;
+  let refused: Record<string, Error>;
   beforeEach(() => {
     mockDoc.host = 'desktop';
+    opening = { file: 'h1', staged: true, replaces: true };
+    refused = {};
     Object.defineProperty(globalThis, 'showSaveDialog', {
       configurable: true,
       value: () => {
@@ -332,21 +338,64 @@ describe('saving bytes on the desktop', () => {
     });
     mockDocFile.mockImplementation((req: { op: string }) => {
       order.push(req.op);
-      return Promise.resolve(
-        req.op === 'removeSaved' ? { ok: true, removed: true } : { file: 'h1' }
-      );
+      if (refused[req.op]) return Promise.reject(refused[req.op]);
+      return Promise.resolve(req.op === 'open' ? opening : { ok: true });
     });
   });
+  const failure = (fill = filled(false), watch?: { signal: AbortSignal }) =>
+    saveBytesAs('a.bin', fill, watch).then(
+      () => null,
+      (e: unknown) => e as SaveFailed
+    );
 
-  it('opens the dialog’s file as a save target after the dialog, then fills it and closes it', async () => {
+  it('fills the file made beside the chosen one, then puts it in its place', async () => {
     expect(await saveBytesAs('a.bin', filled())).toBe('C:/x/a.bin');
-    expect(order).toEqual(['dialog', 'open', 'fill', 'close']);
+    expect(order).toEqual(['dialog', 'open', 'fill', 'saveCommit']);
     expect(mockDocFile.mock.calls[0][0]).toMatchObject({ create: true, target: 'save' });
+    expect(mockDocFile.mock.calls[1][0]).toEqual({ op: 'saveCommit', file: 'h1' });
   });
 
-  it('removes the file through the host when the fill fails', async () => {
-    const failed = (await saveBytesAs('a.bin', filled(false)).catch(e => e)) as SaveFailed;
-    expect(order).toEqual(['dialog', 'open', 'fill', 'removeSaved']);
-    expect(failed.partial).toBe('removed');
+  it('leaves the file that was there as it was when the fill fails', async () => {
+    expect((await failure())?.partial).toBe('untouched');
+    expect(order).toEqual(['dialog', 'open', 'fill', 'saveAbort']);
+  });
+
+  it('leaves no file under a new name when the fill fails', async () => {
+    opening.replaces = false;
+    expect((await failure())?.partial).toBe('removed');
+    expect(order).toEqual(['dialog', 'open', 'fill', 'saveAbort']);
+  });
+
+  it('puts nothing in place when it was cancelled as the last bytes were written', async () => {
+    const stop = new AbortController();
+    const fill = jest.fn(() => {
+      stop.abort(new Error('stopped'));
+      return Promise.resolve();
+    });
+    const failed = await failure(fill, { signal: stop.signal });
+    expect(order).toEqual(['dialog', 'open', 'saveAbort']);
+    expect((failed?.reason as Error).message).toBe('stopped');
+  });
+
+  it('says the old file is as it was when it can’t be replaced', async () => {
+    refused.saveCommit = new BmError('refused', 'held', { reason: 'save-file-open' });
+    const failed = await failure(filled());
+    expect(failed?.partial).toBe('untouched');
+    expect(failed?.reason).toBe(refused.saveCommit);
+  });
+
+  it('gives the host’s own error when it kept the whole data under another name', async () => {
+    refused.saveCommit = new BmError('refused', 'kept', { reason: 'save-stage-kept' });
+    expect(await failure(filled())).toBe(refused.saveCommit);
+    expect(order).toEqual(['dialog', 'open', 'fill', 'saveCommit']);
+  });
+
+  it('writes the file itself where none can be made beside it, and says a failure left a part', async () => {
+    opening = { file: 'h1' };
+    expect(await saveBytesAs('a.bin', filled())).toBe('C:/x/a.bin');
+    expect(order).toEqual(['dialog', 'open', 'fill', 'close']);
+    order.length = 0;
+    expect((await failure())?.partial).toBe('kept');
+    expect(order).toEqual(['dialog', 'open', 'fill', 'close']);
   });
 });

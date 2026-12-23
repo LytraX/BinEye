@@ -30,7 +30,10 @@ namespace {
 // A name nobody else picks: the process id, and 48 random bits from a generator each thread seeds
 // from the system's random source. The create is exclusive besides: a name that's taken (a temp
 // file a killed process left, by chance with the same name) is another try with another name
-fs::path tempFor(const fs::path& target) {
+//
+// `brief`: for a target whose name or path leaves no room for that suffix, the random part alone.
+// `sweepAbandoned` can't tell whose such a file is, and leaves it
+fs::path tempFor(const fs::path& target, bool brief = false) {
 #ifdef _WIN32
     unsigned long pid = GetCurrentProcessId();
 #else
@@ -41,12 +44,24 @@ fs::path tempFor(const fs::path& target) {
     char part[16];
     std::snprintf(part, sizeof(part), "%012llx",
                   static_cast<unsigned long long>(random() & 0xffffffffffffULL));
+    if (brief) return target.parent_path() / (std::string(part) + ".tmp");
     fs::path temp = target;
     temp += "." + std::to_string(pid) + "-" + part + ".tmp";
     return temp;
 }
 
 constexpr int kNameTries = 4;
+
+bool nameTooLong(const std::error_code& error) {
+#ifdef _WIN32
+    // Which one depends on whether the name or the whole path is over the limit
+    for (const auto code : {ERROR_FILENAME_EXCED_RANGE, ERROR_INVALID_NAME, ERROR_PATH_NOT_FOUND})
+        if (error == std::error_code(static_cast<int>(code), std::system_category())) return true;
+    return false;
+#else
+    return error == std::errc::filename_too_long;
+#endif
+}
 
 void fail(std::string* error, const std::string& what) {
     if (error) *error = what;
@@ -140,7 +155,7 @@ bool stagingDenied(const std::error_code& error) {
 #endif
 }
 
-StagingFile reserve(const fs::path& target, std::error_code& error) {
+static StagingFile reserveNamed(const fs::path& target, bool brief, std::error_code& error) {
     error.clear();
 #ifndef _WIN32
     struct stat dest{};
@@ -151,7 +166,7 @@ StagingFile reserve(const fs::path& target, std::error_code& error) {
     }
 #endif
     for (int attempt = 0; attempt < kNameTries; ++attempt) {
-        const auto temp = tempFor(target);
+        const auto temp = tempFor(target, brief);
 #ifdef _WIN32
         const auto handle = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
                                         FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -186,6 +201,11 @@ StagingFile reserve(const fs::path& target, std::error_code& error) {
 #endif
     }
     return {};
+}
+
+StagingFile reserve(const fs::path& target, std::error_code& error) {
+    auto temp = reserveNamed(target, false, error);
+    return temp.path.empty() && nameTooLong(error) ? reserveNamed(target, true, error) : temp;
 }
 
 static bool replace(const fs::path& temp, const fs::path& target, std::string* error) {

@@ -1,8 +1,7 @@
 // A save target (the host's `open` with `create` and `target: "save"`) is never a file the
-// host holds open for the engine to read: a picked input, a document, by any name of it. Its
-// create would empty the file under the reads (POSIX locks nothing), and a failed save would
-// delete it; on Windows the share mode would refuse it in less clear words. The host is driven as
-// a page drives it, with no engine started. Built on request (`cmake --build <dir> --target
+// host holds open for the engine to read: a picked input, a document, by any name of it. Any other
+// file it's saved over stays as it was until the new one is whole. The host is driven as a page
+// drives it, with no engine started. Built on request (`cmake --build <dir> --target
 // bm-save-target-tests`), run with no arguments: prints each check, exits 0 when all pass.
 #include "../EngineHost.h"
 #include "../../infrastructure/AtomicFile.h"
@@ -10,6 +9,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -117,7 +117,7 @@ static DWORD mappedFile(const fs::path&, const fs::path&) {
 #endif
 
 int main(int argc, char** argv) {
-    // The host starts its engine as this program with --engine (removeSaved closes the engine's
+    // The host starts its engine as this program with --engine (closing a file closes the engine's
     // handle first): no engine here, so that start ends at once
     for (int i = 1; i < argc; ++i)
         if (std::strcmp(argv[i], "--engine") == 0) return 0;
@@ -186,22 +186,127 @@ int main(int argc, char** argv) {
     check(slurp(inPath) == bytes, "the input keeps its bytes");
     check(slurp(docPath) == "A's bytes", "the document keeps its bytes");
 
-    // Another file is a save target as before, and its failed save removes it
+    // Another file: staged beside its name, which holds what it held until the save is whole
+    const auto done = [&](const char* action, const std::string& opened) {
+        return docFile(std::string("{\"op\":\"") + action + "\",\"file\":\"" + esc(fileId(opened)) +
+                       "\"}");
+    };
+    const auto stagedIn = [&](const fs::path& folder) {
+        size_t n = 0;
+        for (const auto& entry : fs::directory_iterator(folder))
+            n += AtomicFile::isTemp(u8s(entry.path().filename()));
+        return n;
+    };
+    const auto isTrue = [](const std::string& reply, const std::string& key) {
+        return reply.find("\"" + key + "\":true") != std::string::npos ||
+               reply.find("\"" + key + "\": true") != std::string::npos;
+    };
     const fs::path savedPath = dir / "saved.bin";
     r = saveOpen(u8s(savedPath));
-    check(ok(r) && fs::exists(savedPath), "a save into another file opens: " + r);
-    const std::string id = fileId(r);
-    r = docFile("{\"op\":\"removeSaved\",\"file\":\"" + esc(id) + "\"}");
-    check(ok(r) && !fs::exists(savedPath), "the other file's save is removed: " + r);
-    // A file that isn't open for reading, though it exists, is a save target too
+    check(ok(r) && isTrue(r, "staged") && !isTrue(r, "replaces") && !fs::exists(savedPath) &&
+              stagedIn(dir) == 1,
+          "a save to a new name makes no file of that name yet: " + r);
+    check(ok(done("saveAbort", r)) && !fs::exists(savedPath) && stagedIn(dir) == 0,
+          "a save to a new name that stops leaves nothing");
+    r = saveOpen(u8s(savedPath));
+    check(ok(r) && ok(done("saveCommit", r)) && fs::exists(savedPath) && stagedIn(dir) == 0,
+          "a save to a new name that finishes makes the file");
+
     const fs::path oldPath = dir / "old.bin";
     {
         std::ofstream(oldPath, std::ios::binary) << "old";
     }
+    const auto lastWeek = fs::last_write_time(oldPath) - std::chrono::hours(24 * 7);
+    fs::last_write_time(oldPath, lastWeek);
+    const auto asItWas = [&] {
+        return slurp(oldPath) == "old" && fs::last_write_time(oldPath) == lastWeek;
+    };
     r = saveOpen(u8s(oldPath));
-    check(ok(r), "a save over a file the engine doesn't read opens: " + r);
+    check(ok(r) && isTrue(r, "replaces") && asItWas(),
+          "a save over a file leaves it as it was while the data is written: " + r);
     check(saveOpen(u8s(oldPath)).find("being-written") != std::string::npos,
           "a second save cannot replace a writer's handle");
+    check(ok(done("saveAbort", r)) && asItWas() && stagedIn(dir) == 0,
+          "a save over a file that stops leaves its old bytes and its old time");
+    r = docFile("{\"op\":\"open\",\"path\":\"" + esc(u8s(dir / "not-chosen.bin")) +
+                "\",\"create\":true,\"target\":\"save\"}");
+    check(!ok(r) && r.find("not-approved") != std::string::npos && stagedIn(dir) == 0,
+          "a path no dialog returned stages nothing: " + r);
+
+    // What a direct write would refuse is refused before any data is written
+    fs::permissions(oldPath,
+                    fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write,
+                    fs::perm_options::remove);
+#ifndef _WIN32
+    if (::geteuid() != 0)
+#endif
+    {
+        r = saveOpen(u8s(oldPath));
+        check(
+            !ok(r) && r.find("open-failed") != std::string::npos && asItWas() && stagedIn(dir) == 0,
+            "a save over a read-only file is refused at once: " + r);
+    }
+    fs::permissions(oldPath, fs::perms::owner_write, fs::perm_options::add);
+#ifdef _WIN32
+    {
+        const auto other = CreateFileW(oldPath.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                       OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        r = saveOpen(u8s(oldPath));
+        if (other != INVALID_HANDLE_VALUE) CloseHandle(other);
+        check(other != INVALID_HANDLE_VALUE && !ok(r) &&
+                  r.find("open-failed") != std::string::npos && asItWas() && stagedIn(dir) == 0,
+              "a save over a file another program holds is refused at once: " + r);
+    }
+#endif
+    r = saveOpen(u8s(oldPath));
+    check(ok(r) && ok(done("saveCommit", r)) && slurp(oldPath).empty() && stagedIn(dir) == 0,
+          "a save over a file that finishes replaces it");
+
+    // A folder that allows no new file, with a file in it that can be written
+    const fs::path closed = dir / "closed";
+    fs::create_directory(closed);
+    const fs::path closedFile = closed / "week.bin";
+    std::ofstream(closedFile, std::ios::binary) << "last week";
+#ifdef _WIN32
+    const auto rights = [&](const std::string& change) {
+        return std::system(("icacls \"" + u8s(closed) + "\" " + change + " >nul").c_str()) == 0;
+    };
+    const bool shut = rights("/deny *S-1-1-0:(WD)");
+#else
+    // Root makes files in any folder
+    const bool root = ::geteuid() == 0;
+    const bool shut = ::chmod(closed.c_str(), 0555) == 0;
+    if (!root)
+#endif
+    {
+        r = saveOpen(u8s(closedFile));
+        check(shut && ok(r) && !isTrue(r, "staged") && slurp(closedFile).empty(),
+              "a save there writes into the file itself: " + r);
+        check(ok(done("close", r)) && fs::exists(closedFile) && stagedIn(closed) == 0,
+              "and closing it leaves the file");
+        r = saveOpen(u8s(closed / "new.bin"));
+        check(
+            !ok(r) && r.find("save-folder") != std::string::npos && !fs::exists(closed / "new.bin"),
+            "a new name there is refused: " + r);
+    }
+#ifdef _WIN32
+    check(rights("/remove:d *S-1-1-0"), "the folder allows new files again");
+#else
+    ::chmod(closed.c_str(), 0755);
+    {
+        const auto target = dir / "work" / "chosen.bin";
+        const auto chosen = dir / "chosen-link.bin";
+        std::ofstream(target, std::ios::binary) << "old";
+        ::chmod(target.c_str(), 0640);
+        fs::create_symlink(fs::path("work") / "chosen.bin", chosen);
+        r = saveOpen(u8s(chosen));
+        struct stat mode{};
+        check(ok(r) && stagedIn(dir / "work") == 1 && ok(done("saveCommit", r)) &&
+                  fs::is_symlink(chosen) && slurp(target).empty() &&
+                  ::stat(target.c_str(), &mode) == 0 && (mode.st_mode & 0777) == 0640,
+              "a save through a symbolic link keeps the link, and the file's mode");
+    }
+#endif
 
     const fs::path bound = dir / "bound.bin";
     const fs::path copied = dir / "B.bitsmixer.bineye";
@@ -381,9 +486,12 @@ int main(int argc, char** argv) {
               host.rememberSaveDestination("sheet", doc, "save", u8s(longTarget)),
           "a destination name fits while its staging name is too long");
     r = request("saveOpen", doc);
-    check(!ok(r) && r.find("open-failed") != std::string::npos &&
-              r.find("save-folder") == std::string::npos && slurp(longTarget) == "original bytes",
-          "a staging name that is too long is an open error: " + r);
+    check(ok(r) && slurp(longTarget) == "original bytes" && ok(finish("saveAbort", r)) &&
+              slurp(longTarget) == "original bytes" && stagedIn(dir) == 0,
+          "it stages under a short name, and stopping leaves the old bytes: " + r);
+    r = request("saveOpen", doc);
+    check(ok(r) && ok(finish("saveCommit", r)) && slurp(longTarget).empty() && stagedIn(dir) == 0,
+          "and finishing replaces the file: " + r);
     fs::remove(longTarget);
 
     const auto abandoned = dir / ("bound.bin." + std::to_string(dead) + "-0123456789ab.tmp");

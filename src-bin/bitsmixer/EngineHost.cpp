@@ -945,6 +945,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         Json r = Json::object();
         r.setB("ok", true).set("file", id).setU("size", size).setB("writable", writable);
         r.set("path", path);
+        if (!destination.empty()) {
+            std::error_code ec;
+            r.setB("staged", true).setB("replaces", fs::exists(u8path(destination), ec));
+        }
         return r.dump();
     };
     // Saving into any open file could invalidate a reader or replace a writer's handle.
@@ -981,14 +985,15 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         return nullptr;
     };
-    auto openSave = [&](const std::string& chosen, bool staged = false) {
+    // Opens a staging file beside the chosen one. `fromDialog`: a save into the file its dialog
+    // just returned, which may also be written directly
+    auto openSave = [&](const std::string& chosen, bool fromDialog = false) {
         std::error_code error;
         const auto stageError = [&] {
             return hostError(AtomicFile::stagingDenied(error) ? "save-folder" : "open-failed",
                              error.message());
         };
-        const auto path =
-            staged ? u8string(AtomicFile::destination(u8path(chosen), error)) : chosen;
+        const auto path = u8string(AtomicFile::destination(u8path(chosen), error));
         if (path.empty()) return stageError();
         {
             std::lock_guard<std::mutex> l(d->mu);
@@ -997,13 +1002,30 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                                                ? "this file is already being written"
                                                : "this file is being read by the sheet");
         }
-        if (!staged) return open(path, true, true);
+        std::error_code ec;
+        const bool exists = fs::exists(u8path(path), ec);
+        if (fromDialog && exists) {
+            // A file another program holds, or one that's read-only, is refused before the data is
+            // written beside it. The replacement alone would find the first only at the end, and on
+            // POSIX it would replace the second
+            OpenedFile current;
+            bool writable = false;
+            std::string why;
+            if (!openDocForEngine(path, false, current, writable, why))
+                return hostError("open-failed", why);
+            closeOpened(current);
+            if (!writable) return hostError("open-failed", "the save target is not writable");
+        }
         AtomicFile::sweepAbandoned(u8path(path));
         const auto temp = AtomicFile::reserve(u8path(path), error);
-        if (temp.path.empty()) return stageError();
+        if (temp.path.empty()) {
+            // The folder allows no new file, but the one there can be written
+            if (fromDialog && exists && AtomicFile::stagingDenied(error))
+                return open(path, true, true);
+            return stageError();
+        }
         const auto reply = open(u8string(temp.path), false, true, path, temp.mode);
         if (!json_object_get_boolean(Json::parse(reply).get("ok"))) {
-            std::error_code ec;
             fs::remove(temp.path, ec);
         }
         return reply;
@@ -1187,7 +1209,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (path.empty())
                     done(hostError("not-approved", "choose a file to write first"));
                 else
-                    done(openSave(path, true));
+                    done(openSave(path));
                 return;
             } else {
                 const auto path = store.get(owner, node);
@@ -1303,8 +1325,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     if (op == "open") {
         std::string path = in.str("path");
         bool create = flag("create");
-        // A save target (target "save"): data saved into a file the save dialog gave, created
-        // here; the engine's fileWrite writes nothing else
+        // A save target (target "save"): data saved into a file the save dialog gave; the engine's
+        // fileWrite writes nothing else
         const bool saveTarget = in.str("target") == "save";
         bool approved;
         {
@@ -1317,44 +1339,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(hostError("not-approved", "only a path the user chose can hold a document"));
             return;
         }
-        // A save into a file the engine reads (a value's source, a document): its create would
-        // empty it under the reads (POSIX locks nothing), and a failed save would delete it. The
-        // same words on Windows, where the share mode would refuse it less clearly
-        done(saveTarget ? openSave(path) : open(path, create, false));
-        return;
-    }
-    if (op == "removeSaved") {
-        // A save that didn't finish: the file it was writing goes, so no partial file stays at
-        // the user's path. Only a save target: never a document, its working copy or an input
-        std::string id = in.str("file");
-        std::string path;
-        {
-            std::lock_guard<std::mutex> l(d->mu);
-            for (auto it = d->files.begin(); it != d->files.end(); ++it) {
-                if (it->second.id == id && it->second.saveTarget &&
-                    it->second.destination.empty()) {
-                    path = it->first;
-                    closeOpened(it->second.f);
-                    d->files.erase(it);
-                    break;
-                }
-            }
-        }
-        if (path.empty()) {
-            done(hostError("not-approved", "only a file opened to save into can be removed"));
-            return;
-        }
-        // The engine's handle (a duplicate) closes first; the file is shared for deleting, so
-        // the removal holds either way once the last handle is gone
-        Json c = Json::object();
-        c.set("cmd", "closeFile").set("file", id);
-        command(c.dump(), [done, path](const std::string&) {
-            std::error_code ec;
-            fs::remove(u8path(path), ec);
-            Json r = Json::object();
-            r.setB("ok", true).setB("removed", !ec && !fs::exists(u8path(path), ec));
-            done(r.dump());
-        });
+        done(saveTarget ? openSave(path, true) : open(path, create, false));
         return;
     }
     if (op == "head") {

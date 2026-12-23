@@ -4,10 +4,11 @@
 // notes). C++17.
 //
 // The bytes go to a temp file in the target's folder (`<target>.<pid>-<random>.tmp`, made only if
-// no file has that name), are flushed to the disk, and the temp file is renamed over the target,
-// so the published file holds complete bytes. If a staged replacement loses the destination,
-// keep the complete temporary file available for recovery. The random part prevents a leftover
-// file from blocking a new write. The folder's owner can sweep abandoned staging files.
+// no file has that name; `<random>.tmp` for a staged save whose target leaves no room for the
+// rest), are flushed to the disk, and the temp file is renamed over the target, so the published
+// file holds complete bytes. If a staged replacement loses the destination, keep the complete
+// temporary file available for recovery. The random part prevents a leftover file from blocking a
+// new write. The folder's owner can sweep abandoned staging files.
 #include <chrono>
 #include <filesystem>
 #include <functional>
