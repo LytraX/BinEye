@@ -9,8 +9,9 @@
  *
  * `start` and `end`: a tool's own controls at the row's two ends (the panels' toggles), before
  * the group and at the row's far end, with `trail` between the group and the end (the zoom, Words'
- * Export, BitsMixer's legend), so the keys meet them in the order they're seen. They are the row's, as
- * *Move* and *Select* are, never hidden in the "⋯" menu: the group fits the room they leave.
+ * Export, BitsMixer's legend), so the keys meet them in the order they're seen. They are the row's,
+ * never hidden in the "⋯" menu: the group fits the room they leave. *Move* and *Select* go into the menu
+ * last, when nothing but the "⋯" is left of the group and the row still has no room.
  */
 import React, {
   useCallback,
@@ -26,7 +27,7 @@ import { LuEllipsis } from 'react-icons/lu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { ContextMenu } from '@ui/menu';
 import { useNodeCanvasEngine } from '../engine/engine-context';
-import { CanvasDragToggle } from './canvas-drag-toggle';
+import { CanvasDragToggle, useCanvasDrags } from './canvas-drag-toggle';
 import { useFit } from './use-fit';
 
 /** A tool's own setting in the group (BitsMixer's *Insert converters on wires*) */
@@ -80,6 +81,7 @@ export function ViewControls({
     { value: 'action:center-fit', label: t('ui.viewControls.centerFit') },
     ...toggles.map(tg => ({ value: tg.value, label: tg.label, hint: tg.hint, on: tg.on })),
   ];
+  const drags = useCanvasDrags();
   const fit = useFit(controls.length);
   const shown = controls.slice(0, fit.count);
   const hidden = controls.slice(fit.count);
@@ -162,7 +164,12 @@ export function ViewControls({
           {start}
         </div>
       )}
-      <CanvasDragToggle pans={dragLock} onPansChange={onDragLockChange} />
+      <CanvasDragToggle
+        ref={fit.first}
+        hidden={!fit.firstFits}
+        pans={dragLock}
+        onPansChange={onDragLockChange}
+      />
       {body}
       {trail}
       {end && (
@@ -195,6 +202,16 @@ export function ViewControls({
         onClose={() => setMenuOpen(false)}
         placement="bottom-end"
       >
+        {!fit.firstFits &&
+          drags.map(({ pans, label, hint }) => (
+            <ContextMenu.Item
+              key={label}
+              label={label}
+              hint={hint}
+              checked={pans === dragLock}
+              onAction={() => onDragLockChange(pans)}
+            />
+          ))}
         {hidden.map(c => (
           <ContextMenu.Item
             key={c.value}

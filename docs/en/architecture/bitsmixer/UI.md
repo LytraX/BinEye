@@ -289,7 +289,7 @@ canvas's (`features/node-canvas/ui/view-controls.tsx`), shared with Words. _Move
 and a dashed box, choose what a drag on the empty sheet does: it pans, or it draws a selection box
 ([Interactions](../node-canvas/README.md#interactions)). The one in use is filled. The choice is BitsMixer's
 setting `sheet.dragLock`, _Move_ by default (`stores/bm-settings.ts`, `tool-bitsmixer-settings`,
-formats/OTHER_PERSISTED_DATA.md). The two are never hidden in the "⋯" menu.
+formats/OTHER_PERSISTED_DATA.md). Where the row has no room for them, they are in the "⋯" menu, ticked.
 _Export_ is the canvas's menu too (_Exporting the sheet_, below). The sheet's notices (top left) and
 the minimap (bottom right) are inside the canvas, under the row. The row is one line at any width
 in both tools: the labels never wrap, and the controls that don't fit, from the last,
@@ -298,7 +298,8 @@ The room is the row's less Export, the zoom chip and the legend; it is measured 
 when a font finishes loading. The "⋯" menu closes when the row widens until nothing is hidden. The
 group's first and last _shown_ buttons have its rounded corners, whatever is hidden (the group is
 given only the buttons it shows). Where the canvas is narrow (both sidebars open in a small window, 240 px
-at the least) Export shows its icon alone, then the zoom goes, then the gaps narrow.
+at the least) Export shows its icon alone, then the zoom goes, then _Move_ and _Select_ go into the "⋯"
+menu, then the gaps narrow.
 
 **Exporting the sheet**: _Export_ saves the sheet shown as SVG or PNG: every node wherever the view is, each sized, folded and
 scrolled as it is, with the wires and their chips. With a chain open it's the chain's own canvas,
