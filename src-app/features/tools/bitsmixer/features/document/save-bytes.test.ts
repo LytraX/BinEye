@@ -371,8 +371,24 @@ describe('saving bytes on the desktop', () => {
     expect(await saveBytesAs('a.bin', filled())).toBe('C:/x/a.bin');
     expect(order).toEqual(['dialog', 'open', 'fill', 'saveCommit']);
     expect((await failure())?.partial).toBe('removed');
-    refused.saveAbort = new BmError('refused', 'held', { reason: 'save-left' });
-    expect((await failure())?.partial).toBe('kept');
+  });
+
+  it('says where the partial file is when the host can’t remove it', async () => {
+    const values = { left: 'C:/x/a.bin.42.tmp' };
+    refused.saveAbort = new BmError('refused', 'held', { reason: 'save-left', values });
+    expect(await failure()).toMatchObject({ partial: 'untouched', left: values.left });
+    opening.replaces = false;
+    expect(await failure()).toMatchObject({ partial: 'kept', left: values.left });
+    // The commit's own answer: its abort finds nothing to end
+    refused.saveAbort = new BmError('refused', 'ended', { reason: 'not-approved' });
+    refused.saveCommit = new BmError('refused', 'held', { reason: 'save-file-open', values });
+    expect(await failure(filled())).toMatchObject({ partial: 'kept', left: values.left });
+  });
+
+  it('says nothing of the partial file when the host didn’t answer', async () => {
+    opening.replaces = false;
+    refused.saveAbort = new Error('no host');
+    expect((await failure())?.partial).toBeNull();
   });
 
   it('puts nothing in place when it was cancelled as the last bytes were written', async () => {

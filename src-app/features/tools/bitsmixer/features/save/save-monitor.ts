@@ -69,13 +69,15 @@ export function saveFailureText(error: unknown): string {
   const said = i18n.t('tools.bitsmixer.nodes.menu.save.notSaved', { why });
   // A sentence ends before the file's: the reason's own stop, else one added
   const text = /[.!?…]$/.test(said) ? said : `${said}.`;
+  const told = [text];
   const partial = failed?.partial;
-  if (partial === 'removed')
-    return `${text} ${i18n.t('tools.bitsmixer.nodes.menu.save.partialRemoved')}`;
-  if (partial === 'kept') return `${text} ${i18n.t('tools.bitsmixer.nodes.menu.save.partialKept')}`;
+  const left = failed?.left;
+  if (partial === 'removed') told.push(i18n.t('tools.bitsmixer.nodes.menu.save.partialRemoved'));
+  if (partial === 'kept' && !left) told.push(i18n.t('tools.bitsmixer.nodes.menu.save.partialKept'));
   if (partial === 'untouched')
-    return `${text} ${i18n.t('tools.bitsmixer.nodes.menu.save.partialUntouched')}`;
-  return text;
+    told.push(i18n.t('tools.bitsmixer.nodes.menu.save.partialUntouched'));
+  if (left) told.push(i18n.t('tools.bitsmixer.nodes.menu.save.partialLeft', { path: left }));
+  return told.join(' ');
 }
 
 /** What's shown: the document, its tab and the definitions open over it (node ids repeat) */

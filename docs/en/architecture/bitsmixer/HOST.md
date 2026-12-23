@@ -191,6 +191,22 @@ would lose the permissions given to it alone.
 - The copy runs on a thread of its own, without the registry's lock. A page's start leaves it alone,
   and the app's close waits for its end: the staged file is the only whole one until then.
 
+**What a refused save answers**, each code with words of its own in the app
+(`tools.bitsmixer.document.failed`):
+
+| Code | When |
+| --- | --- |
+| `being-read`, `being-written` | the sheet reads the file, or another save of this BinEye writes it |
+| `save-file-open` | another program has the file open |
+| `save-folder` | the folder allows no new file |
+| `save-destination` | the finished data couldn't be put into the file, which is as it was |
+| `save-stage-kept` | the same, and the staged file is the only whole one: `values.path` |
+| `save-left` | `saveAbort` couldn't remove the unfinished file |
+| `save-choice`, `save-destinations-unreadable` | a node's chosen file couldn't be recorded or read |
+
+An error with `values.left` names an unfinished file that couldn't be removed, and the message says
+where it is.
+
 Successful replacement keeps the POSIX mode or the Windows ACL and attributes.
 The replacement takes the staged file's owner and group. POSIX ACLs and extended attributes,
 including macOS tags, are lost. A new POSIX file receives the usual mode from `0666` and the process

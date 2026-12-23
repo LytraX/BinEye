@@ -107,17 +107,13 @@ std::string hostError(const std::string& code, const std::string& message,
     return r.dump();
 }
 
-// An error that names a file for the page to show, as `values.<name>`
-std::string errorWithPath(const std::string& code, const std::string& message, const char* name,
-                          const std::string& path) {
+// The error of `reply` with a file for the page to show, as `values.<name>`
+std::string withPath(const std::string& reply, const char* name, const std::string& path) {
+    Json r = Json::parse(reply);
     Json values = Json::object();
     values.set(name, path);
-    Json e = Json::object();
-    e.set("code", code).set("message", message).set("values", values.o);
+    json_object_object_add(r.get("error"), "values", values.o);
     values.o = nullptr;
-    Json r = Json::object();
-    r.setB("ok", false).set("error", e.o);
-    e.o = nullptr;
     return r.dump();
 }
 
@@ -1032,8 +1028,13 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             OpenedFile current;
             bool writable = false;
             std::string why;
-            if (!openDocForEngine(path, false, current, writable, why))
-                return hostError("open-failed", why);
+            if (!openDocForEngine(path, false, current, writable, why)) {
+                // Windows' sharing and lock violations, and POSIX's lock of another BinEye
+                const bool held = why.find("(32)") != std::string::npos ||
+                                  why.find("(33)") != std::string::npos ||
+                                  why.find("Resource busy") != std::string::npos;
+                return hostError(held ? "save-file-open" : "open-failed", why);
+            }
             closeOpened(current);
             if (!writable) return hostError("open-failed", "the save target is not writable");
         }
@@ -1190,7 +1191,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         } catch (const links::SaveDestinationsReadError& e) {
             done(hostError("save-destinations-unreadable", e.what()));
         } catch (const std::exception& e) {
-            done(hostError("save-destination", e.what()));
+            done(hostError("save-choice", e.what()));
         }
         return;
     }
@@ -1258,7 +1259,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         } catch (const links::SaveDestinationsReadError& e) {
             done(hostError("save-destinations-unreadable", e.what()));
         } catch (const std::exception& e) {
-            done(hostError("save-destination", e.what()));
+            done(hostError("save-choice", e.what()));
         }
         return;
     }
@@ -1291,7 +1292,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             if (result != AtomicFile::ReplaceResult::kept)
                 return hostError("save-destination", error);
             removeStaging = false;
-            return errorWithPath("save-stage-kept", error, "path", path);
+            return withPath(hostError("save-stage-kept", error), "path", path);
         };
         // The staging file's bytes into a destination that can't be replaced, on a thread of its
         // own: a large file takes as long as its disk or its network does
@@ -1324,6 +1325,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (removeStaging) {
                     std::error_code ec;
                     fs::remove(staged.path, ec);
+                    if (ec && reply != kOk) reply = withPath(reply, "left", u8string(staged.path));
                 }
                 {
                     std::lock_guard<std::mutex> l(d->mu);
@@ -1383,8 +1385,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (removeStaging) {
                     std::error_code ec;
                     fs::remove(u8path(temp), ec);
-                    if (ec && !commit)
-                        reply = errorWithPath("save-left", ec.message(), "left", temp);
+                    if (ec && !commit) reply = hostError("save-left", ec.message());
+                    if (ec) reply = withPath(reply, "left", temp);
                 }
                 break;
             }
@@ -1697,7 +1699,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 done(kOk);
             } catch (const std::exception& e) {
                 done(hostError(
-                    "save-destination",
+                    "save-choice",
                     std::string("The link approvals and save destinations were not copied. ") +
                         e.what()));
             }

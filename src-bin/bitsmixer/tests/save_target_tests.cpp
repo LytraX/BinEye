@@ -271,7 +271,7 @@ int main(int argc, char** argv) {
         r = saveOpen(u8s(oldPath));
         if (other != INVALID_HANDLE_VALUE) CloseHandle(other);
         check(other != INVALID_HANDLE_VALUE && !ok(r) &&
-                  r.find("open-failed") != std::string::npos && asItWas() && stagedIn(dir) == 0,
+                  r.find("save-file-open") != std::string::npos && asItWas() && stagedIn(dir) == 0,
               "a save over a file another program holds is refused at once: " + r);
     }
 #endif
@@ -393,6 +393,17 @@ int main(int argc, char** argv) {
     check(ok(r) && held != INVALID_HANDLE_VALUE &&
               locked.find("save-file-open") != std::string::npos && slurp(bound) == "old bytes",
           "a program that holds the file without delete sharing prevents replacement: " + locked);
+    r = openBound();
+    const auto stuck = staging();
+    const auto stuckHandle =
+        CreateFileW(stuck.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    r = finish("saveAbort", r);
+    if (stuckHandle != INVALID_HANDLE_VALUE) CloseHandle(stuckHandle);
+    check(stuckHandle != INVALID_HANDLE_VALUE && r.find("save-left") != std::string::npos &&
+              r.find(esc(u8s(stuck))) != std::string::npos && slurp(bound) == "old bytes",
+          "a staging file that can't be removed is named: " + r);
+    fs::remove(stuck);
 #ifdef BM_SAVE_TARGET_TEST_HOOKS
     r = openBound();
     replaceError = ERROR_UNABLE_TO_MOVE_REPLACEMENT;

@@ -993,12 +993,15 @@ export type SavePartial = 'removed' | 'kept' | 'untouched' | null;
 export class SaveFailed extends Error {
   readonly reason: unknown;
   readonly partial: SavePartial;
+  /** The path of the partial file, when the desktop's host couldn't remove it */
+  readonly left?: string;
 
-  constructor(reason: unknown, partial: SavePartial) {
+  constructor(reason: unknown, partial: SavePartial, left?: string) {
     super(reason instanceof Error ? reason.message : String(reason));
     this.name = 'SaveFailed';
     this.reason = reason;
     this.partial = partial;
+    this.left = left;
   }
 }
 
@@ -1170,6 +1173,23 @@ export async function saveBytesAs(
 }
 
 /**
+ * What a staged save that failed left, from the host's answers to its commit and its abort: a file
+ * either couldn't remove, by its path. A commit that failed has ended the save, so its abort is
+ * refused as not approved; any other refusal leaves the staged file's end unknown
+ */
+function whatIsLeft(
+  partial: SavePartial,
+  committed: unknown,
+  aborted: unknown
+): [SavePartial, string?] {
+  for (const e of [committed, aborted])
+    if (e instanceof BmError && e.values?.left)
+      return [partial === 'removed' ? 'kept' : partial, e.values.left];
+  const ended = !aborted || (aborted instanceof BmError && aborted.reason === 'not-approved');
+  return [ended || partial === 'untouched' ? partial : null];
+}
+
+/**
  * Fills the file the desktop's host made for a save, then has it put in the chosen one's place.
  * `partial`: what a failure leaves at the chosen name
  */
@@ -1187,11 +1207,11 @@ export async function fillStaged(
   } catch (error) {
     // The host kept the whole data under another name, which this error gives
     if (error instanceof BmError && error.reason === 'save-stage-kept') throw error;
-    const left = await docFile(globalThis, { op: 'saveAbort', file }).then(
-      () => false,
-      (e: unknown) => e instanceof BmError && e.reason === 'save-left'
+    const aborted: unknown = await docFile(globalThis, { op: 'saveAbort', file }).then(
+      () => null,
+      (e: unknown) => e
     );
-    throw new SaveFailed(error, left && partial === 'removed' ? 'kept' : partial);
+    throw new SaveFailed(error, ...whatIsLeft(partial, error, aborted));
   }
 }
 

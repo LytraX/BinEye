@@ -89,7 +89,13 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
           const client = await runtime.ensureClient();
           stillHere();
           const opened = await docFile(globalThis, { op: 'saveOpen', ...native });
-          await fillStaged(client, String(opened.file), fill, 'untouched', watch?.signal);
+          await fillStaged(
+            client,
+            String(opened.file),
+            fill,
+            opened.replaces === true ? 'untouched' : 'removed',
+            watch?.signal
+          );
           return null;
         }),
       failure: saveFailureText,
