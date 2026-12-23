@@ -112,7 +112,6 @@ export function setCalculatorSetting<K extends keyof CalculatorSettings>(
 export const setCalculatorSidebarSetting: SetOpsSidebarSetting = (key, value) =>
   useWordsSettingsStore.getState().setSidebarSetting(key, value);
 
-/** Set the monitor sidebar's width or open it */
 export function setMonitorsSetting<K extends keyof MonitorSidebarSettings>(
   key: K,
   value: MonitorSidebarSettings[K]
