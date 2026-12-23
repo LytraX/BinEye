@@ -41,13 +41,13 @@ export function createSelectionEvent(selected: () => readonly string[]) {
   const listeners = new Set<(selected: readonly string[]) => void>();
   return {
     /** Returns what stops it */
-    onSelect(listener: (selected: readonly string[]) => void): () => void {
+    onSelect: (listener: (selected: readonly string[]) => void): (() => void) => {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
-    settled(): void {
+    settled: (): void => {
       for (const listener of listeners) listener(selected());
     },
   };

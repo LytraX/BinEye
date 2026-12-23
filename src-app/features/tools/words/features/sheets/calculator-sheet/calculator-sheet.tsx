@@ -7,7 +7,11 @@ import {
   NodeCanvas,
   NodeCanvasHandlers,
 } from '@features/node-canvas/canvas/node-canvas';
-import { getCalculatorNodes, useCalculatorStore } from '@/words/stores/calculator-store';
+import {
+  getCalculatorNodes,
+  selectionSettled,
+  useCalculatorStore,
+} from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { Edge, edgesByReceiver, portKey } from '@shared/domain/edges';
 import {
@@ -27,8 +31,14 @@ import { useSelectionKeys, type SheetSelection } from '@features/node-canvas/can
 import { CANVAS_NODE, HEADER } from '@features/node-canvas/canvas/node-surface';
 import { nodeMenuControl } from '@features/node-canvas/nodes/copy-id-item';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
+import { useKeptCentre } from '@features/node-canvas/canvas/keep-centre';
+import { useSidebarKeys } from '@features/node-canvas/monitor-sidebar/sidebar-keys';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import { MonitorNodeMoreMenu } from '@/words/features/calculator/nodes/monitor/monitor-node-more-menu';
+import {
+  CalculatorMonitorSidebar,
+  MONITOR_PANEL,
+} from '@/words/features/calculator/monitor-sidebar/monitor-sidebar';
 import { selectionActions } from '@/words/features/calculator/nodes/base/selection-actions';
 import { SelectionBar } from '@features/node-canvas/ui/selection-bar';
 import { SELECTED } from '@/words/features/calculator/nodes/base/node-frame';
@@ -129,6 +139,7 @@ const CANVAS_SELECTION: CanvasSelection = {
   color: SELECTED,
   selected: () => useCalculatorStore.getState().selected,
   set: ids => useCalculatorStore.getState().setSelected(ids),
+  settled: selectionSettled,
 };
 
 /** The sheet's selection, for the keys that every node canvas has */
@@ -271,7 +282,11 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   useSheetFit(engine, sheetFit);
   useShownCanvas(shownCanvas, engine);
-  useSelectionKeys(useMemo(() => ({ canvas: containerRef, selection }), []));
+  useKeptCentre(engine, containerRef);
+  const inMonitors = useSidebarKeys(MONITOR_PANEL);
+  useSelectionKeys(
+    useMemo(() => ({ canvas: containerRef, selection, before: inMonitors }), [inMonitors])
+  );
 
   // An undone or redone step that shows nothing on the screen pans to its nodes, once they're drawn
   useLayoutEffect(
@@ -401,6 +416,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         </NodeCanvas>
         {popover}
       </div>
+      <CalculatorMonitorSidebar />
     </div>
   );
 }

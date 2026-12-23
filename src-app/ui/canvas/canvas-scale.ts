@@ -68,6 +68,8 @@ export interface PrepareCanvasOptions {
    * of a canvas sets it: nothing may get the canvas's context before this.
    */
   willReadFrequently?: boolean;
+  /** Its own cap in place of MAX_BACKING_SIZE, for a tall canvas that no zoom scales up */
+  maxBackingSize?: number;
 }
 
 /**
@@ -79,14 +81,14 @@ export function prepareCanvas(
   width: number,
   height: number,
   scale: number,
-  { willReadFrequently = false }: PrepareCanvasOptions = {}
+  { willReadFrequently = false, maxBackingSize = MAX_BACKING_SIZE }: PrepareCanvasOptions = {}
 ): CanvasRenderingContext2D | null {
   const ctx = willReadFrequently
     ? canvas.getContext('2d', { willReadFrequently: true })
     : canvas.getContext('2d');
   if (!ctx || width <= 0 || height <= 0) return null;
 
-  const effectiveScale = Math.min(scale, MAX_BACKING_SIZE / width, MAX_BACKING_SIZE / height);
+  const effectiveScale = Math.min(scale, maxBackingSize / width, maxBackingSize / height);
   const backingWidth = Math.max(1, Math.round(width * effectiveScale));
   const backingHeight = Math.max(1, Math.round(height * effectiveScale));
 

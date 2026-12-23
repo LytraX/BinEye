@@ -1,0 +1,40 @@
+@use '../../../../../node-canvas/monitor-sidebar/monitor-bar';
+
+.bar {
+  @include monitor-bar.bar;
+
+  height: monitor-bar.$height;
+}
+
+.width {
+  @include monitor-bar.chip;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.formats {
+  @include monitor-bar.action;
+}
+
+.copy {
+  @include monitor-bar.icon-button;
+}
+
+// The view under the bar: it scrolls down, with its scrollbar over its edge
+.frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.body {
+  height: 100%;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  outline: none;
+}

@@ -512,8 +512,9 @@ Tests: `ops-sidebar.test.tsx` (a made-up tool, every slot), `sidebar-search.test
 ### The monitor sidebar
 
 The panel at a sheet's right that shows one of its monitors at reading size, in tabs
-(`monitor-sidebar/`). BitsMixer ([The monitor sidebar](../bitsmixer/UI.md#the-monitor-sidebar)) uses
-it. It takes data and callbacks and reads no tool's store.
+(`monitor-sidebar/`). BitsMixer ([The monitor sidebar](../bitsmixer/UI.md#the-monitor-sidebar)) and
+the Words calculator ([In the monitor sidebar](../sheets/calculator/nodes/MONITOR.md#in-the-monitor-sidebar))
+use it. It takes data and callbacks and reads no tool's store.
 
 **What it does**, the same for every tool:
 
@@ -627,12 +628,20 @@ it. It takes data and callbacks and reads no tool's store.
 
 The tool says what a selection is: it calls `tabs.follow(id)` when the reader selects exactly one
 monitor, `tabs.show(sheet, live)` when a sheet is shown and `tabs.setLive(live)` when its monitors
-change. A tool can have several places over one sheet, each a `SidebarTabs` of its own;
+change. `createSelectionEvent` (`canvas/selection.ts`) gives a tool's store that event: a click or a box
+let go, and never a selection that an undo or a load made. The bar over a view takes its look from
+`_monitor-bar.scss`, so the tools' bars are alike.
+
+**The keys pressed in it** are the sidebar's. The canvas's are heard on the window, so a tool whose sheet
+would take them passes `useSidebarKeys(dataName)` as `before` of `useSelectionKeys`: it holds while the
+focus is in the panel, and when a press in the panel left it nowhere.
+
+A tool can have several places over one sheet, each a `SidebarTabs` of its own;
 `MonitorSidebarColumn` is the sidebar without the panel, for a window. What draws in it uses the
 window its element is in (`ui/owner-window.ts`), never the global one: a lint rule checks this folder.
 
-Tests: `monitor-sidebar.test.tsx` (a made-up tool), `tab-descriptions.test.ts`, and BitsMixer's model
-tests of the tabs and the lock.
+Tests: `monitor-sidebar.test.tsx` (a made-up tool), `tab-descriptions.test.ts`, BitsMixer's model tests
+of the tabs and the lock, and the Words calculator's sidebar on its own page.
 
 ### The ports' legend
 

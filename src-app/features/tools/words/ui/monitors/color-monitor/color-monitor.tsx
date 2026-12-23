@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import cc from 'classcat';
 import { ColorRGBAKeys, RGBAColor } from '@shared/domain/colors';
 import { CompactNumberView } from '@ui/controls/compact-number/compact-number-view';
 import { ColorCircle, ColorView } from '@ui/controls/color-controls';
@@ -7,11 +8,13 @@ import styles from './color-monitor.module.scss';
 interface ColorMonitorProps {
   /** The input's first 32-bit color */
   color: RGBAColor;
+  /** Laid out for the width there is: its values in two rows, or beside the colours */
+  fit?: boolean;
 }
 
-function ColorMonitorComponent({ color }: ColorMonitorProps) {
+function ColorMonitorComponent({ color, fit = false }: ColorMonitorProps) {
   return (
-    <div className={styles.container}>
+    <div className={cc([styles.container, fit && styles.fit])}>
       <div className={styles.visualsWrapper}>
         <ColorCircle width={100} height={100} r={color.r} g={color.g} b={color.b} a={color.a} />
         <ColorView color={color} />

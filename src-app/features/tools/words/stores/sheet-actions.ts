@@ -41,6 +41,14 @@ let loads = 0;
 /** Changes with every document opened or closed, also when the same file is opened again */
 export const wordsDocumentLoad = (): number => loads;
 
+let opens = 0;
+
+/**
+ * Changes when a document is opened or closed, but not when VS Code sends the open one again after a
+ * change: what a view keeps for the session starts afresh with it
+ */
+export const wordsDocumentOpen = (): number => opens;
+
 /**
  * Replace the document. The active sheet stays when the document has it, otherwise the first
  * sheet is active. With `keepViewState`, number sheets that were already open keep their focus,
@@ -70,6 +78,7 @@ export function openDocument(
       : (ids[0] ?? null);
 
   loads++;
+  if (!keepViewState) opens++;
   runAsLoad(() => {
     useViewChangesStore.getState().setViewChanged(false);
     useDocumentStore.getState().load(document);
@@ -119,6 +128,7 @@ function keepSeenAsNow(document: DocumentV2): DocumentV2 {
 export function closeDocument(): void {
   forgetClosedViews();
   loads++;
+  opens++;
   runAsLoad(() => {
     useViewChangesStore.getState().setViewChanged(false);
     useDocumentStore.getState().reset();

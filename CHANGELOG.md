@@ -50,6 +50,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - Words: a right-click on a node's header opens its menu.
 - Delete deletes the selected nodes, in a calculator sheet and in BitsMixer, and Undo brings them back
   in one step. On a Mac Backspace does too.
+- Words: a calculator sheet has the monitor sidebar that BitsMixer has. The button at the right end of the
+  toolbar opens it: the monitor you select shows there at a large size, in a tab that you can pin or
+  lock. A Number's formats, its sign and the LED's colour can be changed there too.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 

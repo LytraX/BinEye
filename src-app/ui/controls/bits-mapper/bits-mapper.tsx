@@ -22,14 +22,29 @@ export interface BitsMapperColors {
   fontColor: string;
 }
 
+const PADDING = 8;
+const SPACING = 3;
+
+/** 1,024 bits at 8 a row, at three device pixels a CSS pixel */
+const FITTED_BACKING_SIZE = 16384;
+
+/** The most of 32, 16 and 8 bits a row that fit the width, their numbers readable */
+function bitsPerRowIn(bits: BitIntResolution, containerWidth: number): number {
+  const dotSize = bits >= 100 ? 24 : 18;
+  const fits = (n: number) => PADDING * 2 + n * dotSize + (n - 1) * SPACING <= containerWidth;
+  return Math.min(bits, [32, 16].find(fits) ?? 8);
+}
+
+/** `fit`: as many bits a row as fit the container, in place of 16 at most */
 export function computeBitsMapperLayout(
   bits: BitIntResolution,
-  containerWidth: number
+  containerWidth: number,
+  fit = false
 ): BitsMapperLayout {
-  const bitsPerRow = bits > 16 ? 16 : bits;
+  const bitsPerRow = fit ? bitsPerRowIn(bits, containerWidth) : bits > 16 ? 16 : bits;
   const rows = Math.ceil(bits / bitsPerRow);
-  const padding = 8;
-  const spacing = 3;
+  const padding = PADDING;
+  const spacing = SPACING;
   const availableWidth = containerWidth - padding * 2;
   const totalGaps = bitsPerRow - 1;
 
@@ -38,7 +53,7 @@ export function computeBitsMapperLayout(
   let minDotSize: number;
   let maxDotSize: number;
 
-  if (bitsPerRow === 16) {
+  if (bitsPerRow >= 16) {
     minDotSize = needsThreeDigits ? 26 : 18;
     maxDotSize = needsThreeDigits ? 36 : 28;
   } else {
@@ -47,7 +62,8 @@ export function computeBitsMapperLayout(
   }
 
   const calculatedDotSize = (availableWidth - totalGaps * spacing) / bitsPerRow;
-  const dotSize = Math.max(Math.min(calculatedDotSize, maxDotSize), minDotSize);
+  // Fitted, the row is never wider than its container
+  const dotSize = Math.max(Math.min(calculatedDotSize, maxDotSize), fit ? 0 : minDotSize);
 
   const rowHeight = dotSize;
   const rowSpacing = 6;
@@ -147,6 +163,8 @@ interface BitsMapperProps {
   locked?: boolean;
   /** A display only (Bits Monitor): no clicks, no hover highlight */
   readOnly?: boolean;
+  /** As many bits a row as fit the container: 8, 16 or 32 */
+  fit?: boolean;
   onBitToggle?: (bitIndex: number) => void;
   onBitHover?: (bitIndex: number | null) => void;
   onChange?: (value: bigint) => void;
@@ -157,6 +175,7 @@ function BitsMapperComponent({
   intValue,
   locked = false,
   readOnly = false,
+  fit = false,
   onBitToggle,
   onBitHover,
   onChange,
@@ -170,8 +189,8 @@ function BitsMapperComponent({
 
   const computeLayout = useCallback(() => {
     const containerWidth = containerRef.current?.clientWidth || 360;
-    return computeBitsMapperLayout(bits, containerWidth);
-  }, [bits]);
+    return computeBitsMapperLayout(bits, containerWidth, fit);
+  }, [bits, fit]);
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -181,7 +200,9 @@ function BitsMapperComponent({
     layoutRef.current = layout;
 
     const { width: canvasWidth, height: canvasHeight } = getBitsMapperCanvasSize(layout);
-    const ctx = prepareCanvas(canvas, canvasWidth, canvasHeight, canvasScale);
+    const ctx = prepareCanvas(canvas, canvasWidth, canvasHeight, canvasScale, {
+      maxBackingSize: fit ? FITTED_BACKING_SIZE : undefined,
+    });
     if (!ctx) return;
 
     const rootStyles = getComputedStyle(document.documentElement);
@@ -193,7 +214,7 @@ function BitsMapperComponent({
 
     drawBitsMapper(ctx, bits, intValue, layout, colors, hoveredBitIndex);
     registerCanvasExport(canvas, svg => drawBitsMapper(svg, bits, intValue, layout, colors, null));
-  }, [computeLayout, bits, intValue, hoveredBitIndex, canvasScale]);
+  }, [computeLayout, bits, intValue, hoveredBitIndex, canvasScale, fit]);
 
   // Before the paint and before a canvas node is measured: until it's drawn, the canvas has the
   // browser's own size (300 × 150), and a new node would be placed by that

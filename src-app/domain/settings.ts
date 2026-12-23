@@ -1,3 +1,4 @@
+import type { MonitorSidebarSettings } from '@features/node-canvas/monitor-sidebar/monitor-sidebar-settings';
 import type { OpsSidebarSettings } from '@features/node-canvas/picker/ops-sidebar-settings';
 
 export interface WordsSettings {
@@ -11,6 +12,8 @@ export interface WordsSettings {
        * node kind and operation (`number.link`, `operation.add`)
        */
       picker: OpsSidebarSettings;
+      /** The monitor sidebar after the sheet */
+      sidebar: MonitorSidebarSettings;
     };
   };
 }

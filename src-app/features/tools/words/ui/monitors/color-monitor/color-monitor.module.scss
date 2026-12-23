@@ -21,3 +21,31 @@
   justify-content: stretch;
   flex-wrap: nowrap;
 }
+
+// In a panel of any width: the values in rows of two where four don't fit, and beside the colours
+// where there's room for both
+.fit {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 24px;
+  padding: 0;
+
+  .visualsWrapper {
+    flex: none;
+    grid-template-columns: 100px 116px;
+    gap: 24px;
+    padding: 0;
+  }
+
+  .inputsWrapper {
+    display: grid;
+    grid-template-columns: repeat(4, 80px);
+  }
+
+  @container (max-width: 325px) {
+    .inputsWrapper {
+      grid-template-columns: repeat(2, 80px);
+    }
+  }
+}

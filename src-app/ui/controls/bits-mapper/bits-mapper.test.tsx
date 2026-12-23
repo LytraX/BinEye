@@ -50,3 +50,32 @@ describe('the bit under the pointer', () => {
     );
   });
 });
+
+describe('fitted to its container', () => {
+  it.each([
+    [280, 32, 8],
+    [348, 32, 8],
+    [349, 32, 16],
+    [480, 32, 16],
+    [684, 32, 16],
+    [685, 32, 32],
+    [900, 32, 32],
+    [280, 1024, 8],
+    [444, 1024, 8],
+    [445, 1024, 16],
+    [876, 1024, 16],
+    [877, 1024, 32],
+    [280, 8, 8],
+    [900, 8, 8],
+    [900, 16, 16],
+  ] as const)('at %d px, %d bits are %d a row, and none is wider', (width, bits, aRow) => {
+    const layout = computeBitsMapperLayout(bits, width, true);
+    expect([layout.bitsPerRow, layout.rows]).toEqual([aRow, bits / aRow]);
+    expect(getBitsMapperCanvasSize(layout).width).toBeLessThanOrEqual(width);
+  });
+
+  it('on a node there are 16 a row at most, whatever the width', () => {
+    for (const width of [280, 480, 900])
+      expect(computeBitsMapperLayout(1024, width).bitsPerRow).toBe(16);
+  });
+});

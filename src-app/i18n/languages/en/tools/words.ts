@@ -170,6 +170,9 @@ export default {
     switchOn: 'On',
     switchOff: 'Off',
     switchToggle: 'Switch state',
+    // A value's width, on a monitor's bar in the sidebar
+    monitorBits_one: '{{count}} bit',
+    monitorBits_other: '{{count}} bits',
     monitorEmpty: {
       noValue: 'No input value',
       noColorData: 'No color data',

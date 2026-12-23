@@ -8,7 +8,7 @@ VS Code's own Settings. Where each stored key lives, value by value:
 ## The layer
 
 A tool's settings are one **key** (`tool-words-settings`, `tool-bitsmixer-settings`; the app's own
-are `app-settings`), described by
+are `app-settings`; Words' pinned monitors have a key of their own, `tool-words-pins`), described by
 a `SettingsDefinition` (`schema.ts`): the key, the version of its shape, a function giving the
 defaults, a `fix` for the limits, and in VS Code the leaves that are VS Code settings.
 `createSettingsStore(definition, host, actions)` (`settings-store.ts`) gives a zustand store of
@@ -94,7 +94,7 @@ category **Words** and **BitsMixer** under the extension):
 - **Scope `application`:** the settings are the user's, one value for every window and workspace.
   A workspace's `settings.json` can't change them, so the value the app writes (to the user's
   settings) is always the one in effect. VS Code shows them as "Applies to all profiles".
-- **The rest of a key** (the picker's and the sidebar's state, the last tool) is app state, kept in
+- **The rest of a key** (the picker's and the sidebar's state, Words' pinned monitors, the last tool) is app state, kept in
   the extension's `globalState` under `bineye.appState`, by key. It isn't a setting: VS Code's
   Settings never show it.
 - **Load:** the extension puts the current values in the webview's HTML (a `<meta

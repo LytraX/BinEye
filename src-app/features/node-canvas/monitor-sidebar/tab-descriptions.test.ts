@@ -7,6 +7,7 @@ const sources: Record<string, TabSource | null> = {
   d: { node: 'Query', output: 'Matches' },
   e: null,
   f: { node: 'Hash', output: 'Value' },
+  g: { node: 'Number', output: '' },
 };
 const of = (id: string) => sources[id] ?? null;
 
@@ -23,6 +24,11 @@ it('describes only tabs whose title another tab has', () => {
     ['a', 'Base64 decode'],
     ['b', 'Gunzip'],
   ]);
+});
+
+it('leaves out the name of an output that has none', () => {
+  const tabs = ['g', 'g2'].map(id => ({ id, title: 'Number' }));
+  expect([...tabDescriptions(tabs, () => of('g')).values()]).toEqual(['Number', 'Number']);
 });
 
 it("adds the output's name when the source titles are the same too", () => {

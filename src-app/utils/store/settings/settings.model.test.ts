@@ -84,9 +84,20 @@ const sidebarLeaves = (path: string[]): LeafSpec[] => [
   { path: [...path, 'pinned'], kind: 'strings', default: [] },
 ];
 
+/** A monitor sidebar's settings, at `path` */
+const monitorsLeaves = (path: string[]): LeafSpec[] => [
+  { path: [...path, 'width'], kind: 'number', default: 480, clamp: [280, 1200] },
+  { path: [...path, 'open'], kind: 'boolean', default: false },
+];
+
 const WORDS: KeySpec = {
   key: 'tool-words-settings',
-  objects: [['sheets'], ['sheets', 'calculator'], ['sheets', 'calculator', 'picker']],
+  objects: [
+    ['sheets'],
+    ['sheets', 'calculator'],
+    ['sheets', 'calculator', 'picker'],
+    ['sheets', 'calculator', 'sidebar'],
+  ],
   leaves: [
     {
       path: ['sheets', 'calculator', 'dragLock'],
@@ -102,6 +113,7 @@ const WORDS: KeySpec = {
       config: 'words.calculator.exportPngScale',
     },
     ...sidebarLeaves(['sheets', 'calculator', 'picker']),
+    ...monitorsLeaves(['sheets', 'calculator', 'sidebar']),
   ],
 };
 
@@ -137,8 +149,7 @@ const BM: KeySpec = {
       config: 'bitsmixer.sheet.exportPngScale',
     },
     ...sidebarLeaves(['picker']),
-    { path: ['sidebar', 'width'], kind: 'number', default: 480, clamp: [280, 1200] },
-    { path: ['sidebar', 'open'], kind: 'boolean', default: false },
+    ...monitorsLeaves(['sidebar']),
   ],
 };
 
@@ -266,6 +277,7 @@ function change(side: Side, spec: KeySpec, leaf: LeafSpec, value: unknown): void
   if (spec === WORDS) {
     const s = side.words.getState();
     if (c === 'picker') s.setSidebarSetting(d as 'width', value as number);
+    else if (c === 'sidebar') s.setMonitorsSetting(d as 'width', value as number);
     else s.setCalculatorSetting(c as 'dragLock', value as boolean);
     return;
   }
