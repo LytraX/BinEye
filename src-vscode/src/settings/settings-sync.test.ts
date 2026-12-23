@@ -420,6 +420,59 @@ describe('two VS Code windows', () => {
     expect(world.stored).toEqual({ 'tool-a': { width: 320, open: true } });
   });
 
+  /** One window whose stored app state another program's writes replace, as `after` says */
+  function overwritten(after: (state: unknown, writes: number) => unknown) {
+    let state: unknown;
+    let writes = 0;
+    const sync = new SettingsSync(
+      { get: () => undefined, userValue: () => undefined, update: () => Promise.resolve() },
+      {
+        get: key => (key === APP_STATE_KEY ? state : undefined),
+        update: (_key, value) => {
+          state = after(value, ++writes);
+          return Promise.resolve();
+        },
+      }
+    );
+    const page = sync.attach(() => undefined);
+    return {
+      width: (width: number) =>
+        page.receive({ type: 'bineye.settings.update', state: [patch(['width'], width)] }),
+      put: (value: unknown) => (state = value),
+      now: () => state,
+      writes: () => writes,
+    };
+  }
+
+  it('make a change again that an older copy took back, at once or later', async () => {
+    const mine = overwritten(value => value);
+    for (const width of [300, 310, 320]) mine.width(width);
+    // A copy from before all three
+    mine.put({});
+    await jest.advanceTimersByTimeAsync(400);
+    expect(mine.now()).toEqual({ 'tool-a': { width: 320 } });
+    // Not seen at the first look
+    mine.width(330);
+    await jest.advanceTimersByTimeAsync(400);
+    mine.put({ 'tool-a': { width: 320 } });
+    await jest.advanceTimersByTimeAsync(3000);
+    expect(mine.now()).toEqual({ 'tool-a': { width: 330 } });
+    // A value it never had is another window's choice
+    mine.width(340);
+    mine.put({ 'tool-a': { width: 500 } });
+    await jest.advanceTimersByTimeAsync(3000);
+    expect(mine.now()).toEqual({ 'tool-a': { width: 500 } });
+  });
+
+  it('stop after three more tries when a change never stays', async () => {
+    const lost = overwritten(() => ({}));
+    lost.put({});
+    lost.width(300);
+    await jest.advanceTimersByTimeAsync(20000);
+    expect(lost.writes()).toBe(4);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
   it('come to an end when each wants its own value, and leave a later choice alone', async () => {
     const world = new Windows();
     const [a, b] = [world.open(), world.open()];
