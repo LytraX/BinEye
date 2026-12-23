@@ -32,6 +32,11 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: *Pick files…*, at the end of the list of linked files that need attention, finds several
   moved files at once: choose them together, and each goes to the input with its name, or to the
   one that had it, if it was renamed. A file that several inputs were linked to goes to all of them.
+- Words: nodes of a calculator sheet can be selected, as in BitsMixer: click one, and Shift+click or
+  Ctrl+click (Cmd on a Mac) to select more. F2 renames the selected node, Alt+R turns the selected
+  Reroutes a quarter, and Escape clears the selection.
+- Delete deletes the selected nodes, in a calculator sheet and in BitsMixer, and Undo brings them back
+  in one step. On a Mac Backspace does too.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 

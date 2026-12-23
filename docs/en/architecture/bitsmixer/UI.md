@@ -549,8 +549,18 @@ definition as it edits a tab.
     flashes its line once when it comes (one flash per refused action), whatever the render's
     timing; the bar drawn again (a level left and opened again) never flashes.
 
-**Keys** (`useSelectionKeys`):
+**Keys** (`useSelectionKeys`, `node-canvas/canvas/selection-keys.ts`, the Words calculator's too; the
+sheet adds Alt+B, Ctrl+G and Enter around it):
 
+- **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
+  one undo step (`removeNodes`), and doesn't ask. In a built-in chain's definition it's refused and
+  the bar's line flashes once. It works only when the keys are the sheet's:
+  - the focus is on the canvas, on a node itself or on a button of a node's header, or nowhere while
+    the last press was on the canvas. After a field is left with Enter or Escape, or a tab is closed,
+    the sheet has to be pressed again;
+  - nothing is open over the sheet, no mouse button is held, and the key isn't repeating;
+  - in a field, on a control in a node's body, on a sheet tab, in the sidebars and in the toolbar
+    it's that place's key, or no one's.
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
   goes up one level, a button focused or not. Only a field keeps it (one typed into, or one left
   by Escape: it keeps the focus, and Escape there is the field's), and the controls with keys of
@@ -5262,7 +5272,9 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   selects it, Shift or Ctrl (Cmd) adds it or takes it away, a click on the empty canvas or Escape
   clears. It's taken from every mouse down on the sheet in the capture phase
   (`selectOnMouseDown`), since a header's drag stops the event. In a field, Shift extends the
-  text's selection, not the node's. A selected node has a quiet outline (`nodes.selected`).
+  text's selection, not the node's. A selected node has a quiet outline (`nodes.selected`), one of
+  an unknown kind too. The rules, the keys and the outline are the node canvas's, shared with Words
+  ([Selection](../node-canvas/README.md#selection)).
 - **The shortcut: Alt+B** on the selected nodes (`bypass-toggle.ts`, matched by the key's place,
   `KeyB`, in the app's list, STRUCTURE.md "To add a shortcut"; so macOS's Option+B is the same key). Chosen as no one else's: the app and Words have no
   Alt+B; VS Code binds Ctrl+B (the side bar) and Ctrl+Shift+B (build) but not Alt+B, and its

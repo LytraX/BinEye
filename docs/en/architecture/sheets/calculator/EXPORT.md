@@ -472,8 +472,8 @@ red dots and lines, labels and the title come from the DOM.
   in [Rasterise](#4-rasterise-png).
 - **Background and margins**: the sheet's background colour (the shown container's), 60 px margin
   around the nodes, in world px (× scale in the PNG). No transparent option (Q6).
-- **What is exported**: all nodes and lines of the shown sheet. The calculator has no node
-  selection today; when it gets one, the menu gains "Selection only". The minimap, toolbar, the
+- **What is exported**: all nodes and lines of the shown sheet. Which nodes
+  are selected changes nothing, and isn't in the picture. The minimap, toolbar, the
   connection preview and open menus are never exported.
 - **File name**: the sheet's display name (an open chain's) with each run of `\ / : * ? " < > |`
   replaced by one `_`, plus `.svg` or `.png`.

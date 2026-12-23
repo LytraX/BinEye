@@ -85,6 +85,20 @@ stop at it. **Code that wants what really feeds an input asks `sourceEdges(nodes
 [Through Reroutes to the source](nodes/REROUTE.md#through-reroutes-to-the-source). Deleting a Reroute
 joins its wires, where deleting another node deletes them.
 
+### Selection
+
+The selected nodes are `selected` in `calculator-store`: view state, neither saved nor a change of the
+document. The clicks, the keys and the outline are the node canvas's
+([Selection](../../node-canvas/README.md#selection)), the same as in BitsMixer:
+
+- `removeNodes(ids)` and `turnReroutes(ids)` are one change of the document, however many nodes: one
+  undo step. `removeNodes` does for each node what `removeNode` does, so a Reroute's wire is carried
+  through.
+- A node that is gone leaves the selection. Another sheet shown empties it. An undo or a redo selects
+  the nodes its step was about, with those whose wires it changed.
+- `NodeFrame` (`nodes/base/node-frame.tsx`) draws the outline and alone reads whether its node is
+  selected, so a click redraws two frames and no node's body.
+
 ## Values
 
 `computeNodeValues(nodes, edges, references)` (`tools/words/node-values.ts`; `references` are the

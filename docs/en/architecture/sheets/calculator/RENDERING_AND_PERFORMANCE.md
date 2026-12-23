@@ -51,7 +51,7 @@ The calculator provides the persisted (settled) zoom as the canvases' render sca
 
 ## Store
 
-The sheet (`nodes`, `edges`, `zoom`, `pan`) is document data in the document store ([State Management](../../STATE_MANAGEMENT.md)). `calculator-store` holds only UI state: `sheetId` (the sheet the view shows), `connectionState`, `hoveredPointId`, `spacePressed`, z-order and menus; its node and edge actions forward to the document store for `sheetId`. Subscribe with selectors (`useCalculatorStore(state => state.x)`); a bare `useCalculatorStore()` re-renders on every store change. Who owns which part of the canvas's DOM is in the library's [Who writes what](../../node-canvas/README.md#who-writes-what).
+The sheet (`nodes`, `edges`, `zoom`, `pan`) is document data in the document store ([State Management](../../STATE_MANAGEMENT.md)). `calculator-store` holds only UI state: `sheetId` (the sheet the view shows), `connectionState`, `hoveredPointId`, `spacePressed`, `selected`, z-order and menus; its node and edge actions forward to the document store for `sheetId`. Subscribe with selectors (`useCalculatorStore(state => state.x)`); a bare `useCalculatorStore()` re-renders on every store change. Who owns which part of the canvas's DOM is in the library's [Who writes what](../../node-canvas/README.md#who-writes-what).
 
 **Per-node rendering.** A node re-renders only when its own data or a value it shows changes:
 

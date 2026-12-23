@@ -651,7 +651,7 @@ orders the groups.
 | The tool's | BitsMixer's | Words' calculator's |
 | --- | --- | --- |
 | Entry look: wrap `JunctionDot` with its node ground | `features/nodes/reroute-node.tsx` | `nodes/reroute/reroute-node.tsx` |
-| Menu actions and words: turn, reset, delete (`deleteLabel`) | `rotateReroutes`, `setRerouteDirections`, *Delete reroute* | `turnReroute`, `setRerouteDirections`, *Delete reroute*; no shortcut, as it has no selection |
+| Menu actions and words: turn, reset, delete (`deleteLabel`) | `rotateReroutes`, `setRerouteDirections`, *Delete reroute* | `turnReroutes`, `setRerouteDirections`, *Delete reroute* |
 | Its kind, its store rules, its angles in its state | `kind: 'reroute'` with `angleIn`/`angleOut`; `splitEdge` makes one in a wire | the `reroute` kind (`tools/words/node-types/reroute/`); `splitEdge` |
 | Delete dissolves (`dissolveNodeEdges`) | `deleteNode` on a reroute | `removeNode` on a Reroute |
 | Its document shape, and what an older reader does | DOCUMENT.md, "The Reroute" | [Document v2](../formats/DOCUMENT_V2.md#unknown-node-kinds-d7) |
@@ -711,6 +711,24 @@ the node keeps its layout. Both tools turn them on: BitsMixer
   junction sockets draw as they do without twins.
 
 Jest: `geometry/twin-curve.test.ts`, `domain/edge-sockets.test.ts`.
+
+## Selection
+
+Which nodes are selected is the tool's to keep (`selected` in its store, ids only, never saved and
+never an edit). What a press and a key do to it is here, for every tool:
+
+| Where | What |
+| --- | --- |
+| `canvas/selection.ts` | `selectOnMouseDown(event, store)` for the sheet's mouse down, in the capture phase (a header's drag stops the event); `takeFocus(target)`, before it; `selectionWith` and `selectionLeft`, what the store keeps after a click and after nodes went |
+| `canvas/selection-keys.ts` | `useSelectionKeys({ canvas, selection })`: Delete, Escape, F2 and Alt+R. `before` and `after` are for the tool's own keys, `covered` for what is open over its sheet |
+| `nodes/selected-outline.ts` | `selectedOutline(color)`: the outline of a selected node. An outline, not a border: it changes no size |
+
+- **Delete acts only when the keys are the sheet's.** The rules are in BitsMixer's
+  [Keys](../bitsmixer/UI.md#a-chains-definition-opened). A control that takes Delete or Backspace
+  itself keeps it by preventing the event's default, or by not being on the canvas.
+- **A press on the canvas lets go of a focus held beside it** (a sheet tab, a side panel): the canvas
+  cancels the browser's own focus move, and the next Delete would close the tab.
+- The export draws no outline: neither tool's picture shows what is selected.
 
 ## Controls
 

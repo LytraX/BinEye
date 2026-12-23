@@ -238,7 +238,7 @@ const texts: WordsDocsTexts = {
     ranges: 'Add range, under the last one, adds another with an output of its own.',
     link: 'From the node’s menu, under Link Number: the number sheet whose value it shows. Unlinked, it keeps that value as its own.',
     directions:
-      'Where the wire comes in and where it goes out. Drag either knob around the dot, or turn both a quarter from its menu.',
+      'Where the wire comes in and where it goes out. Drag either knob around the dot. {{keys:reroute.turn}} turns both a quarter when it’s selected, and so does its menu.',
     wordCount: 'How many inputs there are.',
     wordBits: 'The width of each word. All of them together can have 1024 bits.',
     ledColor: 'The color of the light.',
