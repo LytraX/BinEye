@@ -4,6 +4,7 @@
  */
 import type React from 'react';
 import { useCallback } from 'react';
+import { rectsOverlap, type Rect } from '@shared/domain/placement';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { CanvasNode } from '../nodes/types';
@@ -11,23 +12,13 @@ import { onEmptyCanvas } from './empty-canvas';
 import { isDragFrom, preventSelectionStart, type PointerSession } from './pointer-session';
 import type { CanvasSelection } from './selection';
 
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 /** The box between two corners, whichever they are */
-export const boxBetween = (a: { x: number; y: number }, b: { x: number; y: number }): Box => ({
+export const boxBetween = (a: { x: number; y: number }, b: { x: number; y: number }): Rect => ({
   x: Math.min(a.x, b.x),
   y: Math.min(a.y, b.y),
   width: Math.abs(a.x - b.x),
   height: Math.abs(a.y - b.y),
 });
-
-export const touches = (a: Box, b: Box): boolean =>
-  a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
 
 interface SelectionBoxProps {
   nodes: readonly CanvasNode[];
@@ -60,11 +51,11 @@ export function useSelectionBox(
         const { nodes, sheetKey: now } = latest.current;
         return now === sheetKey ? nodes.map(node => node.id) : [];
       };
-      const select = (box: Box | null) => {
+      const select = (box: Rect | null) => {
         const ids = there();
         const taken = ids.filter(id => {
           const rect = box && !before.includes(id) && engine.getNodeRect(id);
-          return rect && touches(box, rect);
+          return rect && rectsOverlap(box, rect);
         });
         const next = [...before.filter(id => ids.includes(id)), ...taken];
         const now = selection.selected();

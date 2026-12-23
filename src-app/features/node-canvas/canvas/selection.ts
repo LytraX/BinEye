@@ -111,9 +111,9 @@ export function pressesSeveral(
  * The selection, from every press on the sheet, seen on its way down (`onPointerDownCapture`): a
  * header's drag stops the mouse's event, and a control that cancels the pointer's (a strip of bits)
  * leaves no mouse event at all. A click on a node selects it, Shift or Ctrl (Cmd) adds it or
- * takes it away, at the release when the press can begin a drag of the selection; a right-click keeps a selection the node is in, so its menu acts on the
- * selection; a click on the empty canvas clears, but one with Shift, where a box begins. A pan with
- * Space changes nothing
+ * takes it away, at the release when the press can begin a drag of the selection; a right-click keeps
+ * a selection the node is in, so its menu acts on the selection; a click on the empty canvas clears,
+ * but one with Shift, where a box begins. A pan with Space changes nothing
  */
 export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: SelectionStore): void {
   const target = e.target;
