@@ -14,8 +14,9 @@ export const GLUE_FILE = 'bm-engine-worker.mjs';
 export const WASM_FILE = 'bm-engine-worker.wasm';
 
 /**
- * The engine's sources, relative to the repo, every file in these folders: the engine, the ops,
- * and the format descriptions, whose texts are embedded in it
+ * The engine's sources, relative to the repo, every file in these folders but the Markdown pages,
+ * which no build reads: the engine, the ops, and the format descriptions, whose texts are embedded
+ * in it
  */
 export const SOURCE_DIRS = ['src-shared/cpp', 'src-shared/ops', 'src-shared/formats'];
 /** The generators' shared modules (its .mjs files; CMake's BM_GENERATOR glob lists the same) */
@@ -48,7 +49,7 @@ function walk(dir: string, rel: string, out: string[]) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const r = rel ? `${rel}/${e.name}` : e.name;
     if (e.isDirectory()) walk(path.join(dir, e.name), r, out);
-    else if (e.isFile()) out.push(r);
+    else if (e.isFile() && !e.name.endsWith('.md')) out.push(r);
   }
 }
 

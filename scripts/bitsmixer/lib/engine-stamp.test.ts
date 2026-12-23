@@ -92,7 +92,8 @@ it('says an engine without a stamp is stale (built before the stamp, or by hand)
 it('ships an engine built from the current sources', () => {
   writeStamp(engine, sourcesHash(repo));
   expect(staleReason(engine, repo)).toBeNull();
-  // Other sources don't matter
+  // Other sources don't matter, nor do the pages beside the engine's
+  put(repo, 'src-shared/ops/SOURCES.md', '# Sources\n');
   put(repo, 'src-shared/typescript/tools/bitsmixer/web/transport.ts', 'export const x = 1;\n');
   expect(staleReason(engine, repo)).toBeNull();
 });
