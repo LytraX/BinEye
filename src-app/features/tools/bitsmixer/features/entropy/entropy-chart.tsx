@@ -214,6 +214,7 @@ function EntropyChartComponent({
 
   return (
     <canvas
+      data-node-control
       ref={canvasRef}
       data-bm-entropy-chart={mode}
       style={{ display: 'block', cursor: mode === 'entropy' ? 'pointer' : 'default' }}

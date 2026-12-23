@@ -26,7 +26,7 @@ import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
-import { onlySelected, selectOnMouseDown, takeFocus } from '@features/node-canvas/canvas/selection';
+import { onlySelected, selectOnPress, takeFocus } from '@features/node-canvas/canvas/selection';
 import {
   inField,
   popupOpen,
@@ -697,9 +697,9 @@ export function BitsMixerSheet() {
     <div
       className={styles.root}
       data-bitsmixer-sheet
-      onMouseDownCapture={e => {
+      onPointerDownCapture={e => {
         takeFocus(e.target);
-        selectOnMouseDown(e, useSheetStore.getState());
+        selectOnPress(e, useSheetStore.getState());
       }}
       onContextMenu={handleContextMenu}
       onDragOver={onDragOver}

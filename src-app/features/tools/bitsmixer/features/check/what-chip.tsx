@@ -58,7 +58,11 @@ export function WhatChip({
     [srcEnd?.node, srcEnd?.port]
   );
   return (
-    <span className={styles.chipWrap} onDoubleClick={e => (e.stopPropagation(), onRename())}>
+    <span
+      data-node-control
+      className={styles.chipWrap}
+      onDoubleClick={e => (e.stopPropagation(), onRename())}
+    >
       <ChoiceChip
         label={operandWords(t, row.what)}
         choices={choices}

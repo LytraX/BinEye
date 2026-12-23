@@ -30,6 +30,26 @@ export function selectionLeft(selected: string[], isLeft: (id: string) => boolea
   return selected.every(isLeft) ? selected : selected.filter(isLeft);
 }
 
+/** The nodes a change took in, took away and edited itself, not those whose wires alone changed */
+export interface NodesChanged {
+  added: readonly string[];
+  removed: readonly string[];
+  edited: readonly string[];
+}
+
+/**
+ * What an undo and a redo of a change select: the nodes that come back and those it edits. None
+ * when it only takes nodes away, or changes wires: a Delete pressed next must not take a neighbour
+ */
+export function selectionAfterStep({ added, removed, edited }: NodesChanged): {
+  undo: string[];
+  redo: string[];
+} {
+  const back = (come: readonly string[], go: readonly string[]) =>
+    go.length > 0 && come.length === 0 ? [] : [...come, ...edited];
+  return { undo: back(removed, added), redo: back(added, removed) };
+}
+
 /** The node selected alone, if one is */
 export function onlySelected<N extends { id: string }>(
   selected: readonly string[],
@@ -39,12 +59,13 @@ export function onlySelected<N extends { id: string }>(
 }
 
 /**
- * The selection, from every mouse down on the sheet, seen before the canvas takes it
- * (a header's drag stops the event): a click on a node selects it, Shift or Ctrl (Cmd) adds it or
+ * The selection, from every press on the sheet, seen on its way down (`onPointerDownCapture`): a
+ * header's drag stops the mouse's event, and a control that cancels the pointer's (a strip of bits)
+ * leaves no mouse event at all. A click on a node selects it, Shift or Ctrl (Cmd) adds it or
  * takes it away; a right-click keeps a selection the node is in, so its menu acts on the
  * selection; a click on the empty canvas clears. A pan with Space changes nothing
  */
-export function selectOnMouseDown(e: React.MouseEvent<HTMLElement>, store: SelectionStore): void {
+export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: SelectionStore): void {
   const target = e.target;
   // From a portal (a node's menu or popover), or off the canvas (the view bar): not a click here
   if (!(target instanceof Element) || !e.currentTarget.contains(target)) return;

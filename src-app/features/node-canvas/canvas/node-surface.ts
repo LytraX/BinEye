@@ -1,0 +1,41 @@
+/**
+ * What a press on the canvas lands on: a control, which does something of its own with it, or the
+ * surface of the sheet and of its nodes. Delete is the sheet's only after a press on the surface.
+ */
+
+import { CANVAS_NODE } from './selection';
+
+/** The mark of a control that no tag, role or tab stop tells: `<span data-node-control onClick…>` */
+const CONTROL_MARK = '[data-node-control]';
+
+const BUTTON = 'button, a, [role="button"]';
+const FIELD = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+const POPUP = '[role="dialog"], [role="menu"], [role="listbox"]';
+
+/**
+ * An element that reacts to a press. `node-surface.test.ts` reads every component and fails for one
+ * that takes a press and isn't found by this
+ */
+export const CONTROL = [
+  CONTROL_MARK,
+  BUTTON,
+  FIELD,
+  POPUP,
+  'label, summary, [tabindex], [draggable="true"]',
+  ...['application', 'checkbox', 'combobox', 'menuitem', 'option', 'radio', 'slider'].map(
+    role => `[role="${role}"]`
+  ),
+  ...['spinbutton', 'switch', 'tab', 'textbox', 'tree', 'treeitem'].map(role => `[role="${role}"]`),
+].join(', ');
+
+/** A node's header: its buttons are the node's own, unlike those in its body */
+const HEADER = '[data-node-header]';
+
+/** The element is the canvas's or a node's own: not a control in a node's body or on the sheet */
+export function isSurface(element: Element, canvas: HTMLElement): boolean {
+  if (!canvas.contains(element)) return false;
+  const control = element.closest(`${CONTROL}, ${CANVAS_NODE}`);
+  if (!control || control === canvas || !canvas.contains(control)) return true;
+  if (control.matches(CANVAS_NODE)) return true;
+  return control.matches(BUTTON) && !!control.closest(HEADER) && !control.closest(POPUP);
+}

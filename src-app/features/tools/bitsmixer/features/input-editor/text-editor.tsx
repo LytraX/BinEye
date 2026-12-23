@@ -251,6 +251,7 @@ function TextEditorComponent({
 
   return (
     <div
+      data-node-control
       className={styles.textEditor}
       style={{ width }}
       onMouseDown={e => {
@@ -261,6 +262,7 @@ function TextEditorComponent({
       {marked && (
         // What can be read, each bad stretch as its bytes; a click starts typing over it
         <div
+          data-node-control
           className={styles.marked}
           style={{ maxHeight, minHeight: height }}
           aria-hidden

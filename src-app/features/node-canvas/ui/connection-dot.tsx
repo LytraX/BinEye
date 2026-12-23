@@ -116,6 +116,7 @@ export function PortShape({
   return (
     <div
       onMouseDown={onMouseDown}
+      data-node-control={onMouseDown ? '' : undefined}
       title={title}
       data-port-glyph={glyph ?? 'circle'}
       data-port-side={type}

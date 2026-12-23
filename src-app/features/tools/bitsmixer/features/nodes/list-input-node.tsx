@@ -253,6 +253,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
         )}
         <ResultStrip ref={outRef} nodeId={node.id} type={type} />
         <span
+          data-node-control
           className={styles.resize}
           data-export="skip"
           title={t('tools.bitsmixer.nodes.input.resizeOrReset')}

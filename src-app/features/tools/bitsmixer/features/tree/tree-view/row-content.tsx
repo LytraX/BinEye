@@ -85,6 +85,7 @@ export function RowContent({
     <>
       {container && item.count > 0 ? (
         <span
+          data-node-control
           className={styles.fold}
           onMouseDown={e => e.stopPropagation()}
           onClick={e => {

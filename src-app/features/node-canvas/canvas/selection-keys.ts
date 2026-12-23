@@ -13,6 +13,7 @@ import { modalOpen } from '@ui/modal-open';
 import { isElement } from '@ui/owner-window';
 import { popoverOpen } from '@ui/popover/popover';
 import { isTyping } from '@utils/typing-target';
+import { isSurface } from './node-surface';
 import { CANVAS_NODE } from './selection';
 
 /** What a click focuses that's no field: a button, a link, a menu's item */
@@ -67,29 +68,25 @@ function isShown(canvas: HTMLElement): boolean {
   );
 }
 
-/**
- * Whether the element is the canvas's own: it, a node, or a button of a node's header; not what is
- * in a node (a field, a view's row)
- */
-const isCanvasOwn = (element: Element, canvas: HTMLElement): boolean =>
-  canvas.contains(element) &&
-  (element === canvas || element.matches(CANVAS_NODE) || !!element.closest('[data-header-action]'));
-
-/** Where the user last was in the page, by a press or by the focus, and whether a press is held */
+/** Where the user last was in the page, by a press or by the focus */
 interface LastPlace {
+  /** On the surface of the sheet or of a node (`isSurface`) */
   onCanvas: boolean;
+  /** A press is held */
   pressed: boolean;
+  /** The last press was on a control on the canvas */
+  onControl: boolean;
 }
 
 /**
- * Whether a key is pressed on the canvas. With the focus nowhere, the last place was the canvas: a
- * field left by Enter or a tab closed leaves the focus nowhere too, and the next key isn't the
- * sheet's
+ * Whether a key is pressed on the canvas. The focus alone doesn't tell: a field left by Enter or a
+ * tab closed leaves it nowhere, and a control that keeps the focus from moving leaves it where it
+ * was, on another node's header button even
  */
 function keysAreCanvas(target: EventTarget | null, canvas: HTMLElement, last: LastPlace): boolean {
   if (!isElement(target)) return false;
   if (target === document.body || target === document.documentElement) return last.onCanvas;
-  return isCanvasOwn(target, canvas);
+  return last.onCanvas && isSurface(target, canvas);
 }
 
 export interface SheetSelection {
@@ -116,23 +113,24 @@ interface SelectionKeysOptions {
 export function useSelectionKeys(options: SelectionKeysOptions): void {
   useEffect(() => {
     const { canvas, selection, covered = sheetCovered, before, after } = options;
-    const last: LastPlace = { onCanvas: false, pressed: false };
+    const last: LastPlace = { onCanvas: false, pressed: false, onControl: false };
 
     // A menu or a dialog is drawn outside the page: a press there says nothing of the place, nor
     // does the focus, but in a field
     const onPress = ({ target }: Event) => {
       last.pressed = true;
-      const held = document.activeElement;
-      if (!isElement(target) || (held !== document.body && held?.contains(target))) return;
-      // A button in a node's body can keep the focus from moving to it, or go with its press
-      if (canvas.current?.contains(target))
-        last.onCanvas = !target.closest(BUTTONS) || !!target.closest('[data-header-action]');
-      else if (target.closest('main')) last.onCanvas = false;
+      last.onControl = false;
+      if (!isElement(target)) return;
+      if (canvas.current?.contains(target)) {
+        last.onCanvas = isSurface(target, canvas.current);
+        last.onControl = !last.onCanvas;
+      } else if (target.closest('main')) last.onCanvas = false;
     };
     const onFocus = ({ target }: Event) => {
       if (!isElement(target) || !canvas.current) return;
-      if (target.closest('main') || isTyping(target))
-        last.onCanvas = isCanvasOwn(target, canvas.current);
+      if (!target.closest('main') && !isTyping(target)) return;
+      // A press on a control can give the focus to what is around it: the press says more
+      last.onCanvas = isSurface(target, canvas.current) && !(last.pressed && last.onControl);
     };
     const onRelease = () => {
       last.pressed = false;

@@ -298,6 +298,7 @@ function InputFieldComponent({
 
   return (
     <div
+      data-node-control
       ref={rootRef}
       className={styles.field}
       tabIndex={-1}

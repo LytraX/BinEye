@@ -39,6 +39,8 @@ function click(element: HTMLElement, options = {}) {
 }
 
 beforeAll(() => {
+  // jsdom has none, and its plain event carries no button nor key
+  window.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
   window.ResizeObserver ??= class {
     observe = () => undefined;
     unobserve = () => undefined;
@@ -141,6 +143,26 @@ it('typing in the selected Number keeps it, and so does the Delete after Enter',
   key('Delete');
   expect(ids()).toHaveLength(3);
   click(node('n'));
+  key('Delete');
+  expect(ids()).toEqual(['add', 'dot']);
+});
+
+it('a bit pressed selects its node, over another whose menu was open, and Delete takes none', () => {
+  const more = node('add').querySelector('[data-header-action="more"]') as HTMLElement;
+  click(more);
+  act(() => more.focus());
+  expect(outlined()).toEqual(['add']);
+  const bits = within(node('n')).getByRole('application');
+  Object.defineProperty(bits, 'clientWidth', { value: 100 });
+  bits.getBoundingClientRect = () => new DOMRect(0, 0, 100, 10);
+  // The strip cancels the pointer's event: no mouse event follows
+  expect(fireEvent.pointerDown(bits)).toBe(false);
+  fireEvent.pointerUp(bits);
+  expect(outlined()).toEqual(['n']);
+  expect(more).toHaveFocus();
+  key('Delete');
+  expect(ids()).toHaveLength(3);
+  click(node('n').querySelector('[data-node-header]') as HTMLElement);
   key('Delete');
   expect(ids()).toEqual(['add', 'dot']);
 });

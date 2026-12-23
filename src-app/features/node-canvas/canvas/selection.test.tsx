@@ -3,9 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { createPortal } from 'react-dom';
 import {
   onlySelected,
+  selectionAfterStep,
   selectionLeft,
   selectionWith,
-  selectOnMouseDown,
+  selectOnPress,
   takeFocus,
 } from './selection';
 
@@ -32,9 +33,9 @@ function Sheet() {
         <input aria-label="Search" />
       </aside>
       <div
-        onMouseDownCapture={e => {
+        onPointerDownCapture={e => {
           takeFocus(e.target);
-          selectOnMouseDown(e, store());
+          selectOnPress(e, store());
         }}
       >
         <button>View</button>
@@ -42,6 +43,13 @@ function Sheet() {
           {['a', 'b', 'c'].map(id => (
             <div key={id} data-node-canvas-node={id} data-testid={id}>
               <input aria-label={`Field ${id}`} />
+              <canvas
+                aria-label={`Bits ${id}`}
+                onPointerDown={e => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                }}
+              />
             </div>
           ))}
         </div>
@@ -51,9 +59,13 @@ function Sheet() {
   );
 }
 
-const press = (element: HTMLElement, options = {}) => fireEvent.mouseDown(element, options);
+const press = (element: HTMLElement, options = {}) => fireEvent.pointerDown(element, options);
 const node = (id: string) => screen.getByTestId(id);
 
+beforeAll(() => {
+  // jsdom has none, and its plain event carries no button nor key
+  window.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
+});
 beforeEach(() => {
   selected = [];
   spacePressed = false;
@@ -104,6 +116,14 @@ it('a field of a selected node keeps the selection, Shift held or not; anotherâ€
   expect(selected).toEqual(['c']);
 });
 
+it('a control that keeps its press to itself selects its node too, Shift adding it', () => {
+  selected = ['a'];
+  press(screen.getByLabelText('Bits b'));
+  expect(selected).toEqual(['b']);
+  press(screen.getByLabelText('Bits c'), { shiftKey: true });
+  expect(selected).toEqual(['b', 'c']);
+});
+
 it('a press beside the canvas or in a menu is none on the sheet', () => {
   selected = ['a'];
   press(screen.getByText('View'));
@@ -132,6 +152,16 @@ it('keeps the same array where nothing changes', () => {
   expect(selectionWith(now, 'a', false)).toBe(now);
   expect(selectionLeft(now, () => true)).toBe(now);
   expect(selectionLeft(['a', 'b'], id => id === 'b')).toEqual(['b']);
+});
+
+it('a step selects what comes back and what it edited, and nothing when it only takes away', () => {
+  const step = { added: ['a'], removed: [], edited: ['c'] };
+  expect(selectionAfterStep(step)).toEqual({ undo: [], redo: ['a', 'c'] });
+  expect(selectionAfterStep({ ...step, removed: ['b'] })).toEqual({
+    undo: ['b', 'c'],
+    redo: ['a', 'c'],
+  });
+  expect(selectionAfterStep({ ...step, added: [] })).toEqual({ undo: ['c'], redo: ['c'] });
 });
 
 it('one node selected is the only one, two are none', () => {

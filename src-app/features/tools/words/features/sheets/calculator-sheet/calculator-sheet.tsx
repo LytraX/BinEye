@@ -15,7 +15,7 @@ import {
   useNodeCanvasEngine,
 } from '@features/node-canvas/engine/engine-context';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
-import { onlySelected, selectOnMouseDown, takeFocus } from '@features/node-canvas/canvas/selection';
+import { onlySelected, selectOnPress, takeFocus } from '@features/node-canvas/canvas/selection';
 import { useSelectionKeys, type SheetSelection } from '@features/node-canvas/canvas/selection-keys';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
@@ -319,9 +319,9 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       <div
         className={styles.column}
         onContextMenu={onContextMenu}
-        onMouseDownCapture={e => {
+        onPointerDownCapture={e => {
           takeFocus(e.target);
-          selectOnMouseDown(e, useCalculatorStore.getState());
+          selectOnPress(e, useCalculatorStore.getState());
         }}
       >
         <CalculatorSheetToolbar />

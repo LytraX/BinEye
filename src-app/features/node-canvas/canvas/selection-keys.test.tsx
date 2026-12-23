@@ -45,11 +45,16 @@ function Page() {
       <div style={{ visibility: behind ? 'hidden' : undefined }}>
         <div ref={canvas} data-node-canvas-container data-testid="canvas">
           <div data-node-canvas-node="a" data-testid="node" tabIndex={-1}>
-            <button data-header-action="more">More</button>
+            <div data-node-header>
+              <button>More</button>
+            </div>
             <input aria-label="Text" />
             <textarea aria-label="Lines" />
             <input type="checkbox" aria-label="Switch" />
             <button>In the node</button>
+            <canvas role="application" aria-label="Bits" onPointerDown={e => e.preventDefault()} />
+            <i data-node-control>MIN</i>
+            <i>Plain</i>
             <div tabIndex={0} role="tree" aria-label="View" />
           </div>
         </div>
@@ -75,6 +80,8 @@ function click(element: HTMLElement) {
 }
 
 beforeAll(() => {
+  // jsdom has none, and its plain event carries no button nor key
+  window.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
   window.ResizeObserver ??= class {
     observe = () => undefined;
     unobserve = () => undefined;
@@ -92,6 +99,11 @@ beforeEach(() => {
 
 describe('Delete', () => {
   beforeEach(() => void render(<Page />));
+
+  const press = (element: HTMLElement) => {
+    fireEvent.pointerDown(element);
+    fireEvent.pointerUp(element);
+  };
 
   it('takes the selection away after a press on the canvas, and the key is its own', () => {
     click(canvas());
@@ -144,14 +156,41 @@ describe('Delete', () => {
   });
 
   it('does nothing after a button in a node that took no focus, until the next press', () => {
-    const press = (element: HTMLElement) => {
-      fireEvent.pointerDown(element);
-      fireEvent.pointerUp(element);
-      key('Delete');
-    };
     press(screen.getByText('In the node'));
+    key('Delete');
     expect(does.remove).not.toHaveBeenCalled();
     press(screen.getByText('More'));
+    key('Delete');
+    expect(does.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['Bits', 'MIN'])(
+    'does nothing after a press on a control that is no button: %s',
+    name => {
+      const control = () => screen.queryByLabelText(name) ?? screen.getByText(name);
+      click(canvas());
+      press(control());
+      key('Delete');
+      // The press moved no focus: it is still on the header's button
+      click(screen.getByText('More'));
+      press(control());
+      expect(screen.getByText('More')).toHaveFocus();
+      key('Delete');
+      expect(does.remove).not.toHaveBeenCalled();
+      press(screen.getByText('Plain'));
+      key('Delete');
+      expect(does.remove).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('does nothing where the press on a control gave the focus to its node', () => {
+    fireEvent.pointerDown(screen.getByText('MIN'));
+    act(() => screen.getByTestId('node').focus());
+    fireEvent.pointerUp(screen.getByText('MIN'));
+    key('Delete');
+    expect(does.remove).not.toHaveBeenCalled();
+    act(() => screen.getByText('More').focus());
+    key('Delete');
     expect(does.remove).toHaveBeenCalledTimes(1);
   });
 

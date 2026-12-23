@@ -311,7 +311,9 @@ function BitsMapperComponent({
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
           aria-label={t('controls.bitsMapperLabel', { bits })}
-          role="application"
+          // Locked, it's only read: a press on it is one on what is around it
+          role={locked ? 'img' : 'application'}
+          data-node-control={locked ? undefined : ''}
         />
       )}
     </div>

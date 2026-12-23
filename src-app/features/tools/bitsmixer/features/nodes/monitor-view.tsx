@@ -96,7 +96,13 @@ export function CornerHandle({
   onMouseDown: (e: React.MouseEvent) => void;
 }) {
   return (
-    <span className={styles.resize} data-export="skip" title={title} onMouseDown={onMouseDown} />
+    <span
+      data-node-control
+      className={styles.resize}
+      data-export="skip"
+      title={title}
+      onMouseDown={onMouseDown}
+    />
   );
 }
 

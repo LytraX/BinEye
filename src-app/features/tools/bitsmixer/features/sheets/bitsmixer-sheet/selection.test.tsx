@@ -1,5 +1,6 @@
 /** The sheet's selection keys, on BitsMixer's own sheet: Delete, and those it had */
 import '@i18n';
+import { Profiler } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
@@ -9,6 +10,7 @@ import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import { BitsMixerSheet } from './bitsmixer-sheet';
 
 jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
@@ -36,6 +38,8 @@ let op: string;
 let dot: string;
 
 beforeAll(() => {
+  // jsdom has none, and its plain event carries no button nor key
+  window.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
   registerOpTexts();
   window.ResizeObserver ??= class {
     observe = () => undefined;
@@ -100,6 +104,19 @@ it('Delete and Backspace in an Input’s bytes are the hex editor’s', () => {
   expect(ids()).toHaveLength(3);
 });
 
+it('a press on a port or a knob selects its node, and Delete takes none', () => {
+  click(node(op));
+  const knob = node(dot).querySelector('[data-junction-knob]') as HTMLElement;
+  fireEvent.pointerDown(knob);
+  fireEvent.pointerUp(knob);
+  expect(sheet().selected).toEqual([dot]);
+  key('Delete');
+  expect(ids()).toHaveLength(3);
+  click(node(dot).querySelector('[data-junction]') as HTMLElement);
+  key('Delete');
+  expect(ids()).toEqual([hex, op]);
+});
+
 it('Alt+R, Alt+B and Escape do what they did', () => {
   click(node(dot));
   key('r', { altKey: true, code: 'KeyR' });
@@ -114,4 +131,23 @@ it('Alt+R, Alt+B and Escape do what they did', () => {
 it('a Reroute’s menu shows the key', () => {
   fireEvent.contextMenu(node(dot).querySelector('[data-junction]') as HTMLElement);
   expect(screen.getByRole('menuitem', { name: /Delete reroute/ })).toHaveTextContent('DELETE');
+});
+
+it('a node’s closed menu isn’t drawn again as the selection changes', () => {
+  const drawn = jest.fn();
+  const menu = (at: { x: number; y: number } | null) => (
+    <Profiler id="menu" onRender={drawn}>
+      <NodeMenu nodeId={op} at={at && { anchor: at }} onClose={() => undefined} />
+    </Profiler>
+  );
+  const { rerender } = render(menu(null), { wrapper: MemoryRouter });
+  drawn.mockClear();
+  act(() => sheet().select(op, false));
+  act(() => sheet().select(hex, true));
+  act(() => sheet().clearSelection());
+  expect(drawn).not.toHaveBeenCalled();
+  act(() => sheet().select(op, false));
+  act(() => sheet().select(hex, true));
+  rerender(menu({ x: 0, y: 0 }));
+  expect(screen.getByRole('menuitem', { name: /Collapse selection/ })).toBeInTheDocument();
 });

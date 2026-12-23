@@ -234,6 +234,7 @@ export function JunctionDot({
               key={port}
               className={styles.knob}
               data-junction-knob={port}
+              data-node-control
               data-export="skip"
               style={{ '--angle': `${angle}deg` } as React.CSSProperties}
               title={t(port === 'in' ? 'ui.junction.turnInput' : 'ui.junction.turnOutput')}
