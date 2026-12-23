@@ -38,6 +38,16 @@ it('a page with every word of its text form lacks none', () => {
   expect(missingWords(HTML, page)).toEqual([]);
 });
 
+it('a key that only a Mac has isn’t missing, another system’s is', () => {
+  const data = { ways: [['Delete']], mac: [['Delete'], ['Backspace']] };
+  const keys: DocPage = {
+    ...page,
+    body: [{ kind: 'paragraph', children: [{ kind: 'component', name: 'Keys', data }] }],
+  };
+  expect(missingWords(`${HTML}<kbd>Delete</kbd>`, keys)).toEqual([]);
+  expect(missingWords(HTML, keys)).toEqual(['delete']);
+});
+
 it('a word that isn’t in the page’s text is missing, also when markup has it', () => {
   expect(missingWords(HTML.replace('Two letters', '<b class="letters">Two</b>'), page)).toEqual([
     'letters',

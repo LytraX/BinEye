@@ -18,8 +18,11 @@ const decoded = (html: string) =>
 /** The text in some HTML as React writes it */
 export const textOf = (html: string) => decoded(html.replace(/<[^>]+>/g, ' '));
 
-/** What only the text form says: an item's number, that a value is in hex, a Mac’s command key */
-const OWN_WORDS = [/^\s*\d+\. /gm, /\(hex\)/g, /\bCmd\+\S+/g];
+/**
+ * What only the text form says: an item's number, that a value is in hex, a Mac’s keys (`keysText`; the
+ * page is drawn with another system's)
+ */
+const OWN_WORDS = [/^\s*\d+\. /gm, /\(hex\)/g, /\([^()]*\son\s+macOS\)/g];
 
 /** The sections of the settings the page names: its text form has each after the setting's name */
 function settingSections(page: DocPage): string[] {
