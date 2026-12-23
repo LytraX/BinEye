@@ -5277,7 +5277,7 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   it. On a node of a selection of several, of any kind, the menu starts with the selection's own
   items (`features/nodes/selection-actions.ts`): _Collapse selection into a chain_, _Save selection as
   a chain in the library…_, _Bypass the 3 selected_ or _Turn on the 3 selected_, _Select connected
-  nodes_ and _Delete the selected nodes_. The selection's bar has them too
+  nodes_ and _Delete the selected nodes_. The selection's bar has all but _Select connected nodes_
   ([Selection](../node-canvas/README.md#selection)). Whether a chain can be made of the nodes is told by
   a dry run of the collapse (`collapseRefused`), and the item greyed with its reason.
 - **The selection** (the sheet store's `selected`, never saved, never an edit): a click on a node

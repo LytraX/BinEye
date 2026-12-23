@@ -763,8 +763,8 @@ never an edit). What a press and a key do to it is here, for every tool:
   before it. A drag of one node goes on, and only its selection is cleared. A drag that loses the
   window's focus is dropped where it is. A node taken away meanwhile (an undo, an agent's edit) stays
   away, and the others move.
-- **Every node of a selection of several has the same block in its menu**, and the bar shows the same
-  actions. The ⋮ button selects its node alone, so the block for several is reached by a right-click.
+- **Every node of a selection of several has the same block in its menu**, and the bar shows those of
+  its actions that have a `bar`. The ⋮ button selects its node alone, so the block for several is reached by a right-click.
   An action that can't be done is greyed with its reason.
 - **_Select connected nodes_** follows the wires both ways, however far (`connectedNodes`,
   `src-shared/typescript/domain/edges.ts`).
