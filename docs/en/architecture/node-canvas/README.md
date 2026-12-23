@@ -22,12 +22,13 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | Folder (`src-app/features/node-canvas/`) | What |
 | --- | --- |
 | `engine/` | `NodeCanvasEngine` (viewport, node geometry, line paths; plain TypeScript, no React), `NodeCanvasEngineProvider`, `useNodeCanvasEngine()`, `useNodeLayout(nodeId)`, `placeNodeWithPortAt` ([below](#junctions-and-drop-to-add)) |
-| `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, drop-to-add release — its rule in `drop-to-add.ts`, wire gestures, Space); where a dropped wire's node goes (`drop-place.ts`) and what counts as empty canvas (`empty-canvas.ts`); `ConnectionState`, `DropOnEmpty`, `dropToAddRelease` |
+| `canvas/` | `NodeCanvas`: the layers and the interactions (pointer sessions, node drag, pan, wheel zoom, connection dragging, drop-to-add release — its rule in `drop-to-add.ts`, wire gestures, Space); the centre kept while the canvas's width changes (`keep-centre.ts`); where a dropped wire's node goes (`drop-place.ts`) and what counts as empty canvas (`empty-canvas.ts`); `ConnectionState`, `DropOnEmpty`, `dropToAddRelease` |
 | `geometry/` | Where a row's ports go (`row-anchors.ts`, `row-port-layout.ts`) and a row's drag (`use-row-drag.ts`). Port definitions (`ConnectionPointDefinition`, `PortType`, `PortDescription`), twin socket ids (`twinPortId`, [below](#twin-sockets)) and `getDistance` are `domain/ports.ts`, anchored positions `domain/anchor-positioning.ts`, the curve's path (`getCurvedPath`, along the ports' outward directions) `domain/wire-curve.ts` and the twins' places along the top edge `domain/twin-places.ts`, all in `src-shared/typescript/`: a kind's model declares its ports with them, and an agent's edits work out where a wire runs |
 | `graph/` | Which of a node's ports have a wire (`wired-ports.ts`). The edge list and its indexes (`edges.ts`, [below](#the-graph)) and a junction's edits of it (`junction-edges.ts`, [below](#junctions-and-drop-to-add)) are in `src-shared/typescript/domain/`, with `placement.ts` |
 | `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add)), whose ports are `domain/junction-ports.ts` in `src-shared/typescript/` |
 | `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`, with `CanvasDragToggle` in them), the Export menu (`ExportMenu`) with its settings row (`png-scale-setting.tsx`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
 | `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add)) |
+| `monitor-sidebar/` | The monitor sidebar ([below](#the-monitor-sidebar)): its panel, its tabs and their store, the measured box of a view, *Reveal*, the toolbar's toggle and its settings |
 | `minimap/` | `NodeCanvasMinimap` and `useNodeCanvasMinimap` |
 | `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`, over the models' in `src-shared/typescript/domain/node-models.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
 | `export/` | The export pipeline: the scene, the DOM walker, SVG rendering, rasterising, fonts, canvas drawers, the watermark, the metadata and saving per host ([Export](../sheets/calculator/EXPORT.md#architecture)) |
@@ -507,6 +508,131 @@ row at any width, what doesn't fit in its "⋯" menu.
 
 Tests: `ops-sidebar.test.tsx` (a made-up tool, every slot), `sidebar-search.test.ts`,
 `ops-sidebar-settings.test.ts`.
+
+### The monitor sidebar
+
+The panel at a sheet's right that shows one of its monitors at reading size, in tabs
+(`monitor-sidebar/`). BitsMixer ([The monitor sidebar](../bitsmixer/UI.md#the-monitor-sidebar)) uses
+it. It takes data and callbacks and reads no tool's store.
+
+**What it does**, the same for every tool:
+
+- **The panel.** `ui/side-panel/` (`SidePanel`): nothing when closed (no width; the
+  toolbar's last button, `MonitorSidebarToggle`, opens it), the panel when open, the operations
+  sidebar's look mirrored, with a splitter on its left edge (drag, Left and Right by 16 px, Home and End, a
+  double-click back to 480 px). It starts closed. Its
+  preferred width (280 to 1,200 px, 480 by default) and whether it's open are this device's,
+  in the tool's settings (`MonitorSidebarSettings`). It is never drawn wider than the row leaves after the operations
+  sidebar and 240 px of canvas; the preferred width comes back when the room does. A keyboard open (the
+  toolbar's toggle) moves focus into the panel (the active tab, `SidePanel`'s `focusAsk`).
+- **The bars in the panel** keep their actions at any width (`bar-fit.ts`):
+  the information before them (the size, a count, the offset under the pointer) shrinks, cut with
+  "…" and with its hover text, down to 56 px, then hides whole, the last first (each bar puts its
+  most useful first); the actions and a list's stepper never shrink. No view in the panel scrolls
+  sideways: each fits the panel's width.
+- **The canvas beside it.** A change of the canvas's width (the panel opened, closed or
+  resized, the window resized) keeps the zoom and the world point at the canvas's centre. Center
+  & Fit and the minimap use the canvas that's left. (`canvas/keep-centre.ts`).
+- **Tabs.** `ui/tab-strip/` (`TabStrip`), the tabs of the sheet shown, kept by
+  `sidebar-store.ts` over the pure `tab-model.ts`:
+  - the active tab has rounded top corners and shares its background with the monitor bar.
+    Inactive tabs use quieter text and a soft hover fill;
+  - selecting exactly one monitor activates its tab, or replaces the one **temporary** tab (its
+    title in italics, always the last) with it. No selection, several, or a node that isn't a
+    monitor leaves the tabs as they are. With the panel closed a selection still chooses the tab, but doesn't open the panel;
+  - **the lock on the view shown** (`data-monitor-sidebar-lock`, the strip's last control, there while the
+    place has a tab: `LuLockOpen`, and `LuLock` on a filled button when locked). A locked place ignores
+    selections and keeps its tab. The lock is the place's, not a tab's, and each sheet has its own:
+    - it holds the tab shown, whichever that is. A tab asked for by name (a click on it, its keys,
+      an item of the tool's) is shown, and the lock holds that one from then on;
+      closing the tab shown moves the lock to its neighbour;
+    - the temporary tab is pinned when the lock takes it, as nothing would replace it any more;
+    - unlocking changes nothing by itself: the next selection does. With no tab left there's no lock;
+  - **pinning** (a double-click on the temporary tab, the tab's pin, the tab's menu)
+    keeps the tab; pinned tabs stay in pin order. **Unpin** makes a pinned tab the temporary one;
+  - **closing** (its × when not pinned, a middle click, Delete, its menu) activates the tab to its
+    right, else the one to its left; with none the panel says "Select a monitor to show it here.";
+  - a deleted monitor's tab closes (an undo brings the monitor back, not its tab). A monitor
+    whose input is unwired keeps its tab, which says "Connect an input.";
+  - the tab's menu: Pin or Unpin, Close tab, **Reveal monitor on canvas** (pans only as far as
+    needed to bring the monitor in with a margin, selects it and focuses its header). Switching
+    tabs never moves the canvas. The tool's own items come after these;
+  - each tab shows the monitor's header icon and title, then the status the tool gives it;
+  - tabs of one title have a quiet description after it: the title of the node
+    the monitor's input comes from, and when that is the same too, the output's name after it
+    (`tab-descriptions.ts`). It's in the tab's name and its hover text;
+  - a tab's title is cut with "…" when there's no room; its hover text (after the hover delay, and
+    on its keyboard focus) is its title, description and note, at most 300 characters, shown only
+    while one of them is cut and never over the tab's pin, close button or status icon (they have
+    their own);
+  - the strip scrolls sideways when the tabs don't fit: the wheel scrolls it too, and the active
+    tab is brought into view. Its scrollbar is a thin overlay (`FlexyScrollbar`, horizontal, 4 px)
+    over the tabs' bottom edge, taking no height, shown while the pointer is over the strip and for
+    a moment after it scrolls. It follows the tabs as they come, go or change width (a new tab
+    overflows the strip at once). Its track lets the pointer through to the tabs, and its thumb
+    can be dragged while shown (`FlexyScrollbar`'s `overlay`).
+    The bar's parent is marked by an attribute (`data-flexy-scroll-container`: the track's place,
+    and its hover shows the bar), not a class, which the parent's own render would rewrite;
+  - a tab not pinned has a pin and a close button, shown on hover and on the active tab; a pinned
+    tab has a pin in place of its close button, always shown, that unpins it (it closes from its
+    menu, a middle click or Delete);
+  - keys: Left and Right, Home and End move focus; Enter or Space activates; Delete closes;
+    Shift+F10 or the menu key opens the tab's menu; Tab moves into the body. The menus are the
+    shared menu's (`ui/menu/`): opened from the keys, the first enabled item has the focus (the
+    menu itself when none is); Up and Down (wrapping), Home and End move over the enabled items;
+    Enter or Space activates; Right opens a submenu and Left closes it; Escape closes the menu
+    (only it, never the page's own Escape) and Tab closes it from an item, the focus back on what
+    opened it. Opened by the pointer, the focus stays where it was and Escape still closes; Down or
+    Up then moves the focus to its first or last enabled item, and the keys go on from there. Items
+    have the menu roles (`menuitem`, `menuitemcheckbox` with `aria-checked`, `aria-haspopup` on a
+    submenu's item).
+  - a menu's own content (a surface: the tree builder's row menu, the node status, the port
+    legend, a wire's converter chip, Repeat, the chain's properties): a control that focuses
+    itself keeps the focus (the menu takes it only when none is in it); Tab and Shift+Tab move
+    through its controls as in the page and close the menu from the last (Shift+Tab: the first);
+    from the menu itself, or a panel of it holding the focus, Tab enters its first control. The
+    tree builder's row menu moves through its buttons with Up and Down too;
+  - submenus: one open at each level. Opened by the pointer, one closes when the pointer leaves its
+    item; opened by the keys, it stays until Left, Escape or a press elsewhere in the menu. One
+    item looks chosen at a time, the latest input's: under the keys the focused one, under the
+    pointer the one it is over (the focus, when it's in the menu, follows the pointer to it, so
+    the arrows go on from there). A menu opened by the keys starts in the keys' mode, so an item
+    under a resting pointer doesn't look chosen too. Tab counts only the stops the browser's Tab
+    reaches (a negative tabindex, as a segmented control's unselected options, isn't one);
+  - a submenu stays inside the window (`ui/menu/submenu-place.ts`): it opens to the item's left
+    when it would pass the right edge, moves up when it would pass the bottom, and scrolls inside
+    itself when taller than the window; the page never scrolls for it. It is placed when it opens
+    and again while it's open when the window resizes or its own size changes. The root menus are
+    Poppers, flipped and kept in the window already.
+- **What's kept.** The pinned tabs of each sheet are this device's: restored when the sheet is shown
+  again after a restart, the first active, no temporary tab. A lock is kept with the pin of the tab it
+  holds: that tab is active then, and locked. What the reader asks for while the pins are read stays; a
+  selection made meanwhile gives way to a kept lock. Unpinning another tab leaves the locked one shown.
+  A locked tab that was unpinned isn't kept, nor is its lock. The active and temporary tabs are the
+  session's, as are the pins of a document without a place to keep them (`scope()` is null), until it
+  has one.
+
+**What a tool gives it** (`MonitorSidebarParts`, `MonitorSidebarPanel`):
+
+| Prop | What |
+| --- | --- |
+| `tabs` | Its `SidebarTabs`, made over a `PinsBackend`: the document's identity on the host (`scope`), and a sheet's pins read and written there. A pin is stored as an entry (`domain/pin-entry.ts`: the id, the tab's own mode, the lock) |
+| `tabOf(id)`, `sourceOf(id)` | A tab's title, icon and status; the node and output its input comes from, for tabs of one title |
+| `view(id, keys)` | The active tab's view, in a `MonitorViewBox`: measured, its bar fitted, "Connect an input." while nothing is wired. The bar is the element around `data-monitor-tools`. `keys.view` is what the view keeps its reading position under, `keys.tab` a mode of its own |
+| `colors`, `empty` | The body's and the open tab's colours; the words shown with no tab |
+| `onReveal(id)` | *Reveal monitor on canvas*: `createReveal(select).onCanvas(engine, id)` (`reveal.ts`) |
+| `menuItems(id, close)` | Optional: the tool's own items at the end of a tab's menu |
+| `onOpenTabs(isOpen)` | Optional: the tabs open changed, so what the tool kept for a closed one can go |
+| `settings`, `onWidthChange`, `beside`, `focusAsk` | The width and open, which the tool keeps with `readMonitorSidebarSettings`; the operations sidebar's width; a count of the toggle's asks for the focus |
+
+The tool says what a selection is: it calls `tabs.follow(id)` when the reader selects exactly one
+monitor, `tabs.show(sheet, live)` when a sheet is shown and `tabs.setLive(live)` when its monitors
+change. A tool can have several places over one sheet, each a `SidebarTabs` of its own;
+`MonitorSidebarColumn` is the sidebar without the panel, for a window. What draws in it uses the
+window its element is in (`ui/owner-window.ts`), never the global one: a lint rule checks this folder.
+
+Tests: `monitor-sidebar.test.tsx` (a made-up tool), `tab-descriptions.test.ts`, and BitsMixer's model
+tests of the tabs and the lock.
 
 ### The ports' legend
 

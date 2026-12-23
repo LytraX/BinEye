@@ -1,6 +1,6 @@
 /**
  * The monitor sidebar's tabs for the app (UI.md, "The monitor sidebar"): the store
- * (sidebar-store.ts) with the device's pins (pins-host.ts), kept in step with what's shown.
+ * (node-canvas/monitor-sidebar/sidebar-store.ts) with the device's pins (pins-host.ts), kept in step with what's shown.
  * - The sheet shown: the document's id and which load of it (a document opened again, or a copy
  *   with the same id, starts a new session and reads its pins), the sheet tab and the chain level
  *   on it.
@@ -17,7 +17,6 @@
  *   once the document isn't busy: a save's (a first save, a Save As) takes the session's pins
  *   there; an open's or a start's comes with the document's load, which reads them instead.
  */
-import { useStore } from 'zustand';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { documents } from '@/bitsmixer/features/document/document';
 import { onNodeSelect, useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -27,7 +26,7 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { hostPins, windowPins } from './pins-host';
 import { isSidebarWindowOpen } from './sidebar-window-state';
-import { SidebarTabs, type SidebarState } from './sidebar-store';
+import { ReportTabs } from './report-tabs';
 
 /** A node the sidebar shows: a monitor with a value to read (Save to file has none) */
 export function isSidebarMonitor(node: BmUiNode | undefined): boolean {
@@ -35,19 +34,15 @@ export function isSidebarMonitor(node: BmUiNode | undefined): boolean {
 }
 
 /** The panel's tabs */
-export const sidebarTabs = new SidebarTabs(hostPins);
+export const sidebarTabs = new ReportTabs(hostPins);
 /** The tabs of the sidebar's own window */
-export const windowTabs = new SidebarTabs(windowPins);
+export const windowTabs = new ReportTabs(windowPins);
 const BOTH = [sidebarTabs, windowTabs];
 // VS Code's Save As carries them to the saved file's editor
 documents.sessionPins = () => sidebarTabs.sessionPins();
 
-export function useSidebar<T>(tabs: SidebarTabs, pick: (s: SidebarState) => T): T {
-  return useStore(tabs.store, pick);
-}
-
 /** Whose tabs a selection on the canvas goes to: each place's whose view isn't locked */
-function followingTabs(): SidebarTabs[] {
+function followingTabs(): ReportTabs[] {
   const places = isSidebarWindowOpen() ? [windowTabs, sidebarTabs] : [sidebarTabs];
   return places.filter(tabs => !tabs.state.tabs.locked);
 }

@@ -238,7 +238,7 @@ describe('the Image view’s bar when it’s narrow', () => {
     jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
       this: HTMLElement
     ) {
-      if (this.hasAttribute('data-bm-monitor-tools')) return toolsOf(this);
+      if (this.hasAttribute('data-monitor-tools')) return toolsOf(this);
       if (this.hasAttribute('data-bm-list-stepper')) return 70;
       return this.hasAttribute('data-bm-bar-info') ? 60 : 24;
     });

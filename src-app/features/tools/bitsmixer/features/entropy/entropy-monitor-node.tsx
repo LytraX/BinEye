@@ -311,7 +311,7 @@ function EntropyMonitorViewImpl({
           </span>
         )}
         {isListValue && <ListStepper view={listView} />}
-        <span className={styles.monitorTools} data-bm-monitor-tools>
+        <span className={styles.monitorTools} data-monitor-tools>
           <span className={styles.entropyMode} onMouseDown={e => e.stopPropagation()}>
             <Segmented<EntropyMode>
               options={(['entropy', 'frequency'] as const).map(m => ({

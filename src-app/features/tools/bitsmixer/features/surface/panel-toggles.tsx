@@ -13,8 +13,9 @@
  */
 import { ButtonGroup } from '@mui/joy';
 import { useTranslation } from 'react-i18next';
-import { LuPanelRightClose, LuPanelRightOpen, LuPictureInPicture2 } from 'react-icons/lu';
+import { LuPictureInPicture2 } from 'react-icons/lu';
 import { create } from 'zustand';
+import { MonitorSidebarToggle } from '@features/node-canvas/monitor-sidebar/monitor-sidebar-toggle';
 import { OpsSidebarToggles } from '@features/node-canvas/picker/ops-sidebar-toggles';
 import { ToolbarIcon } from '@features/node-canvas/ui/toolbar-icon';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
@@ -54,24 +55,11 @@ export function SidebarControls() {
   const open = useBmSettings(s => s.sidebar.open);
   const inWindow = useSidebarWindow(s => s.win !== null);
   const toggle = (
-    <ToolbarIcon
-      size="sm"
-      variant="outlined"
-      color="primary"
-      label={t(open ? 'tools.bitsmixer.sidebar.close' : 'tools.bitsmixer.sidebar.open')}
-      shown={open}
-      aria-expanded={open}
-      data-keep-value-popover
-      data-bm-sidebar-toggle={open ? 'close' : 'open'}
-      onClick={e => {
-        useBmSettings.getState().setSidebarSetting('open', !open);
-        // A click from the keys (Enter or Space) has no pointer position: the focus goes in
-        if (!open && e.detail === 0)
-          usePanelAsks.setState(s => ({ sidebarFocus: s.sidebarFocus + 1 }));
-      }}
-    >
-      {open ? <LuPanelRightClose /> : <LuPanelRightOpen />}
-    </ToolbarIcon>
+    <MonitorSidebarToggle
+      open={open}
+      onOpenChange={next => useBmSettings.getState().setSidebarSetting('open', next)}
+      onFocusAsk={() => usePanelAsks.setState(s => ({ sidebarFocus: s.sidebarFocus + 1 }))}
+    />
   );
   if (!hasSidebarWindow) return toggle;
   return (

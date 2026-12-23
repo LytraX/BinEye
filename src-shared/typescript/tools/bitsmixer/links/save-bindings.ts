@@ -7,11 +7,13 @@
  *   order, separated by spaces (ids never hold one). No key of a node can be one: a node's id has
  *   no colon. The sidebar's own window has pins of its own, keyed `window-pins:<sheet id>` beside
  *   them, under the same rules. A pin's entry says more of its tab in the id's own letters
- *   (`pinEntry`), so every host keeps it as it keeps an id: a Report's mode, and the lock on the
+ *   (`pinEntry`, domain/pin-entry.ts), so every host keeps it as it keeps an id: a Report's mode, and the lock on the
  *   view shown.
  * Save As copies every entry to the new owner; an open prunes the entries of nodes, sheets and
  * monitors the document doesn't have.
  */
+import { isPinsValue, pinEntry, pinsFromValue } from '../../../domain/pin-entry';
+
 export type SaveBindings<T> = Map<string, Map<string, T>>;
 
 /** Where the sidebar is drawn, each with pins of its own: the page's panel, or its own window */
@@ -37,56 +39,13 @@ export function isPinsKey(key: string): boolean {
   return sheetOfPinsKey(key) !== null;
 }
 
-const PIN_MODES = ['edit', 'split', 'preview'] as const;
-type PinMode = (typeof PIN_MODES)[number];
-
-/** The longest id a pins value holds */
-const PIN_ID_MAX = 64;
-
-/** The end of the entry of the tab its place is locked on */
-const PIN_LOCK = '..lock';
-
-/**
- * A pinned monitor as stored: its id, then `..<mode>` when its tab has one, then `..lock` when its
- * place is locked on it. What doesn't fit a pins value's length is left out: the mode first (the
- * tab then starts in its node's), and the lock only when it doesn't fit on its own
- */
-export function pinEntry(id: string, mode?: PinMode, locked = false): string {
-  const moded = mode ? `${id}..${mode}` : id;
-  const forms = locked ? [moded + PIN_LOCK, id + PIN_LOCK, moded] : [moded];
-  return forms.find(entry => entry.length <= PIN_ID_MAX) ?? id;
-}
-
-/** A stored entry read; `isMonitor` keeps an id that itself ends like a mode or a lock whole */
-export function readPinEntry(
-  entry: string,
-  isMonitor: (id: string) => boolean
-): { id: string; mode?: PinMode; locked?: true } {
-  const locked = entry.endsWith(PIN_LOCK) && !isMonitor(entry);
-  const rest = locked ? entry.slice(0, -PIN_LOCK.length) : entry;
-  const mode = isMonitor(rest) ? undefined : PIN_MODES.find(m => rest.endsWith(`..${m}`));
-  return {
-    id: mode ? rest.slice(0, -mode.length - 2) : rest,
-    ...(mode && { mode }),
-    ...(locked && { locked }),
-  };
-}
+/** The modes a Report's tab can have of its own */
+export const REPORT_MODES = ['edit', 'split', 'preview'] as const;
 
 /** Every form a monitor's pin can be stored in: what a prune keeps of it. Only a Report has modes */
 export function pinEntryForms(id: string, report: boolean): string[] {
-  const modes = [undefined, ...(report ? PIN_MODES : [])];
+  const modes = [undefined, ...(report ? REPORT_MODES : [])];
   return [...new Set(modes.flatMap(mode => [pinEntry(id, mode), pinEntry(id, mode, true)]))];
-}
-
-/** A pins entry's value read: its ids, once each; none for a value that isn't a list of ids */
-export function pinsFromValue(value: unknown): string[] {
-  if (typeof value !== 'string' || !isPinsValue(value)) return [];
-  return [...new Set(value.split(' ').filter(Boolean))];
-}
-
-/** A valid pins value: ids of letters, digits, `.`, `_` and `-`, separated by single spaces */
-export function isPinsValue(value: string): boolean {
-  return /^[A-Za-z0-9._-]{1,64}( [A-Za-z0-9._-]{1,64})*$/.test(value);
 }
 
 export function bindingOffer<T>(map: SaveBindings<T>, owner: string, node: string): T | null {

@@ -30,7 +30,7 @@
 // The bar short of room: after the file's name, the encoding's name shortens (an ellipsis, the
 // whole name on its hover)
 .barCompact {
-  [data-bm-monitor-tools] {
+  [data-monitor-tools] {
     min-width: 0;
 
     > * {

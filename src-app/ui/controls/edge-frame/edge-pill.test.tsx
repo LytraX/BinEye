@@ -7,6 +7,7 @@
 import { createRef } from 'react';
 import { render } from '@testing-library/react';
 import { EdgeChip, EdgeFrame, EdgePill, EdgeValue } from './edge-frame';
+// eslint-disable-next-line no-restricted-imports -- a tool's chip, with the pill on it
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 
 // Each class name is its own key, so the test sees which of the edge's classes an element has

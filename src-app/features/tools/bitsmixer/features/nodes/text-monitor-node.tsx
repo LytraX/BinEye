@@ -509,7 +509,7 @@ function TextMonitorViewImpl({
         )}
         {isListValue && <ListStepper view={listView} />}
         {/* A record shows no text, so the tools for bytes are hidden */}
-        <span className={styles.monitorTools} data-bm-monitor-tools>
+        <span className={styles.monitorTools} data-monitor-tools>
           {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
           <span className={styles.monitorToolItems} hidden={recordMode || scalar !== null}>
             <span

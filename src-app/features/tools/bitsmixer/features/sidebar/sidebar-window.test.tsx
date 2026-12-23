@@ -30,7 +30,7 @@ import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import { MonitorSidebar } from './monitor-sidebar';
 import { SidebarWindowHost } from './sidebar-window-view';
 import { showInSidebar, sidebarTabs, windowTabs } from './sidebar';
-import { SidebarTabs } from './sidebar-store';
+import { SidebarTabs } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 import { hostPins, windowPins } from './pins-host';
 import {
   closeSidebarWindow,
@@ -128,10 +128,12 @@ const sheet = useSheetStore.getState;
 const place = () => useBmSettings.getState().sidebar.windowPlace;
 const latest = () => opened[opened.length - 1];
 const button = () => document.querySelector('[data-bm-sidebar-window-button]') as HTMLElement;
-const inWindow = () => latest().win.document.querySelector('[data-bm-sidebar-column]');
+const inWindow = () => latest().win.document.querySelector('[data-monitor-sidebar-column]');
 const shownIn = (doc: Document, root: string) =>
-  doc.querySelector(`${root} [data-bm-sidebar-body]`)?.getAttribute('data-bm-sidebar-body');
-const windowShows = () => shownIn(latest().win.document, '[data-bm-sidebar-column]');
+  doc
+    .querySelector(`${root} [data-monitor-sidebar-body]`)
+    ?.getAttribute('data-monitor-sidebar-body');
+const windowShows = () => shownIn(latest().win.document, '[data-monitor-sidebar-column]');
 
 /** The window's page says it's ready, as it does at each load */
 function ready(from: Window = latest().win) {
@@ -361,7 +363,7 @@ describe('the window', () => {
         if (active !== null) tabs.close(active);
       }
     });
-    const says = (doc: Document) => doc.querySelector('[data-bm-sidebar-empty]')?.textContent;
+    const says = (doc: Document) => doc.querySelector('[data-monitor-sidebar-empty]')?.textContent;
     expect(says(latest().win.document)).toBe('Select a monitor in BitsMixer to show it here.');
     expect(says(document)).toBe('Select a monitor to show it here.');
   });
@@ -518,7 +520,7 @@ describe('its own tabs', () => {
 });
 
 describe('the lock on the view shown', () => {
-  const lockIn = (doc: Document) => doc.querySelector<HTMLElement>('[data-bm-sidebar-lock]');
+  const lockIn = (doc: Document) => doc.querySelector<HTMLElement>('[data-monitor-sidebar-lock]');
   const pressed = (doc: Document) => lockIn(doc)?.getAttribute('aria-pressed');
 
   it('is at each strip’s end while it has a tab, and says its state', () => {

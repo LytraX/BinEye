@@ -900,7 +900,7 @@ export function DiffMonitorView({
             {countText}
           </span>
         </MonitorSizeChip>
-        <span className={nodeStyles.monitorTools} data-bm-monitor-tools>
+        <span className={nodeStyles.monitorTools} data-monitor-tools>
           <button
             type="button"
             className={nodeStyles.monitorIcon}

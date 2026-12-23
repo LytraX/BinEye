@@ -185,7 +185,7 @@ it.each([
 it('input has Load file… among its bar’s tools, as a view’s', () => {
   renderNode('input', InputNode);
   const load = screen.getByRole('button', { name: 'Load file…' });
-  expect(load.closest('[data-bm-monitor-tools]')).toBeTruthy();
+  expect(load.closest('[data-monitor-tools]')).toBeTruthy();
   expect(load).not.toHaveAttribute('data-bm-node-action');
 });
 
@@ -270,7 +270,7 @@ it.each(cases)('%s offers the shared Save action and its unavailable reasons', (
   const Monitor = View as unknown as ComponentType<{ node: typeof node }>;
   render(<Monitor node={node} />);
 
-  const tools = document.querySelector<HTMLElement>('[data-bm-monitor-tools]');
+  const tools = document.querySelector<HTMLElement>('[data-monitor-tools]');
   if (!tools) throw new Error('Missing monitor actions');
   const actions = within(tools);
   const button = actions.getByRole('button', { name: 'Save the data as a file…' });

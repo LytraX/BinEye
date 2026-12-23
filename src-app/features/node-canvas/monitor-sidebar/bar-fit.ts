@@ -2,7 +2,7 @@
  * A monitor's bar in the sidebar keeps its actions at any width the panel can have: when the bar
  * doesn't fit, its information gives way first. The information is every item before the actions
  * that has no control in it (the size chip, a count, the offset under the pointer); the actions
- * (`data-bm-monitor-tools`, Save last) and the controls (a list's stepper) stay.
+ * (`data-monitor-tools`, Save last) and the controls (a list's stepper) stay.
  * - An item of information may shrink, cut with "…" (with its hover text), down to a readable
  *   width; past that it hides whole, never cut to a letter.
  * - The last items hide first: each bar puts its most useful information first (the size).
@@ -21,7 +21,7 @@ export function barInfo(bar: HTMLElement): HTMLElement[] {
   return [...bar.children].filter(
     (e): e is HTMLElement =>
       isHTMLElement(e) &&
-      !e.hasAttribute('data-bm-monitor-tools') &&
+      !e.hasAttribute('data-monitor-tools') &&
       !e.matches(CONTROL) &&
       !e.querySelector(CONTROL)
   );

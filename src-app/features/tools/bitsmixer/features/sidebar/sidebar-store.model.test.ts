@@ -12,9 +12,20 @@
  * - the device's stored pins of the sheet shown equal its pinned tabs, each Report's with its
  *   tab's mode (a document with a file).
  */
-import { SidebarTabs, tabKey, type PinsBackend, type ShownSheet } from './sidebar-store';
+import {
+  tabKey,
+  type PinsBackend,
+  type ShownSheet,
+} from '@features/node-canvas/monitor-sidebar/sidebar-store';
+import { ReportTabs as SidebarTabs } from './report-tabs';
 import type { ReportMode } from '@shared/tools/bitsmixer/projection/sheet';
-import { lockTabs, NO_TABS, tabOrder, unlockTabs, unpinTab } from './tab-model';
+import {
+  lockTabs,
+  NO_TABS,
+  tabOrder,
+  unlockTabs,
+  unpinTab,
+} from '@features/node-canvas/monitor-sidebar/tab-model';
 
 /** A small seeded generator, so a failing sequence can be run again */
 function generator(seed: number): () => number {

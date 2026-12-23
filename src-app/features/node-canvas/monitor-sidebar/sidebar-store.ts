@@ -1,25 +1,27 @@
 /**
- * The monitor sidebar's tabs (UI.md, "The monitor sidebar"): the tab model (tab-model.ts) of the
+ * The monitor sidebar's tabs, for every tool on the node canvas: the tab model (tab-model.ts) of the
  * sheet shown, kept for the session per document sheet, with the pins written to this device.
  * - **The sheet shown:** a document, a sheet and the chain level shown on it. Showing another one
  *   keeps the tabs of the one left for the session; one shown for the first time starts from its
- *   stored pins (read through the backend), the first active, no temporary tab.
- * - **Pins on the device:** each change of a sheet's pins is written through the backend
- *   (pins-host.ts: Save to file's per-device map, the same owner key). Only a top-level sheet of a
- *   document with an identity (a file) has stored pins: an Untitled document's, or a chain
- *   definition's shown on a sheet, are the session's. When the document gets its identity (its
- *   first save), every sheet's pins of the session are written.
- * - **The monitors there are:** `live` says which ids are monitors the sidebar shows (Save to
- *   file isn't one); a tab whose monitor is gone is dropped.
- * - **A tab's own mode** (a Report's Edit, Split or Preview): how this place looks at the
- *   monitor, so it's the tab's and not the node's. It starts from the node's when the tab is
- *   first drawn, and stays while the tab is open. A pinned tab's is stored with its pin (in the
- *   same entry, so it goes when the pin does); a temporary tab's is the session's.
+ *   stored pins (read through the tool's backend), the first active, no temporary tab.
+ * - **Pins on the device:** each change of a sheet's pins is written through the backend. Only a
+ *   top-level sheet of a document with an identity (the backend's `scope`) has stored pins: the
+ *   others are the session's. When the document gets its identity (its first save), every sheet's
+ *   pins of the session are written.
+ * - **The monitors there are:** `live` says which ids are monitors the sidebar shows; a tab whose
+ *   monitor is gone is dropped.
+ * - **A tab's own mode** (`modes`, a tool's; BitsMixer's Report has Edit, Split and Preview): how
+ *   this place looks at the monitor, so it's the tab's and not the node's. It starts from the
+ *   node's when the tab is first drawn, and stays while the tab is open. A pinned tab's is stored
+ *   with its pin (in the same entry, so it goes when the pin does); a temporary tab's is the
+ *   session's.
  * - **The lock** on the view shown is the sheet's in this place. It's stored in the entry of the
  *   pinned tab it holds, so the sheet shown again comes back on that tab, locked.
  * Apart from a locked place's, the active tab is never stored; the temporary one never is.
  */
+import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { pinEntry, readPinEntry } from '@shared/domain/pin-entry';
 import {
   chooseTab,
   closeTab,
@@ -35,8 +37,6 @@ import {
   unpinTab,
   type SheetTabs,
 } from './tab-model';
-import { pinEntry, readPinEntry } from '@shared/tools/bitsmixer/links/save-bindings';
-import type { ReportMode } from '@shared/tools/bitsmixer/projection/sheet';
 
 /** Where pins are kept on this device: the shown document's, by its identity */
 export interface PinsBackend {
@@ -58,11 +58,11 @@ export interface ShownSheet {
   level: string;
 }
 
-export interface SidebarState {
+export interface SidebarState<Mode extends string = never> {
   shown: ShownSheet | null;
   tabs: SheetTabs;
   /** Each open tab's own mode, by its sheet and monitor (`tabKey`) */
-  modes: Readonly<Record<string, ReportMode>>;
+  modes: Readonly<Record<string, Mode>>;
 }
 
 /** A tab's key: its sheet's, and its monitor */
@@ -74,8 +74,16 @@ function keyOf(s: ShownSheet): string {
   return `${s.doc}\n${s.sheet}\n${s.level}`;
 }
 
-export class SidebarTabs {
-  readonly store: StoreApi<SidebarState> = createStore<SidebarState>()(() => ({
+/** What the tabs' owner draws, over one of its places' tabs */
+export function useSidebar<Mode extends string, T>(
+  tabs: SidebarTabs<Mode>,
+  pick: (s: SidebarState<Mode>) => T
+): T {
+  return useStore(tabs.store, pick);
+}
+
+export class SidebarTabs<Mode extends string = never> {
+  readonly store: StoreApi<SidebarState<Mode>> = createStore<SidebarState<Mode>>()(() => ({
     shown: null,
     tabs: NO_TABS,
     modes: {},
@@ -96,9 +104,13 @@ export class SidebarTabs {
   private lastScope: string | null = null;
   private live: (id: string) => boolean = () => false;
 
-  constructor(private backend: PinsBackend) {}
+  /** `modes`: the ones a tab can have of its own, in a tool that has any */
+  constructor(
+    private backend: PinsBackend,
+    private modes: readonly Mode[] = []
+  ) {}
 
-  get state(): SidebarState {
+  get state(): SidebarState<Mode> {
     return this.store.getState();
   }
 
@@ -179,17 +191,17 @@ export class SidebarTabs {
   }
 
   /** The mode the tab starts with, once: later calls leave what it has */
-  startMode(key: string, mode: ReportMode): void {
+  startMode(key: string, mode: Mode): void {
     if (!(key in this.state.modes)) this.putMode(key, mode);
   }
 
   /** The user's choice of a tab's mode */
-  setMode(key: string, mode: ReportMode): void {
+  setMode(key: string, mode: Mode): void {
     this.picked.add(key);
     this.putMode(key, mode);
   }
 
-  private putMode(key: string, mode: ReportMode): void {
+  private putMode(key: string, mode: Mode): void {
     if (this.state.modes[key] === mode) return;
     this.store.setState({ modes: { ...this.state.modes, [key]: mode } });
     this.persist();
@@ -249,7 +261,7 @@ export class SidebarTabs {
   }
 
   /** The modes without those of the shown sheet's tabs that have closed */
-  private keptModes(next: SheetTabs): Partial<SidebarState> {
+  private keptModes(next: SheetTabs): Partial<SidebarState<Mode>> {
     const { shown, modes } = this.state;
     if (!shown) return {};
     const open = new Set(tabOrder(next).map(id => tabKey(shown, id)));
@@ -285,7 +297,7 @@ export class SidebarTabs {
     const prev = this.queue.get(wkey) ?? Promise.resolve();
     const next = prev
       .then(() => this.backend.write(scope, sheet, pins))
-      .catch(error => console.warn('bitsmixer: the sidebar pins could not be stored', error));
+      .catch(error => console.warn('The monitor sidebar’s pins could not be stored', error));
     this.queue.set(wkey, next);
   }
 
@@ -307,7 +319,7 @@ export class SidebarTabs {
         const tabs = here ? this.state.tabs : (this.session.get(key) ?? NO_TABS);
         const live = here ? this.live : () => true;
         const read = (stored ?? []).map(entry =>
-          readPinEntry(entry, here ? this.live : () => false)
+          readPinEntry(entry, here ? this.live : () => false, this.modes)
         );
         const restored = restoredTabs(
           read.map(pin => pin.id),

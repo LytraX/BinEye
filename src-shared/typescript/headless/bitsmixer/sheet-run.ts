@@ -37,7 +37,7 @@ export const ANSWERS: ReadonlySet<BmUiNode['kind']> = new Set([
 ]);
 
 /** A view with no wire, and one whose wire brings nothing */
-const NOT_WIRED = 'tools.bitsmixer.sidebar.noInput';
+const NOT_WIRED = 'ui.monitorSidebar.noInput';
 const NO_INPUT = 'tools.bitsmixer.strip.noInput';
 const NO_NODE = 'engine.errors.graphUnknownNode';
 /** A value that waits for another that never comes */

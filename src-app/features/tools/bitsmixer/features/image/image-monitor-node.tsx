@@ -257,7 +257,7 @@ function ImageMonitorViewImpl({
           </span>
         )}
         {isListValue && <ListStepper view={listView} />}
-        <span className={styles.monitorTools} data-bm-monitor-tools>
+        <span className={styles.monitorTools} data-monitor-tools>
           {folded ? (
             <button
               type="button"

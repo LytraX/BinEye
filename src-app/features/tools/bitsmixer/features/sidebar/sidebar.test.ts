@@ -11,7 +11,7 @@ import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { resetHistory } from '@/bitsmixer/stores/history';
-import type { PinsBackend } from './sidebar-store';
+import type { PinsBackend } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 import { sidebarTabs, startSidebarSync } from './sidebar';
 
 /** The device's map, and the file the document has (null: Untitled) */

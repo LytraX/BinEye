@@ -3,7 +3,7 @@
  * whose owner would be the untitled URI); its Save As carries them to the saved file's editor.
  */
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { SidebarTabs } from './sidebar-store';
+import { ReportTabs as SidebarTabs } from './report-tabs';
 import { documents } from '@/bitsmixer/features/document/document';
 import { hostPins } from './pins-host';
 

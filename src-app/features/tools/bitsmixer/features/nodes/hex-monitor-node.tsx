@@ -317,7 +317,7 @@ function HexMonitorViewImpl({
         )}
         {/* A record shows no bytes, so the tools for bytes are hidden */}
         {isListValue && <ListStepper view={listView} />}
-        <span className={styles.monitorTools} data-bm-monitor-tools>
+        <span className={styles.monitorTools} data-monitor-tools>
           {scalar && <ScalarCopy type={scalar} bytes={windows.shownWindow(0)} />}
           <span className={styles.monitorToolItems} hidden={isRecord || scalar !== null}>
             <button

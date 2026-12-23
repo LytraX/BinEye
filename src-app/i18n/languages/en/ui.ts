@@ -144,6 +144,30 @@ export default {
     count_one: '{{count}} entry',
     count_other: '{{count}} entries',
   },
+  // The monitor sidebar of a node sheet (features/node-canvas/monitor-sidebar/)
+  monitorSidebar: {
+    title: 'Monitors',
+    open: 'Open the monitor sidebar',
+    close: 'Close the monitor sidebar',
+    resize: 'Resize the monitor sidebar',
+    resizeHint: 'Drag to resize, double-click for the default width',
+    tabs: 'Monitors in the sidebar',
+    temporary: 'temporary',
+    closeTab: 'Close tab',
+    empty: 'Select a monitor to show it here.',
+    noInput: 'Connect an input.',
+    pin: 'Pin tab',
+    unpin: 'Unpin tab',
+    pinHint: 'Keep this tab: the next monitor chosen opens in a tab of its own',
+    unpinHint: 'Make this the tab the next monitor chosen replaces',
+    reveal: 'Reveal monitor on canvas',
+    // The strip's lock on the view shown
+    lock: {
+      name: 'Lock this view',
+      lockHint: 'Lock this view: selecting monitors won’t change it',
+      unlockHint: 'Unlock: follow the selected monitor',
+    },
+  },
   // The drop-to-add popover (features/node-canvas/picker/drop-add-popover.tsx): a wire
   // let go on empty canvas, and the tool's list of what can go there
   dropAdd: {

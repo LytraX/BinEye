@@ -564,7 +564,7 @@ function TreeMonitorViewImpl({
               …
             </span>
           )}
-          <span className={styles.monitorTools} data-bm-monitor-tools>
+          <span className={styles.monitorTools} data-monitor-tools>
             {/* Writing a query is easy to find: a new Query node on this record */}
             {!slot && trailer && empty === null && !isListValue && (
               <NodeActionButton

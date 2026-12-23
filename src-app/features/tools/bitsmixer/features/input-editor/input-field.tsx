@@ -326,7 +326,7 @@ function InputFieldComponent({
             </SourceStatus>
           </span>
         )}
-        <span className={nodeStyles.monitorTools} data-bm-monitor-tools>
+        <span className={nodeStyles.monitorTools} data-monitor-tools>
           {mode === 'text' && (
             <span className={nodeStyles.monitorEncoding}>
               <EncodingChip
