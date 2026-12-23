@@ -6,7 +6,6 @@ import {
   deleteAction,
   nodeSelectionItems,
   type SelectionAction,
-  type SelectionOffer,
 } from '@features/node-canvas/nodes/selection-actions';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { bypassToggle } from '@shared/tools/bitsmixer/edit/bypass';
@@ -89,11 +88,8 @@ export function selectionActions(ids: readonly string[]): SelectionAction[] {
   ];
 }
 
-const OFFER: SelectionOffer = {
+export const selectionItems = nodeSelectionItems({
   selected: () => useSheetStore.getState().selected,
   actions: selectionActions,
   alone: connect,
-};
-
-export const selectionItems = (nodeId: string, close: () => void) =>
-  nodeSelectionItems(OFFER, nodeId, close);
+});

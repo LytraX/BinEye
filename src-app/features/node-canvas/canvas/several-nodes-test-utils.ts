@@ -13,7 +13,7 @@ export const press = (element: HTMLElement, at = { x: 0, y: 0 }, options = {}) =
   fireEvent.pointerDown(element, init);
   fireEvent.mouseDown(element, init);
 };
-export const moveTo = (x: number, y: number) =>
+export const moveMouse = (x: number, y: number) =>
   fireEvent.mouseMove(window, { clientX: x, clientY: y, buttons: 1 });
 export const release = (x = 0, y = 0) => {
   fireEvent.pointerUp(document.body, { clientX: x, clientY: y });
@@ -25,7 +25,7 @@ export function click(element: HTMLElement, options = {}) {
   fireEvent.pointerUp(element, options);
   fireEvent.mouseUp(element, options);
 }
-export const key = (name: string, options = {}) =>
+export const pressKey = (name: string, options = {}) =>
   fireEvent.keyDown(document.activeElement ?? document.body, { key: name, ...options });
 
 /** What jsdom has not, and every node measured 100 × 40 */
@@ -160,7 +160,7 @@ export function menuOfSeveral(sheet: () => SheetOfThree) {
       expect(menuItem(CONNECTED)).toHaveTextContent('Nothing to add');
       fireEvent.click(menuItem(CONNECTED) as HTMLElement);
       expect(selected()).toEqual([sheet().c]);
-      key('Escape');
+      pressKey('Escape');
       expect(menuItem(CONNECTED)).toBeUndefined();
     });
   });
@@ -191,8 +191,8 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
       const before = places();
       press(gripOf(sheet().c));
       expect(selected()).toEqual(those('c'));
-      moveTo(1, 0);
-      moveTo(30, 20);
+      moveMouse(1, 0);
+      moveMouse(30, 20);
       release();
       expect(places()).toEqual(by(before, 30, 20, [false, false, true]));
       expect(selected()).toEqual(those('c'));
@@ -203,14 +203,14 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
       const before = places();
       press(gripOf(sheet().a));
       expect(selected()).toEqual(those('a', 'b'));
-      moveTo(3, 2);
+      moveMouse(3, 2);
       release();
       expect(selected()).toEqual(those('a'));
       expect(places()).toEqual(before);
 
       click(gripOf(sheet().b), SHIFT);
       press(gripOf(sheet().a));
-      moveTo(30, 20);
+      moveMouse(30, 20);
       expect(places()).toEqual(before);
       release();
       expect(places()).toEqual(by(before, 30, 20, [true, true, false]));
@@ -226,7 +226,7 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
       expect(selected()).toEqual(those('a', 'b'));
       click(gripOf(sheet().a));
       press(gripOf(sheet().b), { x: 0, y: 0 }, SHIFT);
-      moveTo(-10, 40);
+      moveMouse(-10, 40);
       release();
       expect(places()).toEqual(by(before, -10, 40, [true, true, false]));
       expect(selected()).toEqual(those('a', 'b'));
@@ -246,7 +246,7 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
         click(gripOf(id), SHIFT);
       }
       press(gripOf(sheet().b), { x: 0, y: 0 }, SHIFT);
-      moveTo(12, 0);
+      moveMouse(12, 0);
       release();
       expect(places()).toEqual(by(before, 12, 0, [true, true, false]));
       expect(selected()).toEqual(those('a', 'b'));
@@ -271,7 +271,7 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
     selectTwo();
     press(gripOf(a));
     expect(sheet().order()).toEqual([c, a, b]);
-    moveTo(9, 9);
+    moveMouse(9, 9);
     release();
     expect(sheet().order()).toEqual([c, a, b]);
     click(gripOf(a));
@@ -282,7 +282,7 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
     selectTwo();
     const before = places();
     press(gripOf(sheet().a));
-    moveTo(30, 20);
+    moveMouse(30, 20);
     release();
     const after = places();
     click(gripOf(sheet().c));
@@ -298,9 +298,9 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
     selectTwo();
     const before = places();
     press(gripOf(sheet().a));
-    moveTo(10, 0);
+    moveMouse(10, 0);
     act(() => sheet().remove(sheet().b));
-    moveTo(30, 20);
+    moveMouse(30, 20);
     release();
     const [a, , c] = by(before, 30, 20, [true, true, false]);
     expect(places()).toEqual([a, undefined, c]);
@@ -320,17 +320,17 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
     const before = places();
     const drawn = nodeElement(sheet().b).style.transform;
     press(gripOf(sheet().a));
-    moveTo(30, 20);
+    moveMouse(30, 20);
     expect(nodeElement(sheet().b).style.transform).not.toBe(drawn);
-    key('Escape');
+    pressKey('Escape');
     expect(nodeElement(sheet().b).style.transform).toBe(drawn);
     release(30, 20);
     expect(places()).toEqual(before);
     expect(selected()).toEqual(those('a', 'b'));
     press(gripOf(sheet().a));
-    moveTo(30, 20);
+    moveMouse(30, 20);
     fireEvent.blur(window);
-    moveTo(90, 90);
+    moveMouse(90, 90);
     release();
     expect(places()).toEqual(by(before, 30, 20, [true, true, false]));
   });
@@ -338,8 +338,8 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
   it('one node alone moves with the first pixel, and Escape only clears its selection', () => {
     const before = places();
     press(gripOf(sheet().a));
-    moveTo(1, 0);
-    key('Escape');
+    moveMouse(1, 0);
+    pressKey('Escape');
     release();
     expect(places()).toEqual(by(before, 1, 0, [true, false, false]));
     expect(selected()).toEqual([]);
@@ -359,22 +359,22 @@ export function boxSelects(sheet: () => SheetOfThree) {
     const { a, b, c } = sheet();
     // All of them start at 100 from the top and are 40 high; the third is past the box
     press(canvas(), { x: 2, y: 300 }, SHIFT);
-    moveTo(60, 120);
+    moveMouse(60, 120);
     expect(outlined()).toEqual([a]);
     const second = sheet().nodes()[1].x;
-    moveTo(second + 5, 120);
+    moveMouse(second + 5, 120);
     expect(outlined()).toEqual([a, b]);
     release();
     press(canvas(), { x: 2, y: 300 }, SHIFT);
     release();
     expect(outlined()).toEqual([a, b]);
-    key('Escape');
+    pressKey('Escape');
     expect(outlined()).toEqual([]);
     click(gripOf(c));
     press(canvas(), { x: 2, y: 300 }, SHIFT);
-    moveTo(60, 120);
+    moveMouse(60, 120);
     expect(outlined()).toEqual([a, c]);
-    key('Escape');
+    pressKey('Escape');
     expect(outlined()).toEqual([c]);
     release();
     expect(outlined()).toEqual([c]);
@@ -416,7 +416,7 @@ export function barOfSeveral(sheet: () => SheetOfThree, words: readonly string[]
       expect([...buttons].map(button => button.ariaLabel)).toEqual(words);
       click(gripOf(sheet().c), SHIFT);
       expect(theBar()).toHaveTextContent('3 selected');
-      key('Escape');
+      pressKey('Escape');
       expect(theBar()).toBeNull();
       expect(document.querySelector('[data-selection-bar]')).toBeNull();
     });
@@ -424,16 +424,16 @@ export function barOfSeveral(sheet: () => SheetOfThree, words: readonly string[]
     it('goes while the nodes, a box or a wire is dragged, and comes back', () => {
       selectTwo();
       press(gripOf(sheet().a));
-      moveTo(2, 0);
+      moveMouse(2, 0);
       expect(theBar()).not.toBeNull();
-      moveTo(30, 0);
+      moveMouse(30, 0);
       expect(theBar()).toBeNull();
       release();
       expect(theBar()).toHaveTextContent('2 selected');
 
       const canvas = document.querySelector('[data-node-canvas-container]') as HTMLElement;
       press(canvas, { x: 900, y: 400 }, SHIFT);
-      moveTo(950, 450);
+      moveMouse(950, 450);
       expect(theBar()).toBeNull();
       release();
       expect(theBar()).toHaveTextContent('2 selected');
@@ -451,13 +451,13 @@ export function barOfSeveral(sheet: () => SheetOfThree, words: readonly string[]
       const world = document.querySelector('[data-node-canvas-world]') as HTMLElement;
       const drawn = world.style.transform;
       press(theBar() as HTMLElement);
-      moveTo(60, 0);
+      moveMouse(60, 0);
       release();
       expect(sheet().selected()).toHaveLength(2);
       expect(world.style.transform).toBe(drawn);
       // What the press would focus stays without the focus
       expect(fireEvent.mouseDown(barButton('delete'))).toBe(false);
-      key('Delete');
+      pressKey('Delete');
       expect(ids()).toEqual([sheet().c]);
     });
 
@@ -467,7 +467,7 @@ export function barOfSeveral(sheet: () => SheetOfThree, words: readonly string[]
       fireEvent.pointerDown(outside);
       fireEvent.pointerUp(outside);
       click(theBar() as HTMLElement);
-      key('Delete');
+      pressKey('Delete');
       expect(ids()).toHaveLength(3);
     });
 
@@ -476,10 +476,10 @@ export function barOfSeveral(sheet: () => SheetOfThree, words: readonly string[]
       act(() => barButton('delete').focus());
       fireEvent.pointerOver(document.querySelector('[data-node-canvas-container]') as Element);
       // The browser presses a button with Space unless its key was taken
-      expect(key(' ', { code: 'Space' })).toBe(true);
-      key('Delete');
+      expect(pressKey(' ', { code: 'Space' })).toBe(true);
+      pressKey('Delete');
       expect(ids()).toHaveLength(3);
-      key('Escape');
+      pressKey('Escape');
       expect(sheet().selected()).toEqual([]);
     });
 
@@ -493,7 +493,7 @@ export function barOfSeveral(sheet: () => SheetOfThree, words: readonly string[]
       pressBar('clear');
       expect(selected()).toEqual([]);
       expect(ids()).toHaveLength(3);
-      key('Delete');
+      pressKey('Delete');
       expect(ids()).toHaveLength(3);
     });
   });

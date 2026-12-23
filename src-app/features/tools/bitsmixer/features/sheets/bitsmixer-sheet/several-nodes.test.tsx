@@ -10,9 +10,9 @@ import {
   dragsSeveral,
   expectBlockOnEvery,
   gripOf,
-  key,
+  pressKey,
   menuOfSeveral,
-  moveTo,
+  moveMouse,
   nodeElement,
   press,
   pressBar,
@@ -123,10 +123,10 @@ it('Bypass on the bar goes on and off, and the selection and its keys stay', () 
   expect(bypassed()).toEqual([true, false, false, true]);
   expect(barButton('bypass').ariaLabel).toBe('Turn on');
   expect(sheet().selected).toEqual([op, other]);
-  key('b', { altKey: true, code: 'KeyB' });
+  pressKey('b', { altKey: true, code: 'KeyB' });
   expect(bypassed()).toEqual([false, false, false, false]);
   expect(barButton('bypass').ariaLabel).toBe('Bypass');
-  key('Delete');
+  pressKey('Delete');
   expect(sheet().nodes.map(node => node.id)).toEqual([dot, hex]);
 });
 
@@ -219,9 +219,9 @@ it('what follows a monitor selected alone hears of a box once, at its release', 
   const stop = onNodeSelect(heard);
   const canvas = document.querySelector('[data-node-canvas-container]') as HTMLElement;
   press(canvas, { x: 2, y: 300 }, { shiftKey: true });
-  moveTo(60, 120);
-  moveTo(205, 120);
-  moveTo(60, 120);
+  moveMouse(60, 120);
+  moveMouse(205, 120);
+  moveMouse(60, 120);
   expect(heard).not.toHaveBeenCalled();
   release();
   expect(heard.mock.calls).toEqual([[[op]]]);
@@ -270,10 +270,10 @@ it('in a built-in chain’s definition a drag is refused with one flash, and a c
   click(gripOf('c2'), { shiftKey: true });
   expect(flashes()).toBe(before);
   press(gripOf('c1'));
-  moveTo(4, 0);
+  moveMouse(4, 0);
   expect(flashes()).toBe(before);
   for (const x of [5, 50, 90]) {
-    moveTo(x, 0);
+    moveMouse(x, 0);
     // One flash a task, however many refusals: the next move is in another
     await act(() => new Promise(done => setTimeout(done, 0)));
   }
@@ -292,7 +292,7 @@ it('a drag ends with its sheet: the nodes of the next one with the same ids stay
   click(gripOf(op));
   click(gripOf(dot), { shiftKey: true });
   press(gripOf(op));
-  moveTo(30, 0);
+  moveMouse(30, 0);
   const other = [
     { ...sheet().nodes[0], x: 5, y: 5 },
     { ...sheet().nodes[1], x: 90, y: 5 },
@@ -301,7 +301,7 @@ it('a drag ends with its sheet: the nodes of the next one with the same ids stay
     useSheetsStore.getState().select('b');
     useSheetStore.setState({ nodes: other });
   });
-  moveTo(60, 0);
+  moveMouse(60, 0);
   release();
   expect(sheet().nodes.map(node => [node.x, node.y])).toEqual([
     [5, 5],

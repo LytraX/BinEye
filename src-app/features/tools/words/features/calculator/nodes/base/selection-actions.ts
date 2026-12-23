@@ -5,7 +5,6 @@ import {
   connectAction,
   deleteAction,
   nodeSelectionItems,
-  type SelectionOffer,
 } from '@features/node-canvas/nodes/selection-actions';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
@@ -30,11 +29,8 @@ export const selectionActions = (ids: readonly string[]) => [
   deleteAction(ids, useCalculatorStore.getState().removeNodes),
 ];
 
-const OFFER: SelectionOffer = {
+export const selectionItems = nodeSelectionItems({
   selected: () => useCalculatorStore.getState().selected,
   actions: selectionActions,
   alone: connect,
-};
-
-export const selectionItems = (nodeId: string, close: () => void) =>
-  nodeSelectionItems(OFFER, nodeId, close);
+});

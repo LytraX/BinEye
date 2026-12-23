@@ -86,21 +86,17 @@ export interface NodeSelectionItems {
   own: ReactElement[];
 }
 
-export function nodeSelectionItems(
-  offer: SelectionOffer,
-  nodeId: string,
-  close: () => void
-): NodeSelectionItems {
-  const selected = offer.selected();
-  const item = (action: SelectionAction) => selectionActionItem(action, close);
-  if (selected.length < 2 || !selected.includes(nodeId))
-    return { several: false, block: [], own: [item(offer.alone([nodeId]))] };
-  return {
-    several: true,
-    block: [...offer.actions(selected).map(item), <ContextMenu.Divider key="selection-divider" />],
-    own: [],
+/** A tool's menu items about the selection, for the menu of one of its nodes */
+export const nodeSelectionItems =
+  (offer: SelectionOffer) =>
+  (nodeId: string, close: () => void): NodeSelectionItems => {
+    const selected = offer.selected();
+    const item = (action: SelectionAction) => selectionActionItem(action, close);
+    if (selected.length < 2 || !selected.includes(nodeId))
+      return { several: false, block: [], own: [item(offer.alone([nodeId]))] };
+    const divider = <ContextMenu.Divider key="selection-divider" />;
+    return { several: true, block: [...offer.actions(selected).map(item), divider], own: [] };
   };
-}
 
 export function selectionActionItem(action: SelectionAction, close: () => void): ReactElement {
   const { id, label, keys, refused } = action;

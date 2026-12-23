@@ -4,7 +4,7 @@ import { NodeCanvasEngineProvider } from '../engine/engine-context';
 import { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import { NodeShell } from '../nodes/node-shell';
 import { NodeCanvas } from './node-canvas';
-import { key, moveTo, press, release, setUpPage } from './several-nodes-test-utils';
+import { pressKey, moveMouse, press, release, setUpPage } from './several-nodes-test-utils';
 
 const ignore = () => undefined;
 const NODES = [
@@ -77,7 +77,7 @@ function show(view: View, options = {}) {
     x: x * view.zoom + view.x,
     y: y * view.zoom + view.y,
   });
-  const to = (x: number, y: number) => moveTo(at(x, y).x, at(x, y).y);
+  const to = (x: number, y: number) => moveMouse(at(x, y).x, at(x, y).y);
   return { at, to, page };
 }
 
@@ -155,14 +155,14 @@ it('Escape drops it with what it took, and is no one else’s', () => {
   window.addEventListener('keydown', later);
   press(canvas(), { x: 200, y: 100 }, SHIFT);
   to(50, 20);
-  key('Escape');
+  pressKey('Escape');
   expect(selected).toEqual(['c']);
   expect(frame()).not.toBeVisible();
   expect(later).not.toHaveBeenCalled();
   to(40, 10);
   release();
   expect(selected).toEqual(['c']);
-  key('Escape');
+  pressKey('Escape');
   expect(later).toHaveBeenCalledTimes(1);
   window.removeEventListener('keydown', later);
 });
