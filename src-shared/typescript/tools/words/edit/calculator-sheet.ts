@@ -162,6 +162,15 @@ export function moveNode(
   );
 }
 
+/** Where a node goes */
+export interface NodePlace extends Point {
+  id: string;
+}
+
+/** Move several nodes, as `moveNode` does each */
+export const moveNodes = (sheet: CalculatorSheetV2, places: readonly NodePlace[]) =>
+  places.reduce((moved, { id, x, y }) => moveNode(moved, id, x, y), sheet);
+
 /** Turn several Reroutes, as `turnReroute` does each */
 export const turnReroutes = (sheet: CalculatorSheetV2, ids: readonly string[]) =>
   ids.reduce(turnReroute, sheet);

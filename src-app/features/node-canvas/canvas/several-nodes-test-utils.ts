@@ -1,0 +1,246 @@
+/** Working with several nodes, held to the same on every tool's own sheet, through its page */
+import { act, fireEvent } from '@testing-library/react';
+
+export const nodeElement = (id: string) =>
+  document.getElementById(`calc-node-${id}`) as HTMLElement;
+
+/** What a node is dragged by: its header, or a Reroute's dot */
+export const gripOf = (id: string) =>
+  nodeElement(id).querySelector<HTMLElement>('[data-node-header], [data-junction]') as HTMLElement;
+
+export const press = (element: HTMLElement, at = { x: 0, y: 0 }, options = {}) => {
+  const init = { clientX: at.x, clientY: at.y, buttons: 1, ...options };
+  fireEvent.pointerDown(element, init);
+  fireEvent.mouseDown(element, init);
+};
+export const moveTo = (x: number, y: number) =>
+  fireEvent.mouseMove(window, { clientX: x, clientY: y, buttons: 1 });
+export const release = (x = 0, y = 0) => {
+  fireEvent.pointerUp(document.body, { clientX: x, clientY: y });
+  fireEvent.mouseUp(document.body, { clientX: x, clientY: y });
+};
+export function click(element: HTMLElement, options = {}) {
+  fireEvent.pointerDown(element, options);
+  fireEvent.mouseDown(element, options);
+  fireEvent.pointerUp(element, options);
+  fireEvent.mouseUp(element, options);
+}
+export const key = (name: string, options = {}) =>
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: name, ...options });
+
+/** What jsdom has not, and every node measured 100 × 40 */
+export function setUpPage() {
+  // jsdom has none, and its plain event carries no button nor key
+  window.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
+  window.ResizeObserver ??= class {
+    observe = () => undefined;
+    unobserve = () => undefined;
+    disconnect = () => undefined;
+  };
+  window.matchMedia ??= (() => ({
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+  // jsdom lays nothing out: what isn't hidden is on the screen (a closed select's list is hidden)
+  jest.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+    const hidden = this.closest('[style*="display: none"]');
+    return (hidden ? [] : [{}]) as unknown as DOMRectList;
+  });
+  jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+  jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40);
+}
+
+/** A sheet of `a`, `b` and `c`, in this order, and how the tool's stores are read and changed */
+export interface SheetOfThree {
+  a: string;
+  b: string;
+  /** Beside the two: never moved, selected or taken away with them */
+  c: string;
+  nodes(): readonly { id: string; x: number; y: number }[];
+  selected(): readonly string[];
+  /** The nodes back to front */
+  order(): readonly string[];
+  history(direction: 'undo' | 'redo'): void;
+  remove(id: string): void;
+}
+
+export function dragsSeveral(sheet: () => SheetOfThree) {
+  const at = (id: string) => {
+    const node = sheet()
+      .nodes()
+      .find(n => n.id === id);
+    return node && [node.x, node.y];
+  };
+  const places = () => [sheet().a, sheet().b, sheet().c].map(at);
+  const by = (from: ReturnType<typeof places>, x: number, y: number, moved: boolean[]) =>
+    from.map((place, i) => (place && moved[i] ? [place[0] + x, place[1] + y] : place));
+  const selected = () => [...sheet().selected()].sort();
+  const those = (...names: ('a' | 'b' | 'c')[]) => names.map(name => sheet()[name]).sort();
+  const selectTwo = () => {
+    click(gripOf(sheet().a));
+    click(gripOf(sheet().b), { shiftKey: true });
+    expect(selected()).toEqual(those('a', 'b'));
+  };
+  const SHIFT = { shiftKey: true };
+
+  describe('a press on a header or a dot, then a click or a drag', () => {
+    it('plain, on a node not selected: it alone, at once', () => {
+      selectTwo();
+      const before = places();
+      press(gripOf(sheet().c));
+      expect(selected()).toEqual(those('c'));
+      moveTo(1, 0);
+      moveTo(30, 20);
+      release();
+      expect(places()).toEqual(by(before, 30, 20, [false, false, true]));
+      expect(selected()).toEqual(those('c'));
+    });
+
+    it('plain, on one of several: it alone at the release, and a drag moves them all', () => {
+      selectTwo();
+      const before = places();
+      press(gripOf(sheet().a));
+      expect(selected()).toEqual(those('a', 'b'));
+      moveTo(3, 2);
+      release();
+      expect(selected()).toEqual(those('a'));
+      expect(places()).toEqual(before);
+
+      click(gripOf(sheet().b), SHIFT);
+      press(gripOf(sheet().a));
+      moveTo(30, 20);
+      expect(places()).toEqual(before);
+      release();
+      expect(places()).toEqual(by(before, 30, 20, [true, true, false]));
+      expect(selected()).toEqual(those('a', 'b'));
+    });
+
+    it('with Shift, on a node not selected: it joins at once, and a drag moves it too', () => {
+      click(gripOf(sheet().a));
+      const before = places();
+      press(gripOf(sheet().b), { x: 0, y: 0 }, SHIFT);
+      expect(selected()).toEqual(those('a', 'b'));
+      release();
+      expect(selected()).toEqual(those('a', 'b'));
+      click(gripOf(sheet().a));
+      press(gripOf(sheet().b), { x: 0, y: 0 }, SHIFT);
+      moveTo(-10, 40);
+      release();
+      expect(places()).toEqual(by(before, -10, 40, [true, true, false]));
+      expect(selected()).toEqual(those('a', 'b'));
+    });
+
+    it('with Shift or Ctrl, on a selected node: it leaves at the release, and a drag moves all', () => {
+      selectTwo();
+      const before = places();
+      for (const [id, options] of [
+        [sheet().a, SHIFT],
+        [sheet().b, { ctrlKey: true }],
+      ] as const) {
+        press(gripOf(id), { x: 0, y: 0 }, options);
+        expect(selected()).toEqual(those('a', 'b'));
+        release();
+        expect(selected()).toEqual(id === sheet().a ? those('b') : those('a'));
+        click(gripOf(id), SHIFT);
+      }
+      press(gripOf(sheet().b), { x: 0, y: 0 }, SHIFT);
+      moveTo(12, 0);
+      release();
+      expect(places()).toEqual(by(before, 12, 0, [true, true, false]));
+      expect(selected()).toEqual(those('a', 'b'));
+    });
+
+    it('elsewhere on one of several: it alone, at once', () => {
+      selectTwo();
+      press(nodeElement(sheet().a));
+      expect(selected()).toEqual(those('a'));
+      release();
+    });
+  });
+
+  it('dragged nodes come to the front as they were among themselves; one clicked, alone', () => {
+    const { a, b, c } = sheet();
+    selectTwo();
+    click(gripOf(c));
+    click(gripOf(a));
+    click(gripOf(b), SHIFT);
+    expect(sheet().order()).toEqual([c, a, b]);
+    click(gripOf(c));
+    selectTwo();
+    press(gripOf(a));
+    expect(sheet().order()).toEqual([c, a, b]);
+    moveTo(9, 9);
+    release();
+    expect(sheet().order()).toEqual([c, a, b]);
+    click(gripOf(a));
+    expect(sheet().order()).toEqual([c, b, a]);
+  });
+
+  it('a drag of several is one step, whose undo and redo select them', () => {
+    selectTwo();
+    const before = places();
+    press(gripOf(sheet().a));
+    moveTo(30, 20);
+    release();
+    const after = places();
+    click(gripOf(sheet().c));
+    sheet().history('undo');
+    expect(places()).toEqual(before);
+    expect(selected()).toEqual(those('a', 'b'));
+    sheet().history('redo');
+    expect(places()).toEqual(after);
+    expect(selected()).toEqual(those('a', 'b'));
+  });
+
+  it('a node taken away while it is dragged stays away, and the others are moved', () => {
+    selectTwo();
+    const before = places();
+    press(gripOf(sheet().a));
+    moveTo(10, 0);
+    act(() => sheet().remove(sheet().b));
+    moveTo(30, 20);
+    release();
+    const [a, , c] = by(before, 30, 20, [true, true, false]);
+    expect(places()).toEqual([a, undefined, c]);
+    expect(selected()).toEqual(those('a'));
+  });
+
+  it('one pressed and taken away before the release is not selected', () => {
+    selectTwo();
+    press(gripOf(sheet().a));
+    act(() => sheet().remove(sheet().a));
+    release();
+    expect(selected()).toEqual(those('b'));
+  });
+
+  it('Escape puts several back, selected; a window that loses the focus drops them', () => {
+    selectTwo();
+    const before = places();
+    const drawn = nodeElement(sheet().b).style.transform;
+    press(gripOf(sheet().a));
+    moveTo(30, 20);
+    expect(nodeElement(sheet().b).style.transform).not.toBe(drawn);
+    key('Escape');
+    expect(nodeElement(sheet().b).style.transform).toBe(drawn);
+    release(30, 20);
+    expect(places()).toEqual(before);
+    expect(selected()).toEqual(those('a', 'b'));
+    press(gripOf(sheet().a));
+    moveTo(30, 20);
+    fireEvent.blur(window);
+    moveTo(90, 90);
+    release();
+    expect(places()).toEqual(by(before, 30, 20, [true, true, false]));
+  });
+
+  it('one node alone moves with the first pixel, and Escape only clears its selection', () => {
+    const before = places();
+    press(gripOf(sheet().a));
+    moveTo(1, 0);
+    key('Escape');
+    release();
+    expect(places()).toEqual(by(before, 1, 0, [true, false, false]));
+    expect(selected()).toEqual([]);
+  });
+}

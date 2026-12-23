@@ -97,7 +97,12 @@ import {
   DEFAULT_JUNCTION_DIRECTIONS,
   type JunctionDirections,
 } from '@shared/format/common/junction';
-import { selectionLeft, selectionWith } from '@features/node-canvas/canvas/selection';
+import {
+  broughtToFront,
+  selectionLeft,
+  selectionWith,
+} from '@features/node-canvas/canvas/selection';
+import type { NodeMove } from '@features/node-canvas/canvas/use-node-drag';
 import { junctionCornerAt, splitEdgeAt } from '@shared/domain/junction-edges';
 import { edgeKeyOf, socketsOf, type EdgeSockets } from '@shared/domain/edges';
 import type { RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -152,9 +157,13 @@ export interface SheetState extends BmSheet {
   /** Several nodes with their wires, in one change */
   removeNodes(ids: readonly string[]): void;
   moveNode(id: string, x: number, y: number): void;
+  /** Several nodes to new places, in one change */
+  moveNodes(moves: readonly NodeMove[]): void;
   /** One side alone leaves the other; a null height: automatic again, the width kept */
   resizeNode(id: string, width: number | undefined, height?: number | null): void;
   bringToFront(id: string): void;
+  /** Several nodes, which keep their order among themselves */
+  bringAllToFront(ids: readonly string[]): void;
   setParam(id: string, param: string, value: BmParam): void;
   fillParams(id: string, param: string, values: Record<string, BmParam>): void;
   /**
@@ -378,9 +387,16 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   },
 
   moveNode(id, x, y) {
-    if (!editable('moveNode', id)) return;
+    get().moveNodes([{ id, x, y }]);
+  },
+
+  moveNodes(moves) {
+    if (!editable('moveNode', moves.length === 1 ? moves[0].id : undefined)) return;
     set(s => {
-      const nodes = mapNode(s.nodes, id, n => ({ ...n, x, y }));
+      const nodes = moves.reduce(
+        (all, { id, x, y }) => mapNode(all, id, n => ({ ...n, x, y })),
+        s.nodes
+      );
       if (nodes !== s.nodes) {
         const group = positionGroup.get(s.nodes) ?? Symbol();
         positionGroup.set(s.nodes, group);
@@ -399,9 +415,13 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   },
 
   bringToFront(id) {
+    get().bringAllToFront([id]);
+  },
+
+  bringAllToFront(ids) {
     const { zStack } = get();
-    if (zStack[zStack.length - 1] === id) return;
-    set({ zStack: [...zStack.filter(z => z !== id), id] });
+    const next = broughtToFront(zStack, ids);
+    if (next !== zStack) set({ zStack: next });
   },
 
   setParam(id, param, value) {

@@ -2,6 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createPortal } from 'react-dom';
 import {
+  broughtToFront,
   onlySelected,
   selectionAfterStep,
   selectionLeft,
@@ -178,4 +179,10 @@ it('one node selected is the only one, two are none', () => {
   expect(onlySelected(['b'], nodes)).toBe(nodes[1]);
   expect(onlySelected(['a', 'b'], nodes)).toBeUndefined();
   expect(onlySelected([], nodes)).toBeUndefined();
+});
+
+it('nodes brought to the front keep their order among themselves, and so do the others', () => {
+  const order = ['a', 'b', 'c', 'd'];
+  expect(broughtToFront(order, ['c', 'a'])).toEqual(['b', 'd', 'a', 'c']);
+  expect(broughtToFront(order, ['d', 'c'])).toBe(order);
 });

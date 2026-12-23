@@ -6,9 +6,8 @@ import type React from 'react';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isVSCode } from '@utils/system';
 import { isTyping } from '@utils/typing-target';
+import { CANVAS, CANVAS_NODE, onGrip } from './node-surface';
 
-export const CANVAS = '[data-node-canvas-container]';
-export const CANVAS_NODE = '[data-node-canvas-node]';
 /** A Reroute's direction handle */
 const KNOB = '[data-junction-knob]';
 
@@ -21,6 +20,11 @@ export interface SelectionStore {
   clearSelection(): void;
 }
 
+/** The selection for the canvas's own gestures; a stable object */
+export interface CanvasSelection {
+  selected(): readonly string[];
+}
+
 /** The selection after a click on a node; the same array when it changes nothing */
 export function selectionWith(selected: string[], id: string, add: boolean): string[] {
   if (add) return selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id];
@@ -30,6 +34,16 @@ export function selectionWith(selected: string[], id: string, add: boolean): str
 /** The selection without the nodes that are gone; the same array when none is */
 export function selectionLeft(selected: string[], isLeft: (id: string) => boolean): string[] {
   return selected.every(isLeft) ? selected : selected.filter(isLeft);
+}
+
+/**
+ * The order of a sheet's nodes, back to front, with `ids` brought to the front as they are among
+ * themselves; the same array when they are there
+ */
+export function broughtToFront(order: string[], ids: readonly string[]): string[] {
+  const front = order.filter(id => ids.includes(id));
+  if (front.every((id, i) => id === order[order.length - front.length + i])) return order;
+  return [...order.filter(id => !ids.includes(id)), ...front];
 }
 
 /** The nodes a change took in, took away and edited itself, not those whose wires alone changed */
@@ -61,14 +75,41 @@ export function onlySelected<N extends { id: string }>(
 }
 
 /**
+ * What a press on a selected node's grip left to its release, as it can begin a drag of all of them:
+ * the node selected alone, or taken out with Shift or Ctrl
+ */
+let waiting: (() => void) | null = null;
+
+export const pressWaits = (): boolean => waiting !== null;
+
+/** The press was a click: it does now what it left to its release */
+export function clickPressed(): void {
+  waiting?.();
+  waiting = null;
+}
+
+/**
+ * Whether a press on a node can begin a drag of several. The node comes to the front with the others
+ * then, at the drag, or alone at the release: at the press it would change their order
+ */
+export function pressesSeveral(
+  { button, target }: Pick<React.MouseEvent, 'button' | 'target'>,
+  nodeId: string,
+  selected: readonly string[]
+): boolean {
+  return button === 0 && selected.length > 1 && selected.includes(nodeId) && onGrip(target);
+}
+
+/**
  * The selection, from every press on the sheet, seen on its way down (`onPointerDownCapture`): a
  * header's drag stops the mouse's event, and a control that cancels the pointer's (a strip of bits)
  * leaves no mouse event at all. A click on a node selects it, Shift or Ctrl (Cmd) adds it or
- * takes it away; a right-click keeps a selection the node is in, so its menu acts on the
+ * takes it away, at the release when the press can begin a drag of the selection; a right-click keeps a selection the node is in, so its menu acts on the
  * selection; a click on the empty canvas clears. A pan with Space changes nothing
  */
 export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: SelectionStore): void {
   const target = e.target;
+  waiting = null;
   // From a portal (a node's menu or popover), or off the canvas (the view bar): not a click here
   if (!(target instanceof Element) || !e.currentTarget.contains(target)) return;
   if (!target.closest(CANVAS)) return;
@@ -85,7 +126,11 @@ export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: Selecti
     // the node stays in the selection it's in
     const onKnob = target.closest(KNOB) !== null;
     if ((isTyping(target) || onKnob) && store.selected.includes(nodeId)) return;
-    store.select(nodeId, !onKnob && isShortcut(e, 'selection.add'));
+    const add = !onKnob && isShortcut(e, 'selection.add');
+    const { selected } = store;
+    if (selected.includes(nodeId) && (add || selected.length > 1) && onGrip(target))
+      waiting = () => store.select(nodeId, add);
+    else store.select(nodeId, add);
   }
 }
 

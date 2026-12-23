@@ -26,7 +26,14 @@ import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
 import { onEmptyCanvas } from '@features/node-canvas/canvas/empty-canvas';
-import { onlySelected, selectOnPress, takeFocus } from '@features/node-canvas/canvas/selection';
+import {
+  onlySelected,
+  pressesSeveral,
+  selectOnPress,
+  takeFocus,
+  type CanvasSelection,
+} from '@features/node-canvas/canvas/selection';
+import type { NodeMove } from '@features/node-canvas/canvas/use-node-drag';
 import {
   inField,
   popupOpen,
@@ -127,13 +134,17 @@ function handleHoveredPortChange(key: string | null, twin?: boolean) {
   useSheetStore.getState().setHoveredPortKey(key, twin);
 }
 
-function handleNodeDragStart(nodeId: string) {
-  useSheetStore.getState().bringToFront(nodeId);
+function handleNodesToFront(ids: readonly string[]) {
+  useSheetStore.getState().bringAllToFront(ids);
 }
 
-function handleNodeMove(nodeId: string, x: number, y: number) {
-  useSheetStore.getState().moveNode(nodeId, x, y);
+function handleNodesMove(moves: readonly NodeMove[]) {
+  useSheetStore.getState().moveNodes(moves);
 }
+
+const CANVAS_SELECTION: CanvasSelection = {
+  selected: () => useSheetStore.getState().selected,
+};
 
 const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
   getNodes: () => useSheetStore.getState().nodes,
@@ -149,29 +160,6 @@ const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
   nodeSize: sheetNodeSize,
   nodeColor: nodeAccent,
 };
-
-/** A drag must move this far before it's a drag, not a click */
-const DRAG_THRESHOLD = 4;
-
-/**
- * A built-in chain's definition is read-only: a press on a header that moves is refused (the bar's
- * line flashes once); a click still selects
- */
-function refuseDrag(e: React.MouseEvent): void {
-  if (e.button !== 0) return;
-  const start = { x: e.clientX, y: e.clientY };
-  const move = (ev: MouseEvent) => {
-    if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) <= DRAG_THRESHOLD) return;
-    end();
-    refuse();
-  };
-  const end = () => {
-    window.removeEventListener('mousemove', move);
-    window.removeEventListener('mouseup', end);
-  };
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', end);
-}
 
 /** Ctrl+G: the selection into one chain (the node menu's *Collapse selection into a chain*) */
 function collapseByKey(target: EventTarget | null): boolean {
@@ -386,8 +374,9 @@ export function BitsMixerSheet() {
     e.stopPropagation();
     if (shownReadOnly()) refuse();
   }, []);
-  const handleClick = useCallback((_e: React.MouseEvent, nodeId: string) => {
-    useSheetStore.getState().bringToFront(nodeId);
+  const handleClick = useCallback((e: React.MouseEvent, nodeId: string) => {
+    const store = useSheetStore.getState();
+    if (!pressesSeveral(e, nodeId, store.selected)) store.bringToFront(nodeId);
   }, []);
   useSelectionKeys(
     useMemo(
@@ -556,7 +545,7 @@ export function BitsMixerSheet() {
       activePortKey: ownPort(activePortKey),
       dotRadius: DOT_RADIUS,
       zIndex: zIndexes.get(node.id) ?? 0,
-      onDragStart: readOnly ? refuseDrag : handlers.onDragStart,
+      onDragStart: handlers.onDragStart,
       onConnectionMouseDown: readOnly ? refusedConnection : handlers.onConnectionMouseDown,
       onDelete: handleDelete,
       onClick: handleClick,
@@ -756,8 +745,12 @@ export function BitsMixerSheet() {
         onSpacePressedChange={handleSpacePressedChange}
         onConnectionStateChange={handleConnectionStateChange}
         onHoveredPortChange={handleHoveredPortChange}
-        onNodeDragStart={handleNodeDragStart}
-        onNodeMove={handleNodeMove}
+        sheetKey={loads}
+        selection={CANVAS_SELECTION}
+        onNodesToFront={handleNodesToFront}
+        onNodesMove={handleNodesMove}
+        // A built-in chain's definition: a click still selects, a drag flashes the bar's line
+        onNodeDragRefused={readOnly ? refuse : undefined}
         onConnectionDrop={handleConnectionDrop}
         onDropOnEmpty={handleDropOnEmpty}
         onEdgeMake={handleEdgeMake}

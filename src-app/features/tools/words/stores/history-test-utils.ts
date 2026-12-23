@@ -180,6 +180,14 @@ export const ACTIONS = {
     },
   },
   moveNode: node('add', (sheet, id, n) => doc().moveNode(sheet, id, n * 10, n * 5)),
+  moveNodes: {
+    on: 'calculator',
+    change: (id, n) =>
+      doc().moveNodes(
+        id,
+        calculator(id).nodes.map(node => ({ id: node.id, x: node.x + n * 10, y: node.y + 5 }))
+      ),
+  },
   removeNode: {
     on: 'calculator',
     change: (id, n) => doc().removeNode(id, pick(calculator(id).nodes, n + 1)?.id ?? ''),

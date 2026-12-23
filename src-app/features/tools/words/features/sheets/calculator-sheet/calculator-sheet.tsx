@@ -15,7 +15,14 @@ import {
   useNodeCanvasEngine,
 } from '@features/node-canvas/engine/engine-context';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
-import { onlySelected, selectOnPress, takeFocus } from '@features/node-canvas/canvas/selection';
+import {
+  onlySelected,
+  pressesSeveral,
+  selectOnPress,
+  takeFocus,
+  type CanvasSelection,
+} from '@features/node-canvas/canvas/selection';
+import type { NodeMove } from '@features/node-canvas/canvas/use-node-drag';
 import { useSelectionKeys, type SheetSelection } from '@features/node-canvas/canvas/selection-keys';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
@@ -105,13 +112,17 @@ function handleHoveredPortChange(key: string | null) {
   useCalculatorStore.getState().setHoveredPointId(key);
 }
 
-function handleNodeDragStart(nodeId: string) {
-  useCalculatorStore.getState().bringNodeToFront(nodeId);
+function handleNodesToFront(ids: readonly string[]) {
+  useCalculatorStore.getState().bringAllToFront(ids);
 }
 
-function handleNodeMove(nodeId: string, x: number, y: number) {
-  useCalculatorStore.getState().updateNodePosition(nodeId, x, y);
+function handleNodesMove(moves: readonly NodeMove[]) {
+  useCalculatorStore.getState().moveNodes(moves);
 }
+
+const CANVAS_SELECTION: CanvasSelection = {
+  selected: () => useCalculatorStore.getState().selected,
+};
 
 /** The sheet's selection, for the keys that every node canvas has */
 function selection(): SheetSelection {
@@ -256,8 +267,9 @@ function CalculatorSheetInner({ ref }: SheetProps) {
     useCalculatorStore.getState().removeNode(nodeId);
   }, []);
 
-  const handleNodeClick = useCallback((_e: React.MouseEvent, nodeId: string) => {
-    useCalculatorStore.getState().bringNodeToFront(nodeId);
+  const handleNodeClick = useCallback((e: React.MouseEvent, nodeId: string) => {
+    const { selected, bringNodeToFront } = useCalculatorStore.getState();
+    if (!pressesSeveral(e, nodeId, selected)) bringNodeToFront(nodeId);
   }, []);
 
   const { onDropOnEmpty, onContextMenu, popover } = useDropAdd();
@@ -341,8 +353,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           onSpacePressedChange={handleSpacePressedChange}
           onConnectionStateChange={handleConnectionStateChange}
           onHoveredPortChange={handleHoveredPortChange}
-          onNodeDragStart={handleNodeDragStart}
-          onNodeMove={handleNodeMove}
+          sheetKey={sheetId}
+          selection={CANVAS_SELECTION}
+          onNodesToFront={handleNodesToFront}
+          onNodesMove={handleNodesMove}
           onConnectionDrop={handleConnectionDrop}
           onDropOnEmpty={onDropOnEmpty}
           onEdgeMake={handleEdgeMake}

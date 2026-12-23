@@ -201,6 +201,7 @@ const EDITS: Record<keyof typeof actions, string | null> = {
   disconnectReceiver: 'disconnect',
   linkNumberNode: 'link',
   moveNode: 'move_node',
+  moveNodes: 'move_node',
   removeBitRange: 'ranges',
   removeNode: 'remove_node',
   removeNodes: 'remove_node',

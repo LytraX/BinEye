@@ -35,8 +35,10 @@ function zooms(keys: { ctrlKey?: boolean; metaKey?: boolean }): boolean {
         onSpacePressedChange={ignore}
         onConnectionStateChange={ignore}
         onHoveredPortChange={ignore}
-        onNodeDragStart={ignore}
-        onNodeMove={ignore}
+        sheetKey=""
+        selection={{ selected: () => [] }}
+        onNodesToFront={ignore}
+        onNodesMove={ignore}
         onConnectionDrop={ignore}
       />
     </NodeCanvasEngineProvider>

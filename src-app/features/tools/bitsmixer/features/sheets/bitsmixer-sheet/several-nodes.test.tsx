@@ -1,0 +1,166 @@
+/** Working with several nodes, on BitsMixer's own sheet */
+import '@i18n';
+import { act, render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import {
+  click,
+  dragsSeveral,
+  gripOf,
+  moveTo,
+  nodeElement,
+  press,
+  release,
+  setUpPage,
+} from '@features/node-canvas/canvas/several-nodes-test-utils';
+import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
+import { hashChain } from '@shared/format/bitsmixer/chains';
+import type { ChainDoc } from '@shared/format/bitsmixer/schema';
+import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
+import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
+import { goTo, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
+import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { BitsMixerSheet } from './bitsmixer-sheet';
+
+jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
+jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
+// It measures the page with Vite's `import.meta`
+jest.mock('./export-sheet', () => ({ saveShownSheet: jest.fn() }));
+jest.mock('@features/node-canvas/export/rasterize', () => ({ reducedPngScale: () => null }));
+
+const sheet = useSheetStore.getState;
+const add = (node: NewNode, x: number) => sheet().addNode(node, { x, y: 100 });
+
+let hex: string;
+let op: string;
+let dot: string;
+
+beforeAll(() => {
+  setUpPage();
+  registerOpTexts();
+});
+afterAll(() => jest.restoreAllMocks());
+
+beforeEach(() => {
+  useSourceStore.getState().reset();
+  const empty = {
+    nodes: [],
+    edges: [],
+    viewport: { x: 0, y: 0, zoom: 1 },
+    hideSpeedNotes: false,
+  };
+  useSheetsStore.getState().loadAll(
+    [
+      { id: 'a', displayName: 'First', ...empty },
+      { id: 'b', displayName: 'Second', ...empty },
+    ],
+    'a'
+  );
+  op = add({ kind: 'op', op: 'encode.base64.encode' }, 0);
+  dot = add({ kind: 'reroute' }, 200);
+  hex = add({ kind: 'input', mode: 'hex' }, 400);
+  flushHistory();
+  render(
+    <MemoryRouter>
+      <main>
+        <NodeCanvasEngineProvider>
+          <BitsMixerSheet />
+        </NodeCanvasEngineProvider>
+      </main>
+    </MemoryRouter>
+  );
+});
+
+dragsSeveral(() => ({
+  a: op,
+  b: dot,
+  c: hex,
+  nodes: () => sheet().nodes,
+  selected: () => sheet().selected,
+  order: () => sheet().zStack,
+  history(direction) {
+    act(() => flushHistory());
+    act(() => void applyHistory(direction));
+  },
+  remove: id => sheet().removeNode(id),
+}));
+
+it('in a built-in chain’s definition a drag is refused with one flash, and a click selects', async () => {
+  const at = (x: number) => ({ x, y: 100 });
+  const definition = {
+    id: 'encode.demo.pass',
+    defVersion: 1,
+    hash: '',
+    history: [],
+    card: { name: 'Pass' },
+    inputs: [{ port: 'i1', node: 'c1' }],
+    outputs: [{ port: 'o1', node: 'c2' }],
+    params: [],
+    pair: null,
+    sheet: {
+      nodes: [
+        { id: 'c1', type: 'chainInput', port: 'i1', name: 'In', order: 0, valueType: 'bytes' },
+        { id: 'c2', type: 'chainOutput', port: 'o1', name: 'Out', order: 0, valueType: 'bytes' },
+      ].map((node, i) => ({ ...node, ...at(i * 300) })),
+      edges: [{ from: { node: 'c1', port: 'out' }, to: { node: 'c2', port: 'in' } }],
+    },
+    sources: [],
+    view: { zoom: 1, pan: { x: 0, y: 0 } },
+  } as unknown as ChainDoc;
+  const chain = { ...definition, hash: hashChain(definition) };
+  act(() => {
+    useChainsStore.getState().setVersions({ versions: [chain], bases: {} });
+    const raw = { id: 'n9', type: 'chain', chain: chain.id, hash: chain.hash, params: {} };
+    const instance = { id: 'n9', kind: 'chain', definition: chain, params: {}, raw, ...at(0) };
+    useSheetStore.setState({ nodes: [instance as unknown as BmUiNode], edges: [] });
+    expect(openInstance('n9')).toBe(true);
+  });
+  const flashes = () => useOpenChain.getState().flash;
+  const before = flashes();
+  const drawn = nodeElement('c1').style.transform;
+  click(gripOf('c1'));
+  click(gripOf('c2'), { shiftKey: true });
+  expect(flashes()).toBe(before);
+  press(gripOf('c1'));
+  moveTo(4, 0);
+  expect(flashes()).toBe(before);
+  for (const x of [5, 50, 90]) {
+    moveTo(x, 0);
+    // One flash a task, however many refusals: the next move is in another
+    await act(() => new Promise(done => setTimeout(done, 0)));
+  }
+  expect(flashes()).toBe(before + 1);
+  expect(nodeElement('c1').style.transform).toBe(drawn);
+  release();
+  expect(flashes()).toBe(before + 1);
+  expect(sheet().nodes.map(node => node.x)).toEqual([0, 300]);
+  expect(sheet().selected).toEqual(['c1', 'c2']);
+  click(gripOf('c1'));
+  expect(sheet().selected).toEqual(['c1']);
+  act(() => goTo(0));
+});
+
+it('a drag ends with its sheet: the nodes of the next one with the same ids stay', () => {
+  click(gripOf(op));
+  click(gripOf(dot), { shiftKey: true });
+  press(gripOf(op));
+  moveTo(30, 0);
+  const other = [
+    { ...sheet().nodes[0], x: 5, y: 5 },
+    { ...sheet().nodes[1], x: 90, y: 5 },
+  ];
+  act(() => {
+    useSheetsStore.getState().select('b');
+    useSheetStore.setState({ nodes: other });
+  });
+  moveTo(60, 0);
+  release();
+  expect(sheet().nodes.map(node => [node.x, node.y])).toEqual([
+    [5, 5],
+    [90, 5],
+  ]);
+});

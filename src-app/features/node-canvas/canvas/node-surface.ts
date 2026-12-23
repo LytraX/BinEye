@@ -3,7 +3,8 @@
  * surface of the sheet and of its nodes. Delete is the sheet's only after a press on the surface.
  */
 
-import { CANVAS_NODE } from './selection';
+export const CANVAS = '[data-node-canvas-container]';
+export const CANVAS_NODE = '[data-node-canvas-node]';
 
 /** The mark of a control that no tag, role or tab stop tells: `<span data-node-control onClick…>` */
 const CONTROL_MARK = '[data-node-control]';
@@ -30,6 +31,17 @@ export const CONTROL = [
 
 /** A node's header: its buttons are the node's own, unlike those in its body */
 const HEADER = '[data-node-header]';
+
+/**
+ * What drags a node, and so what a drag of the selection starts on: its header, or a Reroute's dot,
+ * without the buttons, ports and handles on them
+ */
+export function onGrip(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const grip = target.closest(`${HEADER}, [data-junction]`);
+  const control = target.closest(`${CONTROL}, [data-point-id]`);
+  return grip !== null && !(control && grip.contains(control));
+}
 
 /** The element is the canvas's or a node's own: not a control in a node's body or on the sheet */
 export function isSurface(element: Element, canvas: HTMLElement): boolean {

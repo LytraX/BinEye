@@ -13,8 +13,7 @@ import { modalOpen } from '@ui/modal-open';
 import { isElement } from '@ui/owner-window';
 import { popoverOpen } from '@ui/popover/popover';
 import { isTyping } from '@utils/typing-target';
-import { isSurface } from './node-surface';
-import { CANVAS_NODE } from './selection';
+import { CANVAS_NODE, isSurface } from './node-surface';
 
 /** What a click focuses that's no field: a button, a link, a menu's item */
 export const BUTTONS = 'button, [role="button"], a, [role="menuitem"]';
