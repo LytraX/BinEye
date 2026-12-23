@@ -123,7 +123,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
         values: { path: 'C:/scratch/Output.bin.42-0123456789ab.tmp' },
       });
       expect(saveFailureText(error)).toBe(
-        'The data wasn’t saved: BinEye couldn’t put the complete data in the chosen file. It’s kept at C:/scratch/Output.bin.42-0123456789ab.tmp.'
+        'The data wasn’t saved: BinEye couldn’t finish writing the chosen file. The complete data is kept at C:/scratch/Output.bin.42-0123456789ab.tmp.'
       );
     } finally {
       warn.mockRestore();

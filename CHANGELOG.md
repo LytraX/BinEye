@@ -45,8 +45,8 @@ own; their changes are listed under the release they lead to. Versions follow
 ### Fixed
 
 - BitsMixer: in the desktop app, saving over a file keeps the old one until the new one is complete.
-  A save that is cancelled, or that fails, no longer leaves you without both. Only in a folder that
-  allows no new files can such a save still leave part of the data in the file.
+  A save that is cancelled, or that fails, no longer leaves you without both. In a folder that
+  allows no new files, such a save can still leave part of the data in the file.
 - BitsMixer: a Diff's Copy or Save stops and says so when one of its sides changes meanwhile. A large
   patch could start with one comparison and end with another.
 - BitsMixer: a monitor's Save no longer waits without an end when the engine had to start again since

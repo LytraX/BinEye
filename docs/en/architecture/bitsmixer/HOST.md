@@ -200,9 +200,9 @@ would lose the permissions given to it alone.
 | `save-file-open` | another program has the file open |
 | `save-folder` | the folder allows no new file |
 | `save-destination` | the finished data couldn't be put into the file, which is as it was |
-| `save-stage-kept` | the same, and the staged file is the only whole one: `values.path` |
+| `save-stage-kept` | the chosen file is missing, or holds part of the data; the staged file is the only whole one: `values.path` |
 | `save-left` | `saveAbort` couldn't remove the unfinished file |
-| `save-choice`, `save-destinations-unreadable` | a node's chosen file couldn't be recorded or read |
+| `save-choice`, `save-destinations-unreadable` | the nodes' chosen files couldn't be recorded (a forgotten one or a Save As's copies too), or read |
 
 An error with `values.left` names an unfinished file that couldn't be removed, and the message says
 where it is.

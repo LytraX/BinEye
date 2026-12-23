@@ -196,8 +196,8 @@ carries them too: BitsMixer's editor runs the same worker in its webview
 A build never ships a stale engine. `build-engine.mjs` hashes the engine's sources
 before a WebAssembly build of `bm-engine-worker` starts and, when the build succeeds, writes
 `bm-engine-worker.stamp.json` beside the glue and the `.wasm`: that hash and the two files' own
-SHA-256 (`scripts/bitsmixer/lib/engine-stamp.ts`). The sources are every file under
-`src-shared/cpp/`, `src-shared/ops/` and `src-shared/formats/` (the format descriptions, embedded in
+SHA-256 (`scripts/bitsmixer/lib/engine-stamp.ts`). The sources are every file but
+the Markdown pages under `src-shared/cpp/`, `src-shared/ops/` and `src-shared/formats/` (the format descriptions, embedded in
 the engine), the generators CMake runs (`gen-op-table.mjs`, `gen-formats.mjs`,
 `scripts/bitsmixer/lib/*.mjs` and the two modules of the page they import), and `vcpkg.json` with
 `vcpkg-configuration.json`, which say the libraries' versions (`SOURCE_DIRS`, `SOURCE_FILES`); CRLF
