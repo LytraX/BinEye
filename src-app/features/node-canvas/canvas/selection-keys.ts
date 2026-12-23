@@ -135,6 +135,11 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
       last.pressed = false;
     };
 
+    // A list that Escape closes can be gone before `onKeyDown` asks: whether it was open is seen first
+    let wasCovered = false;
+    const beforeKeyDown = (e: KeyboardEvent) => {
+      wasCovered = isShortcut(e, 'selection.clear') && covered();
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTyping(e.target)) return;
       const element = canvas.current;
@@ -148,7 +153,7 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
         nodes.remove(nodes.selected);
       } else if (isShortcut(e, 'reroute.turn')) {
         if (nodes.turn()) e.preventDefault();
-      } else if (isShortcut(e, 'selection.clear') && covered()) {
+      } else if (isShortcut(e, 'selection.clear') && (wasCovered || covered())) {
         // An open popover or menu takes Escape itself
       } else if (isShortcut(e, 'selection.clear') && nodes.selected.length > 0) {
         nodes.clear();
@@ -164,6 +169,7 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
     window.addEventListener('pointercancel', onRelease, true);
     window.addEventListener('blur', onRelease);
     window.addEventListener('focusin', onFocus, true);
+    window.addEventListener('keydown', beforeKeyDown, true);
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('pointerdown', onPress, true);
@@ -171,6 +177,7 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
       window.removeEventListener('pointercancel', onRelease, true);
       window.removeEventListener('blur', onRelease);
       window.removeEventListener('focusin', onFocus, true);
+      window.removeEventListener('keydown', beforeKeyDown, true);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [options]);

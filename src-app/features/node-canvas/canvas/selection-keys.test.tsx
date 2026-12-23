@@ -322,6 +322,22 @@ it('Escape clears, F2 renames and Alt+R turns, none of them while typing', () =>
   expect(does.turn).toHaveBeenCalledTimes(1);
 });
 
+it('an Escape that closes a list leaves the selection, the next one clears it', () => {
+  render(<Page />);
+  click(canvas());
+  const list = document.createElement('div');
+  list.setAttribute('role', 'listbox');
+  document.body.append(list);
+  const close = () => list.remove();
+  document.body.addEventListener('keydown', close);
+  key('Escape');
+  document.body.removeEventListener('keydown', close);
+  expect(list.isConnected).toBe(false);
+  expect(does.clear).not.toHaveBeenCalled();
+  key('Escape');
+  expect(does.clear).toHaveBeenCalledTimes(1);
+});
+
 describe('whose Escape and F2 are', () => {
   /** A document fragment, the element `[data-focus]` in it returned */
   function focusIn(html: string): Element {
