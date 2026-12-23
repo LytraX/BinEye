@@ -162,9 +162,11 @@ jobs:
       - name: The vcpkg overlays match the baseline
         run: node scripts/bitsmixer/check-vcpkg-overlays.mjs --vcpkg "$VCPKG_ROOT"
 
-  # The systems the native job runs on. A pull request that changes only TypeScript, of the files this
-  # workflow starts on, runs on Linux: its engine is the base's, and the chain vectors' graph forms,
-  # which that code makes, are the same on every system. The nightly run has all three
+  # The systems the native job runs on: all three at night and in a manual run. No pull request waits
+  # for macOS, as GitHub often has no free runner for it and cancels the job after a quarter of an
+  # hour; a change to the engine starts this workflow by hand on its branch to see it there. One that
+  # changes only TypeScript, of the files this workflow starts on, runs on Linux: its engine is the
+  # base's, and the chain vectors' graph forms, which that code makes, are the same on every system
   systems:
     name: systems
     # Not on the weekly schedule: that one is the fuzz job's long run
@@ -188,6 +190,7 @@ jobs:
           macos='{"os":"macos","self":"bineye-macos","hosted":"macos-15"}'
           systems="$linux,$windows,$macos"
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            systems="$linux,$windows"
             changed=$(git diff --name-only --no-renames HEAD^1 HEAD -- \
               src-shared/cpp src-shared/ops src-shared/formats src-shared/ops-fixtures \
               scripts/bitsmixer scripts/third-party scripts/third-party-notices.mjs scripts/ci \
