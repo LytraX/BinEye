@@ -8,6 +8,7 @@ import {
   onHistoryRestore,
   useHistoryStore,
 } from './history';
+import { newChain } from './open-chain';
 import { setEditGuard, useSheetStore } from './sheet-store';
 import { useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
@@ -113,6 +114,24 @@ it('a Check whose inputs follow its wires is not selected with them, but by its 
   flushHistory();
   applyHistory('undo');
   expect(sheet().selected).toEqual([check]);
+});
+
+it('an undo of a new chain or of a closed sheet selects none of the sheet it shows again', () => {
+  const { input, dot, op, view } = chain();
+  newChain();
+  flushHistory();
+  applyHistory('undo');
+  expect(ids()).toEqual([input, dot, op, view]);
+  expect(sheet().selected).toEqual([]);
+
+  const first = useSheetsStore.getState().activeId;
+  useSheetsStore.getState().add();
+  flushHistory();
+  useSheetsStore.getState().close(first);
+  flushHistory();
+  applyHistory('undo');
+  expect(ids()).toEqual([input, dot, op, view]);
+  expect(sheet().selected).toEqual([]);
 });
 
 it('a source goes with the last of the nodes that read it', () => {

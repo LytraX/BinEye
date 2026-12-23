@@ -580,12 +580,16 @@ function describe(
       }
     }
   }
+  // Two graphs share no nodes: a new chain's definition over its sheet, or a sheet that comes or goes,
+  // would count all of a sheet's nodes as added or removed
+  const oneGraph =
+    !closed && (from.tab === to.tab ? sameList(from.levels, to.levels) : !!before.sheets[to.tab]);
   return {
     name: nameWithSubject(hint, changed),
     from,
     to,
     nodes: [...affected],
-    selects: selectionAfterStep(own),
+    selects: oneGraph ? selectionAfterStep(own) : NO_SELECTION,
   };
 }
 

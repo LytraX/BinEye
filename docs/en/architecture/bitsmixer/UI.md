@@ -5628,9 +5628,10 @@ the document, such as Collapse, Expand and closing a sheet, are single steps. A 
 document's nodes, wires, tab contents and order, chain versions, source references and speed notes
 setting. Undo and redo return to the tab and definition where the change was made, select the
 nodes the step brought back, moved or changed, and pan only if all it touched are out of view. A node
-whose wires alone changed isn't selected, and nothing is when the step only takes nodes away or
-changes wires: a Delete pressed next must not take a neighbour. A definition restored by undo loses the
-version created by the undone edit.
+whose wires alone changed isn't selected, and nothing is when the step only takes nodes away,
+changes wires, opens a new chain, or adds or closes a sheet: a Delete pressed next must take neither
+a neighbour nor a whole sheet. A definition restored by undo loses the version created by the undone
+edit.
 
 Use **Undo** and **Redo** next to **Save**, or press **Ctrl+Z** to undo and **Ctrl+Shift+Z**
 or **Ctrl+Y** to redo on Windows and Linux. On macOS press **Cmd+Z** or **Cmd+Shift+Z**.
