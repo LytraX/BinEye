@@ -341,6 +341,7 @@ the two always match.
   - 5: `__bmDocFile`'s `library`.
   - 6: `__bmHistoryMenu(editing, undo, redo)` updates the macOS Edit menu. AppKit handles
     field undo and redo when a field has focus. Otherwise the native items call the page.
+  - 7: `__bmCommand` takes `valueWrite`, which `__bmCancel` cancels by its `rid`.
 
 Proven: the page of this change under a debug build of the commit before it (which has
 `__bmDocFile` but no version) said "older", turned the four buttons off, put nothing in the

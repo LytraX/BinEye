@@ -1326,13 +1326,16 @@ async function saveVscode(
   return fillVscodeSave(
     fill,
     (src, size) => vs.request({ op: 'writeFile', token: String(pick.token), src, size }),
+    pick.replaces === true ? 'untouched' : 'removed',
     watch
   );
 }
 
+/** `partial`: what a failure leaves at the chosen name, which the extension replaces only when whole */
 export async function fillVscodeSave(
   fill: FillFile,
   write: (src: string, size: number) => Promise<Record<string, unknown>>,
+  partial: SavePartial,
   watch?: SaveWatch
 ): Promise<{ path: string; size: number; mtime: string }> {
   const client = await runtime.ensureClient();
@@ -1362,7 +1365,7 @@ export async function fillVscodeSave(
     };
   } catch (error) {
     await client.closeFile(f.file).catch(() => undefined);
-    throw new SaveFailed(watch?.signal?.aborted ? watch.signal.reason : error, 'removed');
+    throw new SaveFailed(watch?.signal?.aborted ? watch.signal.reason : error, partial);
   } finally {
     vs.unserve(src);
     void removeSent(`${src}.bin`);

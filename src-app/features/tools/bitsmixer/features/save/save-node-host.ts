@@ -4,7 +4,6 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import {
-  SaveFailed,
   fillStaged,
   fillVscodeSave,
   saveWeb,
@@ -117,19 +116,13 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
       },
       write: () =>
         write(async (_name, fill, watch) => {
-          try {
-            await fillVscodeSave(
-              fill,
-              (src, size) => vs.request({ op: 'saveNodeWrite', ...ref, src, size }),
-              watch
-            );
-          } catch (error) {
-            const reason = error instanceof SaveFailed ? error.reason : error;
-            // The destination check refuses the write before the extension replaces the file.
-            if (reason instanceof vs.VscodeHostError && reason.code === 'being-read')
-              throw new SaveFailed(reason, 'untouched');
-            throw error;
-          }
+          const { replaces } = await vs.request({ op: 'saveNodeStatus', ...ref });
+          await fillVscodeSave(
+            fill,
+            (src, size) => vs.request({ op: 'saveNodeWrite', ...ref, src, size }),
+            replaces === true ? 'untouched' : 'removed',
+            watch
+          );
           return null;
         }),
       failure: saveFailureText,

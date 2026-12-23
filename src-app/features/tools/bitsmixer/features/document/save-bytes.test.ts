@@ -446,11 +446,11 @@ describe('saving bytes on the desktop', () => {
 
 describe('saving bytes in VS Code', () => {
   /** The extension reads the page's file in three parts of 4 bytes, `before` each */
-  function extension(before: (part: number) => void = () => undefined) {
+  function extension(before: (part: number) => void = () => undefined, replaces = false) {
     mockDoc.host = 'vscode';
     mockWeb.editorHandle.mockResolvedValue({ getFile: () => Promise.resolve({ size: 12 }) });
     mockVs.request.mockImplementation(async (r: { op: string }) => {
-      if (r.op === 'pickSave') return { token: 't1' };
+      if (r.op === 'pickSave') return { token: 't1', replaces };
       for (let part = 0; part < 3; part++) {
         before(part);
         await mockVs.read?.(part * 4, 4);
@@ -486,5 +486,12 @@ describe('saving bytes in VS Code', () => {
     await expect(saving).rejects.toMatchObject({ reason: why, partial: 'removed' });
     expect(copied).toEqual([4]);
     await waitFor(() => expect(mockWeb.removeEditorEntry).toHaveBeenCalledTimes(2));
+  });
+
+  it('says a file that was there is as it was', async () => {
+    const stop = new AbortController();
+    extension(() => stop.abort(new Error('cancelled')), true);
+    const saving = saveBytesAs('a.bin', filled(), { signal: stop.signal });
+    await expect(saving).rejects.toMatchObject({ partial: 'untouched' });
   });
 });

@@ -4672,8 +4672,8 @@ The Save actions show why they are unavailable when the input has no value, fail
   of 1 MiB, or at once while the value is still computed, and the file is removed only when the
   engine has answered. On the web and in VS Code the copy into the chosen file is its own stage,
   "Writing the chosen file… 120 MiB of 300 MiB", its Cancel aborting the copy, which commits
-  nothing. The notice shows only the current save's state: a save that starts puts an earlier one's
-  words away.
+  nothing. In VS Code a Cancel after the last piece was read is too late: the save completes. The
+  notice shows only the current save's state: a save that starts puts an earlier one's words away.
 - **The suggested name:** the view's own name when it has one ("Names"), else the title of the node
   the value comes from, through any Reroutes ("Generate QR", a File's file name). A Diff's text
   without a name is called by its two sides ("Key - Message.diff"), a Report's files by its title
