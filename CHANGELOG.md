@@ -50,6 +50,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   that took half a minute now takes less than a second.
 - BitsMixer: an Input keeps the height you drag it to, however short its value is. A double click on
   its corner, or on a List's, lets it follow its value again.
+- BitsMixer: an undo or a redo selects only the nodes that it brings back, moves or changes, no longer
+  the ones wired to them.
 
 ### Changes for scripts
 

@@ -719,13 +719,19 @@ never an edit). What a press and a key do to it is here, for every tool:
 
 | Where | What |
 | --- | --- |
-| `canvas/selection.ts` | `selectOnMouseDown(event, store)` for the sheet's mouse down, in the capture phase (a header's drag stops the event); `takeFocus(target)`, before it; `selectionWith` and `selectionLeft`, what the store keeps after a click and after nodes went |
+| `canvas/selection.ts` | `selectOnPress(event, store)` for the sheet's `onPointerDownCapture` (a header's drag stops the mouse's event, and a control can cancel the pointer's); `takeFocus(target)`, before it; `selectionWith` and `selectionLeft`, what the store keeps after a click and after nodes went; `selectionAfterStep`, what an undo and a redo select |
+| `canvas/node-surface.ts` | `isSurface(element, canvas)`: the canvas's or a node's own, not a control |
 | `canvas/selection-keys.ts` | `useSelectionKeys({ canvas, selection })`: Delete, Escape, F2 and Alt+R. `before` and `after` are for the tool's own keys, `covered` for what is open over its sheet |
 | `nodes/selected-outline.ts` | `selectedOutline(color)`: the outline of a selected node. An outline, not a border: it changes no size |
 
 - **Delete acts only when the keys are the sheet's.** The rules are in BitsMixer's
   [Keys](../bitsmixer/UI.md#a-chains-definition-opened). A control that takes Delete or Backspace
   itself keeps it by preventing the event's default, or by not being on the canvas.
+- **A control in a node is told by `CONTROL`** (`canvas/node-surface.ts`): a native control, a role, a
+  tab stop, or the mark `data-node-control` on an element that takes a press and has none of them.
+  After a press on one, Delete leaves the nodes. `node-surface.test.ts` reads every component and
+  fails for an element with a press handler that `CONTROL` doesn't find; a handler that only stops the
+  event is none. In a header, a button is the node's own.
 - **A press on the canvas lets go of a focus held beside it** (a sheet tab, a side panel): the canvas
   cancels the browser's own focus move, and the next Delete would close the tab.
 - The export draws no outline: neither tool's picture shows what is selected.
