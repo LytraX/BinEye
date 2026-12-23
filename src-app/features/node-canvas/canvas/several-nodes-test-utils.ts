@@ -335,6 +335,17 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
     expect(places()).toEqual(by(before, 30, 20, [true, true, false]));
   });
 
+  it('Escape before several have moved gives the drag up too', () => {
+    selectTwo();
+    const before = places();
+    press(gripOf(sheet().a));
+    pressKey('Escape');
+    moveMouse(30, 20);
+    release(30, 20);
+    expect(places()).toEqual(before);
+    expect(selected()).toEqual(those('a', 'b'));
+  });
+
   it('one node alone moves with the first pixel, and Escape only clears its selection', () => {
     const before = places();
     press(gripOf(sheet().a));
