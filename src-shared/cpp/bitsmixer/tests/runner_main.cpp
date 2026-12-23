@@ -996,6 +996,7 @@ int main(int argc, char** argv) {
             item("graphs/openssl", [&] { runOpenSslChecks(&out, t); });
             runEvaluatorUnitTests(t, spillRoot, item);
             item("graphs/session", [&] { runSessionTests(t, spillRoot); });
+            item("graphs/value-writes", [&] { runValueWriteTests(t, spillRoot); });
             item("graphs/patch", [&] { runPatchTests(t, spillRoot, opsDir); });
             if (!listItems && selectedItems.empty())
                 runGraphScenarios(opsDir, only, spillRoot, &out, t);

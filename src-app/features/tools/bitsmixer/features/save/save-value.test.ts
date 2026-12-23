@@ -1,4 +1,4 @@
-import { copyInChunks, saveBlocked } from './save-value';
+import { SAVE_CHUNK, saveBlocked, writeInStretches } from './save-value';
 
 describe('Save the data as a file…: greyed with a reason', () => {
   const ok = { wired: true, missingInput: false, cancelled: false, failed: false };
@@ -11,87 +11,81 @@ describe('Save the data as a file…: greyed with a reason', () => {
   });
 });
 
-describe('Save the data as a file…: the chunked write', () => {
-  /** A value of `size` bytes (each its offset's low byte) and a writer that records each write */
-  function stub(size: number, knownSize: boolean) {
-    const value = Uint8Array.from({ length: size }, (_, i) => i & 255);
-    const reads: [number, number][] = [];
-    const writes: { at: number; length: number; last: boolean }[] = [];
-    const file = new Uint8Array(size);
-    let held = 0;
-    let most = 0;
-    const read = (offset: number, length: number) => {
-      reads.push([offset, length]);
-      const w = value.slice(offset, Math.min(size, offset + length));
-      held += w.length;
-      most = Math.max(most, held);
-      return Promise.resolve(w);
-    };
-    const write = (at: number, bytes: Uint8Array, last: boolean) => {
-      writes.push({ at, length: bytes.length, last });
-      file.set(bytes, at);
-      held -= bytes.length;
-      return Promise.resolve();
-    };
+describe('Save the data as a file…: the stretches the engine writes', () => {
+  /** A value of `size` bytes whose stretches take `ms` each, by a clock of its own */
+  function engine(size: number, ms = 1000) {
+    let clock = 0;
+    const asked: { at: number; length: number; last: boolean }[] = [];
+    const wrote: number[] = [];
     return {
-      value,
-      reads,
-      writes,
-      file,
-      read,
-      write,
-      size: knownSize ? size : null,
-      most: () => most,
+      asked,
+      wrote,
+      save: (known: boolean) =>
+        writeInStretches(
+          (at, length, last) => {
+            asked.push({ at, length, last });
+            clock += ms;
+            return Promise.resolve(Math.min(length, size - at));
+          },
+          known ? size : null,
+          n => wrote.push(n),
+          () => clock
+        ),
     };
   }
+  const MIB = SAVE_CHUNK;
 
-  it('writes each window at its offset before reading the next, and ends the file', async () => {
-    const s = stub(10_000, true);
-    const n = await copyInChunks(s.read, s.write, s.size, null, 4096);
-    expect(n).toBe(10_000);
-    expect(s.file).toEqual(s.value);
-    expect(s.reads).toEqual([
-      [0, 4096],
-      [4096, 4096],
-      [8192, 1808],
+  it('asks each stretch at the end of the one before, and ends the file', async () => {
+    const e = engine(2 * MIB + 5);
+    expect(await e.save(true)).toBe(2 * MIB + 5);
+    expect(e.asked).toEqual([
+      { at: 0, length: MIB, last: false },
+      { at: MIB, length: MIB, last: false },
+      { at: 2 * MIB, length: 5, last: false },
+      { at: 2 * MIB + 5, length: 0, last: true },
     ]);
-    expect(s.writes.map(w => w.at)).toEqual([0, 4096, 8192, 10_000]);
-    expect(s.writes.at(-1)).toEqual({ at: 10_000, length: 0, last: true });
-    // At most one window is held at a time
-    expect(s.most()).toBe(4096);
+    expect(e.wrote).toEqual([MIB, 2 * MIB, 2 * MIB + 5]);
   });
 
-  it('stops at the first short window when the size isn’t known', async () => {
-    const s = stub(8192, false);
-    await copyInChunks(s.read, s.write, s.size, null, 4096);
-    expect(s.reads).toEqual([
-      [0, 4096],
-      [4096, 4096],
-      [8192, 4096],
-    ]);
-    expect(s.file).toEqual(s.value);
-    expect(s.writes.filter(w => w.last)).toEqual([{ at: 8192, length: 0, last: true }]);
+  it('stops at the first short stretch when the size isn’t known', async () => {
+    const e = engine(2 * MIB);
+    expect(await e.save(false)).toBe(2 * MIB);
+    expect(e.asked.map(a => a.at)).toEqual([0, MIB, 2 * MIB, 2 * MIB]);
+    expect(e.asked.map(a => a.last)).toEqual([false, false, false, true]);
   });
 
-  it('writes the window already read first, without reading it again', async () => {
-    const s = stub(6000, true);
-    await copyInChunks(s.read, s.write, s.size, s.value.slice(0, 4096), 4096);
-    expect(s.reads).toEqual([[4096, 1904]]);
-    expect(s.file).toEqual(s.value);
+  it('asks nothing of an empty value but the file’s end', async () => {
+    const e = engine(0);
+    expect(await e.save(true)).toBe(0);
+    expect(e.asked).toEqual([{ at: 0, length: 0, last: true }]);
   });
 
-  it('empties the file for an empty value', async () => {
-    const s = stub(0, true);
-    expect(await copyInChunks(s.read, s.write, s.size, new Uint8Array(0), 4096)).toBe(0);
-    expect(s.writes).toEqual([{ at: 0, length: 0, last: true }]);
-  });
-
-  it('stops when the save is cancelled', async () => {
-    const s = stub(10_000, true);
-    let n = 0;
-    await expect(copyInChunks(s.read, s.write, s.size, null, 4096, () => ++n > 2)).rejects.toThrow(
-      'cancelled'
+  it('takes longer stretches while they are quick, up to 16 MiB, and shorter ones once slow', async () => {
+    const quick = engine(64 * MIB, 10);
+    await quick.save(true);
+    expect(quick.asked.map(a => a.length / MIB)).toEqual([1, 2, 4, 8, 16, 16, 16, 1, 0]);
+    let clock = 0;
+    const lengths: number[] = [];
+    await writeInStretches(
+      (at, length) => {
+        if (length) lengths.push(length / MIB);
+        clock += at < 7 * MIB ? 10 : 500;
+        return Promise.resolve(length);
+      },
+      24 * MIB,
+      undefined,
+      () => clock
     );
-    expect(s.writes.some(w => w.last)).toBe(false);
+    expect(lengths).toEqual([1, 2, 4, 8, 4, 2, 1, 1, 1]);
+  });
+
+  it('leaves the file unended when a stretch fails', async () => {
+    const asked: boolean[] = [];
+    const failing = writeInStretches((at, length, last) => {
+      asked.push(last);
+      return at ? Promise.reject(new Error('disk')) : Promise.resolve(length);
+    }, 10 * MIB);
+    await expect(failing).rejects.toThrow('disk');
+    expect(asked).toEqual([false, false]);
   });
 });

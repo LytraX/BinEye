@@ -5,6 +5,7 @@
  * new click waits for one, and the web's copy into the chosen file reports its bytes and stops when
  * asked.
  */
+import { waitFor } from '@testing-library/react';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { addOwnerWindow, type OwnerWindow } from '@ui/owner-window';
 import { saveBytesAs, SaveFailed, SaveNeedsClick } from './links';
@@ -58,6 +59,23 @@ jest.mock('./web-storage', () => ({
   removeEntry: (name: string) => mockWeb.removeEntry(name),
   editorHandle: () => mockWeb.editorHandle(),
   removeEditorEntry: () => mockWeb.removeEditorEntry(),
+}));
+
+/** The extension: its answers, and the file the page gives it to read */
+const mockVs = {
+  request: jest.fn(),
+  read: null as ((offset: number, length: number) => Promise<unknown>) | null,
+};
+jest.mock('./vscode-host', () => ({
+  ...jest.requireActual<object>('./vscode-host'),
+  request: (r: unknown) => mockVs.request(r) as unknown,
+  serve: (_src: string, file: () => Promise<unknown>, sent: (o: number, n: number) => void) => {
+    mockVs.read = async (offset, length) => {
+      await file();
+      sent(offset, length);
+    };
+  },
+  unserve: () => (mockVs.read = null),
 }));
 
 const mockDocFile = jest.fn();
@@ -423,5 +441,57 @@ describe('saving bytes on the desktop', () => {
     order.length = 0;
     expect((await failure())?.partial).toBe('kept');
     expect(order).toEqual(['dialog', 'open', 'fill', 'close']);
+  });
+});
+
+describe('saving bytes in VS Code', () => {
+  /** The extension reads the page's file in three parts of 4 bytes, `before` each */
+  function extension(before: (part: number) => void = () => undefined, replaces = false) {
+    mockDoc.host = 'vscode';
+    mockWeb.editorHandle.mockResolvedValue({ getFile: () => Promise.resolve({ size: 12 }) });
+    mockVs.request.mockImplementation(async (r: { op: string }) => {
+      if (r.op === 'pickSave') return { token: 't1', replaces };
+      for (let part = 0; part < 3; part++) {
+        before(part);
+        await mockVs.read?.(part * 4, 4);
+      }
+      return { path: 'C:/x/a.bin', size: 12 };
+    });
+  }
+
+  it('reports the bytes the extension copies', async () => {
+    extension();
+    const copied: number[][] = [];
+    expect(await saveBytesAs('a.bin', filled(), { copying: (...n) => copied.push(n) })).toBe(
+      'C:/x/a.bin'
+    );
+    expect(copied).toEqual([
+      [4, 12],
+      [8, 12],
+      [12, 12],
+    ]);
+  });
+
+  it('stops the extension’s copy when asked', async () => {
+    const stop = new AbortController();
+    const why = new Error('cancelled');
+    extension(part => part === 1 && stop.abort(why));
+    // A read of the page's file is still under way at its first removal
+    mockWeb.removeEditorEntry.mockResolvedValueOnce(false);
+    const copied: number[] = [];
+    const saving = saveBytesAs('a.bin', filled(), {
+      signal: stop.signal,
+      copying: n => copied.push(n),
+    });
+    await expect(saving).rejects.toMatchObject({ reason: why, partial: 'removed' });
+    expect(copied).toEqual([4]);
+    await waitFor(() => expect(mockWeb.removeEditorEntry).toHaveBeenCalledTimes(2));
+  });
+
+  it('says a file that was there is as it was', async () => {
+    const stop = new AbortController();
+    extension(() => stop.abort(new Error('cancelled')), true);
+    const saving = saveBytesAs('a.bin', filled(), { signal: stop.signal });
+    await expect(saving).rejects.toMatchObject({ partial: 'untouched' });
   });
 });

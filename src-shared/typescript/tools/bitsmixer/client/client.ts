@@ -38,6 +38,7 @@ import type {
   BmRequestOptions,
   BmTransport,
   BmWindow,
+  BmWritten,
 } from './types';
 
 interface Pending {
@@ -324,13 +325,12 @@ export class BmClient {
   }
 
   /**
-   * Bytes into a writable file at an offset (Save the data as a file from a monitor, a window at a
-   * time): at 0 the file is emptied first; `last` flushes it
+   * Bytes into a writable file at an offset (a text the page makes, saved a chunk at a time): at 0
+   * the file is emptied first; `last` flushes it
    */
   async fileWrite(file: string, at: number, bytes: Uint8Array, last: boolean): Promise<number> {
     await this.ready();
-    let hex = '';
-    for (const b of bytes) hex += HEX[b];
+    const hex = bytesToHex(bytes);
     const r = await this.command({ cmd: 'fileWrite', file, at, hex, last });
     return Number(r.written);
   }
@@ -371,24 +371,8 @@ export class BmClient {
     length: number,
     options: BmRequestOptions = {}
   ): BmRequest {
-    const id = this.nextId++;
     const pieces = splitWindow(offset, length, this.transport.maxPiece);
-    let cancelled = false;
-    let currentRid = 0;
-    let rejectGone: (e: BmError) => void = () => undefined;
-    const gone = new Promise<never>((_, reject) => {
-      rejectGone = reject;
-    });
-    // An unhandled rejection of `gone` alone would be reported: the race below handles it
-    gone.catch(() => undefined);
-    const cancel = (): void => {
-      if (cancelled) return;
-      cancelled = true;
-      if (currentRid) this.transport.cancel(currentRid);
-    };
-    this.pending.set(id, { node, cancel, reject: e => rejectGone(e) });
-
-    const work = (async (): Promise<BmWindow> => {
+    return this.track(node, options.signal, async nextRid => {
       await this.ready();
       const parts: Uint8Array[] = [];
       let size: number | null = null;
@@ -398,10 +382,8 @@ export class BmClient {
       let lift: BmWindow['lift'];
       let formats: BmWindow['formats'];
       for (const p of pieces) {
-        if (cancelled) throw new BmError('cancelled', 'the request was cancelled');
-        currentRid = this.nextId++;
         const { reply, bytes } = await this.transport.piece({
-          rid: currentRid,
+          rid: nextRid(),
           node,
           port,
           offset: p.offset,
@@ -436,17 +418,46 @@ export class BmClient {
         ...(lift ? { lift } : {}),
         ...(formats ? { formats } : {}),
       };
-    })();
-
-    const result = Promise.race([work, gone]).finally(() => {
-      this.pending.delete(id);
-      if (options.signal) options.signal.removeEventListener('abort', cancel);
     });
-    if (options.signal) {
-      if (options.signal.aborted) cancel();
-      else options.signal.addEventListener('abort', cancel);
-    }
-    return { id, result, cancel };
+  }
+
+  /**
+   * Has the engine write a stretch of a node's output, [offset, offset + length), into a file opened
+   * to save into, at `into.at`: the file is cut there first, so a stretch written again replaces what
+   * its first try left. `into.last` flushes the file, and may come with a length of 0. Nothing is
+   * written any more once this has settled, unless the engine stopped
+   */
+  writeValue(
+    node: string,
+    port: string | undefined,
+    offset: number,
+    length: number,
+    into: { file: string; at: number; last?: boolean },
+    options: Pick<BmRequestOptions, 'priority' | 'signal' | 'item' | 'pass'> = {}
+  ): Promise<BmWritten> {
+    const { priority, signal, item, pass } = options;
+    return this.track(node, signal, async nextRid => {
+      await this.ready();
+      const rid = nextRid();
+      const reply = await this.transport.write({
+        rid,
+        node,
+        offset,
+        length,
+        ...into,
+        ...(port === undefined ? {} : { port }),
+        ...(priority === undefined ? {} : { priority }),
+        ...(item === undefined ? {} : { item }),
+        ...(pass === undefined ? {} : { pass }),
+      });
+      const err = errorOfReply(reply);
+      if (err) {
+        if (err.code === 'engine-gone') this.markGone();
+        throw err;
+      }
+      const size = typeof reply.size === 'number' && reply.size >= 0 ? reply.size : null;
+      return { written: Number(reply.written), size };
+    }).result;
   }
 
   dispose(): void {
@@ -458,6 +469,43 @@ export class BmClient {
   }
 
   // ---- internals ------------------------------------------------------------------------------
+
+  /**
+   * A request under way: its cancel, and its end when the engine stops. `work` takes the id of each
+   * call it makes from `nextRid`, which throws once the request is cancelled
+   */
+  private track<T>(
+    node: string,
+    signal: AbortSignal | undefined,
+    work: (nextRid: () => number) => Promise<T>
+  ): { id: number; result: Promise<T>; cancel: () => void } {
+    const id = this.nextId++;
+    let cancelled = false;
+    let currentRid = 0;
+    let rejectGone: (e: BmError) => void = () => undefined;
+    const gone = new Promise<never>((_, reject) => {
+      rejectGone = reject;
+    });
+    // An unhandled rejection of `gone` alone would be reported: the race below handles it
+    gone.catch(() => undefined);
+    const cancel = (): void => {
+      if (cancelled) return;
+      cancelled = true;
+      if (currentRid) this.transport.cancel(currentRid);
+    };
+    this.pending.set(id, { node, cancel, reject: e => rejectGone(e) });
+    const nextRid = () => {
+      if (cancelled) throw new BmError('cancelled', 'the request was cancelled');
+      return (currentRid = this.nextId++);
+    };
+    const result = Promise.race([work(nextRid), gone]).finally(() => {
+      this.pending.delete(id);
+      signal?.removeEventListener('abort', cancel);
+    });
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener('abort', cancel);
+    return { id, result, cancel };
+  }
 
   private emit(e: BmClientEvent): void {
     for (const l of [...this.listeners]) {

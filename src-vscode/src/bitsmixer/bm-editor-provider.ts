@@ -372,7 +372,12 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         if (!target) return { cancelled: true };
         if (target.scheme !== 'file') throw new BmHostError('unsupported', 'only local files');
         const token = this.saveTargets.add(target.fsPath);
-        return { token, path: target.fsPath, name: path.basename(target.fsPath) };
+        return {
+          token,
+          path: target.fsPath,
+          name: path.basename(target.fsPath),
+          replaces: (await statFile(target.fsPath)) !== null,
+        };
       }
       case 'writeFile': {
         const target = this.saveTargets.take(req.token);
@@ -393,7 +398,10 @@ export class BmEditorProvider implements vscode.CustomEditorProvider<BmDocument>
         if (!vscode.workspace.isTrusted) return { restricted: true };
         const owner = await this.owner(doc, req.doc);
         const { target, offer, corrupt } = await this.destinations.status(owner, req.node);
-        if (target) return { name: path.basename(target), path: target, corrupt };
+        if (target) {
+          const replaces = (await statFile(target)) !== null;
+          return { name: path.basename(target), path: target, replaces, corrupt };
+        }
         return { offer: offer ? path.basename(offer) : undefined, corrupt };
       }
       case 'saveNodePrune':

@@ -20,6 +20,10 @@ nlohmann::json caughtErrorReply();
 // many bytes of the window go with it, at most `capacity`
 nlohmann::json completionReply(const Completion& c, uint64_t capacity);
 
+// A write's (Session::write): { ok, outcome, state, written, size?, cut?, error? }, or the refusal
+// of its file ({ ok: false }, as a command's)
+nlohmann::json writeReply(const Completion& c);
+
 // `reply` when reading its window threw: the error instead of the value; call it where the
 // exception is caught
 nlohmann::json failedWindowReply(const nlohmann::json& reply);

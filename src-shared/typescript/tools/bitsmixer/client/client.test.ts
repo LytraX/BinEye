@@ -7,6 +7,7 @@ import type {
   BmPieceReply,
   BmPieceRequest,
   BmTransport,
+  BmWritePiece,
 } from './types';
 
 type Json = Record<string, unknown>;
@@ -17,6 +18,13 @@ class FakeTransport implements BmTransport {
   readonly maxPiece: number;
   commands: Json[] = [];
   pieces: BmPieceRequest[] = [];
+  writes: BmWritePiece[] = [];
+  /** The engine's answer to a write */
+  answer: (req: BmWritePiece) => Promise<BmPieceReply> = req => {
+    const size = this.values[req.node].byteLength;
+    const written = Math.max(0, Math.min(req.length, size - req.offset));
+    return Promise.resolve({ ok: true, outcome: 'value', state: 'done', written, size });
+  };
   cancels: number[] = [];
   values: Record<string, Uint8Array> = {};
   generation = 0;
@@ -75,6 +83,11 @@ class FakeTransport implements BmTransport {
     };
   }
 
+  write(req: BmWritePiece): Promise<BmPieceReply> {
+    this.writes.push(req);
+    return this.answer(req);
+  }
+
   cancel(rid: number): void {
     this.cancels.push(rid);
   }
@@ -104,6 +117,70 @@ const GRAPH: BmGraph = {
 function bytesOf(s: string): Uint8Array {
   return new TextEncoder().encode(s);
 }
+
+describe('BmClient: a stretch the engine writes', () => {
+  const into = { file: 'f1', at: 2, last: false };
+  function fake() {
+    const t = new FakeTransport();
+    t.values.b64 = bytesOf('hello');
+    return { t, c: new BmClient(t) };
+  }
+
+  it('is one call however long, and says how much there was', async () => {
+    const { t, c } = fake();
+    expect(
+      await c.writeValue('b64', 'out', 2, 100, into, { priority: 3, item: 2, pass: 4 })
+    ).toEqual({
+      written: 3,
+      size: 5,
+    });
+    expect(t.writes).toEqual([
+      {
+        rid: expect.any(Number),
+        node: 'b64',
+        port: 'out',
+        offset: 2,
+        length: 100,
+        priority: 3,
+        item: 2,
+        pass: 4,
+        ...into,
+      },
+    ]);
+    expect(t.pieces).toEqual([]);
+  });
+
+  it('is cancelled by its signal, and settles only with the engine’s answer', async () => {
+    const { t, c } = fake();
+    let answer: (r: BmPieceReply) => void = () => undefined;
+    t.answer = () => new Promise(resolve => (answer = resolve));
+    const stop = new AbortController();
+    let settled = false;
+    const writing = c.writeValue('b64', 'out', 0, 5, into, { signal: stop.signal });
+    void writing.catch(() => undefined).finally(() => (settled = true));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    stop.abort();
+    expect(t.cancels).toEqual([t.writes[0].rid]);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    expect(settled).toBe(false);
+    answer({ ok: true, outcome: 'cancelled', state: 'cancelled' });
+    await expect(writing).rejects.toMatchObject({ code: 'cancelled' });
+  });
+
+  it('gives a stale end, a refused file and an engine that stopped as their errors', async () => {
+    const { t, c } = fake();
+    t.answer = () => Promise.resolve({ ok: true, outcome: 'stale', state: 'idle' });
+    await expect(c.writeValue('b64', 'out', 0, 5, into)).rejects.toMatchObject({ code: 'stale' });
+    t.answer = () =>
+      Promise.resolve({ ok: false, error: { code: 'writeGap' } } as unknown as BmPieceReply);
+    await expect(c.writeValue('b64', 'out', 0, 5, into)).rejects.toBeInstanceOf(BmError);
+    t.answer = () => new Promise(() => undefined);
+    const writing = c.writeValue('b64', 'out', 0, 5, into);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    t.emit({ state: 'gone', reason: 'crash', exitCode: 1, pid: 1 } as BmEngineEvent);
+    await expect(writing).rejects.toMatchObject({ code: 'engine-gone' });
+  });
+});
 
 describe('BmClient', () => {
   it('loads, edits and tracks the generation', async () => {

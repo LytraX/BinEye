@@ -1,12 +1,12 @@
 /**
- * A monitor's Save the data as a file… (save-value.ts): the value wired into it, read from the
- * engine a window at a time and written through the engine into the file the host opened
- * (`saveBytesAs`, the sources' save path). A save running longer than about a second shows its
- * progress in a quiet notice along the canvas's bottom (save-notice.tsx), with a Cancel; one that
- * fails or is cancelled says why there, and whether the partial file was removed. A save asked in
- * another window (the sidebar's) opens that window's picker and is told there. A cancel of the
- * host's dialog says nothing. A web picker that wants a new click (the click that asked was too
- * long ago) is offered there as "Ready to save", its Save… going on with the same save.
+ * A monitor's Save the data as a file… (save-value.ts): the value wired into it, written by the
+ * engine a stretch at a time into the file the host opened (`saveBytesAs`, the sources' save path).
+ * A save running longer than about a second shows its progress in a quiet notice along the canvas's
+ * bottom (save-notice.tsx), with a Cancel; one that fails or is cancelled says why there, and
+ * whether the partial file was removed. A save asked in another window (the sidebar's) opens that
+ * window's picker and is told there. A cancel of the host's dialog says nothing. A web picker that
+ * wants a new click (the click that asked was too long ago) is offered there as "Ready to save",
+ * its Save… going on with the same save.
  */
 import { create } from 'zustand';
 import i18n from 'i18next';
@@ -37,11 +37,11 @@ import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import { extensionOf, suggestedName } from '@shared/tools/bitsmixer/save-name';
 import {
-  copyInChunks,
   SAVE_CHUNK,
   saveBlocked,
   SaveCancelled,
   SaveValueChanged,
+  writeInStretches,
   type SaveBlocked,
 } from './save-value';
 import { retrying, steadyReads } from './steady-reads';
@@ -426,13 +426,13 @@ async function prepareMonitorSave(
     return item ? { ...w, size: item.length } : w;
   };
   const steady = steadyReads(client, keyNow, { signal });
-  // The first window names the file's type; it's written first, not read again
+  // The first window names the file's type: the only bytes of the value the page reads
   const head = await steady.first(() => readWindow(0, SAVE_CHUNK));
   const size = head.size;
   const whole = head.bytes.length < SAVE_CHUNK || (size !== null && size <= SAVE_CHUNK);
   const own = title ?? ownName(monitor, input);
   const name = suggestedName(own, v.upstream, extensionOf(head.bytes, whole));
-  return { readWindow, steady, size, bytes: head.bytes, name };
+  return { from: v, steady, size, name };
 }
 
 export async function monitorSaveName(monitor: string, title?: string): Promise<string> {
@@ -460,7 +460,7 @@ export async function writeMonitorValue(
   const stop = new AbortController();
   const prepared = await prepareMonitorSave(monitor, title, stop.signal, input, item);
   if (!prepared) return null;
-  const { readWindow, steady, size, bytes, name } = prepared;
+  const { from, steady, size, name } = prepared;
   let run: ReturnType<typeof startRun> | null = null;
   let written: number | null = null;
   const finish = (saving: Promise<string | null>) =>
@@ -474,18 +474,27 @@ export async function writeMonitorValue(
       // The progress counts from here: after the host's dialog
       run = startRun(size, stop, win);
       const counted = run;
-      written = await copyInChunks(
-        async (offset, length) => (await steady.next(() => readWindow(offset, length))).bytes,
-        async (at, bytes, last) => {
-          steady.same();
-          await retrying(() => c.fileWrite(file, at, bytes, last));
-          counted.wrote(at + bytes.length);
-        },
-        size,
-        bytes,
-        SAVE_CHUNK,
-        () => stop.signal.aborted
-      );
+      const write = async (at: number, length: number, last: boolean) => {
+        stop.signal.throwIfAborted();
+        const offset = (item?.offset ?? 0) + at;
+        const into = { file, at, last };
+        const options = { priority: PRIORITY, signal: stop.signal };
+        return c.writeValue(from.node, from.port, offset, length, into, options);
+      };
+      try {
+        written = await writeInStretches(
+          async (at, length, last) => {
+            if (!last) return (await steady.next(() => write(at, length, false))).written;
+            steady.same();
+            return (await retrying(() => write(at, 0, true))).written;
+          },
+          size,
+          counted.wrote
+        );
+      } catch (e) {
+        // However the engine's answer to the cancel reads
+        throw stop.signal.aborted ? stop.signal.reason : e;
+      }
     },
     { win, signal: stop.signal, copying: (copied, total) => run?.copied(copied, total) }
   );

@@ -70,6 +70,8 @@ class FakeWorker {
         }
         this.answerRequest(m);
         return;
+      case 'write':
+        return;
       case 'cancel':
         this.reply(id, { ok: true, found: true });
         return;
@@ -165,6 +167,22 @@ describe('WorkerTransport', () => {
     const { reply, bytes } = await t.piece({ rid: 10, node: 'rev', offset: 0, length: 5 });
     expect(reply.outcome).toBe('value');
     expect(Array.from(bytes)).toEqual([7, 7, 7, 7, 7]);
+  });
+
+  it("sends a write as the engine's own request, cancelled by the same id", async () => {
+    const t = makeTransport();
+    const into = { file: 'f1', at: 3, last: false };
+    const writing = t.write({ rid: 5, node: 'rev', offset: 3, length: 20 << 20, ...into });
+    await flush();
+    const w = FakeWorker.all[0];
+    expect(w.received.find(m => m.t === 'write')).toEqual({
+      ...{ t: 'write', id: 5, node: 'rev', offset: 3, length: 20 << 20 },
+      ...into,
+    });
+    t.cancel(5);
+    expect(w.received.find(m => m.t === 'cancel')).toMatchObject({ rid: 5 });
+    w.reply(5, { ok: true, outcome: 'cancelled', state: 'cancelled' });
+    expect(await writing).toMatchObject({ outcome: 'cancelled' });
   });
 
   it('refuses paths: the web reads only files the user gave', async () => {

@@ -1,14 +1,14 @@
 /**
  * Save the data as a file… on a monitor (UI.md, "Saving a monitor's data"): the value wired into
  * the monitor, as bytes, into a file the user chooses, through the same save paths as an embedded
- * source's entry (links.ts, `saveBytesAs`). The value is read from the engine a window at a time
- * and each window written at its offset before the next is read, so it's never held whole.
+ * source's entry (links.ts, `saveBytesAs`). The engine writes the value into the file itself, a
+ * stretch at a time as the page asks, so it's never held whole and none of it crosses to the page.
  *
  * Its suggested name is the monitor's name, else the name of the node upstream, with an extension
  * from the bytes' type (`save-name.ts`).
  */
 
-/** The bytes one window carries, read and written */
+/** The first window's bytes, the shortest stretch's, and a piece's of a text the page writes */
 export const SAVE_CHUNK = 1024 * 1024;
 /** Why Save the data as a file… is greyed, or null when it isn't */
 export type SaveBlocked = 'noValue' | 'failed' | 'cancelled' | null;
@@ -41,38 +41,44 @@ export class SaveValueChanged extends Error {
   }
 }
 
-/** A window of the value: shorter than asked at its end */
-export type ReadWindow = (offset: number, length: number) => Promise<Uint8Array>;
-/** Bytes written at an offset; `last` ends the file (it's flushed) */
-export type WriteAt = (at: number, bytes: Uint8Array, last: boolean) => Promise<void>;
+/** The longest stretch the engine is asked to write in one step */
+const MAX_STRETCH = 16 * SAVE_CHUNK;
+/** A step quicker than this is followed by a longer one, a step slower than `SLOW_MS` by a shorter */
+const QUICK_MS = 100;
+const SLOW_MS = 400;
 
 /**
- * Copies the value a window at a time: each window is written before the next is read, and the
- * last write (empty, at the end) ends the file. A value whose size is known stops at it; one whose
- * size isn't, at its first short window. `first` is a window already read (the one the name came
- * from), written first and not read again. The bytes written
+ * The engine's write of a stretch at its offset: how much there was, less than asked at the value's
+ * end. `last` ends the file (it's flushed)
  */
-export async function copyInChunks(
-  read: ReadWindow,
-  write: WriteAt,
+export type WriteStretch = (at: number, length: number, last: boolean) => Promise<number>;
+
+/**
+ * Has the value written a stretch at a time, each before the next is asked, and the file ended by a
+ * last, empty one. A value whose size is known stops at it; one whose size isn't, at its first
+ * short stretch. The stretches grow while they are quick, so the steps between them cost little,
+ * and stay short on a slow value, so the progress moves. The bytes written
+ */
+export async function writeInStretches(
+  write: WriteStretch,
   size: number | null,
-  first: Uint8Array | null = null,
-  chunk = SAVE_CHUNK,
-  cancelled: () => boolean = () => false
+  wrote: (written: number) => void = () => undefined,
+  now: () => number = () => performance.now()
 ): Promise<number> {
   let at = 0;
-  let pending = first;
+  let length = SAVE_CHUNK;
   for (;;) {
-    if (cancelled()) throw new SaveCancelled();
-    const want = size === null ? chunk : Math.min(chunk, size - at);
+    const want = size === null ? length : Math.min(length, size - at);
     if (want <= 0) break;
-    // The first window was read `chunk` long, so it stands for a read of `want`
-    const bytes = pending ? pending.subarray(0, want) : await read(at, want);
-    pending = null;
-    if (bytes.length > 0) await write(at, bytes, false);
-    at += bytes.length;
-    if (bytes.length < want) break;
+    const started = now();
+    const written = await write(at, want, false);
+    at += written;
+    wrote(at);
+    if (written < want) break;
+    const took = now() - started;
+    if (took < QUICK_MS) length = Math.min(length * 2, MAX_STRETCH);
+    else if (took > SLOW_MS) length = Math.max(length / 2, SAVE_CHUNK);
   }
-  await write(at, new Uint8Array(0), true);
+  await write(at, 0, true);
   return at;
 }

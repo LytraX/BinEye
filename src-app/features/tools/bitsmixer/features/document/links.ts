@@ -1155,7 +1155,7 @@ export async function saveBytesAs(
     else await fillInPlace(client, file, fill);
     return r.path;
   }
-  if (d.host === 'vscode') return (await saveVscode(name, fill))?.path ?? null;
+  if (d.host === 'vscode') return (await saveVscode(name, fill, watch))?.path ?? null;
   // The web: the picker first, as the other hosts' dialogs; only its own cancel is a cancel
   if (!web.hasFilePickers()) return saveWeb(d.docId, name, fill, null, watch);
   let out: FileSystemFileHandle | null;
@@ -1314,22 +1314,28 @@ export async function saveDataAs(id: string): Promise<string | null> {
 /**
  * VS Code: bytes into a file the user chooses in the extension's save dialog: written into the
  * editor's folder, then pulled by the extension and written there at once, so the user's file is
- * never partial. A fill that fails removes the editor folder's file
+ * never partial, however the save ends. The editor folder's file is removed
  */
 async function saveVscode(
   name: string,
-  fill: FillFile
+  fill: FillFile,
+  watch?: SaveWatch
 ): Promise<{ path: string; size: number; mtime: string } | null> {
   const pick = await vs.request({ op: 'pickSave', suggestedName: name });
   if (pick.cancelled) return null;
-  return fillVscodeSave(fill, (src, size) =>
-    vs.request({ op: 'writeFile', token: String(pick.token), src, size })
+  return fillVscodeSave(
+    fill,
+    (src, size) => vs.request({ op: 'writeFile', token: String(pick.token), src, size }),
+    pick.replaces === true ? 'untouched' : 'removed',
+    watch
   );
 }
 
+/** `partial`: what a failure leaves at the chosen name, which the extension replaces only when whole */
 export async function fillVscodeSave(
   fill: FillFile,
   write: (src: string, size: number) => Promise<Record<string, unknown>>,
+  partial: SavePartial,
   watch?: SaveWatch
 ): Promise<{ path: string; size: number; mtime: string }> {
   const client = await runtime.ensureClient();
@@ -1359,13 +1365,18 @@ export async function fillVscodeSave(
     };
   } catch (error) {
     await client.closeFile(f.file).catch(() => undefined);
-    throw new SaveFailed(
-      watch?.signal?.aborted ? watch.signal.reason : error,
-      await removal(() => web.removeEditorEntry(`${src}.bin`))
-    );
+    throw new SaveFailed(watch?.signal?.aborted ? watch.signal.reason : error, partial);
   } finally {
     vs.unserve(src);
-    await web.removeEditorEntry(`${src}.bin`).catch(() => undefined);
+    void removeSent(`${src}.bin`);
+  }
+}
+
+/** A file the extension read can't be removed while a read of it, of a copy that was stopped, ends */
+async function removeSent(name: string): Promise<void> {
+  for (let n = 0; n < 50; n++) {
+    if (await web.removeEditorEntry(name).catch(() => false)) return;
+    await new Promise(resolve => setTimeout(resolve, 100));
   }
 }
 

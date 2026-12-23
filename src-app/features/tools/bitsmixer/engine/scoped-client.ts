@@ -47,6 +47,11 @@ export function engineEnd(prefix: string, node: string, port: string | undefined
  * each is the engine's under the instance's path (its prefix and the id)
  */
 export function scopedClient(client: BmClient, prefix: () => string): BmClient {
+  // Under an instance run per item or repeating: the item and pass the stepper shows
+  const ask = <O>(node: string, port: string | undefined, options: O) => {
+    const end = engineEnd(prefix(), node, port);
+    return { ...end, options: { ...options, ...stepOptions(end.node) } };
+  };
   return new Proxy(client, {
     get(target, prop, receiver) {
       if (prop === 'request')
@@ -57,12 +62,15 @@ export function scopedClient(client: BmClient, prefix: () => string): BmClient {
           length: number,
           options: BmRequestOptions = {}
         ) => {
-          const end = engineEnd(prefix(), node, port);
-          // Under an instance run per item or repeating: the item and pass the stepper shows
-          return target.request(end.node, end.port, offset, length, {
-            ...options,
-            ...stepOptions(end.node),
-          });
+          const shown = ask(node, port, options);
+          return target.request(shown.node, shown.port, offset, length, shown.options);
+        };
+      if (prop === 'writeValue')
+        return (
+          ...[node, port, offset, length, into, options]: Parameters<BmClient['writeValue']>
+        ) => {
+          const shown = ask(node, port, options);
+          return target.writeValue(shown.node, shown.port, offset, length, into, shown.options);
         };
       if (prop === 'cancelNode') return (node: string) => target.cancelNode(prefix() + node);
       const value = Reflect.get(target, prop, receiver) as unknown;

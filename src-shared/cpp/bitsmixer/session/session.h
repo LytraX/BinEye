@@ -27,6 +27,7 @@
 #include "engine/evaluator.h"
 #include "engine/patch.h"
 #include "session/graph_form.h"
+#include "session/value_writes.h"
 
 #include <nlohmann/json.hpp>
 
@@ -55,6 +56,11 @@ struct Completion {
     Ticket::Outcome outcome = Ticket::Outcome::Pending;
     Rope window;
     int64_t size = -1; // the value's size once it's complete
+    // A write's (Session::write): the bytes it put in the file, or why it failed there. Its window
+    // stays empty
+    bool isWrite = false;
+    uint64_t written = 0;
+    std::exception_ptr failure;
     std::shared_ptr<const detect::Result> formats;
     NodeStatus status;
 };
@@ -72,10 +78,11 @@ public:
                  const std::string& stamp);
     // A file handed over open as a FileSource (the hosts' files): `writable` when the host opened
     // it for writing too, so it can hold a document's container; `saveTarget` when it's a file
-    // the user chose to save data into, the only kind fileWrite writes
+    // the user chose to save data into, the only kind fileWrite and write() write
     void addFile(const std::string& id, std::shared_ptr<const FileSource> file,
                  const std::string& stamp, bool writable, bool saveTarget = false);
     size_t docCount() const;
+    // Its writes under way are cancelled; when it returns, none has the file open
     bool removeFile(const std::string& id);
     size_t fileCount() const;
 
@@ -90,6 +97,11 @@ public:
 
     // An asynchronous window request; `rid` is the host's id for it (unique while pending)
     void request(uint64_t rid, const Request& rq, uint64_t tag);
+    // A request whose window goes into a save target instead of to the host:
+    // { node, port?, offset, length, priority?, item?, pass?, file, at, last? }. The bytes go at
+    // `at`, where the file is cut first; `last` flushes it, and may come with no window (length 0).
+    // Cancelled as a request is: its completion comes once nothing more is written
+    void write(uint64_t rid, const nlohmann::json& cmd, uint64_t tag);
     // Cancels a pending request: it completes as cancelled. False if it isn't pending.
     bool cancel(uint64_t rid);
     // Cancels every pending request on a node or inside it (a chain instance's inner nodes, by
@@ -122,7 +134,9 @@ public:
 
 private:
     std::shared_ptr<const InputValue> resolveInput(const nlohmann::json& v, const NodeId& node);
-    void collectLocked();
+    // Hands the writes whose window is there to the writer
+    void startWrites();
+    std::shared_ptr<const FileSource> saveTarget(const std::string& id) const;
     nlohmann::json docCommand(const std::string& name, const nlohmann::json& cmd);
     // An entry's bytes, unmasked as they're read, and its identity for the cache
     std::shared_ptr<const ChunkSource> entrySource(const nlohmann::json& e, std::string& identity);
@@ -175,12 +189,17 @@ private:
     uint64_t nextToken_ = 1;
 
     struct Pending {
-        TicketPtr ticket;
+        TicketPtr ticket; // none for a write without a window
         uint64_t tag = 0;
         NodeId node; // the node it asked for (an instance's id stays the instance's)
+        std::shared_ptr<ValueWrite> write;
+        bool writing = false; // the writer has it
     };
+    static void cancelPending(const Pending& p);
     mutable std::mutex mu_;
     std::map<uint64_t, Pending> pending_;
+    std::unique_ptr<ValueWrites> writes_;
+    bool wrote_ = false; // pump(): the last turn was a write's
     std::function<void()> listener_;
     std::mutex listenerMu_;
 };

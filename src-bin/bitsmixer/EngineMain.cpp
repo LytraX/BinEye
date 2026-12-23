@@ -287,6 +287,11 @@ private:
             request(id, j);
             return;
         }
+        if (cmd == "valueWrite") {
+            // Answered when it's written, as a request is when its window is there
+            session_->write(id, j, id);
+            return;
+        }
         if (cmd == "cancel") {
             uint64_t rid = 0;
             if (!getU64(j, "rid", rid)) throw bineye::bitsmixer::FormError("cancel needs a rid");
@@ -544,6 +549,10 @@ private:
     }
 
     void complete(bineye::bitsmixer::Completion& c) {
+        if (c.isWrite) {
+            reply(c.rid, bineye::bitsmixer::writeReply(c));
+            return;
+        }
         Dest d;
         {
             std::lock_guard<std::mutex> l(destMu_);

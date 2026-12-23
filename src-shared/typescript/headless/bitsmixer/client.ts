@@ -21,6 +21,7 @@ const transport: BmTransport = {
     if (reply.outcome === 'waiting') throw new NeedsPage(`${node} waits for a page`);
     return Promise.resolve({ reply: reply as BmPieceReply, bytes: new Uint8Array(bytes) });
   },
+  write: () => Promise.reject(new Error('this host saves no files')),
   cancel: () => undefined,
   onEvent: () => () => undefined,
   dispose: () => undefined,

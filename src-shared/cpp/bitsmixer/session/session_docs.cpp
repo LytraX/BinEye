@@ -409,11 +409,11 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             return json{{"written", e->size}, {"ms", ms()}};
         }
         if (name == "fileWrite") {
-            // Save the data as a file from a monitor: the page reads the value in windows and
-            // sends each here, in order, into the file the user chose to save into. The first
-            // (at 0) empties the file; the last flushes it. Only a save target is written, so a
-            // wrong id can never reach a document, its working copy or a picked input; and a write
-            // starts at most at the file's end, so a file never gets a hole
+            // A text the page makes (a Diff's patch, a Report's page), sent here in order into the
+            // file the user chose to save into; a node's value goes there by Session::write. The
+            // first piece (at 0) empties the file; the last flushes it. Only a save target is
+            // written, so a wrong id can never reach a document, its working copy or a picked
+            // input; and a write starts at most at the file's end, so a file never gets a hole
             auto f = fileOf(idString(cmd, "file"));
             if (!f.saveTarget)
                 throw doc::ContainerError("notSaveTarget",

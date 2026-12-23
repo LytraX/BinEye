@@ -6,7 +6,8 @@
  * The keys change only when a sync ends, while a piece asked after an edit reached the engine is
  * already the new value's. So a piece counts only when no edit was in flight while it was read
  * (the client's generation unchanged and synced); otherwise the reading waits for the sync,
- * compares the keys and reads the piece again.
+ * compares the keys and reads the piece again. A piece an edit ended (`stale`) is the same case: the
+ * edit may be undone by the time it's synced.
  */
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
@@ -105,16 +106,19 @@ export function steadyReads(
       }
     },
     async next(read) {
-      try {
-        for (;;) {
+      for (let ended = 0; ; ) {
+        try {
           const piece = await settledRead(read);
           same();
           if (piece) return piece.got;
-          await settled(client, o.signal);
-          same();
+        } catch (e) {
+          if (!stale(e)) throw e;
+          if (++ended > RETRIES) throw new SaveValueChanged();
+          // The page may hear of the edit only after the piece it ended
+          await pause();
         }
-      } catch (e) {
-        throw stale(e) ? new SaveValueChanged() : e;
+        await settled(client, o.signal);
+        same();
       }
     },
   };

@@ -3,7 +3,7 @@ export function bytesToHex(bytes: Uint8Array): string {
   const native = (bytes as Uint8Array & { toHex?: () => string }).toHex;
   if (native) return native.call(bytes);
   let s = '';
-  for (const b of bytes) s += b.toString(16).padStart(2, '0');
+  for (const b of bytes) s += HEX_PAIR[b];
   return s;
 }
 

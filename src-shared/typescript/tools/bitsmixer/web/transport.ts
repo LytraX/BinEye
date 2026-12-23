@@ -25,6 +25,7 @@ import type {
   BmPieceReply,
   BmPieceRequest,
   BmTransport,
+  BmWritePiece,
 } from '../client/types';
 import {
   BM_WORKER_PROTOCOL,
@@ -80,7 +81,7 @@ interface FileEntry {
   size: number;
   /** An OPFS file the engine writes too (a document's working copy) */
   writable: boolean;
-  /** A file the user chose to save data into: the only kind the engine's fileWrite writes */
+  /** A file the user chose to save data into: the only kind the engine writes data into */
   saveTarget: boolean;
 }
 
@@ -167,6 +168,11 @@ export class WorkerTransport implements BmTransport {
     );
     const reply = m.reply as unknown as BmPieceReply;
     return { reply, bytes: m.bytes ? new Uint8Array(m.bytes) : new Uint8Array(0) };
+  }
+
+  async write({ rid, ...req }: BmWritePiece): Promise<BmPieceReply> {
+    const m = await this.call(() => ({ t: 'write', id: rid, ...req }), rid);
+    return m.reply as unknown as BmPieceReply;
   }
 
   cancel(rid: number): void {
