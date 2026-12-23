@@ -19,7 +19,21 @@ import { SAVE_CHUNK } from './save-value';
 
 const mockRequest = jest.fn();
 const mockSave = jest.fn();
-const mockFileWrite = jest.fn();
+/** The engine's write of a stretch: (node, port, offset, length, into, options) */
+const mockWrite = jest.fn();
+interface Into {
+  at: number;
+  last: boolean;
+}
+/** The stretches asked, as [offset, length, at, last] */
+const stretches = () =>
+  mockWrite.mock.calls.map(([, , offset, length, into]: unknown[]) => {
+    const { at, last } = into as Into;
+    return [offset, length, at, last];
+  });
+/** An engine's writes of a value of `size` bytes */
+const writes = (size: number) => (_node: string, _port: string, offset: number, length: number) =>
+  Promise.resolve({ written: Math.max(0, Math.min(length, size - offset)), size });
 /** The engine's graph generation: an edit that reached it, synced or not */
 let mockGeneration = 0;
 jest.mock('@/bitsmixer/engine/runtime', () => ({
@@ -85,7 +99,7 @@ function saving(copy?: (watch: Watch) => Promise<void>) {
   mockSave.mockImplementation(
     async (_name: string, fill: (c: unknown, f: string) => Promise<void>, watch: Watch) => {
       try {
-        await fill({ fileWrite: mockFileWrite }, 'f1');
+        await fill({ writeValue: mockWrite }, 'f1');
         await copy?.(watch);
       } catch (e) {
         throw new SaveFailed(e, 'removed');
@@ -109,8 +123,8 @@ beforeEach(() => {
   useEngineStore.getState().setSynced(0);
   mockRequest.mockReset();
   mockSave.mockReset();
-  mockFileWrite.mockReset();
-  mockFileWrite.mockResolvedValue({});
+  mockWrite.mockReset();
+  mockWrite.mockImplementation(writes(PNG.length));
   mockRequest.mockReturnValue(reply(PNG, PNG.length));
 });
 
@@ -218,7 +232,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     render(<SaveNotice />);
     saving();
-    mockFileWrite.mockRejectedValue(
+    mockWrite.mockRejectedValue(
       new BmError('refused', 'only a path the user chose can hold a document', {
         reason: 'not-approved',
       })
@@ -240,7 +254,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
       values: {},
       node: 'qr',
     });
-    mockFileWrite.mockRejectedValue(error);
+    mockWrite.mockRejectedValue(error);
     act(() => saveMonitorDataFromMenu('v'));
     const notice = await screen.findByRole('status');
     const words = errorText({ key: 'engine.errors.chainUnknown', values: {}, node: 'qr' });
@@ -248,7 +262,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     expect(notice.textContent).not.toContain('raw engine text');
   });
 
-  it('saves a list’s item alone: its range read, as if it were the whole value', async () => {
+  it('saves a list’s item alone: its range, as if it were the whole value', async () => {
     saving();
     // A list value over a file: text, then a PNG item at 5, then the index and trailer
     const value = new Uint8Array(5 + PNG.length + 16 + 64);
@@ -256,15 +270,38 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     mockRequest.mockImplementation((_node: string, _port: string, at: number, length: number) =>
       reply(value.subarray(at, at + length), value.length)
     );
+    mockWrite.mockImplementation(writes(value.length));
     saveMonitorDataFromMenu('v', undefined, { offset: 5, length: PNG.length });
-    await waitFor(() => expect(mockFileWrite).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2));
     expect(mockSave.mock.calls[0][0]).toMatch(/\.png$/);
     expect(mockRequest.mock.calls.map(c => c.slice(2, 4))).toEqual([[5, PNG.length]]);
-    expect(mockFileWrite.mock.calls[0]).toEqual(['f1', 0, PNG, false]);
-    expect(mockFileWrite.mock.calls[1]).toEqual(['f1', PNG.length, new Uint8Array(0), true]);
+    expect(stretches()).toEqual([
+      [5, PNG.length, 0, false],
+      [5 + PNG.length, 0, PNG.length, true],
+    ]);
   });
 
-  it('reads a window again after the engine restarted', async () => {
+  it('has the engine write the value itself, the page reading its first window only', async () => {
+    saving();
+    const size = 3 * SAVE_CHUNK + 7;
+    mockRequest.mockReturnValue(reply(new Uint8Array(SAVE_CHUNK), size));
+    mockWrite.mockImplementation(writes(size));
+    saveMonitorDataFromMenu('v');
+    await waitFor(() => expect(mockSave.mock.results[0]?.value).resolves.toBe('C:/x/qr.png'));
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+    // Of the same output the first window was read from
+    expect(mockWrite.mock.calls[0].slice(0, 2)).toEqual(mockRequest.mock.calls[0].slice(0, 2));
+    // One after the other, to the value's end
+    let end = 0;
+    for (const [offset, length, at] of stretches()) {
+      expect([offset, at]).toEqual([end, end]);
+      end += length as number;
+    }
+    expect(end).toBe(size);
+    expect(stretches().at(-1)).toEqual([size, 0, size, true]);
+  });
+
+  it('reads the first window again after the engine restarted', async () => {
     saving();
     mockRequest
       .mockReturnValueOnce({
@@ -273,142 +310,150 @@ describe('Save the data as a file… from a monitor’s menu', () => {
       })
       .mockReturnValue(reply(PNG, PNG.length));
     saveMonitorDataFromMenu('v');
-    await waitFor(() => expect(mockFileWrite).toHaveBeenCalledTimes(2));
-    expect(mockFileWrite.mock.calls[0]).toEqual(['f1', 0, PNG, false]);
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2));
     expect(useSaveNotice.getState().failed).toBeNull();
   });
 
-  it('writes a window again after the engine restarted', async () => {
+  it('asks a stretch again, at its place, after the engine restarted', async () => {
     saving();
-    mockFileWrite.mockRejectedValueOnce(new BmError('engine-gone', 'gone')).mockResolvedValue({});
+    const size = 2 * SAVE_CHUNK;
+    mockRequest.mockReturnValue(reply(new Uint8Array(SAVE_CHUNK), size));
+    const gone = () => Promise.reject(new BmError('engine-gone', 'gone'));
+    mockWrite
+      .mockImplementationOnce(writes(size))
+      .mockImplementationOnce(gone)
+      .mockImplementationOnce(writes(size))
+      .mockImplementationOnce(gone)
+      .mockImplementation(writes(size));
     saveMonitorDataFromMenu('v');
-    await waitFor(() => expect(mockFileWrite).toHaveBeenCalledTimes(3));
-    expect(mockFileWrite.mock.calls[1]).toEqual(['f1', 0, PNG, false]);
+    await waitFor(() => expect(mockSave.mock.results[0]?.value).resolves.toBe('C:/x/qr.png'));
+    expect(stretches()).toEqual([
+      [0, SAVE_CHUNK, 0, false],
+      [SAVE_CHUNK, SAVE_CHUNK, SAVE_CHUNK, false],
+      [SAVE_CHUNK, SAVE_CHUNK, SAVE_CHUNK, false],
+      [size, 0, size, true],
+      [size, 0, size, true],
+    ]);
   });
 
   it('shows a long save’s progress with a Cancel that stops it and removes the file', async () => {
     render(<SaveNotice />);
     saving();
     const size = 3 * SAVE_CHUNK;
-    const window = new Uint8Array(SAVE_CHUNK);
-    let release: () => void = () => undefined;
-    mockRequest.mockImplementationOnce(() => reply(window, size));
-    // The second window waits, so the save is still running when its progress shows
-    mockRequest.mockImplementation(() => ({
-      result: new Promise(resolve => {
-        release = () => resolve({ bytes: window, size });
-      }),
-      cancel: jest.fn(),
-    }));
+    mockRequest.mockReturnValue(reply(new Uint8Array(SAVE_CHUNK), size));
+    // The second stretch waits for the engine, until its cancel is answered
+    let answer: () => void = () => undefined;
+    let signal: AbortSignal | undefined;
+    mockWrite.mockImplementationOnce(writes(size));
+    mockWrite.mockImplementation((...a: unknown[]) => {
+      signal = (a[5] as { signal: AbortSignal }).signal;
+      return new Promise((_, reject) => {
+        answer = () => reject(new BmError('cancelled', 'the request was cancelled'));
+      });
+    });
     act(() => saveMonitorDataFromMenu('v'));
     const progress = await screen.findByRole('status', {}, { timeout: 3000 });
     expect(progress.getAttribute('data-bm-save-notice')).toBe('progress');
     expect(progress.textContent).toContain('Saving the data… 1 MiB of 3 MiB');
+    expect(signal?.aborted).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    act(() => release());
+    // The engine's request is cancelled, and its file removed only once it has answered
+    expect(signal?.aborted).toBe(true);
+    await act(() => new Promise(resolve => setTimeout(resolve, 30)));
+    expect(useSaveNotice.getState().failed).toBeNull();
+    act(() => answer());
     await waitFor(() =>
       expect(screen.getByRole('status').getAttribute('data-bm-save-notice')).toBe('failed')
     );
     expect(screen.getByRole('status').textContent).toBe(
       'The data wasn’t saved: the save was cancelled. The partial file was removed.'
     );
-    // Nothing past the second window was written
-    expect(mockFileWrite.mock.calls.map(c => c[1])).toEqual([0, SAVE_CHUNK]);
+    // Nothing is asked after the cancelled stretch
+    expect(stretches().map(s => s[2])).toEqual([0, SAVE_CHUNK]);
   });
 
   it('fails, with the file removed, when the value changes while it’s being saved', async () => {
     render(<SaveNotice />);
     saving();
     const size = 3 * SAVE_CHUNK;
-    const old = new Uint8Array(SAVE_CHUNK).fill(1);
-    // The first window is the old value's; an edit upstream (a param) comes before the second
-    mockRequest.mockImplementationOnce(() => reply(old, size));
-    mockRequest.mockImplementation(() => {
+    mockRequest.mockReturnValue(reply(new Uint8Array(SAVE_CHUNK), size));
+    // An edit upstream (a param) comes with the second stretch
+    mockWrite.mockImplementationOnce(writes(size));
+    mockWrite.mockImplementation((...a: [string, string, number, number]) => {
       useEngineStore.getState().setKeys({ qr: 'k1-edited', v: 'k2' });
-      return reply(new Uint8Array(SAVE_CHUNK).fill(2), size);
+      return writes(size)(...a);
     });
     act(() => saveMonitorDataFromMenu('v'));
     const notice = await screen.findByRole('status');
     expect(notice.textContent).toBe(
       'The data wasn’t saved: the value changed while it was being saved. The partial file was removed.'
     );
-    // Only the old value's first window was written: none of the new value's bytes
-    expect(mockFileWrite.mock.calls.map(c => c[2])).toEqual([old]);
+    expect(stretches().map(s => s[2])).toEqual([0, SAVE_CHUNK]);
   });
 
   /**
-   * An edit that reaches the engine as a window is written: the next window is the new value's
-   * while the keys (taken at each sync) still say the old. `sync` ends the edit's sync with the
-   * keys it gives
+   * An edit that reaches the engine as the second stretch is written: its bytes may be the new
+   * value's while the keys (taken at each sync) still say the old. `sync` ends the edit's sync with
+   * the keys it gives
    */
-  function editDuringSave(edited: Uint8Array) {
-    const size = 3 * SAVE_CHUNK;
-    const old = new Uint8Array(SAVE_CHUNK).fill(1);
-    let value: Uint8Array = old;
-    mockRequest.mockImplementation(() => reply(value, size));
-    mockFileWrite.mockImplementationOnce(() => {
-      mockGeneration = 2;
-      value = edited;
-      return Promise.resolve({});
-    });
-    return {
-      old,
-      sync: (qrKey: string, now: Uint8Array) =>
-        act(() => {
-          value = now;
-          useEngineStore.getState().setKeys({ qr: qrKey, v: 'k2' });
-          useEngineStore.getState().setSynced(2);
-        }),
-    };
+  function editDuringSave() {
+    const size = 2 * SAVE_CHUNK;
+    mockRequest.mockReturnValue(reply(new Uint8Array(SAVE_CHUNK), size));
+    mockWrite
+      .mockImplementationOnce(writes(size))
+      .mockImplementationOnce((...a: [string, string, number, number]) => {
+        mockGeneration = 2;
+        return writes(size)(...a);
+      })
+      .mockImplementation(writes(size));
+    return (qrKey: string) =>
+      act(() => {
+        useEngineStore.getState().setKeys({ qr: qrKey, v: 'k2' });
+        useEngineStore.getState().setSynced(2);
+      });
   }
 
   it('waits for an edit in flight to sync, and fails when it changed the value', async () => {
     render(<SaveNotice />);
     saving();
-    const edited = new Uint8Array(SAVE_CHUNK).fill(2);
-    const { old, sync } = editDuringSave(edited);
+    const sync = editDuringSave();
     act(() => saveMonitorDataFromMenu('v'));
-    await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
-    // The second window came from the edited graph: it isn't written while the sync is pending
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2));
+    // Nothing more is asked while the sync is pending
     await new Promise(resolve => setTimeout(resolve, 30));
-    expect(mockFileWrite.mock.calls.map(c => c[2])).toEqual([old]);
-    sync('k1-edited', edited);
+    expect(mockWrite).toHaveBeenCalledTimes(2);
+    sync('k1-edited');
     const notice = await screen.findByRole('status');
     expect(notice.textContent).toBe(
       'The data wasn’t saved: the value changed while it was being saved. The partial file was removed.'
     );
-    expect(mockFileWrite.mock.calls.map(c => c[2])).toEqual([old]);
+    expect(mockWrite).toHaveBeenCalledTimes(2);
   });
 
-  it('reads a window again when an edit in flight is undone before its sync', async () => {
+  it('writes a stretch again when an edit in flight is undone before its sync', async () => {
     saving();
-    const { old, sync } = editDuringSave(new Uint8Array(SAVE_CHUNK).fill(2));
+    const sync = editDuringSave();
     saveMonitorDataFromMenu('v');
-    await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2));
     // Edited and edited back: the keys at the sync are the old ones
-    sync('k1', old);
+    sync('k1');
     await waitFor(() => expect(mockSave.mock.results[0]?.value).resolves.toBe('C:/x/qr.png'));
-    // Every byte written is the old value's: the window read during the edit was read again
-    const written = mockFileWrite.mock.calls.map(c => c[2] as Uint8Array);
-    expect(written.reduce((n, b) => n + b.length, 0)).toBe(3 * SAVE_CHUNK);
-    expect(written.every(b => b.every(x => x === 1))).toBe(true);
+    // The stretch written during the edit is replaced, at its place
+    expect(stretches().map(s => s[2])).toEqual([0, SAVE_CHUNK, SAVE_CHUNK, 2 * SAVE_CHUNK]);
     expect(useSaveNotice.getState().failed).toBeNull();
   });
 
-  it('fails when a window after the first ends stale, never reading it from the new value', async () => {
+  it('fails when a stretch ends stale, never writing it from the new value', async () => {
     render(<SaveNotice />);
     saving();
-    const size = 3 * SAVE_CHUNK;
-    mockRequest
-      .mockImplementationOnce(() => reply(new Uint8Array(SAVE_CHUNK), size))
-      .mockImplementation(() => ({
-        result: Promise.reject(new BmError('stale', 'an edit made the request stale')),
-        cancel: jest.fn(),
-      }));
+    mockRequest.mockReturnValue(reply(new Uint8Array(SAVE_CHUNK), 3 * SAVE_CHUNK));
+    mockWrite
+      .mockImplementationOnce(writes(3 * SAVE_CHUNK))
+      .mockRejectedValue(new BmError('stale', 'an edit made the request stale'));
     act(() => saveMonitorDataFromMenu('v'));
     const notice = await screen.findByRole('status');
     expect(notice.textContent).toContain('the value changed while it was being saved');
-    expect(mockRequest).toHaveBeenCalledTimes(2);
+    expect(mockWrite).toHaveBeenCalledTimes(2);
   });
 
   it('reads the first window again when an edit makes it stale, before anything is written', async () => {
@@ -420,7 +465,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
       })
       .mockReturnValue(reply(PNG, PNG.length));
     saveMonitorDataFromMenu('v');
-    await waitFor(() => expect(mockFileWrite).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2));
     expect(useSaveNotice.getState().failed).toBeNull();
   });
 
@@ -511,7 +556,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     expect(screen.getByRole('status').textContent).toBe('The data wasn’t saved: earlier.');
     saving();
     act(() => saveMonitorDataFromMenu('v'));
-    await waitFor(() => expect(mockFileWrite).toHaveBeenCalled());
+    await waitFor(() => expect(mockWrite).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   });
 

@@ -4645,26 +4645,32 @@ The Save actions show why they are unavailable when the input has no value, fail
   to save Generate QR.png" with **Save…**, whose click opens the picker and goes on with the same
   save, and a close control. The offer is for the value as it was: it goes when the value's key
   changes (an edit upstream; a source's offer when the source changes), when another sheet,
-  definition or document is shown (node ids repeat between sheets), or by its close control. The file the engine writes is opened as a save target: `fileWrite` writes nothing else
-  (ENGINE.md, "Documents"). On the desktop the host refuses a save into a file the engine reads (a
+  definition or document is shown (node ids repeat between sheets), or by its close control. The file
+  the engine writes is opened as a save target, and it writes no other (ENGINE.md, "Documents"). On the desktop the host refuses a save into a file the engine reads (a
   value's source, the document), by any name of it: "This file is being read by the sheet; choose
   another name" (HOST.md).
-- **In windows:** the page reads the value from the engine 1 MiB at a time and sends each to the
-  engine's `fileWrite` (ENGINE.md, "Documents"), written at its offset before the next is read,
-  so a value of hundreds of MiB is never held whole. A window read or written when the engine
-  restarted (`engine-gone`) is tried again, as the monitors' reads.
+- **In stretches:** the page reads only the value's first 1 MiB, for the file's type. The engine
+  writes the value into the file itself (`valueWrite`: ENGINE.md, "Documents"), a stretch at a time
+  as the page asks (`writeInStretches` in `save-value.ts`), each before the next, so a value of
+  hundreds of MiB is never held whole. A stretch is 1 MiB at first, twice the last one while they
+  take less than 0.1 s, to 16 MiB, and half of it once one takes more than 0.4 s, so the progress
+  moves on a slow value too. One asked when the engine restarted (`engine-gone`) is asked again at
+  its place, as the monitors' reads. A text the page makes (a Diff's patch, a Report) goes to
+  `fileWrite` 1 MiB at a time.
 - **One value** (`steady-reads.ts`): the file holds the value as it was at its first window: the
   save keeps the value's key (`value-keys.ts`) from that read. An edit that changes it while the save runs (a
-  parameter upstream), seen as a new key or a window ending `stale`, fails the save: "The data
+  parameter upstream), seen as a new key or a stretch ending `stale`, fails the save: "The data
   wasn't saved: the value changed while it was being saved." Only
   the first window is read again after an edit, before anything is written. The keys change only
-  when a sync ends, while a window asked after an edit reached the engine is already the new
-  value's: a window counts only when no edit was in flight from its ask to its answer (the
+  when a sync ends, while a stretch asked after an edit reached the engine is already the new
+  value's: a stretch counts only when no edit was in flight from its ask to its answer (the
   client's generation unchanged and synced). Otherwise the save waits for the sync and compares
-  the keys: a new key fails it, the same (an edit undone) reads the window again.
+  the keys: a new key fails it, the same (an edit undone) writes the stretch again, over what it wrote.
 - **Progress:** a save running longer than about a second shows "Saving the data… 12 MiB of
-  300 MiB" in the notice, with **Cancel**, which stops it after the window being written. On the
-  web the copy into the chosen file is its own stage, "Writing the chosen file… 120 MiB of
+  300 MiB" in the notice, with **Cancel**, which cancels the
+  engine's write: it stops within a piece of 1 MiB, or at once while the value is still computed,
+  and the file is removed only when the engine has answered. On the web and in VS Code the copy
+  into the chosen file is its own stage, "Writing the chosen file… 120 MiB of
   300 MiB", its Cancel aborting the copy, which commits nothing. The notice shows only the current
   save's state: a save that starts puts an earlier one's words away.
 - **The suggested name:** the view's own name when it has one ("Names"), else the title of the node
