@@ -17,8 +17,8 @@ Worked with `2.0.0`; substitute the version.
 
 - [ ] `master` is ready: every PR merged, its Checks run green.
 - [ ] `npm run check` is green locally.
-- [ ] The engine's sanitizers and fuzz run, which pull requests leave out, are green on what is
-  released. The sanitizers: `gh workflow run bitsmixer-engine.yml --ref master`, and on the release
+- [ ] The engine's macOS, sanitizer and fuzz jobs, which pull requests leave out, are green on what is
+  released. macOS and the sanitizers: `gh workflow run bitsmixer-engine.yml --ref master`, and on the release
   branch when it has engine changes of its own. The fuzz job finds nothing to do in that run, since
   it compares with `master`: look at the last Sunday's run, which fuzzes every op, and at the nights
   since, which fuzz what changed.
