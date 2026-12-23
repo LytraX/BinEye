@@ -443,17 +443,58 @@ describe('Save the data as a file… from a monitor’s menu', () => {
     expect(useSaveNotice.getState().failed).toBeNull();
   });
 
-  it('fails when a stretch ends stale, never writing it from the new value', async () => {
+  /** An edit that ends the second stretch: the engine says so before the page knows of the edit */
+  function endedByEdit() {
+    const size = 2 * SAVE_CHUNK;
+    mockRequest.mockReturnValue(reply(new Uint8Array(SAVE_CHUNK), size));
+    mockWrite
+      .mockImplementationOnce(writes(size))
+      .mockImplementationOnce(() => {
+        setTimeout(() => (mockGeneration = 2), 5);
+        return Promise.reject(new BmError('stale', 'an edit made the request stale'));
+      })
+      .mockImplementation(writes(size));
+    return (qrKey: string) =>
+      act(() => {
+        useEngineStore.getState().setKeys({ qr: qrKey, v: 'k2' });
+        useEngineStore.getState().setSynced(2);
+      });
+  }
+
+  it('fails when an edit that ended a stretch changed the value, writing none of the new', async () => {
     render(<SaveNotice />);
     saving();
-    mockRequest.mockReturnValue(reply(new Uint8Array(SAVE_CHUNK), 3 * SAVE_CHUNK));
-    mockWrite
-      .mockImplementationOnce(writes(3 * SAVE_CHUNK))
-      .mockRejectedValue(new BmError('stale', 'an edit made the request stale'));
+    const sync = endedByEdit();
     act(() => saveMonitorDataFromMenu('v'));
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2));
+    await act(() => new Promise(resolve => setTimeout(resolve, 100)));
+    expect(mockWrite).toHaveBeenCalledTimes(2);
+    sync('k1-edited');
     const notice = await screen.findByRole('status');
     expect(notice.textContent).toContain('the value changed while it was being saved');
     expect(mockWrite).toHaveBeenCalledTimes(2);
+  });
+
+  it('writes a stretch again that an edit ended, once the edit is undone', async () => {
+    saving();
+    const sync = endedByEdit();
+    saveMonitorDataFromMenu('v');
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(2));
+    await act(() => new Promise(resolve => setTimeout(resolve, 100)));
+    sync('k1');
+    await waitFor(() => expect(mockSave.mock.results[0]?.value).resolves.toBe('C:/x/qr.png'));
+    expect(stretches().map(s => s[2])).toEqual([0, SAVE_CHUNK, SAVE_CHUNK, 2 * SAVE_CHUNK]);
+    expect(useSaveNotice.getState().failed).toBeNull();
+  });
+
+  it('gives up on a stretch that ends stale each time', async () => {
+    render(<SaveNotice />);
+    saving();
+    mockRequest.mockReturnValue(reply(new Uint8Array(SAVE_CHUNK), 3 * SAVE_CHUNK));
+    mockWrite.mockRejectedValue(new BmError('stale', 'an edit made the request stale'));
+    act(() => saveMonitorDataFromMenu('v'));
+    await waitFor(() => expect(useSaveNotice.getState().failed).not.toBeNull(), { timeout: 4000 });
+    expect(screen.getByRole('status').textContent).toContain('the value changed');
   });
 
   it('reads the first window again when an edit makes it stale, before anything is written', async () => {

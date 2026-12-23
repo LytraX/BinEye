@@ -4659,14 +4659,14 @@ The Save actions show why they are unavailable when the input has no value, fail
   `fileWrite` 1 MiB at a time.
 - **One value** (`steady-reads.ts`): the file holds the value as it was at its first window: the
   save keeps the value's key (`value-keys.ts`) from that read. An edit that changes it while the save runs (a
-  parameter upstream), seen as a new key or a stretch ending `stale`, fails the save: "The data
+  parameter upstream), seen as a new key, fails the save: "The data
   wasn't saved: the value changed while it was being saved." Only
   the first window is read again after an edit, before anything is written. The keys change only
   when a sync ends, while a stretch asked after an edit reached the engine is already the new
   value's: a stretch counts only when no edit was in flight from its ask to its answer (the
-  client's generation unchanged and synced). Otherwise the save waits for the sync and compares
-  the keys: a new key fails it, the same (an edit undone) writes the stretch again, over what it
-  wrote.
+  client's generation unchanged and synced). Otherwise, or when an edit ended it (`stale`), the save
+  waits for the sync and compares the keys: a new key fails it, the same (an edit undone) writes the
+  stretch again, over what it wrote.
 - **Progress:** a save running longer than about a second shows "Saving the data… 12 MiB of
   300 MiB" in the notice, with **Cancel**, which cancels the engine's write: it stops within a piece
   of 1 MiB, or at once while the value is still computed, and the file is removed only when the
