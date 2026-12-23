@@ -70,4 +70,13 @@
   &[hidden] {
     display: none;
   }
+
+  // Over all the canvas, so nothing under the pointer reacts while the box is drawn: a sheet of many
+  // nodes would be restyled on every move
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -200vmax;
+    pointer-events: auto;
+  }
 }

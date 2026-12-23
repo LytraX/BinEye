@@ -6,6 +6,14 @@
   pointer-events: auto;
 }
 
+// Over the baseline's `box-sizing: inherit`, which has the browser work out the style of all of a
+// node's content each time the node moves. Weaker than a class, so a content's own still counts
+div:where(.root) *::before,
+div:where(.root) *::after,
+div:where(.root) * {
+  box-sizing: border-box;
+}
+
 .container {
   width: 100%;
   height: 100%;
