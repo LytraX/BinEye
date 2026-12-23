@@ -108,6 +108,89 @@ describe('the schema', () => {
   });
 });
 
+describe('entries by id', () => {
+  interface Kept {
+    other: { size: number };
+    byId: Record<string, { n: number; more?: string }>;
+  }
+  const KEPT: SettingsDefinition<Kept> = {
+    key: 'test-kept',
+    version: 1,
+    defaults: () => ({ other: { size: 1 }, byId: {} }),
+    // The three highest, and only what has a number
+    fix: v => ({
+      ...v,
+      byId: Object.fromEntries(
+        Object.entries(v.byId)
+          .filter(([, e]) => typeof (e as Partial<Kept['byId'][string]> | null)?.n === 'number')
+          .sort(([, a], [, b]) => b.n - a.n)
+          .slice(0, 3)
+      ),
+    }),
+    entries: [['byId']],
+  };
+  const byId = { a: { n: 1, more: 'x' }, b: { n: 2 } };
+
+  it('are read as stored, but for what fix leaves out; other unknown keys stay out', () => {
+    const stored = { byId: { ...byId, c: 'no', d: null }, other: { size: 2, later: 1 }, later: 1 };
+    expect(readSettingsValue(KEPT, stored)).toEqual({
+      ok: true,
+      value: { other: { size: 2 }, byId },
+    });
+    expect(readSettingsValue(KEPT, { byId: [] })).toEqual({ ok: false });
+    expect(readSettingsValue(KEPT, {})).toEqual({ ok: true, value: KEPT.defaults() });
+  });
+
+  it('change whole, each by its id', () => {
+    const next = { other: { size: 1 }, byId: { a: { n: 1 }, c: { n: 3 } } };
+    expect(leafChanges({ other: { size: 1 }, byId }, next, KEPT.entries)).toEqual([
+      { path: ['byId', 'a'], value: { n: 1 } },
+      { path: ['byId', 'b'], value: undefined },
+      { path: ['byId', 'c'], value: { n: 3 } },
+    ]);
+  });
+
+  it('are written over what another window stored; one that goes or is left out isn’t kept', () => {
+    const storage = memory({
+      [KEPT.key]: JSON.stringify({ version: 3, later: 1, byId: { ...byId, c: 'no', z: { n: 9 } } }),
+    });
+    const host = storageSettingsHost(storage);
+    host.write(KEPT, [
+      { path: ['byId', 'z'], value: undefined },
+      { path: ['byId', 'd'], value: { n: 4 } },
+      { path: ['byId', 'e'], value: { n: 5 } },
+    ]);
+    expect(JSON.parse(storage.getItem(KEPT.key) ?? '')).toEqual({
+      version: 3,
+      later: 1,
+      other: { size: 1 },
+      byId: { b: { n: 2 }, d: { n: 4 }, e: { n: 5 } },
+    });
+  });
+
+  it('go one by one to VS Code, those left out too', () => {
+    const posted: unknown[] = [];
+    const state = { [KEPT.key]: { version: 1, byId: { ...byId, c: { n: 3 } } } };
+    const host = vscodeSettingsHost(
+      { config: {}, state, migrated: [], userSet: [] },
+      m => posted.push(m),
+      () => undefined,
+      null
+    );
+    host.write(KEPT, [{ path: ['byId', 'd'], value: { n: 4 } }]);
+    expect(posted.slice(1)).toEqual([
+      {
+        type: 'bineye.settings.update',
+        state: [
+          { key: KEPT.key, path: ['byId', 'd'], value: { n: 4 } },
+          { key: KEPT.key, path: ['byId', 'a'] },
+        ],
+      },
+    ]);
+    expect(host.read(KEPT).byId).toEqual({ b: { n: 2 }, c: { n: 3 }, d: { n: 4 } });
+  });
+});
+
 describe('the storage host', () => {
   it('writes the changed leaves over what another window stored since', () => {
     const storage = memory();

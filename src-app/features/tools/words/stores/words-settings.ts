@@ -2,12 +2,17 @@
  * Words settings (docs/en/architecture/formats/OTHER_PERSISTED_DATA.md): the key
  * `tool-words-settings` of the settings layer (`@utils/store/settings`, SETTINGS.md): the storage
  * file on the desktop, `localStorage` on the web; in VS Code, `dragLock` and the PNG scale are VS
- * Code settings (`bineye.words.calculator.*`) and the operations sidebar's state is kept in the
+ * Code settings (`bineye.words.calculator.*`) and the sidebars' state is kept in the
  * extension's `globalState`. Read once when this module loads, over the defaults deeply;
  * written 100 ms after a change; a change made in another window shows at once.
  */
 import type { WordsSettings } from '@domain/settings';
 import { DEFAULT_PNG_SCALE, pngScaleOf } from '@features/node-canvas/export/png-scales';
+import {
+  defaultMonitorSidebarSettings,
+  readMonitorSidebarSettings,
+  type MonitorSidebarSettings,
+} from '@features/node-canvas/monitor-sidebar/monitor-sidebar-settings';
 import {
   defaultOpsSidebarSettings,
   readOpsSidebarSettings,
@@ -29,6 +34,7 @@ export function defaultWordsSettings(): WordsSettings {
         dragLock: true,
         exportPngScale: DEFAULT_PNG_SCALE,
         picker: defaultOpsSidebarSettings(),
+        sidebar: defaultMonitorSidebarSettings(),
       },
     },
   };
@@ -46,6 +52,7 @@ export const WORDS_SETTINGS: SettingsDefinition<WordsSettings> = {
           ...calculator,
           exportPngScale: exportPngScale(value),
           picker: readOpsSidebarSettings(calculator.picker),
+          sidebar: readMonitorSidebarSettings(calculator.sidebar),
         },
       },
     };
@@ -64,6 +71,10 @@ interface WordsSettingsActions {
     value: CalculatorSettings[K]
   ) => void;
   setSidebarSetting: SetOpsSidebarSetting;
+  setMonitorsSetting: <K extends keyof MonitorSidebarSettings>(
+    key: K,
+    value: MonitorSidebarSettings[K]
+  ) => void;
 }
 
 /** The store of Words' settings on `host` (the app's; a test gives its own) */
@@ -80,6 +91,12 @@ export function createWordsSettingsStore(host: SettingsHost = settingsHost) {
         return { sheets: { ...sheets, calculator: { ...sheets.calculator, picker } } };
       });
     },
+    setMonitorsSetting(key, value) {
+      update(({ sheets }) => {
+        const sidebar = { ...sheets.calculator.sidebar, [key]: value };
+        return { sheets: { ...sheets, calculator: { ...sheets.calculator, sidebar } } };
+      });
+    },
   }));
 }
 
@@ -94,6 +111,13 @@ export function setCalculatorSetting<K extends keyof CalculatorSettings>(
 
 export const setCalculatorSidebarSetting: SetOpsSidebarSetting = (key, value) =>
   useWordsSettingsStore.getState().setSidebarSetting(key, value);
+
+export function setMonitorsSetting<K extends keyof MonitorSidebarSettings>(
+  key: K,
+  value: MonitorSidebarSettings[K]
+) {
+  useWordsSettingsStore.getState().setMonitorsSetting(key, value);
+}
 
 /** The PNG scale chosen: 2 when the stored one isn't a scale */
 export function exportPngScale(settings: WordsSettings): number {

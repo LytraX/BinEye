@@ -6,7 +6,7 @@
 export interface TabSource {
   /** The source node's title */
   node: string;
-  /** The output's name */
+  /** The output's name; '' for one that has none */
   output: string;
 }
 
@@ -28,7 +28,8 @@ export function tabDescriptions(
     for (const [, s] of sources) if (s) count.set(s.node, (count.get(s.node) ?? 0) + 1);
     for (const [id, s] of sources) {
       if (!s) continue;
-      out.set(id, (count.get(s.node) ?? 0) > 1 ? `${s.node} · ${s.output}` : s.node);
+      const named = s.output !== '' && (count.get(s.node) ?? 0) > 1;
+      out.set(id, named ? `${s.node} · ${s.output}` : s.node);
     }
   }
   return out;

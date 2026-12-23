@@ -14,7 +14,7 @@ import { documents } from '@/bitsmixer/features/document/document';
 import * as vs from '@/bitsmixer/features/document/vscode-host';
 import * as web from '@/bitsmixer/features/document/web-storage';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import type { PinsBackend } from './sidebar-store';
+import type { PinsBackend } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 
 /** The web's owner for a file handle, found once per document and handle */
 const webOwners = new WeakMap<FileSystemFileHandle, Promise<string>>();

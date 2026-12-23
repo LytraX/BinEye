@@ -23,11 +23,11 @@
 
   // The bar: one line that keeps its actions, its information hidden whole from the last
   // (bar-fit.ts)
-  :has(> [data-bm-monitor-tools]) {
+  :has(> [data-monitor-tools]) {
     overflow: hidden;
   }
 
-  [data-bm-monitor-tools] {
+  [data-monitor-tools] {
     flex: none;
   }
 
@@ -62,14 +62,6 @@
   min-height: 0;
   min-width: 0;
   background-color: var(--joy-palette-background-surface);
-
-  // The canvas's minimap isn't here: the notice has the window's width. It lies over a view's
-  // text, so nothing shows through it
-  [data-bm-save-notice] {
-    width: max-content;
-    max-width: calc(100% - 24px);
-    background-color: rgb(15, 23, 42);
-  }
 }
 
 .columnHeader {
@@ -81,8 +73,9 @@
   user-select: none;
 }
 
-// The strip's last control: the lock on the view shown
-.lock {
+// The strip's last control: the lock on the view shown. Twice the class: Joy's own size has the same
+// weight as one, and which of the two is loaded last depends on the tool opened first
+.lock.lock {
   position: relative;
   flex: none;
   align-self: center;

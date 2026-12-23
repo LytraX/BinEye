@@ -8,44 +8,6 @@
   flex-direction: column;
 }
 
-// The view controls' row (node-canvas/ui/view-bar.tsx). The canvas's 240 px holds it at its
-// narrowest: the panels' toggles, the "⋯", Export and the legend. On the way there Export's word
-// gives way to its icon, then the zoom goes, then Move and Select go into the "⋯" (use-fit.ts), then
-// the gaps narrow
-.viewBar {
-  @container (max-width: 420px) {
-    [data-sheet-export] {
-      --sheet-export-icon: block;
-      flex: none;
-      min-width: 32px;
-      padding-inline: 0;
-    }
-
-    [data-sheet-export-word],
-    [data-sheet-export='ready'] :global(.MuiMenuButton-endDecorator) {
-      display: none;
-    }
-
-    // The chevron's place is the spinner's: alone in the button while the sheet exports
-    [data-sheet-export='busy'] :global(.MuiMenuButton-endDecorator) {
-      margin: 0;
-    }
-  }
-
-  @container (max-width: 362px) {
-    [data-view-zoom] {
-      display: none;
-    }
-  }
-
-  // The row's own gap can't follow its width, so its controls move closer themselves
-  @container (max-width: 264px) {
-    > * + * {
-      margin-inline-start: -5px;
-    }
-  }
-}
-
 // The engine notice: a quiet line at the canvas's bottom-left, clear of the minimap
 .notice {
   position: absolute;

@@ -14,6 +14,7 @@ import { isPlainObject } from '@shared/utils/object';
 import {
   isSettingsChangedMessage,
   isValidSettingValue,
+  leafAt,
   SETTINGS_META,
   withLeaf,
   type SettingsSnapshot,
@@ -23,9 +24,9 @@ import {
 import type { KeyValueStorage } from '../host-storage';
 import { Watchers, type SettingsHost } from './host';
 import {
-  leafAt,
   readSettingsValue,
   sameJson,
+  samePath,
   type SettingsDefinition,
   type VsCodeLeaf,
 } from './schema';
@@ -35,9 +36,6 @@ type Leaves = [VsCodeSettingName, VsCodeLeaf][];
 function leavesOf<T extends object>(def: SettingsDefinition<T>): Leaves {
   return Object.entries(def.vscode ?? {}) as Leaves;
 }
-
-const samePath = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((p, i) => p === b[i]);
 
 /** `value` without the leaves VS Code's configuration keeps */
 function withoutConfigLeaves(value: unknown, leaves: Leaves): unknown {
@@ -140,6 +138,23 @@ export function vscodeSettingsHost(
     post({ type: 'bineye.settings.migrate', key: def.key, config: moved, state: movedState });
   }
 
+  /** The stored entries that `fix` leaves out (one past a limit): they go with the next write */
+  function dropUnread<T extends object>(def: SettingsDefinition<T>): StatePatch[] {
+    const read = readSettingsValue(def, composed(def));
+    if (!read.ok) return [];
+    return (def.entries ?? []).flatMap(path => {
+      const used = leafAt(read.value, path) as Record<string, unknown>;
+      const stored = Object.keys(leafAt(state[def.key], path) ?? {});
+      return stored
+        .filter(id => used[id] === undefined)
+        .map(id => {
+          const patch = { key: def.key, path: [...path, id] };
+          state[def.key] = withLeaf(state[def.key], patch.path, undefined);
+          return patch;
+        });
+    });
+  }
+
   return {
     watchers,
     read(def) {
@@ -164,6 +179,7 @@ export function vscodeSettingsHost(
           state[def.key] = withLeaf(state[def.key], change.path, change.value);
         }
       }
+      if (patches.length) patches.push(...dropUnread(def));
       const kept = state[def.key];
       if (patches.length && isPlainObject(kept) && kept.version === undefined) {
         patches.push({ key: def.key, path: ['version'], value: def.version });

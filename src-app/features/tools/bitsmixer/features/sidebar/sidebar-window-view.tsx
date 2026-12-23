@@ -16,7 +16,7 @@ import {
 } from '@features/node-canvas/engine/engine-context';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { installWindowHistory } from '@/bitsmixer/features/document/history-controls';
-import { MonitorSidebarColumn, revealAwaited } from './monitor-sidebar';
+import { MonitorSidebarColumn, reveal } from './monitor-sidebar';
 import { startSidebarSync } from './sidebar';
 import { prepareSidebarWindow, sidebarWindowPageGone } from './sidebar-window';
 import { useSidebarWindow } from './sidebar-window-state';
@@ -31,7 +31,7 @@ export function SidebarWindowHost() {
   // This runs each time the page shows the sheet again. A sheet changed while hidden (an undo in the
   // window) is drawn as it was first, then anew: the frame after that has its nodes and viewport
   useEffect(() => {
-    const frame = requestAnimationFrame(() => revealAwaited(engine));
+    const frame = requestAnimationFrame(() => reveal.whenShown(engine));
     return () => cancelAnimationFrame(frame);
   }, [engine]);
   return null;

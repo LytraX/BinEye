@@ -1,0 +1,162 @@
+/**
+ * The calculator's monitor sidebar: the shared one (features/node-canvas/monitor-sidebar/) with the
+ * sheet's monitors. Its width and whether it's open are preferences (words-settings.ts).
+ */
+import { memo, useEffect, useState } from 'react';
+import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+import { useTranslation } from '@i18n';
+import { themeColor } from '@shared/theme/theme';
+import type { CalculatorNodeId } from '@shared/tools/words/domain/nodes';
+import type { SheetId } from '@shared/tools/words/domain/sheet';
+import { nodeHeaderTextColor } from '@shared/tools/words/node-types/node-colors';
+import type { MonitorKind } from '@shared/tools/words/node-types/monitor-number/model';
+import { isReferencedNumberNode } from '@shared/tools/words/node-types/number/model';
+import { nodeTitle } from '@shared/tools/words/node-titles';
+import { getNodeConnectionDefinitions } from '@shared/tools/words/edit/connection-helpers';
+import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
+import { MonitorSidebarPanel } from '@features/node-canvas/monitor-sidebar/monitor-sidebar';
+import { MonitorSidebarToggle } from '@features/node-canvas/monitor-sidebar/monitor-sidebar-toggle';
+import { MonitorViewBox } from '@features/node-canvas/monitor-sidebar/monitor-view-box';
+import { createReveal } from '@features/node-canvas/monitor-sidebar/reveal';
+import { useSidebar } from '@features/node-canvas/monitor-sidebar/sidebar-store';
+import { tabOrder } from '@features/node-canvas/monitor-sidebar/tab-model';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
+import {
+  selectCalculatorSheet,
+  selectNumberSheet,
+  useDocumentStore,
+  type DocumentData,
+} from '@/words/stores/document-store';
+import { setMonitorsSetting, useWordsSettingsStore } from '@/words/stores/words-settings';
+import { selectSheetSources, sheetEdges, sheetNodes } from '../hooks/sheet-values';
+import { MONITOR_ICONS } from '../nodes/monitor/monitor-icon';
+import { monitorKindOf, monitorTabs, startMonitorTabs } from './monitor-tabs';
+import { MonitorView } from './monitor-view';
+
+/** The panel's name in the page (`data-side-panel`) */
+export const MONITOR_PANEL = 'words-monitors';
+
+const COLORS = {
+  background: themeColor('tools.words.sheets.calculator.nodes.background'),
+  text: nodeHeaderTextColor('monitor'),
+  title: nodeHeaderTextColor('monitor'),
+};
+
+const reveal = createReveal(id => useCalculatorStore.getState().select(id, false));
+
+/** How many times the toggle asked for the focus in the panel */
+const useFocusAsks = create(() => 0);
+
+/** The sidebar's toggle, the toolbar's last control */
+export function CalculatorMonitorsToggle() {
+  const open = useWordsSettingsStore(s => s.sheets.calculator.sidebar.open);
+  return (
+    <MonitorSidebarToggle
+      open={open}
+      onOpenChange={next => setMonitorsSetting('open', next)}
+      onFocusAsk={() => useFocusAsks.setState(asks => asks + 1, true)}
+    />
+  );
+}
+
+/** The words of a tab, flat, so they are compared one by one */
+const FACTS = 5;
+
+/** A monitor's kind, title, "wired" or nothing, and where its input comes from */
+function factsOf(state: DocumentData, sheetId: SheetId, id: CalculatorNodeId): string[] {
+  const sheet = selectCalculatorSheet(state, sheetId);
+  const nodes = sheetNodes(sheet);
+  const node = nodes.find(n => n.id === id);
+  const kind = node && monitorKindOf(node);
+  if (!kind) return Array<string>(FACTS).fill('');
+  const intoIt = (edges: ReturnType<typeof sheetEdges>) => edges.find(e => e.to.node === id);
+  const wire = intoIt(sheetEdges(sheet));
+  // Through Reroutes, to the node that sends the value
+  const from = intoIt([...selectSheetSources(state, sheetId)])?.from ?? wire?.from;
+  const source = from && nodes.find(n => n.id === from.node);
+  const linked = isReferencedNumberNode(source) ? selectNumberSheet(state, source.refId) : null;
+  return [
+    kind,
+    nodeTitle(node),
+    wire ? 'wired' : '',
+    source ? nodeTitle(source, linked?.displayName) : '',
+    (source && getNodeConnectionDefinitions(source).find(p => p.id === from.port)?.label) ?? '',
+  ];
+}
+
+/**
+ * Without props, and out of the sheet's renders: a node dragged, a pan or another node's value draws
+ * nothing here
+ */
+export const CalculatorMonitorSidebar = memo(function CalculatorMonitorSidebar() {
+  const { t } = useTranslation();
+  const engine = useNodeCanvasEngine();
+  const settings = useWordsSettingsStore(s => s.sheets.calculator.sidebar);
+  // A closed operations sidebar takes no width
+  const beside = useWordsSettingsStore(({ sheets: { calculator } }) =>
+    calculator.picker.open ? calculator.picker.width : 0
+  );
+  const focusAsk = useFocusAsks();
+  /** How far down each open tab's view is, by its key */
+  const [scrolled] = useState(() => new Map<string, number>());
+  useEffect(() => startMonitorTabs(), []);
+
+  const sheetId = useSidebar(monitorTabs, s => s.shown?.sheet ?? '');
+  const ids = tabOrder(useSidebar(monitorTabs, s => s.tabs));
+  const facts = useDocumentStore(
+    useShallow(state => ids.flatMap(id => factsOf(state, sheetId, id)))
+  );
+  const of = (id: string) => {
+    const at = ids.indexOf(id) * FACTS;
+    const [kind = '', title = '', wired = '', node = '', output = ''] =
+      at < 0 ? [] : facts.slice(at, at + FACTS);
+    return { kind: kind as MonitorKind | '', title, wired: wired !== '', node, output };
+  };
+
+  return (
+    <MonitorSidebarPanel
+      tabs={monitorTabs}
+      place="panel"
+      colors={COLORS}
+      empty={t('ui.monitorSidebar.empty')}
+      tabOf={id => {
+        const { kind, title } = of(id);
+        const Icon = kind && MONITOR_ICONS[kind];
+        return { title, icon: Icon && <Icon aria-hidden /> };
+      }}
+      sourceOf={id => {
+        const { node, output } = of(id);
+        return node ? { node, output } : null;
+      }}
+      view={(id, keys) => {
+        const { kind, wired } = of(id);
+        return (
+          kind && (
+            <MonitorViewBox id={id} kind={kind} wired={wired}>
+              {box => (
+                <MonitorView
+                  sheetId={sheetId}
+                  id={id}
+                  kind={kind}
+                  width={box.width}
+                  scrolled={scrolled}
+                  viewKey={keys.view}
+                />
+              )}
+            </MonitorViewBox>
+          )
+        );
+      }}
+      onOpenTabs={isOpen => {
+        for (const key of [...scrolled.keys()]) if (!isOpen(key)) scrolled.delete(key);
+      }}
+      onReveal={id => reveal.onCanvas(engine, id)}
+      settings={settings}
+      onWidthChange={width => setMonitorsSetting('width', width)}
+      beside={beside}
+      focusAsk={focusAsk}
+      dataName={MONITOR_PANEL}
+    />
+  );
+});

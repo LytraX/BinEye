@@ -10,6 +10,7 @@ import path from 'node:path';
 const BM = 'src-app/features/tools/bitsmixer';
 const SIDEBAR_REACH = [
   `${BM}/features/sidebar/**/*.{ts,tsx}`,
+  'src-app/features/node-canvas/monitor-sidebar/**/*.{ts,tsx}',
   ...['hex', 'text', 'tree', 'image', 'entropy', 'check', 'diff', 'report', 'lists', 'query'].map(
     dir => `${BM}/features/${dir}/**/*.{ts,tsx}`
   ),
@@ -171,7 +172,7 @@ export default tseslint.config(
   },
   {
     // The shared node canvas library and the crafted controls serve every tool: they never import
-    // from Words (docs/en/architecture/node-canvas/README.md)
+    // from a tool (docs/en/architecture/node-canvas/README.md)
     files: ['src-app/features/node-canvas/**/*.{ts,tsx}', 'src-app/ui/controls/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
@@ -179,12 +180,12 @@ export default tseslint.config(
         {
           patterns: [
             {
-              // `@/words/...`, `@features/tools/words/...`, or a relative path into it
+              // `@/words/...`, `@/bitsmixer/...`, `@features/tools/...`, or a relative path into it
               // (`../tools/words/...`, `../../features/tools/words/...`)
               regex:
-                '^@/words(/|$)|^@features/tools/words(/|$)|^(\\.\\.?/)+(features/)?tools/words(/|$)',
+                '^@/(words|bitsmixer)(/|$)|^@features/tools(/|$)|^(\\.\\.?/)+(features/)?tools(/|$)',
               message:
-                'The node canvas library and ui/controls are shared: they never import from Words (features/tools/words).',
+                'The node canvas library and ui/controls are shared: they never import from a tool (features/tools).',
             },
           ],
         },

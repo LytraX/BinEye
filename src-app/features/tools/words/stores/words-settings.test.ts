@@ -9,7 +9,11 @@ const UNREADABLE = /^tool-words-settings\.unreadable\.\d{4}-\d\d-\d\dT\d\d:\d\d:
 
 /** The operations sidebar as it is at first */
 const picker = { width: 232, open: true, folded: [], pinned: [] };
-const defaults = () => ({ sheets: { calculator: { dragLock: true, exportPngScale: 2, picker } } });
+/** The monitor sidebar as it is at first */
+const sidebar = { width: 480, open: false };
+const defaults = () => ({
+  sheets: { calculator: { dragLock: true, exportPngScale: 2, picker, sidebar } },
+});
 
 type SettingsModule = typeof import('./words-settings');
 
@@ -30,14 +34,21 @@ function unreadableKeys() {
   return Object.keys(localStorage).filter(key => key.startsWith(`${KEY}.unreadable.`));
 }
 
+const listening = jest.spyOn(window, 'addEventListener');
+
 beforeEach(() => localStorage.clear());
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  // The test's module goes with it: listening on, it would be another tab in the next one
+  listening.mock.calls.forEach(([type, listener]) => window.removeEventListener(type, listener));
+  listening.mockClear();
+});
 
 describe('words settings: reading', () => {
   it('reads a stored value', async () => {
     localStorage.setItem(KEY, JSON.stringify({ sheets: { calculator: { dragLock: false } } }));
     expect(read(await load())).toEqual({
-      sheets: { calculator: { dragLock: false, exportPngScale: 2, picker } },
+      sheets: { calculator: { dragLock: false, exportPngScale: 2, picker, sidebar } },
     });
     expect(unreadableKeys()).toEqual([]);
   });
@@ -70,7 +81,9 @@ describe('words settings: reading', () => {
     ],
   ])('reads %s', async (raw, calculator) => {
     localStorage.setItem(KEY, raw);
-    expect(read(await load())).toEqual({ sheets: { calculator: { ...calculator, picker } } });
+    expect(read(await load())).toEqual({
+      sheets: { calculator: { ...calculator, picker, sidebar } },
+    });
   });
 
   it.each([
@@ -144,7 +157,12 @@ describe('words settings: the operations sidebar', () => {
   };
 
   it('an older stored value keeps what it has, with the sidebar as it is at first', async () => {
-    expect(await stored(undefined)).toEqual({ dragLock: false, exportPngScale: 3, picker });
+    expect(await stored(undefined)).toEqual({
+      dragLock: false,
+      exportPngScale: 3,
+      picker,
+      sidebar,
+    });
   });
 
   it('reads what is stored, and what is missing or broken as its default', async () => {
@@ -167,6 +185,50 @@ describe('words settings: the operations sidebar', () => {
       dragLock: false,
       exportPngScale: 2,
       picker: { ...picker, width: 320, pinned: ['number.link'] },
+      sidebar,
+    });
+  });
+});
+
+describe('words settings: the monitor sidebar', () => {
+  const stored = async (value: unknown) => {
+    const calculator = { dragLock: false, exportPngScale: 3, picker, sidebar: value };
+    localStorage.setItem(KEY, JSON.stringify({ sheets: { calculator } }));
+    return read(await load()).sheets.calculator;
+  };
+
+  it('an older stored value keeps what it has, with the sidebar closed', async () => {
+    expect(await stored(undefined)).toEqual({
+      dragLock: false,
+      exportPngScale: 3,
+      picker,
+      sidebar,
+    });
+  });
+
+  it('reads what is stored, its width within the limits', async () => {
+    expect((await stored({ width: 700, open: true })).sidebar).toEqual({ width: 700, open: true });
+    expect((await stored({ width: 9000, open: 'yes' })).sidebar).toEqual({
+      width: 1200,
+      open: false,
+    });
+    expect((await stored({ width: 10 })).sidebar).toEqual({ width: 280, open: false });
+    expect((await stored({ width: '700', open: true })).sidebar).toEqual({
+      width: 480,
+      open: true,
+    });
+  });
+
+  it('a change survives a reload, beside the operations sidebar', async () => {
+    jest.useFakeTimers();
+    const first = await load();
+    first.setMonitorsSetting('width', 640);
+    first.setMonitorsSetting('open', true);
+    jest.advanceTimersByTime(100);
+    expect(read(await load())).toEqual({
+      sheets: {
+        calculator: { ...defaults().sheets.calculator, sidebar: { width: 640, open: true } },
+      },
     });
   });
 });
@@ -185,7 +247,7 @@ describe('words settings: writing', () => {
 
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
       version: 1,
-      sheets: { calculator: { dragLock: false, exportPngScale: 2, picker } },
+      sheets: { calculator: { dragLock: false, exportPngScale: 2, picker, sidebar } },
     });
     expect(localStorage.getItem(copy)).toBe('not json');
   });
@@ -199,7 +261,7 @@ describe('words settings: writing', () => {
 
     expect(localStorage.getItem(KEY)).toBe(
       '{"version":1,"sheets":{"calculator":{"dragLock":true,"exportPngScale":3,' +
-        '"picker":{"width":232,"open":true,"folded":[],"pinned":[]}}}}'
+        '"picker":{"width":232,"open":true,"folded":[],"pinned":[]},"sidebar":{"width":480,"open":false}}}}'
     );
   });
 
@@ -215,7 +277,7 @@ describe('words settings: writing', () => {
     expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({
       version: 3,
       later: 1,
-      sheets: { calculator: { dragLock: false, grid: 'dots', exportPngScale: 2, picker } },
+      sheets: { calculator: { dragLock: false, grid: 'dots', exportPngScale: 2, picker, sidebar } },
     });
   });
 
@@ -230,7 +292,7 @@ describe('words settings: writing', () => {
       new StorageEvent('storage', { key: KEY, storageArea: localStorage, newValue: '' })
     );
     expect(read(settings)).toEqual({
-      sheets: { calculator: { dragLock: false, exportPngScale: 4, picker } },
+      sheets: { calculator: { dragLock: false, exportPngScale: 4, picker, sidebar } },
     });
     expect(before).toBeNull();
   });

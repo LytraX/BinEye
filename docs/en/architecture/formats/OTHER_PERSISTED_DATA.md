@@ -32,7 +32,8 @@ the key is left as it is until the next change.
 
 | Key | Web, PWA | Desktop | VS Code |
 |---|---|---|---|
-| `tool-words-settings` | `localStorage` | storage file | settings `bineye.words.*` |
+| `tool-words-settings` | `localStorage` | storage file | settings `bineye.words.*`; the sidebars' state in `globalState` |
+| `tool-words-pins` | `localStorage` | storage file | `globalState` ([below](#pinned-monitors-tool-words-pins)) |
 | `tool-bitsmixer-settings` | `localStorage` | storage file | settings `bineye.bitsmixer.*`; the panels' state in `globalState` |
 | `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
 | `app-settings` | not kept | storage file, in a copy that checks for updates | not kept |
@@ -50,7 +51,7 @@ the extension's `globalState`:
 
 - `bineye.appState`: an object by storage key, holding the key's app state (for
   `tool-bitsmixer-settings`: `picker` and `sidebar`; for `tool-words-settings`:
-  `sheets.calculator.picker`), with the settings' leaves left out. `bineye.lastTool` would be a string there, but VS Code never writes it: an editor is one
+  `sheets.calculator.picker` and `sheets.calculator.sidebar`; `tool-words-pins` whole), with the settings' leaves left out. `bineye.lastTool` would be a string there, but VS Code never writes it: an editor is one
   document of one tool.
 - `bineye.settings.migrated`: the keys whose values were moved from a webview's `localStorage`
   (the 4.2.x place, one value per webview origin), so each moves once.
@@ -134,7 +135,8 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
     "calculator": {
       "dragLock": true,
       "exportPngScale": 2,
-      "picker": { "width": 232, "open": true, "folded": [], "pinned": [] }
+      "picker": { "width": 232, "open": true, "folded": [], "pinned": [] },
+      "sidebar": { "width": 480, "open": false }
     }
   }
 }
@@ -152,10 +154,39 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
   `mapper`, `operation-math`, ...; the Pinned group's is `pinned`), `pinned` entry keys (a kind, or
   `<kind>.<variant>`: `monitor.led`, `operation.add`). A key this version doesn't know is kept. A
   stored value without `picker` (4.2.x and older) reads the defaults; an older version ignores it.
+- `sheets.calculator.sidebar`: the calculator's monitor sidebar, app state: `width` 280 to 1200
+  (`480`, clamped, rounded) and `open` (`false`). A stored value without it (4.3.x and older) reads the
+  defaults. Its pinned tabs are [below](#pinned-monitors-tool-words-pins).
 - Before 2.0, an unreadable value made valtio-persist's `persist()` reject, so the module's
   top-level `await` threw and the app didn't start. Before the settings layer, the stored object
   was merged over the defaults with a **shallow** spread: a stored `sheets` without a setting lost
   that setting's default.
+
+### Pinned monitors: `tool-words-pins`
+
+`src-app/features/tools/words/stores/monitor-pins.ts` (`MONITOR_PINS`): the pinned tabs of the
+calculator's monitor sidebar, on this device.
+
+```json
+{
+  "version": 1,
+  "sheets": {
+    "V1StGXR8_Z5jdHi6B-myT": { "at": 1797000000000, "pins": ["a1", "b2..lock"] }
+  }
+}
+```
+
+- `sheets`: an entry for each sheet with pins, by the sheet's id
+  ([entries by id](../SETTINGS.md#entries-by-id)). A sheet that has none has no entry.
+- `at`: when its pins last changed, in milliseconds since 1970. The 100 sheets last changed are kept.
+- `pins`: the pinned monitors' ids in their order, as `pinEntry` writes them
+  (`src-shared/typescript/domain/pin-entry.ts`): `..lock` after the one that the view is locked on.
+- A Words document has no id of its own, but its sheets' ids stay the same from the first save on. So
+  the pins of an unsaved document are kept too, and **two copies of a file share their pins**.
+- An entry that isn't of this form is left out; other fields in one are kept. A pin whose monitor
+  isn't on its sheet stays stored until that sheet's pins change, so opening an older copy of a file
+  keeps the pins. A sheet that isn't in the open document keeps its entry.
+- Nothing of it is in the document or its session: pinning is no edit.
 
 ### BitsMixer settings: `tool-bitsmixer-settings`
 

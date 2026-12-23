@@ -9,11 +9,10 @@ import {
   useCalculatorStore,
   useDocumentStore,
 } from '@/words/stores';
-import { ConverterPicker } from '@/words/ui/num-converter-picker';
-import { DefaultIntConverters } from '@shared/domain/blocks';
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind } from '@shared/tools/words/node-types/models';
 import { useIdentityItems } from '../base/identity-items';
+import { MonitorFormats } from './monitor-formats';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 
 /**
@@ -25,9 +24,6 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
   const clipboardRefused = useClipboardRefusal(state => state.text);
   const copy = useCopyText();
   const removeNode = useCalculatorStore(state => state.removeNode);
-  const updateMonitorNodeConverters = useCalculatorStore(
-    state => state.updateMonitorNodeConverters
-  );
   const { anchorEl, place, node: menuNode, hideMoreMenu } = useCalculatorNodeMoreMenu();
 
   // Get the live node from the store to ensure reactivity
@@ -53,21 +49,6 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
     removeNode(node.id);
   };
 
-  const handleChangeConverters = (converters: string[]) => {
-    if (!node) return;
-    updateMonitorNodeConverters(node.id, converters);
-  };
-
-  const handleResetConverters = () => {
-    if (!node) return;
-    updateMonitorNodeConverters(node.id, DefaultIntConverters);
-  };
-
-  const handleClearConverters = () => {
-    if (!node) return;
-    updateMonitorNodeConverters(node.id, []);
-  };
-
   // Formats are a Number monitor's
   const numberMonitor = isKind(node, 'monitor.number') ? node : null;
 
@@ -89,15 +70,9 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
           flexWrap="wrap"
           gap={0.5}
         >
-          <ConverterPicker
-            inline
-            itemsPerRow={8}
-            maxWidth={300}
-            value={numberMonitor ? (numberMonitor.converters ?? DefaultIntConverters) : []}
-            onChange={handleChangeConverters}
-            onReset={handleResetConverters}
-            onClear={handleClearConverters}
-          />
+          {numberMonitor && (
+            <MonitorFormats id={numberMonitor.id} converters={numberMonitor.converters} />
+          )}
         </ContextMenu.Surface>
         <ContextMenu.Divider />
       </ContextMenu.Group>

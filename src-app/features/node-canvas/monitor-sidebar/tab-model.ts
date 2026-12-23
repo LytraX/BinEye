@@ -1,5 +1,5 @@
 /**
- * The monitor sidebar's tabs on one sheet (UI.md, "The monitor sidebar"): pure functions over
+ * The monitor sidebar's tabs on one sheet (node-canvas/README.md, "The monitor sidebar"): pure functions over
  * `SheetTabs`, the state the sidebar store keeps per document sheet.
  * - The tabs are the pinned monitors, in the order they were pinned, then the one temporary tab
  *   (its title in italics), which a new choice replaces.

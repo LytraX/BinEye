@@ -14,7 +14,7 @@ import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
-import { SidebarTabs } from './sidebar-store';
+import { ReportTabs as SidebarTabs } from './report-tabs';
 import {
   isSidebarMonitor,
   showInSidebar,
@@ -24,7 +24,7 @@ import {
 } from './sidebar';
 import { closeSidebarWindow, openSidebarWindow } from './sidebar-window';
 import { hostPins, windowPins } from './pins-host';
-import { tabOrder } from './tab-model';
+import { tabOrder } from '@features/node-canvas/monitor-sidebar/tab-model';
 
 jest.mock('@/bitsmixer/features/document/document', () => ({ documents: { docId: 'doc-1' } }));
 /** The device: the panel's pins and the window's, each under a key of its own */

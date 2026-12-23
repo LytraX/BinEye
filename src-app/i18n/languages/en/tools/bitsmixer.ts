@@ -134,30 +134,8 @@ export default {
       math: 'Arithmetic, comparisons and bit tests on numbers',
     },
   },
-  // The monitor sidebar after the sheet (UI.md, "The monitor sidebar"): monitors at reading size,
-  // in tabs
+  // What only BitsMixer's monitor sidebar says; the rest is ui.monitorSidebar
   sidebar: {
-    title: 'Monitors',
-    open: 'Open the monitor sidebar',
-    close: 'Close the monitor sidebar',
-    resize: 'Resize the monitor sidebar',
-    resizeHint: 'Drag to resize, double-click for the default width',
-    tabs: 'Monitors in the sidebar',
-    temporary: 'temporary',
-    closeTab: 'Close tab',
-    empty: 'Select a monitor to show it here.',
-    noInput: 'Connect an input.',
-    pin: 'Pin tab',
-    unpin: 'Unpin tab',
-    pinHint: 'Keep this tab: the next monitor chosen opens in a tab of its own',
-    unpinHint: 'Make this the tab the next monitor chosen replaces',
-    reveal: 'Reveal monitor on canvas',
-    // The strip's lock on the view shown
-    lock: {
-      name: 'Lock this view',
-      lockHint: 'Lock this view: selecting monitors won’t change it',
-      unlockHint: 'Unlock: follow the selected monitor',
-    },
     // The sidebar's own window
     window: {
       // The toolbar's button

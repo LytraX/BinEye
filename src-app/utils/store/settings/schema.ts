@@ -3,7 +3,7 @@
  * JSON object with a `version`, read over its defaults deeply. Pure functions, no storage.
  */
 import { isPlainObject } from '@shared/utils/object';
-import type { VsCodeSettingName } from '@shared/settings/vscode-settings';
+import { leafAt, type VsCodeSettingName } from '@shared/settings/vscode-settings';
 
 /** A leaf kept in VS Code's configuration: its path in the value, and its conversions */
 export interface VsCodeLeaf {
@@ -28,15 +28,26 @@ export interface SettingsDefinition<T extends object> {
    * already has its default's type)
    */
   fix?: (value: T, defaults: T) => T;
+  /**
+   * The paths of the objects whose keys are ids (`{}` in the defaults). Their entries are read as they
+   * are stored, and `fix` leaves out those that can't be used. An entry is one leaf, whatever it holds;
+   * one that `fix` leaves out isn't kept in the storage either
+   */
+  entries?: EntriesPaths;
   /** In VS Code: the leaves that are VS Code settings, by name; the rest is app state */
   vscode?: Partial<Record<VsCodeSettingName, VsCodeLeaf>>;
 }
 
-/** A leaf that changed: its path and its new value */
+type EntriesPaths = readonly (readonly string[])[];
+
+/** A leaf that changed: its path and its new value, `undefined` for an entry that went */
 export interface LeafChange {
   path: string[];
   value: unknown;
 }
+
+export const samePath = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((p, i) => p === b[i]);
 
 export type ReadResult<T> = { ok: true; value: T } | { ok: false };
 
@@ -45,14 +56,23 @@ class Unreadable extends Error {}
 /**
  * `stored` over `defaults`, leaf by leaf: a leaf missing or of another type than its default's has
  * the default (a setting added later gets it); an object where the defaults have an object must be
- * one, or the whole value is unreadable. Keys the defaults don't have are left out.
+ * one, or the whole value is unreadable. Keys the defaults don't have are left out, but in the
+ * objects of `entries`.
  */
-function mergeOver(defaults: unknown, stored: unknown): unknown {
+function mergeOver(
+  defaults: unknown,
+  stored: unknown,
+  entries: EntriesPaths,
+  path: readonly string[] = []
+): unknown {
   if (stored === undefined) return defaults;
   if (isPlainObject(defaults)) {
     if (!isPlainObject(stored)) throw new Unreadable();
+    if (entries.some(p => samePath(p, path)))
+      return Object.fromEntries(Object.entries(stored).filter(([, entry]) => entry !== undefined));
     const out: Record<string, unknown> = {};
-    for (const [k, d] of Object.entries(defaults)) out[k] = mergeOver(d, stored[k]);
+    for (const [k, d] of Object.entries(defaults))
+      out[k] = mergeOver(d, stored[k], entries, [...path, k]);
     return out;
   }
   if (Array.isArray(defaults)) return Array.isArray(stored) ? stored : defaults;
@@ -74,7 +94,7 @@ export function readSettingsValue<T extends object>(
   if (!isPlainObject(stored)) return { ok: false };
   const defaults = def.defaults();
   try {
-    const merged = mergeOver(defaults, stored) as T;
+    const merged = mergeOver(defaults, stored, def.entries ?? []) as T;
     return { ok: true, value: def.fix ? def.fix(merged, defaults) : merged };
   } catch (error) {
     if (error instanceof Unreadable) return { ok: false };
@@ -90,12 +110,18 @@ export function sameJson(a: unknown, b: unknown): boolean {
 
 /**
  * The leaves of `next` that differ from `prev`, by the shape of the defaults: objects are walked,
- * anything else (arrays included) is one leaf.
+ * anything else (arrays included, and an entry of the objects of `entries`) is one leaf.
  */
-export function leafChanges(prev: unknown, next: unknown, path: string[] = []): LeafChange[] {
-  if (isPlainObject(prev) && isPlainObject(next)) {
+export function leafChanges(
+  prev: unknown,
+  next: unknown,
+  entries: EntriesPaths = [],
+  path: string[] = []
+): LeafChange[] {
+  const isEntry = entries.some(p => path.length > 0 && samePath(p, path.slice(0, -1)));
+  if (isPlainObject(prev) && isPlainObject(next) && !isEntry) {
     const keys = new Set([...Object.keys(prev), ...Object.keys(next)]);
-    return [...keys].flatMap(k => leafChanges(prev[k], next[k], [...path, k]));
+    return [...keys].flatMap(k => leafChanges(prev[k], next[k], entries, [...path, k]));
   }
   return sameJson(prev, next) ? [] : [{ path, value: next }];
 }
@@ -108,19 +134,10 @@ export function assignDeep(target: unknown, source: unknown): unknown {
   return out;
 }
 
-/** The leaf at `path`, or undefined */
-export function leafAt(value: unknown, path: readonly string[]): unknown {
-  let at = value;
-  for (const p of path) {
-    if (!isPlainObject(at)) return undefined;
-    at = at[p];
-  }
-  return at;
-}
-
 /**
  * The value to store: `current` (the full value, fixed) over the stored raw object, so leaves only
- * the stored one has (a later version's) are kept, with the higher of the two versions first
+ * the stored one has (a later version's) are kept, with the higher of the two versions first. The
+ * objects of `def.entries` are the current ones: an entry that is gone doesn't come back
  */
 export function storedForm<T extends object>(
   def: SettingsDefinition<T>,
@@ -129,7 +146,11 @@ export function storedForm<T extends object>(
 ): Record<string, unknown> {
   const base = isPlainObject(storedRaw) ? storedRaw : {};
   const storedVersion = typeof base.version === 'number' ? base.version : 0;
-  const { version: _, ...rest } = assignDeep(base, current) as Record<string, unknown>;
+  const whole = applyChanges(
+    assignDeep(base, current),
+    (def.entries ?? []).map(path => ({ path: [...path], value: leafAt(current, path) }))
+  );
+  const { version: _, ...rest } = whole as Record<string, unknown>;
   return { version: Math.max(def.version, storedVersion), ...rest };
 }
 

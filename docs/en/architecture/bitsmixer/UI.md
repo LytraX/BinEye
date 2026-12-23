@@ -47,8 +47,8 @@ src-app/features/tools/bitsmixer/
     highlight.ts         the Tree monitor's selected range and a byte picked in a hex view
   features/
     surface/             the document's toolbar, the sheet tabs (sheet-strip.tsx), the picker and the sheet
-    sidebar/             the monitor sidebar: its tabs (tab-model.ts, sidebar-store.ts), the pins on the
-                         device (pins-host.ts), Show in sidebar and the output's menu; its own
+    sidebar/             the monitor sidebar: the shared one with BitsMixer's monitors, a Report
+                         tab's mode (report-tabs.ts), the pins on the device (pins-host.ts), Show in sidebar and the output's menu; its own
                          window (sidebar-window.ts, sidebar-window-state.ts, sidebar-window-view.tsx)
     document/
       document.ts        the document: the working copy, Open, Save, Save As, New, the session
@@ -1493,16 +1493,11 @@ document field), `stores/wired-ports.test.ts` (each socket its own wires), and t
 
 A collapsible panel after the canvas, in the picker's row, that shows one monitor at reading size
 beside the sheet. The page has it on every host (the desktop app, the web app and the PWA, VS
-Code's custom editor).
+Code's custom editor). The panel, its tabs, their keys and menu, the lock, the pins and *Reveal* are
+the node canvas's: [The monitor sidebar](../node-canvas/README.md#the-monitor-sidebar). What is
+BitsMixer's:
 
-- **The panel.** `ui/side-panel/` (`SidePanel`): nothing when closed (no width; the canvas
-  toolbar's last button opens it, "The panels' toggles"), the panel when open, the ops panel's
-  look mirrored, with a splitter on its left edge (drag, Left and Right by 16 px, Home and End, a
-  double-click back to 480 px). It starts closed. Its
-  preferred width (280 to 1,200 px, 480 by default) and whether it's open are this device's
-  (`bm-settings.ts`, `sidebar`). It is never drawn wider than the row leaves after the picker
-  and 240 px of canvas; the preferred width comes back when the room does. A keyboard open (the
-  toolbar's toggle) moves focus into the panel (the active tab, `SidePanel`'s `focusAsk`).
+- **The settings:** `sidebar` in `bm-settings.ts`. The toolbar's toggle: "The panels' toggles".
 - **Narrow windows.** The panel's minimum is 280 px (its body's content takes that less the
   panel's 1 px border, so the body never scrolls sideways at the minimum): the narrowest view that
   has to fit, Hex, draws 4 bytes a row there when 8 and their text don't fit (about 230 px with
@@ -1510,100 +1505,19 @@ Code's custom editor).
   and Save, about 240 px). The canvas keeps 240 px: the panels' toggles, the view controls' "⋯",
   the zoom and the legend, and room to see and drag a node. In a 800 px window with the ops panel
   open both are at their minimum.
-- **The bars in the panel** keep their actions (Save last) at any width (`sidebar/bar-fit.ts`):
-  the information before them (the size, a count, the offset under the pointer) shrinks, cut with
-  "…" and with its hover text, down to 56 px, then hides whole, the last first (each bar puts its
-  most useful first); the actions and a list's stepper never shrink. No view in the panel scrolls
-  sideways: each fits the panel's width.
-- **The canvas beside it.** A change of the canvas's width (the panel opened, closed or
-  resized, the window resized) keeps the zoom and the world point at the canvas's centre. Center
-  & Fit and the minimap use the canvas that's left.
-- **Tabs.** `ui/tab-strip/` (`TabStrip`), the tabs of the sheet shown, kept by
-  `features/sidebar/sidebar-store.ts` over the pure `tab-model.ts`:
-  - the active tab has rounded top corners and shares its background with the monitor bar.
-    Inactive tabs use quieter text and a soft hover fill;
-  - selecting exactly one monitor activates its tab, or replaces the one **temporary** tab (its
-    title in italics, always the last) with it. No selection, several, or a node that isn't a
-    monitor leaves the tabs as they are; so does selecting Save to file, which the sidebar never
-    shows. With the panel closed a selection still chooses the tab, but doesn't open the panel;
-  - **the lock on the view shown** (`data-bm-sidebar-lock`, the strip's last control, there while the
-    place has a tab: `LuLockOpen`, and `LuLock` on a filled button when locked). A locked place ignores
-    selections and keeps its tab. The lock is the place's, not a tab's, and each sheet has its own:
-    - it holds the tab shown, whichever that is. A tab asked for by name (a click on it, its keys,
-      the window's menu items, *Show in sidebar*) is shown, and the lock holds that one from then on;
-      closing the tab shown moves the lock to its neighbour;
-    - the temporary tab is pinned when the lock takes it, as nothing would replace it any more;
-    - unlocking changes nothing by itself: the next selection does. With no tab left there's no lock;
-  - **pinning** (a double-click on the temporary tab, the tab's pin, the tab's menu)
-    keeps the tab; pinned tabs stay in pin order. **Unpin** makes a pinned tab the temporary one;
-  - **a Report tab's mode** (Edit, Split, Preview) is the tab's own. A pinned tab's is kept on
-    this device with its pin (the per-device map, DOCUMENT.md), never in the document, so it comes
-    back when the document opens again or the app restarts; unpinning removes it. A temporary
-    tab's, and any tab's in an Untitled document or a chain's definition, is the session's, as
-    the pins there are;
-  - **closing** (its × when not pinned, a middle click, Delete, its menu) activates the tab to its
-    right, else the one to its left; with none the panel says "Select a monitor to show it here.", and its window names BitsMixer,
-    since it stays open beside Words;
-  - a deleted monitor's tab closes (an undo brings the monitor back, not its tab). A monitor
-    whose input is unwired keeps its tab, which says "Connect an input.";
-  - the tab's menu: Pin or Unpin, Close tab, **Reveal monitor on canvas** (pans only as far as
-    needed to bring the monitor in with a margin, selects it and focuses its header). Switching
-    tabs never moves the canvas. On the web and in the PWA, **Open in a window** too ("The sidebar's
-    window");
-  - each tab shows the monitor's header icon and title, then the header's status icon (the same
-    `NodeStatus`, live, with its popover) when the monitor has one;
-  - tabs of one title (two Text views) have a quiet description after it: the title of the node
-    the monitor's input comes from, and when that is the same too, the output's name after it
-    (`tab-descriptions.ts`). It's in the tab's name and its hover text;
-  - a tab's title is cut with "…" when there's no room; its hover text (after the hover delay, and
-    on its keyboard focus) is its title, description and note, at most 300 characters, shown only
-    while one of them is cut and never over the tab's pin, close button or status icon (they have
-    their own);
-  - the strip scrolls sideways when the tabs don't fit: the wheel scrolls it too, and the active
-    tab is brought into view. Its scrollbar is a thin overlay (`FlexyScrollbar`, horizontal, 4 px)
-    over the tabs' bottom edge, taking no height, shown while the pointer is over the strip and for
-    a moment after it scrolls. It follows the tabs as they come, go or change width (a new tab
-    overflows the strip at once). Its track lets the pointer through to the tabs, and its thumb
-    can be dragged while shown (`FlexyScrollbar`'s `overlay`).
-    The bar's parent is marked by an attribute (`data-flexy-scroll-container`: the track's place,
-    and its hover shows the bar), not a class, which the parent's own render would rewrite;
-  - a tab not pinned has a pin and a close button, shown on hover and on the active tab; a pinned
-    tab has a pin in place of its close button, always shown, that unpins it (it closes from its
-    menu, a middle click or Delete);
-  - keys: Left and Right, Home and End move focus; Enter or Space activates; Delete closes;
-    Shift+F10 or the menu key opens the tab's menu; Tab moves into the body. The menus are the
-    shared menu's (`ui/menu/`): opened from the keys, the first enabled item has the focus (the
-    menu itself when none is); Up and Down (wrapping), Home and End move over the enabled items;
-    Enter or Space activates; Right opens a submenu and Left closes it; Escape closes the menu
-    (only it, never the page's own Escape) and Tab closes it from an item, the focus back on what
-    opened it. Opened by the pointer, the focus stays where it was and Escape still closes; Down or
-    Up then moves the focus to its first or last enabled item, and the keys go on from there. Items
-    have the menu roles (`menuitem`, `menuitemcheckbox` with `aria-checked`, `aria-haspopup` on a
-    submenu's item).
-  - a menu's own content (a surface: the tree builder's row menu, the node status, the port
-    legend, a wire's converter chip, Repeat, the chain's properties): a control that focuses
-    itself keeps the focus (the menu takes it only when none is in it); Tab and Shift+Tab move
-    through its controls as in the page and close the menu from the last (Shift+Tab: the first);
-    from the menu itself, or a panel of it holding the focus, Tab enters its first control. The
-    tree builder's row menu moves through its buttons with Up and Down too;
-  - submenus: one open at each level. Opened by the pointer, one closes when the pointer leaves its
-    item; opened by the keys, it stays until Left, Escape or a press elsewhere in the menu. One
-    item looks chosen at a time, the latest input's: under the keys the focused one, under the
-    pointer the one it is over (the focus, when it's in the menu, follows the pointer to it, so
-    the arrows go on from there). A menu opened by the keys starts in the keys' mode, so an item
-    under a resting pointer doesn't look chosen too. Tab counts only the stops the browser's Tab
-    reaches (a negative tabindex, as a segmented control's unselected options, isn't one);
-  - a submenu stays inside the window (`ui/menu/submenu-place.ts`): it opens to the item's left
-    when it would pass the right edge, moves up when it would pass the bottom, and scrolls inside
-    itself when taller than the window; the page never scrolls for it. It is placed when it opens
-    and again while it's open when the window resizes or its own size changes. The root menus are
-    Poppers, flipped and kept in the window already.
+- **The monitors:** every kind but Save to file, which the sidebar never shows. A tab has the
+  header's status icon (the same `NodeStatus`, live, with its popover) when the monitor has one.
+- **The menu's own item:** on the web, in the PWA and on the desktop, **Open in a window** ("The
+  sidebar's window"). *Show in sidebar* and the window's items ask for a tab by name, so a locked
+  place shows it.
+- **A Report tab's mode** (Edit, Split, Preview) is the tab's own. A pinned tab's is kept on
+  this device with its pin (the per-device map, DOCUMENT.md), never in the document, so it comes
+  back when the document opens again or the app restarts; unpinning removes it. A temporary
+  tab's, and any tab's in an Untitled document or a chain's definition, is the session's, as
+  the pins there are.
+- **With no tab** the window's words name BitsMixer, since it stays open beside Words.
 - **What's kept.** The pinned tabs of each sheet are this device's, in the per-device map
-  ([DOCUMENT.md](DOCUMENT.md), "The per-device map"): restored when the document opens again, the
-  first active, no temporary tab. A lock is kept with the pin of the tab it holds: that tab is active
-  then, and locked. What the reader asks for while the pins are read stays; a selection made meanwhile
-  gives way to a kept lock. Unpinning another tab leaves the locked one shown. A locked tab that was unpinned isn't kept, nor is its lock.
-  Each sheet has its own. Save As copies them to the new file. The
+  ([DOCUMENT.md](DOCUMENT.md), "The per-device map"). Each sheet has its own. Save As copies them to the new file. The
   active and temporary tabs are the session's; so are an Untitled document's pins until its first
   save writes them, and the tabs on a chain definition's level. Each load of a document starts
   its session afresh (a copy with the same document id too): the tabs stand still while it opens,

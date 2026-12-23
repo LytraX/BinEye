@@ -39,6 +39,39 @@ tertiary text colour, the look of the Integer Words Selector's empty state. The 
 | `noValue` | no value: unconnected, or the input sends none (a source in a loop, or of an unknown kind) | "No input value" (`tools.words.nodes.monitorEmpty.noValue`) |
 | `noColorData` | Color monitor only: the value is narrower than 32 bits | "No color data" (`tools.words.nodes.monitorEmpty.noColorData`) |
 
+### In the monitor sidebar
+
+A calculator sheet has the shared monitor sidebar at its right
+([node canvas](../../../node-canvas/README.md#the-monitor-sidebar)): a monitor selected on the sheet
+shows there in a tab, at the size of the panel. Each kind's body is one component, `MonitorBody`
+(`nodes/monitor/monitor-body.tsx`), drawn in the node and in the tab. With `room`, the panel's width, it is
+laid out for that width; the node has none and keeps its own size. The text is as large as in the node
+at 100 %, whatever the sheet's zoom. The view scrolls down, never sideways.
+
+| Kind | In the tab |
+| --- | --- |
+| Number | The same rows, as wide as the panel. A long value wraps there |
+| Bits | The grid with 8, 16 or 32 bits a row, the most whose numbers stay readable at the width |
+| Color | The circle and the two colours, with the four values under them, in rows of two in a narrow panel, or beside them in a wide one |
+| LED | The light, its chip and its colour |
+
+A monitor with nothing wired to it says *Connect an input.* there. One that is wired and has no value
+shows its node's empty state.
+
+**The bar** over the view (`monitor-sidebar/monitor-view.tsx`) has the look of BitsMixer's monitor bars
+(`_monitor-bar.scss`): the value's width at the left, and at the right *Formats*, the more menu's picker
+(Number only), and Copy, which copies what *Copy All Values* does. The sign, the formats and the LED's
+colour changed there are the node's, each one undo step.
+
+**Its state:** the width and open are settings (`sheets.calculator.sidebar`), and the pinned tabs are kept
+on the device by sheet, never in the document
+([Other persisted data](../../../formats/OTHER_PERSISTED_DATA.md#pinned-monitors-tool-words-pins)). A
+document opened starts from its pins; until it's closed a sheet keeps its tabs. The keys pressed in the
+sidebar are its own: Delete on a tab closes the tab, and none reaches the sheet's nodes.
+
+**What draws again:** the sidebar takes no props and reads its tabs' titles and wires, a view its
+monitor's settings and its value. So a node dragged, a pan and another node's value draw nothing there.
+
 ### Copy All Values
 
 The more menu item copies what the monitor shows as plain text, one line per row. The text comes
@@ -107,7 +140,8 @@ ignored, as the Number node's "Copy Value" does.
   | 512 | 511 × 1092 |
   | 1024 (the widest) | 511 × 2116 |
 
-  When the input's width changes the grid and the node follow.
+  When the input's width changes the grid and the node follow. In the monitor sidebar the grid is fitted
+  to the panel (`fit`).
 - **Read-only:** the grid has no pointer handlers: a click or drag changes nothing, there is no
   hover highlight, and the cursor stays the default one. The canvas has `role="img"` and the label
   `Bits (<n> bits)`.

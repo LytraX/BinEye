@@ -10,6 +10,7 @@ import { ExportMenu } from '@features/node-canvas/ui/export-menu';
 import { ViewBar } from '@features/node-canvas/ui/view-bar';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import { saveCalculatorSheetExport } from '@/words/features/calculator/export/export-sheet';
+import { CalculatorMonitorsToggle } from '@/words/features/calculator/monitor-sidebar/monitor-sidebar';
 import { CalculatorPortLegend } from './calculator-port-legend';
 import { CalculatorSidebarToggles } from './calculator-sidebar';
 
@@ -26,6 +27,7 @@ export function CalculatorSheetToolbar() {
     <ViewBar>
       <ViewControls
         start={<CalculatorSidebarToggles />}
+        end={<CalculatorMonitorsToggle />}
         dragLock={dragLock}
         onDragLockChange={on => setCalculatorSetting('dragLock', on)}
         trail={

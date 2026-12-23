@@ -1,0 +1,7 @@
+// The canvas's minimap isn't here: the notice has the window's width. It lies over a view's text, so
+// nothing shows through it
+.column [data-bm-save-notice] {
+  width: max-content;
+  max-width: calc(100% - 24px);
+  background-color: rgb(15, 23, 42);
+}

@@ -295,7 +295,7 @@ export function CheckMonitorView({
             <span className={styles.summaryQuiet}> · {t(`${K}.summary.running`)}</span>
           )}
         </span>
-        <span className={nodeStyles.monitorTools} data-bm-monitor-tools>
+        <span className={nodeStyles.monitorTools} data-monitor-tools>
           <MonitorSaveButton node={node.id} />
         </span>
       </div>

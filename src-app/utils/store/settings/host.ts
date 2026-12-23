@@ -16,7 +16,7 @@ import {
 export interface SettingsHost {
   /** The key's value: what is stored, over the defaults; the defaults when nothing readable is */
   read<T extends object>(def: SettingsDefinition<T>): T;
-  /** The changed leaves written over the value stored now: another window's other leaves stay */
+  /** The changed leaves written over the value stored: another window's other leaves stay */
   write<T extends object>(def: SettingsDefinition<T>, changes: readonly LeafChange[]): void;
   /** `onChange` when another window (or VS Code's Settings) changed the key; the unsubscribe */
   watch(key: string, onChange: () => void): () => void;
@@ -55,43 +55,47 @@ function parse(raw: string): unknown {
   }
 }
 
+/** A key's text with the changes made in it; over the defaults when there is none, or an unreadable one */
+function withChanges<T extends object>(
+  def: SettingsDefinition<T>,
+  raw: string | null,
+  changes: readonly LeafChange[]
+): string | null {
+  const stored = raw === null ? undefined : parse(raw);
+  const read = readSettingsValue(def, stored);
+  const next = readSettingsValue(def, applyChanges(read.ok ? read.value : def.defaults(), changes));
+  return next.ok ? JSON.stringify(storedForm(def, stored, next.value)) : raw;
+}
+
 /**
  * A host over a key-value storage. `subscribe` reports the keys another window changed (all of
  * them when null): the `storage` event on the web, a read of the storage file on the desktop.
- * `beforeWrite` runs first in each write: the desktop takes in other windows' writes there, so the
- * changed leaves go over the key as it is stored now, not over an older copy.
+ * `update` changes a key: `change` gives its new text from the one stored. The desktop may call it again
+ * on what another window wrote meanwhile, so it works from the text it is given alone.
  */
 export function storageSettingsHost(
   storage: KeyValueStorage,
   subscribe: (changed: (keys: readonly string[] | null) => void) => void = () => undefined,
-  beforeWrite: () => void = () => undefined
+  update: (key: string, change: (raw: string | null) => string | null) => void = (key, change) => {
+    const raw = storage.getItem(key);
+    const text = change(raw);
+    if (text !== null && text !== raw) storage.setItem(key, text);
+  }
 ): SettingsHost & { watchers: Watchers } {
   const watchers = new Watchers();
   subscribe(keys => watchers.notify(keys));
 
-  /** The stored value read; `keep`: an unreadable one is kept aside under its own key */
-  function read<T extends object>(def: SettingsDefinition<T>, keep: boolean): T {
-    const raw = storage.getItem(def.key);
-    if (raw === null) return def.defaults();
-    const result = readSettingsValue(def, parse(raw));
-    if (result.ok) return result.value;
-    if (keep) keepUnreadable(storage, def.key, raw);
-    return def.defaults();
-  }
-
   return {
     watchers,
-    read: def => read(def, true),
-    write(def, changes) {
-      if (changes.length === 0) return;
-      beforeWrite();
+    read(def) {
       const raw = storage.getItem(def.key);
-      const next = readSettingsValue(def, applyChanges(read(def, false), changes));
-      if (!next.ok) return;
-      const text = JSON.stringify(
-        storedForm(def, raw === null ? undefined : parse(raw), next.value)
-      );
-      if (text !== raw) storage.setItem(def.key, text);
+      if (raw === null) return def.defaults();
+      const result = readSettingsValue(def, parse(raw));
+      if (!result.ok) keepUnreadable(storage, def.key, raw);
+      return result.ok ? result.value : def.defaults();
+    },
+    write(def, changes) {
+      if (changes.length > 0) update(def.key, raw => withChanges(def, raw, changes));
     },
     watch: (key, onChange) => watchers.add(key, onChange),
     readText: key => storage.getItem(key),

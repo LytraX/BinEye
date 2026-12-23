@@ -1,12 +1,12 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { isPinsValue } from '@shared/domain/pin-entry';
 import {
   bindingOffer,
   bindDestination,
   copyDestinations,
   isPinsKey,
-  isPinsValue,
   pinsOf,
   pruneDestinations,
   setPins,

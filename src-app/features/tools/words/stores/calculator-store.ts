@@ -28,6 +28,7 @@ import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import {
   broughtToFront,
+  createSelectionEvent,
   selectionLeft,
   selectionWith,
 } from '@features/node-canvas/canvas/selection';
@@ -177,6 +178,7 @@ interface CalculatorStore extends CalculatorState {
   bringAllToFront: (ids: readonly CalculatorNodeId[]) => void;
   /** Select a node; `add`: Shift or Ctrl held, the node joins the selection or leaves it */
   select: (nodeId: CalculatorNodeId, add: boolean) => void;
+  /** Select these; what follows the selection hears of it by `selectionSettled` */
   setSelected: (ids: CalculatorNodeId[]) => void;
   clearSelection: () => void;
   /** `at`: a right-click's place; without one the button opens the menu, and closes it */
@@ -193,6 +195,14 @@ const initialCalculatorState: () => CalculatorState = () => ({
   selected: [],
   moreMenu: { anchorEl: null, place: null, node: null },
 });
+
+const selectionEvent = createSelectionEvent(() => useCalculatorStore.getState().selected);
+
+/** The user's selections, for what follows them; the returned function stops it */
+export const onNodeSelect = selectionEvent.onSelect;
+
+/** The selection is made: a click's at once, a box's at its release */
+export const selectionSettled = selectionEvent.settled;
 
 const documentStore = () => useDocumentStore.getState();
 
@@ -466,6 +476,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
     select(nodeId, add) {
       const selected = selectionWith(get().selected, nodeId, add);
       if (selected !== get().selected) set({ selected });
+      selectionSettled();
     },
 
     setSelected(selected) {

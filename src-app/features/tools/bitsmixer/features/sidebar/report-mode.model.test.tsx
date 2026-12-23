@@ -12,7 +12,7 @@ import type { ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/
 import { ReportMonitorView } from '../report/report-monitor-node';
 import { MonitorSidebar } from './monitor-sidebar';
 import { sidebarTabs } from './sidebar';
-import { SidebarTabs } from './sidebar-store';
+import { ReportTabs as SidebarTabs } from './report-tabs';
 import { hostPins } from './pins-host';
 
 jest.mock('@/bitsmixer/engine/runtime', () => ({
@@ -105,7 +105,7 @@ function Canvas({ id }: { id: string }) {
 
 const canvasView = () => within(screen.getByRole('region', { name: 'Canvas' }));
 const sidebarBody = () =>
-  document.querySelector<HTMLElement>('[data-bm-sidebar-monitor] [data-bm-report]');
+  document.querySelector<HTMLElement>('[data-monitor-sidebar-view] [data-bm-report]');
 const modeOf = (el: Element | null | undefined) => el?.getAttribute('data-bm-report-mode');
 const canvasMode = () =>
   modeOf(screen.getByRole('region', { name: 'Canvas' }).querySelector('[data-bm-report]'));

@@ -8,7 +8,7 @@ VS Code's own Settings. Where each stored key lives, value by value:
 ## The layer
 
 A tool's settings are one **key** (`tool-words-settings`, `tool-bitsmixer-settings`; the app's own
-are `app-settings`), described by
+are `app-settings`; Words' pinned monitors have a key of their own, `tool-words-pins`), described by
 a `SettingsDefinition` (`schema.ts`): the key, the version of its shape, a function giving the
 defaults, a `fix` for the limits, and in VS Code the leaves that are VS Code settings.
 `createSettingsStore(definition, host, actions)` (`settings-store.ts`) gives a zustand store of
@@ -28,7 +28,8 @@ the value with the tool's actions; the tool's code reads and changes the store a
   shows. The key itself is left as it is until the next change writes it.
 - **Written** 100 ms after a change, or at once when the storage is flushed (the page hidden, the
   desktop window closing). Only the leaves that changed are written, over the value stored now, so
-  two windows that change different settings keep both changes.
+  two windows that change different settings keep both changes, also when they write at the same
+  moment ([Keeping in step](#keeping-in-step)).
 - **A change made elsewhere** (another tab, another window, VS Code's Settings) is read again and
   applied to the store without being written back.
 
@@ -48,6 +49,15 @@ The stored object carries `version` (1 for every key) before its settings:
 - **The rule:** adding a setting, or a choice, keeps the version (the deep merge gives older
   values the default). A change an older app would read wrongly (a leaf that changes its meaning or
   its type) takes a **new key** instead, read from the old one once.
+
+### Entries by id
+
+A key can hold objects whose keys are ids, such as one entry for each sheet: `entries` in its
+definition gives their paths, and the defaults have an empty object there. Their entries are read as
+they are stored, as no default says which there are. The key's `fix` leaves out the ones it can't
+use, and says how many are kept. An entry is one leaf: it is written whole, and one that is removed
+goes out of the stored object. So two windows that change different entries keep both. In every other
+object, a key the defaults don't have is left out of the value, as above.
 
 ### Hosts
 
@@ -84,7 +94,7 @@ category **Words** and **BitsMixer** under the extension):
 - **Scope `application`:** the settings are the user's, one value for every window and workspace.
   A workspace's `settings.json` can't change them, so the value the app writes (to the user's
   settings) is always the one in effect. VS Code shows them as "Applies to all profiles".
-- **The rest of a key** (the picker's and the sidebar's state, the last tool) is app state, kept in
+- **The rest of a key** (the picker's and the sidebar's state, Words' pinned monitors, the last tool) is app state, kept in
   the extension's `globalState` under `bineye.appState`, by key. It isn't a setting: VS Code's
   Settings never show it.
 - **Load:** the extension puts the current values in the webview's HTML (a `<meta
@@ -125,14 +135,34 @@ ignores it).
 
 | Host | Two at once | How |
 |---|---|---|
-| Web, PWA | tabs | the `storage` event: each other tab re-reads the key and applies it |
-| Desktop | windows (each its own process, one storage file) | the window re-reads the file (`window.bineye.readStorage()`) when it gets the focus or shows; a setting changed in another window shows when the user comes back to this one |
-| VS Code | webviews, in every window | `onDidChangeConfiguration` in each window's extension host; state by `bineye.settings.changed` |
+| Web, PWA | tabs | the `storage` event: each other tab re-reads the key and applies it. A change that another tab's write took back is written again |
+| Desktop | windows (each its own process, one storage file) | the window re-reads the file (`window.bineye.readStorage()`) when it gets the focus or shows; a setting changed in another window shows when the user comes back to this one. A write is refused when the file changed since it was read; the changes are then made again on what the other window wrote |
+| VS Code | webviews, in every window | `onDidChangeConfiguration` in each window's extension host; state by `bineye.settings.changed`. A change that another window's write took back is written again |
+
+**Two that write at the same moment.** A key is stored as one text, so a write made from a copy that is
+a little old would put another's change back as it was:
+
+- **Desktop:** the layer writes through `DesktopStorage.update`, which gives the change the value to
+  make it in, and gives it another window's when that one was written meanwhile. The change works from
+  that value alone and does nothing else, as it can run more than once.
+- **Web:** tabs in processes of their own each have a copy of `localStorage` that is a few
+  milliseconds behind. A lock doesn't help, since the copy can be behind after the lock is given. For
+  half a second after its own change, a tab looks at what the others write, and a leaf that is back at
+  its old value is written again, once (`web-host.ts`).
+- **VS Code:** the webviews of one window write through one `SettingsSync`, one after the other. Two
+  VS Code windows each have a copy of the extension's `globalState`, one value with every key's state,
+  and each write `settings.json` as a whole. The extension looks at its change 0.3 and 1 second later
+  and writes it again when it is back at an old value, three times at most.
+- **What is left:** two that set the same leaf keep the last one written. And VS Code itself can
+  refuse a write of `settings.json` when another of its windows writes the file at that moment. The app
+  then shows the value in effect, and VS Code takes no more settings from that window until its
+  `settings.json` is saved or reverted there.
 
 The model test (`settings.model.test.ts`) runs seeded random sequences of changes, reloads,
 storage events, configuration edits and migrations over two pages, on the web host and on VS
 Code's (with fakes of VS Code's configuration, `globalState` and the messages, and the extension's
-own `SettingsSync`), and checks each page against a plain model.
+own `SettingsSync`), and checks each page against a plain model. Two desktop windows, and two tabs,
+also write at the same moment in it; two VS Code windows do in `settings-sync.test.ts`.
 
 ## The screen
 

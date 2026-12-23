@@ -60,7 +60,7 @@ export function createSettingsStore<T extends object, A extends object>(
   };
 
   const write = debounce(() => {
-    const changes = leafChanges(synced, data(store.getState()));
+    const changes = leafChanges(synced, data(store.getState()), def.entries);
     if (changes.length === 0) return;
     host.write(def, changes);
     // What is stored now: these changes over what other windows wrote

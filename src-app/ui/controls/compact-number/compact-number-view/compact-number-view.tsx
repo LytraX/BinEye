@@ -53,6 +53,11 @@ export interface CompactNumberViewProps {
   colorValue?: Partial<RGBA>;
   noWrap?: boolean;
   maxNonAutoWidth?: number | string;
+  /**
+   * The row's width, in CSS px, in place of the one its bits have. The text keeps its size, and gets
+   * smaller only where the row is narrower
+   */
+  rowWidth?: number;
   onSignChange?: (signed: boolean) => void;
 }
 
@@ -77,6 +82,7 @@ function CompactNumberViewComponent({
   colorValue,
   noWrap = false,
   maxNonAutoWidth,
+  rowWidth,
   onSignChange,
 }: CompactNumberViewProps) {
   // Calculate optimal state directly from intValue
@@ -136,12 +142,16 @@ function CompactNumberViewComponent({
   }, [hintFloat]);
 
   // Calculate width based on bits
-  const width = useMemo(() => getWidthFromBits(bits), [bits]);
+  const ownWidth = getWidthFromBits(bits);
+  const width = rowWidth ?? ownWidth;
 
   const styleWidth = showAnalysis ? `${width}px` : (maxNonAutoWidth ?? 'auto');
 
   // Calculate optimal font size; the `≈` takes one more character
-  const fontSize = getFontSize(placeholder ?? (approx ? `${displayValue}≈` : displayValue), width);
+  const fontSize = getFontSize(
+    placeholder ?? (approx ? `${displayValue}≈` : displayValue),
+    Math.min(width, ownWidth)
+  );
 
   const colorCssValue = useMemo(() => {
     if (!showColor || !colorPart) {

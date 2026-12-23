@@ -12,9 +12,20 @@
  * - the device's stored pins of the sheet shown equal its pinned tabs, each Report's with its
  *   tab's mode (a document with a file).
  */
-import { SidebarTabs, tabKey, type PinsBackend, type ShownSheet } from './sidebar-store';
+import {
+  tabKey,
+  type PinsBackend,
+  type ShownSheet,
+} from '@features/node-canvas/monitor-sidebar/sidebar-store';
+import { ReportTabs as SidebarTabs } from './report-tabs';
 import type { ReportMode } from '@shared/tools/bitsmixer/projection/sheet';
-import { lockTabs, NO_TABS, tabOrder, unlockTabs, unpinTab } from './tab-model';
+import {
+  lockTabs,
+  NO_TABS,
+  tabOrder,
+  unlockTabs,
+  unpinTab,
+} from '@features/node-canvas/monitor-sidebar/tab-model';
 
 /** A small seeded generator, so a failing sequence can be run again */
 function generator(seed: number): () => number {
@@ -610,5 +621,51 @@ describe('the lock on the view shown', () => {
     expect(tabs.state.tabs).toMatchObject({ active: 'm2', locked: true });
     tabs.setLive(() => false);
     expect(tabs.state.tabs).toEqual(NO_TABS);
+  });
+});
+
+describe('a stored pin whose monitor isn’t on the sheet', () => {
+  const SHEET: ShownSheet = { doc: 'd', sheet: 's1', level: '' };
+  const without = (id: string) => id !== 'm3' && MONITORS.includes(id);
+  const all = (id: string) => MONITORS.includes(id);
+  const opened = async () => {
+    const d = new Device();
+    d.scopeNow = () => 'file';
+    d.stored.set('file', new Map([['s1', ['m3', 'm4']]]));
+    const tabs = new SidebarTabs(d);
+    tabs.show(SHEET, without);
+    await settle();
+    expect(tabs.state.tabs.pinned).toEqual(['m4']);
+    expect(d.pins('file', 's1')).toEqual(['m3', 'm4']);
+    return { d, tabs };
+  };
+
+  it('stays on the device, and has its tab when the monitor comes', async () => {
+    const { d, tabs } = await opened();
+    tabs.show(SHEET, all);
+    await settle();
+    expect(tabs.state.tabs).toMatchObject({ pinned: ['m3', 'm4'], active: 'm3' });
+    expect(d.pins('file', 's1')).toEqual(['m3', 'm4']);
+  });
+
+  it('leaves the tab chosen meanwhile shown when the monitor comes', async () => {
+    const { tabs } = await opened();
+    tabs.choose('m5');
+    tabs.show(SHEET, all);
+    expect(tabs.state.tabs).toMatchObject({
+      pinned: ['m3', 'm4'],
+      temporary: 'm5',
+      active: 'm5',
+    });
+  });
+
+  it('goes when the sheet’s pins change', async () => {
+    const { d, tabs } = await opened();
+    tabs.choose('m5');
+    tabs.pin('m5');
+    await settle();
+    expect(d.pins('file', 's1')).toEqual(['m4', 'm5']);
+    tabs.show(SHEET, all);
+    expect(tabs.state.tabs.pinned).toEqual(['m4', 'm5']);
   });
 });

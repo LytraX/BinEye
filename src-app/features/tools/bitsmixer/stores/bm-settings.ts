@@ -11,6 +11,11 @@ import { bytesOfMib, mibOfBytes } from '@shared/settings/vscode-settings';
 import { EMBED_CONFIRM_BYTES } from '@/bitsmixer/features/document/embed-limits';
 import { DEFAULT_PNG_SCALE, pngScaleOf } from '@features/node-canvas/export/png-scales';
 import {
+  defaultMonitorSidebarSettings,
+  readMonitorSidebarSettings,
+  type MonitorSidebarSettings,
+} from '@features/node-canvas/monitor-sidebar/monitor-sidebar-settings';
+import {
   defaultOpsSidebarSettings,
   readBounded,
   readOpsSidebarSettings,
@@ -26,11 +31,6 @@ import {
 
 export const BM_SETTINGS_KEY = 'tool-bitsmixer-settings';
 
-/**
- * The monitor sidebar's preferred width: its limits and its default, in CSS pixels. It's shown
- * narrower, down to the minimum, while the canvas needs the room (side-panel.tsx)
- */
-export const SIDEBAR_WIDTH = { min: 280, max: 1200, default: 480 } as const;
 export const EMBED_ADDED_BYTES = {
   min: 0,
   max: EMBED_CONFIRM_BYTES,
@@ -57,11 +57,7 @@ export interface BmSettings {
    */
   picker: OpsSidebarSettings;
   /** The monitor sidebar after the sheet */
-  sidebar: {
-    /** Its preferred width, `SIDEBAR_WIDTH.min` to `.max` */
-    width: number;
-    /** Open, or closed to its rail (the default) */
-    open: boolean;
+  sidebar: MonitorSidebarSettings & {
     /**
      * Where its own window was left: `[x, y, width, height]`, the whole window with its frame, in
      * the screens' pixels (the page's zoom aside); empty until it's been moved or resized
@@ -75,7 +71,7 @@ export function defaultBmSettings(): BmSettings {
     embedAddedMaxBytes: EMBED_ADDED_BYTES.default,
     sheet: { dragLock: true, insertConverters: true, exportPngScale: DEFAULT_PNG_SCALE },
     picker: defaultOpsSidebarSettings(),
-    sidebar: { width: SIDEBAR_WIDTH.default, open: false, windowPlace: [] },
+    sidebar: { ...defaultMonitorSidebarSettings(), windowPlace: [] },
   };
 }
 
@@ -101,8 +97,7 @@ export const BM_SETTINGS: SettingsDefinition<BmSettings> = {
     sheet: { ...value.sheet, exportPngScale: pngScaleOf(value.sheet.exportPngScale) },
     picker: readOpsSidebarSettings(value.picker),
     sidebar: {
-      ...value.sidebar,
-      width: readBounded(value.sidebar.width, SIDEBAR_WIDTH),
+      ...readMonitorSidebarSettings(value.sidebar),
       windowPlace: readPlace(value.sidebar.windowPlace),
     },
   }),

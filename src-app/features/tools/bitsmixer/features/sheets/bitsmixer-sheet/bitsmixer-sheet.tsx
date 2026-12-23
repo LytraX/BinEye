@@ -22,6 +22,7 @@ import {
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { Edge, edgeKeyOf, edgesByReceiver } from '@shared/domain/edges';
 import type { ConnectionState } from '@features/node-canvas/canvas/connection-state';
+import { useKeptCentre } from '@features/node-canvas/canvas/keep-centre';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import type { DropOnEmpty } from '@features/node-canvas/canvas/node-canvas';
 import { JUNCTION_IN, JUNCTION_OUT } from '@shared/format/common/junction';
@@ -282,23 +283,7 @@ export function BitsMixerSheet() {
     return () => window.clearTimeout(timeout);
   }, [cellRefusal]);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  // The canvas's centre stays on the same world point, at the same zoom, when its width changes
-  // (the monitor sidebar opened, closed or resized, the window made wider or narrower)
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    let width = el.clientWidth;
-    const observer = new ResizeObserver(() => {
-      const w = el.clientWidth;
-      if (width > 0 && w > 0 && w !== width) {
-        const v = engine.getViewport();
-        engine.setViewport({ x: v.x + (w - width) / 2, y: v.y, zoom: v.zoom });
-      }
-      width = w;
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [engine]);
+  useKeptCentre(engine, containerRef);
   const nodes = useSheetStore(s => s.nodes);
   const edges = useSheetStore(s => s.edges);
   const zStack = useSheetStore(s => s.zStack);
@@ -714,7 +699,7 @@ export function BitsMixerSheet() {
     >
       {/* The view controls, as Words' calculator toolbar has them, between the panels' toggles: the
           operations panel's and its search first, the monitor sidebar's last */}
-      <ViewBar className={styles.viewBar} data-bm-view-bar>
+      <ViewBar data-bm-view-bar>
         <ViewControls
           start={<PickerToggles />}
           end={<SidebarControls />}

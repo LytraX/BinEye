@@ -13,6 +13,8 @@ export interface NumberMonitorProps {
    * FLOAT row reads in it, so a bfloat16 sum reads as bfloat16 and its chip says `BF16`
    */
   floatFormat?: FloatFormatName;
+  /** The rows' width, in CSS px, in place of the one the value's bits have */
+  rowWidth?: number;
   onSignChange?: (signed: boolean) => void;
 }
 
@@ -21,6 +23,7 @@ export const NumberMonitor: React.FC<NumberMonitorProps> = ({
   converters,
   signed,
   floatFormat,
+  rowWidth,
   onSignChange,
 }) => {
   // The decimal row, then the formats
@@ -40,6 +43,7 @@ export const NumberMonitor: React.FC<NumberMonitorProps> = ({
           showSign={row.showSign}
           signed={row.signed}
           floatFormat={row.type === 'float' ? floatFormat : undefined}
+          rowWidth={rowWidth}
           onSignChange={row.decimal ? onSignChange : undefined}
         />
       ))}

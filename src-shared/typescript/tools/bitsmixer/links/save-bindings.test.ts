@@ -3,20 +3,26 @@
  * by sheet, side by side under one owner.
  */
 import {
+  isPinsValue,
   pinEntry,
+  pinsFromValue,
+  readPinEntry as readEntry,
+} from '../../../domain/pin-entry';
+import {
   pinEntryForms,
-  readPinEntry,
+  REPORT_MODES,
   bindDestination,
   bindingOffer,
   copyDestinations,
-  isPinsValue,
-  pinsFromValue,
   pinsKey,
   pinsOf,
   pruneDestinations,
   setPins,
   type SaveBindings,
 } from './save-bindings';
+
+const readPinEntry = (entry: string, isMonitor: (id: string) => boolean) =>
+  readEntry(entry, isMonitor, REPORT_MODES);
 
 const OWNER = 'doc /a.bm';
 

@@ -17,7 +17,7 @@ import { closeSidebarWindow, forgetReopened } from './sidebar-window';
 import { SidebarWindowHost } from './sidebar-window-view';
 import { MonitorSidebar } from './monitor-sidebar';
 import { sidebarTabs, windowTabs } from './sidebar';
-import { SidebarTabs } from './sidebar-store';
+import { SidebarTabs } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 import { hostPins, windowPins } from './pins-host';
 import { useSidebarWindow } from './sidebar-window-state';
 
@@ -94,7 +94,9 @@ const settle = () => act(() => new Promise<void>(resolve => setTimeout(resolve, 
 const button = () => document.querySelector('[data-bm-sidebar-window-button]') as HTMLElement;
 const place = () => useBmSettings.getState().sidebar.windowPlace;
 const shownIn = (win: Window) =>
-  win.document.querySelector('[data-bm-sidebar-body]')?.getAttribute('data-bm-sidebar-body');
+  win.document
+    .querySelector('[data-monitor-sidebar-body]')
+    ?.getAttribute('data-monitor-sidebar-body');
 function ready(win: Window): void {
   act(() => {
     window.dispatchEvent(

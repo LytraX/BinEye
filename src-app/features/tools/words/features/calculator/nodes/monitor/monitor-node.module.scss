@@ -54,3 +54,22 @@
   justify-content: center;
   min-height: 100px;
 }
+
+// In the monitor sidebar: the panel's width, whatever it is
+.containerFit {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  align-items: center;
+
+  .ledOptions {
+    align-self: center;
+  }
+}
+
+// The grid has a margin of its own (bits-mapper.tsx)
+.bitsFit {
+  padding-block: 4px;
+}

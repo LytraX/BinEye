@@ -3,13 +3,15 @@
  * - **VS Code:** its configuration and the extension's `globalState` (vscode-host.ts);
  * - **the desktop:** the storage file (desktop-host.ts); another window's writes are taken in
  *   when this window gets the focus, and before each of its own writes;
- * - **the web and the PWA:** `localStorage`; other tabs' writes arrive by the `storage` event.
+ * - **the web and the PWA:** `localStorage` (web-host.ts); other tabs' writes arrive by the `storage`
+ *   event.
  */
 import { isVSCode, vscodeApi } from '@utils/system';
 import { desktop, localStorageStorage, type KeyValueStorage } from '../host-storage';
 import { desktopSettingsHost } from './desktop-host';
-import { storageSettingsHost, type SettingsHost } from './host';
+import type { SettingsHost } from './host';
 import { snapshotFromMeta, vscodeSettingsHost } from './vscode-host';
+import { webSettingsHost } from './web-host';
 
 export type { SettingsHost } from './host';
 export type { SettingsDefinition, VsCodeLeaf } from './schema';
@@ -46,7 +48,7 @@ function desktopHost(): SettingsHost {
 
 /** The web: another tab's write arrives as a `storage` event (never for this tab's own) */
 function webHost(): SettingsHost {
-  return storageSettingsHost(localStorageStorage, changed => {
+  return webSettingsHost(localStorageStorage, changed => {
     if (typeof window === 'undefined' || !window.addEventListener) return;
     window.addEventListener('storage', event => {
       if (event.storageArea !== null && event.storageArea !== localStorage) return;

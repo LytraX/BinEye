@@ -150,7 +150,7 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
           ) : (
             <span className={nodeStyles.monitorAt}>{barLabel}</span>
           )}
-          <span className={nodeStyles.monitorTools} data-bm-monitor-tools>
+          <span className={nodeStyles.monitorTools} data-monitor-tools>
             {offer && (
               <NodeActionButton
                 disabledReason={busyReason}

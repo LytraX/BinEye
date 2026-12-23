@@ -32,6 +32,27 @@ export interface CanvasSelection {
   settled?(): void;
 }
 
+/**
+ * A tool's event of the selections the user makes, for what follows them (the monitor sidebar). The
+ * tool's store calls `settled` at a click, and its canvas at a box's release; an undo's, a load's or
+ * an edit's selection says nothing
+ */
+export function createSelectionEvent(selected: () => readonly string[]) {
+  const listeners = new Set<(selected: readonly string[]) => void>();
+  return {
+    /** Returns what stops it */
+    onSelect: (listener: (selected: readonly string[]) => void): (() => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    settled: (): void => {
+      for (const listener of listeners) listener(selected());
+    },
+  };
+}
+
 /** The selection after a click on a node; the same array when it changes nothing */
 export function selectionWith(selected: string[], id: string, add: boolean): string[] {
   if (add) return selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id];
