@@ -1114,10 +1114,10 @@ async function copyInto(file: File, out: FileSystemFileHandle, watch?: SaveWatch
  * desktop's save dialog and a file its host makes beside the chosen one, which replaces it when
  * whole; VS Code's save dialog, written by the extension from the editor's folder; the web's picker
  * (or a download), from a scratch file in the origin's private file system. `fill` writes the bytes
- * into the file the engine has open, which accepts writes only as a save target. A save that doesn't finish throws `SaveFailed`, which
- * says what became of the chosen file; a web picker that wants a new click throws `SaveNeedsClick`.
- * The web's picker is that of the window the save was asked in, `watch.win` or the one focused at
- * the call, and so is the new click's.
+ * into the file the engine has open, which accepts writes only as a save target. A save that
+ * doesn't finish throws `SaveFailed`, which says what became of the chosen file; a web picker that
+ * wants a new click throws `SaveNeedsClick`. The web's picker is that of the window the save was
+ * asked in, `watch.win` or the one focused at the call, and so is the new click's.
  * The path on the desktop and in VS Code; null when the user cancels the choice, and on the web
  */
 export async function saveBytesAs(

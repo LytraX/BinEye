@@ -178,9 +178,10 @@ umask. Replacing one hard link splits it from the others, which retain the old f
 If a Windows replacement leaves the destination missing, the host attempts to move the complete
 staged file into place. When that fails, the host keeps the staged file and shows its path.
 An abort or page reload removes uncommitted staging. A crash can leave a staged file for the next
-Choose, Write or save to sweep, unless it has a short name, which doesn't say whose it is. The sweep checks process IDs on this machine, so it can also remove
-staging written by another machine on a shared folder. On Windows, the sweep skips a missing
-destination so a staged recovery copy stays available.
+Choose, Write or save to sweep, unless it has a short name, which doesn't say whose it is. The sweep
+checks process IDs on this machine, so it can also remove staging written by another machine on a
+shared folder. On Windows, the sweep skips a missing destination so a staged recovery copy stays
+available.
 The map briefly waits for its lock and retries read errors. A malformed map is kept under a
 timestamped `.corrupt` name, and a successful read or write clears the recovery notice.
 `approvalsCopy` copies bindings and approvals together on Save As. Opening a document prunes
