@@ -219,6 +219,16 @@ describe('Delete', () => {
     expect(does.remove).not.toHaveBeenCalled();
   });
 
+  it('does nothing on a button drawn beside the page', () => {
+    click(canvas());
+    const button = document.createElement('button');
+    document.body.append(button);
+    button.focus();
+    key('Delete');
+    expect(does.remove).not.toHaveBeenCalled();
+    button.remove();
+  });
+
   it('does nothing before any press on the canvas', () => {
     key('Delete');
     expect(does.remove).not.toHaveBeenCalled();
