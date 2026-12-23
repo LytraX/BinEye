@@ -19,7 +19,7 @@ const shortcuts: ShortcutsTexts = {
     documentation: { title: 'In the documentation', line: '' },
     sheet: {
       title: 'On a sheet with nodes',
-      line: 'A calculator sheet of Words and a sheet of BitsMixer.',
+      line: 'A calculator sheet of Words and a sheet of BitsMixer. Click a node to select it. Its keys work while you aren’t typing and no menu is open.',
     },
     bitsmixer: {
       title: 'On a sheet of BitsMixer',
@@ -78,17 +78,18 @@ const shortcuts: ShortcutsTexts = {
 
     'canvas.pan': 'Pan the sheet, from anywhere on it',
     'canvas.zoom': 'Zoom, even over something that scrolls',
+    'selection.add': 'Add the node to the selection, or take it out',
+    'selection.clear': 'Clear the selection',
+    'selection.delete': 'Delete the selected nodes, with the focus on the sheet',
+    'node.rename': 'Rename the selected node',
+    'reroute.turn': 'Turn the selected Reroutes a quarter',
     'sheet.zoom': 'Zoom, or scroll what is under the pointer and can scroll',
     'wire.reroute': 'Put a Reroute on the wire',
     'reroute.fine': 'Turn a Reroute’s port in steps of 15°, not 45°',
     'node.name': 'Rename the node, or open the chain, whose header is clicked',
     'drag.cancel': 'Cancel moving a row',
 
-    'selection.add': 'Add the node to the selection, or take it out',
-    'selection.clear': 'Clear the selection',
-    'node.rename': 'Rename the selected node',
     'node.bypass': 'Bypass the selected nodes, or turn them on again',
-    'reroute.turn': 'Turn the selected Reroutes a quarter',
     'chain.collapse': 'Collapse the selection into a chain',
     'chain.open': 'Open the selected chain',
     'chain.leave': 'Leave the open chain, with nothing selected',

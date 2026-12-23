@@ -169,7 +169,8 @@ function CompactNumberInputComponent({
       ) : (
         <div
           ref={viewRef}
-          onClick={handleViewClick}
+          data-node-control={locked ? undefined : ''}
+          onClick={locked ? undefined : handleViewClick}
           className={cc([
             styles.view,
             { [styles.viewNoWrap]: noWrap },
@@ -217,13 +218,20 @@ function CompactNumberInputComponent({
                 {widthChip ?? (showBits && <span>{bits} BIT</span>)}
                 {labels.base &&
                   (onBaseChange ? (
-                    <span className={styles.chipToggle} onClick={handleBaseClick}>
+                    <span className={styles.chipToggle} data-node-control onClick={handleBaseClick}>
                       {labels.base}
                     </span>
                   ) : (
                     <span>{labels.base}</span>
                   ))}
-                {labels.sign && <span onClick={handleSignClick}>{labels.sign}</span>}
+                {labels.sign && (
+                  <span
+                    data-node-control={onSignChange ? '' : undefined}
+                    onClick={onSignChange && handleSignClick}
+                  >
+                    {labels.sign}
+                  </span>
+                )}
               </>
             )}
           </EdgePill>

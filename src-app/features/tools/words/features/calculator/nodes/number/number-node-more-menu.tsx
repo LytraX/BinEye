@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
 import { useClipboardRefusal } from '@ui/clipboard';
 import { useCopyFeedback } from '@ui/copy-feedback';
@@ -142,7 +143,11 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
         onAction={handleUnlinkNumber}
       />
       {identity}
-      <ContextMenu.Item label={t('ui.remove')} onAction={handleRemoveNode} />
+      <ContextMenu.Item
+        label={t('ui.remove')}
+        keys={shortcutKeys('selection.delete')}
+        onAction={handleRemoveNode}
+      />
     </ContextMenu>
   );
 }

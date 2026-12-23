@@ -258,7 +258,7 @@ it('restores tab order, closed sources, and untouched array references', () => {
   roundTrip(() => tabs().close('a'));
   expect(applyHistory('undo')).toBe(true);
   expect(allSheets().find(s => s.id === 'a')?.nodes[0].id).toBe(input);
-  expect(sheet().selected).toEqual([input]);
+  expect(sheet().selected).toEqual([]);
   expect(Object.values(sources().sources)).toHaveLength(1);
 });
 

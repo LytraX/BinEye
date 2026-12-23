@@ -19,15 +19,16 @@ export function nameNode(id: string, text: string): string | null {
   return null;
 }
 
-/** Opens the editor of a node's name over its title; nothing for a kind without one */
-export function renameNode(id: string): void {
+/** Opens the editor of a node's name over its title; false for a kind without one */
+export function renameNode(id: string): boolean {
   const node = getCalculatorNodes().find(n => n.id === id);
-  if (!node || !isNameable(node)) return;
+  if (!node || !isNameable(node)) return false;
   openNameEditor(id, {
     value: node.name ?? '',
     placeholder: unnamedTitle(node),
     onName: text => nameNode(id, text),
   });
+  return true;
 }
 
 /** What a script finds the node by: its id, under its sheet's */

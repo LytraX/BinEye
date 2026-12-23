@@ -275,6 +275,7 @@ export function ListTree({
             const isPinned = !!pinned && (pinned.has(i) || pinned.has(i - info.count));
             return (
               <div
+                data-node-control
                 key={i}
                 className={cc([
                   styles.row,

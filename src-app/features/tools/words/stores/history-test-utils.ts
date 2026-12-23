@@ -184,6 +184,14 @@ export const ACTIONS = {
     on: 'calculator',
     change: (id, n) => doc().removeNode(id, pick(calculator(id).nodes, n + 1)?.id ?? ''),
   },
+  removeNodes: {
+    on: 'calculator',
+    change: (id, n) =>
+      doc().removeNodes(
+        id,
+        [n, n + 1, n + 3].flatMap(at => pick(calculator(id).nodes, at)?.id ?? [])
+      ),
+  },
   splitEdge: {
     on: 'calculator',
     change: (id, n) => {
@@ -202,7 +210,7 @@ export const ACTIONS = {
   setRerouteDirections: node('dot', (sheet, id, n) =>
     doc().setRerouteDirections(sheet, id, { angleIn: pick([90, 270], n) })
   ),
-  turnReroute: node('dot', (sheet, id) => doc().turnReroute(sheet, id)),
+  turnReroutes: node('dot', (sheet, id) => doc().turnReroutes(sheet, [id])),
   connect: {
     on: 'calculator',
     change: (id, n) =>

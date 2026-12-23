@@ -83,14 +83,16 @@ const SPECS = {
   },
   'wire.reroute': { place: 'sheet', keys: ['Alt+Click', 'Double-click'], with: ANY },
   'reroute.fine': { place: 'sheet', keys: ['Shift+Drag'], with: ANY },
+  'selection.add': { place: 'sheet', keys: ['Shift+Click', 'Ctrl+Click'], with: ANY },
+  'selection.clear': { place: 'sheet', keys: ['Escape'], with: ANY },
+  // A Mac's Delete key is the one with ⌫, which the browser calls Backspace
+  'selection.delete': { place: 'sheet', keys: ['Delete'], mac: ['Delete', 'Backspace'] },
+  'node.rename': { place: 'sheet', keys: ['F2'], with: ANY },
+  'reroute.turn': { place: 'sheet', keys: ['Alt+R'], byPlace: true, with: ['Shift'] },
 
-  'selection.add': { place: 'bitsmixer', keys: ['Shift+Click', 'Ctrl+Click'], with: ANY },
-  'selection.clear': { place: 'bitsmixer', keys: ['Escape'], with: ANY },
-  'node.rename': { place: 'bitsmixer', keys: ['F2'], with: ANY },
   // Alt, since VS Code has Ctrl+B and Ctrl+Shift+B, and leaves Alt+B to the page; a letter on its own
   // is kept for typing into a selected node
   'node.bypass': { place: 'bitsmixer', keys: ['Alt+B'], byPlace: true },
-  'reroute.turn': { place: 'bitsmixer', keys: ['Alt+R'], byPlace: true, with: ['Shift'] },
   'chain.collapse': { place: 'bitsmixer', keys: ['Ctrl+G'], byPlace: true },
   'chain.open': { place: 'bitsmixer', keys: ['Enter'] },
   'chain.leave': { place: 'bitsmixer', keys: ['Escape'], with: ANY },

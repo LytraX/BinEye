@@ -17,6 +17,7 @@ export function junctionMenuItems(
   copyId: ReactElement,
   documentation: ReactElement | null,
   deleteLabel: string,
+  deleteKeys: string[] | undefined,
   onDelete: () => void,
   close: () => void
 ) {
@@ -44,6 +45,7 @@ export function junctionMenuItems(
     <ContextMenu.Item
       key="delete"
       label={deleteLabel}
+      keys={deleteKeys}
       onAction={() => {
         close();
         onDelete();

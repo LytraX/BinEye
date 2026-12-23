@@ -60,6 +60,7 @@ export function PathField({ tree, pin, xml }: { tree: string; pin: TreePin; xml?
     check.state === 'invalid' ? errorText({ key: check.key, values: check.values }) : null;
   return (
     <span
+      data-node-control
       className={cc([styles.path, invalid && styles.pathBad, editing && styles.pathEditing])}
       data-bm-pin-path={pin.id}
       aria-invalid={invalid}
@@ -139,6 +140,7 @@ export function IndexField({ tree, pin }: { tree: string; pin: TreePin }) {
   };
   return (
     <span
+      data-node-control
       className={cc([styles.path, invalid && styles.pathBad, editing && styles.pathEditing])}
       data-bm-pin-path={pin.id}
       aria-invalid={invalid}

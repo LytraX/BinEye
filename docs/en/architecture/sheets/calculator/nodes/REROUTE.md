@@ -16,8 +16,8 @@ this page is what it means in Words.
 - A double-click or an Alt-click on a wire puts one in it there (`splitEdge`): its middle is on the
   point, and the two new wires keep the sockets the wire had at its far ends (`fromTwin`, `toTwin`).
 - The sidebar has it as the only entry of the **Wiring** group, after Numbers.
-- Its menu: *Turn a quarter*, *Reset directions*, *Delete reroute*. The calculator has no selection, so
-  there is no shortcut.
+- Its menu: *Turn a quarter*, *Reset directions*, *Delete reroute*. Alt+R turns
+  every selected one, and Delete deletes them ([Selection](../GRAPH.md#selection)).
 - **Deleting it carries the wire through** (`dissolveNodeEdges`): what it fed is wired to its source,
   on the sockets the wires had. With nothing on its input, its wires go with it.
 

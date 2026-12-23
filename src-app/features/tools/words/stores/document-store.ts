@@ -92,6 +92,7 @@ interface DocumentActions {
   moveNode: (sheetId: SheetId, nodeId: string, x: number, y: number) => void;
   /** Remove a node and its edges; a Reroute's wires carry on without it */
   removeNode: (sheetId: SheetId, nodeId: string) => void;
+  removeNodes: (sheetId: SheetId, ids: readonly string[]) => void;
   /** Run the wire into `to` through a new Reroute */
   splitEdge: (sheetId: SheetId, to: PortRef, reroute: NodeV2) => void;
   setRerouteDirections: (
@@ -99,7 +100,7 @@ interface DocumentActions {
     nodeId: string,
     directions: Partial<JunctionDirections>
   ) => void;
-  turnReroute: (sheetId: SheetId, nodeId: string) => void;
+  turnReroutes: (sheetId: SheetId, ids: readonly string[]) => void;
   connect: (sheetId: SheetId, from: PortRef, to: PortRef, sockets?: EdgeSockets) => void;
   disconnectReceiver: (sheetId: SheetId, to: PortRef) => void;
   disconnectPort: (sheetId: SheetId, port: PortRef) => void;
@@ -267,14 +268,16 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.moveNode(sheet, nodeId, x, y)),
       removeNode: (sheetId, nodeId) =>
         calculator(sheetId, sheet => calculatorModel.removeNode(sheet, nodeId)),
+      removeNodes: (sheetId, ids) =>
+        calculator(sheetId, sheet => calculatorModel.removeNodes(sheet, ids)),
       splitEdge: (sheetId, to, reroute) =>
         calculator(sheetId, sheet => calculatorModel.splitEdge(sheet, to, reroute)),
       setRerouteDirections: (sheetId, nodeId, directions) =>
         calculator(sheetId, sheet =>
           calculatorModel.setRerouteDirections(sheet, nodeId, directions)
         ),
-      turnReroute: (sheetId, nodeId) =>
-        calculator(sheetId, sheet => calculatorModel.turnReroute(sheet, nodeId)),
+      turnReroutes: (sheetId, ids) =>
+        calculator(sheetId, sheet => calculatorModel.turnReroutes(sheet, ids)),
       connect: (sheetId, from, to, sockets) =>
         calculator(sheetId, sheet => calculatorModel.connect(sheet, from, to, sockets)),
       disconnectReceiver: (sheetId, to) =>

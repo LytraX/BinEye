@@ -27,7 +27,7 @@ import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
 import { HeaderIcon, HeaderMark } from '@features/node-canvas/nodes/header-mark';
-import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import { NodeFrame } from '../base/node-frame';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import styles from './monitor-node.module.scss';
 
@@ -76,7 +76,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
 
   const titleRef = useRef<HTMLSpanElement>(null);
   return (
-    <NodeShell
+    <NodeFrame
       node={node}
       zIndex={zIndex}
       onClick={onClick}
@@ -155,7 +155,7 @@ const MonitorNodeComponent: React.FC<KindNodeProps> = ({
           )}
         </div>
       </NodeBody>
-    </NodeShell>
+    </NodeFrame>
   );
 };
 

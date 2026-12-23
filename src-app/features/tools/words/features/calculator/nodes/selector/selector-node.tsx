@@ -15,7 +15,7 @@ import {
 } from '@shared/tools/words/node-types/selector-integer-words/ports';
 import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import { NodeFrame } from '../base/node-frame';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import { useIntegerWordsSelectorHandler } from './use-integer-words-selector-handler';
 import { useSelectorNodeHandler } from './use-selector-node-handler';
@@ -135,7 +135,7 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
 
   const titleRef = useRef<HTMLSpanElement>(null);
   return (
-    <NodeShell
+    <NodeFrame
       node={node}
       zIndex={zIndex}
       onClick={onClick}
@@ -200,7 +200,7 @@ const SelectorNodeComponent: React.FC<KindNodeProps> = ({
           )}
         </div>
       </NodeBody>
-    </NodeShell>
+    </NodeFrame>
   );
 };
 

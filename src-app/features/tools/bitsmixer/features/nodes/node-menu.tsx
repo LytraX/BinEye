@@ -84,6 +84,8 @@ export interface SaveDestinationActions {
   forget?: () => void;
 }
 
+const NONE: string[] = [];
+
 /** `useTranslation`'s typed `t`: a key that isn't in the texts fails the typecheck */
 type T = ReturnType<typeof useTranslation>['t'];
 
@@ -132,7 +134,8 @@ export function NodeMenu({
   const { t } = useTranslation();
   const node = useSheetStore(s => s.nodes.find(n => n.id === nodeId));
   const blocked = useMonitorSaveBlocked(nodeId);
-  const selected = useSheetStore(s => s.selected);
+  // Closed, it isn't drawn again by a click elsewhere
+  const selected = useSheetStore(s => (at ? s.selected : NONE));
   const lineage = useLineage(node?.kind === 'chain' ? node.definition : undefined);
   const readOnly = useOpenChain(shownReadOnly);
   const windowLabel = useInWindowLabel();

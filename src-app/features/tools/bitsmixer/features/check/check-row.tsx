@@ -133,6 +133,7 @@ function CheckRowComponent({
   // anywhere on it selecting the row
   return (
     <div
+      data-node-control
       className={cc([
         styles.item,
         result.state === 'off' && styles.row_off,
@@ -179,6 +180,7 @@ function CheckRowComponent({
       ) : (
         row.name && (
           <span
+            data-node-control
             className={styles.name}
             data-bm-check-name={row.id}
             onDoubleClick={e => {
@@ -192,6 +194,7 @@ function CheckRowComponent({
       )}
       {onGrip && (
         <span
+          data-node-control
           className={styles.grip}
           data-bm-check-grip={row.id}
           onMouseDown={e => {

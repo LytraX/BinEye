@@ -137,6 +137,7 @@ export function TreeRowView({
   const unwire = (cell: 'name' | 'value') => edit({ action: 'unwireTreeCell', row: row.id, cell });
   return (
     <div
+      data-node-control
       className={styles.row}
       data-node-canvas-layout-row
       data-bm-tree-row={row.id}

@@ -334,6 +334,7 @@ function IntegerWordsSelectorComponent({
                   }
                 }}
                 className={styles.canvas}
+                data-node-control
                 onMouseDown={e => handleCanvasClick(e, section)}
                 onMouseMove={e => handleCanvasMouseMove(e, section)}
                 onMouseLeave={handleCanvasMouseLeave}

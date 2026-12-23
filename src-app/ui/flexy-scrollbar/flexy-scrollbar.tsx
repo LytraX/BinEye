@@ -413,11 +413,13 @@ export function FlexyScrollbar({
       onClick={handleTrackClick}
       className={trackClasses}
       style={trackStyle}
+      data-node-control
       data-flexy-scrollbar={orientation}
       data-overflow={hasOverflow || undefined}
       data-scrolling={isScrolling || undefined}
     >
       <div
+        data-node-control
         ref={thumbRef}
         onMouseDown={handleThumbMouseDown}
         onMouseEnter={() => setIsThumbHovered(true)}

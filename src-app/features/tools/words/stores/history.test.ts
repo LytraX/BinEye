@@ -123,7 +123,7 @@ describe('a step’s name', () => {
       'Unlink Number',
       () => doc().unlinkNumberNode('ca', 'link', { int: 1n, intResolution: 8, signMap: {} }),
     ],
-    ['Turn Reroute', () => doc().turnReroute('ca', 'dot')],
+    ['Turn Reroute', () => doc().turnReroutes('ca', ['dot'])],
     ['Toggle Switch', () => doc().setSwitchNodeOn('ca', 'switch', true)],
     ['Change inputs of ADD', () => doc().setInputCount('ca', 'add', 3)],
     ['Disconnect', () => doc().disconnectPort('ca', { node: 'link', port: 'output' })],
@@ -313,4 +313,129 @@ it('opening, closing and making a document empty the history', () => {
     flushHistory();
     expect(steps()).toMatchObject({ undo: undefined, redo: undefined });
   }
+});
+
+describe('the selection', () => {
+  const store = () => useCalculatorStore.getState();
+  const selected = () => [...store().selected].sort();
+  const ids = () => calculator().nodes.map(node => node.id);
+
+  it('several nodes deleted are one step, their wires with them, undone and redone at once', () => {
+    const before = text();
+    const wires = calculator().edges.length;
+    store().select('value', false);
+    store().select('add', true);
+    store().select('dot', true);
+    store().removeNodes(store().selected);
+    const after = text();
+    expect(undoName()).toBe('Delete');
+    expect(ids()).not.toEqual(expect.arrayContaining(['value']));
+    expect(calculator().edges.length).toBeLessThan(wires);
+    const left = new Set(ids());
+    expect(calculator().edges.every(e => left.has(e.from.node) && left.has(e.to.node))).toBe(true);
+    expect(selected()).toEqual([]);
+
+    applyHistory('undo');
+    expect(text()).toBe(before);
+    expect(steps().undo).toBeUndefined();
+    expect(selected()).toEqual(['add', 'dot', 'value']);
+    applyHistory('redo');
+    expect(selected()).toEqual([]);
+    expect(text()).toBe(after);
+    expect(steps().redo).toBeUndefined();
+  });
+
+  it('a Reroute deleted with others carries its wire through to what is left', () => {
+    doc().addNode('ca', { id: 'dot2', type: 'reroute', angleIn: 180, angleOut: 0, x: 9, y: 9 });
+    doc().addNode('ca', { id: 'sum', type: 'operation', operation: 'add', x: 20, y: 9 });
+    doc().connect('ca', { node: 'value', port: 'output' }, { node: 'dot2', port: 'in' });
+    doc().connect('ca', { node: 'dot2', port: 'out' }, { node: 'sum', port: 'input-b' });
+    store().removeNodes(['dot2', 'add']);
+    expect(calculator().edges.find(e => e.to.node === 'sum')).toMatchObject({
+      from: { node: 'value', port: 'output' },
+      to: { node: 'sum', port: 'input-b' },
+    });
+  });
+
+  it('is no edit: no step, no unsaved mark', () => {
+    store().select('add', false);
+    store().select('dot', true);
+    store().clearSelection();
+    expect(undoName()).toBeUndefined();
+    expect(view().isUnsaved).toBe(false);
+  });
+
+  it('several Reroutes turn in one step', () => {
+    doc().addNode('ca', { id: 'dot2', type: 'reroute', angleIn: 180, angleOut: 0, x: 9, y: 9 });
+    flushHistory();
+    const before = text();
+    store().turnReroutes(['dot', 'dot2']);
+    expect(undoName()).toBe('Turn');
+    const angles = calculator().nodes.flatMap(node => ('angleIn' in node ? [node.angleIn] : []));
+    expect(angles).toEqual([270, 270]);
+    applyHistory('undo');
+    expect(text()).toBe(before);
+  });
+
+  it('a new Reroute in a wire is selected, as the shortcut and the menu are for it', () => {
+    store().splitEdge(calculator().edges[0].to, { x: 5, y: 5 });
+    expect(selected()).toEqual([calculator().nodes.at(-1)?.id]);
+  });
+
+  it('loses a node that goes, and all of it with another sheet or another document', () => {
+    store().select('add', false);
+    store().select('dot', true);
+    doc().removeNode('ca', 'add');
+    expect(selected()).toEqual(['dot']);
+    // The calculator stays the store's behind a bits sheet, also when that one is closed
+    setActiveSheet('na');
+    expect(selected()).toEqual([]);
+    setActiveSheet('ca');
+    expect(selected()).toEqual([]);
+    store().select('dot', false);
+    setActiveSheet('cb');
+    expect(selected()).toEqual([]);
+    setActiveSheet('ca');
+    store().select('dot', false);
+    openDocument(doc().getDocument(), FILE);
+    expect(selected()).toEqual([]);
+  });
+
+  it('is the nodes of the step undone', () => {
+    doc().moveNode('ca', 'add', 1, 1);
+    flushHistory();
+    store().select('dot', false);
+    applyHistory('undo');
+    expect(selected()).toEqual(['add']);
+  });
+
+  it('is not the nodes whose wires alone the step changed, though the sheet shows them', () => {
+    const shown: string[][] = [];
+    const stop = onHistoryRestore(ids => shown.push([...ids].sort()));
+    const wire = calculator().edges[0];
+    const ends = [wire.from.node, wire.to.node].sort();
+    doc().disconnectReceiver('ca', wire.to);
+    flushHistory();
+    for (const direction of ['undo', 'redo'] as const) {
+      store().select('shift', false);
+      applyHistory(direction);
+      expect(selected()).toEqual([]);
+    }
+    expect(shown).toEqual([ends, ends]);
+    applyHistory('undo');
+    store().removeNodes([wire.from.node]);
+    flushHistory();
+    applyHistory('undo');
+    expect(selected()).toEqual([wire.from.node]);
+    applyHistory('redo');
+    expect(selected()).toEqual([]);
+    stop();
+  });
+
+  it('is the number whose own sheet a step changed, once', () => {
+    doc().setNumberValue('na', 9n);
+    flushHistory();
+    applyHistory('undo');
+    expect(store().selected).toEqual(['link']);
+  });
 });

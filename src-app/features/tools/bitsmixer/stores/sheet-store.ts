@@ -36,7 +36,7 @@ import {
   inputFieldsSet,
   mapNode,
   nodeNamed,
-  nodeRemoved,
+  nodesRemoved,
   nodeHeightAutomatic,
   nodeResized,
   nodesBypassed,
@@ -97,6 +97,7 @@ import {
   DEFAULT_JUNCTION_DIRECTIONS,
   type JunctionDirections,
 } from '@shared/format/common/junction';
+import { selectionLeft, selectionWith } from '@features/node-canvas/canvas/selection';
 import { junctionCornerAt, splitEdgeAt } from '@shared/domain/junction-edges';
 import { edgeKeyOf, socketsOf, type EdgeSockets } from '@shared/domain/edges';
 import type { RerouteNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -148,6 +149,8 @@ export interface SheetState extends BmSheet {
 
   addNode(node: NewNode, at: { x: number; y: number }): string;
   removeNode(id: string): void;
+  /** Several nodes with their wires, in one change */
+  removeNodes(ids: readonly string[]): void;
   moveNode(id: string, x: number, y: number): void;
   /** One side alone leaves the other; a null height: automatic again, the width kept */
   resizeNode(id: string, width: number | undefined, height?: number | null): void;
@@ -359,14 +362,19 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   },
 
   removeNode(id) {
-    if (!editable('removeNode', id)) return;
-    const gone = get().nodes.find(n => n.id === id);
+    get().removeNodes([id]);
+  },
+
+  removeNodes(ids) {
+    if (!editable('removeNode', ids.length === 1 ? ids[0] : undefined)) return;
+    const going = new Set(ids);
+    const gone = get().nodes.filter(n => going.has(n.id));
     set(s => ({
-      ...nodeRemoved(s, id),
-      zStack: s.zStack.filter(z => z !== id),
-      selected: s.selected.includes(id) ? s.selected.filter(z => z !== id) : s.selected,
+      ...nodesRemoved(s, ids),
+      zStack: s.zStack.filter(id => !going.has(id)),
+      selected: selectionLeft(s.selected, id => !going.has(id)),
     }));
-    if (gone) for (const source of nodeSources(gone)) dropUnread(source);
+    for (const source of new Set(gone.flatMap(nodeSources))) dropUnread(source);
   },
 
   moveNode(id, x, y) {
@@ -853,14 +861,8 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   },
 
   select(id, add) {
-    const { selected } = get();
-    if (!add) {
-      if (selected.length !== 1 || selected[0] !== id) set({ selected: [id] });
-    } else {
-      set({
-        selected: selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id],
-      });
-    }
+    const selected = selectionWith(get().selected, id, add);
+    if (selected !== get().selected) set({ selected });
     for (const fn of selectListeners) fn(get().selected);
   },
 

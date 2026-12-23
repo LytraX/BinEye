@@ -322,6 +322,7 @@ function TreeViewComponent({
           const pathKey = row.path.join('/');
           return (
             <div
+              data-node-control
               key={pathKey || '$'}
               className={cc([
                 styles.row,
@@ -398,7 +399,7 @@ function TreeViewComponent({
         })}
       </div>
       {total > shown && (
-        <div ref={trackRef} className={styles.track} onMouseDown={onTrackDown}>
+        <div data-node-control ref={trackRef} className={styles.track} onMouseDown={onTrackDown}>
           <div
             className={styles.thumb}
             data-thumb="1"

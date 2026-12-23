@@ -8,6 +8,7 @@ import type { SheetId } from '@shared/tools/words/domain/sheet';
 import type { Edge } from '@shared/domain/edges';
 import { changedFields } from '@shared/utils/same-data';
 import type { DocumentData } from '@shared/tools/words/edit/sheets';
+import type { NodesChanged } from '@features/node-canvas/canvas/selection';
 
 /** The names a step has, each with its text in `tools.words.history` */
 export type ChangeAction =
@@ -40,7 +41,11 @@ export interface DocumentChange {
   subject?: string | { node: NodeV2; document: DocumentData };
   /** The nodes of the calculator `shown` it's about, also those that are gone */
   nodes: string[];
+  /** Those of them that changed themselves, not by their wires alone */
+  own: NodesChanged;
 }
+
+const NONE: NodesChanged = { added: [], removed: [], edited: [] };
 
 /** A calculator's pan and zoom are where its reader looks, not what it holds */
 export const VIEW_FIELDS: ReadonlySet<string> = new Set(['zoom', 'pan']);
@@ -151,19 +156,26 @@ function changedNodes(
   after: DocumentData,
   changed: ReadonlySet<SheetId>,
   shown: SheetId | null
-): string[] {
+): Pick<DocumentChange, 'nodes' | 'own'> {
   const first = shown === null ? undefined : before.sheets[shown];
   const second = shown === null ? undefined : after.sheets[shown];
-  if (first?.type !== 'calculator' || second?.type !== 'calculator') return [];
+  if (first?.type !== 'calculator' || second?.type !== 'calculator')
+    return { nodes: [], own: NONE };
   const { added, removed, edited, wired, unwired } = calculatorChange(first, second);
-  const ids = [...added, ...removed, ...edited.map(({ node }) => node)].map(node => node.id);
-  for (const { from, to } of [...wired, ...unwired]) ids.push(from.node, to.node);
+  const own = {
+    added: added.map(node => node.id),
+    removed: removed.map(node => node.id),
+    edited: edited.map(({ node }) => node.id),
+  };
   // A Number Link shows its sheet's value here, whichever way the sheet was changed
   for (const node of second.nodes) {
-    if (isKnownNode(node) && node.type === 'number' && node.refId && changed.has(node.refId))
-      ids.push(node.id);
+    if (!isKnownNode(node) || node.type !== 'number' || !node.refId) continue;
+    if (changed.has(node.refId) && !own.added.includes(node.id) && !own.edited.includes(node.id))
+      own.edited.push(node.id);
   }
-  return [...new Set(ids)];
+  const ends = [...wired, ...unwired].flatMap(({ from, to }) => [from.node, to.node]);
+  const ids = [...own.added, ...own.removed, ...own.edited, ...ends];
+  return { nodes: [...new Set(ids)], own };
 }
 
 /** What `after` did to `before`; `shown` is the sheet on the screen */
@@ -178,6 +190,7 @@ export function describeChange(
       action: 'closeSheet',
       subject: closed.length === 1 ? before.sheets[closed[0]].displayName : undefined,
       nodes: [],
+      own: NONE,
     };
   const opened = after.sheetOrder.filter(id => !before.sheets[id]);
   if (opened.length)
@@ -185,6 +198,7 @@ export function describeChange(
       action: 'addSheet',
       subject: opened.length === 1 ? after.sheets[opened[0]].displayName : undefined,
       nodes: [],
+      own: NONE,
     };
 
   const changes = new Map(
@@ -192,25 +206,25 @@ export function describeChange(
       .map(id => [id, sheetChanges(before, after, id)] as const)
       .filter(([, fields]) => fields.length)
   );
-  if (!changes.size) return { action: 'reorderSheets', nodes: [] };
+  if (!changes.size) return { action: 'reorderSheets', nodes: [], own: NONE };
 
-  const nodes = changedNodes(before, after, new Set(changes.keys()), shown);
+  const where = changedNodes(before, after, new Set(changes.keys()), shown);
   // The sheet on the screen says best what was done
   const id = shown !== null && changes.has(shown) ? shown : [...changes.keys()][0];
   const fields = changes.get(id) ?? [];
   const sheet = after.sheets[id];
   if (fields.length === 1 && fields[0] === 'displayName')
-    return { action: 'renameSheet', subject: sheet.displayName, nodes };
+    return { action: 'renameSheet', subject: sheet.displayName, ...where };
   if (sheet.type === 'number')
-    return { action: fieldAction(fields, NUMBER_FIELDS), subject: sheet.displayName, nodes };
+    return { action: fieldAction(fields, NUMBER_FIELDS), subject: sheet.displayName, ...where };
 
   const was = before.sheets[id];
   const change = calculatorChange(was.type === 'calculator' ? was : EMPTY, sheet);
   const { added, removed, edited, wired, unwired } = change;
   const about = (document: DocumentData, of: readonly NodeV2[]) =>
     of.length === 1 ? { node: of[0], document } : undefined;
-  if (added.length) return { action: 'addNode', subject: about(after, added), nodes };
-  if (removed.length) return { action: 'removeNode', subject: about(before, removed), nodes };
+  if (added.length) return { action: 'addNode', subject: about(after, added), ...where };
+  if (removed.length) return { action: 'removeNode', subject: about(before, removed), ...where };
   if (edited.length)
     return {
       action: edited
@@ -220,9 +234,9 @@ export function describeChange(
         after,
         edited.map(({ node }) => node)
       ),
-      nodes,
+      ...where,
     };
-  if (wired.length) return { action: 'connect', nodes };
-  if (unwired.length) return { action: 'disconnect', nodes };
-  return { action: 'edit', subject: sheet.displayName, nodes };
+  if (wired.length) return { action: 'connect', ...where };
+  if (unwired.length) return { action: 'disconnect', ...where };
+  return { action: 'edit', subject: sheet.displayName, ...where };
 }

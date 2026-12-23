@@ -65,7 +65,7 @@ function ColorSliderComponent({
         } as React.CSSProperties
       }
     >
-      <div className={styles.minmax} onPointerDown={handleMinPress}>
+      <div className={styles.minmax} data-node-control onPointerDown={handleMinPress}>
         MIN
       </div>
       <div className={styles.sliderContainer}>
@@ -83,7 +83,7 @@ function ColorSliderComponent({
           onPointerUp={handleStopEditing}
         />
       </div>
-      <div className={styles.minmax} onPointerDown={handleMaxPress}>
+      <div className={styles.minmax} data-node-control onPointerDown={handleMaxPress}>
         MAX
       </div>
     </div>

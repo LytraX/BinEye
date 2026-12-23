@@ -208,7 +208,14 @@ function CompactNumberViewComponent({
               <>
                 {labels.bits && <span>{labels.bits}</span>}
                 {labels.base && <span>{labels.base}</span>}
-                {labels.sign && <span onClick={handleSignClick}>{labels.sign}</span>}
+                {labels.sign && (
+                  <span
+                    data-node-control={onSignChange ? '' : undefined}
+                    onClick={onSignChange && handleSignClick}
+                  >
+                    {labels.sign}
+                  </span>
+                )}
               </>
             )}
           </EdgePill>

@@ -549,8 +549,22 @@ definition as it edits a tab.
     flashes its line once when it comes (one flash per refused action), whatever the render's
     timing; the bar drawn again (a level left and opened again) never flashes.
 
-**Keys** (`useSelectionKeys`):
+**Keys** (`useSelectionKeys`, `node-canvas/canvas/selection-keys.ts`, the Words calculator's too; the
+sheet adds Alt+B, Ctrl+G and Enter around it):
 
+- **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
+  one undo step (`removeNodes`), and doesn't ask. In a built-in chain's definition it's refused and
+  the bar's line flashes once. It works only when the keys are the sheet's:
+  - the last press or move of the focus, whichever came later, was on the canvas or on a node's own
+    surface: its header with the header's buttons, its frame, an empty part of its body or plain
+    text. After a field is left with Enter or Escape, or a tab is closed, the sheet has to be pressed
+    again;
+  - a press on a control in a node's body keeps the key off the nodes, also when the control leaves
+    the focus where it was, on another node's header even. What a control is:
+    [Selection](../node-canvas/README.md#selection);
+  - nothing is open over the sheet, no mouse button is held, and the key isn't repeating;
+  - in a field, on a control in a node's body, on a sheet tab, in the sidebars and in the toolbar
+    it's that place's key, or no one's.
 - **Escape:** an open popover or menu takes it first. Otherwise it clears a selection first, then
   goes up one level, a button focused or not. Only a field keeps it (one typed into, or one left
   by Escape: it keeps the focus, and Escape there is the field's), and the controls with keys of
@@ -5260,9 +5274,12 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   it. On a node of a selection of several, the item is the selection's ("Bypass the 3 selected").
 - **The selection** (the sheet store's `selected`, never saved, never an edit): a click on a node
   selects it, Shift or Ctrl (Cmd) adds it or takes it away, a click on the empty canvas or Escape
-  clears. It's taken from every mouse down on the sheet in the capture phase
-  (`selectOnMouseDown`), since a header's drag stops the event. In a field, Shift extends the
-  text's selection, not the node's. A selected node has a quiet outline (`nodes.selected`).
+  clears. A press on a control in a node selects the node too. It's taken from every press on the
+  sheet in the capture phase (`selectOnPress`), since a header's drag stops the mouse's event and
+  a control can cancel the pointer's. In a field, Shift extends the
+  text's selection, not the node's. A selected node has a quiet outline (`nodes.selected`), one of
+  an unknown kind too. The rules, the keys and the outline are the node canvas's, shared with Words
+  ([Selection](../node-canvas/README.md#selection)).
 - **The shortcut: Alt+B** on the selected nodes (`bypass-toggle.ts`, matched by the key's place,
   `KeyB`, in the app's list, STRUCTURE.md "To add a shortcut"; so macOS's Option+B is the same key). Chosen as no one else's: the app and Words have no
   Alt+B; VS Code binds Ctrl+B (the side bar) and Ctrl+Shift+B (build) but not Alt+B, and its
@@ -5610,8 +5627,11 @@ step. Operations that change several parts of
 the document, such as Collapse, Expand and closing a sheet, are single steps. A step remembers the
 document's nodes, wires, tab contents and order, chain versions, source references and speed notes
 setting. Undo and redo return to the tab and definition where the change was made, select the
-affected nodes and pan only if they are all out of view. A definition restored by undo loses the
-version created by the undone edit.
+nodes the step brought back, moved or changed, and pan only if all it touched are out of view. A node
+whose wires alone changed isn't selected, and nothing is when the step only takes nodes away,
+changes wires, opens a new chain, or adds or closes a sheet: a Delete pressed next must take neither
+a neighbour nor a whole sheet. A definition restored by undo loses the version created by the undone
+edit.
 
 Use **Undo** and **Redo** next to **Save**, or press **Ctrl+Z** to undo and **Ctrl+Shift+Z**
 or **Ctrl+Y** to redo on Windows and Linux. On macOS press **Cmd+Z** or **Cmd+Shift+Z**.

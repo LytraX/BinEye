@@ -424,6 +424,7 @@ function TreeNodeComponent(props: BmNodeProps<TreeModel>) {
           type="record"
         />
         <span
+          data-node-control
           className={nodeStyles.resize}
           data-export="skip"
           title={t(`${K}.resize`)}

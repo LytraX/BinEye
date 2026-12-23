@@ -88,6 +88,7 @@ export function NodeHeader({
   const right = actions?.right ?? [];
   return (
     <div
+      data-node-header
       onMouseDown={e => {
         if (!spacePressed) onDragStart(e, nodeId);
       }}

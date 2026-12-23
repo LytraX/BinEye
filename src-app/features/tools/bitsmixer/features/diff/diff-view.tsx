@@ -521,6 +521,7 @@ function DiffViewComponent({
       onMouseDown={e => e.stopPropagation()}
     >
       <canvas
+        data-node-control
         ref={canvasRef}
         data-bm-diff-canvas
         className={styles.canvas}
@@ -528,12 +529,14 @@ function DiffViewComponent({
         onMouseMove={onMouseMove}
       />
       <div
+        data-node-control
         ref={trackRef}
         className={styles.track}
         style={{ width: SCROLLBAR_WIDTH, visibility: scrollable ? 'visible' : 'hidden' }}
         onMouseDown={onTrackDown}
       >
         <div
+          data-node-control
           className={styles.thumb}
           style={{ top: thumb.top, height: thumb.height }}
           onMouseDown={onThumbDown}

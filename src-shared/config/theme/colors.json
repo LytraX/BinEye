@@ -90,6 +90,10 @@
               "dark": "#000000C5",
               "light": "#fff"
             },
+            "selected": {
+              "dark": "#93c5fd",
+              "light": "#fff"
+            },
             "led": {
               "off": {
                 "dark": "#0b1220",

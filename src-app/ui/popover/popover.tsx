@@ -12,6 +12,8 @@ interface Entry {
 /** The popovers open now: one, or one with the popovers it is rendered inside */
 const openEntries = new Set<Entry>();
 
+export const popoverOpen = (): boolean => openEntries.size > 0;
+
 const ParentContext = createContext<Entry | null>(null);
 
 interface PopoverProps extends PopperProps {

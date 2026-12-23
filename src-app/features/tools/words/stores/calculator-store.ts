@@ -1,6 +1,7 @@
 /**
  * The calculator's UI state: which calculator sheet the view shows (`sheetId`), the connection
- * being dragged, the hovered port, Space, node z-order and the menus. None of it is persisted.
+ * being dragged, the hovered port, Space, node z-order, the selection and the menus. None of it is
+ * persisted.
  *
  * The sheet itself (nodes, edges, viewport) is in the document store; the views read it by
  * `sheetId`. The document actions here are shortcuts for the shown sheet: each forwards to the
@@ -24,6 +25,7 @@ import type { JunctionDirections } from '@shared/format/common/junction';
 import type { EdgeSockets, PortRef } from '@shared/domain/edges';
 import { junctionCornerAt } from '@shared/domain/junction-edges';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
+import { selectionLeft, selectionWith } from '@features/node-canvas/canvas/selection';
 import {
   isReferencedNumberNode,
   isValueNumberNode,
@@ -34,6 +36,7 @@ import type { BitRangeBits } from '@shared/tools/words/node-types/selector-bit-r
 import type { ComposerWords } from '@shared/tools/words/node-types/composer-integer-words/words';
 import type { NumberNodeEntryState } from '@shared/tools/words/node-types/number/entry';
 import { selectCalculatorSheet, selectNumberSheet, useDocumentStore } from './document-store';
+import { useViewStateStore } from './view-state-store';
 import type { NewWire } from '@shared/tools/words/edit/calculator-sheet';
 import { mergeLowBits } from '@shared/tools/words/edit/number-sheet';
 
@@ -51,12 +54,14 @@ interface CalculatorState {
   hoveredPointId: string | null;
   spacePressed: boolean;
   nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
+  /** The selected nodes; not the document's: never saved, never an edit */
+  selected: CalculatorNodeId[];
   moreMenu: MoreMenuContext;
 }
 
 interface CalculatorStore extends CalculatorState {
   reset(): void;
-  /** Show a calculator sheet; z-order starts in node order */
+  /** Show a calculator sheet; z-order starts in node order, with nothing selected */
   setSheet: (sheetId: SheetId) => void;
 
   // Document actions for the shown sheet (see the module comment)
@@ -65,14 +70,16 @@ interface CalculatorStore extends CalculatorState {
   addNode: (node: CalculatorNode) => void;
   /** Add a node and its wire to a node of the sheet, in one change */
   addWiredNode: (node: CalculatorNode, wire: NewWire) => void;
-  /** Run the wire into `to` through a new Reroute whose middle is at `at` */
+  /** Run the wire into `to` through a new Reroute whose middle is at `at`, and select it */
   splitEdge: (to: PortRef, at: Point) => void;
   /** Turn a Reroute's sockets to these directions */
   setRerouteDirections: (nodeId: CalculatorNodeId, directions: Partial<JunctionDirections>) => void;
-  /** Turn a Reroute a quarter, clockwise */
-  turnReroute: (nodeId: CalculatorNodeId) => void;
+  /** Turn Reroutes a quarter, clockwise, in one change */
+  turnReroutes: (ids: readonly CalculatorNodeId[]) => void;
   updateNodePosition: (nodeId: CalculatorNodeId, x: number, y: number) => void;
   removeNode: (nodeId: CalculatorNodeId) => void;
+  /** Remove several nodes with their wires, in one change */
+  removeNodes: (ids: readonly CalculatorNodeId[]) => void;
   /**
    * Connect a transmitter to a receiver, on the sockets given (the side ones by default),
    * replacing the receiver's existing edge
@@ -155,6 +162,9 @@ interface CalculatorStore extends CalculatorState {
   setHoveredPointId: (id: string | null) => void;
   setSpacePressed: (pressed: boolean) => void;
   bringNodeToFront: (nodeId: CalculatorNodeId) => void;
+  /** Select a node; `add`: Shift or Ctrl held, the node joins the selection or leaves it */
+  select: (nodeId: CalculatorNodeId, add: boolean) => void;
+  clearSelection: () => void;
   showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
   hideMoreMenu: () => void;
 }
@@ -165,6 +175,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   hoveredPointId: null,
   spacePressed: false,
   nodeZIndexStack: [],
+  selected: [],
   moreMenu: { anchorEl: null, node: null },
 });
 
@@ -197,7 +208,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     setSheet(sheetId) {
       const sheet = selectCalculatorSheet(documentStore(), sheetId);
-      set({ sheetId, nodeZIndexStack: sheet?.nodes.map(node => node.id) ?? [] });
+      set({ sheetId, nodeZIndexStack: sheet?.nodes.map(node => node.id) ?? [], selected: [] });
     },
 
     setViewport(zoom, pan, sheetId = get().sheetId) {
@@ -216,14 +227,15 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
     splitEdge(to, at) {
       const reroute = rerouteModel.create(junctionCornerAt(at));
       documentStore().splitEdge(get().sheetId, to, reroute);
+      if (findNode(get().sheetId, reroute.id)) set({ selected: [reroute.id] });
     },
 
     setRerouteDirections(nodeId, directions) {
       documentStore().setRerouteDirections(get().sheetId, nodeId, directions);
     },
 
-    turnReroute(nodeId) {
-      documentStore().turnReroute(get().sheetId, nodeId);
+    turnReroutes(ids) {
+      documentStore().turnReroutes(get().sheetId, ids);
     },
 
     updateNodePosition(nodeId, x, y) {
@@ -232,6 +244,10 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     removeNode(nodeId) {
       documentStore().removeNode(get().sheetId, nodeId);
+    },
+
+    removeNodes(ids) {
+      documentStore().removeNodes(get().sheetId, ids);
     },
 
     connectNodes(fromNodeId, fromPointId, toNodeId, toPointId, sockets) {
@@ -430,6 +446,15 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
       });
     },
 
+    select(nodeId, add) {
+      const selected = selectionWith(get().selected, nodeId, add);
+      if (selected !== get().selected) set({ selected });
+    },
+
+    clearSelection() {
+      if (get().selected.length > 0) set({ selected: [] });
+    },
+
     showMoreMenu(anchorEl, node) {
       set({
         moreMenu: {
@@ -451,9 +476,10 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 });
 
 // Follow the document: the store resets when its sheet is gone, and the z-order keeps the nodes
-// that are still there in their order, with new nodes (added, or loaded) on top
+// that are still there in their order, with new nodes (added, or loaded) on top. The selection keeps
+// those still there
 useDocumentStore.subscribe(state => {
-  const { sheetId, nodeZIndexStack } = useCalculatorStore.getState();
+  const { sheetId, nodeZIndexStack, selected } = useCalculatorStore.getState();
   if (!sheetId) return;
 
   const sheet = selectCalculatorSheet(state, sheetId);
@@ -470,6 +496,14 @@ useDocumentStore.subscribe(state => {
   if (added.length > 0 || kept.length !== nodeZIndexStack.length) {
     useCalculatorStore.setState({ nodeZIndexStack: [...kept, ...added] });
   }
+  const left = selectionLeft(selected, id => present.has(id));
+  if (left !== selected) useCalculatorStore.setState({ selected: left });
+});
+
+// Another sheet on the screen: the calculator behind a bits sheet stays the store's, unselected
+useViewStateStore.subscribe((state, previous) => {
+  if (state.activeSheetId !== previous.activeSheetId)
+    useCalculatorStore.getState().clearSelection();
 });
 
 /** The shown calculator sheet's nodes, now (for handlers; views subscribe through selectors) */

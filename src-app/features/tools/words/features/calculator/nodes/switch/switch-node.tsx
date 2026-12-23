@@ -12,7 +12,7 @@ import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';
 import { InputKind } from '../base/input-kind';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import { NodeFrame } from '../base/node-frame';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import styles from './switch-node.module.scss';
 
@@ -54,18 +54,11 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
     if (!spacePressed) updateSwitchNodeOn(node.id, !node.on);
   };
 
-  // The press stays in the control: it still brings the node to the front, as a press anywhere
-  // on a node does, but goes no further. With space held it is a pan and passes through
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (spacePressed) return;
-    onClick?.(e, node.id);
-    e.stopPropagation();
-  };
-
   const word = (on: boolean, label: string) => (
     <span
       className={cc([styles.word, node.on === on ? styles.wordCurrent : styles.wordOther])}
       // The word is a second way to the same toggle; the input carries the keyboard and the name
+      data-node-control
       onClick={toggle}
       aria-hidden
     >
@@ -75,7 +68,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
 
   const titleRef = useRef<HTMLSpanElement>(null);
   return (
-    <NodeShell
+    <NodeFrame
       node={node}
       zIndex={zIndex}
       onClick={onClick}
@@ -102,7 +95,13 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
         connectionDefinitions={connectionDefinitions}
       >
         <div className={cc([nodesStyles.container, styles.container])}>
-          <div className={styles.control} onMouseDown={handleMouseDown}>
+          <div
+            className={styles.control}
+            // With Space held it is a pan and passes through
+            onMouseDown={e => {
+              if (!spacePressed) e.stopPropagation();
+            }}
+          >
             <Switch
               checked={node.on}
               onChange={toggle}
@@ -114,7 +113,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
           </div>
         </div>
       </NodeBody>
-    </NodeShell>
+    </NodeFrame>
   );
 };
 

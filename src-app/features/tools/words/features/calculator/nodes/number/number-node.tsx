@@ -31,7 +31,7 @@ import { NodeBody } from '../base/node-body';
 import { InputKind } from '../base/input-kind';
 import { NodeHeader } from '../base/node-header';
 import { HeaderIcon, HeaderMark } from '@features/node-canvas/nodes/header-mark';
-import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import { NodeFrame } from '../base/node-frame';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import styles from './number-node.module.scss';
 
@@ -197,7 +197,7 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
 
   const titleRef = useRef<HTMLSpanElement>(null);
   return (
-    <NodeShell
+    <NodeFrame
       node={node}
       zIndex={zIndex}
       onClick={onClick}
@@ -317,7 +317,7 @@ const NumberNodeComponent: React.FC<KindNodeProps> = ({
           </Label>
         </div>
       </NodeBody>
-    </NodeShell>
+    </NodeFrame>
   );
 };
 

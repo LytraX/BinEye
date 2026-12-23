@@ -576,8 +576,8 @@ The handle length is `min(abs(dx) × 0.5, 100)`.
 
 **Interaction.** `JunctionDot` draws the normal sockets, a direction knob for each, and the
 drag guide. Hover or selection reveals the knobs. Each drag tracks its pointer across the window so the socket and wire can follow
-the snapped angle even as the handle moves. Knobs snap at 45?, or 15°
-with Shift. Each stops 45° from the other socket. The tool receives the angle on release.
+the snapped angle even as the handle moves. Knobs snap at 45°, or 15°
+with Shift, which then adds the node to no selection. Each stops 45° from the other socket. The tool receives the angle on release.
 The body still moves the node. A right-click offers *Turn a quarter*, *Reset directions*,
 *Copy ID*, *Documentation* (the tool gives its page's address) and *Delete*. The tool supplies the turn, reset and delete actions and can specify the shortcut
 and delete label.
@@ -651,7 +651,7 @@ orders the groups.
 | The tool's | BitsMixer's | Words' calculator's |
 | --- | --- | --- |
 | Entry look: wrap `JunctionDot` with its node ground | `features/nodes/reroute-node.tsx` | `nodes/reroute/reroute-node.tsx` |
-| Menu actions and words: turn, reset, delete (`deleteLabel`) | `rotateReroutes`, `setRerouteDirections`, *Delete reroute* | `turnReroute`, `setRerouteDirections`, *Delete reroute*; no shortcut, as it has no selection |
+| Menu actions and words: turn, reset, delete (`deleteLabel`) | `rotateReroutes`, `setRerouteDirections`, *Delete reroute* | `turnReroutes`, `setRerouteDirections`, *Delete reroute* |
 | Its kind, its store rules, its angles in its state | `kind: 'reroute'` with `angleIn`/`angleOut`; `splitEdge` makes one in a wire | the `reroute` kind (`tools/words/node-types/reroute/`); `splitEdge` |
 | Delete dissolves (`dissolveNodeEdges`) | `deleteNode` on a reroute | `removeNode` on a Reroute |
 | Its document shape, and what an older reader does | DOCUMENT.md, "The Reroute" | [Document v2](../formats/DOCUMENT_V2.md#unknown-node-kinds-d7) |
@@ -711,6 +711,30 @@ the node keeps its layout. Both tools turn them on: BitsMixer
   junction sockets draw as they do without twins.
 
 Jest: `geometry/twin-curve.test.ts`, `domain/edge-sockets.test.ts`.
+
+## Selection
+
+Which nodes are selected is the tool's to keep (`selected` in its store, ids only, never saved and
+never an edit). What a press and a key do to it is here, for every tool:
+
+| Where | What |
+| --- | --- |
+| `canvas/selection.ts` | `selectOnPress(event, store)` for the sheet's `onPointerDownCapture` (a header's drag stops the mouse's event, and a control can cancel the pointer's); `takeFocus(target)`, before it; `selectionWith` and `selectionLeft`, what the store keeps after a click and after nodes went; `selectionAfterStep`, what an undo and a redo select |
+| `canvas/node-surface.ts` | `isSurface(element, canvas)`: the canvas's or a node's own, not a control |
+| `canvas/selection-keys.ts` | `useSelectionKeys({ canvas, selection })`: Delete, Escape, F2 and Alt+R. `before` and `after` are for the tool's own keys, `covered` for what is open over its sheet |
+| `nodes/selected-outline.ts` | `selectedOutline(color)`: the outline of a selected node. An outline, not a border: it changes no size |
+
+- **Delete acts only when the keys are the sheet's.** The rules are in BitsMixer's
+  [Keys](../bitsmixer/UI.md#a-chains-definition-opened). A control that takes Delete or Backspace
+  itself keeps it by preventing the event's default, or by not being on the canvas.
+- **A control in a node is told by `CONTROL`** (`canvas/node-surface.ts`): a native control, a role, a
+  tab stop, or the mark `data-node-control` on an element that takes a press and has none of them.
+  After a press on one, Delete leaves the nodes. `node-surface.test.ts` reads every component and
+  fails for an element with a press handler that `CONTROL` doesn't find; a handler that only stops the
+  event is none. In a header, a button is the node's own.
+- **A press on the canvas lets go of a focus held beside it** (a sheet tab, a side panel): the canvas
+  cancels the browser's own focus move, and the next Delete would close the tab.
+- The export draws no outline: neither tool's picture shows what is selected.
 
 ## Controls
 

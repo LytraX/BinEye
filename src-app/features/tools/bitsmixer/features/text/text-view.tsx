@@ -396,6 +396,7 @@ function TextViewComponent({
       onMouseDown={e => e.stopPropagation()}
     >
       <canvas
+        data-node-control
         ref={canvasRef}
         data-bm-text-canvas
         className={styles.canvas}
@@ -403,12 +404,14 @@ function TextViewComponent({
         onMouseDown={onMouseDown}
       />
       <div
+        data-node-control
         ref={trackRef}
         className={styles.track}
         style={{ width: SCROLLBAR_WIDTH, visibility: scrollable ? 'visible' : 'hidden' }}
         onMouseDown={onTrackDown}
       >
         <div
+          data-node-control
           className={styles.thumb}
           style={{ top: thumb.top, height: thumb.height }}
           onMouseDown={onThumbDown}

@@ -460,6 +460,7 @@ function HexEditorComponent({
 
   return (
     <div
+      data-node-control
       ref={rootRef}
       className={styles.hexEditor}
       style={{ width, height: fieldHeight }}
@@ -471,11 +472,13 @@ function HexEditorComponent({
       <canvas ref={canvasRef} data-bm-input-canvas className={styles.hexCanvas} />
       {length === 0 && !editing && <span className={styles.placeholder}>{placeholder}</span>}
       <div
+        data-node-control
         className={styles.track}
         style={{ width: SCROLLBAR_WIDTH, visibility: scrollable ? 'visible' : 'hidden' }}
         onMouseDown={onTrackDown}
       >
         <div
+          data-node-control
           className={styles.thumb}
           style={{ top: thumb.top, height: thumb.height }}
           onMouseDown={onThumbDown}

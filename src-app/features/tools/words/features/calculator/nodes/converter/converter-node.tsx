@@ -9,7 +9,7 @@ import { modelOf } from '@shared/tools/words/node-types/models';
 import type { KindNodeProps } from '../../node-types/types';
 import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import { NodeFrame } from '../base/node-frame';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import { useNodeColors } from '../use-node-colors';
 import styles from './converter-node.module.scss';
@@ -50,7 +50,7 @@ const ConverterNodeComponent: React.FC<KindNodeProps> = ({
 
   const titleRef = useRef<HTMLSpanElement>(null);
   return (
-    <NodeShell
+    <NodeFrame
       node={node}
       zIndex={zIndex}
       onClick={onClick}
@@ -88,7 +88,7 @@ const ConverterNodeComponent: React.FC<KindNodeProps> = ({
           )}
         </div>
       </NodeBody>
-    </NodeShell>
+    </NodeFrame>
   );
 };
 

@@ -638,6 +638,7 @@ function TreeMonitorViewImpl({
               <div className={pinStyles.missing} data-bm-tree-missing>
                 {missing.map(p => (
                   <span
+                    data-node-control
                     key={p.id}
                     className={pinStyles.missingPin}
                     draggable

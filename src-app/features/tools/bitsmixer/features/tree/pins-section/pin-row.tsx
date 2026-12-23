@@ -210,6 +210,7 @@ function PinRowComponent({
   };
   return (
     <div
+      data-node-control={missing ? '' : undefined}
       ref={anchorRef as React.Ref<HTMLDivElement>}
       data-node-canvas-port-row
       className={cc([styles.row, status.state !== 'value' && styles.idle])}
@@ -253,6 +254,7 @@ function PinRowComponent({
         />
       ) : (
         <span
+          data-node-control
           className={styles.name}
           data-bm-pin-name={pin.id}
           onDoubleClick={e => {

@@ -268,6 +268,7 @@ function HexViewComponent({
       onMouseDown={e => e.stopPropagation()}
     >
       <canvas
+        data-node-control
         ref={canvasRef}
         data-bm-hex-canvas
         className={styles.canvas}
@@ -293,12 +294,14 @@ function HexViewComponent({
         }}
       />
       <div
+        data-node-control
         ref={trackRef}
         className={styles.track}
         style={{ width: SCROLLBAR_WIDTH, visibility: scrollable ? 'visible' : 'hidden' }}
         onMouseDown={onTrackDown}
       >
         <div
+          data-node-control
           className={styles.thumb}
           style={{ top: thumb.top, height: thumb.height }}
           onMouseDown={onThumbDown}

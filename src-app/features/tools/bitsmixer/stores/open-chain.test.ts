@@ -375,6 +375,18 @@ describe('refusals', () => {
     expect(useSheetStore.getState().selected).toEqual(['rev']);
   });
 
+  it('a built-in chain keeps its nodes when several are deleted, and flashes once', async () => {
+    await new Promise(r => setTimeout(r, 0));
+    openInstance('n6');
+    const { nodes, edges } = useSheetStore.getState();
+    const flash = useOpenChain.getState().flash;
+    const ids = nodes.map(node => node.id);
+    ids.forEach(id => useSheetStore.getState().select(id, true));
+    useSheetStore.getState().removeNodes(ids);
+    expect(useSheetStore.getState()).toMatchObject({ nodes, edges, selected: ids });
+    expect(useOpenChain.getState().flash).toBe(flash + 1);
+  });
+
   it('a File node inside a definition is refused in words, the sheet as it was', () => {
     openInstance('n10');
     const before = useSheetStore.getState().nodes;
