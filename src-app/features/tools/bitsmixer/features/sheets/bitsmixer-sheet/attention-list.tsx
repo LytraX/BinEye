@@ -34,7 +34,7 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
     .sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId))
     .flatMap(tab => tab.nodes.map(node => ({ tab, node, reads: nodeSources(node) })));
   const [picking, setPicking] = useState(false);
-  const [found, setFound] = useState<{ found: number; asked: number } | null>(null);
+  const [picked, setPicked] = useState<{ found: number; asked: number } | null>(null);
   const rows = Object.entries(sources).flatMap(([id, s]) => {
     if (!needsAttention(s)) return [];
     const view = sourceView(s, {
@@ -51,12 +51,15 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
   const pick = async () => {
     setPicking(true);
     try {
-      const picked = await pickFiles(lost);
-      if (picked) setFound({ found: picked.found, asked: lost.length });
+      const result = await pickFiles(lost);
+      if (result) setPicked({ found: result.found, asked: lost.length });
     } finally {
       setPicking(false);
     }
   };
+  let said = '';
+  if (picked?.found) said = t('tools.bitsmixer.sources.filesFound', picked);
+  else if (picked) said = t('tools.bitsmixer.sources.filesNoMatch');
   return (
     <div className={styles.review} data-bm-attention-list>
       {rows.map(({ id, s, view, action }) => {
@@ -99,18 +102,15 @@ export function AttentionList({ onShown }: { onShown: () => void }) {
           </div>
         );
       })}
-      {(lost.length > 1 || found) && (
+      {(lost.length > 1 || picked) && (
         <div className={styles.attentionFoot}>
           <span
             className={styles.attentionWhy}
             role="status"
             data-bm-files-found
-            data-short={(found && found.found < found.asked) || undefined}
+            data-short={(picked && picked.found < picked.asked) || undefined}
           >
-            {found &&
-              (found.found
-                ? t('tools.bitsmixer.sources.filesFound', found)
-                : t('tools.bitsmixer.sources.filesNoMatch'))}
+            {said}
           </span>
           {lost.length > 1 && (
             <button
