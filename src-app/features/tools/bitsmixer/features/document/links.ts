@@ -1140,7 +1140,8 @@ export async function saveBytesAs(
       target: 'save',
     });
     const file = String(opened.file);
-    if (opened.staged === true)
+    // `created`: no file could be made beside the chosen name, so the host made that one
+    if (opened.staged === true || opened.created === true)
       await fillStaged(
         client,
         file,
@@ -1169,7 +1170,7 @@ export async function saveBytesAs(
 }
 
 /**
- * Fills the file the desktop's host made beside the chosen one, then puts it in that one's place.
+ * Fills the file the desktop's host made for a save, then has it put in the chosen one's place.
  * `partial`: what a failure leaves at the chosen name
  */
 export async function fillStaged(
@@ -1186,8 +1187,11 @@ export async function fillStaged(
   } catch (error) {
     // The host kept the whole data under another name, which this error gives
     if (error instanceof BmError && error.reason === 'save-stage-kept') throw error;
-    await docFile(globalThis, { op: 'saveAbort', file }).catch(() => undefined);
-    throw new SaveFailed(error, partial);
+    const left = await docFile(globalThis, { op: 'saveAbort', file }).then(
+      () => false,
+      (e: unknown) => e instanceof BmError && e.reason === 'save-left'
+    );
+    throw new SaveFailed(error, left && partial === 'removed' ? 'kept' : partial);
   }
 }
 

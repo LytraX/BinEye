@@ -483,6 +483,36 @@ int main(int argc, char** argv) {
 #endif
 
 #ifdef BM_SAVE_TARGET_TEST_HOOKS
+    // A new name where only that name may be made, as a system that asks the user can allow
+    const fs::path only = dir / "only.bin";
+    AtomicFile::setStagingDenied(true);
+    r = saveOpen(u8s(only));
+    check(ok(r) && isTrue(r, "created") && !isTrue(r, "staged") && fs::exists(only),
+          "a save to a new name makes the chosen file itself: " + r);
+    check(saveOpen(u8s(only)).find("being-written") != std::string::npos,
+          "no other save starts over it");
+    check(ok(done("saveAbort", r)) && !fs::exists(only), "a save that stops removes it");
+    r = saveOpen(u8s(only));
+    check(ok(r) && ok(docFile("{\"op\":\"page\"}")) && !fs::exists(only),
+          "a page reload removes it");
+#ifdef _WIN32
+    r = saveOpen(u8s(only));
+    const auto holder = CreateFileW(only.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                    nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    r = done("saveAbort", r);
+    if (holder != INVALID_HANDLE_VALUE) CloseHandle(holder);
+    check(holder != INVALID_HANDLE_VALUE && r.find("save-left") != std::string::npos &&
+              r.find(esc(u8s(only))) != std::string::npos && fs::exists(only),
+          "one that can't be removed is said to be left: " + r);
+    fs::remove(only);
+#endif
+    r = saveOpen(u8s(only));
+    check(ok(r) && ok(done("saveCommit", r)) && fs::exists(only), "a save that finishes leaves it");
+    r = saveOpen(u8s(only));
+    check(ok(r) && !isTrue(r, "created") && ok(done("close", r)) && fs::exists(only),
+          "a file that was there isn't one the save made: " + r);
+    AtomicFile::setStagingDenied(false);
+
     // A file that may be written and not replaced: the staged bytes are copied into it
     const std::string whole = std::string(1 << 20, 'a') + std::string(1 << 20, 'b') + "the end";
     const std::string old = std::string(5 << 20, 'o');

@@ -194,6 +194,7 @@ struct EngineHost::Impl {
         bool saveTarget = false; // a file the user chose to save data into (fileWrite's)
         std::string destination; // The bound path, when the open file is its staging file
         unsigned destinationMode = 0;
+        bool created = false; // the chosen file itself, made for the save: it goes when that fails
         bool finishing = false;
         // Its staging file is being copied into the destination: only that copy's thread removes
         // the record and the file, which is the only whole one until the end
@@ -1039,10 +1040,17 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         AtomicFile::sweepAbandoned(u8path(path));
         const auto temp = AtomicFile::reserve(u8path(path), error);
         if (temp.path.empty()) {
+            if (!fromDialog || !AtomicFile::stagingDenied(error)) return stageError();
             // The folder allows no new file, but the one there can be written
-            if (fromDialog && exists && AtomicFile::stagingDenied(error))
-                return open(path, true, true);
-            return stageError();
+            if (exists) return open(path, true, true);
+            // A system that asks the user which files an app may use can allow the chosen name and
+            // nothing beside it
+            if (ec) return stageError();
+            Json made = Json::parse(open(path, true, true));
+            if (!json_object_get_boolean(made.get("ok"))) return stageError();
+            std::lock_guard<std::mutex> l(d->mu);
+            d->files[path].created = true;
+            return made.setB("created", true).dump();
         }
         const auto reply = open(u8string(temp.path), false, true, path, temp.mode);
         if (!json_object_get_boolean(Json::parse(reply).get("ok"))) {
@@ -1131,7 +1139,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             }
             for (auto& [path, rec] : gone) {
                 closeOpened(rec.f);
-                if (!rec.destination.empty()) {
+                if (!rec.destination.empty() || rec.created) {
                     std::error_code ec;
                     fs::remove(u8path(path), ec);
                 }
@@ -1263,7 +1271,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             std::lock_guard<std::mutex> l(d->mu);
             epoch = d->pageEpoch;
             for (auto& [path, rec] : d->files) {
-                if (rec.id == id && !rec.destination.empty() && !rec.finishing) {
+                if (rec.id == id && (!rec.destination.empty() || rec.created) && !rec.finishing) {
                     rec.finishing = true;
                     temp = path;
                     break;
@@ -1344,8 +1352,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 }
                 auto& rec = it->second;
                 closeOpened(rec.f);
-                bool removeStaging = true;
-                if (commit) {
+                bool removeStaging = !commit || !rec.created;
+                if (commit && !rec.created) {
                     std::string error;
                     if (const char* conflict = saveConflict(rec.destination, id)) {
                         reply = hostError(conflict, "the destination is open in BinEye");
@@ -1375,7 +1383,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (removeStaging) {
                     std::error_code ec;
                     fs::remove(u8path(temp), ec);
-                    if (ec && !commit) reply = hostError("save-destination", ec.message());
+                    if (ec && !commit)
+                        reply = errorWithPath("save-left", ec.message(), "left", temp);
                 }
                 break;
             }
@@ -2184,7 +2193,7 @@ void EngineHost::shutdown() {
     d->copied.wait(l, [d] { return d->copies == 0; });
     for (auto& [path, rec] : d->files) {
         closeOpened(rec.f);
-        if (!rec.destination.empty()) {
+        if (!rec.destination.empty() || rec.created) {
             std::error_code ec;
             std::filesystem::remove(std::filesystem::u8path(path), ec);
         }

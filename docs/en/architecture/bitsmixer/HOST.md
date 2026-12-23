@@ -139,7 +139,7 @@ path only for what the user chose; the host checks every one.
 | `op` | What |
 | --- | --- |
 | `page` | a page starts: what the page before it held goes (below, "A page's start") |
-| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). `fileWrite` takes only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
+| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). `fileWrite` takes only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
 | `saveCommit`, `saveAbort` | a staged save (`file`), its Save to file node's or its dialog's: put in the chosen file's place, or removed |
 | `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
 | `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open); closing an engine file; a link's size and time |
@@ -168,6 +168,10 @@ under a short name when the file's own leaves no room for the suffix. The two di
 - A bound Write needs a folder that allows a new file. A save through the dialog, over a file in a
   folder that allows none, writes into the file itself (the reply has no `staged`), and one that
   fails leaves it there with part of the data: once removed, it couldn't be made again.
+- A save through the dialog to a new name, in a folder that allows no other new file, makes the chosen
+  file itself (`created`): macOS and the Linux sandboxes can allow an app the name the user chose and
+  nothing beside it. `saveCommit` leaves that file, `saveAbort` and a page's start remove it. When not
+  even that name may be made, the answer is `save-folder`.
 - A save through the dialog first opens the file that's there for writing, and closes it. One that
   another program holds, or that's read-only, is refused then, not after its data was written.
 

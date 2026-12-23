@@ -366,6 +366,15 @@ describe('saving bytes on the desktop', () => {
     expect(order).toEqual(['dialog', 'open', 'fill', 'saveAbort']);
   });
 
+  it('ends a save into a new file the host made at the chosen name as one beside it', async () => {
+    opening = { file: 'h1', created: true };
+    expect(await saveBytesAs('a.bin', filled())).toBe('C:/x/a.bin');
+    expect(order).toEqual(['dialog', 'open', 'fill', 'saveCommit']);
+    expect((await failure())?.partial).toBe('removed');
+    refused.saveAbort = new BmError('refused', 'held', { reason: 'save-left' });
+    expect((await failure())?.partial).toBe('kept');
+  });
+
   it('puts nothing in place when it was cancelled as the last bytes were written', async () => {
     const stop = new AbortController();
     const fill = jest.fn(() => {
