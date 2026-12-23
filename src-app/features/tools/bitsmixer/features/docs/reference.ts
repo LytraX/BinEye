@@ -15,6 +15,7 @@ import { textAt } from '@shared/docs/texts';
 import type { TranslationKey } from '@i18n';
 import docsEn, { type BitsmixerDocsTexts } from '@i18n/languages/en/docs-bitsmixer';
 import bitsmixerEn from '@i18n/languages/en/tools/bitsmixer';
+import uiEn from '@i18n/languages/en/ui';
 import {
   NODE_ENTRIES,
   NODE_PAGES,
@@ -27,7 +28,7 @@ import { drawnEntry, exampleDocument, exampleDrawing, type GraphTools } from './
 import { EXAMPLES, type NodeExample } from './examples';
 
 const TEXTS: Record<DocLanguage, { docs: BitsmixerDocsTexts; app: unknown }> = {
-  en: { docs: docsEn, app: { tools: { bitsmixer: bitsmixerEn } } },
+  en: { docs: docsEn, app: { ui: uiEn, tools: { bitsmixer: bitsmixerEn } } },
 };
 
 /** The picker's groups: their names there, and here */
