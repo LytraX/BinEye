@@ -6,8 +6,8 @@ import { CanvasDragToggle } from './canvas-drag-toggle';
 afterEach(() => jest.useRealTimers());
 
 it.each([
-  ['Move', 'Drag the sheet to move it\nShift and a drag select nodes'],
-  ['Select', 'Drag over nodes to select them\nSpace and a drag move the sheet'],
+  ['Move', 'Drag the sheet to move it\nShift+drag selects nodes'],
+  ['Select', 'Drag over nodes to select them\nSpace+drag moves the sheet'],
 ])('%s says in its hover what a drag does, and the other with which key', (name, text) => {
   jest.useFakeTimers();
   render(<CanvasDragToggle pans onPansChange={() => undefined} />);

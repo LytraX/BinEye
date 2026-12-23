@@ -103,9 +103,9 @@ export default {
   canvasDrag: {
     label: 'Drag on the sheet',
     move: 'Move',
-    moveHint: 'Drag the sheet to move it\n{{key}} and a drag select nodes',
+    moveHint: 'Drag the sheet to move it\n{{key}}+drag selects nodes',
     select: 'Select',
-    selectHint: 'Drag over nodes to select them\n{{key}} and a drag move the sheet',
+    selectHint: 'Drag over nodes to select them\n{{key}}+drag moves the sheet',
   },
   // A node sheet's Export menu and its setting (features/node-canvas/ui/export-menu.tsx)
   sheetExport: {
