@@ -433,9 +433,9 @@ export class BmClient {
     offset: number,
     length: number,
     into: { file: string; at: number; last?: boolean },
-    options: { priority?: number; signal?: AbortSignal } = {}
+    options: Pick<BmRequestOptions, 'priority' | 'signal' | 'item' | 'pass'> = {}
   ): Promise<BmWritten> {
-    const { priority, signal } = options;
+    const { priority, signal, item, pass } = options;
     return this.track(node, signal, async nextRid => {
       await this.ready();
       const rid = nextRid();
@@ -447,6 +447,8 @@ export class BmClient {
         ...into,
         ...(port === undefined ? {} : { port }),
         ...(priority === undefined ? {} : { priority }),
+        ...(item === undefined ? {} : { item }),
+        ...(pass === undefined ? {} : { pass }),
       });
       const err = errorOfReply(reply);
       if (err) {

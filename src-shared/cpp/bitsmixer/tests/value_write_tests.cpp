@@ -188,6 +188,24 @@ void placed(Tally& t, const std::string& root, bool sliced, const std::string& m
     item.wait();
     t.check(item.close() == value(40, 700, 5000, true),
             mode + "a part of the value from the file's start");
+
+    // A node inside a chain run per item, by the item
+    Saving inner(root, sliced, "inner.bin");
+    inner.s.command({{"cmd", "load"}, {"graph", json::parse(R"({
+        "chains": { "def": { "nodes": { "i": {"type":"chainInput","port":"i1","valueType":"bytes"},
+                                        "rev": {"type":"op","op":"bytes.order.reverse"} },
+                             "wires": [ {"from":"i.out","to":"rev.in"} ],
+                             "outputs": [ {"port":"o1","from":"rev.out","valueType":"bytes"} ] } },
+        "nodes": { "in": {"type":"input","value":{"text":"abcdef"}},
+                   "two": {"type":"op","op":"list.split.chunk","params":{"size":2}},
+                   "g": {"type":"chain","chain":"def"} },
+        "wires": [ {"from":"in.out","to":"two.in"}, {"from":"two.out","to":"g.i1"} ] })")}});
+    inner.s.write(++inner.rid, json::parse(R"({ "node": "g/rev", "item": 3, "file": "out",
+        "at": 0, "offset": 0, "length": 10, "last": true })"),
+                  0);
+    a = inner.wait();
+    const std::string got = inner.close();
+    t.check(got == "fe", mode + "an item's value inside a chain" + said(a) + ": " + got);
 }
 
 void refused(Tally& t, const std::string& root, bool sliced, const std::string& mode) {

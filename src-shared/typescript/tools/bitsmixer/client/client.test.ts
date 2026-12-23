@@ -128,7 +128,9 @@ describe('BmClient: a stretch the engine writes', () => {
 
   it('is one call however long, and says how much there was', async () => {
     const { t, c } = fake();
-    expect(await c.writeValue('b64', 'out', 2, 100, into, { priority: 3 })).toEqual({
+    expect(
+      await c.writeValue('b64', 'out', 2, 100, into, { priority: 3, item: 2, pass: 4 })
+    ).toEqual({
       written: 3,
       size: 5,
     });
@@ -140,6 +142,8 @@ describe('BmClient: a stretch the engine writes', () => {
         offset: 2,
         length: 100,
         priority: 3,
+        item: 2,
+        pass: 4,
         ...into,
       },
     ]);

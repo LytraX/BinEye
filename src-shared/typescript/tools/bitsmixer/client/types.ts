@@ -390,6 +390,9 @@ export interface BmWritePiece {
   file: string;
   at: number;
   last?: boolean;
+  /** As a request's (BmRequestOptions) */
+  item?: number;
+  pass?: number;
 }
 
 /** The engine's reply to a window request (the host's own errors share the shape) */

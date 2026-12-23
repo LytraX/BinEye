@@ -53,6 +53,7 @@ const mockClient = {
   cancelReads: () => undefined,
   stats: () => Promise.resolve({}),
   request: () => ({ result: new Promise(() => undefined), cancel: () => undefined }),
+  writeValue: jest.fn(),
   status: (nodes?: string[]) =>
     new Promise(ok => {
       statusCalls.push({
@@ -850,6 +851,11 @@ it('keeps a failed third pass selected when status reports two successful passes
   } as Record<string, BmNodeStatus>);
   await ticks();
   expect(useChainStep.getState()).toMatchObject({ pass: 3, passes: 3 });
+  // A save of a node inside writes the value its views show: the instance's own node, of that pass
+  const client = await runtime.ensureClient();
+  await client.writeValue('rev', undefined, 0, 9, { file: 'f1', at: 0 }, { priority: 2 });
+  const asked = ['n5/rev', undefined, 0, 9, { file: 'f1', at: 0 }, { priority: 2, pass: 3 }];
+  expect(mockClient.writeValue.mock.calls).toEqual([asked]);
   goTo(0);
   useSheetStore.getState().setRepeat(['n5'], null);
 });

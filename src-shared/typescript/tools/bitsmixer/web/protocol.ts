@@ -84,6 +84,8 @@ export type ToWorker =
       file: string;
       at: number;
       last?: boolean;
+      item?: number;
+      pass?: number;
     }
   | { t: 'cancel'; id: number; rid: number }
   /**
