@@ -123,7 +123,6 @@ export function pressesSeveral(
 export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: SelectionStore): void {
   const target = e.target;
   waiting = null;
-  cleared = [];
   // From a portal (a node's menu or popover), or off the canvas (the view bar): not a click here
   if (!(target instanceof Element) || !e.currentTarget.contains(target)) return;
   if (!target.closest(CANVAS) || target.closest(SELECTION_BAR)) return;
