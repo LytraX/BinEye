@@ -346,14 +346,35 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
     expect(selected()).toEqual(those('a', 'b'));
   });
 
-  it('one node alone moves with the first pixel, and Escape only clears its selection', () => {
+  it('one node alone moves with the first pixel', () => {
     const before = places();
     press(gripOf(sheet().a));
     moveMouse(1, 0);
-    pressKey('Escape');
     release();
     expect(places()).toEqual(by(before, 1, 0, [true, false, false]));
-    expect(selected()).toEqual([]);
+  });
+
+  it('Escape puts one node back too, selected, moved or not yet, and it is no step', () => {
+    const before = places();
+    const drawn = nodeElement(sheet().a).style.transform;
+    press(gripOf(sheet().b));
+    moveMouse(8, 0);
+    release();
+    const last = places();
+    for (const moved of [true, false]) {
+      press(gripOf(sheet().a));
+      if (moved) moveMouse(30, 20);
+      expect(nodeElement(sheet().a).style.transform !== drawn).toBe(moved);
+      pressKey('Escape');
+      expect(nodeElement(sheet().a).style.transform).toBe(drawn);
+      moveMouse(60, 60);
+      release(60, 60);
+      expect(places()).toEqual(last);
+      expect(selected()).toEqual(those('a'));
+    }
+    // The step before it is the last one
+    sheet().history('undo');
+    expect(places()).toEqual(before);
   });
 }
 

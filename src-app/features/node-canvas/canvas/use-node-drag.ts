@@ -89,9 +89,8 @@ export function useNodeDrag(
             latest.current.onNodesToFront([nodeId]);
           }
         },
-        // Several go back to where they were. One alone goes on, as Escape only clears its selection
+        // Back to where they were
         onEscape() {
-          if (!several) return false;
           if (world && sameSheet()) {
             const ids = new Set(offsets.map(({ id }) => id));
             engine.setNodePositions(latest.current.nodes.filter(({ id }) => ids.has(id)));
