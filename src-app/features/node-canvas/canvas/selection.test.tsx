@@ -50,6 +50,7 @@ function Sheet() {
                   e.preventDefault();
                 }}
               />
+              <div data-junction-knob="in" data-testid={`Knob ${id}`} />
             </div>
           ))}
         </div>
@@ -122,6 +123,14 @@ it('a control that keeps its press to itself selects its node too, Shift adding 
   expect(selected).toEqual(['b']);
   press(screen.getByLabelText('Bits c'), { shiftKey: true });
   expect(selected).toEqual(['b', 'c']);
+});
+
+it('a direction handle’s Shift is its own: it takes no node out of the selection and adds none', () => {
+  selected = ['a', 'b'];
+  press(screen.getByTestId('Knob a'), { shiftKey: true });
+  expect(selected).toEqual(['a', 'b']);
+  press(screen.getByTestId('Knob c'), { shiftKey: true });
+  expect(selected).toEqual(['c']);
 });
 
 it('a press beside the canvas or in a menu is none on the sheet', () => {

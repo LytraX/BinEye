@@ -9,6 +9,8 @@ import { isTyping } from '@utils/typing-target';
 
 export const CANVAS = '[data-node-canvas-container]';
 export const CANVAS_NODE = '[data-node-canvas-node]';
+/** A Reroute's direction handle */
+const KNOB = '[data-junction-knob]';
 
 /** What the selection needs of a tool's store */
 export interface SelectionStore {
@@ -79,9 +81,11 @@ export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: Selecti
   if (e.button === 2) {
     if (!store.selected.includes(nodeId)) store.select(nodeId, false);
   } else if (e.button === 0) {
-    // In a field, Shift extends the text's selection: the node stays in the selection it's in
-    if (isTyping(target) && store.selected.includes(nodeId)) return;
-    store.select(nodeId, isShortcut(e, 'selection.add'));
+    // Shift is the field's (it extends the text's selection) and the knob's (it turns in fine steps):
+    // the node stays in the selection it's in
+    const onKnob = target.closest(KNOB) !== null;
+    if ((isTyping(target) || onKnob) && store.selected.includes(nodeId)) return;
+    store.select(nodeId, !onKnob && isShortcut(e, 'selection.add'));
   }
 }
 

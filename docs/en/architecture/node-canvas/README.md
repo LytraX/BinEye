@@ -576,8 +576,8 @@ The handle length is `min(abs(dx) × 0.5, 100)`.
 
 **Interaction.** `JunctionDot` draws the normal sockets, a direction knob for each, and the
 drag guide. Hover or selection reveals the knobs. Each drag tracks its pointer across the window so the socket and wire can follow
-the snapped angle even as the handle moves. Knobs snap at 45?, or 15°
-with Shift. Each stops 45° from the other socket. The tool receives the angle on release.
+the snapped angle even as the handle moves. Knobs snap at 45°, or 15°
+with Shift, which then adds the node to no selection. Each stops 45° from the other socket. The tool receives the angle on release.
 The body still moves the node. A right-click offers *Turn a quarter*, *Reset directions*,
 *Copy ID*, *Documentation* (the tool gives its page's address) and *Delete*. The tool supplies the turn, reset and delete actions and can specify the shortcut
 and delete label.
