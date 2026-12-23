@@ -331,3 +331,109 @@ describe('the sync', () => {
     expect(page.receive({ type: 'bm', id: 1, op: 'ready' })).toBe(false);
   });
 });
+
+type SettingsFile = Partial<Record<VsCodeSettingName, unknown>>;
+
+/**
+ * VS Code's windows over one profile, as measured: `globalState` is each window's copy of the whole
+ * value, stored some 100 ms after a write, and what is stored then replaces every window's copy;
+ * `settings.json` is read and written as a whole, and seen a moment later.
+ */
+class Windows {
+  file: SettingsFile = {};
+  stored: unknown = {};
+  readonly all: { config: SettingsFile; state: unknown }[] = [];
+
+  open() {
+    const later = (ms: number, then: () => void) => void setTimeout(then, ms);
+    const own = { config: this.file, state: this.stored };
+    const sync = new SettingsSync(
+      {
+        get: name => own.config[name] ?? VSCODE_SETTINGS[name].default,
+        userValue: name => own.config[name],
+        update: (name, value) =>
+          new Promise(done => {
+            const text = this.file;
+            later(30, () => {
+              const written = { ...text, [name]: value };
+              this.file = written;
+              later(10, () => this.all.forEach(w => (w.config = written)));
+              later(10, done);
+            });
+          }),
+      },
+      {
+        get: key => (key === APP_STATE_KEY ? own.state : undefined),
+        update: (_key, value) => {
+          own.state = value;
+          later(100, () => {
+            this.stored = own.state;
+            later(10, () => this.all.forEach(w => (w.state = this.stored)));
+          });
+          return Promise.resolve();
+        },
+      }
+    );
+    this.all.push(own);
+    return sync.attach(() => undefined);
+  }
+}
+
+describe('two VS Code windows', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const PNG: VsCodeSettingName = 'bitsmixer.sheet.exportPngScale';
+  const LOCK: VsCodeSettingName = 'bitsmixer.sheet.dragLock';
+  const patch = (path: string[], value: unknown) => ({ key: 'tool-a', path, value });
+
+  it('keep the changes both make at the same moment', async () => {
+    const world = new Windows();
+    const pages = [world.open(), world.open()];
+    for (let i = 1; i <= 5; i++) {
+      const setting = [3 + (i % 2), i % 2 === 0];
+      pages.forEach((page, w) =>
+        page.receive({
+          type: 'bineye.settings.update',
+          config: { [w ? LOCK : PNG]: setting[w] },
+          state: [patch(['by', `w${w}`], i)],
+        })
+      );
+      await jest.advanceTimersByTimeAsync(2500);
+      expect(world.stored).toEqual({ 'tool-a': { by: { w0: i, w1: i } } });
+      expect(world.file).toEqual({ [PNG]: setting[0], [LOCK]: setting[1] });
+      for (const { state, config } of world.all) {
+        expect([state, config]).toEqual([world.stored, world.file]);
+      }
+    }
+  });
+
+  it('keep the last of several quick changes', async () => {
+    const world = new Windows();
+    const [a, b] = [world.open(), world.open()];
+    for (const width of [300, 310, 320]) {
+      a.receive({ type: 'bineye.settings.update', state: [patch(['width'], width)] });
+      await jest.advanceTimersByTimeAsync(30);
+    }
+    b.receive({ type: 'bineye.settings.update', state: [patch(['open'], true)] });
+    await jest.advanceTimersByTimeAsync(2500);
+    expect(world.stored).toEqual({ 'tool-a': { width: 320, open: true } });
+  });
+
+  it('come to an end when each wants its own value, and leave a later choice alone', async () => {
+    const world = new Windows();
+    const [a, b] = [world.open(), world.open()];
+    a.receive({ type: 'bineye.settings.update', config: { [PNG]: 1 }, state: [patch(['x'], 1)] });
+    b.receive({ type: 'bineye.settings.update', config: { [PNG]: 4 }, state: [patch(['x'], 2)] });
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(jest.getTimerCount()).toBe(0);
+    expect(world.stored).toEqual({ 'tool-a': { x: 2 } });
+    expect(world.file).toEqual({ [PNG]: 4 });
+    // Another window's removal, made after this one's change was everywhere
+    a.receive({ type: 'bineye.settings.update', state: [patch(['y'], 1)] });
+    await jest.advanceTimersByTimeAsync(2000);
+    b.receive({ type: 'bineye.settings.update', state: [patch(['y'], undefined)] });
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(world.stored).toEqual({ 'tool-a': { x: 2 } });
+  });
+});

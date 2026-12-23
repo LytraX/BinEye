@@ -186,6 +186,16 @@ export function isSettingsReadyMessage(value: unknown): value is SettingsReadyMe
   return isPlainObject(value) && value.type === 'bineye.settings.ready';
 }
 
+/** The leaf at `path`, or undefined */
+export function leafAt(value: unknown, path: readonly string[]): unknown {
+  let at = value;
+  for (const p of path) {
+    if (!isPlainObject(at)) return undefined;
+    at = at[p];
+  }
+  return at;
+}
+
 /** A leaf of `value` at `path` set to `leaf` (removed when `undefined`), as a new object */
 export function withLeaf(value: unknown, path: readonly string[], leaf: unknown): unknown {
   if (path.length === 0) return leaf;

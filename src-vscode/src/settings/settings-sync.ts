@@ -11,6 +11,8 @@
  *   change since).
  * - A change of the configuration (the user's, or one of these writes) is sent to every webview;
  *   a page applies it without posting it back, so a write never loops.
+ * - A write is looked at again a moment later, and made again when another VS Code window's write
+ *   took it back (`LOOK_AGAIN_MS`).
  * - The migration: a key's values from a webview's `localStorage`, written once per key.
  */
 import {
@@ -18,10 +20,12 @@ import {
   isSettingsReadyMessage,
   isSettingsUpdateMessage,
   isValidSettingValue,
+  leafAt,
   VSCODE_SETTING_NAMES,
   withLeaf,
   type SettingsChangedMessage,
   type SettingsSnapshot,
+  type StatePatch,
   type VsCodeSettingName,
 } from '@shared/settings/vscode-settings';
 import { isPlainObject } from '@shared/utils/object';
@@ -47,6 +51,24 @@ export const APP_STATE_KEY = 'bineye.appState';
 /** The storage keys whose webview `localStorage` values were moved */
 export const MIGRATED_KEY = 'bineye.settings.migrated';
 
+/**
+ * When a change is looked at again. `globalState` is one value with all the app state and
+ * `settings.json` one text: another VS Code window that writes at the same moment does it from a
+ * copy without this change, which puts the old value back and gives no error. Its write is seen
+ * here some 100 ms later.
+ */
+const LOOK_AGAIN_MS = [300, 1000];
+/** Two windows that keep writing at the same moment come to an end */
+const MOST_REWRITES = 3;
+
+/** A change written a moment ago */
+interface Made {
+  value: unknown;
+  /** What it replaced, and what the changes just before it did: the other copy may be older */
+  before: unknown[];
+  rewrites: number;
+}
+
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export interface SettingsPage {
@@ -60,12 +82,46 @@ export class SettingsSync {
   /** The writes in flight, by setting: the value each will leave */
   private readonly pending = new Map<VsCodeSettingName, { value: unknown }>();
   private writes: Promise<void> = Promise.resolve();
+  /** The changes still looked at again, by setting or by state key and path */
+  private readonly made = new Map<string, Made>();
 
   constructor(
     private readonly config: ConfigurationApi,
     private readonly memento: MementoApi,
     private readonly log: (message: string) => void = () => undefined
   ) {}
+
+  /** Looks again at a change just written: `again` writes it when `now` is back at an old value */
+  private keep(
+    id: string,
+    before: unknown,
+    value: unknown,
+    now: () => unknown,
+    again: () => void
+  ): void {
+    const last = this.made.get(id);
+    const made: Made = {
+      value,
+      before: [...(last?.before ?? []), before],
+      rewrites: last && same(last.value, value) ? last.rewrites + 1 : 0,
+    };
+    this.made.set(id, made);
+    const look = (n: number) => {
+      setTimeout(
+        () => {
+          if (this.made.get(id) !== made) return;
+          const stored = now();
+          const kept = same(stored, value);
+          if (kept && n + 1 < LOOK_AGAIN_MS.length) return look(n + 1);
+          const lost = !kept && made.before.some(old => same(old, stored));
+          if (lost && made.rewrites < MOST_REWRITES) again();
+          else this.made.delete(id);
+        },
+        LOOK_AGAIN_MS[n] - (LOOK_AGAIN_MS[n - 1] ?? 0)
+      );
+    };
+    look(0);
+  }
 
   private appState(): Record<string, unknown> {
     const v = this.memento.get(APP_STATE_KEY);
@@ -134,9 +190,19 @@ export class SettingsSync {
     this.pending.set(name, entry);
     this.writes = this.writes
       // Again now: the writes before it are done, and the user may have set the same value
-      .then(() =>
-        same(this.config.get(name), value) ? undefined : this.config.update(name, value)
-      )
+      .then(() => {
+        if (same(this.config.get(name), value)) return undefined;
+        const before = this.config.userValue(name);
+        return this.config.update(name, value).then(() =>
+          this.keep(
+            name,
+            before,
+            value,
+            () => (this.pending.has(name) ? value : this.config.userValue(name)),
+            () => this.write(name, value)
+          )
+        );
+      })
       .then(
         () => undefined,
         (error: unknown) => this.log(`settings: writing ${name} failed: ${String(error)}`)
@@ -170,6 +236,24 @@ export class SettingsSync {
     void this.memento.update(APP_STATE_KEY, state);
   }
 
+  /** Writes a leaf of a key's state; the key's new value */
+  private patchState(patch: StatePatch): unknown {
+    const { key, path, value } = patch;
+    const leaf = () => leafAt(this.appState()[key], path);
+    const before = leaf();
+    const next = withLeaf(this.appState()[key], path, value);
+    this.setState(key, next);
+    if (!same(before, value)) {
+      this.keep(JSON.stringify([key, ...path]), before, value, leaf, () =>
+        this.broadcast({
+          type: 'bineye.settings.changed',
+          state: { [key]: this.patchState(patch) },
+        })
+      );
+    }
+    return next;
+  }
+
   private receive(post: (message: SettingsChangedMessage) => void, message: unknown): boolean {
     if (isSettingsReadyMessage(message)) {
       post({ type: 'bineye.settings.changed', ...this.snapshot() });
@@ -182,9 +266,7 @@ export class SettingsSync {
       if (message.state?.length) {
         const changed: Record<string, unknown> = {};
         for (const patch of message.state) {
-          const next = withLeaf(this.appState()[patch.key], patch.path, patch.value);
-          this.setState(patch.key, next);
-          changed[patch.key] = next;
+          changed[patch.key] = this.patchState(patch);
         }
         // The sender too: a change another page made before reached it after its own
         this.broadcast({ type: 'bineye.settings.changed', state: changed });

@@ -30,8 +30,15 @@ function unreadableKeys() {
   return Object.keys(localStorage).filter(key => key.startsWith(`${KEY}.unreadable.`));
 }
 
+const listening = jest.spyOn(window, 'addEventListener');
+
 beforeEach(() => localStorage.clear());
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  // The test's module goes with it: listening on, it would be another tab in the next one
+  listening.mock.calls.forEach(([type, listener]) => window.removeEventListener(type, listener));
+  listening.mockClear();
+});
 
 describe('words settings: reading', () => {
   it('reads a stored value', async () => {

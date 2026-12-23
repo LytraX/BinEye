@@ -90,6 +90,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: an option folded under *More options* no longer leaves its port on the node with nothing
   beside it (AES encrypt's *Tag length*, ChaCha20's *Counter*, RC4's *Drop*, Split's *Most items*). An
   option with a wire keeps its row while the others are folded.
+- Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22
 

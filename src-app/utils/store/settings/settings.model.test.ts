@@ -17,6 +17,11 @@
  *   Changes are made in the window with the focus; focusing a window, opening a tool in it,
  *   reloading it. After each step, the file and the focused window's stores read the last change
  *   of each leaf, whichever window made it and whatever the others hold.
+ * - **The web, at the same moment:** tabs in processes of their own, each reading a copy of the storage
+ *   that is behind the others' writes; they change different leaves of one key together.
+ * - **The desktop, at the same moment:** several windows change different leaves of one key together,
+ *   their writes slow and refused when another's came first. Each change is in the file, an entry
+ *   added or removed by its id too.
  *
  * Two modes each (the web and VS Code): **sequential** (everything delivered after each step: every side reads the last
  * change of each leaf) and **interleaved** (deliveries at random between the steps: once all is
@@ -39,9 +44,12 @@ import {
 } from '../../../../src-vscode/src/settings/settings-sync';
 import type { KeyValueStorage } from '../host-storage';
 import { createDesktopStorage } from '../desktop-storage';
+import { createSettingsStore } from './settings-store';
 import { desktopSettingsHost } from './desktop-host';
+import type { SettingsDefinition } from './schema';
 import { storageSettingsHost, type SettingsHost } from './host';
 import { vscodeSettingsHost } from './vscode-host';
+import { webSettingsHost } from './web-host';
 
 // ---- the plain model ---------------------------------------------------------------------------
 
@@ -492,6 +500,98 @@ function checkSettled(
   void stored;
 }
 
+/**
+ * Tabs in processes of their own, as Chrome keeps `localStorage`: each has a copy, its writes reach
+ * the others in one order for all, and until a tab's own write of a key is in that order the others'
+ * writes of it don't change its copy
+ */
+class BehindWorld {
+  private readonly copies: Map<string, string>[] = [];
+  private readonly inboxes: { key: string; value: string; from: number }[][] = [];
+  private readonly own: Map<string, number>[] = [];
+  private readonly heard: ((keys: string[]) => void)[] = [];
+
+  open(): SettingsHost {
+    const i = this.copies.length;
+    const copy = new Map<string, string>();
+    const own = new Map<string, number>();
+    this.copies.push(copy);
+    this.inboxes.push([]);
+    this.own.push(own);
+    const storage: KeyValueStorage = {
+      getItem: k => copy.get(k) ?? null,
+      setItem: (key, value) => {
+        copy.set(key, value);
+        own.set(key, (own.get(key) ?? 0) + 1);
+        this.inboxes.forEach(inbox => inbox.push({ key, value, from: i }));
+      },
+      removeItem: () => undefined,
+      keys: () => [...copy.keys()],
+    };
+    return webSettingsHost(
+      storage,
+      fn => void (this.heard[i] = fn),
+      () => Date.now()
+    );
+  }
+
+  /** The writes arrive, in an order of the tabs' own */
+  drain(r: Rand): void {
+    for (;;) {
+      const waiting = this.inboxes.flatMap((inbox, i) => (inbox.length ? [i] : []));
+      if (!waiting.length) return;
+      const i = pick(r, waiting);
+      const { key, value, from } = this.inboxes[i].shift() as (typeof this.inboxes)[0][0];
+      const own = this.own[i].get(key) ?? 0;
+      if (from === i) this.own[i].set(key, own - 1);
+      else {
+        if (!own) this.copies[i].set(key, value);
+        this.heard[i]([key]);
+      }
+    }
+  }
+
+  stored(i: number, spec: KeySpec): unknown {
+    return JSON.parse(this.copies[i].get(spec.key) ?? '{}');
+  }
+}
+
+/** Two tabs change different leaves of one key together, once their writes before are everywhere */
+function behindRun(seed: number, steps = 60): void {
+  const r = mulberry32(seed);
+  const world = new BehindWorld();
+  const log: string[] = [];
+  const sides = [0, 1].map(i => ({ name: `tab${i}`, alive: true, ...stores(world.open()) }));
+  const expected: Expected = new Map(KEYS.map(k => [k.key, modelRead(k, {})]));
+  for (let step = 0; step < steps; step++) {
+    const spec = pick(r, KEYS);
+    const used = new Set<LeafSpec>();
+    for (const side of sides) {
+      const leaf = pick(r, spec.leaves);
+      if (used.has(leaf)) continue;
+      used.add(leaf);
+      const value = appValue(r, leaf);
+      log.push(`${side.name} sets ${spec.key} ${leaf.path.join('.')} ${JSON.stringify(value)}`);
+      change(side, spec, leaf, value);
+      (expected.get(spec.key) as unknown[])[spec.leaves.indexOf(leaf)] = modelLeaf(leaf, value);
+    }
+    jest.advanceTimersByTime(100);
+    world.drain(r);
+    // A user takes longer than a copy is behind
+    jest.advanceTimersByTime(1000);
+    world.drain(r);
+    checkSettled(sides, expected, log, () => ({}));
+    sides.forEach((side, i) =>
+      checkSame(
+        new Map(KEYS.map(k => [k.key, modelRead(k, world.stored(i, k))])),
+        expected,
+        log,
+        `${side.name}'s storage`
+      )
+    );
+  }
+}
+
 // ---- the desktop -------------------------------------------------------------------------------
 
 interface DesktopWindow {
@@ -511,6 +611,8 @@ class DesktopWorld {
   file: Record<string, string> | null = {};
   /** Its change stamp: moves at each write */
   private stamp = 1;
+  /** How long the next write takes, in milliseconds */
+  writeTime: () => number = () => 0;
   /** The file's reads that read it (not answered "unchanged") */
   reads = 0;
   readonly windows: DesktopWindow[] = [];
@@ -521,10 +623,14 @@ class DesktopWorld {
     let shown: () => void = () => undefined;
     const storage = createDesktopStorage(
       { ...(this.file ?? {}) },
-      json => {
+      async (json, since) => {
+        const ms = this.writeTime();
+        if (ms > 0) await new Promise(done => setTimeout(done, ms));
+        if (since !== undefined && since !== String(this.stamp))
+          return { success: false, error: 'file-changed' };
         // The host writes the whole file, as the window holds it
         this.file = JSON.parse(json) as Record<string, string>;
-        return Promise.resolve({ success: true, data: String(++this.stamp) });
+        return { success: true, data: String(++this.stamp) };
       },
       {
         stamp: String(this.stamp),
@@ -669,6 +775,75 @@ async function desktopRun(seed: number, steps = 60): Promise<string[]> {
     }
   }
   return log;
+}
+
+/** A key whose entries are by id */
+interface ById {
+  on: boolean;
+  byId: Record<string, { n: number; more?: string }>;
+}
+const BY_ID: SettingsDefinition<ById> = {
+  key: 'test-by-id',
+  version: 1,
+  defaults: () => ({ on: false, byId: {} }),
+  entries: [['byId']],
+};
+const byIdStore = (host: SettingsHost) =>
+  createSettingsStore(BY_ID, host, update => ({
+    put: (id: string, n: number | null) =>
+      update(s => {
+        const { [id]: _, ...byId } = s.byId;
+        return { ...s, byId: n === null ? byId : { ...byId, [id]: { n } } };
+      }),
+  }));
+
+/** Several windows change different leaves together: every change is in the file, and is shown */
+async function togetherRun(seed: number, steps = 12): Promise<void> {
+  const r = mulberry32(seed);
+  const world = new DesktopWorld();
+  world.writeTime = () => Math.floor(r() * 20);
+  const log: string[] = [];
+  const windows = [0, 1, 2].map(() => world.open(KEYS));
+  const byId = windows.map(w => byIdStore(w.host));
+  const expected: Expected = new Map(KEYS.map(k => [k.key, modelRead(k, {})]));
+  const entries = new Map<string, number>();
+  for (let step = 0; step < steps; step++) {
+    // As their users would: each window has read the file before
+    for (const w of windows) w.shown();
+    const used = new Set<unknown>();
+    const spec = pick(r, KEYS);
+    windows.forEach((w, i) => {
+      const leaf = pick(r, spec.leaves);
+      if (!used.has(leaf)) {
+        used.add(leaf);
+        const value = appValue(r, leaf);
+        log.push(`${w.name} sets ${spec.key} ${leaf.path.join('.')} ${JSON.stringify(value)}`);
+        change({ name: w.name, alive: true, words: w.words, bm: w.bm } as Side, spec, leaf, value);
+        (expected.get(spec.key) as unknown[])[spec.leaves.indexOf(leaf)] = modelLeaf(leaf, value);
+      }
+      const id = pick(r, ['a', 'b', 'c', 'd', 'e']);
+      if (!used.has(id)) {
+        used.add(id);
+        const n = r() < 0.4 ? null : Math.floor(r() * 100);
+        log.push(`${w.name} puts ${id} ${n}`);
+        byId[i].getState().put(id, n);
+        if (n === null) entries.delete(id);
+        else entries.set(id, n);
+      }
+    });
+    await jest.advanceTimersByTimeAsync(1000);
+    const stored: Expected = new Map(KEYS.map(k => [k.key, modelRead(k, world.stored(k))]));
+    checkSame(stored, expected, log, 'the file:');
+    windows.forEach((w, i) => {
+      w.shown();
+      const shown = Object.entries(byId[i].getState().byId).map(([id, { n }]) => [id, n]);
+      const wanted = [...entries].sort();
+      if (JSON.stringify(shown.sort()) !== JSON.stringify(wanted))
+        throw new Error(
+          `${log.join('\n')}\n${w.name}: ${JSON.stringify(shown)}, expected ${JSON.stringify(wanted)}`
+        );
+    });
+  }
 }
 
 // ---- VS Code ---------------------------------------------------------------------------------
@@ -1000,6 +1175,22 @@ describe('the settings kept in step: the web', () => {
   it.each(SEEDS)('interleaved, seed %i', seed => {
     webRun(seed, false);
   });
+  it.each(SEEDS)('tabs that write at the same moment, seed %i', seed => {
+    behindRun(seed);
+  });
+
+  it('comes to an end when two tabs want their own value of one leaf', () => {
+    const world = new BehindWorld();
+    const r = mulberry32(1);
+    const [a, b] = [0, 1].map(() => createWordsSettingsStore(world.open()));
+    a.getState().setCalculatorSetting('dragLock', false);
+    a.flush();
+    world.drain(r);
+    b.getState().setCalculatorSetting('dragLock', true);
+    b.flush();
+    world.drain(r);
+    expect([a, b].map(s => s.getState().sheets.calculator.dragLock)).toEqual([true, true]);
+  });
 });
 
 describe('the settings kept in step: VS Code', () => {
@@ -1014,6 +1205,10 @@ describe('the settings kept in step: VS Code', () => {
 describe('the settings kept in step: the desktop', () => {
   it.each(SEEDS)('two windows and more, seed %i', async seed => {
     await desktopRun(seed);
+  });
+
+  it.each(SEEDS.slice(0, 6))('windows that write at the same moment, seed %i', async seed => {
+    await togetherRun(seed);
   });
 
   it('keeps a change made in one window when another, which never opened its tool, writes', async () => {
