@@ -752,6 +752,9 @@ collapse was inside a definition.
 **Save as a chain in the library…** is in the tab's menu. It takes a copy through the same
 boundary inference, opens the card for naming and writing details, and passes the result to
 `addVersions`. The tab, its data and the document's chain catalogue stay as they were.
+**Save selection as a chain in the library…** is the same copy of the selected nodes alone
+(`saveSelectionChain`), named as a new chain. It works inside a definition too, a built-in one's
+included, as it changes nothing there.
 
 **Duplicate chain** copies the chosen version and its card under a new document id, then opens it
 on its own as a new document chain. It takes the first free name among document and library chains
@@ -5271,7 +5274,12 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
 - **The node's menu** (`features/nodes/node-menu.tsx`): the header's More button (⋮, on hover) or
   a right-click on the header opens the app's `ContextMenu` with _Bypass_ or _Turn on_, the
   shortcut at the right. An op that can't be bypassed shows _Bypass_ greyed with its reason beside
-  it. On a node of a selection of several, the item is the selection's ("Bypass the 3 selected").
+  it. On a node of a selection of several, of any kind, the menu starts with the selection's own
+  items (`features/nodes/selection-actions.ts`): _Collapse selection into a chain_, _Save selection as
+  a chain in the library…_, _Bypass the 3 selected_ or _Turn on the 3 selected_, _Select connected
+  nodes_ and _Delete the selected nodes_. The selection's bar has them too
+  ([Selection](../node-canvas/README.md#selection)). Whether a chain can be made of the nodes is told by
+  a dry run of the collapse (`collapseRefused`), and the item greyed with its reason.
 - **The selection** (the sheet store's `selected`, never saved, never an edit): a click on a node
   selects it, Shift or Ctrl (Cmd) adds it or takes it away, a click on the empty canvas or Escape
   clears. A press on a control in a node selects the node too. It's taken from every press on the
@@ -5664,7 +5672,7 @@ windows writing at once can lose an id, which leaves a container behind, and nev
 
 The sheet is the library's `NodeCanvas` (`features/sheets/bitsmixer-sheet/bitsmixer-sheet.tsx`):
 dragging a node, panning and zooming write to the DOM through the engine, and the store hears of a
-gesture once it ends (`onNodeMove`, the viewport's commit). The engine sheet subscription skips its
+gesture once it ends (`onNodesMove`, the viewport's commit). The engine sheet subscription skips its
 graph projection when the node positions are the only change. Measured: 0 React renders during each
 of the three.
 

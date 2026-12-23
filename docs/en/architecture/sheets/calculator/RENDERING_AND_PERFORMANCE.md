@@ -28,8 +28,8 @@ The sheet passes `NodeCanvas` the shown sheet's nodes and edges, its interaction
 | --- | --- |
 | `onSpacePressedChange` | `setSpacePressed` (once per press, not per key repeat) |
 | `onConnectionStateChange`, `onHoveredPortChange` | `setConnectionState`, `setHoveredPointId` |
-| `onNodeDragStart` | `bringNodeToFront` |
-| `onNodeMove` | `updateNodePosition` (persisted) |
+| `onNodesToFront` | `bringAllToFront` |
+| `onNodesMove` | `moveNodes` (persisted, one undo step) |
 | `onConnectionDrop` | connects when `isConnectionValid` allows (transmitter to receiver, matching data types, not a duplicate, no loop), first disconnecting a line picked up off a receiver; a picked-up line not reconnected is disconnected |
 | `edgeColor` | red when the line's receiver is invalid |
 
