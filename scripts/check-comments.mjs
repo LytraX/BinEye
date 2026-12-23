@@ -3,8 +3,8 @@
 // code does and why, in cause and effect; which task wrote it belongs in the commit messages.
 // Fails with file:line and the line's text for each task reference (the word task, then its
 // number) in a comment of the app's, the shared code's, the native host's, the extension's, the
-// scripts' and the build's sources, and anywhere in a page of docs/en, whose readers don't have the
-// tasks.
+// scripts' and the build's sources, and anywhere in a page of docs/en or a SOURCES.md, whose readers
+// don't have the tasks.
 // In the sources, strings, URLs and identifiers aren't comments and aren't read
 // (scripts/utils/comments.ts).
 //
@@ -35,8 +35,9 @@ const SCOPE = [
   'docs/en',
 ];
 
-/** A page of the documentation, read whole */
-const isPage = file => /^docs\/en\/.*\.mdx?$/.test(file);
+/** A page of the documentation, or a list of where data comes from: read whole */
+const isPage = file =>
+  /^docs\/en\/.*\.mdx?$/.test(file) || /^src-shared\/(ops|encodings)\/SOURCES\.md$/.test(file);
 
 /** Code that isn't ours: third-party sources and test suites, kept as their authors wrote them */
 const THIRD_PARTY = [
