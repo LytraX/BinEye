@@ -43,7 +43,7 @@ export interface FileToolbarProps {
   /** `menu`: the recent documents; no arrow without it */
   open: FileToolbarAction & { menu?: SplitButtonMenu };
   /** Its key does the same */
-  save: FileToolbarAction & Pick<SaveKey, 'settle' | 'inItsWindows'>;
+  save: FileToolbarAction & Pick<SaveKey, 'settle' | 'itsWindow'>;
   saveAs: FileToolbarAction;
   undo: FileToolbarIcon;
   redo: FileToolbarIcon;
@@ -121,7 +121,7 @@ function HintedIcon({ label, hint, icon, onClick, disabled, data }: FileToolbarI
 export function FileToolbar({
   newFile: { kinds, ...newFile },
   open: { menu: recent, ...open },
-  save: { settle, inItsWindows, ...save },
+  save: { settle, itsWindow, ...save },
   saveAs,
   undo,
   redo,
@@ -137,7 +137,7 @@ export function FileToolbar({
   data,
 }: FileToolbarProps) {
   const { t } = useTranslation();
-  useSaveKey({ ...save, settle, inItsWindows });
+  useSaveKey({ ...save, settle, itsWindow });
   const newButton = <WordButton word={t('ui.new')} icon={<LuPlus />} iconToo {...newFile} />;
   const openButton = <WordButton word={t('ui.open')} icon={<LuFolderOpen />} {...open} />;
   return (

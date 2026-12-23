@@ -33,13 +33,13 @@ import { showInSidebar, sidebarTabs, windowTabs } from './sidebar';
 import { SidebarTabs } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 import { hostPins, windowPins } from './pins-host';
 import {
-  closeSidebarWindow,
   FRAME,
   PLACE_POLL_MS,
   PLACING_MS,
   READY,
   READY_WAIT_MS,
-} from './sidebar-window';
+} from '@features/node-canvas/monitor-sidebar/sidebar-window';
+import { sidebarWindow } from './sidebar-window';
 import { useSidebarWindow } from './sidebar-window-state';
 
 const snacks: string[] = [];
@@ -254,7 +254,7 @@ beforeEach(() => {
   open = jest.spyOn(window, 'open').mockImplementation(openWindow as typeof window.open);
 });
 afterEach(() => {
-  act(() => closeSidebarWindow());
+  act(() => sidebarWindow.close());
   jest.useRealTimers();
   cleanup();
   jest.restoreAllMocks();
@@ -348,9 +348,9 @@ describe('the window', () => {
     expect(inWindow()).toBeNull();
     ready();
     expect(inWindow()).not.toBeNull();
-    expect(latest().win.document.title).toBe('a.bitsmixer.bineye · Sidebar');
+    expect(latest().win.document.title).toBe('a.bitsmixer.bineye · BitsMixer sidebar');
     act(() => useDocStore.getState().set({ name: 'b.bitsmixer.bineye' }));
-    expect(latest().win.document.title).toBe('b.bitsmixer.bineye · Sidebar');
+    expect(latest().win.document.title).toBe('b.bitsmixer.bineye · BitsMixer sidebar');
   });
 
   it('with no tab names BitsMixer, as it stays open beside Words; the panel needn’t', () => {
@@ -461,7 +461,7 @@ describe('its own tabs', () => {
     expect(useBmSettings.getState().sidebar.open).toBe(false);
     expect(sidebarTabs.state.tabs.active).toBe(other);
 
-    act(() => closeSidebarWindow());
+    act(() => sidebarWindow.close());
     select(hex);
     expect(sidebarTabs.state.tabs.active).toBe(hex);
     expect(windowTabs.state.tabs.active).toBe(other);
@@ -483,7 +483,7 @@ describe('its own tabs', () => {
       [`pins:${activeId}`, [other]],
       [`window-pins:${activeId}`, [report, hex]],
     ]);
-    act(() => closeSidebarWindow());
+    act(() => sidebarWindow.close());
     // The app started again over the same device
     Object.assign(windowTabs, new SidebarTabs(windowPins));
     fireEvent.click(button());
@@ -602,7 +602,7 @@ describe('its place', () => {
     Object.assign(latest().at, { screenX: -32000, screenY: -32000 });
     await wait(PLACE_POLL_MS);
     expect(place()).toEqual([300, 120, 640, 600]);
-    act(() => closeSidebarWindow());
+    act(() => sidebarWindow.close());
     fireEvent.click(button());
     expect(latest().features).toBe('popup,left=300,top=120,width=624,height=527');
   });
@@ -643,7 +643,7 @@ describe('its place', () => {
       Object.assign(latest().at, { outerWidth: 700, outerHeight: 640 });
       await wait(PLACE_POLL_MS);
       for (let x = 310; x <= 350; x += 10) {
-        act(() => closeSidebarWindow());
+        act(() => sidebarWindow.close());
         fireEvent.click(button());
         expect(latest().at).toMatchObject({ outerWidth: 700, outerHeight: 640 });
         await wait(PLACING_MS);
@@ -679,7 +679,7 @@ describe('its place', () => {
       Object.assign(at, { screenX: x, outerWidth: at.outerWidth + 1 });
       await wait(PLACE_POLL_MS);
       expect(place()).toEqual([x, 120, 701, 641]);
-      act(() => closeSidebarWindow());
+      act(() => sidebarWindow.close());
     }
   });
 
@@ -703,7 +703,7 @@ describe('its place', () => {
     setup();
     store([300, 120, 640, 600]);
     fireEvent.click(button());
-    act(() => closeSidebarWindow());
+    act(() => sidebarWindow.close());
     store([9000, 120, 640, 600]);
     fireEvent.click(button());
     expect(latest().features).toBe('popup,left=640,top=220,width=624,height=527');
@@ -737,7 +737,7 @@ describe('its place', () => {
     });
     expect(place()).toEqual([-1200, 100, 640, 600]);
     // Known from then on: opened there, with no question
-    act(() => closeSidebarWindow());
+    act(() => sidebarWindow.close());
     fireEvent.click(button());
     expect(latest().features).toBe('popup,left=-1200,top=100,width=624,height=527');
     expect(ask).toHaveBeenCalledTimes(1);
@@ -753,7 +753,7 @@ describe('its place', () => {
       await wait(PLACING_MS + 2 * PLACE_POLL_MS);
       expect(latest().at.screenX).toBeGreaterThanOrEqual(0);
       expect(place()).toEqual([-1200, 100, 640, 600]);
-      act(() => closeSidebarWindow());
+      act(() => sidebarWindow.close());
     }
     expect(ask).toHaveBeenCalledTimes(1);
   });

@@ -2,6 +2,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { FocusTrap } from '@mui/base/FocusTrap';
+import { ownerDocumentOf, ownerWindowOf } from '@ui/owner-window';
 import { Popover } from '@ui/popover/popover';
 import { Box, Chip, SvgIcon } from '@mui/joy';
 import { SxProps } from '@mui/joy/styles/types';
@@ -55,12 +56,13 @@ export function NumConverterPicker({
       return;
     }
 
+    const win = ownerWindowOf(trigger);
     const update = () => {
       const chips = [...measure.children] as HTMLElement[];
       const more = chips.pop();
-      const style = getComputedStyle(trigger);
+      const style = win.getComputedStyle(trigger);
       const indicator = trigger.querySelector<HTMLElement>('[data-indicator]');
-      const indicatorStyle = indicator && getComputedStyle(indicator);
+      const indicatorStyle = indicator && win.getComputedStyle(indicator);
       const available =
         MAX_WIDTH -
         parseFloat(style.borderLeftWidth) -
@@ -79,11 +81,11 @@ export function NumConverterPicker({
     };
 
     update();
-    if (typeof ResizeObserver === 'undefined') {
+    if (!('ResizeObserver' in win)) {
       return;
     }
     // Fonts that load later change the chips' widths
-    const observer = new ResizeObserver(update);
+    const observer = new win.ResizeObserver(update);
     observer.observe(measure);
     return () => observer.disconnect();
   }, [value]);
@@ -114,8 +116,8 @@ export function NumConverterPicker({
       return;
     }
     // Focus goes back to the trigger unless the click moved it to another control
-    const active = document.activeElement;
-    close(!active || active === document.body || Boolean(popupRef.current?.contains(active)));
+    const { activeElement: active, body } = ownerDocumentOf(triggerRef.current);
+    close(!active || active === body || Boolean(popupRef.current?.contains(active)));
   };
 
   const visible = value.slice(0, shown);

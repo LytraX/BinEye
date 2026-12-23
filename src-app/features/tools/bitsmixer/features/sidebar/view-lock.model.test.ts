@@ -22,7 +22,7 @@ import {
   startSidebarSync,
   windowTabs,
 } from './sidebar';
-import { closeSidebarWindow, openSidebarWindow } from './sidebar-window';
+import { sidebarWindow } from './sidebar-window';
 import { hostPins, windowPins } from './pins-host';
 import { tabOrder } from '@features/node-canvas/monitor-sidebar/tab-model';
 
@@ -173,7 +173,7 @@ function loadSheets(): string[] {
 
 let stop: () => void = () => undefined;
 const restart = () => {
-  closeSidebarWindow();
+  sidebarWindow.close();
   stop();
   Object.assign(sidebarTabs, new SidebarTabs(hostPins));
   Object.assign(windowTabs, new SidebarTabs(windowPins));
@@ -189,7 +189,7 @@ beforeEach(() => {
   jest.spyOn(window, 'open').mockImplementation(fakeWindow);
 });
 afterEach(() => {
-  closeSidebarWindow();
+  sidebarWindow.close();
   stop();
   stop = () => undefined;
   jest.useRealTimers();
@@ -273,14 +273,14 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
       // By the toolbar's button, or a monitor's menu: opened on it, or shown in the open window
       const id = there.length && random(2) ? pick(there) : undefined;
       event = `window ${id ?? ''}`;
-      openSidebarWindow(id);
+      sidebarWindow.open(id);
       const { shown } = model.view('panel');
       if (id) model.show('window', id);
       else if (!model.open && shown && !model.view('window').shown) model.show('window', shown);
       model.open = true;
     } else if (roll < 89) {
       event = 'window closed';
-      closeSidebarWindow();
+      sidebarWindow.close();
       model.open = false;
     } else if (roll < 92 && there.length) {
       const id = pick(there);

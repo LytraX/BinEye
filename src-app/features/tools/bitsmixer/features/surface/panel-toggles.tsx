@@ -7,20 +7,15 @@
  *   panel is open already).
  * - **The sidebar's toggle** opened from the keys moves the focus into the panel (its active tab, or
  *   the empty panel's text); closed, the focus stays on the toggle.
- * - **The sidebar's window,** before its toggle, where the host has one: opened, or brought to the
- *   front. It's here whether the panel is open or closed, so a reader finds it without the panel.
+ * - **The sidebar's window,** before its toggle (sidebar-window-controls.tsx).
  * The panels hear these asks through `usePanelAsks`: a count per ask, so the same ask twice is two.
  */
-import { ButtonGroup } from '@mui/joy';
-import { useTranslation } from 'react-i18next';
-import { LuPictureInPicture2 } from 'react-icons/lu';
 import { create } from 'zustand';
 import { MonitorSidebarToggle } from '@features/node-canvas/monitor-sidebar/monitor-sidebar-toggle';
+import { SidebarWindowControls } from '@features/node-canvas/monitor-sidebar/sidebar-window-controls';
 import { OpsSidebarToggles } from '@features/node-canvas/picker/ops-sidebar-toggles';
-import { ToolbarIcon } from '@features/node-canvas/ui/toolbar-icon';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
-import { hasSidebarWindow, openSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window';
-import { useSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window-state';
+import { sidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window';
 
 /** What the toolbar asked the panels for, each a count of the asks */
 export const usePanelAsks = create<{ search: number; sidebarFocus: number }>(() => ({
@@ -46,34 +41,16 @@ export function PickerToggles() {
   );
 }
 
-/**
- * The toolbar's last controls: the monitor sidebar in a window of its own, where the host has one,
- * and the sidebar's toggle. The group rounds the corners of its direct children only
- */
+/** The toolbar's last controls: the monitor sidebar in a window of its own, and its toggle */
 export function SidebarControls() {
-  const { t } = useTranslation();
   const open = useBmSettings(s => s.sidebar.open);
-  const inWindow = useSidebarWindow(s => s.win !== null);
-  const toggle = (
-    <MonitorSidebarToggle
-      open={open}
-      onOpenChange={next => useBmSettings.getState().setSidebarSetting('open', next)}
-      onFocusAsk={() => usePanelAsks.setState(s => ({ sidebarFocus: s.sidebarFocus + 1 }))}
-    />
-  );
-  if (!hasSidebarWindow) return toggle;
   return (
-    <ButtonGroup size="sm" variant="outlined" color="primary">
-      <ToolbarIcon
-        label={t(`tools.bitsmixer.sidebar.window.${inWindow ? 'showSidebar' : 'openSidebar'}`)}
-        shown={inWindow}
-        data-keep-value-popover
-        data-bm-sidebar-window-button
-        onClick={() => openSidebarWindow()}
-      >
-        <LuPictureInPicture2 />
-      </ToolbarIcon>
-      {toggle}
-    </ButtonGroup>
+    <SidebarWindowControls sidebarWindow={sidebarWindow} data-bm-sidebar-window-button>
+      <MonitorSidebarToggle
+        open={open}
+        onOpenChange={next => useBmSettings.getState().setSidebarSetting('open', next)}
+        onFocusAsk={() => usePanelAsks.setState(s => ({ sidebarFocus: s.sidebarFocus + 1 }))}
+      />
+    </SidebarWindowControls>
   );
 }

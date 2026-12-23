@@ -20,7 +20,8 @@ export interface MenuHistory {
 
 interface Keeper {
   history: MenuHistory;
-  place: 'page' | 'window';
+  /** The window it's the tool of: the page's, or the tool's own other one */
+  win: Window;
 }
 
 /** Who keeps the menu now: the page while it shows a tool with a history, a tool's open window */
@@ -29,10 +30,9 @@ let stopMenu: (() => void) | null = null;
 let updateMenu: (() => void) | null = null;
 let followHistories: (() => void) | null = null;
 
-/** The history the menu acts on: the page's tool in the page, else the tool of the open window */
+/** The history the menu acts on: the window's tool's, else the last one there is */
 function keeperOf(win: Window): Keeper | undefined {
-  const place = win === window ? 'page' : 'window';
-  return keepers.filter(keeper => keeper.place === place).at(-1) ?? keepers.at(-1);
+  return keepers.filter(keeper => keeper.win === win).at(-1) ?? keepers.at(-1);
 }
 
 function followMenu(): () => void {
@@ -40,8 +40,7 @@ function followMenu(): () => void {
   let toldOwn: boolean | undefined;
   /** Whose undo the menu has: the focused field's own, or the tool's */
   const ownsUndo = (win: Window, keeper: Keeper) =>
-    keeper.history.textField(win.document.activeElement) ||
-    (win === window && keeper.place !== 'page');
+    keeper.history.textField(win.document.activeElement) || keeper.win !== win;
   updateMenu = () => {
     const win = focusedWindow();
     const keeper = keeperOf(win);
@@ -83,6 +82,7 @@ function followMenu(): () => void {
       win.removeEventListener('blur', changed);
     };
   });
+  // eslint-disable-next-line no-restricted-properties -- the host tells the page, whichever window is in front
   window.addEventListener('bineye-history', menuCommand);
   const histories = new Map<MenuHistory, () => void>();
   followHistories = () => {
@@ -98,6 +98,7 @@ function followMenu(): () => void {
   return () => {
     offWindows();
     for (const off of histories.values()) off();
+    // eslint-disable-next-line no-restricted-properties -- as above
     window.removeEventListener('bineye-history', menuCommand);
     updateMenu = null;
     followHistories = null;
@@ -105,9 +106,9 @@ function followMenu(): () => void {
   };
 }
 
-/** The menu has this history's undo and redo, in the page or in the tool's other window */
-export function keepHistoryMenu(history: MenuHistory, place: Keeper['place']): () => void {
-  const keeper: Keeper = { history, place };
+/** The menu has this history's undo and redo in `win`, the page's window or the tool's other one */
+export function keepHistoryMenu(history: MenuHistory, win: Window): () => void {
+  const keeper: Keeper = { history, win };
   keepers.push(keeper);
   stopMenu ??= followMenu();
   followHistories?.();

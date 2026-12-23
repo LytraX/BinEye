@@ -17,7 +17,7 @@ type Control = readonly [ControlPlace, ControlName];
 /** What every view's bar and menu have */
 const VIEW = {
   save: ['bar', 'tools.bitsmixer.sources.actions.saveDataAs'],
-  window: ['menu', 'tools.bitsmixer.sidebar.window.open'],
+  window: ['menu', 'ui.monitorSidebar.window.open'],
 } as const;
 
 export const CONTROLS = {

@@ -16,8 +16,8 @@ const choose = (direction: string) =>
   window.dispatchEvent(new CustomEvent('bineye-history', { detail: direction }));
 
 const off: (() => void)[] = [];
-const keep = (history: MenuHistory, place: 'page' | 'window') => {
-  const stop = keepHistoryMenu(history, place);
+const keep = (history: MenuHistory, win: Window) => {
+  const stop = keepHistoryMenu(history, win);
   off.push(stop);
   return stop;
 };
@@ -35,10 +35,10 @@ const menu = () => host.__bmHistoryMenu?.mock.lastCall as unknown[];
 it('is the shown tool’s, as each is shown in turn', () => {
   const one = tool({ undo: {} });
   const two = tool({ redo: {} });
-  const hideOne = keep(one, 'page');
+  const hideOne = keep(one, window);
   expect(menu()).toEqual([false, true, false]);
   hideOne();
-  keep(two, 'page');
+  keep(two, window);
   expect(menu()).toEqual([false, false, true]);
   choose('redo');
   expect(two.run).toHaveBeenCalledWith('redo');
@@ -56,8 +56,8 @@ it('is the page’s tool’s in the page, and the other tool’s in its window',
   off.push(addOwnerWindow(win), () => frame.remove());
   const windowed = tool({ redo: {} });
   const page = tool({ undo: {} });
-  keep(windowed, 'window');
-  keep(page, 'page');
+  keep(windowed, win);
+  keep(page, window);
   expect(menu()).toEqual([false, true, false]);
   choose('undo');
   expect(page.run).toHaveBeenCalledTimes(1);
@@ -70,6 +70,33 @@ it('is the page’s tool’s in the page, and the other tool’s in its window',
   expect(page.run).toHaveBeenCalledTimes(1);
 });
 
+it('is each window’s own tool’s, with a window of two tools open', () => {
+  const windows = [tool({ undo: {} }), tool({ redo: {} })].map(history => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const win = frame.contentWindow as OwnerWindow;
+    const state = { focused: false };
+    win.document.hasFocus = () => state.focused;
+    off.push(addOwnerWindow(win), () => frame.remove());
+    keep(history, win);
+    return { win, state, history };
+  });
+  const [one, two] = windows;
+  const front = (which: typeof one) => {
+    for (const { state } of windows) state.focused = false;
+    which.state.focused = true;
+    which.win.dispatchEvent(new which.win.Event('focus'));
+  };
+  front(one);
+  expect(menu()).toEqual([false, true, false]);
+  choose('undo');
+  front(two);
+  expect(menu()).toEqual([false, false, true]);
+  choose('redo');
+  expect(one.history.run.mock.calls).toEqual([['undo']]);
+  expect(two.history.run.mock.calls).toEqual([['redo']]);
+});
+
 it('is the field’s own while a text is typed in it, with the focus where it was', async () => {
   const field = document.createElement('input');
   document.body.append(field);
@@ -79,7 +106,7 @@ it('is the field’s own while a text is typed in it, with the focus where it wa
     ...tool({ undo: {} }),
     textField: (target: EventTarget | null) => target === field && field.matches('[data-typing]'),
   };
-  keep(page, 'page');
+  keep(page, window);
   field.focus();
   expect(menu()).toEqual([false, true, false]);
 

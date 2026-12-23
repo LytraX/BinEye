@@ -88,6 +88,12 @@ it('fails on the old code, in the files the sidebar reaches, and lets a use that
       'src-app/features/tools/bitsmixer/features/document/history-controls.ts',
       'src-app/features/tools/bitsmixer/features/sheets/bitsmixer-sheet/sheet-keys.ts',
       'src-app/features/tools/bitsmixer/features/sidebar/sidebar-window-view.tsx',
+      'src-app/features/node-canvas/monitor-sidebar/sidebar-window.ts',
+      'src-app/features/history/history-controls.ts',
+      'src-app/features/tools/words/features/calculator/monitor-sidebar/monitor-view.tsx',
+      'src-app/features/tools/words/ui/monitors/led-monitor/led-monitor.tsx',
+      'src-app/features/tools/words/ui/num-converter-picker/converter-picker.tsx',
+      'src-app/ui/controls/bits-mapper/bits-mapper.tsx',
     ].map(file => ({ file, text: OLD_CODE })),
   ]);
   const oldLines = OLD_LINES.map((_, i) => FIRST_OLD_LINE + i);
@@ -95,7 +101,7 @@ it('fails on the old code, in the files the sidebar reaches, and lets a use that
   expect([...new Set(menu?.map(f => f.line))].sort((a, b) => a - b)).toEqual(oldLines);
   expect([...new Set(view?.map(f => f.line))].sort((a, b) => a - b)).toEqual(oldLines);
   // The keys and the history its fields share with the sheet, and its window's own code
-  expect(more).toHaveLength(5);
+  expect(more).toHaveLength(11);
   for (const found of more)
     expect([...new Set(found.map(f => f.line))].sort((a, b) => a - b)).toEqual(oldLines);
   // Outside the sidebar's reach, and in tests, the rule says nothing
