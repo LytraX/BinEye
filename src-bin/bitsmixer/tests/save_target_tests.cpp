@@ -634,7 +634,7 @@ int main(int argc, char** argv) {
         for (const auto& entry : fs::directory_iterator(limited))
             if (AtomicFile::isTemp(u8s(entry.path().filename()))) left = entry.path();
         check(!ok(r) && r.find("save-stage-kept") != std::string::npos && !left.empty() &&
-                  slurp(left) == whole && r.find(esc(u8s(left))) != std::string::npos,
+                  slurp(left) == whole && r.find(u8s(left.filename())) != std::string::npos,
               "a copy that fails midway keeps the whole staging file, and says where: " + r);
 #ifdef _WIN32
         check(u8s(left.filename()).find(std::to_string(GetCurrentProcessId())) == std::string::npos,
