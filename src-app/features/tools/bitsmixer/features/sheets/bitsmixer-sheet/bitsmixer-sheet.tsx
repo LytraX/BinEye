@@ -699,7 +699,7 @@ export function BitsMixerSheet() {
     >
       {/* The view controls, as Words' calculator toolbar has them, between the panels' toggles: the
           operations panel's and its search first, the monitor sidebar's last */}
-      <ViewBar className={styles.viewBar} data-bm-view-bar>
+      <ViewBar data-bm-view-bar>
         <ViewControls
           start={<PickerToggles />}
           end={<SidebarControls />}
