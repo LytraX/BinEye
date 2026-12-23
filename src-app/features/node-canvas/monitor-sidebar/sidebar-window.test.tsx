@@ -48,6 +48,7 @@ function makeTool(name: string) {
   const kept = { place: [] as number[] };
   const closed = jest.fn();
   const sidebarWindow = createSidebarWindow({
+    tool: 'words',
     state,
     name: `test-${name}`,
     tabs,

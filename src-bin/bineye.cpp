@@ -233,7 +233,7 @@ int main(int argc, char* argv[]) {
     // Every platform: the window is created where and as large as it was left (window.json),
     // checked against the monitors there are now; a first start is 800x600, centred
     WindowGeometry::prepare(windowWidth, windowHeight);
-    // The one window the page may open, BitsMixer's sidebar
+    // The windows the page may open, each tool's sidebar
     SidebarWindow::prepare(url, pkg.displayName(), BINEYE_APP_BGCOLOR);
 
     // The debug flag reaches the web engine: on Windows it is put_AreDevToolsEnabled (fork

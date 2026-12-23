@@ -6,6 +6,7 @@ import { sidebarTabs, windowTabs } from './sidebar';
 import { useSidebarWindow } from './sidebar-window-state';
 
 export const sidebarWindow = createSidebarWindow({
+  tool: 'bitsmixer',
   state: useSidebarWindow,
   name: 'bineye-sidebar',
   tabs: { panel: sidebarTabs, window: windowTabs },

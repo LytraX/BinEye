@@ -32,6 +32,7 @@
 namespace WindowGeometry {
 
 namespace fs = std::filesystem;
+using SidebarRules::Tool;
 using WindowPlacement::Monitor;
 using WindowPlacement::Rect;
 using WindowPlacement::Saved;
@@ -61,7 +62,7 @@ static std::string readFileText() {
 }
 
 static void write(const char* role, const Saved& saved) {
-    // Read again for each write: the other window's record is kept as it is now
+    // Read again for each write: the other windows' records are kept as they are now
     const std::string current = readFileText();
     const std::string text = WindowPlacement::withRecord(current, role, saved);
     // An unchanged place isn't written again
@@ -80,80 +81,92 @@ static std::optional<Saved> readSaved(const char* role) {
     return WindowPlacement::parseRecord(readFileText(), role);
 }
 
-// Whether the sidebar's window is open, for the page (sidebarWasOpen) and for the file, which says
+// Whether a sidebar's window is open, for the page (sidebarWasOpen) and for the file, which says
 // it only of the last quit
 struct SidebarState {
-    // Open, or to be opened by the page: at a start it waits for BitsMixer to be shown, and a quit
+    // Open, or to be opened by the page: at a start it waits for its tool to be shown, and a quit
     // before that leaves it waiting for the next start
     bool reopen = false;
     // The user's request to close it, kept after it has gone
     std::optional<SidebarRules::Time> closeAsked;
-    std::optional<SidebarRules::Time> mainCloseAsked;
     bool recorded = false; // what the record's `open` says: false while the app runs
-    bool isQuitting = false;
 };
-static SidebarState sidebar;
+static SidebarState sidebars[SidebarRules::TOOL_COUNT];
+static std::optional<SidebarRules::Time> mainAskedAt;
+static bool isQuitting = false;
+
+static SidebarState& stateOf(Tool tool) {
+    return sidebars[static_cast<std::size_t>(tool)];
+}
 
 // At the start, once. Cleared in the file then: a second process finds nothing to open
 static void takeOpenAtLastQuit() {
-    auto saved = readSaved(SIDEBAR_ROLE);
-    sidebar.reopen = saved && saved->open.value_or(false);
-    if (sidebar.reopen) {
-        saved->open = false;
-        write(SIDEBAR_ROLE, *saved);
+    for (const Tool tool : SidebarRules::TOOLS) {
+        auto saved = readSaved(sidebarRole(tool));
+        stateOf(tool).reopen = saved && saved->open.value_or(false);
+        if (stateOf(tool).reopen) {
+            saved->open = false;
+            write(sidebarRole(tool), *saved);
+        }
     }
 }
 
-bool sidebarWasOpen() {
-    return sidebar.reopen;
+bool sidebarWasOpen(Tool tool) {
+    return stateOf(tool).reopen;
 }
 
 void mainCloseAsked() {
-    sidebar.mainCloseAsked = std::chrono::steady_clock::now();
+    mainAskedAt = std::chrono::steady_clock::now();
 }
 
 void mainStays() {
-    sidebar.mainCloseAsked.reset();
+    mainAskedAt.reset();
 }
 
-void sidebarCloseAsked() {
-    sidebar.closeAsked = std::chrono::steady_clock::now();
+void sidebarCloseAsked(Tool tool) {
+    stateOf(tool).closeAsked = std::chrono::steady_clock::now();
 }
 
-static void sidebarInstalled() {
-    sidebar.reopen = true;
-    sidebar.closeAsked.reset();
+static void sidebarInstalled(Tool tool) {
+    stateOf(tool).reopen = true;
+    stateOf(tool).closeAsked.reset();
 }
 
-static void sidebarLeft(bool closedByUser) {
+static void sidebarLeft(Tool tool, bool closedByUser) {
     if (closedByUser) {
-        sidebar.reopen = false;
+        stateOf(tool).reopen = false;
     }
 }
 
 void quitting() {
-    if (sidebar.isQuitting) {
+    if (isQuitting) {
         return;
     }
-    sidebar.isQuitting = true;
-    const auto mainAsked = sidebar.mainCloseAsked.value_or(std::chrono::steady_clock::now());
-    sidebar.recorded = SidebarRules::openAtQuit(sidebar.reopen, sidebar.closeAsked, mainAsked);
-    if (sidebar.closeAsked) {
-        const std::chrono::duration<double, std::milli> apart = mainAsked - *sidebar.closeAsked;
-        fmtprintln("[Window] The sidebar's window was asked to close {:.1f} ms before the app: {}",
-                   apart.count(), sidebar.recorded ? "with it" : "on its own");
-    }
-    // The place in the file is the last one kept; an open window's is written again as it goes
-    if (auto saved = readSaved(SIDEBAR_ROLE)) {
-        saved->open = sidebar.recorded;
-        write(SIDEBAR_ROLE, *saved);
+    isQuitting = true;
+    const auto mainAsked = mainAskedAt.value_or(std::chrono::steady_clock::now());
+    for (const Tool tool : SidebarRules::TOOLS) {
+        SidebarState& sidebar = stateOf(tool);
+        sidebar.recorded = SidebarRules::openAtQuit(sidebar.reopen, sidebar.closeAsked, mainAsked);
+        if (sidebar.closeAsked) {
+            const std::chrono::duration<double, std::milli> apart = mainAsked - *sidebar.closeAsked;
+            fmtprintln("[Window] The {} window was asked to close {:.1f} ms before the app: {}",
+                       sidebarRole(tool), apart.count(),
+                       sidebar.recorded ? "with it" : "on its own");
+        }
+        // The place in the file is the last one kept; an open window's is written again as it goes
+        if (auto saved = readSaved(sidebarRole(tool))) {
+            saved->open = sidebar.recorded;
+            write(sidebarRole(tool), *saved);
+        }
     }
 }
 
-// The record with its `open`, the sidebar's only
+// The record with its `open`, a sidebar's only
 static Saved withOpen(const std::string& role, Saved saved) {
-    if (role == SIDEBAR_ROLE) {
-        saved.open = sidebar.recorded;
+    for (const Tool tool : SidebarRules::TOOLS) {
+        if (role == sidebarRole(tool)) {
+            saved.open = stateOf(tool).recorded;
+        }
     }
     return saved;
 }
@@ -168,21 +181,22 @@ static void logPlacement(const char* role, const std::optional<Saved>& saved,
                placement.bounds.height, placement.maximized ? ", maximized" : "", placement.monitor);
 }
 
-// Where the sidebar's window opens: its record checked against the monitors, or beside the main
+// Where a sidebar's window opens: its record checked against the monitors, or beside the main
 // window (`mainFrame`), `size` large with its frame
-static WindowPlacement::Placement placeSidebar(const std::vector<Monitor>& monitors, int primary,
-                                               const Rect& mainFrame, const Rect& size) {
+static WindowPlacement::Placement placeSidebar(Tool tool, const std::vector<Monitor>& monitors,
+                                               int primary, const Rect& mainFrame,
+                                               const Rect& size) {
     constexpr Rect minimum{0, 0, WindowPlacement::kSidebarMinWidth,
                            WindowPlacement::kSidebarMinHeight};
-    const auto saved = readSaved(SIDEBAR_ROLE);
+    const auto saved = readSaved(sidebarRole(tool));
     const auto placement =
         saved ? WindowPlacement::placeWindow(saved, monitors, primary, size, minimum)
               : WindowPlacement::placeBeside(mainFrame, monitors, primary, size, minimum);
-    logPlacement(SIDEBAR_ROLE, saved, placement);
+    logPlacement(sidebarRole(tool), saved, placement);
     return placement;
 }
 
-// The frame as the webview fork takes it, the same fields for both windows
+// The frame as the webview fork takes it, the same fields for every window
 template <typename Frame>
 static void fillFrame(Frame& frame, const Rect& bounds, bool maximized) {
     frame.has_frame = true;
@@ -316,7 +330,12 @@ struct Kept {
     std::optional<RECT> docked;
 };
 static Kept mainWindow{MAIN_ROLE};
-static Kept sidebarWindow{SIDEBAR_ROLE};
+// By tool
+static Kept sidebarWindows[] = {Kept{sidebarRole(Tool::BitsMixer)}, Kept{sidebarRole(Tool::Words)}};
+
+static Kept& keptOf(Tool tool) {
+    return sidebarWindows[static_cast<std::size_t>(tool)];
+}
 static constexpr UINT_PTR SAVE_TIMER_ID = 0xB1F;
 
 // A window's normal bounds in the screen's pixels (GetWindowPlacement's, so a maximized or
@@ -382,8 +401,17 @@ static void save(Kept& kept) {
     write(kept.role, withOpen(kept.role, saved));
 }
 
+static Kept& keptOf(HWND window) {
+    for (Kept& kept : sidebarWindows) {
+        if (kept.window == window) {
+            return kept;
+        }
+    }
+    return mainWindow;
+}
+
 static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    Kept& kept = hwnd == sidebarWindow.window ? sidebarWindow : mainWindow;
+    Kept& kept = keptOf(hwnd);
     switch (msg) {
     case WM_WINDOWPOSCHANGED:
         // Moved, resized, maximized or restored: saved once it settles; never while minimized
@@ -402,7 +430,7 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         break;
     case WM_CLOSE:
         // The main window's close that goes through (WindowClose asks the page first): the place
-        // as it's left. The sidebar's is written when it goes (sidebarGone)
+        // as it's left. A sidebar's is written when it goes (sidebarGone)
         if (&kept == &mainWindow) {
             KillTimer(hwnd, SAVE_TIMER_ID);
             save(kept);
@@ -436,7 +464,7 @@ void install(webview::webview& w) {
     }
 }
 
-void prepareSidebar(webview::new_window_t& frame) {
+void prepareSidebar(Tool tool, webview::new_window_t& frame) {
     const Desk now = desk();
     RECT main{};
     bool maximized = false;
@@ -448,7 +476,7 @@ void prepareSidebar(webview::new_window_t& frame) {
     }
     Monitor on;
     const auto placement =
-        placeSidebar(now.logical, now.primary, logicalRect(main, on),
+        placeSidebar(tool, now.logical, now.primary, logicalRect(main, on),
                      frameOf(static_cast<int>(WindowPlacement::kSidebarWidth),
                              static_cast<int>(WindowPlacement::kSidebarHeight)));
     if (placement.monitor >= 0) {
@@ -456,23 +484,23 @@ void prepareSidebar(webview::new_window_t& frame) {
     }
 }
 
-void installSidebar(void* nativeWindow) {
-    sidebarInstalled();
-    keep(sidebarWindow, nativeWindow);
+void installSidebar(Tool tool, void* nativeWindow) {
+    sidebarInstalled(tool);
+    keep(keptOf(tool), nativeWindow);
 }
 
-void sidebarGone(bool closedByUser) {
-    if (!sidebarWindow.window) {
+void sidebarGone(Tool tool, bool closedByUser) {
+    Kept& kept = keptOf(tool);
+    if (!kept.window) {
         return;
     }
-    sidebarLeft(closedByUser);
-    KillTimer(sidebarWindow.window, SAVE_TIMER_ID);
-    save(sidebarWindow);
+    sidebarLeft(tool, closedByUser);
+    KillTimer(kept.window, SAVE_TIMER_ID);
+    save(kept);
     // The window goes on to its end with its own procedure
-    SetWindowLongPtrW(sidebarWindow.window, GWLP_WNDPROC,
-                      reinterpret_cast<LONG_PTR>(sidebarWindow.originalProc));
-    sidebarWindow.window = nullptr;
-    sidebarWindow.docked.reset();
+    SetWindowLongPtrW(kept.window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(kept.originalProc));
+    kept.window = nullptr;
+    kept.docked.reset();
 }
 
 #elif defined(__APPLE__)
@@ -520,7 +548,18 @@ struct Kept {
     explicit Kept(const char* name) : role(name) {}
 };
 static Kept mainWindow{MAIN_ROLE};
-static Kept sidebarWindow{SIDEBAR_ROLE};
+// By tool
+static Kept sidebarWindows[] = {Kept{sidebarRole(Tool::BitsMixer)}, Kept{sidebarRole(Tool::Words)}};
+
+static Kept& keptOf(Tool tool) {
+    return sidebarWindows[static_cast<std::size_t>(tool)];
+}
+
+static std::vector<Kept*> allKept() {
+    std::vector<Kept*> all{&mainWindow};
+    for (Kept& kept : sidebarWindows) all.push_back(&kept);
+    return all;
+}
 
 template <typename Frame>
 static void apply(Kept& kept, Frame& frame, const WindowPlacement::Placement& placement,
@@ -651,7 +690,7 @@ void install(webview::webview& w) {
                          queue:nil
                     usingBlock:^(NSNotification*) {
                       quitting();
-                      for (Kept* kept : {&mainWindow, &sidebarWindow}) {
+                      for (Kept* kept : allKept()) {
                           if (kept->window) {
                               letGo(*kept);
                           }
@@ -659,7 +698,7 @@ void install(webview::webview& w) {
                     }];
 }
 
-void prepareSidebar(webview::new_window_t& frame) {
+void prepareSidebar(Tool tool, webview::new_window_t& frame) {
     const CGFloat height = primaryHeight();
     const NSRect size = [NSWindow
         frameRectForContentRect:NSMakeRect(0, 0, WindowPlacement::kSidebarWidth,
@@ -667,26 +706,27 @@ void prepareSidebar(webview::new_window_t& frame) {
                       styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
                                 NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable];
     const auto placement = placeSidebar(
-        monitors(height), 0,
+        tool, monitors(height), 0,
         mainWindow.window ? toLogical(mainWindow.window.frame, height) : Rect{},
         {0, 0, size.size.width, size.size.height});
     if (placement.monitor >= 0) {
-        apply(sidebarWindow, frame, placement, height);
+        apply(keptOf(tool), frame, placement, height);
     }
 }
 
-void installSidebar(void* nativeWindow) {
-    sidebarInstalled();
-    keep(sidebarWindow, nativeWindow);
-    scheduleSave(sidebarWindow);
+void installSidebar(Tool tool, void* nativeWindow) {
+    sidebarInstalled(tool);
+    keep(keptOf(tool), nativeWindow);
+    scheduleSave(keptOf(tool));
 }
 
-void sidebarGone(bool closedByUser) {
-    if (!sidebarWindow.window) {
+void sidebarGone(Tool tool, bool closedByUser) {
+    Kept& kept = keptOf(tool);
+    if (!kept.window) {
         return;
     }
-    sidebarLeft(closedByUser);
-    letGo(sidebarWindow);
+    sidebarLeft(tool, closedByUser);
+    letGo(kept);
 }
 
 #elif defined(__linux__)
@@ -732,7 +772,18 @@ struct Kept {
     explicit Kept(const char* name) : role(name) {}
 };
 static Kept mainWindow{MAIN_ROLE};
-static Kept sidebarWindow{SIDEBAR_ROLE};
+// By tool
+static Kept sidebarWindows[] = {Kept{sidebarRole(Tool::BitsMixer)}, Kept{sidebarRole(Tool::Words)}};
+
+static Kept& keptOf(Tool tool) {
+    return sidebarWindows[static_cast<std::size_t>(tool)];
+}
+
+static std::vector<Kept*> allKept() {
+    std::vector<Kept*> all{&mainWindow};
+    for (Kept& kept : sidebarWindows) all.push_back(&kept);
+    return all;
+}
 
 template <typename Frame>
 static void apply(Kept& kept, Frame& frame, const WindowPlacement::Placement& placement) {
@@ -877,7 +928,7 @@ void install(webview::webview& w) {
     }
     keep(mainWindow, handle.value());
     // Every close asks here first (connected before WindowClose's, which may stop the emission). The
-    // sidebar's window never gets here: the fork's own handler stops its emission, and sidebarGone
+    // sidebars' windows never get here: the fork's own handler stops its emission, and sidebarGone
     // writes its place
     g_signal_connect(mainWindow.window, "delete-event",
                      G_CALLBACK(+[](GtkWidget*, GdkEvent*, gpointer) -> gboolean {
@@ -897,7 +948,7 @@ void install(webview::webview& w) {
     // A logoff ends the process without a close: the places as they're left
     SessionEnd::install([] {
         quitting();
-        for (Kept* kept : {&mainWindow, &sidebarWindow}) {
+        for (Kept* kept : allKept()) {
             if (kept->window) {
                 flush(*kept);
             }
@@ -905,7 +956,7 @@ void install(webview::webview& w) {
     });
 }
 
-void prepareSidebar(webview::new_window_t& frame) {
+void prepareSidebar(Tool tool, webview::new_window_t& frame) {
     GdkDisplay* display = gdk_display_get_default();
     if (!display) {
         return;
@@ -927,38 +978,39 @@ void prepareSidebar(webview::new_window_t& frame) {
         extraWidth = std::max(0, outer.width - width);
         extraHeight = std::max(0, outer.height - height);
     }
-    const bool first = !readSaved(SIDEBAR_ROLE);
-    auto placement = placeSidebar(logical, primary, main,
+    const bool first = !readSaved(sidebarRole(tool));
+    auto placement = placeSidebar(tool, logical, primary, main,
                                   {0, 0, WindowPlacement::kSidebarWidth + extraWidth,
                                    WindowPlacement::kSidebarHeight + extraHeight});
     if (first) {
         placement.bounds.width -= extraWidth;
         placement.bounds.height -= extraHeight;
     }
-    apply(sidebarWindow, frame, placement);
+    apply(keptOf(tool), frame, placement);
 }
 
-void installSidebar(void* nativeWindow) {
-    sidebarInstalled();
-    keep(sidebarWindow, nativeWindow);
+void installSidebar(Tool tool, void* nativeWindow) {
+    sidebarInstalled(tool);
+    keep(keptOf(tool), nativeWindow);
 }
 
-void sidebarGone(bool closedByUser) {
-    if (!sidebarWindow.window) {
+void sidebarGone(Tool tool, bool closedByUser) {
+    Kept& kept = keptOf(tool);
+    if (!kept.window) {
         return;
     }
-    sidebarLeft(closedByUser);
-    flush(sidebarWindow);
-    sidebarWindow.window = nullptr;
+    sidebarLeft(tool, closedByUser);
+    flush(kept);
+    kept.window = nullptr;
 }
 
 #else
 
 void prepare(int, int) {}
 void install(webview::webview&) {}
-void prepareSidebar(webview::new_window_t&) {}
-void installSidebar(void*) {}
-void sidebarGone(bool) {}
+void prepareSidebar(Tool, webview::new_window_t&) {}
+void installSidebar(Tool, void*) {}
+void sidebarGone(Tool, bool) {}
 
 #endif
 

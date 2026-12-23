@@ -103,30 +103,32 @@ std::string createPathsResponse(const std::vector<std::string>& paths) {
 }
 
 #ifdef _WIN32
-// The dialogs are owned by the window that asked, the app's or the sidebar's own: it's disabled
+// The dialogs are owned by the window that asked, the app's or a sidebar's own: it's disabled
 // while one is open, so nothing behind the dialog takes a click, the dialog stays above it, and it
-// has the focus again afterwards. The app's other window is disabled too: a click there would act
+// has the focus again afterwards. The app's other windows are disabled too: a click there would act
 // on the same page.
 class DialogOwner {
 public:
     DialogOwner()
         : owner_(static_cast<HWND>(SidebarWindow::activeWindow())),
-          other_(static_cast<HWND>(SidebarWindow::otherWindow(owner_))) {}
+          others_(SidebarWindow::otherWindows(owner_)) {}
 
     HWND window() const {
         return owner_;
     }
     // Around the dialog, on its thread
-    void disableOther() const {
-        if (other_) EnableWindow(other_, FALSE);
+    void disableOthers() const {
+        for (void* other : others_) EnableWindow(static_cast<HWND>(other), FALSE);
     }
-    void enableOther() const {
-        if (other_ && IsWindow(other_)) EnableWindow(other_, TRUE);
+    void enableOthers() const {
+        for (void* other : others_) {
+            if (IsWindow(static_cast<HWND>(other))) EnableWindow(static_cast<HWND>(other), TRUE);
+        }
     }
 
 private:
     HWND owner_;
-    HWND other_;
+    std::vector<void*> others_;
 };
 
 static std::wstring wideOf(const std::string& s) {
@@ -234,7 +236,7 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
                          const std::string& folder, std::function<void(const std::string&)> done,
                          Pick pick) {
     const DialogOwner owner;
-    owner.disableOther();
+    owner.disableOthers();
     std::thread([owner, filterName, filterExtensions, folder, pick,
                  done = std::move(done)] {
         // Answered once: at Open, or at the end (cancelled, or a dialog that failed)
@@ -285,7 +287,7 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
             if (advised) dialog->Unadvise(cookie);
             dialog->Release();
         }
-        owner.enableOther();
+        owner.enableOthers();
         answer(createPathResponse(false, "", FSB_ERROR_USER_CANCELLED));
         if (SUCCEEDED(init)) CoUninitialize();
     }).detach();
@@ -350,9 +352,9 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
     ofn.lpstrDefExt = wDefExt.empty() ? NULL : wDefExt.c_str();
     ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
 
-    owner.disableOther();
+    owner.disableOthers();
     const BOOL chosen = GetSaveFileNameW(&ofn);
-    owner.enableOther();
+    owner.enableOthers();
     if (chosen == TRUE) {
         // Convert wide string to UTF-8
         int size_needed = WideCharToMultiByte(CP_UTF8, 0, szFile, -1, NULL, 0, NULL, NULL);
@@ -404,7 +406,7 @@ static NSURL* existingFolderURL(const std::string& folder) {
 }
 
 // Modal for the whole app, so the page stays as it was behind it. A panel has no parent window, so
-// the one that asked, the app's or the sidebar's own, is given the focus back.
+// the one that asked, the app's or a sidebar's own, is given the focus back.
 static NSModalResponse runPanel(NSSavePanel* panel) {
     NSWindow* asking = static_cast<NSWindow*>(SidebarWindow::activeWindow());
     const NSModalResponse response = [panel runModal];
@@ -489,7 +491,7 @@ std::string showSaveDialog(const std::string& suggestedName,
 
 #elif defined(__linux__)
 
-// The window that asked, the app's or the sidebar's own: its dialog stays above it, and it has the
+// The window that asked, the app's or a sidebar's own: its dialog stays above it, and it has the
 // focus again afterwards
 static GtkWindow* askingWindow() {
     return GTK_WINDOW(SidebarWindow::activeWindow());

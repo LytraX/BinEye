@@ -1,5 +1,5 @@
 // Where the window opens (WindowPlacement.h): placeWindow's rules against the monitors there are,
-// and window.json's records; and the sidebar's own window (SidebarRules.h). Built on request
+// and window.json's records; and the sidebars' own windows (SidebarRules.h). Built on request
 // (`cmake --build <dir> --target window-placement-tests`), run with no arguments: prints each check,
 // exits 0 when all pass.
 #include "../SidebarRules.h"
@@ -422,22 +422,79 @@ int main() {
         check(odd && !odd->open, "an open flag that isn't true or false is none");
     }
 
-    // ---- what may open the sidebar's window
+    // ---- each tool's sidebar's window: a record of its own
+    {
+        Saved bitsmixer = at(1300, 100, 536, 799);
+        bitsmixer.open = true;
+        Saved words = at(40, 60, 700, 500);
+        words.open = false;
+        const std::string text =
+            withRecord(withRecord("", "sidebar", bitsmixer), "words-sidebar", words);
+        const auto a = parseRecord(text, "sidebar");
+        const auto b = parseRecord(text, "words-sidebar");
+        check(a && b && a->open == true && b->open == false &&
+                  same(a->bounds, {1300, 100, 536, 799}) && same(b->bounds, {40, 60, 700, 500}),
+              "both sidebars' records: each its own place and open flag");
+        bitsmixer.open = false;
+        const auto kept = parseRecord(withRecord(text, "sidebar", bitsmixer), "words-sidebar");
+        check(kept && kept->open == false && same(kept->bounds, {40, 60, 700, 500}),
+              "one's written again, the other's kept");
+    }
+
+    // ---- what may open a sidebar's window
     {
         using SidebarRules::Answer;
-        using SidebarRules::answerTo;
+        using SidebarRules::Tool;
+        // One tool's window open, or none
+        const auto ask = [](const std::string& url, const std::string& appUrl,
+                            std::optional<Tool> open) {
+            return SidebarRules::answerTo(url, appUrl, [&](Tool tool) { return tool == open; });
+        };
+        const auto answerTo = [&](const std::string& url, const std::string& appUrl, bool isOpen) {
+            return ask(url, appUrl, isOpen ? std::optional(Tool::BitsMixer) : std::nullopt).answer;
+        };
         const std::string app = "http://localhost:5173/tools/bitsmixer";
         const std::string page = "http://localhost:5173/sidebar-window.html";
         check(answerTo(page, app, false) == Answer::Open, "the app's origin with its path: opened");
         check(answerTo(page + "#quiet", app, false) == Answer::OpenQuietly,
               "with the quiet fragment: without the focus");
-        check(answerTo(page + "?a=/b#c", app, false) == Answer::Open,
-              "a query or another fragment doesn't count");
+        check(answerTo(page + "?a=/b", app, false) == Answer::Open, "a query doesn't count");
+        const auto opens = [&](const char* fragment, Answer answer, Tool tool) {
+            const auto request = ask(page + fragment, app, std::nullopt);
+            return request.answer == answer && request.tool == tool;
+        };
+        check(opens("", Answer::Open, Tool::BitsMixer) &&
+                  opens("#quiet", Answer::OpenQuietly, Tool::BitsMixer),
+              "no tool in the fragment: BitsMixer's");
+        check(opens("#words", Answer::Open, Tool::Words) &&
+                  opens("#words&quiet", Answer::OpenQuietly, Tool::Words),
+              "Words in the fragment: Words'");
+        bool unknown = true;
+        for (const char* fragment : {"#c", "#Words", "#words&", "#quiet&words", "#words&loud",
+                                     "#words#quiet", "#bitsmixer", "#words%26quiet"}) {
+            unknown = unknown && ask(page + fragment, app, std::nullopt).answer == Answer::Refuse;
+        }
+        check(unknown, "another tool or word in the fragment: refused");
+        for (const Tool open : SidebarRules::TOOLS) {
+            const bool words = open == Tool::Words;
+            const std::string its = page + (words ? "#words" : "");
+            const std::string others = page + (words ? "" : "#words");
+            const std::string quiet = page + (words ? "#words&quiet" : "#quiet");
+            check(ask(its, app, open).answer == Answer::Refuse &&
+                      ask(quiet, app, open).answer == Answer::Refuse &&
+                      ask(others, app, open).answer == Answer::Open,
+                  words ? "Words' open: a second one refused, BitsMixer's opened"
+                        : "BitsMixer's open: a second one refused, Words' opened");
+        }
+        check(SidebarRules::toolNamed("bitsmixer") == Tool::BitsMixer &&
+                  SidebarRules::toolNamed("words") == Tool::Words &&
+                  !SidebarRules::toolNamed("") && !SidebarRules::toolNamed("Words"),
+              "the page's names of the tools");
         check(answerTo("HTTP://LocalHost:5173/sidebar-window.html", app, false) == Answer::Open,
               "the origin's case doesn't count");
         check(answerTo(page, app, true) == Answer::Refuse &&
                   answerTo(page + "#quiet", app, true) == Answer::Refuse,
-              "one at a time: refused while one is open");
+              "one of a tool at a time: refused while it's open");
         check(answerTo("http://localhost:5174/sidebar-window.html", app, false) == Answer::Platform &&
                   answerTo("https://localhost:5173/sidebar-window.html", app, false) ==
                       Answer::Platform &&

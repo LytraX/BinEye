@@ -178,6 +178,7 @@ it('opens by the button with no place of the page’s, and is shown by the host 
   fireEvent.click(button());
   expect(opened).toHaveLength(1);
   expect(host.raiseSidebarWindow).toHaveBeenCalledTimes(1);
+  expect(host.raiseSidebarWindow).toHaveBeenCalledWith('bitsmixer');
   expect(controls.focus).not.toHaveBeenCalled();
 });
 
@@ -245,6 +246,7 @@ describe('at the start', () => {
   it('stays closed when it was closed, and when the reader opened it meanwhile isn’t opened twice', async () => {
     await start();
     expect(host.sidebarWindowWasOpen).toHaveBeenCalledTimes(1);
+    expect(host.sidebarWindowWasOpen).toHaveBeenCalledWith('bitsmixer');
     expect(opened).toHaveLength(0);
     cleanup();
     sidebarWindow.forgetReopened();

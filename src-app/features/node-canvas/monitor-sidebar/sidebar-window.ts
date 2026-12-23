@@ -20,6 +20,7 @@ import i18n from 'i18next';
 import { showSnack } from '@shared/ui/snack';
 import { isCppBackend, isVSCode } from '@utils/system';
 import type { DesktopBindings } from '@shared/host/bindings';
+import type { Tool } from '@shared/domain/tools';
 import { planOpening, placeWindow, type Rect } from '@ui/window-portal/window-place';
 import {
   askScreens,
@@ -39,8 +40,14 @@ const hostPlaces = isCppBackend;
 const host = globalThis as Partial<DesktopBindings>;
 
 const PAGE = '/sidebar-window.html';
-/** The page's address for a window that's to come without the focus (SidebarWindow.h) */
-const QUIET_PAGE = `${PAGE}#quiet`;
+/**
+ * The page's address, which tells the desktop host whose window it is, and whether it's to come
+ * without the focus (SidebarRules.h). BitsMixer's has no name in it
+ */
+function addressOf(tool: Tool, { quiet }: { quiet: boolean }): string {
+  const words = [tool !== 'bitsmixer' && tool, quiet && 'quiet'].filter(Boolean).join('&');
+  return words ? `${PAGE}#${words}` : PAGE;
+}
 /** What the window's page says at each load */
 export const READY = 'bineye-sidebar-window-ready';
 /** What a browser draws around the content: `window.open` takes the content's size */
@@ -107,6 +114,8 @@ interface Placing {
 
 /** What a tool gives its window */
 export interface SidebarWindowOptions<Mode extends string> {
+  /** Whose window it is, for the desktop host */
+  tool: Tool;
   state: SidebarWindowStore;
   /** The browser's name of the window: another tool's `window.open` by the same name would take it over */
   name: string;
@@ -138,6 +147,7 @@ export interface SidebarWindow {
 }
 
 export function createSidebarWindow<Mode extends string = never>({
+  tool,
   state,
   name,
   tabs,
@@ -316,7 +326,7 @@ export function createSidebarWindow<Mode extends string = never>({
     const screens = elsewhere ? askScreens(window) : null;
     const { width, height } = bounds;
     const win = window.open(
-      PAGE,
+      addressOf(tool, { quiet: false }),
       name,
       `popup,left=${bounds.x},top=${bounds.y},width=${width - FRAME.width},height=${height - FRAME.height}`
     );
@@ -341,7 +351,9 @@ export function createSidebarWindow<Mode extends string = never>({
     }
     // Closed a moment ago, and not seen yet
     if (was) ended();
-    const win = hostPlaces ? window.open(PAGE, name, 'popup') : openPlaced();
+    const win = hostPlaces
+      ? window.open(addressOf(tool, { quiet: false }), name, 'popup')
+      : openPlaced();
     if (!win) {
       const words = hostPlaces ? 'failed' : 'blocked';
       showSnack(i18n.t(`ui.monitorSidebar.window.${words}`), { variant: 'warning' });
@@ -359,7 +371,7 @@ export function createSidebarWindow<Mode extends string = never>({
   function show(): void {
     const { win } = state.getState();
     // A page's own `focus()` restores no minimized window, and may not raise one
-    if (win && host.raiseSidebarWindow) host.raiseSidebarWindow().catch(() => win.focus());
+    if (win && host.raiseSidebarWindow) host.raiseSidebarWindow(tool).catch(() => win.focus());
     else win?.focus();
   }
 
@@ -367,11 +379,11 @@ export function createSidebarWindow<Mode extends string = never>({
   async function reopen(): Promise<void> {
     if (reopened) return;
     reopened = true;
-    const was = await host.sidebarWindowWasOpen?.().catch(() => null);
+    const was = await host.sidebarWindowWasOpen?.(tool).catch(() => null);
     // Opened by the reader meanwhile
     if (!was?.open || state.getState().win) return;
     // Its tabs are the ones it kept, read as they're shown
-    const win = window.open(QUIET_PAGE, name, 'popup');
+    const win = window.open(addressOf(tool, { quiet: true }), name, 'popup');
     if (win) opened(win);
   }
 
