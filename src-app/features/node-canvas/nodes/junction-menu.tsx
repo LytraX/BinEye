@@ -7,6 +7,8 @@ export interface JunctionMenuActions {
   reset: (nodeId: string) => void;
   /** What *Copy ID* copies: the sheet's id and the node's */
   address: (nodeId: string) => string;
+  /** *Select connected nodes* */
+  connected: (nodeId: string, close: () => void) => ReactElement;
 }
 
 export function junctionMenuItems(
@@ -40,6 +42,7 @@ export function junctionMenuItems(
       }}
     />,
     <ContextMenu.Divider key="divider" />,
+    actions.connected(nodeId, close),
     copyId,
     documentation,
     <ContextMenu.Item

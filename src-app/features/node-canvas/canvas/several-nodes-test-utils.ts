@@ -1,5 +1,5 @@
 /** Working with several nodes, held to the same on every tool's own sheet, through its page */
-import { act, fireEvent } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 
 export const nodeElement = (id: string) =>
   document.getElementById(`calc-node-${id}`) as HTMLElement;
@@ -63,6 +63,52 @@ export interface SheetOfThree {
   order(): readonly string[];
   history(direction: 'undo' | 'redo'): void;
   remove(id: string): void;
+  /** A wire out of `a` into `b` */
+  wire(): void;
+}
+
+export const rightClick = (element: HTMLElement) => {
+  fireEvent.pointerDown(element, { button: 2 });
+  fireEvent.contextMenu(element, { button: 2, clientX: 5, clientY: 5 });
+};
+export const menuItem = (name: string) =>
+  screen.queryAllByRole('menuitem').find(item => item.textContent.startsWith(name));
+
+export function menuOfSeveral(sheet: () => SheetOfThree) {
+  const selected = () => [...sheet().selected()].sort();
+  const CONNECTED = 'Select connected nodes';
+
+  describe('Select connected nodes, in a node’s menu', () => {
+    it('takes all that the node is wired to, against the wire too', () => {
+      sheet().wire();
+      for (const id of [sheet().a, sheet().b]) {
+        rightClick(gripOf(id));
+        fireEvent.click(menuItem(CONNECTED) as HTMLElement);
+        expect(selected()).toEqual([sheet().a, sheet().b].sort());
+        expect(menuItem(CONNECTED)).toBeUndefined();
+        click(gripOf(sheet().c));
+      }
+    });
+
+    it('on one of several, takes what they all are wired to', () => {
+      sheet().wire();
+      click(gripOf(sheet().a));
+      click(gripOf(sheet().c), { shiftKey: true });
+      rightClick(gripOf(sheet().c));
+      expect(selected()).toEqual([sheet().a, sheet().c].sort());
+      fireEvent.click(menuItem(CONNECTED) as HTMLElement);
+      expect(selected()).toEqual([sheet().a, sheet().b, sheet().c].sort());
+    });
+
+    it('is greyed when it would add nothing', () => {
+      sheet().wire();
+      rightClick(gripOf(sheet().c));
+      expect(menuItem(CONNECTED)).toHaveAttribute('aria-disabled', 'true');
+      expect(menuItem(CONNECTED)).toHaveTextContent('Nothing to add');
+      fireEvent.click(menuItem(CONNECTED) as HTMLElement);
+      expect(selected()).toEqual([sheet().c]);
+    });
+  });
 }
 
 export function dragsSeveral(sheet: () => SheetOfThree) {

@@ -24,6 +24,7 @@ import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value
 import type { JunctionDirections } from '@shared/format/common/junction';
 import type { EdgeSockets, PortRef } from '@shared/domain/edges';
 import { junctionCornerAt } from '@shared/domain/junction-edges';
+import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
 import {
   broughtToFront,
@@ -46,7 +47,10 @@ import type { NewWire } from '@shared/tools/words/edit/calculator-sheet';
 import { mergeLowBits } from '@shared/tools/words/edit/number-sheet';
 
 interface MoreMenuContext {
+  /** The node's More button */
   anchorEl: HTMLElement | null;
+  /** Where the menu shows: at the button, or at the pointer */
+  place: ReturnType<typeof virtualAnchor> | HTMLElement | null;
   node: CalculatorNode | null;
 }
 
@@ -175,7 +179,8 @@ interface CalculatorStore extends CalculatorState {
   select: (nodeId: CalculatorNodeId, add: boolean) => void;
   setSelected: (ids: CalculatorNodeId[]) => void;
   clearSelection: () => void;
-  showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
+  /** `at`: a right-click's place; without one the button opens the menu, and closes it */
+  showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode, at?: Point) => void;
   hideMoreMenu: () => void;
 }
 
@@ -186,7 +191,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   spacePressed: false,
   nodeZIndexStack: [],
   selected: [],
-  moreMenu: { anchorEl: null, node: null },
+  moreMenu: { anchorEl: null, place: null, node: null },
 });
 
 const documentStore = () => useDocumentStore.getState();
@@ -471,21 +476,16 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
       if (get().selected.length > 0) set({ selected: [] });
     },
 
-    showMoreMenu(anchorEl, node) {
+    showMoreMenu(anchorEl, node, at) {
+      const shown = !at && get().moreMenu.anchorEl === anchorEl ? null : anchorEl;
       set({
-        moreMenu: {
-          anchorEl: get().moreMenu.anchorEl === anchorEl ? null : anchorEl,
-          node,
-        },
+        moreMenu: { anchorEl: shown, place: at && shown ? virtualAnchor(at) : shown, node },
       });
     },
 
     hideMoreMenu() {
       set({
-        moreMenu: {
-          anchorEl: null,
-          node: null,
-        },
+        moreMenu: { anchorEl: null, place: null, node: null },
       });
     },
   };
@@ -529,7 +529,7 @@ export function getCalculatorNodes(): CalculatorNode[] {
 }
 
 export function useCalculatorNodeMoreMenu() {
-  const { anchorEl, node } = useCalculatorStore(state => state.moreMenu);
+  const { anchorEl, place, node } = useCalculatorStore(state => state.moreMenu);
   const hideMoreMenu = useCalculatorStore(state => state.hideMoreMenu);
-  return { anchorEl, node, hideMoreMenu };
+  return { anchorEl, place, node, hideMoreMenu };
 }

@@ -31,7 +31,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   const unlinkNumberNode = useCalculatorStore(state => state.unlinkNumberNode);
   const removeNode = useCalculatorStore(state => state.removeNode);
   const updateNumberNodeConverters = useCalculatorStore(state => state.updateNumberNodeConverters);
-  const { anchorEl, node: menuNode, hideMoreMenu } = useCalculatorNodeMoreMenu();
+  const { anchorEl, place, node: menuNode, hideMoreMenu } = useCalculatorNodeMoreMenu();
 
   // The live node from the store, so the formats picker follows each change (as the monitor's)
   const calculatorSheetId = useCalculatorStore(state => state.sheetId);
@@ -88,7 +88,7 @@ export function NumberNodeMoreMenu({ active }: MoreMenuProps) {
   };
 
   return (
-    <ContextMenu anchorEl={anchorEl} open={isOpened} onClose={hideMoreMenu}>
+    <ContextMenu anchorEl={place} open={isOpened} onClose={hideMoreMenu}>
       <ContextMenu.Item
         label={t('ui.copyValue')}
         disabled={clipboardRefused}

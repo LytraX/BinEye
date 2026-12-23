@@ -180,6 +180,11 @@ export default {
       invalid: "Invalid: its value can't be used",
     },
   },
+  // The selected nodes, in both tools (features/node-canvas/nodes/selection-actions.tsx)
+  selection: {
+    connected: 'Select connected nodes',
+    connectedNone: 'Nothing to add',
+  },
   // A junction node's menu (features/node-canvas/nodes/junction-node.tsx)
   junction: {
     turn: 'Turn a quarter',

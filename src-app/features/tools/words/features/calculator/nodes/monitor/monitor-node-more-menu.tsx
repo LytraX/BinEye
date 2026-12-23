@@ -28,7 +28,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
   const updateMonitorNodeConverters = useCalculatorStore(
     state => state.updateMonitorNodeConverters
   );
-  const { anchorEl, node: menuNode, hideMoreMenu } = useCalculatorNodeMoreMenu();
+  const { anchorEl, place, node: menuNode, hideMoreMenu } = useCalculatorNodeMoreMenu();
 
   // Get the live node from the store to ensure reactivity
   const sheetId = useCalculatorStore(state => state.sheetId);
@@ -72,7 +72,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
   const numberMonitor = isKind(node, 'monitor.number') ? node : null;
 
   return (
-    <ContextMenu anchorEl={anchorEl} open={isOpened} onClose={hideMoreMenu}>
+    <ContextMenu anchorEl={place} open={isOpened} onClose={hideMoreMenu}>
       <ContextMenu.Item
         label={t('ui.copyAllValues')}
         show={copyText !== undefined}

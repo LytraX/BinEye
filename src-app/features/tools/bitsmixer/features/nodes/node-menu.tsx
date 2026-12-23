@@ -18,8 +18,8 @@
  * the sidebar's window; and *Save the data as a file…*: the value wired into it, greyed with the
  * reason when there's no value or it failed (save-monitor.ts).
  *
- * Every node's menu ends with *Copy ID* and *Documentation*, under *Rename…* where the node has a
- * name that can be changed (not in a built-in chain's definition). A chain has no page of its own.
+ * Every node's menu ends with *Select connected nodes*, *Copy ID* and *Documentation*, with
+ * *Rename…* where the node has a name that can be changed (not in a built-in chain's definition). A chain has no page of its own.
  */
 import { useTranslation } from 'react-i18next';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
@@ -51,6 +51,7 @@ import { hasSidebarWindow, openSidebarWindow } from '@/bitsmixer/features/sideba
 import { useInWindowLabel } from '@/bitsmixer/features/sidebar/sidebar-window-state';
 import { isMonitorNode } from './node-look';
 import { nodePage } from './node-page';
+import { connectedItem } from './selection-actions';
 import type { ChainNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isHTMLElement } from '@ui/owner-window';
 
@@ -144,6 +145,7 @@ export function NodeMenu({
   const anchorEl = isHTMLElement(at.anchor) ? at.anchor : virtualAnchor(at.anchor);
 
   const identity = [
+    connectedItem(nodeId, onClose),
     ...(canRename(node) && !readOnly
       ? [
           <ContextMenu.Item

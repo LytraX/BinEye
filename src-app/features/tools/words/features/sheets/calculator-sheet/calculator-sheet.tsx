@@ -24,6 +24,8 @@ import {
 } from '@features/node-canvas/canvas/selection';
 import type { NodeMove } from '@features/node-canvas/canvas/use-node-drag';
 import { useSelectionKeys, type SheetSelection } from '@features/node-canvas/canvas/selection-keys';
+import { CANVAS_NODE, HEADER } from '@features/node-canvas/canvas/node-surface';
+import { nodeMenuControl } from '@features/node-canvas/nodes/copy-id-item';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import { MonitorNodeMoreMenu } from '@/words/features/calculator/nodes/monitor/monitor-node-more-menu';
@@ -150,6 +152,19 @@ function selection(): SheetSelection {
 /** A double-click or an Alt-click on a line makes a Reroute in it, where the pointer was */
 function handleEdgeMake(edge: Edge, world: Point) {
   useCalculatorStore.getState().splitEdge(edge.to, world);
+}
+
+/** A right-click on a node's header opens the menu of its More button, where the pointer is */
+function openHeaderMenu(e: React.MouseEvent<HTMLElement>) {
+  const { target, currentTarget } = e;
+  // In a popover of the header, a portal, the browser's own menu copies the text selected there
+  if (!(target instanceof Element) || !currentTarget.contains(target)) return;
+  const id = target.closest(HEADER)?.closest(CANVAS_NODE)?.getAttribute('data-node-canvas-node');
+  const node = getCalculatorNodes().find(n => n.id === id);
+  const button = node && nodeMenuControl(node.id);
+  if (!node || !button) return;
+  e.preventDefault();
+  useCalculatorStore.getState().showMoreMenu(button, node, { x: e.clientX, y: e.clientY });
 }
 
 function CalculatorSheetInner({ ref }: SheetProps) {
@@ -333,7 +348,10 @@ function CalculatorSheetInner({ ref }: SheetProps) {
       <CalculatorSidebar />
       <div
         className={styles.column}
-        onContextMenu={onContextMenu}
+        onContextMenu={e => {
+          openHeaderMenu(e);
+          onContextMenu(e);
+        }}
         onPointerDownCapture={e => {
           takeFocus(e.target);
           selectOnPress(e, useCalculatorStore.getState());

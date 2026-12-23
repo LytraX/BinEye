@@ -1,6 +1,7 @@
 import {
   canReach,
   connect,
+  connectedNodes,
   disconnectReceiver,
   disconnectTransmitter,
   Edge,
@@ -188,6 +189,40 @@ describe('removePorts', () => {
   it("only touches the given node's ports", () => {
     const edges = build(['a:output', 'b:output-32-1']);
     expect(removePorts(edges, 'a', port => port !== 'output-32-1')).toBe(edges);
+  });
+});
+
+describe('connectedNodes', () => {
+  const nodes = ['d', 'c', 'b', 'a', 'x', 'y', 'alone'].map(id => ({ id }));
+  const tree = build(['a:output', 'b:input'], ['a:output', 'c:input'], ['c:output', 'd:input']);
+  const two = [...tree, edge('x:output', 'y:input')];
+
+  it('takes a whole tree from any node of it, against its wires too, in the nodes’ order', () => {
+    for (const id of ['a', 'b', 'c', 'd'])
+      expect(connectedNodes(nodes, two, [id])).toEqual(['d', 'c', 'b', 'a']);
+  });
+
+  it('ends in a cycle through reroutes', () => {
+    const cycle = [
+      edge('a:out', 'b:in'),
+      edge('b:out', 'c:in'),
+      edge('c:out', 'a:in'),
+      edge('d:out', 'd:in'),
+    ];
+    expect(connectedNodes(nodes, cycle, ['b'])).toEqual(['c', 'b', 'a']);
+    expect(connectedNodes(nodes, cycle, ['d'])).toEqual(['d']);
+  });
+
+  it('from several: the tree of each, and those that have no wire', () => {
+    expect(connectedNodes(nodes, two, ['y'])).toEqual(['x', 'y']);
+    expect(connectedNodes(nodes, two, ['alone', 'y', 'b'])).toEqual([
+      ...['d', 'c', 'b', 'a', 'x', 'y', 'alone'],
+    ]);
+    expect(connectedNodes(nodes, two, ['alone'])).toEqual(['alone']);
+  });
+
+  it('leaves out a wire’s end that is no node of the sheet', () => {
+    expect(connectedNodes(nodes, [edge('gone:out', 'a:in')], ['a'])).toEqual(['a']);
   });
 });
 

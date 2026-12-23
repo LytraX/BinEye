@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { i18n } from '@i18n';
 import { NodeCanvasEngineProvider } from '../engine/engine-context';
 import { JunctionDot } from './junction-node';
+import { selectionActionItem } from './selection-actions';
 
 void i18n;
 
@@ -27,7 +28,13 @@ function setup() {
     hoveredPointId: null,
     activePortKey: null,
     invalidPorts: new Set<string>(),
-    menu: { turn, reset, address: id => `sheet-1/${id}` },
+    menu: {
+      turn,
+      reset,
+      address: id => `sheet-1/${id}`,
+      connected: (_, close) =>
+        selectionActionItem({ id: 'connected', label: 'Connected', run: jest.fn() }, close),
+    },
     page: '/help/en/reference/words/calculator/wiring/reroute',
     onDelete,
     onAngleChange: jest.fn(),
@@ -96,6 +103,7 @@ describe('the junction dot inside its NodeShell', () => {
     expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
       'Turn a quarter',
       'Reset directions',
+      'Connected',
       'Copy ID',
       'Documentation',
       'Delete reroute',

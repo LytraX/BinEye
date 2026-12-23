@@ -7,6 +7,7 @@ import {
   click,
   dragsSeveral,
   gripOf,
+  menuOfSeveral,
   moveTo,
   nodeElement,
   press,
@@ -88,9 +89,11 @@ const three = () => ({
     act(() => void applyHistory(direction));
   },
   remove: (id: string) => sheet().removeNode(id),
+  wire: () => act(() => sheet().connect({ node: op, port: 'out' }, { node: dot, port: 'in' })),
 });
 dragsSeveral(three);
 boxSelects(three);
+menuOfSeveral(three);
 
 it('what follows a monitor selected alone hears of a box once, at its release', () => {
   const heard = jest.fn();

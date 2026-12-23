@@ -15,12 +15,14 @@ import { nodePage } from '../../node-types/node-page';
 import { rerouteModel } from '@shared/tools/words/node-types/reroute/model';
 import type { KindNodeProps } from '../../node-types/types';
 import { SELECTED, useSelected } from '../base/node-frame';
+import { connectedItem } from '../base/selection-actions';
 import { calculatorPortHover } from '../port-hover';
 
 const NODE_GROUND = themeColor('tools.words.sheets.calculator.nodes.background');
 
 const MENU = {
   address: nodeAddress,
+  connected: connectedItem,
   turn: (id: string) => useCalculatorStore.getState().turnReroutes([id]),
   reset: (id: string) =>
     useCalculatorStore.getState().setRerouteDirections(id, DEFAULT_JUNCTION_DIRECTIONS),

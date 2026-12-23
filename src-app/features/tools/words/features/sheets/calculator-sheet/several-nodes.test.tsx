@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import {
   boxSelects,
   dragsSeveral,
+  menuOfSeveral,
   nodeElement,
   setUpPage,
 } from '@features/node-canvas/canvas/several-nodes-test-utils';
@@ -80,6 +81,8 @@ const three = () => ({
     act(() => void applyHistory(direction));
   },
   remove: (id: string) => store().removeNode(id),
+  wire: () => act(() => store().connectNodes('add', 'output', 'dot', 'in')),
 });
 dragsSeveral(three);
 boxSelects(three);
+menuOfSeveral(three);

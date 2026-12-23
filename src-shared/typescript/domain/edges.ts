@@ -196,6 +196,19 @@ export function nodeEdges(edges: readonly Edge[], nodeId: string): readonly Edge
   return indexEdges(edges).byNode.get(nodeId) ?? EMPTY;
 }
 
+/** `ids` and all that is wired to them, in either direction and however far, in the nodes' order */
+export function connectedNodes(
+  nodes: readonly { id: string }[],
+  edges: readonly Edge[],
+  ids: readonly string[]
+): string[] {
+  const reached = new Set(ids);
+  // A set's loop goes on to what is added on its way
+  for (const id of reached)
+    for (const { from, to } of nodeEdges(edges, id)) reached.add(from.node).add(to.node);
+  return nodes.filter(({ id }) => reached.has(id)).map(({ id }) => id);
+}
+
 /** Whether `target` can be reached from `start` by following edges (transmitter → receiver) */
 export function canReach(edges: readonly Edge[], start: string, target: string): boolean {
   const { downstream } = indexEdges(edges);

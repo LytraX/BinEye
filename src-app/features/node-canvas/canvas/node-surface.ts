@@ -30,7 +30,7 @@ export const CONTROL = [
 ].join(', ');
 
 /** A node's header: its buttons are the node's own, unlike those in its body */
-const HEADER = '[data-node-header]';
+export const HEADER = '[data-node-header]';
 
 /**
  * What drags a node, and so what a drag of the selection starts on: its header, or a Reroute's dot,
