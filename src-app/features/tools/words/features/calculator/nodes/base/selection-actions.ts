@@ -1,4 +1,6 @@
-/** What the calculator offers for the selected nodes, in the menu of each */
+/** What the calculator offers for the selected nodes, in the menu of each and on their bar */
+import i18n from 'i18next';
+import { LuWaypoints } from 'react-icons/lu';
 import {
   connectAction,
   deleteAction,
@@ -20,9 +22,17 @@ function shownSheet() {
 const connect = (ids: readonly string[]) =>
   connectAction(ids, shownSheet, connected => useCalculatorStore.getState().setSelected(connected));
 
+export const selectionActions = (ids: readonly string[]) => [
+  {
+    ...connect(ids),
+    bar: { label: i18n.t('ui.selection.connectedShort'), icon: LuWaypoints, worded: true },
+  },
+  deleteAction(ids, useCalculatorStore.getState().removeNodes),
+];
+
 const OFFER: SelectionOffer = {
   selected: () => useCalculatorStore.getState().selected,
-  actions: ids => [connect(ids), deleteAction(ids, useCalculatorStore.getState().removeNodes)],
+  actions: selectionActions,
   alone: connect,
 };
 

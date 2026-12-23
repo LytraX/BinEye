@@ -3,15 +3,19 @@ import '@i18n';
 import { act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import {
+  barButton,
+  barOfSeveral,
   boxSelects,
   click,
   dragsSeveral,
   expectBlockOnEvery,
   gripOf,
+  key,
   menuOfSeveral,
   moveTo,
   nodeElement,
   press,
+  pressBar,
   release,
   setUpPage,
 } from '@features/node-canvas/canvas/several-nodes-test-utils';
@@ -19,9 +23,11 @@ import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-co
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
+import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
+import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
 import { goTo, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { onNodeSelect, useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -99,6 +105,65 @@ const three = () => ({
 dragsSeveral(three);
 boxSelects(three);
 menuOfSeveral(three);
+barOfSeveral(three, [
+  'Collapse into a chain',
+  'Save to library…',
+  'Bypass',
+  'Delete',
+  'Clear the selection',
+]);
+
+it('Bypass on the bar goes on and off, and the selection and its keys stay', () => {
+  act(() => void sheet().addNode({ kind: 'op', op: 'bytes.order.reverse' }, { x: 700, y: 100 }));
+  const other = sheet().nodes[3].id;
+  const bypassed = () => sheet().nodes.map(node => node.kind === 'op' && !!node.bypass);
+  click(gripOf(op));
+  click(gripOf(other), { shiftKey: true });
+  pressBar('bypass');
+  expect(bypassed()).toEqual([true, false, false, true]);
+  expect(barButton('bypass').ariaLabel).toBe('Turn on');
+  expect(sheet().selected).toEqual([op, other]);
+  key('b', { altKey: true, code: 'KeyB' });
+  expect(bypassed()).toEqual([false, false, false, false]);
+  expect(barButton('bypass').ariaLabel).toBe('Bypass');
+  key('Delete');
+  expect(sheet().nodes.map(node => node.id)).toEqual([dot, hex]);
+});
+
+it('the bar collapses the selection, and one chain has no bar', () => {
+  click(gripOf(op));
+  click(gripOf(hex), { shiftKey: true });
+  pressBar('collapse');
+  act(() => goTo(0));
+  expect(sheet().nodes.map(node => node.kind)).toEqual(['chain', 'reroute']);
+  click(gripOf(sheet().nodes[0].id));
+  expect(sheet().selected).toHaveLength(1);
+  expect(document.querySelector('[data-selection-bar]')).toBeNull();
+});
+
+it('the bar offers to save the selection, and leaves the sheet as it is', () => {
+  click(gripOf(op));
+  click(gripOf(hex), { shiftKey: true });
+  const before = sheet().nodes;
+  pressBar('save');
+  expect(useDialogStore.getState()).toMatchObject({ open: true });
+  expect(sheet().nodes).toBe(before);
+  act(() => useDialogStore.getState().closeDialog());
+});
+
+it('what the bar can’t do is greyed, and a press on it does nothing', () => {
+  act(() => void add({ kind: 'monitor.hex' }, 700));
+  click(gripOf(dot));
+  click(gripOf(sheet().nodes[3].id), { shiftKey: true });
+  for (const id of ['collapse', 'save', 'bypass']) {
+    expect(barButton(id)).toHaveAttribute('aria-disabled', 'true');
+    pressBar(id);
+  }
+  expect(sheet().nodes).toHaveLength(4);
+  expect(useDialogStore.getState().open).toBe(false);
+  expect(useDocStore.getState().message).toBeNull();
+  expect(barButton('delete')).not.toHaveAttribute('aria-disabled');
+});
 
 it('every kind of node offers the same for a selection it is in', () => {
   const kinds = ['file', 'input', 'input.number', 'input.list', 'reroute', 'tree'];

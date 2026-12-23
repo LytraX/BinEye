@@ -63,8 +63,13 @@
   font-size: 0.8125rem;
 }
 
+// Above the selected nodes' bar
+[data-selection-bar] ~ .notice {
+  bottom: 56px;
+}
+
 // The host's version line (host-notice.tsx): at the top left, where the sheet's other lines are
-.hostNotice {
+.notice.hostNotice {
   top: 12px;
   bottom: auto;
 }

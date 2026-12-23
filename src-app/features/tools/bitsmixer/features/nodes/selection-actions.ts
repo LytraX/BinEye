@@ -1,5 +1,6 @@
-/** What BitsMixer offers for the selected nodes, in the menu of each */
+/** What BitsMixer offers for the selected nodes, in the menu of each and on their bar */
 import i18n from 'i18next';
+import { LuComponent, LuLibrary, LuPower, LuRedoDot } from 'react-icons/lu';
 import {
   connectAction,
   deleteAction,
@@ -21,7 +22,7 @@ const connect = (ids: readonly string[]) =>
     selectionSettled();
   });
 
-function selectionActions(ids: readonly string[]): SelectionAction[] {
+export function selectionActions(ids: readonly string[]): SelectionAction[] {
   const readOnly = shownReadOnly()
     ? { detail: i18n.t('tools.bitsmixer.promote.readOnly') }
     : undefined;
@@ -31,6 +32,7 @@ function selectionActions(ids: readonly string[]): SelectionAction[] {
   const store = useSheetStore.getState();
   const toggle = bypassToggle(store.nodes.filter(n => ids.includes(n.id)));
   const count = toggle.ids.length;
+  const turnsOn = count > 0 && !toggle.on;
   const bypass =
     count === 0
       ? {
@@ -42,9 +44,9 @@ function selectionActions(ids: readonly string[]): SelectionAction[] {
         }
       : {
           label: i18n.t(
-            toggle.on
-              ? 'tools.bitsmixer.nodes.menu.bypassSelected'
-              : 'tools.bitsmixer.nodes.menu.turnOnSelected',
+            turnsOn
+              ? 'tools.bitsmixer.nodes.menu.turnOnSelected'
+              : 'tools.bitsmixer.nodes.menu.bypassSelected',
             { count }
           ),
         };
@@ -52,6 +54,11 @@ function selectionActions(ids: readonly string[]): SelectionAction[] {
     {
       id: 'collapse',
       label: i18n.t('tools.bitsmixer.collapse.selection'),
+      bar: {
+        label: i18n.t('tools.bitsmixer.collapse.selectionShort'),
+        icon: LuComponent,
+        worded: true,
+      },
       keys: shortcutKeys('chain.collapse'),
       refused: readOnly ?? cant(refused.collapse),
       run: () => collapse(ids),
@@ -59,12 +66,20 @@ function selectionActions(ids: readonly string[]): SelectionAction[] {
     {
       id: 'save',
       label: i18n.t('tools.bitsmixer.collapse.saveSelection'),
+      bar: {
+        label: i18n.t('tools.bitsmixer.collapse.saveSelectionShort'),
+        icon: LuLibrary,
+        worded: true,
+      },
       refused: cant(refused.copy),
       run: () => saveSelectionChain(ids),
     },
     {
       id: 'bypass',
       label: bypass.label,
+      bar: turnsOn
+        ? { label: i18n.t('tools.bitsmixer.nodes.menu.turnOn'), icon: LuPower, worded: true }
+        : { label: i18n.t('tools.bitsmixer.nodes.menu.bypass'), icon: LuRedoDot, worded: true },
       keys: shortcutKeys('node.bypass'),
       refused: readOnly ?? bypass.refused,
       run: () => toggleBypassOf(ids),

@@ -3,11 +3,14 @@ import '@i18n';
 import { act, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import {
+  barButton,
+  barOfSeveral,
   boxSelects,
   dragsSeveral,
   expectBlockOnEvery,
   menuOfSeveral,
   nodeElement,
+  pressBar,
   setUpPage,
 } from '@features/node-canvas/canvas/several-nodes-test-utils';
 import type { CalculatorSheetV2 } from '@shared/format/words';
@@ -89,6 +92,15 @@ const three = () => ({
 dragsSeveral(three);
 boxSelects(three);
 menuOfSeveral(three);
+barOfSeveral(three, ['Select connected', 'Delete', 'Clear the selection']);
+
+it('the bar selects what the selected nodes are wired to', () => {
+  three().wire();
+  act(() => store().setSelected(['n', 'add']));
+  pressBar('connected');
+  expect([...store().selected].sort()).toEqual(['add', 'dot', 'n']);
+  expect(barButton('connected')).toHaveAttribute('aria-disabled', 'true');
+});
 
 it('every kind of node offers the same for a selection it is in', () => {
   const kinds = Object.values(NODE_MODELS) as NodeKindModel[];

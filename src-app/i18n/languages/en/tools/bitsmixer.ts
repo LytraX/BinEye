@@ -2377,7 +2377,9 @@ export default {
   collapse: {
     omittedOutputs: 'Outputs left inside the chain: {{ports}}',
     selection: 'Collapse selection into a chain',
+    selectionShort: 'Collapse into a chain',
     saveSelection: 'Save selection as a chain in the library…',
+    saveSelectionShort: 'Save to library…',
     cant: 'Can’t be a chain',
     all: 'Collapse all into a chain',
     saveAsChain: 'Save as a chain in the library…',

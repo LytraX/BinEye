@@ -29,6 +29,9 @@ export const CONTROL = [
   ...['spinbutton', 'switch', 'tab', 'textbox', 'tree', 'treeitem'].map(role => `[role="${role}"]`),
 ].join(', ');
 
+/** The selected nodes' bar: a press on it is about the selection, wherever the user was */
+export const SELECTION_BAR = '[data-selection-bar]';
+
 /** A node's header: its buttons are the node's own, unlike those in its body */
 export const HEADER = '[data-node-header]';
 

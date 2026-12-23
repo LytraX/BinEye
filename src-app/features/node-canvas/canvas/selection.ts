@@ -7,7 +7,7 @@ import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isVSCode } from '@utils/system';
 import { isTyping } from '@utils/typing-target';
 import { onEmptyCanvas } from './empty-canvas';
-import { CANVAS, CANVAS_NODE, onGrip } from './node-surface';
+import { CANVAS, CANVAS_NODE, onGrip, SELECTION_BAR } from './node-surface';
 
 /** A Reroute's direction handle */
 const KNOB = '[data-junction-knob]';
@@ -120,7 +120,7 @@ export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: Selecti
   waiting = null;
   // From a portal (a node's menu or popover), or off the canvas (the view bar): not a click here
   if (!(target instanceof Element) || !e.currentTarget.contains(target)) return;
-  if (!target.closest(CANVAS)) return;
+  if (!target.closest(CANVAS) || target.closest(SELECTION_BAR)) return;
   if (store.spacePressed) return;
   const nodeId = target.closest(CANVAS_NODE)?.getAttribute('data-node-canvas-node');
   if (!nodeId) {

@@ -29,6 +29,8 @@ import { nodeMenuControl } from '@features/node-canvas/nodes/copy-id-item';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import { MonitorNodeMoreMenu } from '@/words/features/calculator/nodes/monitor/monitor-node-more-menu';
+import { selectionActions } from '@/words/features/calculator/nodes/base/selection-actions';
+import { SelectionBar } from '@features/node-canvas/ui/selection-bar';
 import { SELECTED } from '@/words/features/calculator/nodes/base/node-frame';
 import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
 import {
@@ -165,6 +167,18 @@ function openHeaderMenu(e: React.MouseEvent<HTMLElement>) {
   if (!node || !button) return;
   e.preventDefault();
   useCalculatorStore.getState().showMoreMenu(button, node, { x: e.clientX, y: e.clientY });
+}
+
+/** On its own, as the sheet isn't drawn again by a selection; a change of the sheet draws both */
+function CalculatorSelectionBar() {
+  const selected = useCalculatorStore(state => state.selected);
+  return (
+    <SelectionBar
+      count={selected.length}
+      actions={() => selectionActions(selected)}
+      onClear={() => useCalculatorStore.getState().clearSelection()}
+    />
+  );
 }
 
 function CalculatorSheetInner({ ref }: SheetProps) {
@@ -383,6 +397,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           onEdgeMake={handleEdgeMake}
         >
           <CalculatorMinimap containerRef={containerRef} />
+          <CalculatorSelectionBar />
         </NodeCanvas>
         {popover}
       </div>

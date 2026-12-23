@@ -42,8 +42,6 @@ const NODE_RELEASE_REACH = 14;
 const TWINS_NEAR_REACH = 48;
 // The attribute on that node's root: the side whose twins the drag could land on
 const TWINS_NEAR_ATTRIBUTE = 'data-node-canvas-twins-near';
-// The container's while nodes, a wire or the selection box are drawn along with the pointer
-const BUSY_ATTRIBUTE = 'data-node-canvas-busy';
 // Wheel zoom: ~10% per mouse wheel notch (deltaY ≈ 100), proportional for trackpads
 const WHEEL_ZOOM_SPEED = Math.log(1.1) / 100;
 const WHEEL_ZOOM_MAX_STEP = 1.25;
@@ -270,16 +268,12 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       cancelPointerRef.current?.();
       cancelPointerRef.current = trackPointer(session, () => {
         cancelPointerRef.current = null;
-        containerRef.current?.removeAttribute(BUSY_ATTRIBUTE);
+        engine.setBusy(false);
       });
     },
-    [containerRef]
+    [engine]
   );
-  // On the element itself: React draws nothing while a gesture is under way
-  const setBusy = useCallback(
-    () => containerRef.current?.setAttribute(BUSY_ATTRIBUTE, ''),
-    [containerRef]
-  );
+  const setBusy = useCallback(() => engine.setBusy(true), [engine]);
 
   // --- Keyboard ---
 

@@ -133,6 +133,8 @@ export class NodeCanvasEngine {
   private commitTimer: ReturnType<typeof setTimeout> | null = null;
   private viewportListeners = new Set<(viewport: Viewport) => void>();
   private layoutListeners = new Set<() => void>();
+  private busy = false;
+  private busyListeners = new Set<() => void>();
 
   private nodes = new Map<string, NodeEntry>();
   private edges = new Map<string, EdgeEntry>();
@@ -305,6 +307,20 @@ export class NodeCanvasEngine {
     this.viewportListeners.add(listener);
     return () => this.viewportListeners.delete(listener);
   }
+
+  /** A drag of nodes, a wire or a selection box is under way */
+  readonly isBusy = (): boolean => this.busy;
+
+  setBusy(busy: boolean): void {
+    if (busy === this.busy) return;
+    this.busy = busy;
+    for (const listener of this.busyListeners) listener();
+  }
+
+  readonly subscribeBusy = (listener: () => void): (() => void) => {
+    this.busyListeners.add(listener);
+    return () => this.busyListeners.delete(listener);
+  };
 
   /**
    * Cancel a pending viewport commit and return the viewport it would have committed. Used on

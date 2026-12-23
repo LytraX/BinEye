@@ -13,7 +13,7 @@ import { modalOpen } from '@ui/modal-open';
 import { isElement } from '@ui/owner-window';
 import { popoverOpen } from '@ui/popover/popover';
 import { isTyping } from '@utils/typing-target';
-import { CANVAS_NODE, isSurface } from './node-surface';
+import { CANVAS_NODE, isSurface, SELECTION_BAR } from './node-surface';
 
 /** What a click focuses that's no field: a button, a link, a menu's item */
 export const BUTTONS = 'button, [role="button"], a, [role="menuitem"]';
@@ -119,7 +119,7 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
     const onPress = ({ target }: Event) => {
       last.pressed = true;
       last.onControl = false;
-      if (!isElement(target)) return;
+      if (!isElement(target) || target.closest(SELECTION_BAR)) return;
       if (canvas.current?.contains(target)) {
         last.onCanvas = isSurface(target, canvas.current);
         last.onControl = !last.onCanvas;

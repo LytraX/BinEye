@@ -107,6 +107,8 @@ import { ReopenNotice } from './reopen-notice';
 import { HostNotice } from './host-notice';
 import { BypassNotice } from './bypass-notice';
 import { SaveNotice } from './save-notice';
+import { SelectionBar } from '@features/node-canvas/ui/selection-bar';
+import { selectionActions } from '@/bitsmixer/features/nodes/selection-actions';
 import { toggleBypassOf } from '@/bitsmixer/features/nodes/bypass-toggle';
 import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
@@ -242,6 +244,18 @@ function draggingFiles(e: React.DragEvent): boolean {
  */
 // The desktop gives no path for a drop, and VS Code's webview takes files from its own dialog
 const DROP_FILES = !hasDesktopHost(globalThis) && !isVSCode;
+
+/** On its own, as the sheet isn't drawn again by a selection; a change of the sheet draws both */
+function BmSelectionBar() {
+  const selected = useSheetStore(s => s.selected);
+  return (
+    <SelectionBar
+      count={selected.length}
+      actions={() => selectionActions(selected)}
+      onClear={() => useSheetStore.getState().clearSelection()}
+    />
+  );
+}
 
 export function BitsMixerSheet() {
   const { t } = useTranslation();
@@ -759,6 +773,7 @@ export function BitsMixerSheet() {
         onEdgeMake={handleEdgeMake}
       >
         <NodeCanvasMinimap containerRef={containerRef} nodes={MINIMAP_NODES} />
+        <BmSelectionBar />
         <EngineNotice />
         <SourceNotice />
         <ReopenNotice />

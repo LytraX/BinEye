@@ -160,6 +160,8 @@ export function menuOfSeveral(sheet: () => SheetOfThree) {
       expect(menuItem(CONNECTED)).toHaveTextContent('Nothing to add');
       fireEvent.click(menuItem(CONNECTED) as HTMLElement);
       expect(selected()).toEqual([sheet().c]);
+      key('Escape');
+      expect(menuItem(CONNECTED)).toBeUndefined();
     });
   });
 }
@@ -378,5 +380,121 @@ export function boxSelects(sheet: () => SheetOfThree) {
     expect(outlined()).toEqual([c]);
     click(canvas());
     expect(outlined()).toEqual([]);
+  });
+}
+
+const theBar = () => document.querySelector<HTMLElement>('[data-selection-bar] [role="group"]');
+export const barButton = (id: string) =>
+  document.querySelector(
+    `[data-selection-bar] [data-selection-action="${id}"]`
+  ) as HTMLButtonElement;
+export function pressBar(id: string) {
+  click(barButton(id));
+  fireEvent.click(barButton(id));
+}
+
+export function barOfSeveral(sheet: () => SheetOfThree, words: readonly string[]) {
+  const SHIFT = { shiftKey: true };
+  const selected = () => [...sheet().selected()].sort();
+  const ids = () =>
+    sheet()
+      .nodes()
+      .map(node => node.id);
+  const selectTwo = () => {
+    click(gripOf(sheet().a));
+    click(gripOf(sheet().b), SHIFT);
+  };
+
+  describe('the selected nodes’ bar', () => {
+    it('is there for two and more, with their count, and not for one', () => {
+      expect(theBar()).toBeNull();
+      click(gripOf(sheet().a));
+      expect(theBar()).toBeNull();
+      click(gripOf(sheet().b), SHIFT);
+      expect(theBar()).toHaveTextContent('2 selected');
+      const buttons = document.querySelectorAll('[data-selection-bar] button');
+      expect([...buttons].map(button => button.ariaLabel)).toEqual(words);
+      click(gripOf(sheet().c), SHIFT);
+      expect(theBar()).toHaveTextContent('3 selected');
+      key('Escape');
+      expect(theBar()).toBeNull();
+      expect(document.querySelector('[data-selection-bar]')).toBeNull();
+    });
+
+    it('goes while the nodes, a box or a wire is dragged, and comes back', () => {
+      selectTwo();
+      press(gripOf(sheet().a));
+      moveTo(2, 0);
+      expect(theBar()).not.toBeNull();
+      moveTo(30, 0);
+      expect(theBar()).toBeNull();
+      release();
+      expect(theBar()).toHaveTextContent('2 selected');
+
+      const canvas = document.querySelector('[data-node-canvas-container]') as HTMLElement;
+      press(canvas, { x: 900, y: 400 }, SHIFT);
+      moveTo(950, 450);
+      expect(theBar()).toBeNull();
+      release();
+      expect(theBar()).toHaveTextContent('2 selected');
+
+      const port = nodeElement(sheet().c).querySelector('[data-point-id] > *') as HTMLElement;
+      press(port, { x: 0, y: 0 }, SHIFT);
+      expect(sheet().selected()).toHaveLength(3);
+      expect(theBar()).toBeNull();
+      release();
+      expect(theBar()).toHaveTextContent('3 selected');
+    });
+
+    it('a press on it leaves the selection and its keys as they are', () => {
+      selectTwo();
+      const world = document.querySelector('[data-node-canvas-world]') as HTMLElement;
+      const drawn = world.style.transform;
+      press(theBar() as HTMLElement);
+      moveTo(60, 0);
+      release();
+      expect(sheet().selected()).toHaveLength(2);
+      expect(world.style.transform).toBe(drawn);
+      // What the press would focus stays without the focus
+      expect(fireEvent.mouseDown(barButton('delete'))).toBe(false);
+      key('Delete');
+      expect(ids()).toEqual([sheet().c]);
+    });
+
+    it('a press on it doesn’t make Delete the sheet’s when it wasn’t', () => {
+      selectTwo();
+      const outside = document.querySelector('main button') as HTMLElement;
+      fireEvent.pointerDown(outside);
+      fireEvent.pointerUp(outside);
+      click(theBar() as HTMLElement);
+      key('Delete');
+      expect(ids()).toHaveLength(3);
+    });
+
+    it('its buttons are the keys’ too: Space is theirs, and Delete does nothing there', () => {
+      selectTwo();
+      act(() => barButton('delete').focus());
+      fireEvent.pointerOver(document.querySelector('[data-node-canvas-container]') as Element);
+      // The browser presses a button with Space unless its key was taken
+      expect(key(' ', { code: 'Space' })).toBe(true);
+      key('Delete');
+      expect(ids()).toHaveLength(3);
+      key('Escape');
+      expect(sheet().selected()).toEqual([]);
+    });
+
+    it('Delete takes the selected nodes away in one step, and × lets them go', () => {
+      selectTwo();
+      pressBar('delete');
+      expect(ids()).toEqual([sheet().c]);
+      sheet().history('undo');
+      expect(ids()).toHaveLength(3);
+      selectTwo();
+      pressBar('clear');
+      expect(selected()).toEqual([]);
+      expect(ids()).toHaveLength(3);
+      key('Delete');
+      expect(ids()).toHaveLength(3);
+    });
   });
 }

@@ -185,6 +185,12 @@ export default {
     connected: 'Select connected nodes',
     connectedNone: 'Nothing to add',
     delete: 'Delete the selected nodes',
+    // The bar over the canvas while several nodes are selected
+    bar: 'Selected nodes',
+    count: '{{count}} selected',
+    connectedShort: 'Select connected',
+    deleteShort: 'Delete',
+    clear: 'Clear the selection',
   },
   // A junction node's menu (features/node-canvas/nodes/junction-node.tsx)
   junction: {

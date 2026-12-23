@@ -31,7 +31,7 @@
     height: 16px;
   }
 
-  &:hover:not(:disabled),
+  &:hover:not(:disabled, [aria-disabled='true']),
   &:focus-visible {
     background-color: var(--joy-palette-neutral-plainHoverBg);
     color: var(--joy-palette-text-primary);
@@ -42,7 +42,8 @@
     outline-offset: -2px;
   }
 
-  &:disabled {
+  &:disabled,
+  &[aria-disabled='true'] {
     cursor: default;
     opacity: 0.4;
   }

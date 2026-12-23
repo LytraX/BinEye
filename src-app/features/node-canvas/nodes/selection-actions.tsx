@@ -1,16 +1,28 @@
 /**
- * What a tool offers for its selected nodes. The menu of each of them has it all, whatever its kind;
- * a node alone has only what makes sense for one.
+ * What a tool offers for its selected nodes. The menu of each of them has it all, whatever its kind,
+ * and the bar at the canvas's bottom (selection-bar.tsx) the most of it; a node alone has only what
+ * makes sense for one.
  */
 import type { ReactElement } from 'react';
 import i18n from 'i18next';
+import type { IconType } from 'react-icons';
+import { LuTrash2 } from 'react-icons/lu';
 import { connectedNodes, type Edge } from '@shared/domain/edges';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
 
+/** An action on the selection's bar too, in shorter words */
+export interface BarAction {
+  label: string;
+  icon: IconType;
+  /** The icon doesn't say it alone: the words show instead of it where they have the room */
+  worded?: boolean;
+}
+
 export interface SelectionAction {
   id: string;
   label: string;
+  bar?: BarAction;
   keys?: string[];
   /** It can't act: why, in a few words, and at length */
   refused?: { detail: string; hint?: string };
@@ -51,6 +63,7 @@ export function deleteAction(
   return {
     id: 'delete',
     label: i18n.t('ui.selection.delete'),
+    bar: { label: i18n.t('ui.selection.deleteShort'), icon: LuTrash2 },
     keys: shortcutKeys('selection.delete'),
     refused,
     run: () => remove(ids),
