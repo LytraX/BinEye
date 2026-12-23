@@ -49,13 +49,19 @@ describe.each(COMMANDS.map(command => ({ name: command.name, command })))(
   }
 );
 
-it('lists every command, to stderr when no command was given', async () => {
+it('lists every command, also when no command was given', async () => {
   const asked = await runProgram({}, ['--help']);
   expect(asked.exitCode).toBe(0);
   for (const { name, summary } of COMMANDS)
     expect(flat(asked.stdout)).toContain(`${name} ${flat(say(summary))}`);
-  const bare = await runProgram({}, []);
-  expect(bare).toMatchObject({ exitCode: 2, stdout: '', stderr: asked.stdout });
+  for (const words of [[], ['-h']])
+    expect(await runProgram({}, words)).toMatchObject({
+      exitCode: 0,
+      stdout: asked.stdout,
+      stderr: '',
+    });
+  // An empty text, as an unset variable in quotes gives, is no command
+  expect(await runProgram({}, [''])).toMatchObject({ exitCode: 2, stdout: '' });
 });
 
 it('prints the version', async () => {

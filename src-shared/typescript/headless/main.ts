@@ -27,9 +27,6 @@ export async function main(words: string[]): Promise<number> {
       case 'version':
         print(`${say('cli.version', { version: VERSION })}\n`);
         return EXIT.done;
-      case 'nothing':
-        bineyeHost.write('stderr', programHelp(COMMANDS));
-        return EXIT.usage;
       case 'run':
         return await parsed.command.run(parsed.given);
     }

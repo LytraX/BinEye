@@ -13,6 +13,18 @@ is tagged: see [Release candidates](#release-candidates).
 
 Worked with `2.0.0`; substitute the version.
 
+## What a version number means
+
+- **Major:** a significant step for BinEye, such as a rewrite or another technology. A change that
+  breaks something isn't enough on its own.
+- **Minor:** new features, and any change to what scripts and agents rely on.
+- **Patch:** fixes only, never such a change.
+
+Scripts and agents rely on `bineye-cli`'s commands, options, exit codes and output, and on the names
+and answers of the MCP tools. Add to these rather than change them. A change that is worth it is
+listed in the changelog under *Changes for scripts*, with what to do about it. Documents and BitsMixer's
+ops don't depend on this: they have versions of their own.
+
 ## Before cutting
 
 - [ ] `master` is ready: every PR merged, its Checks run green.

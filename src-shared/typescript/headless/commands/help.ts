@@ -50,7 +50,7 @@ function optionHelp(option: OptionSpec): string {
 
 export const optionEntries = (options: readonly OptionSpec[]): [string, string][] =>
   options.map(option => [
-    `--${option.name}${option.value ? ` ${say(option.value)}` : ''}`,
+    `${option.short ? `-${option.short}, ` : ''}--${option.name}${option.value ? ` ${say(option.value)}` : ''}`,
     optionHelp(option),
   ]);
 
