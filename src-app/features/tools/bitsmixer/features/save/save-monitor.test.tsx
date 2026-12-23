@@ -13,6 +13,7 @@ import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { SaveFailed, SaveNeedsClick } from '@/bitsmixer/features/document/links';
 import { VscodeHostError } from '@/bitsmixer/features/document/vscode-host';
 import { saveFailureText, saveMonitorDataFromMenu } from './save-monitor';
+import { SaveCancelled } from './save-value';
 import { saveNoticeWindowClosed, useSaveNotice } from './save-notice-store';
 import { SAVE_CHUNK } from './save-value';
 
@@ -42,7 +43,8 @@ jest.mock('@/bitsmixer/features/document/links', () => {
   class SaveFailed extends Error {
     constructor(
       readonly reason: unknown,
-      readonly partial: 'removed' | 'kept' | 'untouched' | null
+      readonly partial: 'removed' | 'kept' | 'untouched' | null,
+      readonly left?: string
     ) {
       super('failed');
     }
@@ -121,7 +123,7 @@ describe('Save the data as a file… from a monitor’s menu', () => {
         values: { path: 'C:/scratch/Output.bin.42-0123456789ab.tmp' },
       });
       expect(saveFailureText(error)).toBe(
-        'The data wasn’t saved: BinEye couldn’t put the complete data in the chosen file. It’s kept at C:/scratch/Output.bin.42-0123456789ab.tmp.'
+        'The data wasn’t saved: BinEye couldn’t finish writing the chosen file. The complete data is kept at C:/scratch/Output.bin.42-0123456789ab.tmp.'
       );
     } finally {
       warn.mockRestore();
@@ -135,11 +137,22 @@ describe('Save the data as a file… from a monitor’s menu', () => {
         reason: 'save-file-open',
       });
       expect(saveFailureText(new SaveFailed(error, 'untouched'))).toContain(
-        'Another program has the file open; close it and write again'
+        'Another program has the file open; close it and try again'
       );
     } finally {
       warn.mockRestore();
     }
+  });
+
+  it('names a partial file that couldn’t be removed', () => {
+    const cancelled = new SaveCancelled();
+    const left = 'C:/x/a.bin.42-0123456789ab.tmp';
+    const why = 'The data wasn’t saved: the save was cancelled.';
+    const said = `A partial file couldn’t be removed: ${left}`;
+    expect(saveFailureText(new SaveFailed(cancelled, 'kept', left))).toBe(`${why} ${said}`);
+    expect(saveFailureText(new SaveFailed(cancelled, 'untouched', left))).toBe(
+      `${why} The chosen file still holds what it held before. ${said}`
+    );
   });
 
   it('uses the same source-file refusal for the desktop and extension', () => {

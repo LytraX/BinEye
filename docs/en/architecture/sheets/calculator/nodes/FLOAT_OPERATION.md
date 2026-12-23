@@ -1142,7 +1142,7 @@ nodes (T2, T3).
 | `FTOI` with a rounding mode (C's `lrint`, `round`) | decided "truncating like C"; a rounding row whose default differs from the others' is a trap. A later `FROUND` (`roundToIntegral`, float to float) and `FTOI` together give it |
 | A saturate option for FP8 conversion | the decision takes OCP's non-saturating mode; saturation (`__NV_SATFINITE`, ONNX's default) is one boolean on `FCVT` and `ITOF` later, a new optional field that an older float build would have to treat as opaque (the same table as `format`) |
 | `FREM`, `FROUND`, `FSCALE`, `FLOGB`, `FCLASS`, `FCOPYSIGN`, `FNEXTUP` | not in the decided list. `FCLASS` and `FNEXTUP` are the cheapest later additions: the core has `decodeFloat` and `nextUp` already |
-| Typing bfloat16 and E5M2 in a Number, and unlocking its 256-bit FLOAT row | Number node work, not operations; follow-ups in the report. `FCVT` from binary32 covers the first today |
+| Typing bfloat16 and E5M2 in a Number, and unlocking its 256-bit FLOAT row | Number node work, not operations. `FCVT` from binary32 covers the first today |
 | x87 80-bit, decimal floats | no 80-bit word exists, and decimal floats are another family |
 | Trapping exceptions, dynamic rounding from a "control register" node | flags are ports and rounding is per node; a sheet has no global FPU state, and that is the point |
 | A float literal node | the Number's FLOAT row is one ([What exists today](#1-what-exists-today)) |

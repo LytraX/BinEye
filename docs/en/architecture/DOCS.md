@@ -260,6 +260,7 @@ builder in `REFERENCES` (`src-shared/typescript/docs/site.ts`).
 | What | Where |
 | --- | --- |
 | The guides' limits; every op and example named exists; every link leads to a page, and to a heading of it (`https://` links aren't opened); every public op has a page; every node, operation and bits sheet operation has a page or a row, a description and an example; every shortcut has its row with its words; every page has a text form; an error's value with a name of three letters or fewer has words | `npm run check-docs` (in `npm run check`), and the build |
+| A link to a heading of a Markdown page, between the pages of `docs/en` or from the sources (`docs/en/architecture/HOST.md#bindings`, or the page's name alone), finds the page and the heading | `npm run check-docs` too (`scripts/docs/check-anchors.ts`) |
 | Every page draws in the app; every example's document is one BitsMixer reads | `docs-pages.test.tsx` |
 | Every page has a static one, with its title and all the words of its text form | `npm run build:pages`, after `npm run build` |
 | Every example of Words gives what it says, computed by the app's evaluator | `examples.test.ts` in `words/features/docs/` |

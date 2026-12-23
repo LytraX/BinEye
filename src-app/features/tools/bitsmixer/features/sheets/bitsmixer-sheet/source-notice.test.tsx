@@ -87,3 +87,27 @@ it('offers one dialog for the files of two links or more, and says how many it f
   // One is left to find: its own action does it
   expect(several()).toBeNull();
 });
+
+it('says nothing about found files before a pick, or after a cancelled one', async () => {
+  const lost = (id: string): SourceRuntime =>
+    ({
+      ref: { id, kind: 'file', kindVersion: 1, mode: 'linked', name: `${id}.bin` },
+      ...{ value: null, state: 'missing' },
+    }) as SourceRuntime;
+  const said = () => document.querySelector('[data-bm-files-found]');
+  render(<SourceNotice />);
+  act(() => useSourceStore.setState({ sources: { a: lost('a'), b: lost('b') } }));
+  fireEvent.click(screen.getByRole('button', { name: '2 linked files need attention' }));
+  expect(said()).toBeEmptyDOMElement();
+  const pick = jest.spyOn(links, 'pickFiles').mockResolvedValueOnce(null);
+  const press = () =>
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Pick files…' }));
+      return Promise.resolve();
+    });
+  await press();
+  expect(said()).toBeEmptyDOMElement();
+  pick.mockResolvedValueOnce({ found: 0 });
+  await press();
+  expect(said()).toHaveTextContent('No matching file');
+});

@@ -133,9 +133,10 @@ they check.
 task reference (the word and its number, a fix round's included) in a comment, with its `file:line`,
 in every language of `src-app`, `src-shared`, `src-bin`, `src-cli`, `src-vscode`, `scripts`,
 `cmake`, `.github` and `CMakeLists.txt`; strings, URLs and identifiers aren't comments and aren't
-read. It reads the pages of `docs/en` too, whole: headings, links and code blocks as well, since a
-page's reader has no list of the tasks. History wording can't be told from a pattern: the reviews hold
-it.
+read. It reads the pages of `docs/en` too, and the two lists of where data comes from
+(`src-shared/ops/SOURCES.md`, `src-shared/encodings/SOURCES.md`), whole: headings, links and code
+blocks as well, since a page's reader has no list of the tasks. History wording can't be told from a
+pattern: the reviews hold it.
 
 ## Building the extension
 

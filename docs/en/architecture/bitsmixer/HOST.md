@@ -139,8 +139,8 @@ path only for what the user chose; the host checks every one.
 | `op` | What |
 | --- | --- |
 | `page` | a page starts: what the page before it held goes (below, "A page's start") |
-| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. With `create` and `target: "save"`, a file the save dialog returned, made empty for a save's bytes: the engine's only file `fileWrite` takes. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened: its create would empty it under the reads (POSIX locks nothing) and a failed save would delete it |
-| `removeSaved` | a save target that didn't finish (`file`): closed and removed from the disk; `removed` says whether it's gone. Any other file is refused |
+| `open` | the user's document file (approved by the open or save dialog, the command line or the Finder's open event): its handle to the engine. With `create` and `target: "save"`, a save into a path the save dialog returned: a staging file beside it (`staged`; `replaces` says whether a file has the name already) or, where none may be made beside it, the new file itself (`created`), finished by `saveCommit` or `saveAbort` (below, "A save over a file"). `fileWrite` takes only such a file. A save target that is a file the host holds open for the engine to read (a picked file, a link's, a document) is refused with `being-read`: the same file by its identity (the volume's serial and the file's index on Windows, `st_dev` and `st_ino` on POSIX), so another name, a symbolic link or a hard link is the same file, and by its real path where the identity can't be read, before anything is opened |
+| `saveCommit`, `saveAbort` | a staged save (`file`), its Save to file node's or its dialog's: put in the chosen file's place, or removed |
 | `work`, `workList`, `workMeta`, `workRemove`, `workMove` | the working copies in `<app data>/BinEye/bitsmixer/work/` and their notes, named by the document's id and its file (`docPath`, its real path found by the host; DOCUMENT.md "The working copy"); a note may name only an approved path; `workMove` (*Locate…*, the unsaved edits without their file) never takes a name in use. The old names (`<doc id>.*`) move to their note's file's at the first of these in a run |
 | `base`, `head`, `close`, `stat` | the session's file, from the note of that file's working copy (`docPath`); its first bytes (the app's Open); closing an engine file; a link's size and time |
 | `resolve` | a link's candidates (relative, absolute, same name), DOCUMENT.md's order and rules; answers its state, and its file id when ready. A link not approved is never touched |
@@ -157,18 +157,67 @@ Save to file uses the same owner check. The desktop stores the file bindings in
 `save-destinations.json` beside `approvals.json` and replaces that file atomically. The Save
 dialog passes its result directly to the host's binding store. The page asks for status, adoption,
 forgetting or opening a save target by document owner and node id. Opening requires an exact owner
-match and checks for a file the engine is reading at open and commit. A bound Write follows a
-symbolic link and stages its bytes beside the resolved destination. The folder must allow creating
-a file there. Successful replacement keeps the POSIX mode or the Windows ACL and attributes.
+match.
+
+**A save over a file.** A Save to file node's Write and a save through the save dialog (a monitor's
+value, a Diff's or a Report's text, an embedded source's data) go the same way: the destination
+holds its old bytes until the new ones are whole. Open and commit both check for a file the engine
+is reading. The host follows a symbolic link and stages the bytes beside the resolved destination,
+under a short name when the file's own leaves no room for the suffix. The two differ only here:
+
+- A bound Write needs a folder that allows a new file. A save through the dialog, over a file in a
+  folder that allows none, writes into the file itself (the reply has no `staged`), and one that
+  fails leaves it there with part of the data: once removed, it couldn't be made again.
+- A save through the dialog to a new name, in a folder that allows no other new file, makes the chosen
+  file itself (`created`): macOS and the Linux sandboxes can allow an app the name the user chose and
+  nothing beside it. `saveCommit` leaves that file, `saveAbort` and a page's start remove it. When not
+  even that name may be made, the answer is `save-folder`.
+- A save through the dialog first opens the file that's there for writing, and closes it. One that
+  another program holds, or that's read-only, is refused then, not after its data was written.
+
+**A file that can be written but not replaced.** A replacement needs more rights than writing: on
+Windows to change the file's permissions and to delete it, on POSIX to change its folder (a sticky
+folder keeps somebody else's file from it). Some file systems can't do it at all, such as a WSL
+folder seen from Windows. The host then copies the staged bytes into the file, cuts it to its new
+length, flushes it and removes the staged file. The file keeps its identity, its owner and all its
+rights. `REPLACEFILE_IGNORE_MERGE_ERRORS` would get past the first of these on Windows, but the file
+would lose the permissions given to it alone.
+
+- On Windows the copy needs the file to itself: one that any program has open is refused with
+  `save-file-open`. POSIX shows only another BinEye that writes it.
+- A copy that fails before its first byte changes nothing. One that fails midway keeps the staged file
+  and answers `save-stage-kept` with its path. That file has no process in its name, so no sweep
+  removes it.
+- The copy runs on a thread of its own, without the registry's lock. A page's start leaves it alone,
+  and the app's close waits for its end: the staged file is the only whole one until then.
+
+**What a refused save answers**, each code with words of its own in the app
+(`tools.bitsmixer.document.failed`):
+
+| Code | When |
+| --- | --- |
+| `being-read`, `being-written` | the sheet reads the file, or another save of this BinEye writes it |
+| `save-file-open` | another program has the file open |
+| `save-folder` | the folder allows no new file |
+| `save-destination` | the finished data couldn't be put into the file, which is as it was |
+| `save-stage-kept` | the chosen file is missing, or holds part of the data; the staged file is the only whole one: `values.path` |
+| `save-left` | `saveAbort` couldn't remove the unfinished file |
+| `save-choice`, `save-destinations-unreadable` | the nodes' chosen files couldn't be recorded (a forgotten one or a Save As's copies too), or read |
+
+An error with `values.left` names an unfinished file that couldn't be removed, and the message says
+where it is.
+
+Successful replacement keeps the POSIX mode or the Windows ACL and attributes.
 The replacement takes the staged file's owner and group. POSIX ACLs and extended attributes,
 including macOS tags, are lost. A new POSIX file receives the usual mode from `0666` and the process
 umask. Replacing one hard link splits it from the others, which retain the old file.
 If a Windows replacement leaves the destination missing, the host attempts to move the complete
 staged file into place. When that fails, the host keeps the staged file and shows its path.
 An abort or page reload removes uncommitted staging. A crash can leave a staged file for the next
-Choose or Write to sweep. The sweep checks process IDs on this machine, so it can also remove
-staging written by another machine on a shared folder. On Windows, the sweep skips a missing
-destination so a staged recovery copy stays available.
+Choose, Write or save to sweep, unless it has a short name, which doesn't say whose it is. The sweep
+checks process IDs on this machine, so it can also remove staging written by another machine on a
+shared folder. On Windows, the sweep skips a missing destination so a staged recovery copy stays
+available.
 The map briefly waits for its lock and retries read errors. A malformed map is kept under a
 timestamped `.corrupt` name, and a successful read or write clears the recovery notice.
 `approvalsCopy` copies bindings and approvals together on Save As. Opening a document prunes

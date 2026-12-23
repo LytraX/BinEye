@@ -393,6 +393,7 @@ export default {
         partialRemoved: 'The partial file was removed.',
         partialKept: 'The file holds only part of the data.',
         partialUntouched: 'The chosen file still holds what it held before.',
+        partialLeft: 'A partial file couldn’t be removed: {{path}}',
         progress: 'Saving the data… {{written}} of {{total}}',
         progressUnknown: 'Saving the data… {{written}}',
         progressCopy: 'Writing the chosen file… {{written}} of {{total}}',
@@ -2141,9 +2142,13 @@ export default {
       'open-failed': 'The file couldn’t be opened. Another program may be using it.',
       // a save into a file the engine reads (a value's source, a document)
       'being-read': 'This file is being read by the sheet; choose another name',
-      'save-file-open': 'Another program has the file open; close it and write again',
+      'being-written': 'Another save is writing this file; try again when it’s done',
+      'save-destination': 'BinEye couldn’t write to the chosen file',
+      'save-choice': 'BinEye couldn’t save the file choices on this device',
+      'save-left': 'The partial file couldn’t be removed',
+      'save-file-open': 'Another program has the file open; close it and try again',
       'save-stage-kept':
-        'BinEye couldn’t put the complete data in the chosen file. It’s kept at {{path}}',
+        'BinEye couldn’t finish writing the chosen file. The complete data is kept at {{path}}',
       'save-folder':
         'BinEye writes beside the file first, and this folder doesn’t allow it; choose another place',
       'save-destinations-unreadable': 'The file choices on this device can’t be read right now',

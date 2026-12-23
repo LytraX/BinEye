@@ -1,8 +1,7 @@
 // A save target (the host's `open` with `create` and `target: "save"`) is never a file the
-// host holds open for the engine to read: a picked input, a document, by any name of it. Its
-// create would empty the file under the reads (POSIX locks nothing), and a failed save would
-// delete it; on Windows the share mode would refuse it in less clear words. The host is driven as
-// a page drives it, with no engine started. Built on request (`cmake --build <dir> --target
+// host holds open for the engine to read: a picked input, a document, by any name of it. Any other
+// file it's saved over stays as it was until the new one is whole. The host is driven as a page
+// drives it, with no engine started. Built on request (`cmake --build <dir> --target
 // bm-save-target-tests`), run with no arguments: prints each check, exits 0 when all pass.
 #include "../EngineHost.h"
 #include "../../infrastructure/AtomicFile.h"
@@ -10,9 +9,12 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <future>
 #include <iterator>
 #include <mutex>
 #include <string>
@@ -110,6 +112,21 @@ static DWORD deniedOnce(const fs::path& temp, const fs::path& target) {
                : GetLastError();
 }
 
+// Windows' own replacement, once the staging file has bytes: the host shares it with no other
+// writer
+static std::string stagedBytes;
+static DWORD filledReplace(const fs::path& temp, const fs::path& target) {
+    std::ofstream(temp, std::ios::binary) << stagedBytes;
+    return ReplaceFileW(target.c_str(), temp.c_str(), nullptr, 0, nullptr, nullptr)
+               ? ERROR_SUCCESS
+               : GetLastError();
+}
+
+static DWORD filledDenied(const fs::path& temp, const fs::path&) {
+    std::ofstream(temp, std::ios::binary) << stagedBytes;
+    return ERROR_ACCESS_DENIED;
+}
+
 static DWORD mappedFile(const fs::path&, const fs::path&) {
     ++replaceCalls;
     return ERROR_UNABLE_TO_REMOVE_REPLACED;
@@ -117,7 +134,7 @@ static DWORD mappedFile(const fs::path&, const fs::path&) {
 #endif
 
 int main(int argc, char** argv) {
-    // The host starts its engine as this program with --engine (removeSaved closes the engine's
+    // The host starts its engine as this program with --engine (closing a file closes the engine's
     // handle first): no engine here, so that start ends at once
     for (int i = 1; i < argc; ++i)
         if (std::strcmp(argv[i], "--engine") == 0) return 0;
@@ -186,22 +203,127 @@ int main(int argc, char** argv) {
     check(slurp(inPath) == bytes, "the input keeps its bytes");
     check(slurp(docPath) == "A's bytes", "the document keeps its bytes");
 
-    // Another file is a save target as before, and its failed save removes it
+    // Another file: staged beside its name, which holds what it held until the save is whole
+    const auto done = [&](const char* action, const std::string& opened) {
+        return docFile(std::string("{\"op\":\"") + action + "\",\"file\":\"" + esc(fileId(opened)) +
+                       "\"}");
+    };
+    const auto stagedIn = [&](const fs::path& folder) {
+        size_t n = 0;
+        for (const auto& entry : fs::directory_iterator(folder))
+            n += AtomicFile::isTemp(u8s(entry.path().filename()));
+        return n;
+    };
+    const auto isTrue = [](const std::string& reply, const std::string& key) {
+        return reply.find("\"" + key + "\":true") != std::string::npos ||
+               reply.find("\"" + key + "\": true") != std::string::npos;
+    };
     const fs::path savedPath = dir / "saved.bin";
     r = saveOpen(u8s(savedPath));
-    check(ok(r) && fs::exists(savedPath), "a save into another file opens: " + r);
-    const std::string id = fileId(r);
-    r = docFile("{\"op\":\"removeSaved\",\"file\":\"" + esc(id) + "\"}");
-    check(ok(r) && !fs::exists(savedPath), "the other file's save is removed: " + r);
-    // A file that isn't open for reading, though it exists, is a save target too
+    check(ok(r) && isTrue(r, "staged") && !isTrue(r, "replaces") && !fs::exists(savedPath) &&
+              stagedIn(dir) == 1,
+          "a save to a new name makes no file of that name yet: " + r);
+    check(ok(done("saveAbort", r)) && !fs::exists(savedPath) && stagedIn(dir) == 0,
+          "a save to a new name that stops leaves nothing");
+    r = saveOpen(u8s(savedPath));
+    check(ok(r) && ok(done("saveCommit", r)) && fs::exists(savedPath) && stagedIn(dir) == 0,
+          "a save to a new name that finishes makes the file");
+
     const fs::path oldPath = dir / "old.bin";
     {
         std::ofstream(oldPath, std::ios::binary) << "old";
     }
+    const auto lastWeek = fs::last_write_time(oldPath) - std::chrono::hours(24 * 7);
+    fs::last_write_time(oldPath, lastWeek);
+    const auto asItWas = [&] {
+        return slurp(oldPath) == "old" && fs::last_write_time(oldPath) == lastWeek;
+    };
     r = saveOpen(u8s(oldPath));
-    check(ok(r), "a save over a file the engine doesn't read opens: " + r);
+    check(ok(r) && isTrue(r, "replaces") && asItWas(),
+          "a save over a file leaves it as it was while the data is written: " + r);
     check(saveOpen(u8s(oldPath)).find("being-written") != std::string::npos,
           "a second save cannot replace a writer's handle");
+    check(ok(done("saveAbort", r)) && asItWas() && stagedIn(dir) == 0,
+          "a save over a file that stops leaves its old bytes and its old time");
+    r = docFile("{\"op\":\"open\",\"path\":\"" + esc(u8s(dir / "not-chosen.bin")) +
+                "\",\"create\":true,\"target\":\"save\"}");
+    check(!ok(r) && r.find("not-approved") != std::string::npos && stagedIn(dir) == 0,
+          "a path no dialog returned stages nothing: " + r);
+
+    // What a direct write would refuse is refused before any data is written
+    fs::permissions(oldPath,
+                    fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write,
+                    fs::perm_options::remove);
+#ifndef _WIN32
+    if (::geteuid() != 0)
+#endif
+    {
+        r = saveOpen(u8s(oldPath));
+        check(
+            !ok(r) && r.find("open-failed") != std::string::npos && asItWas() && stagedIn(dir) == 0,
+            "a save over a read-only file is refused at once: " + r);
+    }
+    fs::permissions(oldPath, fs::perms::owner_write, fs::perm_options::add);
+#ifdef _WIN32
+    {
+        const auto other = CreateFileW(oldPath.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                       OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        r = saveOpen(u8s(oldPath));
+        if (other != INVALID_HANDLE_VALUE) CloseHandle(other);
+        check(other != INVALID_HANDLE_VALUE && !ok(r) &&
+                  r.find("save-file-open") != std::string::npos && asItWas() && stagedIn(dir) == 0,
+              "a save over a file another program holds is refused at once: " + r);
+    }
+#endif
+    r = saveOpen(u8s(oldPath));
+    check(ok(r) && ok(done("saveCommit", r)) && slurp(oldPath).empty() && stagedIn(dir) == 0,
+          "a save over a file that finishes replaces it");
+
+    // A folder that allows no new file, with a file in it that can be written
+    const fs::path closed = dir / "closed";
+    fs::create_directory(closed);
+    const fs::path closedFile = closed / "week.bin";
+    std::ofstream(closedFile, std::ios::binary) << "last week";
+#ifdef _WIN32
+    const auto rights = [&](const std::string& change) {
+        return std::system(("icacls \"" + u8s(closed) + "\" " + change + " >nul").c_str()) == 0;
+    };
+    const bool shut = rights("/deny *S-1-1-0:(WD)");
+#else
+    // Root makes files in any folder
+    const bool root = ::geteuid() == 0;
+    const bool shut = ::chmod(closed.c_str(), 0555) == 0;
+    if (!root)
+#endif
+    {
+        r = saveOpen(u8s(closedFile));
+        check(shut && ok(r) && !isTrue(r, "staged") && slurp(closedFile).empty(),
+              "a save there writes into the file itself: " + r);
+        check(ok(done("close", r)) && fs::exists(closedFile) && stagedIn(closed) == 0,
+              "and closing it leaves the file");
+        r = saveOpen(u8s(closed / "new.bin"));
+        check(
+            !ok(r) && r.find("save-folder") != std::string::npos && !fs::exists(closed / "new.bin"),
+            "a new name there is refused: " + r);
+    }
+#ifdef _WIN32
+    check(rights("/remove:d *S-1-1-0"), "the folder allows new files again");
+#else
+    ::chmod(closed.c_str(), 0755);
+    {
+        const auto target = dir / "work" / "chosen.bin";
+        const auto chosen = dir / "chosen-link.bin";
+        std::ofstream(target, std::ios::binary) << "old";
+        ::chmod(target.c_str(), 0640);
+        fs::create_symlink(fs::path("work") / "chosen.bin", chosen);
+        r = saveOpen(u8s(chosen));
+        struct stat mode{};
+        check(ok(r) && stagedIn(dir / "work") == 1 && ok(done("saveCommit", r)) &&
+                  fs::is_symlink(chosen) && slurp(target).empty() &&
+                  ::stat(target.c_str(), &mode) == 0 && (mode.st_mode & 0777) == 0640,
+              "a save through a symbolic link keeps the link, and the file's mode");
+    }
+#endif
 
     const fs::path bound = dir / "bound.bin";
     const fs::path copied = dir / "B.bitsmixer.bineye";
@@ -271,6 +393,17 @@ int main(int argc, char** argv) {
     check(ok(r) && held != INVALID_HANDLE_VALUE &&
               locked.find("save-file-open") != std::string::npos && slurp(bound) == "old bytes",
           "a program that holds the file without delete sharing prevents replacement: " + locked);
+    r = openBound();
+    const auto stuck = staging();
+    const auto stuckHandle =
+        CreateFileW(stuck.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    r = finish("saveAbort", r);
+    if (stuckHandle != INVALID_HANDLE_VALUE) CloseHandle(stuckHandle);
+    check(stuckHandle != INVALID_HANDLE_VALUE && r.find("save-left") != std::string::npos &&
+              r.find(esc(u8s(stuck))) != std::string::npos && slurp(bound) == "old bytes",
+          "a staging file that can't be removed is named: " + r);
+    fs::remove(stuck);
 #ifdef BM_SAVE_TARGET_TEST_HOOKS
     r = openBound();
     replaceError = ERROR_UNABLE_TO_MOVE_REPLACEMENT;
@@ -360,6 +493,209 @@ int main(int argc, char** argv) {
           "a folder without create permission is refused before writing");
 #endif
 
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    // A new name where only that name may be made, as a system that asks the user can allow
+    const fs::path only = dir / "only.bin";
+    AtomicFile::setStagingDenied(true);
+    r = saveOpen(u8s(only));
+    check(ok(r) && isTrue(r, "created") && !isTrue(r, "staged") && fs::exists(only),
+          "a save to a new name makes the chosen file itself: " + r);
+    check(saveOpen(u8s(only)).find("being-written") != std::string::npos,
+          "no other save starts over it");
+    check(ok(done("saveAbort", r)) && !fs::exists(only), "a save that stops removes it");
+    r = saveOpen(u8s(only));
+    check(ok(r) && ok(docFile("{\"op\":\"page\"}")) && !fs::exists(only),
+          "a page reload removes it");
+#ifdef _WIN32
+    r = saveOpen(u8s(only));
+    const auto holder = CreateFileW(only.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                    nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    r = done("saveAbort", r);
+    if (holder != INVALID_HANDLE_VALUE) CloseHandle(holder);
+    check(holder != INVALID_HANDLE_VALUE && r.find("save-left") != std::string::npos &&
+              r.find(esc(u8s(only))) != std::string::npos && fs::exists(only),
+          "one that can't be removed is said to be left: " + r);
+    fs::remove(only);
+#endif
+    r = saveOpen(u8s(only));
+    check(ok(r) && ok(done("saveCommit", r)) && fs::exists(only), "a save that finishes leaves it");
+    r = saveOpen(u8s(only));
+    check(ok(r) && !isTrue(r, "created") && ok(done("close", r)) && fs::exists(only),
+          "a file that was there isn't one the save made: " + r);
+    AtomicFile::setStagingDenied(false);
+
+    // A file that may be written and not replaced: the staged bytes are copied into it
+    const std::string whole = std::string(1 << 20, 'a') + std::string(1 << 20, 'b') + "the end";
+    const std::string old = std::string(5 << 20, 'o');
+    const auto limited = dir / "limited";
+    const auto limitedFile = limited / "week.bin";
+    fs::create_directory(limited);
+    std::ofstream(limitedFile, std::ios::binary) << old;
+    const auto limitedTime = fs::last_write_time(limitedFile) - std::chrono::hours(24 * 7);
+    const auto resetLimited = [&] {
+        std::ofstream(limitedFile, std::ios::binary) << old;
+        fs::last_write_time(limitedFile, limitedTime);
+    };
+    const auto limitedAsItWas = [&] {
+        return slurp(limitedFile) == old && fs::last_write_time(limitedFile) == limitedTime;
+    };
+    const auto saveLimited = [&] {
+        const auto opened = saveOpen(u8s(limitedFile));
+#ifndef _WIN32
+        for (const auto& entry : fs::directory_iterator(limited))
+            if (AtomicFile::isTemp(u8s(entry.path().filename())))
+                std::ofstream(entry.path(), std::ios::binary) << whole;
+#endif
+        return opened;
+    };
+#ifdef _WIN32
+    const auto icacls = [](const fs::path& p, const std::string& change) {
+        return std::system(("icacls \"" + u8s(p) + "\" " + change + " >nul").c_str()) == 0;
+    };
+    stagedBytes = whole;
+    AtomicFile::setReplaceFileHook(filledReplace);
+    // Its owner may change the file, and not the rights on it
+    const auto owned = dir / "owned";
+    const auto ownedFile = owned / "week.bin";
+    fs::create_directory(owned);
+    check(icacls(owned,
+                 "/inheritance:r /grant:r *S-1-1-0:F *S-1-1-0:(OI)(CI)(IO)M "
+                 "*S-1-3-4:(OI)(CI)(IO)M"),
+          "a folder whose files' rights nobody may change");
+    std::ofstream(ownedFile, std::ios::binary) << old;
+    r = saveOpen(u8s(ownedFile));
+    r = done("saveCommit", r);
+    check(ok(r) && slurp(ownedFile) == whole && stagedIn(owned) == 0,
+          "a save over a file there puts the new bytes in it, and leaves nothing beside it: " + r);
+    check(icacls(limitedFile, "/deny *S-1-1-0:(DE)") && icacls(limited, "/deny *S-1-1-0:(DC)"),
+          "a file that may be written and not deleted");
+    const auto unlimit = [&] {
+        return icacls(limited, "/remove:d *S-1-1-0") && icacls(limitedFile, "/remove:d *S-1-1-0");
+    };
+#else
+    // The folder stops allowing changes once the staging file is there. That file can't be removed
+    // either, so the checks below clear it away themselves
+    const auto unlimit = [&] { return ::chmod(limited.c_str(), 0755) == 0; };
+    const auto limit = [&] { return ::chmod(limited.c_str(), 0555) == 0; };
+#endif
+    const auto clearStaging = [&] {
+#ifndef _WIN32
+        unlimit();
+        for (const auto& entry : fs::directory_iterator(limited))
+            if (AtomicFile::isTemp(u8s(entry.path().filename()))) fs::remove(entry.path());
+#endif
+        return stagedIn(limited) == 0;
+    };
+    const auto commitLimited = [&](const std::string& opened) {
+#ifndef _WIN32
+        limit();
+#endif
+        return done("saveCommit", opened);
+    };
+    // Midway, the staging file is the only whole one
+    std::promise<void> go;
+    std::promise<void> midway;
+    const auto pauseMidway = [&] {
+        go = {};
+        midway = {};
+        AtomicFile::setCopyHook([&, paused = false](uint64_t written) mutable {
+            if (written < 1 << 20 || paused) return true;
+            paused = true;
+            midway.set_value();
+            go.get_future().wait();
+            return true;
+        });
+    };
+    const auto isMidway = [&] {
+        return midway.get_future().wait_for(std::chrono::seconds(20)) == std::future_status::ready;
+    };
+#ifndef _WIN32
+    if (!root)
+#endif
+    {
+        resetLimited();
+        r = commitLimited(saveLimited());
+        check(ok(r) && slurp(limitedFile) == whole && clearStaging(),
+              "a save over it puts the new bytes in it: " + r);
+        resetLimited();
+        check(ok(done("saveAbort", saveLimited())) && limitedAsItWas() && clearStaging(),
+              "a save over it that stops leaves its old bytes and its old time");
+
+        AtomicFile::setCopyHook([](uint64_t) { return false; });
+        r = commitLimited(saveLimited());
+        check(!ok(r) && r.find("save-stage-kept") == std::string::npos && limitedAsItWas() &&
+                  clearStaging(),
+              "a copy that fails before its first byte changes nothing: " + r);
+
+        AtomicFile::setCopyHook([](uint64_t written) { return written < 1 << 20; });
+        r = commitLimited(saveLimited());
+        AtomicFile::setCopyHook({});
+        fs::path left;
+        for (const auto& entry : fs::directory_iterator(limited))
+            if (AtomicFile::isTemp(u8s(entry.path().filename()))) left = entry.path();
+        check(!ok(r) && r.find("save-stage-kept") != std::string::npos && !left.empty() &&
+                  slurp(left) == whole && r.find(u8s(left.filename())) != std::string::npos,
+              "a copy that fails midway keeps the whole staging file, and says where: " + r);
+#ifdef _WIN32
+        check(u8s(left.filename()).find(std::to_string(GetCurrentProcessId())) == std::string::npos,
+              "under a name no later save sweeps");
+        fs::remove(left);
+#endif
+        clearStaging();
+
+#ifdef _WIN32
+        resetLimited();
+        r = saveLimited();
+        const auto readerOf = CreateFileW(limitedFile.c_str(), GENERIC_READ,
+                                          FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                          nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        r = commitLimited(r);
+        if (readerOf != INVALID_HANDLE_VALUE) CloseHandle(readerOf);
+        check(readerOf != INVALID_HANDLE_VALUE && r.find("save-file-open") != std::string::npos &&
+                  limitedAsItWas() && stagedIn(limited) == 0,
+              "nothing is copied into a file another program has open: " + r);
+#endif
+
+        resetLimited();
+        pauseMidway();
+        r = saveLimited();
+        auto saving = std::async(std::launch::async, [&] { return commitLimited(r); });
+        check(isMidway() && ok(docFile("{\"op\":\"page\"}")) && stagedIn(limited) == 1,
+              "a page that reloads midway is answered, and the staging file stays");
+        check(saveOpen(u8s(limitedFile)).find("being-written") != std::string::npos,
+              "and no other save starts over the file");
+        go.set_value();
+        r = saving.get();
+        check(ok(r) && slurp(limitedFile) == whole && clearStaging(),
+              "and the copy goes on to its end: " + r);
+        AtomicFile::setCopyHook({});
+    }
+#ifdef _WIN32
+    AtomicFile::setReplaceFileHook(nullptr);
+    check(unlimit(), "the file may be deleted again");
+#else
+    if (root) {
+        // Somebody else's file in a sticky folder, which anyone may write and only they replace
+        const auto sticky = dir / "sticky";
+        const auto stickyFile = sticky / "week.bin";
+        fs::create_directory(sticky);
+        std::ofstream(stickyFile, std::ios::binary) << old;
+        const bool made = ::chown(sticky.c_str(), 1, 1) == 0 &&
+                          ::chmod(sticky.c_str(), 01777) == 0 &&
+                          ::chown(stickyFile.c_str(), 1, 1) == 0 &&
+                          ::chmod(stickyFile.c_str(), 0666) == 0 && ::seteuid(65534) == 0;
+        r = saveOpen(u8s(stickyFile));
+        for (const auto& entry : fs::directory_iterator(sticky))
+            if (AtomicFile::isTemp(u8s(entry.path().filename())))
+                std::ofstream(entry.path(), std::ios::binary) << whole;
+        r = done("saveCommit", r);
+        const bool back = ::seteuid(0) == 0;
+        check(made && back && ok(r) && slurp(stickyFile) == whole && stagedIn(sticky) == 0,
+              "a save over somebody else's file in a sticky folder puts the new bytes in it: " + r);
+    }
+#endif
+#endif
+
     const auto lexical = dir / "work" / ".." / "lexical.bin";
     std::error_code destinationError;
     check(AtomicFile::destination(lexical, destinationError) == lexical && !destinationError &&
@@ -381,9 +717,12 @@ int main(int argc, char** argv) {
               host.rememberSaveDestination("sheet", doc, "save", u8s(longTarget)),
           "a destination name fits while its staging name is too long");
     r = request("saveOpen", doc);
-    check(!ok(r) && r.find("open-failed") != std::string::npos &&
-              r.find("save-folder") == std::string::npos && slurp(longTarget) == "original bytes",
-          "a staging name that is too long is an open error: " + r);
+    check(ok(r) && slurp(longTarget) == "original bytes" && ok(finish("saveAbort", r)) &&
+              slurp(longTarget) == "original bytes" && stagedIn(dir) == 0,
+          "it stages under a short name, and stopping leaves the old bytes: " + r);
+    r = request("saveOpen", doc);
+    check(ok(r) && ok(finish("saveCommit", r)) && slurp(longTarget).empty() && stagedIn(dir) == 0,
+          "and finishing replaces the file: " + r);
     fs::remove(longTarget);
 
     const auto abandoned = dir / ("bound.bin." + std::to_string(dead) + "-0123456789ab.tmp");
@@ -410,6 +749,29 @@ int main(int argc, char** argv) {
     check(ok(r) && !ok(finish("saveCommit", r)) && slurp(blocked / "keep") == "keep these bytes",
           "a failed replacement keeps the destination as it was");
 
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+#ifdef _WIN32
+    AtomicFile::setReplaceFileHook(filledDenied);
+#else
+    if (!root)
+#endif
+    {
+        resetLimited();
+        pauseMidway();
+        r = saveLimited();
+        auto saving = std::async(std::launch::async, [&] { return commitLimited(r); });
+        const bool reached = isMidway();
+        auto closing = std::async(std::launch::async, [&] { host.shutdown(); });
+        check(reached &&
+                  closing.wait_for(std::chrono::milliseconds(500)) == std::future_status::timeout &&
+                  stagedIn(limited) == 1,
+              "an app that closes midway waits, and the staging file stays");
+        go.set_value();
+        closing.get();
+        check(ok(saving.get()) && slurp(limitedFile) == whole && clearStaging(),
+              "until the file has all its new bytes");
+    }
+#endif
     host.shutdown();
     std::error_code ec;
     fs::remove_all(dir, ec);

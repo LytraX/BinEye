@@ -146,8 +146,8 @@ the `.wasm` is most of the start). Then the loader goes.
 stylesheet's arrival), so a warm start
 never shows it; once shown, at least 300 ms (`MIN_SHOWN_MS`), so it doesn't blink. The numbers come
 from LOADING.md ("The loader's numbers"): a warm Windows start paints its tool 290 to 650 ms after
-the HTML, the Mac's 90 to 330 ms, so 300 ms (the brief's first guess) would have flashed it on
-most warm Windows starts; a cold one paints at 580 to 960 ms.
+the HTML, the Mac's 90 to 330 ms, so 300 ms would have flashed it on most warm Windows starts; a
+cold one paints at 580 to 960 ms.
 
 **Before React:** index.html draws the first stage itself, in `#root`, with no script
 (`src-shared/typescript/ui/start-loader-html.ts`, which VS Code's page uses too). Its look,
@@ -196,8 +196,8 @@ carries them too: BitsMixer's editor runs the same worker in its webview
 A build never ships a stale engine. `build-engine.mjs` hashes the engine's sources
 before a WebAssembly build of `bm-engine-worker` starts and, when the build succeeds, writes
 `bm-engine-worker.stamp.json` beside the glue and the `.wasm`: that hash and the two files' own
-SHA-256 (`scripts/bitsmixer/lib/engine-stamp.ts`). The sources are every file under
-`src-shared/cpp/`, `src-shared/ops/` and `src-shared/formats/` (the format descriptions, embedded in
+SHA-256 (`scripts/bitsmixer/lib/engine-stamp.ts`). The sources are every file but
+the Markdown pages under `src-shared/cpp/`, `src-shared/ops/` and `src-shared/formats/` (the format descriptions, embedded in
 the engine), the generators CMake runs (`gen-op-table.mjs`, `gen-formats.mjs`,
 `scripts/bitsmixer/lib/*.mjs` and the two modules of the page they import), and `vcpkg.json` with
 `vcpkg-configuration.json`, which say the libraries' versions (`SOURCE_DIRS`, `SOURCE_FILES`); CRLF
@@ -4656,7 +4656,7 @@ The Save actions show why they are unavailable when the input has no value, fail
 - **One value** (`steady-reads.ts`): the file holds the value as it was at its first window: the
   save keeps the value's key (`value-keys.ts`) from that read. An edit that changes it while the save runs (a
   parameter upstream), seen as a new key or a window ending `stale`, fails the save: "The data
-  wasn't saved: the value changed while it was being saved. The partial file was removed." Only
+  wasn't saved: the value changed while it was being saved." Only
   the first window is read again after an edit, before anything is written. The keys change only
   when a sync ends, while a window asked after an edit reached the engine is already the new
   value's: a window counts only when no edit was in flight from its ask to its answer (the
@@ -4677,9 +4677,11 @@ The Save actions show why they are unavailable when the input has no value, fail
   besides tab, CR and LF, else `.bin`.
 - **Greyed with the reason:** "No value" (nothing wired, or a missing input upstream), "The value
   failed", "Cancelled".
-- **A save that doesn't finish** (a failure, or its Cancel) removes the file it was writing: the
-  desktop's through the host (`removeSaved`), VS Code's editor-folder file (the user's file is
-  written only whole), the web's scratch file and the picked file. Chromium empties a chosen file
+- **A save that doesn't finish** (a failure, or its Cancel) leaves no partial file: the desktop's
+  host removes the staging file beside the chosen one, so a file that was there keeps its bytes and
+  its time ("The chosen file still holds what it held before."), and a new name leaves nothing
+  (HOST.md, "A save over a file"). VS Code's editor-folder file goes (the user's file is written
+  only whole), and so do the web's scratch file and the picked file. Chromium empties a chosen file
   as the picker closes, and the copy writes a side file that replaces it only when it commits, so
   after a failure the chosen file is empty and is removed; one that still holds bytes (a browser
   that leaves it as it was) isn't touched, and the notice says "The chosen file still holds what
@@ -4687,7 +4689,8 @@ The Save actions show why they are unavailable when the input has no value, fail
   scratch file) removes it too. A quiet notice along the
   canvas's bottom says so for a few seconds, "The data wasn't saved: … The partial file was
   removed.", with the engine's words for its error (`errorText`), else the host's or the browser's
-  (`save-notice.tsx`, the bypass notice's place and look). Where a host can't remove the file, it
+  (`save-notice.tsx`, the bypass notice's place and look). Where the browser can't remove the file,
+  or the desktop wrote into the chosen file itself (its folder allows no new file), it
   says "The file holds only part of the data." A cancelled dialog says nothing. On the desktop
   the host opens only a path its own save dialog returned, so a path from anywhere else is refused
   and the notice says so.

@@ -103,9 +103,9 @@ Rules that 4.1 keeps unchanged:
 ## 2. Two decisions to make first
 
 Both decisions are about the value a calculation produces, not about the operation list. Everything
-else in this spec follows from them. Both were accepted as recommended on 2026-11-03 (report questions 1
-and 2), and [The Switch node](#10-the-switch-node) came with them: it is how a 1-bit value reaches a sheet
-without a format change. The comparison of options stays below because it is the reason for the decision.
+else in this spec follows from them. Both were accepted as recommended on 2026-11-03, and [The Switch
+node](#10-the-switch-node) came with them: it is how a 1-bit value reaches a sheet without a format
+change. The comparison of options stays below because it is the reason for the decision.
 
 ### 1-bit values
 
@@ -134,7 +134,7 @@ app. That is enough for the operations, and it is not a format change.
 The width a *file* may store is a separate list, `ResolutionSchema` in
 `src-shared/typescript/format/words/schema.ts`. Two lists is deliberate and 4.1 keeps it that way.
 
-**Decided (report questions 1 and 2, 2026-11-03):** add `1` to `BitIntResolution` and
+**Decided (2026-11-03):** add `1` to `BitIntResolution` and
 `BitIntResolutions`, and leave `ResolutionSchema` alone.
 
 | List | Where | Who reads it | With `1` added |
@@ -198,7 +198,7 @@ Three ways to carry the sign:
 | Operations to add | doubles for every signed op | none | none |
 | Mixed operands | the user picks | per node, ambiguous | a rule is needed |
 
-**Decided: C (report question 4, 2026-11-03).** `ComputedValue` gains `signed: boolean`. Nothing is
+**Decided: C (2026-11-03).** `ComputedValue` gains `signed: boolean`. Nothing is
 stored in the file, so the format does not change at all. The sign then follows one rule:
 
 > An operation's result is signed when any **data** operand is signed. Amount and target-width ports
@@ -230,7 +230,7 @@ again reads 255.
 The three rules are one column apart in a table, so the choice is which surprise is worse. "Any"
 pays for it with a result that looks negative when it may not be, which is visible and is one
 `as-unsigned` away. "A only" and "all" pay for it with a large positive number that looks correct and
-is not, which nothing points at. **Decided: keep "any" (report question 5, 2026-11-03).**
+is not, which nothing points at. **Decided: keep "any" (2026-11-03).**
 
 A logic gate is unsigned even when both operands are signed. `0xFF AND 0xFF` at 8 bits reads `255`,
 not `-1`. A user who wants the signed reading puts an `as-signed` after it. That keeps bit
@@ -272,7 +272,7 @@ builds and its result is unsigned, so a `>>>` anywhere in a chain makes the two 
 there on. New operations have no 2.0 file to disagree about.
 
 A 2.0 build cannot recompute 4.1's result for the two rows that change, and nothing in the file says
-which build wrote it. That is the whole cost of option C here, and the report asks whether to take it.
+which build wrote it. That is the whole cost of option C here.
 
 ---
 
@@ -753,7 +753,7 @@ each: **exactly one of `A < B`, `A = B`, `B < A` is 1**, and `<= ` is `or` of th
 The plan asks for these "signed and unsigned variants". Under this model a variant is not needed: two
 signed operands compare signed, two unsigned ones compare unsigned, and a mixed pair compares the two
 values each side actually stands for. `greater-than` and `greater-or-equal` are left out and swapping A
-and B gives them; both halves of that are decided (report question 17, answered 2026-11-03).
+and B gives them; both halves of that are decided (2026-11-03).
 
 These four are what the LED monitor reads.
 
@@ -825,7 +825,7 @@ today, bar 0:  [ Number ][ Number Link ] ( Mapper v )( Selector v )( Composer v 
 today, bar 1:  [AND][OR][XOR][NOT][<<][>>][>>>]
 ```
 
-**Decided (2026-11-03, report question 16): five menu buttons on bar 1 in place of the seven, and no
+**Decided (2026-11-03): five menu buttons on bar 1 in place of the seven, and no
 operation keeps a direct button.** They behave exactly like the five bar 0 group buttons do today.
 
 ```
@@ -1378,7 +1378,7 @@ in `schema.ts`" (`NODE_KINDS.md:193`), and a component and a more menu of its ow
 | 2e. the colour | `view.colorToken: 'number'`, the Number's ([Colours](../NODE_KINDS.md#colours)) |
 | 3. the lists (`NODE_KINDS.md:181-182`) | `NODE_MODELS.switch` in `tools/words/node-types/models.ts`, `NODE_DEFINITIONS.switch` in `node-types/registry.ts`, one line and one import each |
 | 4. text (`NODE_KINDS.md:183-186`) | `switch`, `switchOn`, `switchOff`, `switchToggle`, in [i18n](#8-i18n). That is the kind's whole vocabulary |
-| 5. spec | this section, because the Switch exists for the LED monitor and the plan's "Boolean input (switch)" line is answered next to what it drives. The kinds table in [NODE_KINDS.md](../NODE_KINDS.md#kinds) gets a line and a link; the report carries the wording |
+| 5. spec | this section, because the Switch exists for the LED monitor and the plan's "Boolean input (switch)" line is answered next to what it drives. The kinds table in [NODE_KINDS.md](../NODE_KINDS.md#kinds) has a line and a link |
 | 6. tests (`NODE_KINDS.md:188-191`) | `tools/words/node-types/models.test.ts` (`kindOf` and `create` for the new kind), `tools/words/node-types/switch.test.ts` for `compute` and `copyText` both ways, the store tests for the edit action, and the codec test and fixture for the type |
 
 `NODE_KINDS.md:172-173` says a new type gets a more menu of its own, and step 2d is the deliberate
@@ -1422,7 +1422,7 @@ sixth button to the row that has no room, which is what
 | --- | --- |
 | NAND, NOR, XNOR, buffer, gate drawings, composites | spec 2 in the plan. This spec settles the rules they build on, see [Logic](#logic) |
 | `mul-wide`, and any double-width result | one result port is the shape 4.1 keeps. The plan asks "32 bits wrapped, or the full 64 bits (an option?)": wrapped, and no option, because an option on `mul` is a second output shape on every operation |
-| `greater-than`, `greater-or-equal` | swap A and B, decided with the signed and unsigned variants (report question 17) |
+| `greater-than`, `greater-or-equal` | swap A and B, decided with the signed and unsigned variants |
 | a Number node typed 1 bit | needs `1` in `ResolutionSchema`, which is a format change. [The Switch node](#10-the-switch-node) is how a 1-bit constant gets onto a sheet without one |
 | per-input invert on the gates | a stored invert flag on a gate 2.0 knows changes that build's result silently |
 | a Boolean flag on every operation | only the operations listed in [Flags](#flags) can raise one |
@@ -1463,5 +1463,4 @@ Five parts and their docs, all in 4.1.0:
 6. **Help and export docs.** The words help page, `EXPORT.md`, the VS Code README
    line, and the kind line in [NODE_KINDS.md](../NODE_KINDS.md#kinds) for the Switch.
 
-Each part has its own tests. The test strategy, the reference for each formula, and the browser
-checks are in the report.
+Each part has its own tests.

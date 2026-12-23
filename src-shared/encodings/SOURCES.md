@@ -4,7 +4,7 @@ BitsMixer's encoding tables are generated from these files (`scripts/bitsmixer/g
 `encodings.json` names which file each encoding takes). The files in `data/whatwg/` and
 `data/unicode/` are the standards' own data, committed byte for byte as downloaded
 (`.gitattributes`: never converted); the ones in `data/tables/` are ours. Downloaded on
-**2026-11-20**; the CJK indexes and windows-874's on **2026-11-23** (task 135).
+**2026-11-20**; the CJK indexes and windows-874's on **2026-11-23**.
 
 ## The WHATWG Encoding Standard's index files (`data/whatwg/`)
 
@@ -21,9 +21,9 @@ is a byte the encoding doesn't define.
 | `index-macintosh.txt` | Mac Roman |
 | `index-x-mac-cyrillic.txt` | Mac Cyrillic |
 | `index-ibm866.txt` | DOS Cyrillic (866) |
-| `index-windows-874.txt` | windows-874 (Thai; task 135) |
+| `index-windows-874.txt` | windows-874 (Thai) |
 
-The CJK indexes (task 135), the same dates. A line is `pointer<TAB>0xCODE<TAB>char`; each
+The CJK indexes, the same dates. A line is `pointer<TAB>0xCODE<TAB>char`; each
 encoding's handlers turn a byte sequence into a pointer (the standard's algorithms).
 
 | File | Encodings |
@@ -83,13 +83,13 @@ the table wins (the vectors use Python's charmap codec with the table), and `vec
   left empty as the C1 controls (1252's 0x81 is U+0081); Python's cp125x leaves them undefined.
   Windows-1255's 0xCA is also U+05BA in WHATWG and undefined in Python.
 - **KOI8-U:** WHATWG's 0xAE and 0xBE are ў and Ў (KOI8-RU); Python's koi8_u has box drawings there.
-- **windows-874** (task 135): as the Windows pages above, the bytes Microsoft left empty (0x81 to 0x84,
+- **windows-874**: as the Windows pages above, the bytes Microsoft left empty (0x81 to 0x84,
   0x86 to 0x90, 0x98 to 0x9F) are the C1 controls in WHATWG's index; Python's cp874 leaves them undefined.
 
 Every other single-byte encoding agrees with Python's codec on every byte. The Jest test also
 checks the single-byte WHATWG encodings against Node's `TextDecoder`.
 
-**The CJK encodings** (task 135) have their own oracle, `scripts/bitsmixer/whatwg_cjk.py`, written
+**The CJK encodings** have their own oracle, `scripts/bitsmixer/whatwg_cjk.py`, written
 from the standard's text and the index files: Python's codecs aren't WHATWG's, and Node's
 `TextDecoder` is ICU's. `encoding-oracle.py` counts where Python's codec differs from it over every
 byte pair (decoding) and every code point (encoding):
@@ -109,14 +109,14 @@ byte pair (decoding) and every code point (encoding):
 
 ## The detector's corpus (`corpus/`)
 
-Task 135's texts for Detect encoding's and Fix mojibake's measurements: one short text each in
+The texts for Detect encoding's and Fix mojibake's measurements: one short text each in
 English, French, German, Portuguese, Polish, Czech, Turkish, Russian, Greek, Hebrew, Arabic, Thai,
 Japanese, Chinese (simplified and traditional) and Korean, written for BinEye (no source, no
 licence of another's). UTF-8, LF.
 
 ## Unihan (`../unicode/unihan/`)
 
-Detect encoding's and Fix mojibake's common Han characters (task 135): Unihan 18.0.0 (2026-07-31),
+Detect encoding's and Fix mojibake's common Han characters: Unihan 18.0.0 (2026-07-31),
 `https://www.unicode.org/Public/18.0.0/ucd/Unihan.zip`, downloaded 2026-11-23. Only the lines of the
 fields read are kept (kHanyuPinlu; kJoyoKanji and kJinmeiyoKanji; kGradeLevel), each file's header
 saying so. Unicode's terms of use: `../unicode/LICENSE.txt`.

@@ -5,6 +5,7 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { documents } from '@/bitsmixer/features/document/document';
 import {
   SaveFailed,
+  fillStaged,
   fillVscodeSave,
   saveWeb,
   type FillFile,
@@ -88,16 +89,13 @@ export function saveNodeHost(node: string, title: string | undefined, scope: Sco
           const client = await runtime.ensureClient();
           stillHere();
           const opened = await docFile(globalThis, { op: 'saveOpen', ...native });
-          const fileId = String(opened.file);
-          try {
-            await fill(client, fileId);
-            watch?.signal?.throwIfAborted();
-            await docFile(globalThis, { op: 'saveCommit', file: fileId });
-          } catch (error) {
-            if (error instanceof BmError && error.reason === 'save-stage-kept') throw error;
-            await docFile(globalThis, { op: 'saveAbort', file: fileId }).catch(() => undefined);
-            throw new SaveFailed(error, 'untouched');
-          }
+          await fillStaged(
+            client,
+            String(opened.file),
+            fill,
+            opened.replaces === true ? 'untouched' : 'removed',
+            watch?.signal
+          );
           return null;
         }),
       failure: saveFailureText,

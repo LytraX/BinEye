@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <random>
 
 #ifdef _WIN32
@@ -17,6 +18,7 @@
 #else
 #include <fcntl.h>
 #include <signal.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
@@ -30,7 +32,10 @@ namespace {
 // A name nobody else picks: the process id, and 48 random bits from a generator each thread seeds
 // from the system's random source. The create is exclusive besides: a name that's taken (a temp
 // file a killed process left, by chance with the same name) is another try with another name
-fs::path tempFor(const fs::path& target) {
+//
+// `brief`: for a target whose name or path leaves no room for that suffix, the random part alone.
+// `sweepAbandoned` can't tell whose such a file is, and leaves it
+fs::path tempFor(const fs::path& target, bool brief = false) {
 #ifdef _WIN32
     unsigned long pid = GetCurrentProcessId();
 #else
@@ -41,12 +46,24 @@ fs::path tempFor(const fs::path& target) {
     char part[16];
     std::snprintf(part, sizeof(part), "%012llx",
                   static_cast<unsigned long long>(random() & 0xffffffffffffULL));
+    if (brief) return target.parent_path() / (std::string(part) + ".tmp");
     fs::path temp = target;
     temp += "." + std::to_string(pid) + "-" + part + ".tmp";
     return temp;
 }
 
 constexpr int kNameTries = 4;
+
+bool nameTooLong(const std::error_code& error) {
+#ifdef _WIN32
+    // Which one depends on whether the name or the whole path is over the limit
+    for (const auto code : {ERROR_FILENAME_EXCED_RANGE, ERROR_INVALID_NAME, ERROR_PATH_NOT_FOUND})
+        if (error == std::error_code(static_cast<int>(code), std::system_category())) return true;
+    return false;
+#else
+    return error == std::errc::filename_too_long;
+#endif
+}
 
 void fail(std::string* error, const std::string& what) {
     if (error) *error = what;
@@ -68,10 +85,22 @@ bool processGone(unsigned long pid) {
 #endif
 }
 
-#ifdef _WIN32
 #ifdef BM_SAVE_TARGET_TEST_HOOKS
+std::function<bool(uint64_t)> copyHook;
+std::atomic<bool> denyStaging{false};
+#ifdef _WIN32
 std::atomic<ReplaceFileHook> replaceFileHook{nullptr};
 #endif
+#endif
+
+bool copyMayGoOn([[maybe_unused]] uint64_t written) {
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    if (copyHook) return copyHook(written);
+#endif
+    return true;
+}
+
+#ifdef _WIN32
 
 DWORD replaceWindowsFile(const fs::path& temp, const fs::path& target) {
 #ifdef BM_SAVE_TARGET_TEST_HOOKS
@@ -92,7 +121,7 @@ ReplaceResult windowsReplaceError(DWORD code) {
         code == ERROR_UNABLE_TO_REMOVE_REPLACED)
         return ReplaceResult::locked;
     if (code == ERROR_ACCESS_DENIED) return ReplaceResult::accessDenied;
-    return ReplaceResult::failed;
+    return ReplaceResult::unsupported;
 }
 #endif
 
@@ -102,9 +131,17 @@ bool isTemp(std::string_view name) {
     return name.size() > 4 && name.substr(name.size() - 4) == ".tmp";
 }
 
-#if defined(_WIN32) && defined(BM_SAVE_TARGET_TEST_HOOKS)
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+#ifdef _WIN32
 void setReplaceFileHook(ReplaceFileHook hook) {
     replaceFileHook.store(hook);
+}
+#endif
+void setCopyHook(std::function<bool(uint64_t)> hook) {
+    copyHook = std::move(hook);
+}
+void setStagingDenied(bool denied) {
+    denyStaging = denied;
 }
 #endif
 
@@ -140,7 +177,7 @@ bool stagingDenied(const std::error_code& error) {
 #endif
 }
 
-StagingFile reserve(const fs::path& target, std::error_code& error) {
+static StagingFile reserveNamed(const fs::path& target, bool brief, std::error_code& error) {
     error.clear();
 #ifndef _WIN32
     struct stat dest{};
@@ -151,7 +188,7 @@ StagingFile reserve(const fs::path& target, std::error_code& error) {
     }
 #endif
     for (int attempt = 0; attempt < kNameTries; ++attempt) {
-        const auto temp = tempFor(target);
+        const auto temp = tempFor(target, brief);
 #ifdef _WIN32
         const auto handle = CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
                                         FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -188,7 +225,23 @@ StagingFile reserve(const fs::path& target, std::error_code& error) {
     return {};
 }
 
-static bool replace(const fs::path& temp, const fs::path& target, std::string* error) {
+StagingFile reserve(const fs::path& target, std::error_code& error) {
+#ifdef BM_SAVE_TARGET_TEST_HOOKS
+    if (denyStaging) {
+#ifdef _WIN32
+        error.assign(ERROR_ACCESS_DENIED, std::system_category());
+#else
+        error = std::make_error_code(std::errc::operation_not_permitted);
+#endif
+        return {};
+    }
+#endif
+    auto temp = reserveNamed(target, false, error);
+    return temp.path.empty() && nameTooLong(error) ? reserveNamed(target, true, error) : temp;
+}
+
+static bool replace(const fs::path& temp, const fs::path& target, std::string* error,
+                    [[maybe_unused]] int* posixError = nullptr) {
 #ifdef _WIN32
     // A reader may hold the destination without sharing deletion for a moment.
     for (int attempt = 0; attempt < 10; ++attempt) {
@@ -203,7 +256,9 @@ static bool replace(const fs::path& temp, const fs::path& target, std::string* e
     return false;
 #else
     if (::rename(temp.c_str(), target.c_str()) != 0) {
-        fail(error, std::string("rename: ") + std::strerror(errno));
+        const int code = errno;
+        if (posixError) *posixError = code;
+        fail(error, std::string("rename: ") + std::strerror(code));
         return false;
     }
     const int dfd = ::open(target.parent_path().c_str(), O_RDONLY | O_CLOEXEC);
@@ -252,12 +307,241 @@ ReplaceResult replaceStaged(const StagingFile& temp, const fs::path& target, std
     return missingFile(after, ec) ? ReplaceResult::kept : windowsReplaceError(code);
 #else
     const int fd = ::open(temp.path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
-    const bool modeSet = fd >= 0 && ::fchmod(fd, static_cast<mode_t>(temp.mode)) == 0;
-    if (!modeSet) fail(error, std::string("mode: ") + std::strerror(errno));
-    if (fd >= 0) ::close(fd);
-    return modeSet && replace(temp.path, target, error) ? ReplaceResult::replaced
-                                                        : ReplaceResult::failed;
+    if (fd < 0) {
+        fail(error, std::string("open: ") + std::strerror(errno));
+        return ReplaceResult::failed;
+    }
+    const int modeError = ::fchmod(fd, static_cast<mode_t>(temp.mode)) == 0 ? 0 : errno;
+    ::close(fd);
+    if (modeError) {
+        fail(error, std::string("mode: ") + std::strerror(modeError));
+        return ReplaceResult::unsupported;
+    }
+    int code = 0;
+    if (replace(temp.path, target, error, &code)) return ReplaceResult::replaced;
+    return code == EACCES || code == EPERM ? ReplaceResult::accessDenied
+                                           : ReplaceResult::unsupported;
 #endif
+}
+
+namespace {
+
+// The staged file and the target it's copied into, whose bytes change only in write() and end()
+class StagedCopy {
+public:
+    StagedCopy() = default;
+    StagedCopy(const StagedCopy&) = delete;
+    StagedCopy& operator=(const StagedCopy&) = delete;
+    ~StagedCopy() { close(); }
+
+#ifdef _WIN32
+    // Nobody else may have it open, in any way: not even a reader, who would read half of each
+    ReplaceResult openTarget(const fs::path& target) {
+        to = CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                         FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (to != INVALID_HANDLE_VALUE) return ReplaceResult::replaced;
+        code = GetLastError();
+        return code == ERROR_SHARING_VIOLATION || code == ERROR_LOCK_VIOLATION
+                   ? ReplaceResult::locked
+                   : ReplaceResult::failed;
+    }
+    bool openStaged(const fs::path& temp) {
+        from = CreateFileW(temp.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+                           FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+        return from != INVALID_HANDLE_VALUE || failed();
+    }
+    bool sizes(uint64_t& staged, uint64_t& old) {
+        LARGE_INTEGER a{}, b{};
+        if (!GetFileSizeEx(from, &a) || !GetFileSizeEx(to, &b)) return failed();
+        staged = static_cast<uint64_t>(a.QuadPart);
+        old = static_cast<uint64_t>(b.QuadPart);
+        return true;
+    }
+    // False only when the disk has no room: a file system may not know how to say
+    bool hasRoom(uint64_t size) {
+        FILE_ALLOCATION_INFO room{};
+        room.AllocationSize.QuadPart = static_cast<LONGLONG>(size);
+        if (SetFileInformationByHandle(to, FileAllocationInfo, &room, sizeof room)) return true;
+        failed();
+        return code != ERROR_DISK_FULL && code != ERROR_HANDLE_DISK_FULL &&
+               code != ERROR_DISK_QUOTA_EXCEEDED;
+    }
+    // The bytes read, 0 at the end, -1 when it failed
+    long long read(char* data, size_t size) {
+        DWORD n = 0;
+        if (ReadFile(from, data, static_cast<DWORD>(size), &n, nullptr)) return n;
+        failed();
+        return -1;
+    }
+    long long write(const char* data, size_t size) {
+        DWORD n = 0;
+        if (WriteFile(to, data, static_cast<DWORD>(size), &n, nullptr) || n > 0) return n;
+        failed();
+        return -1;
+    }
+    bool cut(uint64_t size) {
+        LARGE_INTEGER at{};
+        at.QuadPart = static_cast<LONGLONG>(size);
+        return (SetFilePointerEx(to, at, nullptr, FILE_BEGIN) && SetEndOfFile(to)) || failed();
+    }
+    bool flush() { return FlushFileBuffers(to) || failed(); }
+    void close() {
+        for (auto* h : {&from, &to}) {
+            if (*h != INVALID_HANDLE_VALUE) CloseHandle(*h);
+            *h = INVALID_HANDLE_VALUE;
+        }
+    }
+    std::string why() const { return "error " + std::to_string(code); }
+
+private:
+    bool failed() {
+        code = GetLastError();
+        return false;
+    }
+    HANDLE from = INVALID_HANDLE_VALUE;
+    HANDLE to = INVALID_HANDLE_VALUE;
+    DWORD code = 0;
+#else
+    // The lock another BinEye takes to write; any other program's can't be seen here
+    ReplaceResult openTarget(const fs::path& target) {
+        to = ::open(target.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+        if (to < 0) {
+            failed();
+            return ReplaceResult::failed;
+        }
+        if (::flock(to, LOCK_EX | LOCK_NB) == 0 || errno != EWOULDBLOCK)
+            return ReplaceResult::replaced;
+        failed();
+        close();
+        return ReplaceResult::locked;
+    }
+    bool openStaged(const fs::path& temp) {
+        // It may have the target's mode by now, which needn't let its owner read
+        ::chmod(temp.c_str(), 0600);
+        from = ::open(temp.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+        return from >= 0 || failed();
+    }
+    bool sizes(uint64_t& staged, uint64_t& old) {
+        struct stat a{}, b{};
+        if (::fstat(from, &a) != 0 || ::fstat(to, &b) != 0) return failed();
+        staged = static_cast<uint64_t>(a.st_size);
+        old = static_cast<uint64_t>(b.st_size);
+        return true;
+    }
+    // False only when the disk has no room: a file system may not know how to say
+    bool hasRoom([[maybe_unused]] uint64_t size) {
+#ifdef __linux__
+        if (::fallocate(to, FALLOC_FL_KEEP_SIZE, 0, static_cast<off_t>(size)) == 0) return true;
+        failed();
+        return code != ENOSPC && code != EDQUOT;
+#else
+        return true;
+#endif
+    }
+    long long read(char* data, size_t size) {
+        ssize_t n;
+        do n = ::read(from, data, size);
+        while (n < 0 && errno == EINTR);
+        if (n < 0) failed();
+        return n;
+    }
+    long long write(const char* data, size_t size) {
+        ssize_t n;
+        do n = ::write(to, data, size);
+        while (n < 0 && errno == EINTR);
+        if (n < 0) failed();
+        return n;
+    }
+    bool cut(uint64_t size) { return ::ftruncate(to, static_cast<off_t>(size)) == 0 || failed(); }
+    bool flush() { return ::fsync(to) == 0 || failed(); }
+    void close() {
+        for (auto* fd : {&from, &to}) {
+            if (*fd >= 0) ::close(*fd);
+            *fd = -1;
+        }
+    }
+    std::string why() const { return std::strerror(code); }
+
+private:
+    bool failed() {
+        code = errno;
+        return false;
+    }
+    int from = -1;
+    int to = -1;
+    int code = 0;
+#endif
+};
+
+// `<target>.<pid>-<random>.tmp` without the process, which is what `sweepAbandoned` goes by
+void keepFromSweep(StagingFile& temp, const fs::path& target) {
+    const auto u8name = temp.path.filename().u8string();
+    const std::string name(u8name.begin(), u8name.end());
+    const auto dash = name.rfind('-');
+    const auto u8target = target.filename().u8string();
+    const std::string start = std::string(u8target.begin(), u8target.end()) + ".";
+    if (dash == std::string::npos || name.compare(0, start.size(), start) != 0) return;
+    auto kept = target;
+    kept += "." + name.substr(dash + 1);
+    std::error_code ec;
+    if (fs::exists(kept, ec) || ec) return;
+    fs::rename(temp.path, kept, ec);
+    if (!ec) temp.path = kept;
+}
+
+} // namespace
+
+ReplaceResult copyStaged(StagingFile& temp, const fs::path& target, std::string* error,
+                         const std::function<void()>& opened) {
+    std::error_code ec;
+    if (!fs::is_regular_file(fs::symlink_status(target, ec))) {
+        fail(error, "the destination isn't a regular file");
+        return ReplaceResult::failed;
+    }
+    const auto time = fs::last_write_time(target, ec);
+    StagedCopy copy;
+    const auto open = copy.openTarget(target);
+    if (open != ReplaceResult::replaced) {
+        fail(error, "opening the destination: " + copy.why());
+        return open;
+    }
+    if (opened) opened();
+    keepFromSweep(temp, target);
+    uint64_t size = 0, old = 0, written = 0;
+    bool ok = copy.openStaged(temp.path) && copy.sizes(size, old);
+    // Before the first byte, while the old ones are still there
+    ok = ok && (size <= old || copy.hasRoom(size));
+    const size_t piece = 1 << 20;
+    const std::unique_ptr<char[]> buffer(new char[piece]);
+    while (ok && written < size) {
+        const auto got = copy.read(buffer.get(), piece);
+        ok = got > 0;
+        for (long long from = 0; ok && from < got;) {
+            const auto n = copyMayGoOn(written)
+                               ? copy.write(buffer.get() + from, static_cast<size_t>(got - from))
+                               : -1;
+            ok = n > 0;
+            if (ok) {
+                from += n;
+                written += static_cast<uint64_t>(n);
+            }
+        }
+    }
+    const bool whole = ok;
+    ok = ok && copy.cut(size);
+    // An empty file changes the old one only by the cut
+    const bool changed = written > 0 || (whole && ok);
+    ok = ok && copy.flush();
+    if (!ok) fail(error, "copying into the destination: " + copy.why());
+    if (!ok && !changed) {
+        // Making room makes the file longer on some file systems
+        uint64_t now = old;
+        if (copy.sizes(size, now) && now != old) copy.cut(old);
+        copy.close();
+        fs::last_write_time(target, time, ec);
+        return ReplaceResult::failed;
+    }
+    return ok ? ReplaceResult::replaced : ReplaceResult::kept;
 }
 
 void sweepAbandoned(const fs::path& target) {

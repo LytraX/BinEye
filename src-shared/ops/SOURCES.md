@@ -9,7 +9,7 @@ standard's own. The downloads aren't committed; the cases are, and the oracle ch
 Structured-data vectors live under `parse/` for readers, `record/` for record operations, and
 `format/` for text writers. JSONTestSuite's parser inputs are under `parse/json-parse/vectors/`.
 
-## Task 136: the hashes, the checksums, HMAC and the KDFs
+## The hashes, the checksums, HMAC and the KDFs
 
 Downloaded on **2026-11-24**. The SHA-256 of each download, its first 16 hex digits:
 
@@ -36,7 +36,7 @@ Downloaded on **2026-11-24**. The SHA-256 of each download, its first 16 hex dig
 - **Adler-32** has no standard's vectors (RFC 1950 gives none): its cases are made, Python's
   `zlib.adler32` their oracle.
 
-## Task 139: AES, ChaCha20, ChaCha20-Poly1305, ML-KEM and ML-DSA
+## AES, ChaCha20, ChaCha20-Poly1305, ML-KEM and ML-DSA
 
 Downloaded on **2026-11-24**; read by `scripts/bitsmixer/cipher-oracle.py --standards <dir>` (the
 ciphers) and `scripts/bitsmixer/pq-vectors.py --acvp <dir>` (the post-quantum ops). The two PDFs'
@@ -71,14 +71,14 @@ digits:
 - **ML-KEM and ML-DSA have no oracle** here: their cases are ACVP's only (as BLAKE3's are its
   repository's).
 
-## Task 248: SLH-DSA and X25519
+## SLH-DSA and X25519
 
 Downloaded on **2026-12-13**; read by `scripts/bitsmixer/pq-vectors.py` (`--acvp <dir>`, `--rfc
 <dir>`). The SHA-256 of each download, its first 16 hex digits:
 
 | Download | Its source | SHA-256 (start) | Written to |
 | --- | --- | --- | --- |
-| `SLH-DSA-keyGen-FIPS205/internalProjection.json` | ACVP-Server, `gen-val/json-files` at `975de31e`, as task 139's | `d7c53a1b64500870` | `pq/slhdsa-keygen/vectors/acvp.json` (24) |
+| `SLH-DSA-keyGen-FIPS205/internalProjection.json` | ACVP-Server, `gen-val/json-files` at `975de31e`, as ML-KEM's and ML-DSA's (above) | `d7c53a1b64500870` | `pq/slhdsa-keygen/vectors/acvp.json` (24) |
 | `SLH-DSA-sigGen-FIPS205/internalProjection.json` | the same | `62b42e7c27fda5de` | `pq/slhdsa-sign/vectors/acvp.json` (18) |
 | `SLH-DSA-sigVer-FIPS205/internalProjection.json` | the same | `a013fc2104f4ed47` | `pq/slhdsa-verify/vectors/acvp.json` (24) |
 | `rfc7748.txt` | RFC 7748 (January 2016), sections 5.2 and 6.1 | `279ca0ecc5e92e29` | `pki/x25519-agree/vectors/rfc7748.json`, `pki/x25519-keygen/vectors/rfc7748.json` |
@@ -94,7 +94,7 @@ Downloaded on **2026-12-13**; read by `scripts/bitsmixer/pq-vectors.py` (`--acvp
 - **They have an oracle** of their own, `scripts/bitsmixer/slhdsa_x25519.py`: plain Python from the
   two standards, which works out every value again and made the other cases (`made.json`).
 
-## Task 140: the compression formats' own test files
+## The compression formats' own test files
 
 The formats' test files come from the source archives vcpkg downloads for the libraries the engine
 builds (the `downloads` folder of a local vcpkg, 2026-11-24), read as data, never run: their files are opened by
@@ -123,7 +123,7 @@ bzip2's own license, zstd's golden files BSD-3-Clause (the one taken of zstd's t
   `golden-compression` files are compressed at levels 1, 3 and 19 and must come back (the round
   trip; no oracle for the bytes).
 
-## Task 141: the archive formats
+## The archive formats
 
 No file is taken from these: every archive in the vectors is made by `scripts/bitsmixer/archive-oracle.py`
 (Python's zipfile and tarfile, or by hand), and the expected values are Python's reading or these
@@ -136,18 +136,18 @@ documents' rules. They're the standards List archive and Extract file follow (EN
 | POSIX.1-2017 (IEEE Std 1003.1-2017, The Open Group Base Specifications Issue 7, 2018 edition), the `pax` utility: "ustar Interchange Format" and "pax Interchange Format" (its extended and global headers) | 2018-01-31 | the 512-byte header, its checksum, the typeflags (an unknown one is a regular file), the prefix and name, the octal numbers, the two zero blocks at the end; the `x` and `g` headers' records and their keywords `path`, `linkpath`, `size`, `mtime` |
 | GNU tar's manual, "Basic Tar Format" (GNU tar 1.35) | 2023-07-18 | the `L` and `K` long name and link headers, the base-256 numbers, the old GNU header's magic (`ustar  `) |
 
-## Task 141 fix 1: encrypted ZIP entries
+## Encrypted ZIP entries
 
 | Standard | Its date | What's used |
 | --- | --- | --- |
 | PKWARE's APPNOTE.TXT 6.3.10, section 6.1, "Traditional PKWARE Encryption" | 2022-11-01 | 6.1.5 (the keys and their update by CRC-32), 6.1.6 (decrypting, the 12-byte header and its check byte: the CRC-32's high byte, or the time's with bit 3); 4.4.4 (bit 6, strong encryption; bit 13, the masked header of an encrypted central directory); 4.5.2's 0x0017 field |
 | WinZip, "AES Encryption Information: Encryption Specification AE-1 and AE-2" | 2009-01-30 (document version 1.04, its last modification, as its copies in libzip and minizip give it; AE-1 since WinZip 9.0 Beta 1, May 2003, AE-2 since Beta 3, January 2004) | the 0x9901 extra field (vendor version, "AE", strength, the actual method), method 99, the salt's lengths, PBKDF2-HMAC-SHA1 at 1,000 iterations and the key, HMAC key and verifier from it, AES-CTR with the little-endian counter from 1, the 10-byte HMAC-SHA1 code, AE-2's CRC of 0 |
-| Unicode's CaseFolding.txt (the UCD's version the tables are from) | as `src-shared/unicode/ucd` | the C and S rows (the simple folding) for Compare text's *Ignore case*; the F rows counted for the report |
+| Unicode's CaseFolding.txt (the UCD's version the tables are from) | as `src-shared/unicode/ucd` | the C and S rows (the simple folding) for Compare text's *Ignore case*; the F rows (the full folding) aren't used |
 
-The real tools' archives in `scripts/bitsmixer/archive-tools/` were made for this task: Info-ZIP's
+The real tools' archives in `scripts/bitsmixer/archive-tools/` were made for these vectors: Info-ZIP's
 `zip` 3.0 (Apple's) on macOS 26 and 7-Zip 24.09 on Windows, each with its password in `tools.json`.
 
-## Task 147: 7z and RAR
+## 7z and RAR
 
 The formats' documents, read on **2026-11-26**, and the archives taken (`scripts/bitsmixer/archive-7z-rar-oracle.py`,
 ENGINE.md, "7z and RAR"):
@@ -160,11 +160,11 @@ ENGINE.md, "7z and RAR"):
 | libarchive 3.8.9 (`github.com/libarchive/libarchive/archive/v3.8.9.tar.gz`, SHA-512 `c5d85564b70e3af2…`, vcpkg's port at the baseline) | 3.8.9 | its 7z, RAR and RAR5 readers, built from 17 of its files (`src-shared/cpp/libarchive`); 42 of its test archives (`libarchive/test/*.rar.uu`) in `archive-extract/vectors/sevenzip-rar/` as it ships them, their LICENSE its `COPYING`; its tests' words for two of them (`test_read_format_rar_encryption_partially.c`, `test_read_format_rar5_bad_tables.c`) |
 | The LZMA SDK 26.06 (`lzma2606.7z`, public domain) | 26.06 | the measurement only (its 7z reader linked into the worker): not in the engine |
 
-The 7z archives were made for this task by 7-Zip 24.09 (x64) on Windows; its listings and
+The 7z archives were made for these vectors by 7-Zip 24.09 (x64) on Windows; its listings and
 extractions are in `scripts/bitsmixer/archive-tools/7z-rar.json`, with the password of the
 encrypted ones and the local time offset its listing used.
 
-## Task 146: MD4, RIPEMD-160, Whirlpool, HMAC-RIPEMD-160, DES and 3DES, Blowfish
+## MD4, RIPEMD-160, Whirlpool, HMAC-RIPEMD-160, DES and 3DES, Blowfish
 
 Downloaded on **2026-11-26**; read by `scripts/bitsmixer/legacy-oracle.py --standards <dir>`. The
 two PDFs' text is pulled out first (the strings of their content streams; FIPS 81's aren't in page
@@ -196,7 +196,7 @@ first 16 hex digits:
   downloaded (`scripts/bitsmixer/gen-blowfish-pi.py`, pi by Machin's formula), and equals the
   published table (`--check` against OpenSSL 3.6.5's `crypto/bf/bf_pi.h`, read as data).
 
-## Task 149: xxHash, MurmurHash3, FNV
+## xxHash, MurmurHash3, FNV
 
 Downloaded on **2026-11-26**, read as data (never run): the vector files by
 `scripts/bitsmixer/fast-hash-oracle.py --standards <dir>`, the references to write that oracle's
@@ -219,10 +219,9 @@ own algorithms from. The SHA-256 of each download, its first 16 hex digits:
   −1322301282, `mmh3.hash(b"quux", 4294967295)` 258499980) are `hash/murmur3/vectors/mmh3-readme.json`
   (3), their expected bytes the numbers' 32 bits little-endian. mmh3 isn't in Python's standard
   library and isn't run; the made cases are the oracle's, which reproduces all of these first.
-- **FNV's 128-bit and wider** variants are in the draft and `test_fnv.c` too; they aren't ops here
-  (the brief's question, the report).
+- **FNV's 128-bit and wider** variants are in the draft and `test_fnv.c` too; they aren't ops here.
 
-## Task 198: Generate QR's published examples
+## Generate QR's published examples
 
 Nothing was downloaded: the examples are typed into `scripts/bitsmixer/qr-oracle.py` by hand, each
 with its source named beside it, and `--check` tests the oracle against them before it writes a
@@ -240,11 +239,11 @@ vector.
   module by module); the codewords are, and the matrix the oracle places from them is the
   engine's vector `Thonky: HELLO WORLD at 1-Q`, compared module by module.
 
-## Task 161: Parse media (ASF, WMV, WMA)
+## Parse media (ASF, WMV, WMA)
 
-**Written without Microsoft's ASF specification** (its licence: task 159), in any revision or
-excerpt: it wasn't opened for this task. No other project's source was read (ffmpeg,
-Audio::WMA, wmainfo...), and no library is used. These four sources, and nothing else:
+**Written without Microsoft's ASF specification** (its licence: "The Text encoding; ASF not read",
+below), in any revision or excerpt: it wasn't opened for this reader. No other project's source was
+read (ffmpeg, Audio::WMA, wmainfo...), and no library is used. These four sources, and nothing else:
 
 | Source | Its version and date | What's used |
 | --- | --- | --- |
@@ -281,18 +280,18 @@ Audio::WMA, wmainfo...), and no library is used. These four sources, and nothing
 | The streams' types (audio, video, command, binary, the extended audio type) and error corrections (none, audio spread) | VLC (libasf_guid.h); audio's and video's also LoC |
 | The duration: play duration less preroll | Windows' own files and the Shell's System.Media.Duration; VLC's asf.c agrees |
 
-## Task 159: the Text encoding; ASF not read
+## The Text encoding; ASF not read
 
 | Specification | Its version and date | What's used |
 | --- | --- | --- |
-| The engine's encoding tables (WHATWG's Encoding Standard, as Decode text uses them: `src-shared/encodings`) | as task 135 | the Text encoding's decoders; no new table |
-| Microsoft, Advanced Systems Format (ASF) Specification | Revision 01.20.06, January 2012 (the Download Center's version 1.20.06, published 2012-05-08) | **Only its End User License Agreement and its table of contents were read.** Its term ended on 2012-01-01, and after that "you must cease creating any new Implementations". So nothing of it is used; task 161's ASF reader is written without it (above). Revisions 01.20.05 (June 2010) and 01.20.03 (December 2004) carry the same terms |
+| The engine's encoding tables (WHATWG's Encoding Standard, as Decode text uses them: `src-shared/encodings`) | as in `src-shared/encodings/SOURCES.md` | the Text encoding's decoders; no new table |
+| Microsoft, Advanced Systems Format (ASF) Specification | Revision 01.20.06, January 2012 (the Download Center's version 1.20.06, published 2012-05-08) | **Only its End User License Agreement and its table of contents were read.** Its term ended on 2012-01-01, and after that "you must cease creating any new Implementations". So nothing of it is used; the ASF reader is written without it (above). Revisions 01.20.05 (June 2010) and 01.20.03 (December 2004) carry the same terms |
 
-## Task 158: Parse media (video)
+## Parse media (video)
 
 No library, and no library's source read (ffmpeg, MediaInfo, libmatroska, libebml, mp4v2, Bento4,
 GPAC): the readers are written from these documents, as the author knows them (none was fetched for
-this task; "as published" means the version publicly served). Where a document is silent, the
+them; "as published" means the version publicly served). Where a document is silent, the
 record says so (ENGINE.md, "Video").
 
 | Specification | Its version and date | What's used |
@@ -315,13 +314,13 @@ record says so (ENGINE.md, "Video").
 | OpenDML AVI File Format Extensions | 1.02, 1997-02-28 | odml, dmlh's total frames, indx (AVISUPERINDEX's header), the AVIX RIFFs, vprp (VideoPropHeader) |
 | Adobe, "Video File Format Specification, Version 10.1" (FLV and F4V) | 2010-06 | Annex E: the FLV header, the tags, AUDIODATA's and VIDEODATA's first bytes, AACAUDIODATA, AVCVIDEOPACKET, SCRIPTDATA, onMetaData's properties |
 | Adobe, "Action Message Format -- AMF 0" | 2007-12 | the AMF 0 types: number, boolean, string, object, null, undefined, reference, ECMA array, object end, strict array, date, long string, XML document, typed object |
-| Microsoft's registered WAVE format tags (mmreg.h's list, as RFC 2361 and learn.microsoft.com give them) | as published | AVI's audio format tags beyond 157's (AAC, WMA, AC-3, DTS) |
+| Microsoft's registered WAVE format tags (mmreg.h's list, as RFC 2361 and learn.microsoft.com give them) | as published | AVI's audio format tags beyond WAV's (AAC, WMA, AC-3, DTS) |
 
-## Task 157: Parse media (audio)
+## Parse media (audio)
 
 No library, and no library's source read (TagLib, ffmpeg, MediaInfo, mutagen, libFLAC, libvorbis,
 libopus, id3lib): the readers are written from these documents, as the author knows them (none was
-fetched for this task; "as published" means the version publicly served). Where a document is
+fetched for them; "as published" means the version publicly served). Where a document is
 silent, the record says so (ENGINE.md, "Audio").
 
 | Specification | Its version and date | What's used |
@@ -354,11 +353,11 @@ silent, the record says so (ENGINE.md, "Audio").
 | Apple, QuickTime File Format Specification, "Metadata" and the user data ©-types | 2016 | meta (QuickTime's plain box), ilst, data's type indicator and locale, the well-known types (UTF-8, UTF-16, JPEG, PNG, BMP, signed and unsigned integers), ©nam, ©ART, ©alb, ©day, ©cmt, ©wrt, ©too, ©gen, ©lyr, cprt, `----` with mean and name |
 | Not in a public specification: iTunes' aART, trkn, disk, gnre and covr's type 0; Nero's chpl | — | read as real files lay them out (ENGINE.md says how); our writer's files and AVFoundation's are their check |
 
-## Task 145: Parse media (images)
+## Parse media (images)
 
 No library, and no library's source read (exiv2, ExifTool, TagLib, ffmpeg, MediaInfo): the
 readers are written from these documents, as the author knows them. Nothing was downloaded for
-this task.
+them.
 
 | Specification | Its version and date | What's used |
 | --- | --- | --- |

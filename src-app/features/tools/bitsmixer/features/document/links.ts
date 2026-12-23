@@ -18,6 +18,7 @@
  */
 import { docFile } from '@shared/tools/bitsmixer/client/desktop';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmFileRef } from '@shared/tools/bitsmixer/client/types';
 import {
   isKnownSourceDoc,
@@ -982,9 +983,9 @@ export async function embed(
 export type FillFile = (client: BmClient, file: string) => Promise<void>;
 
 /**
- * What became of the file a save that didn't finish was writing: removed; kept (the host couldn't
- * remove it, so it holds only part of the data); untouched (a chosen file that still holds what
- * it held before); null when no file was made yet
+ * What became of the file a save that didn't finish was writing: removed; kept (it was written in
+ * place, or couldn't be removed, so it holds only part of the data); untouched (a chosen file that
+ * still holds what it held before); null when no file was made yet
  */
 export type SavePartial = 'removed' | 'kept' | 'untouched' | null;
 
@@ -992,12 +993,15 @@ export type SavePartial = 'removed' | 'kept' | 'untouched' | null;
 export class SaveFailed extends Error {
   readonly reason: unknown;
   readonly partial: SavePartial;
+  /** The path of the partial file, when the desktop's host couldn't remove it */
+  readonly left?: string;
 
-  constructor(reason: unknown, partial: SavePartial) {
+  constructor(reason: unknown, partial: SavePartial, left?: string) {
     super(reason instanceof Error ? reason.message : String(reason));
     this.name = 'SaveFailed';
     this.reason = reason;
     this.partial = partial;
+    this.left = left;
   }
 }
 
@@ -1110,13 +1114,13 @@ async function copyInto(file: File, out: FileSystemFileHandle, watch?: SaveWatch
 
 /**
  * Saves bytes into a file the user chooses, in each host's way, the choice always first: the
- * desktop's save dialog and a file its host opens to save into; VS Code's save dialog, written by
- * the extension from the editor's folder; the web's picker (or a download), from a scratch file in
- * the origin's private file system. `fill` writes the bytes into the file the engine has open,
- * which accepts writes only as a save target. A save that doesn't finish removes the file it was
- * writing and throws `SaveFailed`; a web picker that wants a new click throws `SaveNeedsClick`.
- * The web's picker is that of the window the save was asked in, `watch.win` or the one focused at
- * the call, and so is the new click's.
+ * desktop's save dialog and a file its host makes beside the chosen one, which replaces it when
+ * whole; VS Code's save dialog, written by the extension from the editor's folder; the web's picker
+ * (or a download), from a scratch file in the origin's private file system. `fill` writes the bytes
+ * into the file the engine has open, which accepts writes only as a save target. A save that
+ * doesn't finish throws `SaveFailed`, which says what became of the chosen file; a web picker that
+ * wants a new click throws `SaveNeedsClick`. The web's picker is that of the window the save was
+ * asked in, `watch.win` or the one focused at the call, and so is the new click's.
  * The path on the desktop and in VS Code; null when the user cancels the choice, and on the web
  */
 export async function saveBytesAs(
@@ -1138,7 +1142,17 @@ export async function saveBytesAs(
       create: true,
       target: 'save',
     });
-    await fillDesktopSave(client, String(opened.file), fill);
+    const file = String(opened.file);
+    // `created`: no file could be made beside the chosen name, so the host made that one
+    if (opened.staged === true || opened.created === true)
+      await fillStaged(
+        client,
+        file,
+        fill,
+        opened.replaces === true ? 'untouched' : 'removed',
+        watch?.signal
+      );
+    else await fillInPlace(client, file, fill);
     return r.path;
   }
   if (d.host === 'vscode') return (await saveVscode(name, fill))?.path ?? null;
@@ -1158,16 +1172,59 @@ export async function saveBytesAs(
   return out ? saveWeb(d.docId, name, fill, out, watch) : null;
 }
 
-export async function fillDesktopSave(client: BmClient, file: string, fill: FillFile) {
+/**
+ * What a staged save that failed left, from the host's answers to its commit and its abort: a file
+ * either couldn't remove, by its path. A commit that failed has ended the save, so its abort is
+ * refused as not approved; any other refusal leaves the staged file's end unknown
+ */
+function whatIsLeft(
+  partial: SavePartial,
+  committed: unknown,
+  aborted: unknown
+): [SavePartial, string?] {
+  for (const e of [committed, aborted])
+    if (e instanceof BmError && e.values?.left)
+      return [partial === 'removed' ? 'kept' : partial, e.values.left];
+  const ended = !aborted || (aborted instanceof BmError && aborted.reason === 'not-approved');
+  return [ended || partial === 'untouched' ? partial : null];
+}
+
+/**
+ * Fills the file the desktop's host made for a save, then has it put in the chosen one's place.
+ * `partial`: what a failure leaves at the chosen name
+ */
+export async function fillStaged(
+  client: BmClient,
+  file: string,
+  fill: FillFile,
+  partial: SavePartial,
+  signal?: AbortSignal
+): Promise<void> {
+  try {
+    await fill(client, file);
+    signal?.throwIfAborted();
+    await docFile(globalThis, { op: 'saveCommit', file });
+  } catch (error) {
+    // The host kept the whole data under another name, which this error gives
+    if (error instanceof BmError && error.reason === 'save-stage-kept') throw error;
+    const aborted: unknown = await docFile(globalThis, { op: 'saveAbort', file }).then(
+      () => null,
+      (e: unknown) => e
+    );
+    throw new SaveFailed(error, ...whatIsLeft(partial, error, aborted));
+  }
+}
+
+/**
+ * Fills the chosen file itself, in a folder that allows no new file beside it. After a failure it
+ * stays, with part of the data: once removed, it couldn't be made again there
+ */
+async function fillInPlace(client: BmClient, file: string, fill: FillFile): Promise<void> {
   try {
     await fill(client, file);
   } catch (error) {
-    throw new SaveFailed(
-      error,
-      await removal(
-        async () => (await docFile(globalThis, { op: 'removeSaved', file })).removed === true
-      )
-    );
+    await docFile(globalThis, { op: 'close', file }).catch(() => undefined);
+    throw new SaveFailed(error, 'kept');
   }
   await docFile(globalThis, { op: 'close', file });
 }

@@ -107,6 +107,16 @@ std::string hostError(const std::string& code, const std::string& message,
     return r.dump();
 }
 
+// The error of `reply` with a file for the page to show, as `values.<name>`
+std::string withPath(const std::string& reply, const char* name, const std::string& path) {
+    Json r = Json::parse(reply);
+    Json values = Json::object();
+    values.set(name, path);
+    json_object_object_add(r.get("error"), "values", values.o);
+    values.o = nullptr;
+    return r.dump();
+}
+
 double msSince(Clock::time_point t) {
     return std::chrono::duration<double, std::milli>(Clock::now() - t).count();
 }
@@ -180,8 +190,14 @@ struct EngineHost::Impl {
         bool saveTarget = false; // a file the user chose to save data into (fileWrite's)
         std::string destination; // The bound path, when the open file is its staging file
         unsigned destinationMode = 0;
+        bool created = false; // the chosen file itself, made for the save: it goes when that fails
         bool finishing = false;
+        // Its staging file is being copied into the destination: only that copy's thread removes
+        // the record and the file, which is the only whole one until the end
+        bool copying = false;
     };
+    int copies = 0; // the threads that copy; shutdown() waits for them
+    std::condition_variable copied;
     std::set<std::string> saveApproved; // paths from the save dialog
     std::string workDir;
     std::string libraryDir; // the chain library (Library.h)
@@ -315,6 +331,7 @@ struct EngineHost::Impl {
         {
             std::lock_guard<std::mutex> l(mu);
             for (auto& [path, rec] : files) {
+                if (rec.f.handle == -1) continue; // a save being finished
                 fileList.emplace_back(rec.id, rec.f.handle);
                 stamps.push_back(rec.f.stamp);
                 sizes.push_back(rec.f.size);
@@ -945,6 +962,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         Json r = Json::object();
         r.setB("ok", true).set("file", id).setU("size", size).setB("writable", writable);
         r.set("path", path);
+        if (!destination.empty()) {
+            std::error_code ec;
+            r.setB("staged", true).setB("replaces", fs::exists(u8path(destination), ec));
+        }
         return r.dump();
     };
     // Saving into any open file could invalidate a reader or replace a writer's handle.
@@ -981,14 +1002,15 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         }
         return nullptr;
     };
-    auto openSave = [&](const std::string& chosen, bool staged = false) {
+    // Opens a staging file beside the chosen one. `fromDialog`: a save into the file its dialog
+    // just returned, which may also be written directly
+    auto openSave = [&](const std::string& chosen, bool fromDialog = false) {
         std::error_code error;
         const auto stageError = [&] {
             return hostError(AtomicFile::stagingDenied(error) ? "save-folder" : "open-failed",
                              error.message());
         };
-        const auto path =
-            staged ? u8string(AtomicFile::destination(u8path(chosen), error)) : chosen;
+        const auto path = u8string(AtomicFile::destination(u8path(chosen), error));
         if (path.empty()) return stageError();
         {
             std::lock_guard<std::mutex> l(d->mu);
@@ -997,13 +1019,42 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                                                ? "this file is already being written"
                                                : "this file is being read by the sheet");
         }
-        if (!staged) return open(path, true, true);
+        std::error_code ec;
+        const bool exists = fs::exists(u8path(path), ec);
+        if (fromDialog && exists) {
+            // A file another program holds, or one that's read-only, is refused before the data is
+            // written beside it. The replacement alone would find the first only at the end, and on
+            // POSIX it would replace the second
+            OpenedFile current;
+            bool writable = false;
+            std::string why;
+            if (!openDocForEngine(path, false, current, writable, why)) {
+                // Windows' sharing and lock violations, and POSIX's lock of another BinEye
+                const bool held = why.find("(32)") != std::string::npos ||
+                                  why.find("(33)") != std::string::npos ||
+                                  why.find("Resource busy") != std::string::npos;
+                return hostError(held ? "save-file-open" : "open-failed", why);
+            }
+            closeOpened(current);
+            if (!writable) return hostError("open-failed", "the save target is not writable");
+        }
         AtomicFile::sweepAbandoned(u8path(path));
         const auto temp = AtomicFile::reserve(u8path(path), error);
-        if (temp.path.empty()) return stageError();
+        if (temp.path.empty()) {
+            if (!fromDialog || !AtomicFile::stagingDenied(error)) return stageError();
+            // The folder allows no new file, but the one there can be written
+            if (exists) return open(path, true, true);
+            // A system that asks the user which files an app may use can allow the chosen name and
+            // nothing beside it
+            if (ec) return stageError();
+            Json made = Json::parse(open(path, true, true));
+            if (!json_object_get_boolean(made.get("ok"))) return stageError();
+            std::lock_guard<std::mutex> l(d->mu);
+            d->files[path].created = true;
+            return made.setB("created", true).dump();
+        }
         const auto reply = open(u8string(temp.path), false, true, path, temp.mode);
         if (!json_object_get_boolean(Json::parse(reply).get("ok"))) {
-            std::error_code ec;
             fs::remove(temp.path, ec);
         }
         return reply;
@@ -1081,11 +1132,15 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             }
             {
                 std::lock_guard<std::mutex> l(d->mu);
-                gone.swap(d->files);
+                for (auto it = d->files.begin(); it != d->files.end();) {
+                    const auto next = std::next(it);
+                    if (!it->second.copying) gone.insert(d->files.extract(it));
+                    it = next;
+                }
             }
             for (auto& [path, rec] : gone) {
                 closeOpened(rec.f);
-                if (!rec.destination.empty()) {
+                if (!rec.destination.empty() || rec.created) {
                     std::error_code ec;
                     fs::remove(u8path(path), ec);
                 }
@@ -1136,7 +1191,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         } catch (const links::SaveDestinationsReadError& e) {
             done(hostError("save-destinations-unreadable", e.what()));
         } catch (const std::exception& e) {
-            done(hostError("save-destination", e.what()));
+            done(hostError("save-choice", e.what()));
         }
         return;
     }
@@ -1187,7 +1242,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 if (path.empty())
                     done(hostError("not-approved", "choose a file to write first"));
                 else
-                    done(openSave(path, true));
+                    done(openSave(path));
                 return;
             } else {
                 const auto path = store.get(owner, node);
@@ -1204,7 +1259,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         } catch (const links::SaveDestinationsReadError& e) {
             done(hostError("save-destinations-unreadable", e.what()));
         } catch (const std::exception& e) {
-            done(hostError("save-destination", e.what()));
+            done(hostError("save-choice", e.what()));
         }
         return;
     }
@@ -1217,7 +1272,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             std::lock_guard<std::mutex> l(d->mu);
             epoch = d->pageEpoch;
             for (auto& [path, rec] : d->files) {
-                if (rec.id == id && !rec.destination.empty() && !rec.finishing) {
+                if (rec.id == id && (!rec.destination.empty() || rec.created) && !rec.finishing) {
                     rec.finishing = true;
                     temp = path;
                     break;
@@ -1228,7 +1283,66 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(hostError("not-approved", "only a bound save target can be finished"));
             return;
         }
-        auto finish = [d, done, temp, id, epoch, commit, saveConflict](const std::string&) {
+        // What a commit that replaced nothing answers; `removeStaging` false when the staging file
+        // is the only whole one
+        auto refusal = [](AtomicFile::ReplaceResult result, const std::string& path,
+                          const std::string& error, bool& removeStaging) {
+            if (result == AtomicFile::ReplaceResult::locked)
+                return hostError("save-file-open", error);
+            if (result != AtomicFile::ReplaceResult::kept)
+                return hostError("save-destination", error);
+            removeStaging = false;
+            return withPath(hostError("save-stage-kept", error), "path", path);
+        };
+        // The staging file's bytes into a destination that can't be replaced, on a thread of its
+        // own: a large file takes as long as its disk or its network does
+        auto copyInto = [d, done, id, saveConflict, refusal](const Impl::FileRec& rec,
+                                                             const std::string& temp) {
+            std::thread([d, done, id, saveConflict, refusal, destination = rec.destination,
+                         staged =
+                             AtomicFile::StagingFile{u8path(temp), rec.destinationMode}]() mutable {
+                std::string reply = kOk;
+                bool removeStaging = true;
+                for (int attempt = 0;; ++attempt) {
+                    // Held until the destination is open, so no reader arrives in between
+                    std::unique_lock<std::mutex> l(d->mu);
+                    if (const char* conflict = saveConflict(destination, id)) {
+                        reply = hostError(conflict, "the destination is open in BinEye");
+                        break;
+                    }
+                    std::string error;
+                    const auto result = AtomicFile::copyStaged(staged, u8path(destination), &error,
+                                                               [&l] { l.unlock(); });
+                    if (result == AtomicFile::ReplaceResult::replaced) break;
+                    if (result == AtomicFile::ReplaceResult::locked && attempt < 9) {
+                        l.unlock();
+                        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                        continue;
+                    }
+                    reply = refusal(result, u8string(staged.path), error, removeStaging);
+                    break;
+                }
+                if (removeStaging) {
+                    std::error_code ec;
+                    fs::remove(staged.path, ec);
+                    if (ec && reply != kOk) reply = withPath(reply, "left", u8string(staged.path));
+                }
+                {
+                    std::lock_guard<std::mutex> l(d->mu);
+                    for (auto it = d->files.begin(); it != d->files.end(); ++it) {
+                        if (it->second.id != id) continue;
+                        d->files.erase(it);
+                        break;
+                    }
+                }
+                done(reply);
+                std::lock_guard<std::mutex> l(d->mu);
+                --d->copies;
+                d->copied.notify_all();
+            }).detach();
+        };
+        auto finish = [d, done, temp, id, epoch, commit, saveConflict, refusal,
+                       copyInto](const std::string&) {
             std::string reply = kOk;
             // Hold the registry for each replacement, but let other operations run between tries.
             for (int attempt = 0;; ++attempt) {
@@ -1240,46 +1354,39 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 }
                 auto& rec = it->second;
                 closeOpened(rec.f);
-                bool removeStaging = true;
-                if (commit) {
+                bool removeStaging = !commit || !rec.created;
+                if (commit && !rec.created) {
                     std::string error;
                     if (const char* conflict = saveConflict(rec.destination, id)) {
                         reply = hostError(conflict, "the destination is open in BinEye");
                     } else {
                         const auto result = AtomicFile::replaceStaged(
                             {u8path(temp), rec.destinationMode}, u8path(rec.destination), &error);
-                        const bool locked = result == AtomicFile::ReplaceResult::locked;
-                        if ((locked || result == AtomicFile::ReplaceResult::accessDenied) &&
+                        const bool denied = result == AtomicFile::ReplaceResult::accessDenied;
+                        if ((denied || result == AtomicFile::ReplaceResult::locked) &&
                             attempt < 9) {
                             l.unlock();
                             std::this_thread::sleep_for(std::chrono::milliseconds(20));
                             continue;
                         }
-                        if (result == AtomicFile::ReplaceResult::kept) {
-                            Json values = Json::object();
-                            values.set("path", temp);
-                            Json detail = Json::object();
-                            detail.set("code", "save-stage-kept")
-                                .set("message", error)
-                                .set("values", json_object_get(values.o));
-                            Json failed = Json::object();
-                            reply = failed.setB("ok", false)
-                                        .set("error", json_object_get(detail.o))
-                                        .dump();
-                            removeStaging = false;
-                        } else if (result == AtomicFile::ReplaceResult::replaced) {
-                            removeStaging = false;
-                        } else {
-                            reply =
-                                hostError(locked ? "save-file-open" : "save-destination", error);
+                        if (denied || result == AtomicFile::ReplaceResult::unsupported) {
+                            rec.copying = true;
+                            ++d->copies;
+                            copyInto(rec, temp);
+                            return;
                         }
+                        if (result == AtomicFile::ReplaceResult::replaced)
+                            removeStaging = false;
+                        else
+                            reply = refusal(result, temp, error, removeStaging);
                     }
                 }
                 d->files.erase(it);
                 if (removeStaging) {
                     std::error_code ec;
                     fs::remove(u8path(temp), ec);
-                    if (ec && !commit) reply = hostError("save-destination", ec.message());
+                    if (ec && !commit) reply = hostError("save-left", ec.message());
+                    if (ec) reply = withPath(reply, "left", temp);
                 }
                 break;
             }
@@ -1303,8 +1410,8 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     if (op == "open") {
         std::string path = in.str("path");
         bool create = flag("create");
-        // A save target (target "save"): data saved into a file the save dialog gave, created
-        // here; the engine's fileWrite writes nothing else
+        // A save target (target "save"): data saved into a file the save dialog gave; the engine's
+        // fileWrite writes nothing else
         const bool saveTarget = in.str("target") == "save";
         bool approved;
         {
@@ -1317,44 +1424,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             done(hostError("not-approved", "only a path the user chose can hold a document"));
             return;
         }
-        // A save into a file the engine reads (a value's source, a document): its create would
-        // empty it under the reads (POSIX locks nothing), and a failed save would delete it. The
-        // same words on Windows, where the share mode would refuse it less clearly
-        done(saveTarget ? openSave(path) : open(path, create, false));
-        return;
-    }
-    if (op == "removeSaved") {
-        // A save that didn't finish: the file it was writing goes, so no partial file stays at
-        // the user's path. Only a save target: never a document, its working copy or an input
-        std::string id = in.str("file");
-        std::string path;
-        {
-            std::lock_guard<std::mutex> l(d->mu);
-            for (auto it = d->files.begin(); it != d->files.end(); ++it) {
-                if (it->second.id == id && it->second.saveTarget &&
-                    it->second.destination.empty()) {
-                    path = it->first;
-                    closeOpened(it->second.f);
-                    d->files.erase(it);
-                    break;
-                }
-            }
-        }
-        if (path.empty()) {
-            done(hostError("not-approved", "only a file opened to save into can be removed"));
-            return;
-        }
-        // The engine's handle (a duplicate) closes first; the file is shared for deleting, so
-        // the removal holds either way once the last handle is gone
-        Json c = Json::object();
-        c.set("cmd", "closeFile").set("file", id);
-        command(c.dump(), [done, path](const std::string&) {
-            std::error_code ec;
-            fs::remove(u8path(path), ec);
-            Json r = Json::object();
-            r.setB("ok", true).setB("removed", !ec && !fs::exists(u8path(path), ec));
-            done(r.dump());
-        });
+        done(saveTarget ? openSave(path, true) : open(path, create, false));
         return;
     }
     if (op == "head") {
@@ -1629,7 +1699,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 done(kOk);
             } catch (const std::exception& e) {
                 done(hostError(
-                    "save-destination",
+                    "save-choice",
                     std::string("The link approvals and save destinations were not copied. ") +
                         e.what()));
             }
@@ -2120,10 +2190,12 @@ void EngineHost::shutdown() {
         if (inst->reader.joinable()) inst->reader.join();
     }
     d->joinGraveyard();
-    std::lock_guard<std::mutex> l(d->mu);
+    std::unique_lock<std::mutex> l(d->mu);
+    // A copy stopped here would leave the user's file half old and half new, and nobody to say so
+    d->copied.wait(l, [d] { return d->copies == 0; });
     for (auto& [path, rec] : d->files) {
         closeOpened(rec.f);
-        if (!rec.destination.empty()) {
+        if (!rec.destination.empty() || rec.created) {
             std::error_code ec;
             std::filesystem::remove(std::filesystem::u8path(path), ec);
         }
