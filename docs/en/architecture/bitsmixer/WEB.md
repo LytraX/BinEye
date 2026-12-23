@@ -109,8 +109,8 @@ as the desktop's engine exits with code 2. Each version:
 - **3**: `write`.
 
 **Hostile input.** The worker checks every message before it acts (`checkToWorker`): its type, an
-id of 1..2^53, every field's type and range, offsets and lengths against 2^53 and the largest window or stretch, a file id
-of letters and digits, a source that is a `File` or an OPFS handle. The engine checks requests
+id of 1..2^53, every field's type and range, offsets and lengths against 2^53 and the largest window
+or stretch, a file id of letters and digits, a source that is a `File` or an OPFS handle. The engine checks requests
 again (`worker_main.cpp`). A bad message gets `{ ok: false, error: { code: "bad-command" } }`, or
 nothing when it has no usable id, and the worker goes on. The self-test sends 29 such messages.
 

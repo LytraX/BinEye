@@ -4646,9 +4646,9 @@ The Save actions show why they are unavailable when the input has no value, fail
   save, and a close control. The offer is for the value as it was: it goes when the value's key
   changes (an edit upstream; a source's offer when the source changes), when another sheet,
   definition or document is shown (node ids repeat between sheets), or by its close control. The file
-  the engine writes is opened as a save target, and it writes no other (ENGINE.md, "Documents"). On the desktop the host refuses a save into a file the engine reads (a
-  value's source, the document), by any name of it: "This file is being read by the sheet; choose
-  another name" (HOST.md).
+  the engine writes is opened as a save target, and it writes no other (ENGINE.md, "Documents"). On
+  the desktop the host refuses a save into a file the engine reads (a value's source, the document),
+  by any name of it: "This file is being read by the sheet; choose another name" (HOST.md).
 - **In stretches:** the page reads only the value's first 1 MiB, for the file's type. The engine
   writes the value into the file itself (`valueWrite`: ENGINE.md, "Documents"), a stretch at a time
   as the page asks (`writeInStretches` in `save-value.ts`), each before the next, so a value of
@@ -4665,14 +4665,15 @@ The Save actions show why they are unavailable when the input has no value, fail
   when a sync ends, while a stretch asked after an edit reached the engine is already the new
   value's: a stretch counts only when no edit was in flight from its ask to its answer (the
   client's generation unchanged and synced). Otherwise the save waits for the sync and compares
-  the keys: a new key fails it, the same (an edit undone) writes the stretch again, over what it wrote.
+  the keys: a new key fails it, the same (an edit undone) writes the stretch again, over what it
+  wrote.
 - **Progress:** a save running longer than about a second shows "Saving the data… 12 MiB of
-  300 MiB" in the notice, with **Cancel**, which cancels the
-  engine's write: it stops within a piece of 1 MiB, or at once while the value is still computed,
-  and the file is removed only when the engine has answered. On the web and in VS Code the copy
-  into the chosen file is its own stage, "Writing the chosen file… 120 MiB of
-  300 MiB", its Cancel aborting the copy, which commits nothing. The notice shows only the current
-  save's state: a save that starts puts an earlier one's words away.
+  300 MiB" in the notice, with **Cancel**, which cancels the engine's write: it stops within a piece
+  of 1 MiB, or at once while the value is still computed, and the file is removed only when the
+  engine has answered. On the web and in VS Code the copy into the chosen file is its own stage,
+  "Writing the chosen file… 120 MiB of 300 MiB", its Cancel aborting the copy, which commits
+  nothing. The notice shows only the current save's state: a save that starts puts an earlier one's
+  words away.
 - **The suggested name:** the view's own name when it has one ("Names"), else the title of the node
   the value comes from, through any Reroutes ("Generate QR", a File's file name). A Diff's text
   without a name is called by its two sides ("Key - Message.diff"), a Report's files by its title
