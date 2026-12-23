@@ -1,13 +1,21 @@
 #!/usr/bin/env node
 // The documentation's checks, part of `npm run check` (docs/en/architecture/DOCS.md, "Checks"): the
 // guides keep their limits, every link, op, example and heading named exists, every public op has a
-// page, and every page has a text form. That each page draws in the app is docs-pages.test.tsx's.
+// page, every page has a text form, and a link to a heading of a Markdown page, from another page or
+// from the sources, finds it. That each page draws in the app is docs-pages.test.tsx's.
 //
 //   node scripts/docs/check.mjs
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { importRepo } from '../bitsmixer/lib/ts-hooks.mjs';
+import { REPO } from '../utils/repo.mjs';
+import { isThirdParty, SCOPE } from '../utils/source-scope.mjs';
 
 const { loadSite } = await importRepo('scripts/docs/site.ts');
 const { checkSite } = await importRepo('scripts/docs/check-site.ts');
+const { brokenPageLinks, brokenSourceLinks } = await importRepo('scripts/docs/check-anchors.ts');
 const { readGuide } = await importRepo('scripts/docs/markdown.ts');
 
 /** What no guide may have in its text, each on line 6: reading one has to fail there */
@@ -78,9 +86,52 @@ async function checkLimits(site) {
   return problems;
 }
 
+function git(...args) {
+  const r = spawnSync('git', args, { cwd: REPO, encoding: 'utf8', maxBuffer: 64 << 20 });
+  // git grep ends with 1 when it finds nothing
+  if (r.status !== 0 && !(args[0] === 'grep' && r.status === 1))
+    throw new Error(`git ${args[0]}: ${r.stderr || r.error}`);
+  return r.stdout.split('\n').filter(Boolean);
+}
+
+/** A file's text, or undefined when it isn't there */
+function read(file) {
+  try {
+    return readFileSync(path.join(REPO, file), 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
+/** The headings that the pages and the sources link to are there */
+function checkHeadings() {
+  const listed = git('ls-files', '--cached', '--others', '--exclude-standard', '--', 'docs/en');
+  // A page deleted in the working tree is still listed
+  const pages = [...new Set(listed)]
+    .filter(file => /\.mdx?$/.test(file))
+    .map(file => ({ file, text: read(file) }))
+    .filter(page => page.text !== undefined);
+  const outsidePages = SCOPE.filter(folder => folder !== 'docs/en');
+  // The check's own test has links that lead nowhere
+  const own = ':!scripts/docs/check-anchors.test.ts';
+  const lines = git('grep', '--untracked', '-nIE', '\\.mdx?#', '--', ...outsidePages, own)
+    .map(found => /^(.*?):(\d+):(.*)$/.exec(found))
+    .filter(found => found && !isThirdParty(found[1]))
+    .map(([, file, line, text]) => ({ file, line: Number(line), text }));
+  return [
+    ...brokenPageLinks(pages, { read }),
+    ...brokenSourceLinks(
+      lines,
+      pages.map(page => page.file),
+      { read }
+    ),
+  ];
+}
+
 try {
   const site = await loadSite();
-  const problems = [...checkSite(site), ...(await checkLimits(site))];
+  const problems = [...checkSite(site), ...(await checkLimits(site)), ...checkHeadings()];
   for (const problem of problems) console.log(problem);
   console.log(
     problems.length
