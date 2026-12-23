@@ -1,11 +1,12 @@
 /**
  * A monitor's Save the data as a file… (save-value.ts): the value wired into it, written by the
- * engine a stretch at a time into the file the host opened (`saveBytesAs`, the sources' save
- * path). A save running longer than about a second shows its progress in a quiet notice along the canvas's bottom (save-notice.tsx), with a Cancel; one that
- * fails or is cancelled says why there, and whether the partial file was removed. A save asked in
- * another window (the sidebar's) opens that window's picker and is told there. A cancel of the
- * host's dialog says nothing. A web picker that wants a new click (the click that asked was too
- * long ago) is offered there as "Ready to save", its Save… going on with the same save.
+ * engine a stretch at a time into the file the host opened (`saveBytesAs`, the sources' save path).
+ * A save running longer than about a second shows its progress in a quiet notice along the canvas's
+ * bottom (save-notice.tsx), with a Cancel; one that fails or is cancelled says why there, and
+ * whether the partial file was removed. A save asked in another window (the sidebar's) opens that
+ * window's picker and is told there. A cancel of the host's dialog says nothing. A web picker that
+ * wants a new click (the click that asked was too long ago) is offered there as "Ready to save",
+ * its Save… going on with the same save.
  */
 import { create } from 'zustand';
 import i18n from 'i18next';
