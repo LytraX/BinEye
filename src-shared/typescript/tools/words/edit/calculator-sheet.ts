@@ -162,6 +162,10 @@ export function moveNode(
   );
 }
 
+/** Turn several Reroutes, as `turnReroute` does each */
+export const turnReroutes = (sheet: CalculatorSheetV2, ids: readonly string[]) =>
+  ids.reduce(turnReroute, sheet);
+
 /** Remove a node and its edges; a Reroute is only a bend, so its wires carry on without it */
 export function removeNode(sheet: CalculatorSheetV2, nodeId: string): CalculatorSheetV2 {
   const nodes = sheet.nodes.filter(node => node.id !== nodeId);
@@ -174,6 +178,10 @@ export function removeNode(sheet: CalculatorSheetV2, nodeId: string): Calculator
     : graph.removeNode(sheet.edges, nodeId);
   return { ...sheet, nodes, edges };
 }
+
+/** Remove several nodes, as `removeNode` does each */
+export const removeNodes = (sheet: CalculatorSheetV2, ids: readonly string[]) =>
+  ids.reduce(removeNode, sheet);
 
 /**
  * Connect a transmitter to a receiver, replacing the receiver's existing edge; the same edge again

@@ -96,8 +96,13 @@ const CHANGES: Record<
   addNode: [s => actions.addNode(s, { ...NODES[0], id: 'new' } as NodeV2)],
   setRerouteDirections: [s => actions.setRerouteDirections(s, 'dot', { angleIn: 90 })],
   turnReroute: [s => actions.turnReroute(s, 'dot')],
+  turnReroutes: [s => actions.turnReroutes(s, ['dot'])],
   moveNode: [s => actions.moveNode(s, 'and', 50, 60)],
   removeNode: [s => actions.removeNode(s, 'shl'), ['shl input-a', 'trunc input-a']],
+  removeNodes: [
+    s => actions.removeNodes(s, ['shl', 'trunc']),
+    ['shl input-a', 'trunc input-a', 'fcvt input-a'],
+  ],
   disconnectReceiver: [
     s => actions.disconnectReceiver(s, { node: 'and', port: 'input-b' }),
     ['and input-b'],

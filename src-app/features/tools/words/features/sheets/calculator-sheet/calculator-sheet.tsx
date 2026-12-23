@@ -15,6 +15,8 @@ import {
   useNodeCanvasEngine,
 } from '@features/node-canvas/engine/engine-context';
 import { ConnectionState } from '@features/node-canvas/canvas/connection-state';
+import { onlySelected, selectOnMouseDown, takeFocus } from '@features/node-canvas/canvas/selection';
+import { useSelectionKeys, type SheetSelection } from '@features/node-canvas/canvas/selection-keys';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import { MonitorNodeMoreMenu } from '@/words/features/calculator/nodes/monitor/monitor-node-more-menu';
@@ -36,6 +38,7 @@ import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 import { useWordsSettingsStore } from '@/words/stores/words-settings';
 import { shownCanvas } from '@/words/features/calculator/export/shown-sheet';
 import { onHistoryRestore } from '@/words/stores/history';
+import { renameNode } from '@/words/stores/node-name';
 import { sheetFit } from '@/words/stores/sheet-fit';
 import { onBeforeSessionFlush } from '@/words/stores/persistence';
 import { SheetProps } from '../types';
@@ -108,6 +111,26 @@ function handleNodeDragStart(nodeId: string) {
 
 function handleNodeMove(nodeId: string, x: number, y: number) {
   useCalculatorStore.getState().updateNodePosition(nodeId, x, y);
+}
+
+/** The sheet's selection, for the keys that every node canvas has */
+function selection(): SheetSelection {
+  const { selected, clearSelection, removeNodes, turnReroutes } = useCalculatorStore.getState();
+  const nodes = getCalculatorNodes();
+  return {
+    selected,
+    clear: clearSelection,
+    remove: removeNodes,
+    rename() {
+      const node = onlySelected(selected, nodes);
+      return node !== undefined && renameNode(node.id);
+    },
+    turn() {
+      const dots = selected.filter(id => nodes.find(node => node.id === id)?.type === 'reroute');
+      if (dots.length > 0) turnReroutes(dots);
+      return dots.length > 0;
+    },
+  };
 }
 
 /** A double-click or an Alt-click on a line makes a Reroute in it, where the pointer was */
@@ -205,6 +228,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
 
   useSheetFit(engine, sheetFit);
   useShownCanvas(shownCanvas, engine);
+  useSelectionKeys(useMemo(() => ({ canvas: containerRef, selection }), []));
 
   // An undone or redone step that shows nothing on the screen pans to its nodes, once they're drawn
   useLayoutEffect(
@@ -292,7 +316,14 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   return (
     <div className={styles.root}>
       <CalculatorSidebar />
-      <div className={styles.column} onContextMenu={onContextMenu}>
+      <div
+        className={styles.column}
+        onContextMenu={onContextMenu}
+        onMouseDownCapture={e => {
+          takeFocus(e.target);
+          selectOnMouseDown(e, useCalculatorStore.getState());
+        }}
+      >
         <CalculatorSheetToolbar />
         <NodeMoreMenus values={values} />
 

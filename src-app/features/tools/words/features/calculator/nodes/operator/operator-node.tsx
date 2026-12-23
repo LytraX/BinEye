@@ -45,7 +45,7 @@ import { DynamicConnectionSpinner } from '@features/node-canvas/ui/dynamic-conne
 import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import { NodeFrame } from '../base/node-frame';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { GateIcon, gateIconKind } from './gate-icon';
@@ -331,7 +331,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
 
   const titleRef = useRef<HTMLSpanElement>(null);
   return (
-    <NodeShell
+    <NodeFrame
       node={node}
       zIndex={zIndex}
       onClick={onClick}
@@ -542,7 +542,7 @@ const OperatorNodeComponent: React.FC<KindNodeProps> = ({
           )}
         </div>
       </NodeBody>
-    </NodeShell>
+    </NodeFrame>
   );
 };
 

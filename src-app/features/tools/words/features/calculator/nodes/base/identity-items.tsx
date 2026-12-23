@@ -1,5 +1,6 @@
 /** *Rename…* (a kind with a name), *Copy ID* and *Documentation*, for every node's more menu */
 import { useTranslation } from 'react-i18next';
+import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
 import { useCopyIdItem } from '@features/node-canvas/nodes/copy-id-item';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
@@ -18,6 +19,7 @@ export function useIdentityItems(node: CalculatorNode | null, close: () => void)
     <ContextMenu.Item
       key="rename"
       label={t('ui.names.rename')}
+      keys={shortcutKeys('node.rename')}
       show={isNameable(node)}
       onAction={() => {
         close();

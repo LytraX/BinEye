@@ -84,7 +84,10 @@ const live: LiveDocument<DocumentData> = {
     if (monitor) return 'notMonitor';
     setActiveSheet(id);
     for (const node of ids) useCalculatorStore.getState().bringNodeToFront(node);
-    if (ids.length) sheetFit.showNodes(ids);
+    if (ids.length) {
+      useCalculatorStore.setState({ selected: [...ids] });
+      sheetFit.showNodes(ids);
+    }
     return null;
   },
   drawing: {
@@ -97,15 +100,15 @@ const live: LiveDocument<DocumentData> = {
     holds: () => false,
     visit(id) {
       const { activeSheetId } = useViewStateStore.getState();
-      const { sheetId, nodeZIndexStack } = useCalculatorStore.getState();
+      const { sheetId, nodeZIndexStack, selected } = useCalculatorStore.getState();
       const keptFit = sheetFit.keep();
       const load = wordsDocumentLoad();
       setActiveSheet(id);
       return () => {
         if (wordsDocumentLoad() !== load) return;
         useCalculatorStore.getState().setSheet(sheetId);
-        useCalculatorStore.setState({ nodeZIndexStack });
         setActiveSheet(activeSheetId);
+        useCalculatorStore.setState({ nodeZIndexStack, selected });
         keptFit();
       };
     },

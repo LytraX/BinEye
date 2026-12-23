@@ -252,18 +252,28 @@ export const wordsSide: Side = {
   disconnect: to => doc().disconnectReceiver(active(), { node: to, port: 'input' }),
   addSheet() {
     const id = words.addSheet('calculator');
+    // As the tool's surface does once it's drawn
+    words.showActiveSheet();
     return { id, name: doc().sheets[id].displayName };
   },
   renameSheet: (id, name) => words.renameSheet(id, name),
   select: id => words.setActiveSheet(id),
-  look: (x, y) => doc().setViewport(active(), 1.5, { x, y }),
+  look(x, y, node) {
+    doc().setViewport(active(), 1.5, { x, y });
+    if (node !== null) words.useCalculatorStore.getState().select(node, false);
+  },
   step: direction => void words.applyHistoryStep(direction),
   flush: words.flushHistory,
   save: () => words.markSaved(FILE),
   view() {
     const shown = doc().sheets[active()];
     return shown.type === 'calculator'
-      ? { shown: shown.id, zoom: shown.zoom, pan: shown.pan }
+      ? {
+          shown: shown.id,
+          zoom: shown.zoom,
+          pan: shown.pan,
+          selected: [...words.useCalculatorStore.getState().selected],
+        }
       : { shown: shown.id };
   },
   definition: () => undefined,

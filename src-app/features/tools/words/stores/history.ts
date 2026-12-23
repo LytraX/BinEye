@@ -94,10 +94,14 @@ const core = createHistory<Seen, DocumentData, StepName, Where>({
     to: shown,
     nodes: [],
   }),
-  restore: (step, direction) =>
-    direction === 'undo'
-      ? restore(step.before, step.from, step.nodes)
-      : restore(step.after, step.to, step.nodes),
+  restore(step, direction) {
+    const nodes =
+      direction === 'undo'
+        ? restore(step.before, step.from, step.nodes)
+        : restore(step.after, step.to, step.nodes);
+    useCalculatorStore.setState({ selected: [...nodes] });
+    return nodes;
+  },
   closed: changed => {
     settleUnsaved();
     for (const fn of closeListeners) fn(changed);

@@ -7,6 +7,7 @@ import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { sheetFit } from '@/bitsmixer/stores/sheet-fit';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { sheetFit as wordsFit } from '@/words/stores/sheet-fit';
 import { markLoad } from '@utils/load-marks';
 import { connectPage, TestAgent } from './agent-test-utils';
@@ -50,7 +51,8 @@ describe.each([
     expect(await show({ nodes })).toMatchObject({ window: 'w1', front: true });
     expect(side.shown()).toBe(first);
     expect(fit.pending && fit.nodes).toEqual(nodes);
-    if (side.tool === 'bitsmixer') expect(useSheetStore.getState().selected).toEqual(nodes);
+    const store = side.tool === 'bitsmixer' ? useSheetStore : useCalculatorStore;
+    expect(store.getState().selected).toEqual(nodes);
     const after = await agent.call('describe_document', { document: id });
     expect(after.revision).toBe(revision);
   });

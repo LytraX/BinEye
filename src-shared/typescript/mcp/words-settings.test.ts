@@ -203,6 +203,7 @@ const EDITS: Record<keyof typeof actions, string | null> = {
   moveNode: 'move_node',
   removeBitRange: 'ranges',
   removeNode: 'remove_node',
+  removeNodes: 'remove_node',
   setBitRange: 'ranges',
   setBitRanges: 'ranges',
   setComposerWords: 'wordBits',
@@ -225,6 +226,7 @@ const EDITS: Record<keyof typeof actions, string | null> = {
   setSwitchNodeOn: 'on',
   toggleSelection: 'words',
   turnReroute: 'directions',
+  turnReroutes: 'directions',
   unlinkNumberNode: 'link',
   // A bend is a Reroute and two wires; where the window looks is the user's own
   splitEdge: null,

@@ -7,7 +7,7 @@ import { isKind } from '@shared/tools/words/node-types/models';
 import { getColor32MapperEditableChannels } from '@shared/tools/words/node-types/mapper-color32/model';
 import { NodeBody } from '../base/node-body';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import { NodeFrame } from '../base/node-frame';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import { useColor32MapperHandler } from './use-color32-mapper-handler';
 import { useMapperNodeHandler } from './use-mapper-node-handler';
@@ -63,7 +63,7 @@ const MapperNodeComponent: React.FC<KindNodeProps> = ({
 
   const titleRef = useRef<HTMLSpanElement>(null);
   return (
-    <NodeShell
+    <NodeFrame
       node={node}
       zIndex={zIndex}
       onClick={onClick}
@@ -116,7 +116,7 @@ const MapperNodeComponent: React.FC<KindNodeProps> = ({
           </div>
         </div>
       </NodeBody>
-    </NodeShell>
+    </NodeFrame>
   );
 };
 

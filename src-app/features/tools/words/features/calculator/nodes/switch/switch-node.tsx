@@ -12,7 +12,7 @@ import { useNodeColors } from '../use-node-colors';
 import { NodeBody } from '../base/node-body';
 import { InputKind } from '../base/input-kind';
 import { NodeHeader } from '../base/node-header';
-import { NodeShell } from '@features/node-canvas/nodes/node-shell';
+import { NodeFrame } from '../base/node-frame';
 import nodesStyles from '@features/node-canvas/nodes/nodes.module.scss';
 import styles from './switch-node.module.scss';
 
@@ -75,7 +75,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
 
   const titleRef = useRef<HTMLSpanElement>(null);
   return (
-    <NodeShell
+    <NodeFrame
       node={node}
       zIndex={zIndex}
       onClick={onClick}
@@ -114,7 +114,7 @@ const SwitchNodeComponent: React.FC<KindNodeProps> = ({
           </div>
         </div>
       </NodeBody>
-    </NodeShell>
+    </NodeFrame>
   );
 };
 
