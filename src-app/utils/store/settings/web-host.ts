@@ -32,15 +32,19 @@ export function webSettingsHost(
 
   const host = storageSettingsHost(storage, changed =>
     subscribe(keys => {
-      for (const one of recent()) {
-        const { def, change, before } = one;
-        if (keys && !keys.includes(def.key)) continue;
-        const stored = leafAt(host.read(def), change.path);
-        if (sameJson(stored, change.value)) continue;
-        made = made.filter(other => other !== one);
-        if (sameJson(stored, before)) host.write(def, [change]);
+      try {
+        for (const one of recent()) {
+          const { def, change, before } = one;
+          if (keys && !keys.includes(def.key)) continue;
+          const stored = leafAt(host.read(def), change.path);
+          if (sameJson(stored, change.value)) continue;
+          made = made.filter(other => other !== one);
+          if (sameJson(stored, before)) host.write(def, [change]);
+        }
+      } finally {
+        // A full storage refuses the write: the other tab's change is shown all the same
+        changed(keys);
       }
-      changed(keys);
     })
   );
 
