@@ -1,7 +1,7 @@
 /**
  * Words settings (docs/en/architecture/formats/OTHER_PERSISTED_DATA.md): the key
  * `tool-words-settings` of the settings layer (`@utils/store/settings`, SETTINGS.md): the storage
- * file on the desktop, `localStorage` on the web; in VS Code, Drag Lock and the PNG scale are VS
+ * file on the desktop, `localStorage` on the web; in VS Code, `dragLock` and the PNG scale are VS
  * Code settings (`bineye.words.calculator.*`) and the operations sidebar's state is kept in the
  * extension's `globalState`. Read once when this module loads, over the defaults deeply;
  * written 100 ms after a change; a change made in another window shows at once.

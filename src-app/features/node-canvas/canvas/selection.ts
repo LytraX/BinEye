@@ -87,6 +87,11 @@ export function onlySelected<N extends { id: string }>(
  */
 let waiting: (() => void) | null = null;
 
+/** What the last press cleared, on the empty canvas: a box that starts there and is given up needs it */
+let cleared: readonly string[] = [];
+
+export const clearedByPress = (): readonly string[] => cleared;
+
 export const pressWaits = (): boolean => waiting !== null;
 
 /** The press was a click: it does now what it left to its release */
@@ -113,19 +118,22 @@ export function pressesSeveral(
  * leaves no mouse event at all. A click on a node selects it, Shift or Ctrl (Cmd) adds it or
  * takes it away, at the release when the press can begin a drag of the selection; a right-click keeps
  * a selection the node is in, so its menu acts on the selection; a click on the empty canvas clears,
- * but one with Shift, where a box begins. A pan with Space changes nothing
+ * but one with Shift, whose box adds to the selection. A pan with Space changes nothing
  */
 export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: SelectionStore): void {
   const target = e.target;
   waiting = null;
+  cleared = [];
   // From a portal (a node's menu or popover), or off the canvas (the view bar): not a click here
   if (!(target instanceof Element) || !e.currentTarget.contains(target)) return;
   if (!target.closest(CANVAS) || target.closest(SELECTION_BAR)) return;
   if (store.spacePressed) return;
   const nodeId = target.closest(CANVAS_NODE)?.getAttribute('data-node-canvas-node');
   if (!nodeId) {
-    if (e.button === 0 && !(isShortcut(e, 'selection.box') && onEmptyCanvas(target)))
+    if (e.button === 0 && !(isShortcut(e, 'selection.box') && onEmptyCanvas(target))) {
+      cleared = store.selected;
       store.clearSelection();
+    }
     return;
   }
   if (e.button === 2) {

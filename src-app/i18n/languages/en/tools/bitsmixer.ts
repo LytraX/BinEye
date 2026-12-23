@@ -2769,8 +2769,8 @@ export default {
   settings: {
     title: 'BitsMixer',
     sheet: 'Sheet',
-    dragLock: 'Drag Lock',
-    dragLockHint: 'Dragging the sheet’s empty ground pans it. Off, it pans only with Space held.',
+    dragLock: 'Drag moves the sheet',
+    dragLockHint: 'Off, a drag on the empty sheet selects nodes, and Space with a drag moves it.',
     converters: 'Converters',
     convertersHint:
       'A wire from bytes into a port that takes text gets a Decode text chip. Off, the wire is refused.',

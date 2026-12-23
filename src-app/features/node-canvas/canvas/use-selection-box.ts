@@ -1,6 +1,7 @@
 /**
- * The selection box: Shift and a drag on the empty canvas select the nodes the box touches, with those
- * selected before it. Its frame is written to the DOM, so only the nodes that join or leave are drawn.
+ * The selection box: a drag on the empty canvas selects the nodes the box touches. With Shift they join
+ * those selected before it; without, when such a drag doesn't pan, the box makes a new selection. Its
+ * frame is written to the DOM, so only the nodes that join or leave are drawn.
  */
 import type React from 'react';
 import { useCallback } from 'react';
@@ -10,7 +11,7 @@ import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { CanvasNode } from '../nodes/types';
 import { onEmptyCanvas } from './empty-canvas';
 import { isDragFrom, preventSelectionStart, type PointerSession } from './pointer-session';
-import type { CanvasSelection } from './selection';
+import { clearedByPress, type CanvasSelection } from './selection';
 
 /** The box between two corners, whichever they are */
 export const boxBetween = (a: { x: number; y: number }, b: { x: number; y: number }): Rect => ({
@@ -24,6 +25,8 @@ interface SelectionBoxProps {
   nodes: readonly CanvasNode[];
   sheetKey: string | number;
   selection: CanvasSelection;
+  /** A drag without Shift pans */
+  dragLock: boolean;
 }
 
 /** Gives the canvas's mouse down handler: true when the press can become a box */
@@ -36,11 +39,13 @@ export function useSelectionBox(
 ) {
   return useCallback(
     (e: React.MouseEvent): boolean => {
-      if (!isShortcut(e, 'selection.box') || !onEmptyCanvas(e.target)) return false;
+      const { sheetKey, selection, dragLock } = latest.current;
+      const adds = isShortcut(e, 'selection.box');
+      if ((!adds && dragLock) || !onEmptyCanvas(e.target)) return false;
       preventSelectionStart(e);
 
-      const { sheetKey, selection } = latest.current;
-      const before = selection.selected();
+      const before = adds ? selection.selected() : clearedByPress();
+      const kept = adds ? before : [];
       const start = { clientX: e.clientX, clientY: e.clientY };
       const corner = engine.screenToWorld(e.clientX, e.clientY);
       let pointer = start;
@@ -54,10 +59,10 @@ export function useSelectionBox(
       const select = (box: Rect | null) => {
         const ids = there();
         const taken = ids.filter(id => {
-          const rect = box && !before.includes(id) && engine.getNodeRect(id);
+          const rect = box && !kept.includes(id) && engine.getNodeRect(id);
           return rect && rectsOverlap(box, rect);
         });
-        const next = [...before.filter(id => ids.includes(id)), ...taken];
+        const next = [...(box ? kept : before).filter(id => ids.includes(id)), ...taken];
         const now = selection.selected();
         if (next.length !== now.length || next.some((id, i) => id !== now[i])) selection.set(next);
       };
@@ -96,7 +101,7 @@ export function useSelectionBox(
         },
         onEscape() {
           close();
-          if (drawing) select(null);
+          select(null);
           return true;
         },
       });

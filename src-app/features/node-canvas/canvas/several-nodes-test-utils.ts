@@ -415,6 +415,101 @@ export function boxSelects(sheet: () => SheetOfThree) {
   });
 }
 
+/** What a drag on the empty canvas does, by the toolbar's two buttons and by the tool's setting */
+export function dragMovesOrSelects(
+  sheet: () => SheetOfThree,
+  setting: { get(): boolean; set(moves: boolean): void }
+) {
+  const canvas = () => document.querySelector('[data-node-canvas-container]') as HTMLElement;
+  const world = () => document.querySelector<HTMLElement>('[data-node-canvas-world]')?.style;
+  const frame = () => document.querySelector('[data-node-canvas-box]') as HTMLElement;
+  const button = (name: string) => screen.getByRole('button', { name });
+  const pressed = () =>
+    ['Move', 'Select'].filter(name => button(name).ariaPressed === 'true').join();
+  /** From below `a` to over it, clear of the others */
+  const dragOverA = () => {
+    press(canvas(), { x: 2, y: 300 });
+    moveMouse(60, 120);
+  };
+
+  describe('Move and Select', () => {
+    beforeEach(() => act(() => setting.set(true)));
+    afterEach(() => act(() => setting.set(true)));
+
+    it('are the setting, whichever changes it; the one in use changes nothing', () => {
+      expect(button('Move').parentElement).toHaveAccessibleName('Drag on the sheet');
+      expect(pressed()).toBe('Move');
+      fireEvent.click(button('Select'));
+      expect(setting.get()).toBe(false);
+      expect(pressed()).toBe('Select');
+      fireEvent.click(button('Select'));
+      expect(setting.get()).toBe(false);
+      act(() => setting.set(true));
+      expect(pressed()).toBe('Move');
+      fireEvent.click(button('Move'));
+      expect(setting.get()).toBe(true);
+    });
+
+    it('in Move a plain drag pans, draws no box and clears the selection', () => {
+      const drawn = world()?.transform;
+      click(gripOf(sheet().c));
+      dragOverA();
+      expect(frame()).not.toBeVisible();
+      expect(world()?.transform).not.toBe(drawn);
+      release();
+      expect(sheet().selected()).toEqual([]);
+    });
+
+    it('in Select it draws a box that selects anew, and with Shift adds', () => {
+      const { a, b, c } = sheet();
+      act(() => setting.set(false));
+      const drawn = world()?.transform;
+      for (const first of [undefined, c]) {
+        if (first) click(gripOf(first));
+        dragOverA();
+        expect(frame()).toBeVisible();
+        expect(sheet().selected()).toEqual([a]);
+        release();
+        expect(sheet().selected()).toEqual([a]);
+      }
+      click(gripOf(b));
+      press(canvas(), { x: 2, y: 300 }, { shiftKey: true });
+      moveMouse(60, 120);
+      release();
+      expect(sheet().selected()).toEqual([b, a]);
+      expect(world()?.transform).toBe(drawn);
+    });
+
+    it('in Select Escape brings back what was selected before the press; a click clears it', () => {
+      const { b, c } = sheet();
+      act(() => setting.set(false));
+      click(gripOf(b));
+      click(gripOf(c), { shiftKey: true });
+      for (const drawn of [true, false]) {
+        press(canvas(), { x: 2, y: 300 });
+        expect(sheet().selected()).toEqual([]);
+        if (drawn) moveMouse(60, 120);
+        expect(!frame().hidden).toBe(drawn);
+        pressKey('Escape');
+        expect(frame()).not.toBeVisible();
+        expect(sheet().selected()).toEqual([b, c]);
+        moveMouse(70, 130);
+        release();
+        expect(sheet().selected()).toEqual([b, c]);
+      }
+      press(canvas(), { x: 2, y: 300 });
+      moveMouse(4, 301);
+      release();
+      expect(sheet().selected()).toEqual([]);
+      // A box that starts from nothing goes back to nothing, whatever an earlier press cleared
+      dragOverA();
+      pressKey('Escape');
+      release();
+      expect(sheet().selected()).toEqual([]);
+    });
+  });
+}
+
 const theBar = () => document.querySelector<HTMLElement>('[data-selection-bar] [role="group"]');
 export const barButton = (id: string) =>
   document.querySelector(

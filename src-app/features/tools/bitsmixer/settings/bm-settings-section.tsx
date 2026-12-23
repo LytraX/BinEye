@@ -1,5 +1,5 @@
 /**
- * BitsMixer's settings (the store `bm-settings.ts`): the sheet's Drag Lock, Converters and PNG
+ * BitsMixer's settings (the store `bm-settings.ts`): what a drag on the sheet does, Converters and PNG
  * export scale (the same values as the sheet's view bar), and *Embed added files up to*, applied at once
  */
 import { useTranslation } from 'react-i18next';

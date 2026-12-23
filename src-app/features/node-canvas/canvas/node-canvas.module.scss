@@ -4,6 +4,32 @@
   position: relative;
   overflow: hidden;
   background: var(--node-canvas-background);
+
+  // What a drag there would do. `shift-held` is set at the key (use-shift-mark.ts)
+  &[data-node-canvas-drag='pans'],
+  &[data-node-canvas-drag='pans-all'] {
+    cursor: grab;
+  }
+
+  &[data-node-canvas-drag='panning'] {
+    cursor: grabbing;
+  }
+
+  &[data-node-canvas-drag='selects'],
+  &[data-node-canvas-drag='pans'][data-shift-held] {
+    cursor: crosshair;
+  }
+}
+
+// The crosshair is the empty canvas's alone. Each child has a cursor of its own, so Shift restyles
+// none of the nodes; `:where` leaves every other rule for a cursor the stronger one
+:where(.container[data-node-canvas-drag='pans'] > *) {
+  cursor: grab;
+}
+
+:where(.container[data-node-canvas-drag='selects'] > *),
+:where(.container[data-node-canvas-drag='pans'] [data-node-canvas-node]) {
+  cursor: default;
 }
 
 // Pan/zoom layer holding both lines and nodes; the engine writes its transform.
@@ -70,13 +96,18 @@
   &[hidden] {
     display: none;
   }
+}
 
-  // Over all the canvas, so nothing under the pointer reacts while the box is drawn: a sheet of many
-  // nodes would be restyled on every move
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -200vmax;
-    pointer-events: auto;
+// Over the whole page while the box is drawn, as the splitter's: it keeps the cursor, and nothing under
+// the pointer reacts, or a sheet of many nodes would be restyled on every move
+.boxCover {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  cursor: crosshair;
+  user-select: none;
+
+  .selectionBox[hidden] + & {
+    display: none;
   }
 }

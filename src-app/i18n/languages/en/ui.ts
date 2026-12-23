@@ -97,8 +97,15 @@ export default {
   viewControls: {
     resetZoom: 'Reset Zoom',
     centerFit: 'Center & Fit',
-    dragLock: 'Drag Lock',
     more: 'More view controls',
+  },
+  // What a drag on a node sheet's empty canvas does (features/node-canvas/ui/canvas-drag-toggle.tsx)
+  canvasDrag: {
+    label: 'Drag on the sheet',
+    move: 'Move',
+    moveHint: 'Drag the sheet to move it\n{{key}} and a drag select nodes',
+    select: 'Select',
+    selectHint: 'Drag over nodes to select them\n{{key}} and a drag move the sheet',
   },
   // A node sheet's Export menu and its setting (features/node-canvas/ui/export-menu.tsx)
   sheetExport: {

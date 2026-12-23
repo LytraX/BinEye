@@ -23,6 +23,7 @@ import styles from './node-canvas.module.scss';
 import { scrollerFor, wheelAction, type WheelGesture } from './wheel-rule';
 import { dropToAddRelease } from './drop-to-add';
 import { overCanvas } from './empty-canvas';
+import { useShiftMark } from './use-shift-mark';
 import { useSpacePan } from './use-space-pan';
 import { preventSelectionStart, trackPointer, type PointerSession } from './pointer-session';
 import { useNodeDrag, type NodeDragProps } from './use-node-drag';
@@ -115,7 +116,7 @@ export interface NodeCanvasProps<N extends CanvasNode> extends NodeDragProps {
   renderScale: number;
   /** Space is held: dragging anywhere pans */
   spacePressed: boolean;
-  /** Dragging the empty canvas pans */
+  /** A drag on the empty canvas pans; false: it draws a selection box */
   dragLock: boolean;
   /** The connection being dragged (its line, if it had one, is hidden meanwhile) */
   connectionState: ConnectionState | null;
@@ -207,7 +208,6 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     return () => window.removeEventListener('mouseup', remember, { capture: true });
   }, []);
   const [isPanning, setIsPanning] = useState(false);
-  const [isOverNode, setIsOverNode] = useState(false);
 
   // The latest props, for the stable handlers (they read them when the event happens)
   const propsRef = useRef(props);
@@ -278,6 +278,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   // --- Keyboard ---
 
   useSpacePan(containerRef, pressed => propsRef.current.onSpacePressedChange(pressed));
+  useShiftMark(containerRef);
 
   // --- Node handlers (stable) ---
 
@@ -493,7 +494,6 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
 
     if (!spacePressed && startBox(e)) return;
 
-    // Pan with space held, or by dragging the empty canvas when drag lock is enabled
     if (!spacePressed && !(dragLock && !isInsideNode(e.target))) return;
 
     preventSelectionStart(e);
@@ -514,32 +514,16 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     });
   };
 
-  // Track whether the pointer is over a node (cursor styling when drag lock is enabled)
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!dragLock || isPanning) return;
-    const overNode = isInsideNode(e.target);
-    if (overNode !== isOverNode) {
-      setIsOverNode(overNode);
-    }
-  };
-
   return (
     <div
       ref={containerRef}
       data-node-canvas-container="true"
       className={styles.container}
-      style={
-        {
-          '--node-canvas-background': background,
-          cursor: isPanning
-            ? 'grabbing'
-            : spacePressed || (dragLock && !isOverNode)
-              ? 'grab'
-              : 'default',
-        } as React.CSSProperties
+      data-node-canvas-drag={
+        isPanning ? 'panning' : spacePressed ? 'pans-all' : dragLock ? 'pans' : 'selects'
       }
+      style={{ '--node-canvas-background': background } as React.CSSProperties}
       onMouseDown={handleContainerMouseDown}
-      onMouseMove={handleMouseMove}
       onContextMenu={e => {
         // A popover of a node's is a portal elsewhere: its text keeps the browser's menu
         if (e.currentTarget.contains(e.target as Node)) e.preventDefault();
@@ -625,6 +609,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         style={{ '--selection-color': props.selection.color } as React.CSSProperties}
         data-node-canvas-box
       />
+      <div className={styles.boxCover} />
       {children}
     </div>
   );

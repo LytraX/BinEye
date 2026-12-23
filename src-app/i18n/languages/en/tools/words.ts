@@ -641,7 +641,7 @@ export default {
   settings: {
     title: 'Words',
     calculator: 'Calculator',
-    dragLock: 'Drag Lock',
-    dragLockHint: 'Dragging the sheet’s empty ground pans it. Off, it pans only with Space held.',
+    dragLock: 'Drag moves the sheet',
+    dragLockHint: 'Off, a drag on the empty sheet selects nodes, and Space with a drag moves it.',
   },
 };

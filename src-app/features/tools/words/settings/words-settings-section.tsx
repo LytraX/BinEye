@@ -1,6 +1,6 @@
 /**
- * Words' settings (the store `words-settings.ts`): the calculator's Drag Lock and PNG export
- * scale, the same values as the calculator's toolbar and Export menu, applied at once
+ * Words' settings (the store `words-settings.ts`): what a drag on the calculator's sheet
+ * does and its PNG export scale, the same values as the calculator's toolbar and Export menu, applied at once
  */
 import { useTranslation } from 'react-i18next';
 import {

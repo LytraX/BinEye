@@ -82,9 +82,9 @@ and a toggle changed in an editor's toolbar shows there too.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `bineye.words.calculator.dragLock` | on | Drag Lock on calculator sheets: dragging the sheet's empty ground pans it. Off, the sheet pans only with Space held. |
+| `bineye.words.calculator.dragLock` | on | A drag moves the sheet, on calculator sheets. Off, a drag on the empty sheet selects nodes, and Space with a drag moves it. |
 | `bineye.words.calculator.exportPngScale` | 2 | PNG export scale of a calculator sheet, 1× to 4×. |
-| `bineye.bitsmixer.sheet.dragLock` | on | Drag Lock on BitsMixer sheets. |
+| `bineye.bitsmixer.sheet.dragLock` | on | The same on BitsMixer sheets. |
 | `bineye.bitsmixer.sheet.converters` | on | A wire from bytes into a port that takes text gets a Decode text chip. Off, the wire is refused. |
 | `bineye.bitsmixer.sheet.exportPngScale` | 2 | PNG export scale of a BitsMixer sheet, 1× to 4×. |
 | `bineye.bitsmixer.embedAddedFilesUpTo` | 16 MiB | A file added to a BitsMixer sheet is embedded up to this size (Always link, 1, 4, 16, 64 or 256 MiB), and linked above it. |

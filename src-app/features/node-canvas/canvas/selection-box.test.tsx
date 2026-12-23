@@ -1,4 +1,4 @@
-/** Which nodes the selection box takes, on a canvas of the test's own */
+/** Which nodes the selection box takes, and what the canvas's cursor goes by, on a canvas of its own */
 import { act, fireEvent, render } from '@testing-library/react';
 import { NodeCanvasEngineProvider } from '../engine/engine-context';
 import { NodeCanvasEngine } from '../engine/node-canvas-engine';
@@ -23,6 +23,7 @@ let selected: string[];
 let changes: string[][];
 const settled = jest.fn();
 const refused = jest.fn();
+const drawnNodes = jest.fn();
 let engine: NodeCanvasEngine;
 
 const draw = (view: View, { spacePressed = false, dragLock = false, nodes = NODES } = {}) => (
@@ -30,11 +31,14 @@ const draw = (view: View, { spacePressed = false, dragLock = false, nodes = NODE
     <NodeCanvas
       nodes={nodes}
       edges={[]}
-      renderNode={node => (
-        <NodeShell key={node.id} node={node}>
-          <p data-testid={node.id} />
-        </NodeShell>
-      )}
+      renderNode={node => {
+        drawnNodes();
+        return (
+          <NodeShell key={node.id} node={node}>
+            <p data-testid={node.id} />
+          </NodeShell>
+        );
+      }}
       edgeColor={() => ''}
       background=""
       renderScale={view.zoom}
@@ -203,9 +207,11 @@ it('a node taken away while it is drawn is not selected again', () => {
 });
 
 it.each([
-  ['with Drag Lock', { dragLock: true }, 'canvas', SHIFT, true],
+  ['with Shift, where a drag pans', { dragLock: true }, 'canvas', SHIFT, true],
+  ['without Shift, where a drag pans', { dragLock: true }, 'canvas', {}, false],
+  ['without Shift, where a drag selects', {}, 'canvas', {}, true],
+  ['without Shift, from a node', {}, 'a', {}, false],
   ['with Space held, which pans', { spacePressed: true }, 'canvas', SHIFT, false],
-  ['without Shift', {}, 'canvas', {}, false],
   ['from a node', {}, 'a', SHIFT, false],
   ['from what floats over the canvas', {}, 'notice', SHIFT, false],
   ['with the right button', {}, 'canvas', { ...SHIFT, button: 2 }, false],
@@ -214,8 +220,53 @@ it.each([
   press(from === 'canvas' ? canvas() : page.getByTestId(from), { x: 200, y: 100 }, keys);
   to(50, 20);
   expect(!frame().hidden).toBe(drawn);
-  expect(engine.getViewport()).toMatchObject(
-    'spacePressed' in options ? { x: -150, y: -80 } : { x: 0, y: 0 }
-  );
+  const pans = 'spacePressed' in options || ('dragLock' in options && !drawn);
+  expect(engine.getViewport()).toMatchObject(pans ? { x: -150, y: -80 } : { x: 0, y: 0 });
   fireEvent.mouseUp(window);
+});
+
+describe('the cursor says what a drag would do', () => {
+  const drag = () => canvas().getAttribute('data-node-canvas-drag');
+  const shiftMarked = () => canvas().hasAttribute('data-shift-held');
+  const shift = (held: boolean) =>
+    fireEvent[held ? 'keyDown' : 'keyUp'](document.body, { key: 'Shift', shiftKey: held });
+
+  it.each([
+    ['pans', { dragLock: true }],
+    ['selects', {}],
+    ['pans-all', { dragLock: true, spacePressed: true }],
+    ['pans-all', { spacePressed: true }],
+  ])('%s', (says, options) => {
+    show(PLAIN, options);
+    expect(drag()).toBe(says);
+  });
+
+  it('is panning from the press to the release', () => {
+    show(PLAIN, { dragLock: true });
+    press(canvas());
+    expect(drag()).toBe('panning');
+    release();
+    expect(drag()).toBe('pans');
+  });
+
+  it('follows Shift at the key, and draws no node for it', () => {
+    show(PLAIN, { dragLock: true });
+    drawnNodes.mockClear();
+    shift(true);
+    expect(shiftMarked()).toBe(true);
+    shift(false);
+    expect(shiftMarked()).toBe(false);
+    expect(drawnNodes).not.toHaveBeenCalled();
+  });
+
+  it('forgets a Shift let go in another window', () => {
+    const { page } = show(PLAIN, { dragLock: true });
+    shift(true);
+    fireEvent.blur(window);
+    expect(shiftMarked()).toBe(false);
+    fireEvent.pointerMove(page.getByTestId('a'), { shiftKey: true });
+    expect(shiftMarked()).toBe(true);
+    fireEvent.pointerMove(canvas(), { shiftKey: false });
+    expect(shiftMarked()).toBe(false);
+  });
 });

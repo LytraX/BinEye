@@ -7,6 +7,7 @@ import {
   barOfSeveral,
   boxSelects,
   click,
+  dragMovesOrSelects,
   dragsSeveral,
   expectBlockOnEvery,
   gripOf,
@@ -26,6 +27,7 @@ import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
@@ -104,6 +106,10 @@ const three = () => ({
 });
 dragsSeveral(three);
 boxSelects(three);
+dragMovesOrSelects(three, {
+  get: () => useBmSettings.getState().sheet.dragLock,
+  set: moves => useBmSettings.getState().setSheetSetting('dragLock', moves),
+});
 menuOfSeveral(three);
 barOfSeveral(three, [
   'Collapse into a chain',
@@ -253,16 +259,52 @@ function passing(): ChainDoc {
   } as unknown as ChainDoc;
 }
 
-it('in a built-in chain’s definition a drag is refused with one flash, and a click selects', async () => {
-  const definition = passing();
-  const chain = { ...definition, hash: hashChain(definition) };
+/** Shows the definition, opened from an instance on the sheet */
+const openChain = (definition: ChainDoc) =>
   act(() => {
+    const chain = { ...definition, hash: hashChain(definition) };
     useChainsStore.getState().setVersions({ versions: [chain], bases: {} });
     const raw = { id: 'n9', type: 'chain', chain: chain.id, hash: chain.hash, params: {} };
     const instance = { id: 'n9', kind: 'chain', definition: chain, params: {}, raw, ...at(0) };
     useSheetStore.setState({ nodes: [instance as unknown as BmUiNode], edges: [] });
     expect(openInstance('n9')).toBe(true);
   });
+
+it.each([
+  ['an own', `ch-${'1'.repeat(32)}`, true],
+  ['a built-in', passing().id, false],
+])('Escape in a drag or a box leaves %s chain open', async (_name, id, moves) => {
+  openChain({ ...passing(), id });
+  const drawn = nodeElement('c1').style.transform;
+  click(gripOf('c1'));
+  press(gripOf('c1'));
+  moveMouse(30, 0);
+  expect(nodeElement('c1').style.transform !== drawn).toBe(moves);
+  pressKey('Escape');
+  release();
+  expect(nodeElement('c1').style.transform).toBe(drawn);
+  expect(sheet().nodes.map(node => node.x)).toEqual([0, 300]);
+  expect(sheet().selected).toEqual(['c1']);
+
+  act(() => useBmSettings.getState().setSheetSetting('dragLock', false));
+  const canvas = document.querySelector('[data-node-canvas-container]') as HTMLElement;
+  press(canvas, { x: 390, y: 300 });
+  moveMouse(320, 120);
+  expect(sheet().selected).toEqual(['c2']);
+  pressKey('Escape');
+  release();
+  expect(sheet().selected).toEqual(['c1']);
+  expect(useOpenChain.getState().levels).toHaveLength(1);
+  act(() => {
+    useBmSettings.getState().setSheetSetting('dragLock', true);
+    goTo(0);
+  });
+  // A refusal in the same task as this one's would flash no more
+  await act(() => new Promise(done => setTimeout(done, 0)));
+});
+
+it('in a built-in chain’s definition a drag is refused with one flash, and a click selects', async () => {
+  openChain(passing());
   const flashes = () => useOpenChain.getState().flash;
   const before = flashes();
   const drawn = nodeElement('c1').style.transform;

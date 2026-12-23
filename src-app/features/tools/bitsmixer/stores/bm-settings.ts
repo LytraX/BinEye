@@ -1,7 +1,7 @@
 /**
  * BitsMixer's settings (formats/OTHER_PERSISTED_DATA.md): the key `tool-bitsmixer-settings` of
  * the settings layer (`@utils/store/settings`, SETTINGS.md): the storage file on the desktop,
- * `localStorage` on the web; in VS Code, Drag Lock, Converters, the PNG export scale and
+ * `localStorage` on the web; in VS Code, `dragLock`, Converters, the PNG export scale and
  * *Embed added files up to* are VS Code settings (`bineye.bitsmixer.*`) and the panels' state is kept in the extension's
  * `globalState`. Read once when this module loads, over the defaults deeply, each number clamped
  * to its limits; written 100 ms after a change; a change made in another window shows at once.
@@ -41,7 +41,7 @@ export interface BmSettings {
   /** Automatic embedding for new File nodes and an optional increase to the Input file limit */
   embedAddedMaxBytes: number;
   sheet: {
-    /** Dragging the sheet's empty ground pans it (off: only with Space held): on by default */
+    /** A drag on the empty canvas pans it (off: it draws a selection box): on by default */
     dragLock: boolean;
     /**
      * A wire from bytes into a port that takes text gets a Decode text chip (off: it's

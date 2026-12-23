@@ -6,6 +6,7 @@ import {
   barButton,
   barOfSeveral,
   boxSelects,
+  dragMovesOrSelects,
   dragsSeveral,
   expectBlockOnEvery,
   menuOfSeveral,
@@ -25,6 +26,7 @@ import {
   useCalculatorStore,
   useDocumentStore,
 } from '@/words/stores';
+import { setCalculatorSetting, useWordsSettingsStore } from '@/words/stores/words-settings';
 import { Surface } from '@/words/features/surface/surface';
 
 jest.mock('@/words/features/main-toolbar', () => ({ MainToolbar: () => null }));
@@ -91,6 +93,10 @@ const three = () => ({
 });
 dragsSeveral(three);
 boxSelects(three);
+dragMovesOrSelects(three, {
+  get: () => useWordsSettingsStore.getState().sheets.calculator.dragLock,
+  set: moves => setCalculatorSetting('dragLock', moves),
+});
 menuOfSeveral(three);
 barOfSeveral(three, ['Select connected', 'Delete', 'Clear the selection']);
 
