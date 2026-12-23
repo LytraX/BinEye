@@ -146,6 +146,7 @@ const sheetActions = [
   'setParam',
   'setRepeat',
   'setRerouteDirections',
+  'setSelected',
   'setSource',
   'setSpacePressed',
   'setTemplateRule',

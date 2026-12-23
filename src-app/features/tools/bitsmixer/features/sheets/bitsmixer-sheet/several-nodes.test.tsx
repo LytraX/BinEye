@@ -3,6 +3,7 @@ import '@i18n';
 import { act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import {
+  boxSelects,
   click,
   dragsSeveral,
   gripOf,
@@ -21,7 +22,7 @@ import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { applyHistory, flushHistory } from '@/bitsmixer/stores/history';
 import { goTo, openInstance, useOpenChain } from '@/bitsmixer/stores/open-chain';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { onNodeSelect, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { BitsMixerSheet } from './bitsmixer-sheet';
@@ -75,19 +76,35 @@ beforeEach(() => {
   );
 });
 
-dragsSeveral(() => ({
+const three = () => ({
   a: op,
   b: dot,
   c: hex,
   nodes: () => sheet().nodes,
   selected: () => sheet().selected,
   order: () => sheet().zStack,
-  history(direction) {
+  history(direction: 'undo' | 'redo') {
     act(() => flushHistory());
     act(() => void applyHistory(direction));
   },
-  remove: id => sheet().removeNode(id),
-}));
+  remove: (id: string) => sheet().removeNode(id),
+});
+dragsSeveral(three);
+boxSelects(three);
+
+it('what follows a monitor selected alone hears of a box once, at its release', () => {
+  const heard = jest.fn();
+  const stop = onNodeSelect(heard);
+  const canvas = document.querySelector('[data-node-canvas-container]') as HTMLElement;
+  press(canvas, { x: 2, y: 300 }, { shiftKey: true });
+  moveTo(60, 120);
+  moveTo(205, 120);
+  moveTo(60, 120);
+  expect(heard).not.toHaveBeenCalled();
+  release();
+  expect(heard.mock.calls).toEqual([[[op]]]);
+  stop();
+});
 
 it('in a built-in chain’s definition a drag is refused with one flash, and a click selects', async () => {
   const at = (x: number) => ({ x, y: 100 });

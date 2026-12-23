@@ -26,6 +26,7 @@ import { overCanvas } from './empty-canvas';
 import { useSpacePan } from './use-space-pan';
 import { preventSelectionStart, trackPointer, type PointerSession } from './pointer-session';
 import { useNodeDrag, type NodeDragProps } from './use-node-drag';
+import { useSelectionBox } from './use-selection-box';
 
 /** A connection dot's radius, in CSS px */
 export const DOT_RADIUS = 6;
@@ -195,6 +196,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   const containerRef = props.containerRef ?? ownContainerRef;
   const worldRef = useRef<HTMLDivElement>(null);
   const previewPathRef = useRef<SVGPathElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const cancelPointerRef = useRef<(() => void) | null>(null);
   // The mouse-up that ended the last pointer session, so its release point (and what was under
   // it) can be judged where the session ends (drop-to-add)
@@ -486,12 +488,16 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
 
   // --- Canvas handlers ---
 
+  const startBox = useSelectionBox(engine, boxRef, propsRef, startPointerSession, setBusy);
+
   const handleContainerMouseDown = (e: React.MouseEvent) => {
     // React bubbles events from portals (a node's select list or menu) up the component tree to
     // here; they aren't on the canvas
     if (!e.currentTarget.contains(e.target as Node)) return;
 
     if (e.button !== 0) return;
+
+    if (!spacePressed && startBox(e)) return;
 
     // Pan with space held, or by dragging the empty canvas when drag lock is enabled
     if (!spacePressed && !(dragLock && !isInsideNode(e.target))) return;
@@ -618,6 +624,13 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         </HintLayer.Provider>
       </div>
 
+      <div
+        ref={boxRef}
+        hidden
+        className={styles.selectionBox}
+        style={{ '--selection-color': props.selection.color } as React.CSSProperties}
+        data-node-canvas-box
+      />
       {children}
     </div>
   );

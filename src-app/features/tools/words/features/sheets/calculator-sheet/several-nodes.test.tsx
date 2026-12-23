@@ -3,6 +3,7 @@ import '@i18n';
 import { act, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import {
+  boxSelects,
   dragsSeveral,
   nodeElement,
   setUpPage,
@@ -67,16 +68,18 @@ beforeEach(async () => {
   await waitFor(() => expect(nodeElement('n')).toBeInTheDocument());
 });
 
-dragsSeveral(() => ({
+const three = () => ({
   a: 'add',
   b: 'dot',
   c: 'n',
   nodes: () => sheet().nodes,
   selected: () => store().selected,
   order: () => store().nodeZIndexStack,
-  history(direction) {
+  history(direction: 'undo' | 'redo') {
     act(() => flushHistory());
     act(() => void applyHistory(direction));
   },
-  remove: id => store().removeNode(id),
-}));
+  remove: (id: string) => store().removeNode(id),
+});
+dragsSeveral(three);
+boxSelects(three);

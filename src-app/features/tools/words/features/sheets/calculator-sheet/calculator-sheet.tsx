@@ -27,6 +27,7 @@ import { useSelectionKeys, type SheetSelection } from '@features/node-canvas/can
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useSheetFit } from '@features/node-canvas/canvas/sheet-fit';
 import { MonitorNodeMoreMenu } from '@/words/features/calculator/nodes/monitor/monitor-node-more-menu';
+import { SELECTED } from '@/words/features/calculator/nodes/base/node-frame';
 import { UnknownNode } from '@/words/features/calculator/nodes/unknown/unknown-node';
 import {
   nodeInvalidPorts,
@@ -121,7 +122,9 @@ function handleNodesMove(moves: readonly NodeMove[]) {
 }
 
 const CANVAS_SELECTION: CanvasSelection = {
+  color: SELECTED,
   selected: () => useCalculatorStore.getState().selected,
+  set: ids => useCalculatorStore.getState().setSelected(ids),
 };
 
 /** The sheet's selection, for the keys that every node canvas has */

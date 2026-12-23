@@ -50,7 +50,7 @@ import { PortLegend } from './port-legend';
 import { saveShownSheet } from './export-sheet';
 import { shownCanvas } from './shown-sheet';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
-import { onBeforeLoad, useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { onBeforeLoad, selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
@@ -143,7 +143,10 @@ function handleNodesMove(moves: readonly NodeMove[]) {
 }
 
 const CANVAS_SELECTION: CanvasSelection = {
+  color: themeColor('tools.bitsmixer.nodes.selected'),
   selected: () => useSheetStore.getState().selected,
+  set: ids => useSheetStore.getState().setSelected(ids),
+  settled: selectionSettled,
 };
 
 const MINIMAP_NODES: MinimapNodes<BmUiNode> = {

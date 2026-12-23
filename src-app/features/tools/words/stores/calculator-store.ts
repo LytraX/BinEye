@@ -173,6 +173,7 @@ interface CalculatorStore extends CalculatorState {
   bringAllToFront: (ids: readonly CalculatorNodeId[]) => void;
   /** Select a node; `add`: Shift or Ctrl held, the node joins the selection or leaves it */
   select: (nodeId: CalculatorNodeId, add: boolean) => void;
+  setSelected: (ids: CalculatorNodeId[]) => void;
   clearSelection: () => void;
   showMoreMenu: (anchorEl: HTMLElement, node: CalculatorNode) => void;
   hideMoreMenu: () => void;
@@ -460,6 +461,10 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
     select(nodeId, add) {
       const selected = selectionWith(get().selected, nodeId, add);
       if (selected !== get().selected) set({ selected });
+    },
+
+    setSelected(selected) {
+      set({ selected });
     },
 
     clearSelection() {

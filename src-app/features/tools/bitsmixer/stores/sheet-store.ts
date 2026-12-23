@@ -261,6 +261,8 @@ export interface SheetState extends BmSheet {
   setRepeat(ids: readonly string[], mode: RepeatMode | Partial<RepeatMode> | null): void;
   /** Selects a node; `add`: Shift or Ctrl held, the node joins the selection or leaves it */
   select(id: string, add: boolean): void;
+  /** Selects these; what follows the selection hears of it by `selectionSettled` */
+  setSelected(ids: string[]): void;
   clearSelection(): void;
   /**
    * Turn the reroutes a quarter: both sockets of each go to the next side clockwise
@@ -883,7 +885,11 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   select(id, add) {
     const selected = selectionWith(get().selected, id, add);
     if (selected !== get().selected) set({ selected });
-    for (const fn of selectListeners) fn(get().selected);
+    selectionSettled();
+  },
+
+  setSelected(selected) {
+    set({ selected });
   },
 
   clearSelection() {
@@ -989,6 +995,11 @@ export function onNodeSelect(fn: (selected: readonly string[]) => void): () => v
   return () => {
     selectListeners.delete(fn);
   };
+}
+
+/** The selection is made: a click's at once, a box's at its release */
+export function selectionSettled(): void {
+  for (const fn of selectListeners) fn(useSheetStore.getState().selected);
 }
 
 export const useSheetStore = create<SheetState>()(withTreeWires(createSheet));

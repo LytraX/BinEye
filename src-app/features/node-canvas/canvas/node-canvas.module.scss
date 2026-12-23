@@ -54,3 +54,20 @@
     pointer-events: auto;
   }
 }
+
+// From the first corner to the pointer; use-selection-box.ts writes its place and size. Under what
+// floats over the canvas (the minimap, the notices)
+.selectionBox {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--selection-color);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--selection-color) 10%, transparent);
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+}

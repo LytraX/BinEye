@@ -6,6 +6,7 @@ import type React from 'react';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isVSCode } from '@utils/system';
 import { isTyping } from '@utils/typing-target';
+import { onEmptyCanvas } from './empty-canvas';
 import { CANVAS, CANVAS_NODE, onGrip } from './node-surface';
 
 /** A Reroute's direction handle */
@@ -22,7 +23,13 @@ export interface SelectionStore {
 
 /** The selection for the canvas's own gestures; a stable object */
 export interface CanvasSelection {
+  /** The outline's of a selected node, and the box's */
+  color: string;
   selected(): readonly string[];
+  /** Called as the box grows, each time what it touches changes */
+  set(ids: string[]): void;
+  /** The box is released: for what follows the selection, and not every change on the way */
+  settled?(): void;
 }
 
 /** The selection after a click on a node; the same array when it changes nothing */
@@ -105,7 +112,8 @@ export function pressesSeveral(
  * header's drag stops the mouse's event, and a control that cancels the pointer's (a strip of bits)
  * leaves no mouse event at all. A click on a node selects it, Shift or Ctrl (Cmd) adds it or
  * takes it away, at the release when the press can begin a drag of the selection; a right-click keeps a selection the node is in, so its menu acts on the
- * selection; a click on the empty canvas clears. A pan with Space changes nothing
+ * selection; a click on the empty canvas clears, but one with Shift, where a box begins. A pan with
+ * Space changes nothing
  */
 export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: SelectionStore): void {
   const target = e.target;
@@ -116,7 +124,8 @@ export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: Selecti
   if (store.spacePressed) return;
   const nodeId = target.closest(CANVAS_NODE)?.getAttribute('data-node-canvas-node');
   if (!nodeId) {
-    if (e.button === 0) store.clearSelection();
+    if (e.button === 0 && !(isShortcut(e, 'selection.box') && onEmptyCanvas(target)))
+      store.clearSelection();
     return;
   }
   if (e.button === 2) {

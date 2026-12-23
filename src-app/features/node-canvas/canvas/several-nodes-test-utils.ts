@@ -244,3 +244,40 @@ export function dragsSeveral(sheet: () => SheetOfThree) {
     expect(selected()).toEqual([]);
   });
 }
+
+export function boxSelects(sheet: () => SheetOfThree) {
+  const canvas = () => document.querySelector('[data-node-canvas-container]') as HTMLElement;
+  const outlined = () =>
+    sheet()
+      .nodes()
+      .filter(({ id }) => nodeElement(id).style.outline)
+      .map(({ id }) => id);
+  const SHIFT = { shiftKey: true };
+
+  it('a box takes the two it touches and never the third; Shift and a click change nothing', () => {
+    const { a, b, c } = sheet();
+    // All of them start at 100 from the top and are 40 high; the third is past the box
+    press(canvas(), { x: 2, y: 300 }, SHIFT);
+    moveTo(60, 120);
+    expect(outlined()).toEqual([a]);
+    const second = sheet().nodes()[1].x;
+    moveTo(second + 5, 120);
+    expect(outlined()).toEqual([a, b]);
+    release();
+    press(canvas(), { x: 2, y: 300 }, SHIFT);
+    release();
+    expect(outlined()).toEqual([a, b]);
+    key('Escape');
+    expect(outlined()).toEqual([]);
+    click(gripOf(c));
+    press(canvas(), { x: 2, y: 300 }, SHIFT);
+    moveTo(60, 120);
+    expect(outlined()).toEqual([a, c]);
+    key('Escape');
+    expect(outlined()).toEqual([c]);
+    release();
+    expect(outlined()).toEqual([c]);
+    click(canvas());
+    expect(outlined()).toEqual([]);
+  });
+}

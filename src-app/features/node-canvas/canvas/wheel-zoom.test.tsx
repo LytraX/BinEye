@@ -36,7 +36,7 @@ function zooms(keys: { ctrlKey?: boolean; metaKey?: boolean }): boolean {
         onConnectionStateChange={ignore}
         onHoveredPortChange={ignore}
         sheetKey=""
-        selection={{ selected: () => [] }}
+        selection={{ color: '', selected: () => [], set: ignore }}
         onNodesToFront={ignore}
         onNodesMove={ignore}
         onConnectionDrop={ignore}
