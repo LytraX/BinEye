@@ -1,3 +1,5 @@
+@use '../../../../node-canvas/monitor-sidebar/monitor-bar';
+
 // BitsMixer's node bodies (bitsmixer-nodes.md 4.1). Texts use the Joy palette's tokens as the
 // calculator's option rows do (operator-node.module.scss): --joy-palette-text-primary for labels,
 // the tertiary text for quiet parts, never --node-text-color (the header's dark text)
@@ -612,14 +614,7 @@
 }
 
 .monitorBar {
-  display: flex;
-  cursor: default;
-  align-items: center;
-  gap: 10px;
-  padding: 0 8px 0 16px;
-  box-sizing: border-box;
-  border-bottom: 1px solid var(--joy-palette-neutral-800);
-  flex: none;
+  @include monitor-bar.bar;
 }
 
 .parameterRowPadding {
@@ -627,18 +622,7 @@
 }
 
 .monitorSize {
-  flex: none;
-  background-color: var(--joy-palette-neutral-800);
-  color: var(--joy-palette-neutral-300);
-  font-size: 0.7rem;
-  padding: 0 6px;
-  border-radius: 6px;
-  line-height: 1.4;
-  white-space: nowrap;
-
-  &:empty {
-    display: none;
-  }
+  @include monitor-bar.chip;
 }
 
 // A chip of the bar that gives way at a small width (the Entropy view's fact at its
@@ -718,32 +702,7 @@
 // The bar's icon buttons (Go to, Start, End): glyphs with no frame until hovered, so the bar reads
 // as a view's tools, not a form
 .monitorIcon {
-  position: relative;
-  appearance: none;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--joy-palette-neutral-400);
-  font-size: 14px;
-  cursor: pointer;
-
-  &:hover:not(:disabled, [aria-disabled='true']) {
-    background-color: var(--joy-palette-neutral-plainHoverBg);
-    color: var(--joy-palette-text-primary);
-  }
-
-  &:disabled,
-  &[aria-disabled='true'] {
-    cursor: default;
-    opacity: 0.4;
-  }
+  @include monitor-bar.icon-button;
 }
 
 // The Image view's zoom: Fit or "3×", quiet before its buttons
@@ -851,46 +810,7 @@
 }
 
 .nodeAction {
-  position: relative;
-  appearance: none;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 20px;
-  padding: 0 8px;
-  border: 1px solid var(--joy-palette-neutral-700);
-  border-radius: var(--joy-radius-sm);
-  background: transparent;
-  color: var(--joy-palette-neutral-300);
-  font: inherit;
-  font-size: 0.7rem;
-  line-height: 1;
-  white-space: nowrap;
-  text-transform: none;
-  cursor: pointer;
-
-  &:hover:not([aria-disabled='true']) {
-    background-color: var(--joy-palette-neutral-plainHoverBg);
-    color: var(--joy-palette-text-primary);
-  }
-
-  &:focus-visible {
-    outline: 1px solid var(--joy-palette-primary-400);
-    outline-offset: 2px;
-  }
-
-  &:active:not([aria-disabled='true']),
-  &[aria-pressed='true']:not([aria-disabled='true']) {
-    background-color: var(--joy-palette-neutral-plainActiveBg);
-    color: var(--joy-palette-text-primary);
-  }
-
-  &[aria-disabled='true'] {
-    opacity: 0.55;
-    cursor: default;
-  }
+  @include monitor-bar.action;
 }
 
 // The corner handle: two short strokes, as a window's grip

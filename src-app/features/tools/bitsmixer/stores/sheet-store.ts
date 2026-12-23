@@ -98,6 +98,7 @@ import {
   type JunctionDirections,
 } from '@shared/format/common/junction';
 import {
+  createSelectionEvent,
   broughtToFront,
   selectionLeft,
   selectionWith,
@@ -984,23 +985,13 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
   },
 });
 
-/**
- * The user's own selections (a click on a node, a node chosen from elsewhere), each one even when
- * it selects what was selected: a selection restored by Undo, a load or an edit isn't one
- */
-const selectListeners = new Set<(selected: readonly string[]) => void>();
+const selectionEvent = createSelectionEvent(() => useSheetStore.getState().selected);
 
-export function onNodeSelect(fn: (selected: readonly string[]) => void): () => void {
-  selectListeners.add(fn);
-  return () => {
-    selectListeners.delete(fn);
-  };
-}
+/** The user's selections, for what follows them; the returned function stops it */
+export const onNodeSelect = selectionEvent.onSelect;
 
 /** The selection is made: a click's at once, a box's at its release */
-export function selectionSettled(): void {
-  for (const fn of selectListeners) fn(useSheetStore.getState().selected);
-}
+export const selectionSettled = selectionEvent.settled;
 
 export const useSheetStore = create<SheetState>()(withTreeWires(createSheet));
 

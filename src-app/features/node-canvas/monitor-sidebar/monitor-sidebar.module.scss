@@ -73,8 +73,9 @@
   user-select: none;
 }
 
-// The strip's last control: the lock on the view shown
-.lock {
+// The strip's last control: the lock on the view shown. Twice the class: Joy's own size has the same
+// weight as one, and which of the two is loaded last depends on the tool opened first
+.lock.lock {
   position: relative;
   flex: none;
   align-self: center;

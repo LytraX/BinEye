@@ -1,0 +1,106 @@
+// A monitor's bar: the line over its view, in its node and in the monitor sidebar. Each tool's bars
+// take it from here, so they read as one
+
+$height: 30px;
+
+// The line: information first, the tools at its end
+@mixin bar {
+  display: flex;
+  cursor: default;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 16px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--joy-palette-neutral-800);
+  flex: none;
+}
+
+// A chip of information (a size, a width)
+@mixin chip {
+  flex: none;
+  background-color: var(--joy-palette-neutral-800);
+  color: var(--joy-palette-neutral-300);
+  font-size: 0.7rem;
+  padding: 0 6px;
+  border-radius: 6px;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// An icon button: a glyph with no frame until hovered, so the bar reads as a view's tools, not a form
+@mixin icon-button {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--joy-palette-neutral-400);
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover:not(:disabled, [aria-disabled='true']) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+// A tool with a word on it
+@mixin action {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--joy-palette-neutral-700);
+  border-radius: var(--joy-radius-sm);
+  background: transparent;
+  color: var(--joy-palette-neutral-300);
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: none;
+  cursor: pointer;
+
+  &:hover:not([aria-disabled='true']) {
+    background-color: var(--joy-palette-neutral-plainHoverBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--joy-palette-primary-400);
+    outline-offset: 2px;
+  }
+
+  &:active:not([aria-disabled='true']),
+  &[aria-pressed='true']:not([aria-disabled='true']) {
+    background-color: var(--joy-palette-neutral-plainActiveBg);
+    color: var(--joy-palette-text-primary);
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
