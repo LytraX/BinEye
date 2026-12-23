@@ -495,15 +495,15 @@ The two Export buttons become one menu button, so the toolbar fits one row again
 1584 px.
 
 ```
-… [Reset Zoom][Center & Fit][Drag Lock]  [Export ▾]  (46%)
-                                          ┌─────────────────────────┐
-                                          │ Export as SVG…          │
-                                          │ Export as PNG…          │
-                                          │ ─────────────────────── │
-                                          │ PNG scale               │
-                                          │  ( ) 1×  (•) 2×  ( ) 3× │
-                                          │  ( ) 4×                 │
-                                          └─────────────────────────┘
+… [Move][Select]  [Reset Zoom][Center & Fit]  [Export ▾]  (46%)
+                                              ┌─────────────────────────┐
+                                              │ Export as SVG…          │
+                                              │ Export as PNG…          │
+                                              │ ─────────────────────── │
+                                              │ PNG scale               │
+                                              │  ( ) 1×  (•) 2×  ( ) 3× │
+                                              │  ( ) 4×                 │
+                                              └─────────────────────────┘
 ```
 
 - Joy `Dropdown` + `MenuButton` (size `sm`, outlined, as the other toolbar groups), disabled when

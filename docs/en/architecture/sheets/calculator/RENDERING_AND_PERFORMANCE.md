@@ -22,7 +22,7 @@ The engine, `NodeCanvas`, `NodeShell`, `BaseNode`, the dots and lines, the edge 
 
 ## The canvas's callbacks
 
-The sheet passes `NodeCanvas` the shown sheet's nodes and edges, its interaction state from the calculator store (`spacePressed`, `connectionState`), Drag Lock from the Words settings, the settled zoom as `renderScale`, and these callbacks (module-level functions over the stores):
+The sheet passes `NodeCanvas` the shown sheet's nodes and edges, its interaction state from the calculator store (`spacePressed`, `connectionState`), `dragLock` from the Words settings, the settled zoom as `renderScale`, and these callbacks (module-level functions over the stores):
 
 | Callback | Words does |
 | --- | --- |
@@ -71,7 +71,7 @@ Check with lines connected on both ends of a node:
 
 - drag nodes, including the ColorRGBA selector and a Number node with a mapper connection (anchored dots);
 - wheel-zoom in and out, then drag while zoomed;
-- pan with space and with Drag Lock;
+- pan with Space and with *Move*, and draw a box with *Select*;
 - switch between calculator sheets and back; reload the app;
 - connect, reconnect by dragging off a receiver, and drop on empty canvas to disconnect;
 - change a node's size (type a long number, change a selector's input width) and check its lines follow.

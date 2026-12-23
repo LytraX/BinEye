@@ -74,9 +74,9 @@ category **Words** and **BitsMixer** under the extension):
 
 | Setting | Type | Default | The app's value |
 |---|---|---|---|
-| `bineye.words.calculator.dragLock` | boolean | `true` | Words' Drag Lock |
+| `bineye.words.calculator.dragLock` | boolean | `true` | A drag on the calculator's empty canvas pans it; off, it selects nodes |
 | `bineye.words.calculator.exportPngScale` | integer 1–4 | `2` | Words' PNG export scale |
-| `bineye.bitsmixer.sheet.dragLock` | boolean | `true` | BitsMixer's Drag Lock |
+| `bineye.bitsmixer.sheet.dragLock` | boolean | `true` | The same on a BitsMixer sheet |
 | `bineye.bitsmixer.sheet.converters` | boolean | `true` | Converters (`sheet.insertConverters`) |
 | `bineye.bitsmixer.sheet.exportPngScale` | integer 1–4 | `2` | BitsMixer's PNG export scale |
 | `bineye.bitsmixer.embedAddedFilesUpTo` | number 0–256, MiB | `16` | *Embed added files up to* (stored in bytes) |

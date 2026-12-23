@@ -283,11 +283,13 @@ and coming back keeps the sheet. Every change is written to the document's worki
 - Fields the app doesn't know, on any node, are kept in `extra` and written back.
 
 **The view controls**: a slim row over the sheet, at the right of the picker, as
-Words' calculator toolbar has them under its file row: _Reset Zoom_, _Center & Fit_, _Drag Lock_,
-_Export_ and the zoom in % (the sheet's settled zoom, `viewport.zoom`). They're the node canvas's
-(`features/node-canvas/ui/view-controls.tsx`), shared with Words. Drag Lock (dragging the sheet's
-empty ground pans it; off, only with Space held) is BitsMixer's setting, on by default
-(`stores/bm-settings.ts`, `tool-bitsmixer-settings`, formats/OTHER_PERSISTED_DATA.md).
+Words' calculator toolbar has them under its file row: _Move_ and _Select_, _Reset Zoom_,
+_Center & Fit_, _Export_ and the zoom in % (the sheet's settled zoom, `viewport.zoom`). They're the node
+canvas's (`features/node-canvas/ui/view-controls.tsx`), shared with Words. _Move_ and _Select_, a hand
+and a dashed box, choose what a drag on the empty sheet does: it pans, or it draws a selection box
+([Interactions](../node-canvas/README.md#interactions)). The one in use is filled. The choice is BitsMixer's
+setting `sheet.dragLock`, _Move_ by default (`stores/bm-settings.ts`, `tool-bitsmixer-settings`,
+formats/OTHER_PERSISTED_DATA.md). The two are never hidden in the "⋯" menu.
 _Export_ is the canvas's menu too (_Exporting the sheet_, below). The sheet's notices (top left) and
 the minimap (bottom right) are inside the canvas, under the row. The row is one line at any width
 in both tools: the labels never wrap, and the controls that don't fit, from the last,
@@ -315,7 +317,7 @@ first, the row's actions after them, and at the row's far end the monitor sideba
 never hidden in the "⋯" menu: the group fits the room they leave. The same button opens and closes
 its panel, its icon (`LuPanelLeftOpen` / `LuPanelLeftClose`, `LuPanelRightOpen` /
 `LuPanelRightClose`) and hover text saying which; a collapsed panel takes no width (no rail). A
-button is filled while what it opens is open, the window's too, as Drag Lock is while on. The
+button is filled while what it opens is open, the window's too, as _Converters_ is while on. The
 panels have no collapse buttons of their own. Search opens the operations panel with its search box
 focused (again when it's open already). The keys: the toggles are in the row's Tab order; the
 sidebar's toggle pressed with Enter or Space opens the panel with the focus on its active tab (or
@@ -4013,8 +4015,8 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   converter's parameters (and its op's version, when a newer BinEye wrote it), placed between the
   two ends where it overlaps nothing, wired to both; the wire and its chip go. Removing the node
   later leaves the ends unconnected.
-- **The setting:** _Converters_ (Insert converters on wires), a toggle after Drag Lock in the view
-  bar (`ViewControls`' `toggles`), on by default, kept in `bm-settings` with Drag Lock
+- **The setting:** _Converters_ (Insert converters on wires), the last toggle of the view
+  bar's group (`ViewControls`' `toggles`), on by default, kept in `bm-settings` with `dragLock`
   ([Other Persisted Data](../formats/OTHER_PERSISTED_DATA.md)). Off, a bytes wire on a text port is
   refused with its hint ("Put Decode text between them"), as is a new record-to-bytes or
   record-to-text wire. A wire that already has a
@@ -5495,7 +5497,7 @@ still the main way to an op:
 - **Remembered as preferences, not in the document:** the width, open or closed, and the folded
   groups by key (`inputs`, `monitors`, a category) are in `bm-settings`
   ([Other Persisted Data](../formats/OTHER_PERSISTED_DATA.md#bitsmixer-settings-tool-bitsmixer-settings)),
-  kept as Drag Lock is: `localStorage` on the web, the PWA and in VS Code's webview (one value for
+  kept as `dragLock` is: `localStorage` on the web, the PWA and in VS Code's webview (one value for
   all of a profile's BitsMixer editors, kept across closing an editor and reloading the window), and
   a key of the storage file on the desktop. Changing them never makes a document dirty.
 
@@ -5695,7 +5697,7 @@ outside it, on Escape and on a pick) and the encodings' `encodings.test.ts`; `ma
 (the sheet to the manifest and back, unknown parts kept) and `source-model.test.ts` (each state's
 glyph, line and actions; the review line; where the file lives, a link, a loaded file with and
 without a path, an old sheet), with the format's `schema.test.ts` (DOCUMENT.md).
-`bm-settings.test.ts` has Drag Lock too (read, written, an unreadable value); then the client's
+`bm-settings.test.ts` has `dragLock` too (read, written, an unreadable value); then the client's
 `desktop.test.ts` (`revealFile`: a path the host refuses is an error) and the extension's
 `links-host.test.ts` (`known`: a picked file, an approved link, nothing else).
 

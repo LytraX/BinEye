@@ -140,8 +140,9 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
 }
 ```
 
-- `sheets.calculator.dragLock`: the calculator's Drag Lock (dragging the empty ground pans it),
-  `true` by default. VS Code: `bineye.words.calculator.dragLock`.
+- `sheets.calculator.dragLock`: what a drag on the calculator's empty canvas does: `true`, the default,
+  pans (*Move* on the toolbar); `false` draws a selection box (*Select*). VS Code:
+  `bineye.words.calculator.dragLock`.
 - `sheets.calculator.exportPngScale`: the Export menu's PNG scale, 1–4, `2` by default; anything
   else reads `2`. Before 2.x it was optional (written once a scale was chosen); a value without it
   reads `2`. VS Code: `bineye.words.calculator.exportPngScale`.
@@ -176,9 +177,9 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
   as saved. The settings screen offers *Always link*, 1, 4, 16, 64 and 256 MiB; a stored value off
   those (set by hand, or by an older version) shows as an extra checked item. VS Code:
   `bineye.bitsmixer.embedAddedFilesUpTo`, in MiB (0–256, the same presets).
-- `sheet.dragLock`: the sheet's Drag Lock, `true` by default. VS Code:
+- `sheet.dragLock`: the same for a BitsMixer sheet, `true` by default. VS Code:
   `bineye.bitsmixer.sheet.dragLock`.
-- `sheet.insertConverters`: *Converters*, beside Drag Lock: a wire from bytes into a port that
+- `sheet.insertConverters`: *Converters*, on the sheet's toolbar: a wire from bytes into a port that
   takes text gets a Decode text chip; off, it's refused with its hint. `true` by default. VS Code:
   `bineye.bitsmixer.sheet.converters`.
 - `sheet.exportPngScale`: the Export menu's PNG scale, 1–4, `2` by default; anything else, or none

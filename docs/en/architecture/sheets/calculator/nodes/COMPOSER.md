@@ -90,7 +90,7 @@ Joins equal-width words into one integer: two 32-bit words into a 64-bit value, 
   300 px wide: the left padding (76 px) holds the input labels, up to `960–1023`.
   - The selects' lists open in a portal, but React bubbles their events to the node and the canvas,
     so the list stops its mouse downs: outside any node, the canvas takes one for the start of a pan
-    (with drag lock) and blurs the select, which closed the list before the option was picked.
+    (or of a selection box) and blurs the select, which closed the list before the option was picked.
 
   ```text
   ┌─ Integer Words Composer ───────────── ✕ ┐
