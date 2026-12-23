@@ -40,11 +40,13 @@ describe('command lines that are understood', () => {
   });
 
   it.each([
-    ['', { kind: 'nothing' }],
-    ['--', { kind: 'nothing' }],
+    ['', { kind: 'help' }],
+    ['--', { kind: 'help' }],
     ['--version', { kind: 'version' }],
     ['run --version', { kind: 'version' }],
     ['--help', { kind: 'help' }],
+    ['-h', { kind: 'help' }],
+    ['run -h', { kind: 'help', command: { name: 'run' } }],
     ['--help run', { kind: 'help', command: { name: 'run' } }],
     ['run --help', { kind: 'help', command: { name: 'run' } }],
     ['describe doc --help', { kind: 'help', command: { name: 'describe' } }],
@@ -83,7 +85,7 @@ describe('command lines that are not', () => {
     ['packet.bineye', '“packet.bineye” isn’t a command.', 'bineye-cli'],
     ['zzz', '“zzz” isn’t a command.', 'bineye-cli'],
     ['--bogus', 'There is no option --bogus.', 'bineye-cli'],
-    ['-h', 'There is no option -h. Did you mean --help?', 'bineye-cli'],
+    ['-help', 'There is no option -help. Did you mean --help?', 'bineye-cli'],
     ['run', 'run needs a document: bineye-cli run <document>', 'bineye-cli run'],
     [
       'run a b',

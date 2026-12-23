@@ -14,7 +14,6 @@ import { UsageError } from './usage-error';
 export type Parsed =
   | { kind: 'help'; command?: Command }
   | { kind: 'version' }
-  | { kind: 'nothing' }
   | { kind: 'run'; command: Command; given: Given };
 
 /** How an argument is written in a usage line: `[words…]` for any number of them, or none */
@@ -42,7 +41,7 @@ const looksLikePath = (word: string) => /[/\\]|\.bineye$/i.test(word);
 
 /** Throws a `UsageError` for a line that isn't one the declarations allow */
 export function parseCommandLine(commands: readonly Command[], words: readonly string[]): Parsed {
-  if (!words.length) return { kind: 'nothing' };
+  if (!words.length) return { kind: 'help' };
   // Options go anywhere, also before the command, so it's the first word that is none
   const command = findCommand(commands, words);
   const options = [...(command?.options ?? []), ...COMMON_OPTIONS];
@@ -101,7 +100,7 @@ export function parseCommandLine(commands: readonly Command[], words: readonly s
   if (found.has('help')) return { kind: 'help', command };
   if (found.has('version')) return { kind: 'version' };
   if (!command) {
-    if (!rest.length) return { kind: 'nothing' };
+    if (!rest.length) return { kind: 'help' };
     const [given] = rest;
     const near = nearest(
       given,
@@ -148,7 +147,7 @@ function findCommand(commands: readonly Command[], words: readonly string[]): Co
 }
 
 function optionOf(options: readonly OptionSpec[], word: string): OptionSpec | undefined {
-  return options.find(({ name }) => word === `--${name}`);
+  return options.find(({ name, short }) => word === `--${name}` || (short && word === `-${short}`));
 }
 
 /** Whether a word is one of the options, with its value or without */

@@ -22,6 +22,8 @@ export interface ArgumentSpec {
 export interface OptionSpec {
   /** Without its two dashes */
   name: string;
+  /** A letter it's also written with, after one dash */
+  short?: string;
   /** How its value is written (`NAME=VALUE`); an option without one is there or not */
   value?: TextKey;
   help: TextKey;
@@ -62,6 +64,6 @@ export interface Command {
 
 /** What every command takes, and the program without one */
 export const COMMON_OPTIONS: readonly OptionSpec[] = [
-  { name: 'help', help: 'cli.options.help.help' },
+  { name: 'help', short: 'h', help: 'cli.options.help.help' },
   { name: 'version', help: 'cli.options.version.help' },
 ];
