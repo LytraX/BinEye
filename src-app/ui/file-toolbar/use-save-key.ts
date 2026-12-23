@@ -11,20 +11,26 @@ export interface SaveKey {
   disabled?: boolean;
   /** Commits what the tool holds back for a moment after typing */
   settle?: () => void;
-  /** The tool's own other window, open: it shows the same document, so the key saves it from there too */
-  itsWindow?: Window | null;
+  /**
+   * Whether a window is the tool's own other one: it shows the same document, so the key saves it from
+   * there too. A question and not the window, which can't be a prop: React's development build reads
+   * through changed props, and throws at a closed window
+   */
+  isItsWindow?: (win: Window) => boolean;
 }
 
 export function useSaveKey(save: SaveKey): void {
-  const { itsWindow } = save;
   const latest = useRef(save);
   useEffect(() => {
     latest.current = save;
   });
 
   useEffect(() => {
-    const press = (event: KeyboardEvent) => {
+    const press = (win: Window, event: KeyboardEvent) => {
       if (!isShortcut(event, 'document.save')) return;
+      // A browser opens its file picker only in the window that was pressed in, and Save's is the
+      // page's
+      if (win !== window && !(isCppBackend && latest.current.isItsWindow?.(win))) return;
       // Also with nothing to save: a browser would save the page
       event.preventDefault();
       if (event.repeat || modalOpen()) return;
@@ -39,12 +45,10 @@ export function useSaveKey(save: SaveKey): void {
       });
     };
     return everyWindow(win => {
-      // A browser opens its file picker only in the window that was pressed in, and Save's is the
-      // page's
-      if (win !== window && !(win === itsWindow && isCppBackend)) return;
+      const pressed = (event: KeyboardEvent) => press(win, event);
       // Capturing: many editors keep their keys from the page
-      win.addEventListener('keydown', press, true);
-      return () => win.removeEventListener('keydown', press, true);
+      win.addEventListener('keydown', pressed, true);
+      return () => win.removeEventListener('keydown', pressed, true);
     });
-  }, [itsWindow]);
+  }, []);
 }

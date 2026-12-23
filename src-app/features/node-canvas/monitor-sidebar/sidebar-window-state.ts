@@ -27,6 +27,11 @@ export function isWindowOpen(state: SidebarWindowStore): boolean {
   return win !== null && !win.closed;
 }
 
+/** Whether a window is this tool's */
+export function isWindowOf(state: SidebarWindowStore): (win: Window) => boolean {
+  return win => state.getState().win === win;
+}
+
 /**
  * Whose tabs a selection on the canvas goes to: each place's whose view isn't locked, the window's
  * first while it's open

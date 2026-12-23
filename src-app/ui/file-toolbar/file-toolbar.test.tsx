@@ -226,7 +226,9 @@ describe('Save’s key', () => {
     press(win.document.body);
     await later();
     expect(run.save).not.toHaveBeenCalled();
-    rerender(<FileToolbar {...props} save={{ onClick: run.save, itsWindow: win }} />);
+    rerender(
+      <FileToolbar {...props} save={{ onClick: run.save, isItsWindow: own => own === win }} />
+    );
     press(win.document.body);
     await later();
     expect(run.save).toHaveBeenCalledTimes(1);

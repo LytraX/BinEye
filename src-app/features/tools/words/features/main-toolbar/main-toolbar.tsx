@@ -3,6 +3,7 @@ import { isVSCode } from '@utils/system';
 import { SheetTypes } from '@shared/tools/words/domain/sheet';
 import { FileToolbar } from '@ui/file-toolbar/file-toolbar';
 import { historyButton } from '@features/history/history-buttons';
+import { isWindowOf } from '@features/node-canvas/monitor-sidebar/sidebar-window-state';
 import { useRecentMenu } from '@features/recent/use-recent-menu';
 import { accentStyle, toolIcon } from '@features/welcome/kind-appearance';
 import { useSidebarWindow } from '@/words/features/calculator/monitor-sidebar/sidebar-window-state';
@@ -14,6 +15,8 @@ import styles from './main-toolbar.module.scss';
 
 /** The documents the New menu offers, by their first sheet, as the start screen does */
 const WORDS_KINDS = [SheetTypes.Number, SheetTypes.Calculator] as const;
+
+const isItsWindow = isWindowOf(useSidebarWindow);
 
 /** Words' file row (the app's file row, `ui/file-toolbar`); VS Code owns the file, so there is no
  * row there */
@@ -35,7 +38,6 @@ export function MainToolbar() {
   // The names, not the steps: the row is drawn again only when a button says something else
   const undo = useHistoryStore(s => s.undo && historyActionLabel(s.undo.name));
   const redo = useHistoryStore(s => s.redo && historyActionLabel(s.redo.name));
-  const itsWindow = useSidebarWindow(s => s.win);
 
   // Words has a document whenever it's shown (ensureDocument)
   if (isVSCode || !documentFile) return null;
@@ -64,7 +66,7 @@ export function MainToolbar() {
       save={{
         onClick: handleSavePress,
         disabled: !isUnsaved && !viewChanged && !isNew,
-        itsWindow,
+        isItsWindow,
       }}
       saveAs={{ onClick: handleSaveAsPress }}
       undo={historyButton({ direction: 'undo', step: undo, run: runHistory })}
