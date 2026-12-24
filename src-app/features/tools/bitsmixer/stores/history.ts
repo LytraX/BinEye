@@ -610,9 +610,11 @@ function describeTyping(
 ): { name: EditName } & Where {
   let name = hint ? nameWithSubject(hint, shown) : undefined;
   if (!name) {
-    const id = isElement(target)
-      ? target.closest('[data-node-canvas-node]')?.getAttribute('data-node-canvas-node')
-      : null;
+    // Typed in the node, or in the sidebar's tab that edits it
+    const id =
+      isElement(target) &&
+      (target.closest('[data-node-canvas-node]')?.getAttribute('data-node-canvas-node') ??
+        target.closest('[data-monitor-sidebar-view]')?.getAttribute('data-monitor-sidebar-view'));
     const node = shown.find(candidate => candidate.id === id);
     name = { action: 'edit', subject: node ? nodeTitle(node) : undefined };
   }

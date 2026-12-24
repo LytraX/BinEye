@@ -15,7 +15,7 @@ import { documents } from '@/bitsmixer/features/document/document';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { openRequest } from '@/bitsmixer/features/document/open';
 import { openFileInto } from '@/bitsmixer/engine/files';
-import { setTyped } from '@/bitsmixer/features/nodes/input-node';
+import { setTyped } from '@/bitsmixer/features/input-editor/set-typed';
 import * as links from '@/bitsmixer/features/document/links';
 import { pickVscodeFile } from '@/bitsmixer/features/document/vscode-pick';
 import * as webStorage from '@/bitsmixer/features/document/web-storage';

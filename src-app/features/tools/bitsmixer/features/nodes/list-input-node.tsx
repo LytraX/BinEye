@@ -10,7 +10,7 @@
  * field scrolls past it). Until it is resized, the field grows with its lines; either way only as
  * far as the room above a node below it. A double click on the corner lets it grow again.
  */
-import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useMemo, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import Select from '@mui/joy/Select';
@@ -22,9 +22,7 @@ import { Segmented } from '@ui/controls/segmented/segmented';
 import selectStyles from '@ui/controls/borderless-select/borderless-select.module.scss';
 import { opText } from '@shared/tools/bitsmixer/ops';
 import { LIST_LINES_OP } from '@shared/tools/bitsmixer/projection/list-producer';
-import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { emptyInlineSource, useSourceStore } from '@/bitsmixer/stores/source-store';
 import {
   FILE_OUT,
   type ListAs,
@@ -38,30 +36,23 @@ import {
   listFieldHeight,
   LIST_INPUT_MIN_SIZE,
 } from '@shared/tools/bitsmixer/edit/node-sizes';
-import { setTyped, useRoomBelow } from './input-node';
-import { useSourceReason } from './status/use-source-reason';
+import { useRoomBelow } from './input-node';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
 import { inputHeader } from './input-header';
 import { portGlyph } from './port-glyph';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
+import { EditedElsewhere } from '@/bitsmixer/features/input-editor/edited-elsewhere';
+import { useEditorFocus, useEditorPlace } from '@/bitsmixer/features/input-editor/editor-place';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
+import { useListLines } from '@/bitsmixer/features/lists/use-list-lines';
+import { editInNode } from '@/bitsmixer/features/sidebar/edit-input';
 import { useCornerResize } from './use-corner-resize';
 
 const ITEM_TYPES: readonly ListItemType[] = ['text', 'number', 'bool', 'bytes'];
 const MARKS: readonly ListMark[] = ['dot', 'comma'];
 const GROUPS: readonly ListGroup[] = ['none', 'comma', 'dot', 'space', 'apostrophe', 'underscore'];
 const AS: readonly ListAs[] = ['automatic', 'integer', 'floating'];
-
-function hexOfText(text: string): string {
-  return Array.from(new TextEncoder().encode(text), b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function textOfHex(hex: string): string {
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
-  return new TextDecoder().decode(bytes);
-}
 
 const label = (param: string) => opText(LIST_LINES_OP, `params.${param}.label`);
 const valueLabel = (param: string, v: string) =>
@@ -72,20 +63,17 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   const { t } = useTranslation();
   const outRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const src = useSourceStore(s => s.sources[node.source]);
-  // Its source isn't in the document: said, and typing gives it a new one
-  const absent = !src;
-  const reason = useSourceReason(src && !src.value ? node.source : null);
-  const stored = src?.value && 'hex' in src.value ? textOfHex(src.value.hex) : '';
-  // The field's own text while typing; the source follows it
-  const [text, setText] = useState(stored);
-  const typing = useRef(false);
-  useEffect(() => {
-    if (!typing.current) setText(stored);
-  }, [stored]);
+  const { field, problem } = useListLines(node);
+  // Edited in the sidebar: the field shows the lines
+  const editedIn = useEditorPlace(node.id);
+  useEditorFocus(node.id, 'node', () => {
+    if (editedIn) return false;
+    bodyRef.current?.querySelector('textarea')?.focus({ preventScroll: true });
+    return true;
+  });
   // The field's height: the node's own once resized, else its lines' (3 to 12); the corner
   // handle starts from what is shown
-  const grown = listFieldHeight(text);
+  const grown = listFieldHeight(field.value);
   // As the Input's: the field takes its height only as far as the free room above the node below
   // it, and scrolls past that, so a List never grows over a node placed under it
   const room = useRoomBelow(
@@ -103,11 +91,6 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
     room,
     node.height === undefined ? () => grown : undefined
   );
-  const status = useEngineStore(s => s.status[node.id]);
-  const result = useEngineStore(s => s.results[node.id]);
-  const error = status?.state === 'error' ? status.error : result?.error;
-  // The line the engine refused (its error names it), marked in the field
-  const badLine = Number(error?.values?.line ?? 0) || null;
   const set = (fields: Partial<Pick<ListInputModel, 'itemType' | 'mark' | 'group' | 'as'>>) =>
     useSheetStore.getState().setInputFields(node.id, fields);
 
@@ -160,6 +143,9 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
                 placement="left"
               />
             </span>
+            {editedIn && (
+              <EditedElsewhere place={editedIn} onEditHere={() => editInNode(node.id)} />
+            )}
             <span className={styles.control}>
               <Select<string>
                 size="sm"
@@ -221,34 +207,17 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
             </>
           )}
           <ListLinesField
-            value={text}
-            badLine={badLine}
-            label={t('tools.bitsmixer.nodes.listInput.title')}
+            {...field}
+            readOnly={editedIn !== undefined}
             height={Math.min(corner.height, room)}
             // A row under the field (why its value is missing): a line between them, as the
             // strip's would be
-            lineUnder={absent || Boolean(reason)}
-            data={{ 'data-bm-list-field': node.id }}
-            onFocus={() => (typing.current = true)}
-            onBlur={() => {
-              typing.current = false;
-              // Another may have written it meanwhile
-              setText(stored);
-            }}
-            onChange={value => {
-              setText(value);
-              let source = node.source;
-              if (!useSourceStore.getState().sources[source]) {
-                source = emptyInlineSource('text');
-                useSheetStore.getState().setSource(node.id, source);
-              }
-              setTyped(source, hexOfText(value), 'text');
-            }}
+            lineUnder={problem !== null}
           />
         </div>
-        {(absent || reason) && (
+        {problem !== null && (
           <div className={styles.fileFailure} data-bm-list-reason={node.id}>
-            {absent ? t('tools.bitsmixer.nodes.listInput.absent') : reason}
+            {problem}
           </div>
         )}
         <ResultStrip ref={outRef} nodeId={node.id} type={type} />

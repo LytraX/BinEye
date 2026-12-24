@@ -8,8 +8,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
-import { showSnack } from '@shared/ui/snack';
-import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { isVSCode } from '@utils/system';
 import { isTyping } from '@utils/typing-target';
 import { themeColor } from '@shared/theme/theme';
@@ -59,6 +57,7 @@ import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
+import { editorPlaceOf } from '@/bitsmixer/features/input-editor/editor-place';
 import { InputNode, inputDrops } from '@/bitsmixer/features/nodes/input-node';
 import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
 import { ChainPortNode } from '@/bitsmixer/features/nodes/chain-port-node';
@@ -116,7 +115,8 @@ import { collapse } from '@/bitsmixer/stores/chain-actions';
 import { onPageCommand } from '@/bitsmixer/stores/page-commands';
 import { EmptyHint } from './empty-hint';
 import { openFileInto } from '@/bitsmixer/engine/files';
-import { dragFileCount, droppedFiles, planDrop } from './file-drop';
+import { DROP_FILES, dropFiles, draggingFiles } from './drop-files';
+import { dragFileCount } from './file-drop';
 import { PickerToggles, SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
 import styles from './bitsmixer-sheet.module.scss';
 
@@ -236,19 +236,6 @@ function chainKey(e: KeyboardEvent): void {
     }
   }
 }
-
-/** Whether a drag carries files */
-function draggingFiles(e: React.DragEvent): boolean {
-  return Array.from(e.dataTransfer.types).includes('Files');
-}
-
-/**
- * The web takes a dropped file (the worker reads the `File`). The desktop's webview gives the page
- * no path for a dropped file, and its engine only opens what the host opened, so there the open
- * dialog is the way in (UI.md).
- */
-// The desktop gives no path for a drop, and VS Code's webview takes files from its own dialog
-const DROP_FILES = !hasDesktopHost(globalThis) && !isVSCode;
 
 /** On its own, as the sheet isn't drawn again by a selection; a change of the sheet draws both */
 function BmSelectionBar() {
@@ -601,13 +588,13 @@ export function BitsMixerSheet() {
     }
   };
 
-  // The Input node a drag is over, and its element
+  // The Input node a drag is over, and its element. One edited in the sidebar takes its file there
   const inputUnder = (e: React.DragEvent): { id: string; el: Element } | null => {
     const el = (e.target as Element | null)?.closest?.('[data-node-canvas-node]');
     const id = el?.getAttribute('data-node-canvas-node');
     if (!el || !id) return null;
     const n = useSheetStore.getState().nodes.find(x => x.id === id);
-    return n?.kind === 'input' ? { id, el } : null;
+    return n?.kind === 'input' && !editorPlaceOf(id) ? { id, el } : null;
   };
   const onDragOver = (e: React.DragEvent) => {
     if (!DROP_FILES || !draggingFiles(e)) return;
@@ -645,47 +632,19 @@ export function BitsMixerSheet() {
     setDropOn(null);
     if (!DROP_FILES || !draggingFiles(e)) return;
     e.preventDefault();
-    // A folder is left out, here and on an Input alike; the snackbar says so
-    const handles = new Map<File, Promise<FileSystemHandle | null>>();
-    const max = useBmSettings.getState().embedAddedMaxBytes;
-    const { files, folders } = droppedFiles(e.dataTransfer, (file, item) => {
-      // The drop grants a handle only during this event. Keep it so Reload can reopen the link.
-      if ((max === 0 || file.size > max) && item.getAsFileSystemHandle) {
-        handles.set(
-          file,
-          item.getAsFileSystemHandle().catch(() => null)
-        );
-      }
-    });
-    if (folders) showSnack(t('tools.bitsmixer.sheet.dropFolders', { count: folders }));
-    if (!files.length) return;
     const under = inputUnder(e);
-    const plan = planDrop(
-      files,
+    dropFiles(
+      e.dataTransfer,
       engine.screenToWorld(e.clientX, e.clientY),
-      under ? engine.getNodeRect(under.id) : null
-    );
-    if (plan.load && under) {
-      const picked = { source: plan.load, name: plan.load.name };
-      const load = inputDrops.get(under.id);
-      if (load) load(picked);
-      else void openFileInto(under.id, picked);
-    }
-    for (const { file, at } of plan.fileNodes) {
-      const id = useSheetStore.getState().addNode({ kind: 'file' }, at);
-      const handle = handles.get(file);
-      if (handle) {
-        void handle.then(h =>
-          openFileInto(id, {
-            source: file,
-            name: file.name,
-            handle: h?.kind === 'file' ? (h as FileSystemFileHandle) : null,
-          })
-        );
-      } else {
-        void openFileInto(id, { source: file, name: file.name });
+      under && {
+        rect: engine.getNodeRect(under.id),
+        load: picked => {
+          const load = inputDrops.get(under.id);
+          if (load) load(picked);
+          else void openFileInto(under.id, picked);
+        },
       }
-    }
+    );
   };
 
   return (
