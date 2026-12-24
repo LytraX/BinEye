@@ -12,6 +12,8 @@ import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { HEAD_BYTES, STRIP_WINDOW } from '@/bitsmixer/engine/strip-sizes';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { shownErrorNode } from '@/bitsmixer/engine/scoped-client';
+import { engineScope } from '@/bitsmixer/stores/open-chain';
 import type { FormatDetection } from '@shared/format/detection/types';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -28,6 +30,16 @@ export interface WiredValue {
 
 /** An output's first bytes, by its own window: for an output that isn't the node's first */
 type PortHeadResult = { value: WiredValue; error?: never } | { error: BmErrorInfo; value?: never };
+
+/**
+ * Whether a node's other outputs are asked for their own values: it ran, and what failed, if
+ * anything, is here, as an op can fail one output (the first too) and give the others
+ */
+export function ownOutputsAsked(nodeId: string, result: StripResult | undefined): boolean {
+  if (!result) return false;
+  const error = result.error;
+  return error ? !error.node || error.node === nodeId : result.state !== 'error';
+}
 
 export function usePortHeadResult(
   node: string | null,
@@ -83,7 +95,7 @@ export function usePortHeadResult(
                 error: {
                   key: error.key ?? 'engine.errors.ioError',
                   values: error.values ?? {},
-                  node: error.node,
+                  node: shownErrorNode(engineScope().prefix, error.node),
                 },
               }
             : null

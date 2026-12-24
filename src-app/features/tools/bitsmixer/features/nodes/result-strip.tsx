@@ -29,7 +29,7 @@ import { hexPairs } from '@shared/utils/hex';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { nodeTitle } from './node-look';
 import { ScalarSummary } from './scalar-value';
-import { usePortHeadResult } from './use-wired-source';
+import { ownOutputsAsked, usePortHeadResult } from './use-wired-source';
 import { useRecordFacts } from './record-facts';
 import type { RecordFacts } from '@shared/tools/bitsmixer/record/record-facts';
 import { RecordChip, recordChipText } from './record-in-view';
@@ -177,7 +177,7 @@ export const ResultStrip = memo(function ResultStrip({
     otherPort &&
       !listOut &&
       !cancelled &&
-      (independent ? synced && !noInput : !unwired && firstReady)
+      (independent ? synced && !noInput : !unwired && ownOutputsAsked(nodeId, result))
       ? nodeId
       : null,
     otherPort && !listOut ? (port ?? null) : null,
@@ -192,7 +192,10 @@ export const ResultStrip = memo(function ResultStrip({
     false,
     otherPort ? port : undefined
   );
-  const json = useRecordJson(isRecordOut && valueReady ? nodeId : null, shownPort ?? null);
+  const json = useRecordJson(
+    isRecordOut && (valueReady || !!portHead) ? nodeId : null,
+    shownPort ?? null
+  );
   const grid = useTextGrid(
     previewSummary === 'textArt' && valueReady ? nodeId : null,
     otherPort ? port : undefined
@@ -211,15 +214,19 @@ export const ResultStrip = memo(function ResultStrip({
           ? { ...result, ...portHead, formats: portHead.formats }
           : undefined;
 
+  const portError = listOut && list.state === 'error' ? list.error : portResult?.error;
+  // The first output can fail alone, and the node's error is then only that one's
+  const hasOwnValue = otherPort && (listOut ? list.state === 'value' : portHead !== undefined);
+  const nodeError = status?.state === 'error' ? status.error : result?.error;
   const error = unwired
     ? undefined
     : independent
-      ? listOut && list.state === 'error'
-        ? list.error
-        : portResult?.error
-      : status?.state === 'error'
-        ? status.error
-        : result?.error;
+      ? portError
+      : hasOwnValue
+        ? undefined
+        : otherPort
+          ? (portError ?? nodeError)
+          : nodeError;
   const chainError = useSheetStore(s => {
     const node = s.nodes.find(n => n.id === nodeId);
     if (node?.kind !== 'chain' || unwired) return null;
