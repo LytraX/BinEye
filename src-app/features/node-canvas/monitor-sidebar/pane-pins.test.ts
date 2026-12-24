@@ -5,6 +5,7 @@
  */
 import { PANES_MAX, type PaneLayout, type PanePlaces } from './panes';
 import { SidebarTabs, type PinsBackend } from './sidebar-store';
+import { editorTab } from './tab-model';
 
 const SHEETS = ['s1', 's2', 's3'];
 const MONITORS = ['a', 'b', 'c', 'd', 'e'];
@@ -123,6 +124,75 @@ describe('two BinEyes on one device', () => {
     change(one);
     await settle();
     expect([...pins.s1].sort()).toEqual(['a', 'c', 'e..lock']);
+  });
+
+  describe('the tab that edits a node', () => {
+    const EDITOR = editorTab('n');
+    /** Two BinEyes on a sheet, its panes locked; the second then pins one monitor more */
+    async function two() {
+      monitors.push(EDITOR);
+      pins = { s1: ['a..lock', 'b..lock'] };
+      places = { s1: { a: 1, b: 2 } };
+      const one = start();
+      await show(one, 's1');
+      return {
+        one,
+        async otherPins(id: string) {
+          const other = start();
+          await show(other, 's1');
+          other.setLocked(false);
+          other.choose(id);
+          other.pin(id);
+          await settle();
+          expect(pins.s1).toContain(id);
+        },
+      };
+    }
+
+    it('opened in a locked pane leaves what the other pinned', async () => {
+      const { one, otherPins } = await two();
+      await otherPins('c');
+      one.choose(EDITOR);
+      await settle();
+      expect(strips(one)).toEqual([`a !${EDITOR}`, '!b']);
+      expect([...pins.s1].sort()).toEqual(['a', 'b..lock', 'c']);
+      expect(Object.keys(places.s1).sort()).toEqual(['a', 'b', 'c']);
+    });
+
+    it.each([
+      ['closed', (tabs: SidebarTabs) => tabs.close(EDITOR)],
+      [
+        'gone with its node',
+        (tabs: SidebarTabs) => {
+          monitors = MONITORS;
+          tabs.setLive(live);
+        },
+      ],
+    ])('%s, the lock on the tab beside it, leaves what the other pinned', async (_name, end) => {
+      const { one, otherPins } = await two();
+      one.choose(EDITOR);
+      await settle();
+      await otherPins('c');
+      end(one);
+      await settle();
+      expect(strips(one)).toEqual(['!a', '!b']);
+      expect([...pins.s1].sort()).toEqual(['a..lock', 'b..lock', 'c']);
+    });
+
+    it('split off, moved and closed leaves the stored pins as they were', async () => {
+      const { one } = await two();
+      one.setLocked(false, 1);
+      one.choose(EDITOR);
+      one.split(EDITOR, false);
+      one.move(EDITOR, 1);
+      await settle();
+      expect(strips(one)).toEqual(['>a', `b !${EDITOR}`]);
+      one.close(EDITOR);
+      await settle();
+      expect(strips(one)).toEqual(['>a', '!b']);
+      expect(pins.s1).toEqual(['a', 'b..lock']);
+      expect(places.s1).toEqual({ a: 1, b: 2 });
+    });
   });
 
   it('a temporary tab that a closed pane pins on another sheet is added to what is there now', async () => {

@@ -24,6 +24,8 @@
  *   is written only when it changed, and a change of the panes makes only its own change in the pins
  *   stored: another BinEye can have changed the rest since. A pane that closes needs none in the other
  *   sheets' panes, which are right with the new layout (`paneAt`).
+ * - **Editors' tabs** (tab-model.ts) are the session's: neither they nor their panes are stored, no
+ *   selection opens one, and one that opens or goes changes no pin of a monitor.
  * Apart from a locked place's, the active tab is never stored; the temporary one never is.
  */
 import { useStore } from 'zustand';
@@ -51,6 +53,7 @@ import {
 import {
   chooseTab,
   closeTab,
+  editedNode,
   lockTabs,
   NO_TABS,
   pinTab,
@@ -142,6 +145,8 @@ interface Waiting {
 }
 
 const NO_PANES: SheetPanes = {};
+
+const isEditor = (id: string): boolean => editedNode(id) !== null;
 
 /** A sheet's pins as they are written */
 interface KeptPins {
@@ -243,7 +248,16 @@ export class SidebarTabs<Mode extends string = never> {
   setLive(live: (id: string) => boolean): void {
     this.live = live;
     this.showArrived();
-    this.set(mapPanes(this.state.panes, tabs => pruneTabs(tabs, live)));
+    // The editors' apart: one that goes changes no pin of a monitor
+    this.prune(id => !isEditor(id) || live(id), true);
+    this.prune(live);
+  }
+
+  private prune(live: (id: string) => boolean, moved = false): void {
+    this.set(
+      mapPanes(this.state.panes, tabs => pruneTabs(tabs, live)),
+      moved
+    );
   }
 
   /** The panes in the order a new tab looks for one: from the one in use on, and around */
@@ -275,18 +289,22 @@ export class SidebarTabs<Mode extends string = never> {
    * the next that isn't locked. A locked pane's view stays
    */
   follow(id: string): void {
+    if (isEditor(id)) return;
     const { panes } = this.state;
     const pane = paneOf(panes, id) ?? this.freePane();
     if (pane === undefined || tabsIn(panes, pane).locked || !this.live(id)) return;
     this.change(pane, tabs => chooseTab(tabs, id));
   }
 
-  /** One monitor asked for by name (*Show in sidebar*, its tab): shown, the view locked or not */
+  /**
+   * One monitor asked for by name (*Show in sidebar*, its tab), or a node to edit: shown, the view
+   * locked or not
+   */
   choose(id: string): void {
     if (!this.live(id)) return;
     const pane = paneOf(this.state.panes, id) ?? this.freePane() ?? this.state.inUse;
     this.asked(pane);
-    this.change(pane, tabs => chooseTab(tabs, id));
+    this.change(pane, tabs => chooseTab(tabs, id), isEditor(id));
   }
 
   /** A tab activated in the strip (a click, Enter) */
@@ -310,6 +328,7 @@ export class SidebarTabs<Mode extends string = never> {
 
   /** A tab closed; the last one of a pane takes the pane with it (`closeEmptied`) */
   close(id: string): void {
+    if (paneOf(this.state.panes, id) === undefined) return;
     const pane = this.changeOf(id, tabs => closeTab(tabs, id));
     if (pane !== undefined) this.closeEmptied(pane);
   }
@@ -430,16 +449,16 @@ export class SidebarTabs<Mode extends string = never> {
   }
 
   /** A pane's tabs changed */
-  private change(pane: number, change: (tabs: SheetTabs) => SheetTabs): void {
+  private change(pane: number, change: (tabs: SheetTabs) => SheetTabs, moved = false): void {
     const { panes } = this.state;
-    this.set({ ...panes, [pane]: change(tabsIn(panes, pane)) });
+    this.set({ ...panes, [pane]: change(tabsIn(panes, pane)) }, moved);
   }
 
   /** The tabs changed in the pane that has a monitor's, as asked for by the reader; gives the pane */
   private changeOf(id: string, change: (tabs: SheetTabs) => SheetTabs): number | undefined {
     const pane = paneOf(this.state.panes, id);
     this.asked(pane ?? this.state.inUse);
-    if (pane !== undefined) this.change(pane, change);
+    if (pane !== undefined) this.change(pane, change, isEditor(id));
     return pane;
   }
 
@@ -497,6 +516,7 @@ export class SidebarTabs<Mode extends string = never> {
     for (const pane of layout.panes) {
       const { pinned, active, locked } = tabsIn(panes, pane.id);
       for (const id of pinned) {
+        if (isEditor(id)) continue;
         ids.push(id);
         pins.push(pinEntry(id, modes[tabKey(sheet, id)], locked && id === active));
         if (layout.panes.length > 1) places[id] = pane.id;
@@ -540,9 +560,9 @@ export class SidebarTabs<Mode extends string = never> {
     this.store.setState({ ...next, tabs } as Partial<SidebarState<Mode>>);
   }
 
-  private set(next: SheetPanes): void {
+  private set(next: SheetPanes, moved = false): void {
     const { panes, layout, inUse } = this.state;
-    if (!samePanes(panes, next)) this.arrange(layout, next, inUse);
+    if (!samePanes(panes, next)) this.arrange(layout, next, inUse, moved);
   }
 
   /** The modes without those of the shown sheet's tabs that have closed */

@@ -7,7 +7,7 @@
  *   italics. Tabs of one title have a quiet description: the source node's title, and its output's
  *   name when that is the same too. The pin is on the tab (tab-strip.tsx). Its menu (a right-click,
  *   Shift+F10): *Pin tab* or *Unpin tab*, *Close tab*, *Reveal monitor on canvas*, and the tool's own
- *   items.
+ *   items. An editor's tab (`editorTab`) has no pin.
  * - **The lock,** at the strip's end while there's a tab: the view shown stays whatever is selected.
  * - **The body:** only the active tab's view is drawn; the tool's words when there's no tab.
  * The sidebar's own window draws these for each of its panes (sidebar-panes.tsx).
@@ -25,13 +25,13 @@ import { type MonitorSidebarSettings, SIDEBAR_WIDTH } from './monitor-sidebar-se
 import { allTabs, tabsIn } from './panes';
 import { tabKey, useSidebar, type ShownSheet, type SidebarTabs } from './sidebar-store';
 import { tabDescriptions, type TabSource } from './tab-descriptions';
-import { tabOrder } from './tab-model';
+import { editedNode, tabOrder } from './tab-model';
 import styles from './monitor-sidebar.module.scss';
 
 /** The canvas's room the sidebar never takes, in CSS pixels */
 const CANVAS_KEEPS = 240;
 
-/** What a monitor's tab shows */
+/** What a monitor's tab shows, or an editor's */
 export interface MonitorTab {
   title: string;
   icon?: ReactNode;
@@ -52,7 +52,7 @@ export interface MonitorSidebarParts<Mode extends string> {
   tabs: SidebarTabs<Mode>;
   /** The place's name: the panel and a window each have their own reading positions */
   place: string;
-  /** A monitor's tab, by its id */
+  /** A tab's title and icon. An id here is a monitor's, or an editor's tab (`editedNode`) */
   tabOf: (id: string) => MonitorTab;
   /** Where a monitor's input comes from, for tabs of the same title */
   sourceOf: (id: string) => TabSource | null;
@@ -207,7 +207,8 @@ export function useSidebarParts<Mode extends string>(
         ...tab,
         description: descriptions.get(tab.id),
         temporary: tab.id === tabs.temporary,
-        pinned: tabs.pinned.includes(tab.id),
+        pinned: tabs.pinned.includes(tab.id) && editedNode(tab.id) === null,
+        unpinnable: editedNode(tab.id) !== null,
         data: tab.id === active ? { 'data-side-panel-focus': '' } : undefined,
       }))}
       activeId={active}
@@ -262,6 +263,7 @@ export function useSidebarParts<Mode extends string>(
     </div>
   );
 
+  const edits = menu !== null && editedNode(menu.id) !== null;
   const pinned = menu !== null && tabs.pinned.includes(menu.id);
   const pinWords = pinned ? 'unpin' : 'pin';
   const menuElement = menu && (
@@ -270,14 +272,16 @@ export function useSidebarParts<Mode extends string>(
       anchorEl={'x' in menu.at ? virtualAnchor(menu.at) : menu.at}
       onClose={closeMenu}
     >
-      <ContextMenu.Item
-        label={t(`ui.monitorSidebar.${pinWords}`)}
-        hint={t(`ui.monitorSidebar.${pinWords}Hint`)}
-        onAction={() => {
-          store[pinWords](menu.id);
-          closeMenu();
-        }}
-      />
+      {!edits && (
+        <ContextMenu.Item
+          label={t(`ui.monitorSidebar.${pinWords}`)}
+          hint={t(`ui.monitorSidebar.${pinWords}Hint`)}
+          onAction={() => {
+            store[pinWords](menu.id);
+            closeMenu();
+          }}
+        />
+      )}
       <ContextMenu.Item
         label={t('ui.monitorSidebar.closeTab')}
         onAction={() => {
@@ -288,7 +292,7 @@ export function useSidebarParts<Mode extends string>(
       <ContextMenu.Divider />
       {paneItems?.(menu.id, closeMenu)}
       <ContextMenu.Item
-        label={t('ui.monitorSidebar.reveal')}
+        label={t(`ui.monitorSidebar.${edits ? 'revealNode' : 'reveal'}`)}
         onAction={() => {
           closeMenu();
           onReveal(menu.id);

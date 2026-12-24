@@ -7,12 +7,16 @@
  * whose monitors aren't on the sheet. After each event every pane's tabs and lock are the model's, and so
  * is what the device holds of them; those other pins stay until the reader changes what is pinned; no
  * monitor is in two panes, and the window's pins are a list that a version without panes reads.
+ *
+ * In a tool that edits its nodes in a tab (`edits`) those tabs are opened, moved between the two
+ * places and brought back among the rest: they stand among the pinned ones, aren't on the device,
+ * and one is never in both places.
  */
 import { isPinsValue } from '@shared/domain/pin-entry';
 import { paneAt, paneSizes, resizedLayout } from './panes';
 import type { PinsBackend, SidebarTabs } from './sidebar-store';
 import type { SidebarWindow } from './sidebar-window';
-import { NO_TABS, tabOrder } from './tab-model';
+import { editedNode, editorTab, NO_TABS, tabOrder } from './tab-model';
 
 type Place = 'panel' | 'window';
 const PLACES: Place[] = ['panel', 'window'];
@@ -41,6 +45,12 @@ export interface LockedTool {
   undo: () => void;
   /** *Show in sidebar*, which can open the panel, in a tool that has it */
   showInSidebar?: { show: (id: string) => void; panelOpen: () => boolean };
+  /** The nodes edited in a tab, in a tool that has them; `here` brings the editing back */
+  edits?: {
+    nodes: () => string[];
+    open: Record<Place, (id: string) => void>;
+    here: (id: string) => void;
+  };
 }
 
 /** Not a monitor of any sheet */
@@ -108,8 +118,13 @@ class Model {
   show(pane: ModelPane, id: string) {
     const v = this.view(pane);
     if (v.shown === id) return;
-    if (!v.tabs.some(t => t.id === id))
-      v.tabs = [...v.tabs.filter(t => t.pinned), { id, pinned: false }];
+    if (!v.tabs.some(t => t.id === id)) {
+      const pinned = v.tabs.filter(t => t.pinned);
+      v.tabs =
+        editedNode(id) === null
+          ? [...pinned, { id, pinned: false }]
+          : [...pinned, { id, pinned: true }, ...v.tabs.filter(t => !t.pinned)];
+    }
     v.shown = id;
     if (v.locked) this.pin(pane, id);
   }
@@ -118,7 +133,7 @@ class Model {
   }
   unpin(pane: ModelPane, id: string) {
     const v = this.view(pane);
-    if (!v.tabs.some(t => t.id === id && t.pinned)) return;
+    if (editedNode(id) !== null || !v.tabs.some(t => t.id === id && t.pinned)) return;
     const held = v.locked && v.shown !== id;
     if (held && v.shown !== null) this.pin(pane, v.shown);
     v.tabs = [...v.tabs.filter(t => t.pinned && t.id !== id), { id, pinned: false }];
@@ -228,7 +243,7 @@ class Model {
     return this.panes[place].flatMap(pane => {
       const v = this.view(pane, sheet);
       return v.tabs
-        .filter(t => t.pinned)
+        .filter(t => t.pinned && editedNode(t.id) === null)
         .map(t => (v.locked && v.shown === t.id ? `${t.id}..lock` : t.id));
     });
   }
@@ -240,7 +255,7 @@ class Model {
     for (const v of PLACES.flatMap(place => this.panes[place]).flatMap(p => [
       ...p.views.values(),
     ])) {
-      v.tabs = v.tabs.filter(t => t.pinned);
+      v.tabs = v.tabs.filter(t => t.pinned && editedNode(t.id) === null);
       v.locked &&= v.tabs.some(t => t.id === v.shown);
       if (!v.locked) v.shown = v.tabs[0]?.id ?? null;
     }
@@ -315,7 +330,9 @@ async function run(
   await settle();
   const all = tool.nodes();
   const { window: windowPins } = tool.pins;
-  const model = new Model(tool.sheets[0], tool.monitors, sheet => {
+  const { edits } = tool;
+  const there = () => [...tool.monitors(), ...(edits?.nodes() ?? []).map(editorTab)];
+  const model = new Model(tool.sheets[0], there, sheet => {
     const scope = windowPins.scope() ?? '';
     const pins = windowPins.pinsNow?.(scope, sheet).map(pin => pin.replace('..lock', ''));
     return pins ?? Object.keys(windowPins.placesOf?.(scope, sheet) ?? {});
@@ -342,11 +359,18 @@ async function run(
     const tab = tabs.length ? pick(tabs).id : all[0];
     const where = `${place} ${at + 1}`;
     const there = tool.monitors();
-    const roll = random(130);
+    const roll = random(edits ? 150 : 130);
     const pinned = new Map(everyPin() as [string, string][]);
     let byPin = true;
     let event: string;
-    if (roll >= 100) {
+    if (roll >= 130 && edits?.nodes().length) {
+      byPin = false;
+      event = editEvent(edits, model, pick(edits.nodes()), random(6));
+      if (event.startsWith('delete')) {
+        tool.remove(event.split(' ')[1]);
+        deletes++;
+      }
+    } else if (roll >= 100) {
       byPin = false;
       event = paneEvent(tool, model, random);
     } else if (roll < 30) {
@@ -396,7 +420,8 @@ async function run(
       const id = there.length && random(2) ? pick(there) : undefined;
       event = `window ${id ?? ''}`;
       tool.sidebarWindow.open(id);
-      const { shown } = model.view(model.panes.panel[0]);
+      const { shown: tab } = model.view(model.panes.panel[0]);
+      const shown = tab !== null && editedNode(tab) === null ? tab : null;
       if (id) model.ask('window', id);
       else if (!model.open && shown && model.panes.window.every(p => !model.view(p).shown))
         model.select('window', shown);
@@ -435,7 +460,7 @@ async function run(
     model.prune();
 
     model.visited.add(model.sheet);
-    if (byPin)
+    if (byPin && !(editedNode(tab) !== null && event.endsWith(tab)))
       for (const [key, pins] of everyPin()) if (pinned.get(key) !== pins) model.absent.delete(key);
 
     const step = `seed ${seed}, event ${n}: ${event}`;
@@ -465,7 +490,7 @@ async function run(
         model.panes[p].map(pane =>
           model
             .view(pane)
-            .tabs.filter(t => t.pinned)
+            .tabs.filter(t => t.pinned && editedNode(t.id) === null)
             .map(t => t.id)
         ),
       ]);
@@ -480,6 +505,9 @@ async function run(
       });
     }
     expect(is).toEqual(wanted);
+    const open = PLACES.flatMap(p => Object.values(tool.tabs[p].state.panes).flatMap(tabOrder));
+    const editors = open.filter(id => editedNode(id) !== null);
+    expect({ step, editors: new Set(editors).size }).toEqual({ step, editors: editors.length });
     const kept = (pane: ModelPane) => (model.view(pane).locked ? 'locked' : 'free');
     const locks = [
       `panel ${kept(model.panes.panel[0])}`,
@@ -497,6 +525,35 @@ function byPane(tool: LockedTool, place: Place, sheet: string, pins: readonly st
   const ids = pins.map(pin => pin.replace(/\.\.lock$/, ''));
   const { layout } = tool.tabs[place].state;
   return layout.panes.map(({ id: pane }) => ids.filter(id => paneAt(layout, places[id]) === pane));
+}
+
+/** A node edited in a tab of the panel or the window, or in the node again; or deleted, by the caller */
+function editEvent(
+  edits: NonNullable<LockedTool['edits']>,
+  model: Model,
+  node: string,
+  roll: number
+): string {
+  const id = editorTab(node);
+  const leave = (places: Place[]) => {
+    for (const place of places) {
+      const pane = model.paneWith(place, id);
+      if (pane) model.close(place, pane, id);
+    }
+  };
+  if (roll === 0) return `delete ${node}`;
+  if (roll === 1) {
+    edits.here(node);
+    leave(PLACES);
+    return `edithere ${node}`;
+  }
+  const place = roll < 4 ? 'panel' : 'window';
+  edits.open[place](node);
+  leave(PLACES.filter(p => p !== place));
+  model.ask(place, id);
+  if (place === 'panel') model.panelOpen = true;
+  else model.open = true;
+  return `edit ${node} in the ${place}`;
 }
 
 /** Something done to the window's panes */

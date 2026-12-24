@@ -13,10 +13,23 @@
  *   place's tabs alone (its owner doesn't pass it on). What's asked for by name still works, and
  *   the lock then holds the tab shown. The tab it holds is pinned, so that it stays and is stored;
  *   only an unpin leaves it on a temporary tab. With no tab left there's no lock.
+ * - **An editor's tab** (`editorTab`) is a tool's own, for a node that isn't a monitor: it stands
+ *   among the pinned ones from the start, and can't be unpinned. Its id has the node's in it, so
+ *   it's never taken for a monitor's.
  */
 
+/** Not in any stored pin: a pin's id has no colon (pin-entry.ts) */
+const EDITOR = 'edit:';
+
+/** The id of the tab that edits a node */
+export const editorTab = (node: string): string => EDITOR + node;
+
+/** The node a tab edits; null for a monitor's tab */
+export const editedNode = (id: string): string | null =>
+  id.startsWith(EDITOR) ? id.slice(EDITOR.length) : null;
+
 export interface SheetTabs {
-  /** The pinned monitors' ids, in pin order */
+  /** The pinned monitors' ids, in pin order, with the editors' tabs among them */
   readonly pinned: readonly string[];
   /** The temporary tab's monitor, never a pinned one */
   readonly temporary: string | null;
@@ -44,11 +57,15 @@ function hold(s: SheetTabs): SheetTabs {
   return pinTab(s, s.active);
 }
 
-/** One monitor chosen: its pinned tab active, or it becomes (or stays) the temporary tab */
+/**
+ * One monitor chosen: its pinned tab active, or it becomes (or stays) the temporary tab. A new
+ * editor's tab is kept, and the temporary one stays
+ */
 export function chooseTab(s: SheetTabs, id: string): SheetTabs {
   if (s.pinned.includes(id) || s.temporary === id) {
     return s.active === id ? s : hold({ ...s, active: id });
   }
+  if (editedNode(id) !== null) return { ...s, pinned: [...s.pinned, id], active: id };
   return hold({ ...s, temporary: id, active: id });
 }
 
@@ -73,7 +90,7 @@ export function pinTab(s: SheetTabs, id: string): SheetTabs {
  * another tab keeps that one shown, and pinned
  */
 export function unpinTab(s: SheetTabs, id: string): SheetTabs {
-  if (!s.pinned.includes(id)) return s;
+  if (!s.pinned.includes(id) || editedNode(id) !== null) return s;
   const at = s.locked && s.active !== id ? hold(s) : { ...s, active: id };
   return { ...at, pinned: at.pinned.filter(p => p !== id), temporary: id };
 }

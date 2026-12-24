@@ -8,7 +8,8 @@
  *   focus has its own ring.
  * - **Buttons:** a tab that isn't pinned has its pin and close buttons, shown on hover and on the
  *   active tab; a pinned tab has a pin in place of its close button, always shown, that unpins it
- *   (it closes from its menu, a middle click or Delete).
+ *   (it closes from its menu, a middle click or Delete). One that can't be pinned has only the close
+ *   button.
  * - **Pointer:** a click activates, a double-click renames or pins a temporary tab, a middle click
  *   or the close button closes, a right-click opens the tab's menu (its owner draws it).
  * - **Keys** (a roving focus: one tab in the page's Tab order): Left and Right move between tabs,
@@ -60,6 +61,8 @@ export interface TabStripItem {
   status?: ReactNode;
   /** Kept: a pin in place of the close button, that unpins */
   pinned?: boolean;
+  /** Kept with nothing to pin: only its close button */
+  unpinnable?: boolean;
 }
 
 /**
@@ -356,7 +359,8 @@ export function TabStrip({
                         <HoverHint hint={() => unpinLabel ?? null} />
                       </span>
                     )
-                  : onPin && (
+                  : onPin &&
+                    !tab.unpinnable && (
                       <span
                         role="button"
                         tabIndex={-1}
