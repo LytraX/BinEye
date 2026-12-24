@@ -153,6 +153,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   dialog could be left with `.bineye` alone, or on macOS with none. Another ending typed on purpose is kept, and the question
   before a file is replaced is about the file that will be written.
 - Saving into a read-only file or folder, or onto a full disk, says so.
+- On Linux with X11, BinEye's windows could open a little further left and higher at each start.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22

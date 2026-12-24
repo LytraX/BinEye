@@ -841,6 +841,29 @@ static bool isTiled(GdkWindowState state) {
     return (state & tiled) != 0;
 }
 
+// The place of the frame's corner that the window manager gives `gtk_window_move`: the client's less
+// the frame's extents. GTK's own `gtk_window_get_position` reads them only where it finds the window
+// manager's list of hints, else it takes the parent window, which can hold a shadow too
+static void framePosition(GtkWidget* window, GdkWindow* gdkWindow, int& x, int& y) {
+    guchar* data = nullptr;
+    gint format = 0, length = 0;
+    const bool read =
+        gdk_property_get(gdkWindow, gdk_atom_intern_static_string("_NET_FRAME_EXTENTS"),
+                         gdk_atom_intern_static_string("CARDINAL"), 0, 4 * 4, FALSE, nullptr,
+                         &format, &length, &data);
+    // Left, right, top, bottom: each 32 bits, given as a long
+    if (read && format == 32 && length == static_cast<gint>(4 * sizeof(long))) {
+        const auto* extents = reinterpret_cast<const long*>(data);
+        const int scale = gdk_window_get_scale_factor(gdkWindow);
+        gdk_window_get_origin(gdkWindow, &x, &y);
+        x -= static_cast<int>(extents[0]) / scale;
+        y -= static_cast<int>(extents[2]) / scale;
+    } else {
+        gtk_window_get_position(GTK_WINDOW(window), &x, &y);
+    }
+    g_free(data);
+}
+
 // The window as it is now, into the record. Only while it's mapped: GTK gives an unmapped
 // window's requested place and size, not the window's (a window being destroyed is unmapped
 // first)
@@ -860,7 +883,7 @@ static void observe(Kept& kept) {
     int x = 0, y = 0, width = 0, height = 0;
     gtk_window_get_size(GTK_WINDOW(window), &width, &height);
     if (!wayland) {
-        gtk_window_get_position(GTK_WINDOW(window), &x, &y);
+        framePosition(window, gdkWindow, x, y);
     }
     std::optional<Monitor> monitor;
     if (GdkDisplay* display = gtk_widget_get_display(window)) {
