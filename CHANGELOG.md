@@ -113,7 +113,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   option with a wire keeps its row while the others are folded.
 - BitsMixer: a List with more than 4 KiB of lines keeps showing them. Its field could turn empty, and typing in it
   then replaced all the lines.
-- BitsMixer in VS Code: Ctrl+S saves while the caret is in an Input's text.
+- BitsMixer in VS Code: Ctrl+S saves from every field, with what you typed there. It did nothing in an
+  Input's text, a parameter, a query or a name.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22
