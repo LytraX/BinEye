@@ -366,7 +366,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     std::vector<ValueKey> liftMemoOrder; // oldest first
 
     // Group nodes' programs (group.h), compiled when first asked for in a generation
-    std::map<NodeId, std::shared_ptr<const GroupProgram>> programs;
+    mutable std::map<NodeId, std::shared_ptr<const GroupProgram>> programs;
 
     // A failure made by another node's run of the same value (equal keys are shared: two chain
     // instances on the same inputs): its inner path, under the node asking
@@ -440,7 +440,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 return false;
             }
             if (n->kind == Node::Kind::Input) return true;
-            if (keptChain(*n) && !n->bypass) return hasValues(*n, why); // its job makes it
+            if (keptChain(*n) && !n->bypass) {
+                // Its job makes it, unless nothing can
+                const auto* f = programOf(node)->emptyOutput(port);
+                if (f && why) *why = {f->key, f->values, f->node};
+                return !f;
+            }
             if (keptChain(*n)) {
                 // Bypassed: the pair's output is its input's value; the others give none
                 const ChainDef& d = *n->def;
@@ -686,6 +691,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         r->failed = true;
         r->failure = std::move(f);
         return r;
+    }
+
+    // The run of a chain's output that nothing can make (`emptyOutput`): failed, or null for others
+    RunPtr emptyRun(const Node& n, size_t port, const ValueKey& key) {
+        const auto* f = keptChain(n) ? programOf(n.id)->emptyOutput(port) : nullptr;
+        return f ? failedRun(key, n.id, {f->key, f->values, f->node}) : nullptr;
     }
 
     RunPtr completeRun(const ValueKey& key, const NodeId& node, size_t port, Rope value) {
@@ -1161,7 +1172,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             for (size_t p = 0; p < n.def->outputs.size(); ++p) {
                 auto r = std::make_shared<Run>();
                 r->serial = nextRun++;
-                r->key = *valueKey(id, p);
+                r->key = outputKey(st->runKey, p);
                 r->node = id;
                 r->port = p;
                 st->outs.push_back(r);
@@ -1216,6 +1227,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         bool hits = true, all = true;
         for (size_t p = 0; p < outs; ++p) {
             ValueKey vk = outputKey(rk, p);
+            if (auto none = emptyRun(n, p, vk)) {
+                found[p] = none;
+                continue;
+            }
             if (auto it = runs.find(vk);
                 it != runs.end() && (!it->second->job || !it->second->job->cancel.cancelled())) {
                 found[p] = it->second;
@@ -1339,8 +1354,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 // A pass whose job gave it up (a cancel): planned again
                 if (givenUp(*rr.cur[to])) rr.cur = planPass(j);
                 head.main = rr.cur[to];
-                for (auto& r : rr.cur) {
-                    if (r->failed && !r->outputBudgetFailed)
+                const Node& n = *graph.node(head.node);
+                for (size_t p = 0; p < rr.cur.size(); ++p) {
+                    const RunPtr& r = rr.cur[p];
+                    if (r->failed && !r->outputBudgetFailed && !emptyRun(n, p, r->key))
                         return passFailed(j, relocated(r->failure, r->node, head.node));
                 }
                 // The size limit: a pass after the first past it isn't kept, and one being
@@ -1460,6 +1477,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         std::vector<RunPtr> outs;
         for (size_t p = 0; p < outCount(n); ++p) {
             ValueKey vk = outputKey(rk, p);
+            if (auto none = emptyRun(n, p, vk)) {
+                outs.push_back(none);
+                continue;
+            }
             Rope v;
             if (!cache.get(vk, v)) return std::nullopt;
             outs.push_back(completeRun(vk, head.node, p, std::move(v)));
@@ -1584,7 +1605,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     // ---- chains run per item or repeating: the group job ---------------------------------------
 
     // A group node's program, compiled once a generation (its wires and its definition decide it)
-    std::shared_ptr<const GroupProgram> programOf(const NodeId& id) {
+    std::shared_ptr<const GroupProgram> programOf(const NodeId& id) const {
         auto it = programs.find(id);
         if (it != programs.end()) return it->second;
         auto p = compileGroup(graph, id, doc.chains(), id);
@@ -1824,7 +1845,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
     static bool addGroupItem(const GroupProgram& prog, LiftJob& lj, size_t p, uint64_t at,
                              uint64_t length) {
         if (!lj.builders[p]) return false;
-        if (prog.outputs[p].second >= 0 &&
+        if (!prog.emptyOutput(p) &&
             !groupOutputFits(prog, at + length, lj.builders[p]->metadataSizeAfter(at, length))) {
             dropGroupOutput(lj, p);
             return false;
@@ -1866,8 +1887,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                                     size_t p) {
         const auto& out = st.outs[p];
         if (out->failed || out->complete) return true;
-        if (prog.outputs[p].second < 0) {
-            failRun(out, unwiredOutput(prog, st, p));
+        if (const auto* f = prog.emptyOutput(p)) {
+            failRun(out, {f->key, f->values, f->node});
         } else if (!lj.builders[p]) {
             out->outputBudgetFailed = true;
             failRun(out, groupOutputLimit(prog, st.node));
@@ -1946,11 +1967,6 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return stopAfterGroupBudget(j, lj.next);
     }
 
-    // An output the definition leaves unwired gives no value
-    Failure unwiredOutput(const GroupProgram& prog, const Stage& st, size_t p) {
-        return {"engine.errors.inputMissing", {{"name", prog.outputs.at(p).first}}, st.node};
-    }
-
     void beforeGroupFinish(const NodeId& node, bool probe, bool lifted) {
         decltype(hooks.groupFinish) hook;
         {
@@ -1970,7 +1986,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         std::vector<Rope> outs(lj.sinks.size());
         for (size_t p = 0; p < lj.sinks.size(); ++p) {
             if (!lj.builders[p]) continue;
-            if (prog.outputs[p].second >= 0 &&
+            if (!prog.emptyOutput(p) &&
                 !groupOutputFits(prog, lj.sinks[p].written(), lj.builders[p]->metadataSize())) {
                 dropGroupOutput(lj, p);
                 continue;
@@ -1988,7 +2004,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         if (lj.memo) {
             for (size_t p = 0; p < st.outs.size(); ++p) {
                 const auto& r = st.outs[p];
-                if (prog.outputs[p].second < 0) {
+                if (prog.emptyOutput(p)) {
                     KeyHasher h;
                     h.add(std::string("bm.group.unwired")).add(r->key);
                     auto key = h.finish();
@@ -2029,8 +2045,8 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return StepResult::Finished;
         }
         for (size_t p = 0; p < st.outs.size(); ++p) {
-            if (prog.outputs.at(p).second < 0) {
-                failRun(st.outs[p], unwiredOutput(prog, st, p));
+            if (const auto* f = prog.emptyOutput(p)) {
+                failRun(st.outs[p], {f->key, f->values, f->node});
                 continue;
             }
             const Rope& v = r.outputs()[p];
@@ -2346,6 +2362,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             return;
         }
         size_t port = *resolvedPort;
+        if (const auto* why = prog->probeEmpty(rq.node, port)) {
+            fail({why->key, why->values, why->node});
+            return;
+        }
         uint64_t item = rq.item ? rq.item - 1 : 0;
         uint64_t pass = repeating(gn) ? std::max<uint64_t>(rq.pass, 1) : 0;
         // The pass's run key, through the passes before it
@@ -4774,7 +4794,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto k = valueKey(id, 0);
         if (!k) {
             Failure why;
-            if (!n->bypass && !hasValues(*n, &why)) {
+            NodeId from = id;
+            size_t port = 0;
+            const bool empty = keptChain(*n) ? !resolve(from, port, &why) : !hasValues(*n, &why);
+            if (!n->bypass && empty) {
                 s.state = NodeState::Error;
                 s.errorKey = why.key;
                 s.errorValues = why.values;

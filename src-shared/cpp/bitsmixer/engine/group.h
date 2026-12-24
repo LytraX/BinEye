@@ -26,6 +26,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -55,6 +56,8 @@ struct GroupProgram {
         std::shared_ptr<const InputValue> value;     // Const
         size_t step = 0, out = 0;                    // Out
         std::shared_ptr<const GroupFailure> failure; // Fail
+        // Fail: no run gives it a value, as what makes it reads a port with nothing in it
+        bool empty = false;
     };
     struct Step {
         enum class Kind : uint8_t { Op, Group } kind = Kind::Op;
@@ -93,8 +96,10 @@ struct GroupProgram {
     std::vector<Slot> slots;
     std::map<NodeId, std::vector<std::pair<std::string, int>>> probeOutputs;
     std::map<NodeId, std::shared_ptr<const GroupFailure>> refusals;
-    std::vector<Step> steps; // in their wires' order
-    // The definition's outputs, in its order: the port and the slot it gives
+    std::map<NodeId, std::string> stoppedOps; // the ops with no step, as they can't run: their ids
+    std::vector<Step> steps;                  // in their wires' order
+    // The definition's outputs, in its order: the port and the slot it gives. An `empty` one fails
+    // alone: the run is the other outputs'
     std::vector<std::pair<std::string, int>> outputs;
     // The instance's ports the program reads (Chain inputs and wired promoted parameters), and
     // which of them run per item (a list into a single-value port)
@@ -111,6 +116,9 @@ struct GroupProgram {
 
     // The step of an inner node by its path, or null; `sub` gets the nested program it's in
     const Step* step(const NodeId& path) const;
+    // Why this output (an inner node's, for probeEmpty) gives no value in any run, or null
+    const GroupFailure* emptyOutput(size_t output) const;
+    const GroupFailure* probeEmpty(const NodeId& path, size_t port) const;
     std::optional<size_t> probePort(const NodeId& path, const std::string& port) const;
     // An inner node's op id by its path (nested programs too), or ""
     std::string opOf(const NodeId& path) const;
@@ -118,9 +126,12 @@ struct GroupProgram {
 
 // The program of group node `id` in graph `around` (the expanded graph, or a program's own for a
 // nested one), whose wires say which of its ports are given and their types; `chains` are the
-// document's definitions; `path` is the node's path id
+// document's definitions; `path` is the node's path id; `empty` are the ports whose wire's source
+// gives no value (those the node says itself, Node::noValue, are added): neither a port's default
+// nor the value typed on a promoted parameter stands in for them
 std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const NodeId& id,
-                                                 const ChainMap& chains, const NodeId& path);
+                                                 const ChainMap& chains, const NodeId& path,
+                                                 std::set<std::string> empty = {});
 
 // The recipe: the steps' keys from the ports' keys (a lifted port's placeholder, or a single
 // input's value key), down to the outputs'. Equal programs on equal inputs share it.
@@ -172,7 +183,8 @@ public:
     // True once the run is done.
     bool advance(uint64_t room, uint64_t& spent);
 
-    // Once done: each output's value, or its failure (the first output that failed is the run's)
+    // Once done: each output's value, or its failure (the first output that failed is the run's;
+    // an `empty` one has neither)
     const std::vector<Rope>& outputs() const { return outputs_; }
     const std::shared_ptr<const GroupFailure>& failure() const { return failure_; }
     // With `keep`: an inner node's output by its path, or its failure; false when the run doesn't

@@ -8985,8 +8985,10 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   (`n5.i1`, `n5.o1`), and a wire into a wirable promoted parameter names its id (`n5.p1`).
 - **`noValue`**, of an op or an instance: the ports and parameters a wire comes into whose source
   gives no value and isn't in the graph (a file that isn't there, a newer BinEye's node, a bypassed
-  node's other output). The node fails with `inputMissing` naming the first, and never runs with the
-  parameter typed on it or a Chain input's default. An `absentWhenFailed` input has its own rule.
+  node's other output). An op fails with `inputMissing` naming the first, and never runs with the
+  parameter typed on it. An `absentWhenFailed` input has its own rule. An instance takes neither its
+  Chain input's default nor its promoted value there, and what is asked for decides: only the outputs
+  made from that port fail, with the inner op that read it, inlined or run per item or per pass.
 - **Node ids have no `/`**: an inner node's id is a path (below). The form refuses one with words,
   as a definition without `nodes`, a type it doesn't know, a target that isn't `node.param`.
   An unreadable or invalid definition in a load gives its instances a reason and leaves the
@@ -9117,7 +9119,11 @@ nodes in their wires' order as **steps**, each with the step the evaluator has f
 run whole or streamed, an op run per item on a list inside the item, a nested group node run per
 item or per pass, and Repeat on either (the op's rules, `RepeatRun`). A bypassed op or instance
 inside is its pair's slot; an opaque op, a refused instance or an op whose types don't hold is a
-slot that fails what reads it. Only the steps the outputs need run. Compiled once a generation per
+slot that fails what reads it. What reads a port with nothing in it (the instance's `noValue`, an
+unwired input, an inner instance's empty output) has no step either: its slot is `empty`, known
+before any item runs, and so is that of all it feeds. An output on an empty slot fails with
+`inputMissing` and leaves the others alone, where any other failure is the whole run's; a repeating
+instance needs both ends of its pair. Only the steps the outputs need run. Compiled once a generation per
 group node (`EvalCore::programs`).
 
 **The job** (`Job::Kind::Group`, `stepGroup`): every input read whole first; per item, a

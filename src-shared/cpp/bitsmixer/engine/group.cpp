@@ -153,6 +153,13 @@ struct Compiler {
         return add(std::move(s));
     }
     int none() { return add(Slot{}); }
+    // Nothing is in the port `name` of the node at `path`
+    int missing(const std::string& name, const std::string& path) {
+        int k = fail(failureOf("engine.errors.inputMissing", {{"name", name}}, path));
+        p.slots.back().empty = true;
+        return k;
+    }
+    bool isEmpty(int slot) const { return slot >= 0 && p.slots[static_cast<size_t>(slot)].empty; }
 
     std::string pathOf(const NodeId& local) const { return p.path + "/" + local; }
 
@@ -189,8 +196,37 @@ struct Compiler {
         return out;
     }
 
+    // The slot that keeps an op from running in any run: an empty one it reads, or a needed input
+    // with no wire; -1 when it runs
+    int emptyInput(const NodeId& id, const Node& n, const Typing& ty) {
+        const OpSpec& s = *n.spec;
+        int from = -1, to = -1;
+        if (n.repeat) s.repeatPair(from, to);
+        for (size_t i = 0; i < s.inputs.size(); ++i) {
+            const PortSpec& in = s.inputs[i];
+            int slot = wired(id, in.id);
+            bool lifted = std::find(ty.liftedPorts.begin(), ty.liftedPorts.end(), in.id) !=
+                          ty.liftedPorts.end();
+            bool goesOn = in.absentWhenFailed && !lifted && static_cast<int>(i) != from;
+            if (slot < 0 && (!in.optional || (!goesOn && body->wireInto(id, in.id))))
+                return missing(in.id, pathOf(id));
+            if (isEmpty(slot) && !goesOn) return slot;
+        }
+        for (auto& pp : s.params) {
+            if (!pp.wirable || !body->wireInto(id, pp.id)) continue;
+            int slot = wired(id, pp.id);
+            if (slot < 0) return missing(pp.id, pathOf(id));
+            if (isEmpty(slot)) return slot;
+        }
+        return -1;
+    }
+
     void opNode(const NodeId& id, const Node& n) {
         std::string path = pathOf(id);
+        auto allGive = [&](int slot) {
+            for (auto& o : n.spec->outputs) slotOf[{id, o.id}] = slot;
+            p.stoppedOps[path] = n.spec->id;
+        };
         auto failAll = [&](std::shared_ptr<const GroupFailure> f) {
             if (!n.spec) {
                 slotOf[{id, "out"}] = fail(f);
@@ -215,10 +251,7 @@ struct Compiler {
                 if (static_cast<int>(o) == to) {
                     int in = wired(id, s.inputs[static_cast<size_t>(from)].id);
                     slotOf[{id, s.outputs[o].id}] =
-                        in >= 0 ? in
-                                : fail(failureOf("engine.errors.inputMissing",
-                                                 {{"name", s.inputs[static_cast<size_t>(from)].id}},
-                                                 path));
+                        in >= 0 ? in : missing(s.inputs[static_cast<size_t>(from)].id, path);
                 } else {
                     slotOf[{id, s.outputs[o].id}] = fail(failureOf(
                         "engine.errors.bypassNoValue", {{"port", s.outputs[o].id}}, path));
@@ -227,7 +260,7 @@ struct Compiler {
             return;
         }
         if (auto* port = n.stoppedBy()) {
-            failAll(failureOf("engine.errors.inputMissing", {{"name", *port}}, path));
+            allGive(missing(*port, path));
             return;
         }
         if (n.repeat && !repeatsOk(n)) {
@@ -243,13 +276,17 @@ struct Compiler {
             s.repeatPair(from, to);
             const auto& input = s.inputs[static_cast<size_t>(from)].id;
             if (wired(id, input) < 0) {
-                failAll(failureOf("engine.errors.inputMissing", {{"name", input}}, path));
+                allGive(missing(input, path));
                 return;
             }
         }
         const Typing& ty = body->typing(n);
         if (!ty.ok) {
             failAll(failureOf(std::string("engine.errors.") + ty.error->name, ty.values, path));
+            return;
+        }
+        if (int slot = emptyInput(id, n, ty); slot >= 0) {
+            allGive(slot);
             return;
         }
         Step st;
@@ -317,10 +354,7 @@ struct Compiler {
             for (auto& o : def->outputs) {
                 if (o.port == def->pairTo) {
                     int in = wired(id, def->pairFrom);
-                    slotOf[{id, o.port}] = in >= 0
-                                               ? in
-                                               : fail(failureOf("engine.errors.inputMissing",
-                                                                {{"name", def->pairFrom}}, path));
+                    slotOf[{id, o.port}] = in >= 0 ? in : missing(def->pairFrom, path);
                 } else {
                     slotOf[{id, o.port}] =
                         fail(failureOf("engine.errors.bypassNoValue", {{"port", o.port}}, path));
@@ -328,21 +362,15 @@ struct Compiler {
             }
             return;
         }
-        if (auto* port = n.stoppedBy()) {
-            auto f = failureOf("engine.errors.inputMissing", {{"name", *port}}, path);
-            for (auto& o : def->outputs) slotOf[{id, o.port}] = fail(f);
-            return;
+        std::set<std::string> empty;
+        for (const Wire* w : body->wiresInto(id)) {
+            if (isEmpty(wired(id, w->to.port))) empty.insert(w->to.port);
         }
         Step st;
         st.kind = Step::Kind::Group;
         st.path = path;
-        st.sub = compileGroup(*body, id, chains, path);
+        st.sub = compileGroup(*body, id, chains, path, std::move(empty));
         const GroupProgram& sub = *st.sub;
-        if (n.repeat && !sub.pairDefault && wired(id, sub.pairFrom) < 0) {
-            auto f = failureOf("engine.errors.inputMissing", {{"name", sub.pairFrom}}, path);
-            for (auto& o : def->outputs) slotOf[{id, o.port}] = fail(f);
-            return;
-        }
         for (auto& port : sub.ports) st.ins.emplace_back(port, wired(id, port));
         st.lifted = !sub.liftedPorts.empty();
         st.liftedPorts = sub.liftedPorts;
@@ -351,7 +379,11 @@ struct Compiler {
             st.outItems.push_back(t.base);
         }
         st.limits = sub.limits;
-        if (n.repeat) {
+        // Without a value in its pair input or from its pair output no pass runs: only a request
+        // on a node inside does, which runs it once
+        const auto runs = std::find_if(st.ins.begin(), st.ins.end(),
+                                       [&](auto& in) { return in.first == sub.pairFrom; });
+        if (n.repeat && runs != st.ins.end() && !sub.emptyOutput(static_cast<size_t>(sub.pairTo))) {
             st.repeat = *n.repeat;
             for (size_t i = 0; i < st.ins.size(); ++i) {
                 if (st.ins[i].first == sub.pairFrom) st.pairIn = static_cast<int>(i);
@@ -370,6 +402,9 @@ struct Compiler {
             sl.out = o;
             int k = add(std::move(sl));
             st.outs.push_back(k);
+            if (sub.emptyOutput(o)) {
+                k = add(sub.slots[static_cast<size_t>(sub.outputs[o].second)]);
+            }
             slotOf[{id, def->outputs[o].port}] = k;
         }
         p.steps.push_back(std::move(st));
@@ -379,11 +414,16 @@ struct Compiler {
 } // namespace
 
 std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const NodeId& id,
-                                                 const ChainMap& chains, const NodeId& path) {
+                                                 const ChainMap& chains, const NodeId& path,
+                                                 std::set<std::string> empty) {
     auto prog = std::make_shared<GroupProgram>();
     GroupProgram& p = *prog;
     const Node& g = *around.node(id);
     const ChainDef& def = *g.def;
+    empty.insert(g.noValue.begin(), g.noValue.end());
+    auto given = [&](const std::string& port) {
+        return around.wireInto(id, port) && !empty.count(port);
+    };
     p.chain = g.chain;
     p.path = path;
     p.limits = nodeLimits(g.limits);
@@ -423,9 +463,13 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
     std::set<NodeId> ports;
     for (auto& [nid, n] : def.nodes) {
         if (n.kind == Node::Kind::ChainInput) {
+            if (empty.count(n.port)) {
+                redirect[nid] = std::nullopt;
+                continue;
+            }
             bool pass = g.repeat && !g.bypass && n.port == def.pairFrom;
-            if (pass && !around.wireInto(id, n.port)) p.pairDefault = n.value;
-            if (around.wireInto(id, n.port) || pass) {
+            if (pass && !given(n.port)) p.pairDefault = n.value;
+            if (given(n.port) || (pass && n.value)) {
                 Node in;
                 in.id = nid;
                 in.kind = Node::Kind::Input;
@@ -460,7 +504,11 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
         for (auto& t : pp.targets) promoted[t.node].emplace_back(t.port, v->second);
     }
     for (auto& pp : def.params) {
-        if (!pp.wirable || !around.wireInto(id, pp.id)) continue;
+        if (empty.count(pp.id)) {
+            for (auto& t : pp.targets) sheet.stopExpanded(t);
+            continue;
+        }
+        if (!pp.wirable || !given(pp.id)) continue;
         Node in;
         in.id = "@" + pp.id;
         in.kind = Node::Kind::Input;
@@ -583,7 +631,16 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
             }
             if (!from.node.empty()) slot = sourceSlot(from);
         }
+        if (slot < 0) slot = cc.missing(o.port, path);
         p.outputs.emplace_back(o.port, slot);
+    }
+    if (g.repeat && !g.bypass && p.pairTo >= 0) {
+        const bool noInput = std::find(p.ports.begin(), p.ports.end(), p.pairFrom) == p.ports.end();
+        const int out = p.outputs[static_cast<size_t>(p.pairTo)].second;
+        if (noInput || cc.isEmpty(out)) {
+            const int slot = noInput ? cc.missing(p.pairFrom, path) : out;
+            for (auto& output : p.outputs) output.second = slot;
+        }
     }
     // The step whose outputs are the definition's, in their order, read by nothing else: a run
     // per item writes them straight into its lists
@@ -759,8 +816,32 @@ const GroupProgram::Step* GroupProgram::step(const NodeId& at) const {
 }
 
 std::string GroupProgram::opOf(const NodeId& at) const {
-    const Step* st = step(at);
-    return st && st->spec ? st->spec->id : std::string();
+    if (auto it = stoppedOps.find(at); it != stoppedOps.end()) return it->second;
+    for (const Step& st : steps) {
+        if (st.path == at) return st.spec ? st.spec->id : std::string();
+        if (st.sub && at.compare(0, st.path.size() + 1, st.path + "/") == 0)
+            return st.sub->opOf(at);
+    }
+    return std::string();
+}
+
+const GroupFailure* GroupProgram::emptyOutput(size_t output) const {
+    if (output >= outputs.size() || outputs[output].second < 0) return nullptr;
+    const Slot& slot = slots[static_cast<size_t>(outputs[output].second)];
+    return slot.empty ? slot.failure.get() : nullptr;
+}
+
+const GroupFailure* GroupProgram::probeEmpty(const NodeId& node, size_t port) const {
+    if (auto it = probeOutputs.find(node); it != probeOutputs.end()) {
+        if (port >= it->second.size() || it->second[port].second < 0) return nullptr;
+        const Slot& slot = slots[static_cast<size_t>(it->second[port].second)];
+        return slot.empty ? slot.failure.get() : nullptr;
+    }
+    for (const Step& st : steps) {
+        if (st.sub && node.compare(0, st.path.size() + 1, st.path + "/") == 0)
+            return st.sub->probeEmpty(node, port);
+    }
+    return nullptr;
 }
 
 // ---- the runner ---------------------------------------------------------------------------------
@@ -1393,7 +1474,7 @@ bool GroupRunner::advance(uint64_t room, uint64_t& spent) {
     outputs_.assign(p.outputs.size(), Rope());
     for (size_t o = 0; o < p.outputs.size(); ++o) {
         int k = p.outputs[o].second;
-        if (k < 0) continue; // an unwired output gives no value: the job says so for that output
+        if (p.emptyOutput(o)) continue; // the job says so for that output
         if (s.failures[static_cast<size_t>(k)]) {
             if (!failure_) failure_ = s.failures[static_cast<size_t>(k)];
             continue;
