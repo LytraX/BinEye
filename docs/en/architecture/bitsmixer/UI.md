@@ -4504,7 +4504,13 @@ value wired into it as a picture.
   40, 52, 56, 108, 124) and a file size of 0 (allowed for an uncompressed bitmap) or no smaller
   than its headers, so text such as "BMW …" isn't one; an ICO
   needs 1 to 255 images and its first directory entry inside the value with a size. Other bytes
-  show "Not an image this view shows. Its first bytes: 7b 22 61 …" (16).
+  show "Not an image this view shows. Its first bytes: 7b 22 61 …" (16), and "Raw pixels? Put Make image
+  before it.".
+- **A picture that changes** (another width, a file written again, an op's setting) takes the last one's
+  place once it's ready (`useImageData`'s `place`, `image-hold.test.tsx`): until then the last one stays with
+  its own words in the bar, and there's no "Reading…". A failure is said at once. The zoom and the place
+  stay, through a failure too. The place is kept as it was asked for, and drawn inside the edges of the
+  picture there is now. Another node's picture, or another item of a list, starts at its middle.
 - **Decoded by the page, never the engine** (`use-image-data.ts`): the value is read in 1 MiB
   windows, in order, into a Blob, then `createImageBitmap` decodes a raster picture, and an SVG is
   loaded by an `<img>` from a `data:` URL, never put in the DOM (from a `blob:` URL an SVG with a
@@ -4535,8 +4541,13 @@ value wired into it as a picture.
   and closer (`image-tiles.ts`): only those on the screen are read, six at a time, a tile scrolled
   away before it came is cancelled, and 256 stay in memory. Until a tile is here its place shows the
   smaller picture. The tiles are put together on a canvas of their own, a pixel each, so no zoom
-  leaves a seam between them. The bar says the size and the pixel format, "8,160 × 6,120 · RGBA 8"
-  (`useImageFacts`, from the value's trailer), as a result strip and an input's row do.
+  leaves a seam between them. The next picture waits up to 300 ms for the tiles in sight, so that a width tried
+  at 1:1 isn't blurred first. The bar says the size and the pixel format, "8,160 × 6,120 · RGBA 8"
+  (`useImageFacts`, from the value's trailer), as a result strip and an input's row do. When no pixel of it
+  shows, words over the checkerboard say "Every pixel is transparent", with "Turn Alpha off in Make image"
+  straight after one (behind a Reroute too).
+- **Make image's _Fixed_** (_Height_, _Bytes a row_) takes over the number that _Auto_ or _Fours_ worked out, in one
+  step of undo, so the picture stays (`useWorkedOut`, `op-choice.ts`). A number typed there before is kept.
 - **The canvas** (`image-canvas.tsx`) draws the picture over a checkerboard of 8 px squares where
   it's transparent (`tools.bitsmixer.image`), centred, with a hairline round it when it's smaller
   than the view. Fit shrinks a picture larger than the view by the fraction that fits it, smoothed,

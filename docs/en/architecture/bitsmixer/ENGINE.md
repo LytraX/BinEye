@@ -2649,7 +2649,7 @@ and a record are, so any part of it is read through an ordinary window:
 | 0 to 3 | `BMI1` |
 | 4, 5 | the layout's version (1) |
 | 6 | the pixel format: 1 Grey 8, 2 Grey 16, 3 Grey 16 big-endian, 4 RGBA 8, 5 RGBA 16, 6 Index 8, 7 BGRA 8, 8 RGB 8, 9 BGR 8, 10 RGB565, 11 RGB555, 12 1 bit |
-| 7 | flags: 1 the first row is the picture's last, 2 the fourth channel isn't alpha |
+| 7 | flags: 1 the first row is the picture's last, 2 the fourth channel isn't alpha, 4 no pixel shows (every alpha is 0; `image.view.fit` alone says it, of the exact pixels) |
 | 8 to 15 | width, height (4 bytes each) |
 | 16 to 23 | bytes a row, from the start of one to the start of the next |
 | 24 to 31 | the first stored row's offset |
@@ -2683,7 +2683,8 @@ and a record are, so any part of it is read through an ordinary window:
 
 **Proofs.** `scripts/bitsmixer/image-oracle.py` (Python's standard library) has a model of each
 format, checked first against rows worked out by hand; it writes the vectors, and reads the PNGs the
-runner keeps (`BM_COMPRESS_OUT`) with its own reader, and with Pillow (`--pillow`).
+runner keeps (`BM_COMPRESS_OUT`) with its own reader, and with Pillow (`--pillow`). A PNG's vector holds
+its SHA-256, which the script writes only once it has read the right pixels out of it (`--outputs <dir> --write`).
 `src-shared/ops/graphs/image.json` runs the ops together, under a small memory budget too. The fuzz
 target is `image` (`tests/fuzz_image.cpp`), and `--bench-image <out.json>` in the runner times 12 and
 50 megapixels (`tests/image_bench.cpp`), never in CI.

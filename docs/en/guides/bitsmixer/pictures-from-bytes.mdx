@@ -23,10 +23,10 @@ e318e318e31800900090e318e318e318
 e318e318e318e318e318e318e318e318
 ```
 
-2. Wire it to <Op id="image.raw.make" />. It says *A row of 256 pixels needs 1,024 bytes; there are 128*: its settings
-   aren't this picture's yet.
+2. Wire it to <Op id="image.raw.make" />. It says *Needs 1,024 bytes a row, has 128*: its settings aren't this
+   picture's yet.
 3. Set **Format** to `RGB565` and **Width** to `8`. Now it says *8 × 8 · RGB565*. It found the height by itself.
-4. Wire a <Node id="bitsmixer/monitor.image" /> after it: a heart.
+4. Wire an <Node id="bitsmixer/monitor.image" /> after it: a heart.
 
 <Picture src="pictures-from-bytes.png" caption="The bytes, how their pixels lie, and the picture" />
 
@@ -35,16 +35,17 @@ The save button in the Image view's bar writes a PNG that loses nothing. To go o
 
 ## When the width isn't known
 
-Set **Width** to `7`. Each row starts one pixel too early, so the heart leans and breaks, and Make image says that 2
-bytes are left over. A picture that leans has the wrong width: change it by one until its edges stand upright.
+Set **Width** to `7`. Each row starts one pixel too early, so the heart leans and breaks, and Make image says
+*7 × 9 · 2 bytes left over*. A picture that leans has the wrong width: change it by one until its edges
+stand upright. The Image view stays where you are in the picture while you try.
 
 ## When the picture looks wrong
 
 | What you see | Try |
 | --- | --- |
-| The picture leans or is torn into stripes | another **Width**, or **Bytes a row**: many screens and Windows' bitmaps pad each row |
+| The picture leans or is torn into stripes | another **Width**, or **Bytes a row**: many screens and Windows' bitmaps pad each row. **Fixed** starts from the number it has now |
 | Red and blue have changed places | **BGRA** for **RGBA**, or the other way round |
-| Nothing but the checkerboard | turn **Alpha** off: many frame buffers leave 0 there |
+| *Every pixel is transparent* | turn **Alpha** off: many frame buffers leave 0 there |
 | It's upside down | **Bottom row first** |
 | Noise in the first rows, or everything moved to one side | a header before the pixels: take it off with <Op id="bytes.range.slice" /> |
 

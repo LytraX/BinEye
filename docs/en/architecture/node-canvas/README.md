@@ -946,7 +946,8 @@ line (the landing port: `ui.dropAdd.into`, `ui.dropAdd.from`), `pinned` (offered
 search stands — both tools pin Reroute first) and `disabled` (with the reason as its detail). Each
 row lays those out in one line: the title, the quiet detail right after it, and
 the `icon` at the row's right in a fixed glyph column all rows share, so the column lines down the
-list and the titles start at one edge. The `carrying` line under the search says what the drag
+list and the titles start at one edge. A row gives them its ground (`--row-ground`): a hollow mark's middle is
+painted with it. The `carrying` line under the search says what the drag
 carries, in the tool's words (`ui.dropAdd.carrying`, `ui.dropAdd.wanted`). An empty list shows a quiet "Nothing fits here". The frame knows no
 tool, no types and no ordering of its own.
 
