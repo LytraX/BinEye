@@ -2,10 +2,10 @@
  * What's wired into a node's input or parameter port, and its result: through
  * `wiredSource`, so a wire from a Tree monitor's pin reads the pin's hidden op, not the monitor.
  *
- * `value` is the wired output's own first bytes and size. The strip's result
- * (`results[resultId]`) is the node's first output, so a wire from another output (Query's Values,
- * its Count) is read by its own window, asked again when the node's value key changes. Before,
- * such a wire showed the first output's size (Query's record: "13.1 KiB" for 12 numbers).
+ * An op can fail one output and give the others, so what an output gave, its value or its error, is
+ * the output's own (`useOutputState`). The strip's result (`results[resultId]`) is the node's first
+ * output's; any other output is read by its own window, asked again when the node's value key
+ * changes.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
@@ -15,9 +15,14 @@ import { runtime } from '@/bitsmixer/engine/runtime';
 import { shownErrorNode } from '@/bitsmixer/engine/scoped-client';
 import { engineScope } from '@/bitsmixer/stores/open-chain';
 import type { FormatDetection } from '@shared/format/detection/types';
+import { windowValueKey } from '@/bitsmixer/engine/value-keys';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { wiredSource, type WiredSource } from '@shared/tools/bitsmixer/edit/wires';
+import {
+  isNamedChainOutput,
+  wiredSource,
+  type WiredSource,
+} from '@shared/tools/bitsmixer/edit/wires';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
 
 /** A wired output's first bytes and its size (null while it's a prefix so far) */
@@ -121,10 +126,62 @@ export function usePortHead(
   return usePortHeadResult(node, port, format)?.value ?? null;
 }
 
+/** Where what an output gave is read: `waits` while nothing says yet that it can be asked for */
+type OutputRead = 'strip' | 'own' | 'waits';
+
+/**
+ * Whether the strip's result (`results[node]`) speaks for an output: it does for the first one
+ * (`port` undefined), and for all of them when an error upstream stopped the node. Else the output
+ * is asked for by its own window, as an op can fail one and give the others, and each output of a
+ * chain (`chainOutput`: another than its first, `isNamedChainOutput`) can have a source of its own
+ */
+export function outputRead(
+  chainOutput: boolean,
+  engine: Pick<ReturnType<typeof useEngineStore.getState>, 'keys' | 'results'>,
+  node: string,
+  port: string | undefined
+): OutputRead {
+  if (port === undefined) return 'strip';
+  if (chainOutput) {
+    return windowValueKey(engine.keys, node) === undefined ? 'waits' : 'own';
+  }
+  const result = engine.results[node];
+  if (!result) return 'waits';
+  return ownOutputsAsked(node, result) ? 'own' : 'strip';
+}
+
+export function useOutputRead(node: string | null, port: string | undefined): OutputRead {
+  const chainOutput = useSheetStore(s => isNamedChainOutput(s, node, port));
+  return useEngineStore(s => (node ? outputRead(chainOutput, s, node, port) : 'waits'));
+}
+
+/** What one output gave: its value, or its own error */
+export interface OutputState {
+  error?: BmErrorInfo;
+  value: WiredValue | null;
+}
+
+/** What one output of a node gave (`port` undefined: its first); null while it isn't known */
+export function useOutputState(node: string | null, port: string | undefined): OutputState | null {
+  const result = useEngineStore(s => (node ? s.results[node] : undefined));
+  const read = useOutputRead(node, port);
+  const own = usePortHeadResult(
+    read === 'own' ? node : null,
+    read === 'own' ? (port ?? null) : null
+  );
+  return useMemo(() => {
+    if (read === 'own')
+      return own && (own.error ? { error: own.error, value: null } : { value: own.value });
+    if (read === 'waits' || !result) return null;
+    if (result.error) return { error: result.error, value: null };
+    return port === undefined ? { value: result } : null;
+  }, [read, own, result, port]);
+}
+
 export function useWiredSource(
   nodeId: string,
   port: string
-): { source: WiredSource | null; result: StripResult | undefined; value: WiredValue | null } {
+): { source: WiredSource | null; result: OutputState | null; value: WiredValue | null } {
   // A string key, so the selector is stable while the wire is the same
   const key = useSheetStore(s => {
     const w = wiredSource(s, { node: nodeId, port });
@@ -134,12 +191,9 @@ export function useWiredSource(
     () => (key ? (JSON.parse(key) as WiredSource) : null),
     [key]
   );
-  const result = useEngineStore(s => (source ? s.results[source.resultId] : undefined));
-  const ok = !!result && !result.error;
-  const other = usePortHead(
-    source && !source.first && ok ? source.resultId : null,
-    source && !source.first ? source.port : null
+  const result = useOutputState(
+    source?.resultId ?? null,
+    source && !source.first ? source.port : undefined
   );
-  const value = !source || !ok ? null : source.first ? result : other;
-  return { source, result, value };
+  return { source, result, value: result?.value ?? null };
 }

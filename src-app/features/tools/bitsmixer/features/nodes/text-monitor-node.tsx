@@ -51,9 +51,10 @@ import {
 } from '@/bitsmixer/features/text/text-view';
 import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
 import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
+import { useOutputState } from './use-wired-source';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { firstOutputPort, isNamedChainOutput, portOf } from '@shared/tools/bitsmixer/edit/wires';
+import { firstOutputPort, portOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
   MONITOR_IN,
   TEXT_AUTO,
@@ -142,10 +143,6 @@ function TextMonitorViewImpl({
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
-  const independentOutput = useSheetStore(s => isNamedChainOutput(s, engineSource, sourcePort));
-  const sourceResult = useEngineStore(s =>
-    engineSource && !independentOutput ? s.results[engineSource] : undefined
-  );
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -179,6 +176,8 @@ function TextMonitorViewImpl({
   // bytes of its internal form
   const scalarBase = itemOf(sourceType) ?? sourceType;
   const scalar = isScalar(scalarBase) ? scalarBase : null;
+  // Another output's bytes or list say what it gave by their own reads: only a record's is asked
+  const wired = useOutputState(recordMode || !sourcePort ? engineSource : null, sourcePort);
   const facts = useRecordFacts(
     recordMode && !noInput ? engineSource : null,
     recordMode,
@@ -257,7 +256,8 @@ function TextMonitorViewImpl({
     active && !(isListValue && listInfo?.count === 0) ? shownSource : null,
     view,
     null,
-    shownPort,
+    // The hidden Format JSON has one output
+    jsonText ? undefined : shownPort,
     paused
   );
   const extent = windows.shownExtent;
@@ -444,7 +444,7 @@ function TextMonitorViewImpl({
 
   // The bar's size and lines
   let sizeText = '';
-  const failed = !!(sourceResult?.error || windows.error || listFacts.state === 'error');
+  const failed = !!(wired?.error || windows.error || listFacts.state === 'error');
   if (recordMode || scalar || failed) sizeText = '';
   else if (source && !sourceCancelled && size !== null) sizeText = formatSize(size);
   else if (source && !sourceCancelled && extent > 0) {
@@ -474,9 +474,9 @@ function TextMonitorViewImpl({
   else if (windows.error) empty = errorText(windows.error);
   else if (isListValue && listFacts.state === 'error') empty = errorText(listFacts.error);
   else if (isListValue && listInfo?.count === 0) empty = t('tools.bitsmixer.list.noItems');
-  else if (!sourceResult && (recordMode ? !facts : extent === 0 && size === null))
+  else if (!wired && (recordMode ? !facts : extent === 0 && size === null))
     empty = t('tools.bitsmixer.nodes.text.loading');
-  else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
 
   return (
     <div
@@ -491,7 +491,7 @@ function TextMonitorViewImpl({
         className={styles.monitorBar}
         style={{ height: BAR_HEIGHT }}
       >
-        {recordMode && facts && source && !sourceCancelled && !sourceResult?.error ? (
+        {recordMode && facts && source && !sourceCancelled && !wired?.error ? (
           <RecordChip facts={facts} className={styles.monitorSize} />
         ) : (
           <MonitorSizeChip>{sizeText}</MonitorSizeChip>

@@ -19,8 +19,7 @@ import { BmError, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { sharedRequest } from '@/bitsmixer/engine/shared-reads';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { isNamedChainOutput } from '@shared/tools/bitsmixer/edit/wires';
+import { useOutputRead } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { MAX_OFFSET, planWindows, ShownWindows, WINDOW_BYTES, type HexView } from './hex-windows';
 
@@ -84,11 +83,11 @@ export function useHexWindows(
   /** Nothing new is asked while paused: what's been read is kept for when it's shown again */
   paused = false
 ): HexWindows {
-  // A chain's outputs can have independent sources. Its strip describes only the first one.
-  const namedChainOutput = useSheetStore(s =>
-    isNamedChainOutput(s, sourceNode, slice?.port ?? port)
-  );
   const result = useEngineStore(s => (sourceNode ? s.results[sourceNode] : undefined));
+  // The strip's result is the first output's: another one's bytes, size and error come by its own
+  // windows, but for an error upstream, which stopped them all
+  const output = slice?.port ?? port;
+  const read = useOutputRead(sourceNode, output);
   const cancelled = useEngineStore(s => (sourceNode ? s.cancelled[sourceNode] === true : false));
   const store = useRef(new ShownWindows(KEEP_WINDOWS));
   const lru = useRef(store.current.fresh);
@@ -140,7 +139,11 @@ export function useHexWindows(
   }, [sourceNode, valueKey, slice?.key, port]);
 
   // What the source's strip knows: its size, or how far its prefix goes, and its error
+  const lastRead = useRef(read);
   useEffect(() => {
+    // An error upstream that's gone: the output's own windows say what it gives
+    if (lastRead.current === 'strip' && read !== 'strip') setError(null);
+    lastRead.current = read;
     if (slice) {
       // An item: its length is its size, known at once
       setFound(f =>
@@ -148,10 +151,14 @@ export function useHexWindows(
           ? f
           : { size: slice.length, extent: slice.length }
       );
-      if (!namedChainOutput) setError(result?.error ?? null);
+      if (read === 'strip') setError(result?.error ?? null);
       return;
     }
-    if (namedChainOutput) return;
+    if (read !== 'strip') return;
+    if (output !== undefined) {
+      setError(result?.error ?? null);
+      return;
+    }
     setFound(f => {
       const size = f.size ?? result?.size ?? null;
       const extent = Math.max(f.extent, result ? (result.size ?? result.known) : 0);
@@ -160,7 +167,7 @@ export function useHexWindows(
     setError(result?.error ?? null);
     // slice?.key stands for the slice
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result, slice?.key, namedChainOutput]);
+  }, [result, slice?.key, output, read]);
 
   const size = found.size;
   const extent = found.size ?? found.extent;
@@ -170,10 +177,9 @@ export function useHexWindows(
     () =>
       planWindows(
         view,
-        size ??
-          (extent > 0 ? extent + WINDOW_BYTES : namedChainOutput && valueKey ? WINDOW_BYTES : 0)
+        size ?? (extent > 0 ? extent + WINDOW_BYTES : read === 'own' ? WINDOW_BYTES : 0)
       ),
-    [view, size, extent, namedChainOutput, valueKey]
+    [view, size, extent, read]
   );
   const planKey = `${plan.visible.join(',')}|${plan.around.join(',')}`;
 

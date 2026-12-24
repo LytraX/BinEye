@@ -9,6 +9,7 @@ import {
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useHeld } from '@/bitsmixer/stores/use-held';
+import { useOutputRead } from './use-wired-source';
 
 const PRIORITY = 10;
 
@@ -32,7 +33,8 @@ export function useRecordFacts(
     paused
   );
   const firstSize = enabled && result && !result.error ? result.size : null;
-  const ready = enabled && !!result && !result.error;
+  const read = useOutputRead(node, port);
+  const ready = enabled && !!result && (port === undefined ? !result.error : read === 'own');
   const [facts, setFacts] = useState<{ key: unknown; facts: RecordFacts | null }>({
     key: null,
     facts: null,

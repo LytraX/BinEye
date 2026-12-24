@@ -34,14 +34,10 @@ import {
   rowForOffset,
 } from '@/bitsmixer/features/hex/hex-windows';
 import { useHexWindows } from '@/bitsmixer/features/hex/use-hex-windows';
+import { useOutputState } from './use-wired-source';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import {
-  firstOutputPort,
-  isNamedChainOutput,
-  outputTypeOf,
-  portOf,
-} from '@shared/tools/bitsmixer/edit/wires';
+import { firstOutputPort, outputTypeOf, portOf } from '@shared/tools/bitsmixer/edit/wires';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
 import { HEX_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
@@ -111,10 +107,6 @@ function HexMonitorViewImpl({
     if (!e || !isList(outputTypeOf(s, e.from))) return null;
     return engineEndOf(s, e.from)?.port ?? null;
   });
-  const independentOutput = useSheetStore(s => isNamedChainOutput(s, engineSource, sourcePort));
-  const sourceResult = useEngineStore(s =>
-    engineSource && !independentOutput ? s.results[engineSource] : undefined
-  );
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -146,6 +138,8 @@ function HexMonitorViewImpl({
     const first = firstOutputPort(n);
     return first && end.port !== first ? end.port : undefined;
   });
+  // Another output's bytes or list say what it gave by their own reads: only a record's is asked
+  const wired = useOutputState(isRecord || !sourcePort ? engineSource : null, sourcePort);
   const facts = useRecordFacts(
     isRecord && !noInput ? engineSource : null,
     isRecord,
@@ -292,9 +286,9 @@ function HexMonitorViewImpl({
   else if (windows.error) empty = errorText(windows.error);
   else if (isListValue && listView.list.state === 'error') empty = errorText(listView.list.error);
   else if (isListValue && listView.info?.count === 0) empty = t('tools.bitsmixer.list.noItems');
-  else if (!sourceResult && (isRecord ? !facts : bytes === 0 && windows.shownSize === null))
+  else if (!wired && (isRecord ? !facts : bytes === 0 && windows.shownSize === null))
     empty = t('tools.bitsmixer.nodes.hex.loading');
-  else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
 
   return (
     <div ref={bodyRef} className={styles.monitorBody} style={{ height: corner.height }}>
@@ -304,7 +298,7 @@ function HexMonitorViewImpl({
         className={styles.monitorBar}
         style={{ height: BAR_HEIGHT }}
       >
-        {isRecord && facts && source && !sourceCancelled && !sourceResult?.error ? (
+        {isRecord && facts && source && !sourceCancelled && !wired?.error ? (
           <RecordChip facts={facts} className={styles.monitorSize} />
         ) : (
           <MonitorSizeChip>{sizeText}</MonitorSizeChip>

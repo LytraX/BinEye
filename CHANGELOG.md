@@ -119,7 +119,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   beside it (AES encrypt's *Tag length*, ChaCha20's *Counter*, RC4's *Drop*, Split's *Most items*). An
   option with a wire keeps its row while the others are folded.
 - BitsMixer: an output that fails while the node's others don't says why on the node, as JWT Decode's
-  *Payload* does when it isn't JSON. It showed "working…" for good.
+  *Payload* does when it isn't JSON. It showed "working…" for good. The views, the Checks and Save to
+  file go by the output they are wired to, no longer by the node's first one.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22

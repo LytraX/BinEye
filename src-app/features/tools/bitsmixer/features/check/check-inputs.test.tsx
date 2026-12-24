@@ -2,12 +2,13 @@
  * The Check's input rows: an input wired from an op's second output (ML-KEM
  * encapsulate's shared secret) shows its value as one from a first output does, read by that
  * port's own window (`useWiredSource`); the strip's result is the node's first output's. An error
- * on the source shows "no value".
+ * of the wired output itself shows "no value".
  */
 import React, { Activity } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { i18n } from '@i18n';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
 import { summaryId } from '@shared/tools/bitsmixer/projection/check';
@@ -23,6 +24,8 @@ void i18n;
 const PORTS: Record<string, Uint8Array> = {};
 // A port whose answer comes later: its promise
 const LATER: Record<string, Promise<Uint8Array>> = {};
+// A port that failed: its error's key
+const FAILS: Record<string, string> = {};
 const asked: string[] = [];
 
 jest.mock('@/bitsmixer/engine/runtime', () => ({
@@ -38,6 +41,8 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
                   asked.push(`${node}.${port}`);
                   const bytes = PORTS[`${node}.${port}`];
                   const later = LATER[`${node}.${port}`];
+                  const key = FAILS[`${node}.${port}`];
+                  if (key) return { result: Promise.reject(new BmError('op-error', key, { key })) };
                   return {
                     result: bytes
                       ? Promise.resolve({ bytes: bytes.slice(0, length), size: bytes.length })
@@ -84,6 +89,7 @@ beforeEach(() => {
   useEngineStore.getState().reset();
   for (const k of Object.keys(PORTS)) delete PORTS[k];
   for (const k of Object.keys(LATER)) delete LATER[k];
+  for (const k of Object.keys(FAILS)) delete FAILS[k];
   asked.length = 0;
 });
 
@@ -151,23 +157,26 @@ describe('the Check’s inputs', () => {
     expect(asked).not.toContain(`${dec}.secret`);
   });
 
-  it('an error on a second output’s node shows no value', async () => {
-    const { enc, dec, check } = sheet();
-    PORTS[`${enc}.secret`] = SECRET;
+  it('an output that failed shows no value, and one beside it that didn’t its own', async () => {
+    // LEB128 decode of 01 80: its first number alone, Numbers and Rest failed
+    const cut = add({ kind: 'op', op: 'bridge.leb128.decode' });
+    // Of no bytes: no first number, and an empty Rest; here it has two bytes, to be seen
+    const none = add({ kind: 'op', op: 'bridge.leb128.decode' });
+    const check = add({ kind: 'monitor.check' });
+    wire(cut, 'rest', check, 'a');
+    wire(none, 'rest', check, 'b');
+    FAILS[`${cut}.rest`] = 'bridge.leb128.decode.errors.cutLater';
+    PORTS[`${none}.rest`] = Uint8Array.of(0x61, 0x62);
+    const error = { key: 'bridge.leb128.decode.errors.noNumbers', values: {} };
     useEngineStore.setState({
       results: {
-        [enc]: {
-          ...strip(new Uint8Array(), 0),
-          error: { key: 'ops.pq.mlkem.ekLength', values: {} },
-        },
-        [dec]: strip(SECRET, 32),
+        [cut]: strip(Uint8Array.of(1), 1),
+        [none]: { ...strip(new Uint8Array(), 0), state: 'error', error },
       },
     });
     const { container } = renderCheck(check);
-    await waitFor(() => expect(valueOf(container, 'b')).not.toBe(''));
-    expect(valueOf(container, 'a')).toBe('no value');
-    // No window is asked of a node with an error
-    expect(asked).not.toContain(`${enc}.secret`);
+    await waitFor(() => expect(valueOf(container, 'a')).toBe('no value'));
+    await waitFor(() => expect(valueOf(container, 'b')).toMatch(/61 62/));
   });
 });
 
