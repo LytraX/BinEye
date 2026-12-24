@@ -7,7 +7,9 @@
 import { useEffect, useState } from 'react';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { specOf } from '@shared/tools/bitsmixer/ops';
@@ -139,12 +141,20 @@ const OP_WORKED_OUT: Readonly<
   },
 };
 
-/** The numbers set by such a choice, by node and parameter: nobody typed them */
+/** The number such a choice set last, by node and parameter: nobody typed it */
 const taken = new Map<string, number>();
+
+/** A node's id alone isn't enough: every sheet and every document has its own `n1` */
+function takenKey(node: string, param: string): string {
+  const { documentLoad, activeId } = useSheetsStore.getState();
+  const levels = useOpenChain.getState().levels.map(l => [l.chain, l.instance]);
+  return JSON.stringify([documentLoad, activeId, levels, node, param]);
+}
 
 /**
  * What choosing `value` also sets, so that it starts from the picture on the screen: the number the
- * op worked out. Null: nothing, as when a number was typed there before
+ * op worked out. The choice left again, that number goes back to its default: left in the document,
+ * it would look typed once this page is gone. Null: nothing, as when a number was typed there
  */
 export function useWorkedOut(
   nodeId: string | null,
@@ -155,13 +165,17 @@ export function useWorkedOut(
   const kept = OP_WORKED_OUT[opId]?.[param];
   const image = useImageFacts(nodeId, undefined, !!kept && current !== kept.value);
   return value => {
-    if (!kept || !image || value !== kept.value) return null;
+    if (!kept || value === current) return null;
     const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
     const own = specOf(opId)?.params.find(p => p.id === kept.param)?.default;
-    if (node?.kind !== 'op') return null;
-    const key = `${node.id} ${kept.param}`;
+    if (node?.kind !== 'op' || typeof own !== 'number') return null;
+    const key = takenKey(node.id, kept.param);
     const number = node.params[kept.param] ?? own;
-    if (number !== own && number !== taken.get(key)) return null;
+    if (value !== kept.value)
+      return number !== own && number === taken.get(key)
+        ? { [param]: value, [kept.param]: own }
+        : null;
+    if (!image || number !== own) return null;
     taken.set(key, kept.number(image));
     return { [param]: value, [kept.param]: kept.number(image) };
   };

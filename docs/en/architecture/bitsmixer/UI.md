@@ -4547,7 +4547,8 @@ value wired into it as a picture.
   shows, words over the checkerboard say "Every pixel is transparent", with "Turn Alpha off in Make image"
   straight after one (behind a Reroute too).
 - **Make image's _Fixed_** (_Height_, _Bytes a row_) takes over the number that _Auto_ or _Fours_ worked out, in one
-  step of undo, so the picture stays (`useWorkedOut`, `op-choice.ts`). A number typed there before is kept.
+  step of undo, so the picture stays (`useWorkedOut`, `op-choice.ts`). Another choice puts that number back to
+  its default in the same step, so a document never holds a hidden number that nobody typed. A typed one is kept.
 - **The canvas** (`image-canvas.tsx`) draws the picture over a checkerboard of 8 px squares where
   it's transparent (`tools.bitsmixer.image`), centred, with a hairline round it when it's smaller
   than the view. Fit shrinks a picture larger than the view by the fraction that fits it, smoothed,
