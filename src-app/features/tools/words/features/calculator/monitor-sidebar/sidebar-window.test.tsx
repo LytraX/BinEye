@@ -200,9 +200,12 @@ describe('what opens it', () => {
       expect(useCalculatorStore.getState().moreMenu.node).toBeNull();
     }
     expect(opened).toHaveLength(1);
-    const { item, close } = menuOf('n');
-    expect(item).toBeNull();
-    close();
+    for (const id of ['n', 'add', 'switch', 'endian', 'later']) {
+      const { item, close } = menuOf(id);
+      expect([id, item]).toEqual([id, null]);
+      expect(screen.getByText('Remove')).toBeInTheDocument();
+      close();
+    }
   });
 });
 

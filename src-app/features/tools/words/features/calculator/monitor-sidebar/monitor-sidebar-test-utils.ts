@@ -28,6 +28,10 @@ export const monitorSheets = (first: string, second: string) => [
       node('col', 'monitor', { monitorType: 'color' }),
       node('led', 'monitor', { monitorType: 'led' }),
       node('free', 'monitor', { monitorType: 'number', name: 'Free' }),
+      node('add', 'operation', { operationType: 'math', operation: 'ADD' }),
+      node('switch', 'switch'),
+      node('endian', 'converter', { converterType: 'endianness' }),
+      node('later', 'of-a-later-version'),
     ],
     [wire('n', 'num'), wire('wide', 'num2'), wire('n', 'bits'), wire('n', 'col'), wire('n', 'led')]
   ),
