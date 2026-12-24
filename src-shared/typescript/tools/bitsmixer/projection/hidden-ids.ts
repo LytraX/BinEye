@@ -132,6 +132,11 @@ export function imageOpId(op: ImageOp, node: string, port: string): string {
   return `${node}~${op}~${port}`;
 }
 
+/** An image's rows, as a Hex view shows them */
+export function isImagePixelsNode(id: string): boolean {
+  return id.includes('~pixels~');
+}
+
 /** A record's hidden JSON */
 export function isRecordJsonNode(id: string): boolean {
   return id.includes('~json~');

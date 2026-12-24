@@ -8,6 +8,7 @@ import {
   hiddenOwner,
   textDetectId,
   frequencyId,
+  isImagePixelsNode,
   isRecordJsonNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { isConverterNode } from '@shared/tools/bitsmixer/projection/converters';
@@ -17,7 +18,7 @@ import { diffHiddenIds } from '@shared/tools/bitsmixer/projection/diff';
 
 /**
  * The results a sheet edit keeps: its nodes', and the hidden ops each node owns while it is there
- * (a pin's, a monitor's, a wire's converter, a record's JSON); the rest go, as node ids repeat
+ * (a pin's, a monitor's, a wire's converter, a record's JSON, an image's rows); the rest go, as node ids repeat
  * between sheets
  */
 export function keptResults(
@@ -47,11 +48,11 @@ export function keptResults(
       for (const r of n.rows) for (const role of ROW_ROLES) kept.add(rowNodeId(n.id, r.id, role));
     }
   }
-  // A wire's converter and a record's JSON keep their strips while their node is there: an
+  // A wire's converter, a record's JSON and an image's rows keep their strips while their node is there: an
   // edit that leaves the graph as it was (a value written again) brings no sync to ask them
   // again, and one that removes them syncs, and the sync drops what the engine no longer has
   for (const id of resultIds) {
-    if (!isConverterNode(id) && !isRecordJsonNode(id)) continue;
+    if (!isConverterNode(id) && !isRecordJsonNode(id) && !isImagePixelsNode(id)) continue;
     if (kept.has(hiddenOwner(id))) kept.add(id);
   }
   return kept;
