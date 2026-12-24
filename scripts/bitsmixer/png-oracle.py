@@ -706,7 +706,33 @@ def animations():
     for k in range(30):
         a.add(flat(8, 8, (k * 8, 255 - k * 8, 60)), k, k % 23, num=1, den=30)
     out["31 frames, opaque"] = a.png()
+    # A whole frame that is taken away again leaves what was there before it to the next ones: the
+    # first, in the middle, two in a row and the last
+    for colour in (2, 6):
+        for lace in (0, 1):
+            for blend in (0, 1):
+                a = Animation(5, 4, colour, 8, lace)
+                for k, (whole, dispose) in enumerate((
+                        (True, PREVIOUS), (False, NONE), (True, NONE), (True, PREVIOUS), (False, NONE),
+                        (False, PREVIOUS), (True, PREVIOUS), (True, PREVIOUS), (False, BACKGROUND),
+                        (False, NONE), (True, PREVIOUS))):
+                    w, h = (5, 4) if whole else (2, 2)
+                    a.add(samples(w, h, colour, 8, k + 1), *((0, 0) if whole else (k % 4, k % 3)),
+                          dispose=dispose, blend=blend if whole else k // 2 % 2)
+                out[f"{words(colour, 8)}, whole frames that go back, {'over' if blend else 'instead of'} "
+                    f"what's there{', interlaced' if lace else ''}"] = a.png()
     return out
+
+
+def wrong_sum(blob, n):
+    """The file with frame n's own checksum wrong (n over 1, its data in one chunk)"""
+    at = -4
+    for _ in range(n - 1):
+        at = blob.index(b"fdAT", at + 4)
+    size, = struct.unpack(">I", blob[at - 4:at])
+    data = bytearray(blob[at + 4:at + 4 + size])
+    data[-1] ^= 1
+    return blob[:at - 4] + chunk(b"fdAT", bytes(data)) + blob[at + 8 + size:], at + 4 + size
 
 
 def animation_cases():
@@ -716,6 +742,8 @@ def animation_cases():
         every = range(1, len(p.frames) + 1)
         for n in every if len(p.frames) < 20 else (1, 2, 17, 31):
             out.append(frame_case(name, blob, n))
+        if "go back" in name:
+            continue
         for n in sorted({1, 2, len(p.frames)}):
             if n <= len(p.frames):
                 out.append(frame_case(name, blob, n, "stored"))
@@ -787,6 +815,24 @@ def animation_cases():
     out.append({"name": "a frame's rows kept, as stored",
                 "params": {"keepRows": True, "frame": 2, "take": "stored"}, **file_in(cut),
                 "out": outputs(whole, shorter(whole.stored(whole.frames[1]), 1), whole.frames[1])})
+    # A frame whose pixels are all there, and only their checksum is wrong: no row is lost, in a
+    # frame inside the canvas and in one that reaches its last row
+    for name, h, x, y in (("inside", 10, 1, 1), ("at the bottom", 4, 2, 2)):
+        d = Animation(4, h, 6, 8).add(samples(4, h, 6, 8, 1)).add(samples(2, 2, 6, 8, 2), x, y)
+        d.add(samples(1, 1, 6, 8, 3))
+        good = Png(d.png())
+        bad, end = wrong_sum(d.png(), 2)
+        for n in (2, 3):
+            out.append(error(f"a frame's own checksum, {name}, frame {n}", bad, "dataSum", {"frame": n},
+                             offset=offset(end)))
+            out.append({"name": f"a frame's own checksum, {name}, frame {n} kept",
+                        "params": {"keepRows": True, "frame": n}, **file_in(bad),
+                        "out": {**outputs(good, good.drawn(n), good.frames[n - 1]), "facts": {"text": json.dumps({
+                            "frames": 3, "first": 1, "frame": n, "x": x if n == 2 else 0, "y": y if n == 2 else 0,
+                            "width": 2 if n == 2 else 1, "height": 2 if n == 2 else 1, "delay": 1, "delayOf": 10,
+                            "rows": h, "of": h, "damage": {"key": f"{OP}.errors.dataSum",
+                                                           "values": {"offset": offset(end)}}},
+                            separators=(",", ":"))}}})
     return out
 
 
@@ -911,20 +957,26 @@ def scenario():
     start from what the run before it left, and must give the same"""
     moving = animations()["every disposal and blend, RGBA"]
     deep = animations()["RGBA 16, interlaced"]
+    back = {lace: animations()["RGBA 8, whole frames that go back, instead of what's there" + lace]
+            for lace in ("", ", interlaced")}
 
     def frame(node, blob, n, edit):
         image = Png(blob).drawn(n)
-        return {"name": f"{node}, frame {n}", "edit": edit,
-                "request": {"node": node}, "expect": {"outcome": "value", "out": values.out_of(image.value)}}
+        return [{"name": f"{node}, to frame {n}", "edit": edit},
+                {"name": f"{node}, frame {n}", "request": {"node": node, "port": "image"},
+                 "expect": {"outcome": "value", "out": values.out_of(image.value)}}]
 
     def param(node, n):
         return {"setParam": {"node": node, "param": "frame", "value": n}}
     steps = []
     for n in [*range(1, 19), 7, 8, 3, 18]:
-        steps.append(frame("decode", moving, n, param("decode", n)))
+        steps.extend(frame("decode", moving, n, param("decode", n)))
     for n in (2, 3, 4, 7, 5):
-        steps.append(frame("deep", deep, n, {"setInput": {"node": "n", "value": {
+        steps.extend(frame("deep", deep, n, {"setInput": {"node": "n", "value": {
             **number(n), "valueType": "number"}}}))
+    for node, lace in (("back", ""), ("backLaced", ", interlaced")):
+        for n in [*range(1, 12), 8, 9, 4, 5]:
+            steps.extend(frame(node, back[lace], n, param(node, n)))
     steps.append({"name": "a list of files", "edit": {"connect": {"from": "list.out", "to": "each.in"}},
                   "expect": {"refused": "engine.errors.listOfImages"}})
 
@@ -935,11 +987,16 @@ def scenario():
                   "from a wire, and a list of files, refused. The pictures are " + SOURCE + "'s",
         "graph": {
             "nodes": {"moving": given(moving), "deepFile": given(deep),
+                      "backFile": given(back[""]),
+                      "backLacedFile": given(back[", interlaced"]),
                       "n": {"type": "input", "value": {**number(1), "valueType": "number"}},
                       "list": {"type": "input", "value": {"list": {"type": "bytes", "items": [
                           {"hex": "00"}, {"hex": "01"}]}}},
-                      "decode": values.op_node(OP), "deep": values.op_node(OP), "each": values.op_node(OP)},
+                      "decode": values.op_node(OP), "deep": values.op_node(OP), "back": values.op_node(OP),
+                      "backLaced": values.op_node(OP), "each": values.op_node(OP)},
             "wires": [{"from": a, "to": b} for a, b in (("moving.out", "decode.in"), ("deepFile.out", "deep.in"),
+                                                        ("backFile.out", "back.in"),
+                                                        ("backLacedFile.out", "backLaced.in"),
                                                         ("n.out", "deep.frame"))],
         },
         "steps": steps,
@@ -996,12 +1053,16 @@ def check_pillow(suite):
             assert list(image.convert("RGBA").getdata()) == [px for r in want.rgba8() for px in r], name
         checked += 1
     drawn = 0
-    for name in ("31 frames, opaque",):
-        blob = animations()[name]
+    for name, blob in animations().items():
+        # It has no reader for an interlaced frame, and clears an RGB picture to black
+        if name != "31 frames, opaque" and not (name.startswith("RGB 8, whole frames that go back") and
+                                                "interlaced" not in name):
+            continue
         image, p = Pillow.open(BytesIO(blob)), Png(blob)
         for n in range(len(p.frames)):
             image.seek(n)
-            assert list(image.convert("RGBA").getdata()) == [px for r in p.drawn(n + 1).rgba8() for px in r]
+            assert list(image.convert("RGB").getdata()) == [
+                px[:3] for r in p.drawn(n + 1).rgba8() for px in r], (name, n + 1)
             drawn += 1
     print(f"Pillow: {checked} pictures the same, {drawn} frames too; {skipped} it reads by its own rules")
 

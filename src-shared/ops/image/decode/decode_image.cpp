@@ -68,6 +68,8 @@ public:
             }
         } catch (const PngFault& f) {
             refuse(f);
+        } catch (const std::bad_alloc&) {
+            throw noMemory();
         }
         return phase_ == Phase::Done;
     }
@@ -83,7 +85,10 @@ private:
             start(ctx);
             return 1;
         case Phase::Walk:
-            if (file_->walk(bytes == UINT64_MAX ? SIZE_MAX : bytes / 256 + 1)) plan(ctx);
+            if (file_->walk(bytes == UINT64_MAX ? SIZE_MAX : bytes / 256 + 1)) {
+                keepChunks(ctx);
+                plan(ctx);
+            }
             return bytes;
         case Phase::Base:
             return loadBase(bytes);
@@ -114,7 +119,24 @@ private:
             refuseKind(in);
         file_.emplace(in, p_.keepRows);
         phase_ = Phase::Walk;
+        Rope kept;
+        if (!ctx.kept || !ctx.kept->get(chunksName(), kept)) return;
+        std::vector<uint8_t> found(static_cast<size_t>(kept.size()));
+        kept.read(0, found.size(), found.data());
+        file_->restore(found);
+        plan(ctx);
     }
+
+    // Where an animation's frames are, so that a step to one reads no other
+    void keepChunks(OpContext& ctx) {
+        if (!ctx.kept || file_->frames().size() < 2) return;
+        const std::vector<uint8_t> found = file_->found();
+        ChunkSink out(ctx.store());
+        out.write(found.data(), found.size());
+        ctx.kept->put(chunksName(), out.finish());
+    }
+    // A damaged file's walk goes on or not by the parameter
+    std::string chunksName() const { return p_.keepRows ? "chunks, damaged too" : "chunks"; }
 
     [[noreturn]] static void refuseKind(const Rope& in) {
         const detect::Result found = detect::detect(in);
@@ -127,6 +149,10 @@ private:
             throw InputError(spec::errors::otherKind, {{"kind", kind}});
         }
         throw InputError(spec::errors::notPicture);
+    }
+
+    OpError noMemory() const {
+        return LimitError(spec::errors::memory, {{"needed", byteCount(needed_)}});
     }
 
     // ---- which picture, and from where
@@ -158,20 +184,24 @@ private:
         last_ = static_cast<size_t>(n ? n - 1 : 0);
         first_ = last_;
         if (drawn_) {
-            while (!fresh(first_)) --first_;
+            while (!startsAt(first_)) --first_;
+            canvasBefore_ = first_ < last_ || emptyBefore(last_);
             for (size_t j = last_; j > first_ && !base_; --j) {
                 Rope kept;
                 if (ctx.kept && ctx.kept->get(keptName(j - 1), kept)) base_ = std::move(kept);
-                if (base_) first_ = j;
+                if (base_) first_ = j, canvasBefore_ = true;
             }
         }
         direct_ = !h.interlaced && (!drawn_ || (first_ == last_ && !base_ && all(target)));
         for (size_t j = first_; j <= last_; ++j)
             if (reads(j)) work_ += picture(j).to - picture(j).from;
         next_ = first_;
+        // A row, the one above it and the one that's made
+        needed_ = uint64_t{h.width} * (2 * h.bits() / 8 + pixels_->bytes());
         if (!direct_) {
             const uint64_t size = uint64_t{height_} * width_ * pixels_->bytes();
-            if (size > SIZE_MAX / 2) throw std::bad_alloc();
+            needed_ += size;
+            if (size > SIZE_MAX / 2 || needed_ > ctx.memoryAvailable()) throw noMemory();
             board_.resize(static_cast<size_t>(size));
         }
         phase_ = base_ ? Phase::Base : Phase::Rows;
@@ -203,11 +233,15 @@ private:
             if (palette[i] != 255) return false;
         return true;
     }
-    // Whether frame j shows nothing of the ones before it
-    bool fresh(size_t j) const {
-        const auto& frames = file_->frames();
-        return j == 0 || (all(frames[j]) && (frames[j].blend == image::kBlendSource || opaque_)) ||
-               (all(frames[j - 1]) && clears(j - 1));
+    bool emptyBefore(size_t j) const {
+        return j == 0 || (all(file_->frames()[j - 1]) && clears(j - 1));
+    }
+    // Whether the canvas can be drawn from frame j on, without the ones before it. One that covers
+    // them all and is taken away again leaves them to the next
+    bool startsAt(size_t j) const {
+        const PngPicture& f = file_->frames()[j];
+        return emptyBefore(j) || (all(f) && (f.blend == image::kBlendSource || opaque_) &&
+                                  (j == last_ || f.dispose != image::kDisposePrevious));
     }
     // Whether frame j's pixels are needed: the last one's, and those a later one is drawn over
     bool reads(size_t j) const {
@@ -250,7 +284,8 @@ private:
         phase_ = Phase::Rows;
         // After a frame that goes back to what was before it, the next one starts from that
         if (drawn_ && next_ == last_ && next_ > 0 && ctx.kept &&
-            picture(next_).dispose == image::kDisposePrevious && !before_ && !direct_) {
+            picture(next_).dispose == image::kDisposePrevious && !before_ && !direct_ &&
+            canvasBefore_) {
             sink_.emplace(ctx.store());
             y_ = 0;
             phase_ = Phase::Keep;
@@ -291,7 +326,9 @@ private:
             if (!p_.keepRows) throw *fault;
             if (!damage_) damage_ = *fault;
             const uint32_t top = drawn_ ? frame_->y : 0;
-            whole_ = std::min(whole_, top + rows_->wholeRows());
+            // A fault after the frame's last row takes none of the canvas
+            if (const uint32_t rows = rows_->wholeRows(); rows < frame_->height)
+                whole_ = std::min(whole_, top + rows);
             if (!whole_) throw *damage_;
         } else if (lastOne && !p_.keepRows && file_->damage()) {
             throw *file_->damage();
@@ -361,7 +398,7 @@ private:
         const size_t px = pixels_->bytes();
         Rope made = sink_->finish();
         sink_.reset();
-        if (drawn_ && ctx.kept && whole_ == height_) {
+        if (drawn_ && ctx.kept && !damage_) {
             if (last_ > 0 && frame_->dispose == image::kDisposePrevious) {
                 if (before_) ctx.kept->put(keptName(last_), *before_);
             } else {
@@ -502,6 +539,8 @@ private:
     uint32_t width_ = 0, height_ = 0;
     uint32_t whole_ = 0; // the rows that nothing damaged is in
     size_t first_ = 0, last_ = 0, next_ = 0;
+    bool canvasBefore_ = false; // the board is what was there before the last frame
+    uint64_t needed_ = 0;       // the memory that's taken at once
     uint64_t work_ = 0, read_ = 0, extra_ = 0;
     // The canvas a run before left; and what's under the last frame, when it's in the store
     std::optional<Rope> base_, before_;

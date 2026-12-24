@@ -99,6 +99,8 @@ void runArchiveCutTests(Tally& t, const std::string& opsDir);
 // Parse media's reads on files of 1 GiB and a 20 MB JPEG (tests/media_tests.cpp), and
 // their speed (--bench-media)
 void runMediaTests(Tally& t, const std::string& opsDir);
+// Decode image's runs one after another beside fresh ones, and what a step reads (image_tests.cpp)
+void runImageTests(Tally& t, const std::string& opsDir);
 void runMediaBench(const std::string& path, const std::string& opsDir, uint64_t mib);
 // The Check's comparing ops with Ignore case off and on (tests/check_bench.cpp)
 void runCheckBench(const std::string& path, uint64_t mib);

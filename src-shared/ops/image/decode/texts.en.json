@@ -48,6 +48,7 @@
   "errors": {
     "otherKind": "Decode image reads PNG, not {{kind}}",
     "notPicture": "This isn't a PNG",
+    "memory": "There isn't enough memory for this picture: it needs {{needed}} at once",
     "tooLarge": "{{width}} × {{height}} is over {{max}} megapixels",
     "endsInRow": "The data ends in row {{row}} of {{rows}}, at offset {{offset}}",
     "damagedRow": "The data is damaged in row {{row}} of {{rows}}, before offset {{offset}}",

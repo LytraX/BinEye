@@ -36,6 +36,8 @@ struct RunOptions {
     std::function<void()> afterStep;
     // A whole op's memory for its own work at most (OpContext::memoryLimit); 0: the host's
     uint64_t memoryLimit = 0;
+    // What a whole op keeps for its later runs on this input; none: nothing is kept
+    KeptValues* kept = nullptr;
 };
 
 // An output's type for inputs of these types (typeOf) and these parameters (itemParam), when the

@@ -322,6 +322,7 @@ RunResult runOp(Store& store, const OpSpec& spec, const RawParams& params, const
         if (!whole) throw std::logic_error(spec.id + ": a whole op must be a WholeOp");
         ctx.checkCancel();
         if (options.memoryLimit) ctx.memoryLimit = options.memoryLimit;
+        ctx.kept = options.kept;
         if (options.stepBytes) {
             while (!whole->stepWithSourceCache(ctx, options.stepBytes)) {
                 if (options.afterStep) options.afterStep();

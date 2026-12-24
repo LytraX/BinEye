@@ -79,7 +79,15 @@ public:
     };
     const Said& said() const { return said_; }
 
+    // What a walk that's done found, for a later one over the same bytes to go on from: the
+    // chunks lie all over the file, and finding them reads some of every part of it. The bytes are
+    // this build's own, never written to a file
+    std::vector<uint8_t> found() const;
+    void restore(const std::vector<uint8_t>& found);
+
 private:
+    template <class A>
+    void fields(A&& a);
     void chunk(const media::PngChunk& c);
     void ihdr(const media::PngChunk& c, const std::string& body);
     void frame(const media::PngChunk& c, const std::string& body);

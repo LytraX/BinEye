@@ -337,7 +337,8 @@ BM_OP(encode_base64_decode, Base64Decode)
 - **`ctx.kept`** holds values an op keeps for its later runs on the same main input, whatever its
   parameters: `put(name, value)`, `get(name, out)`. They lie in the cache under the op's id and
   version, the input's key and the name, so anything may be gone, and a run gives the same without
-  them. Null outside a graph and in a run per item. Decode image keeps the canvas after a frame there.
+  them. Null outside a graph and in a run per item. Decode image keeps the canvas after a frame there,
+  and where the frames' chunks are.
 - **`ctx.progress`** takes bytes done and the total. **`ctx.checkCancel()`** throws `Cancelled`.
   Check it once per chunk (1 MiB).
 - **An op never allocates its output itself, never opens a file, never reads the clock and never
@@ -2712,7 +2713,8 @@ filters; `PngPixels` makes an image's pixels of them.
   profile, a gamma, HDR's transfer and an Exif orientation are said in the internal output `facts`,
   which the node shows; so are a palette or a `tRNS` in a picture that has no use for them.
 - **The limits come first:** 100 megapixels is checked before anything is allocated. An interlaced
-  picture and a drawn frame need the whole picture at once, taken from the store.
+  picture and a drawn frame need the whole picture at once, taken from the store; without the room for
+  it the file is refused with what it needs (`memory`).
 - **A damaged file is refused** with the row and the offset, a wrong CRC with its chunk's name.
   A row's damage lies before the offset said: how far the reader had got. Each inflate call takes the
   same bytes however the file lies in memory, so that offset is the same in every host.
@@ -2725,13 +2727,16 @@ filters; `PngPixels` makes an image's pixels of them.
   format, whatever *Take* says. Sequence numbers out of order, a wrong count of frames and a frame
   outside the picture are refused.
 - **A step to the next frame** starts from the canvas the last one left (`ctx.kept`), and a jump from
-  the nearest canvas that is still kept, else from the first frame.
+  the nearest canvas that is still kept, else from the last frame that covers what's before it, or the
+  first. Where the chunks are is kept too, so a step reads its frames' own bytes and not a part of all
+  the file. A canvas with any damage isn't kept: a later run would take it for a sound one.
 
 **Proofs.** `scripts/bitsmixer/png-oracle.py` makes PNGs with Python's zlib from the standard's text,
 reads them back with a reader of its own, composes the animations by a model of its own, and works out
 where each damaged file is damaged; `--pillow` compares its pixels with Pillow's. `pngsuite.json` has
 the files of PngSuite as they are. `src-shared/ops/graphs/image-frames.json` steps through the frames
-of an animation, forward, back and by a wire.
+of animations, forward, back and by a wire. `tests/image_tests.cpp` compares any order of frames, *Take*
+and *Keep damaged* on one node with runs that find nothing kept, and counts the bytes a step reads.
 
 ## The text ops
 

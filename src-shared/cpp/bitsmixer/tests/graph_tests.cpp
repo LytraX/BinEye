@@ -397,6 +397,9 @@ private:
         json expect = st.value("expect", json::object());
         Counts before = snapshot(*ev_);
         json result = json::object();
+        int actions = 0;
+        for (const char* k : {"edit", "request", "requests", "cancel"}) actions += st.contains(k);
+        t_.check(actions <= 1, label + ": a step does one thing, the others wouldn't run");
         if (st.contains("edit")) {
             try {
                 ev_->edit(readEdit(*store_, st["edit"]));

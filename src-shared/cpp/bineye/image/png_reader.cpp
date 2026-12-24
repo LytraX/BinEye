@@ -351,6 +351,95 @@ void PngFile::data(const PngChunk& c, bool still) {
     f.to = to;
 }
 
+// ---- what a walk found
+// ------------------------------------------------------------------------------
+
+namespace {
+
+// What can end a walk that keeps what came before it
+constexpr const char* kWalkFaults[] = {"fileEnds",   "notChunk",     "checksum",   "badLength",
+                                       "misplaced",  "noFrameData",  "frameCount", "unknownChunk",
+                                       "frameOrder", "frameOutside", "frameRules"};
+
+struct Saver {
+    static constexpr bool kLoads = false;
+    std::vector<uint8_t>& out;
+    void raw(const void* p, size_t n) {
+        const auto* b = static_cast<const uint8_t*>(p);
+        out.insert(out.end(), b, b + n);
+    }
+};
+struct Loader {
+    static constexpr bool kLoads = true;
+    const uint8_t* p;
+    void raw(void* to, size_t n) {
+        if (n) std::memcpy(to, p, n);
+        p += n;
+    }
+};
+
+template <class A, class T>
+void one(A& a, T& v) {
+    a.raw(&v, sizeof v);
+}
+template <class A, class V>
+void list(A& a, V& v) {
+    uint64_t n = v.size();
+    one(a, n);
+    v.resize(static_cast<size_t>(n));
+    a.raw(v.data(), v.size() * sizeof v[0]);
+}
+template <class A, class T, class F>
+void maybe(A& a, std::optional<T>& v, F&& f) {
+    bool has = v.has_value();
+    one(a, has);
+    if (!has) return;
+    if (!v) v.emplace();
+    f(*v);
+}
+
+} // namespace
+
+template <class A>
+void PngFile::fields(A&& a) {
+    for (bool* b : {&done_, &cut_, &sawHeader_, &sawPalette_, &sawData_, &dataOver_, &sawClear_,
+                    &srgb_, &animated_, &stillIsFrame_, &header_.interlaced})
+        one(a, *b);
+    for (uint32_t* n : {&saidFrames_, &plays_, &sequence_, &header_.width, &header_.height})
+        one(a, *n);
+    one(a, at_);
+    one(a, header_.depth);
+    one(a, header_.colour);
+    list(a, palette_);
+    maybe(a, clear_, [&](auto& v) { list(a, v); });
+    list(a, frames_);
+    maybe(a, still_, [&](auto& v) { one(a, v); });
+    maybe(a, damage_, [&](PngFault& f) {
+        size_t id = 0;
+        if constexpr (!A::kLoads)
+            while (std::strcmp(kWalkFaults[id], f.id) != 0) ++id;
+        one(a, id);
+        f.id = kWalkFaults[id];
+        uint64_t n = f.values.size();
+        one(a, n);
+        f.values.resize(static_cast<size_t>(n));
+        for (auto& [name, value] : f.values) list(a, name), list(a, value);
+    });
+    for (std::string* s : {&said_.profile, &said_.gamma, &said_.hdr, &said_.unused}) list(a, *s);
+    one(a, said_.orientation);
+    one(a, said_.afterEnd);
+}
+
+std::vector<uint8_t> PngFile::found() const {
+    std::vector<uint8_t> out;
+    const_cast<PngFile*>(this)->fields(Saver{out});
+    return out;
+}
+
+void PngFile::restore(const std::vector<uint8_t>& found) {
+    fields(Loader{found.data()});
+}
+
 // ---- a picture's rows
 // ------------------------------------------------------------------------------
 

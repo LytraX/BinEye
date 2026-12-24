@@ -9,14 +9,16 @@
 // - Pixels to bytes gives a part of the value;
 // - Make image's value is one this reads, over the bytes it was given;
 // - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
-//   sound file is all of it. Its files are the fuzzer's own with the right CRCs,
-//   or made of the choices: a header, a palette, frames, and the body as their data.
+//   sound file is all of it, and what a run keeps for the next changes no result. Its files are the
+//   fuzzer's own with the right CRCs, or made of the choices: a header, a palette, frames, and the
+//   body as their data.
 #include "core/errors.h"
 #include "core/store.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
 #include "core/crc32.h"
 #include "image/pixels.h"
+#include "kept_map.h"
 #include "media/png_chunks.h"
 
 #include <algorithm>
@@ -70,12 +72,14 @@ Rope ropeOf(const Bytes& in, size_t cut) {
     return ropeFromBytesCut(store(), in.data(), in.size(), cuts);
 }
 
-Out run(const char* id, const RawParams& params, const Rope& in, uint64_t step) {
+Out run(const char* id, const RawParams& params, const Rope& in, uint64_t step,
+        KeptValues* kept = nullptr) {
     Out r;
     RunInputs inputs;
     inputs["in"] = in;
     RunOptions o;
     o.stepBytes = step;
+    o.kept = kept;
     try {
         const Rope out = runOp(store(), *findOp(id), params, inputs, o).outputs.at(0);
         r.value.resize(static_cast<size_t>(out.size()));
@@ -267,6 +271,17 @@ void checkDecode(const uint8_t* c, const Bytes& file, size_t cut) {
         fail("decoded in steps and pieces, another result");
     }
     if (sound.error.empty() && !(sound == kept)) fail("a sound file gave less when asked to keep");
+    // One node's frames in some order: what a run leaves changes no later one
+    test::KeptMap left;
+    for (int i = 0; i < 6; ++i) {
+        const auto one = static_cast<uint8_t>(c[16 + i % 5] >> i % 3);
+        const RawParams next{{"frame", RawParam::ofInt(one % 6)},
+                             {"take", RawParam::ofString(one & 64 ? "stored" : "drawn")},
+                             {"keepRows", RawParam::ofBool(one & 32)}};
+        if (!(run("image.file.decode", next, whole, 0, &left) ==
+              run("image.file.decode", next, whole, 0)))
+            fail("what an earlier run kept changed a result");
+    }
     for (const Out& out : {sound, kept}) {
         if (!out.error.empty()) continue;
         const auto info = image::readInfo(ropeOf(out.value, 0));
