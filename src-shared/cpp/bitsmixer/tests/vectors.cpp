@@ -185,6 +185,7 @@ VType parseType(const std::string& name) {
         if (n == "number") return ValueType::Number;
         if (n == "bool") return ValueType::Bool;
         if (n == "record") return ValueType::Record;
+        if (n == "image") return ValueType::Image;
         throw std::runtime_error("unknown type " + n);
     };
     if (name.rfind("list<", 0) == 0 && name.back() == '>')

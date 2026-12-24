@@ -1,0 +1,20 @@
+{
+  "title": "Encode image",
+  "description": "Write a picture as a PNG that loses nothing. 16 bits a channel and a palette are kept, and a picture without alpha is written without it. RGB565 and RGB555 are written with 8 bits a channel, 1 bit as 1 bit. The same picture gives the same bytes everywhere: nothing of the time or the computer is written.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture"
+    },
+    "out": {
+      "label": "File",
+      "tooltip": "The PNG file"
+    }
+  },
+  "params": {},
+  "errors": {},
+  "examples": {
+    "colours": "Six pixels of a small screen, 16 bits each, as a PNG",
+    "one-bit": "A staircase of 8 × 8 pixels: one bit a pixel in the PNG too"
+  }
+}

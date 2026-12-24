@@ -1,0 +1,33 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.file.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "png",
+    "image to png",
+    "write png",
+    "save image",
+    "export image",
+    "bitmap to png",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "image" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "zlib-ng",
+    "version": "2.3.3",
+    "license": "Zlib"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.raw.make",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "bitmap",
+    "frame buffer",
+    "framebuffer",
+    "raw pixels",
+    "raw image",
+    "bmp",
+    "dib",
+    "surface",
+    "texture",
+    "bgra",
+    "rgba",
+    "rgb565",
+    "rgb555",
+    "stride",
+    "pitch",
+    "greyscale",
+    "grayscale",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "image", "type": "image" }],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": [
+        "bgra",
+        "rgba",
+        "bgr",
+        "rgb",
+        "rgb565",
+        "rgb555",
+        "grey8",
+        "grey16le",
+        "grey16be",
+        "grey1"
+      ],
+      "default": "bgra",
+      "control": "choice"
+    },
+    {
+      "id": "alpha",
+      "type": "bool",
+      "default": true,
+      "control": "toggle",
+      "visibleWhen": { "param": "format", "in": ["bgra", "rgba"] }
+    },
+    {
+      "id": "width",
+      "type": "int",
+      "default": 256,
+      "min": 1,
+      "max": 100000000,
+      "control": "number",
+      "port": { "type": "number" }
+    },
+    {
+      "id": "height",
+      "type": "enum",
+      "values": ["auto", "fixed"],
+      "default": "auto",
+      "control": "segmented"
+    },
+    {
+      "id": "rows",
+      "type": "int",
+      "default": 256,
+      "min": 1,
+      "max": 100000000,
+      "control": "number",
+      "visibleWhen": { "param": "height", "in": ["fixed"] },
+      "port": { "type": "number" }
+    },
+    {
+      "id": "stride",
+      "type": "enum",
+      "values": ["auto", "four", "fixed"],
+      "default": "auto",
+      "control": "segmented"
+    },
+    {
+      "id": "rowBytes",
+      "type": "int",
+      "default": 1024,
+      "min": 1,
+      "max": 4294967295,
+      "control": "number",
+      "unit": "bytes",
+      "visibleWhen": { "param": "stride", "in": ["fixed"] },
+      "port": { "type": "number" }
+    },
+    { "id": "bottomUp", "type": "bool", "default": false, "control": "toggle" }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

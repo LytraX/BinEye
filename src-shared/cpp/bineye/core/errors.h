@@ -49,6 +49,10 @@ inline constexpr ErrorId limitItems{"limitItems", true};
 // one that isn't a number value
 inline constexpr ErrorId numberKind{"numberKind", true};
 inline constexpr ErrorId numberInvalid{"numberInvalid", true};
+// A value that isn't an image this build reads (image/pixels.h), and a pixel whose index its
+// palette doesn't have
+inline constexpr ErrorId imageInvalid{"imageInvalid", true};
+inline constexpr ErrorId imageIndex{"imageIndex", true};
 inline constexpr ErrorId integerResultTooWide{"integerResultTooWide", true};
 inline constexpr ErrorId chooseIntegerWidth{"chooseIntegerWidth", true};
 inline constexpr ErrorId integerWidthRange{"integerWidthRange", true};

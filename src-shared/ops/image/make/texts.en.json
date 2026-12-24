@@ -1,0 +1,80 @@
+{
+  "title": "Make image",
+  "description": "Read bytes as a picture: a frame buffer, a bitmap from memory, raw pixels. Say how wide it is and how its pixels lie, and it can be seen in an Image view or saved as a PNG. The pixels aren't copied or changed. In RGB565 and RGB555, a channel of 5 or 6 bits becomes 8 as the nearest value of v × 255 / 31 or v × 255 / 63. A picture has at most 100 megapixels.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The pixels, row after row, from the first byte. For a file with a header, Slice it off first"
+    },
+    "image": {
+      "label": "Image",
+      "tooltip": "The picture. It says how many bytes after the last row were left out"
+    }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "A pixel's bytes in their order in memory. RGB565 and RGB555 are 16-bit little-endian values with red in the high bits, as in Windows' bitmaps. 1 bit: the leftmost pixel in the highest bit, 1 white and 0 black",
+      "values": {
+        "bgra": "BGRA",
+        "rgba": "RGBA",
+        "bgr": "BGR",
+        "rgb": "RGB",
+        "rgb565": "RGB565",
+        "rgb555": "RGB555",
+        "grey8": "Grey 8",
+        "grey16le": "Grey 16, little-endian",
+        "grey16be": "Grey 16, big-endian",
+        "grey1": "1 bit"
+      }
+    },
+    "alpha": {
+      "label": "Alpha",
+      "tooltip": "On: the fourth byte is alpha. Off: it's ignored and every pixel is opaque. Many frame buffers leave 0 there"
+    },
+    "width": {
+      "label": "Width",
+      "tooltip": "Pixels in a row"
+    },
+    "height": {
+      "label": "Height",
+      "tooltip": "Auto: as many whole rows as the bytes hold. Fixed: the number of rows you give",
+      "values": {
+        "auto": "Auto",
+        "fixed": "Fixed"
+      }
+    },
+    "rows": {
+      "label": "Rows",
+      "tooltip": "The height in pixels"
+    },
+    "stride": {
+      "label": "Bytes a row",
+      "tooltip": "From the start of a row to the start of the next. Auto: the pixels alone. Fours: padded to a multiple of 4, as Windows' bitmaps are. Fixed: the number you give",
+      "values": {
+        "auto": "Auto",
+        "four": "Fours",
+        "fixed": "Fixed"
+      }
+    },
+    "rowBytes": {
+      "label": "Row size",
+      "tooltip": "Bytes from the start of a row to the start of the next, padding included. Also called stride or pitch"
+    },
+    "bottomUp": {
+      "label": "Bottom row first",
+      "tooltip": "The first bytes are the picture's last row, as in most Windows bitmaps"
+    }
+  },
+  "errors": {
+    "tooFew": "{{width}} × {{height}} needs {{needed}} bytes; there are {{size}}",
+    "noRow": "A row of {{width}} pixels needs {{needed}} bytes; there are {{size}}",
+    "shortRow": "A row of {{width}} pixels needs {{needed}} bytes; Row size is {{rowBytes}}",
+    "tooLarge": "{{width}} × {{height}} is more than {{max}} megapixels, the most a picture has"
+  },
+  "examples": {
+    "one-bit": "An icon of 8 × 8 pixels, one bit each: a frame with a dot in it",
+    "windows-bitmap": "3 × 2 pixels as Windows keeps them: blue first, rows padded to 4 bytes, the bottom row first",
+    "rgb565": "Two rows of two pixels from a small screen: red, green, blue and white"
+  }
+}

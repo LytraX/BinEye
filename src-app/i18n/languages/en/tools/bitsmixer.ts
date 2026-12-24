@@ -107,6 +107,7 @@ export default {
       generate: 'Generate',
       list: 'Lists',
       math: 'Math',
+      image: 'Images',
     },
     // A category heading's hover: what its ops are
     categoryHints: {
@@ -132,6 +133,7 @@ export default {
       generate: 'Values made from parameters: random bytes, patterns, ranges',
       list: 'Lists of values: made, filtered, sorted, reduced',
       math: 'Arithmetic, comparisons and bit tests on numbers',
+      image: 'Pictures as pixels: made from raw bytes, written as files',
     },
   },
   // What only BitsMixer's monitor sidebar says; the rest is ui.monitorSidebar

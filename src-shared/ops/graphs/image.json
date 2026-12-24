@@ -1,0 +1,307 @@
+{
+  "source": "made: an image from Make image to Pixels to bytes, through a chain and with its width wired; bytes, text and a list where an image goes, and an image where they go, refused. The values are scripts/bitsmixer/image-oracle.py's",
+  "graph": {
+    "chains": {
+      "makes": {
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "make": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 1
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "make.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "make.image",
+            "valueType": "image"
+          }
+        ]
+      },
+      "reads": {
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "image"
+          },
+          "rows": {
+            "type": "op",
+            "op": "image.raw.to-bytes",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "rows.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "rows.out",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "data": {
+        "type": "input",
+        "value": {
+          "hex": "00f8e0071f00ffff",
+          "valueType": "bytes"
+        }
+      },
+      "width": {
+        "type": "input",
+        "value": {
+          "hex": "000040000200000000000000",
+          "valueType": "number"
+        }
+      },
+      "make": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "format": "rgb565",
+          "width": 7
+        }
+      },
+      "rows": {
+        "type": "op",
+        "op": "image.raw.to-bytes",
+        "opVersion": 1
+      },
+      "chain": {
+        "type": "chain",
+        "chain": "reads"
+      },
+      "list": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "eachOp": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "width": 1
+        }
+      },
+      "eachChain": {
+        "type": "chain",
+        "chain": "makes"
+      },
+      "reverse": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1
+      },
+      "encode": {
+        "type": "op",
+        "op": "text.encoding.encode",
+        "opVersion": 1
+      },
+      "png": {
+        "type": "op",
+        "op": "image.file.encode",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "data.out",
+        "to": "make.in"
+      },
+      {
+        "from": "width.out",
+        "to": "make.width"
+      },
+      {
+        "from": "make.image",
+        "to": "rows.in"
+      },
+      {
+        "from": "make.image",
+        "to": "chain.i1"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the width from the wire wins over the field",
+      "request": {
+        "node": "make"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00f8e0071f00ffff424d493101000a000200000002000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "the rows as they lay",
+      "request": {
+        "node": "rows"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00f8e0071f00ffff"
+        }
+      }
+    },
+    {
+      "name": "an image into a chain",
+      "request": {
+        "node": "chain",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00f8e0071f00ffff"
+        }
+      }
+    },
+    {
+      "name": "another width: another picture of the same bytes",
+      "edit": {
+        "setInput": {
+          "node": "width",
+          "value": {
+            "hex": "000040000100000000000000",
+            "valueType": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "four rows of one pixel",
+      "request": {
+        "node": "make"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00f8e0071f00ffff424d493101000a000100000004000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "the rows are the same bytes",
+      "request": {
+        "node": "rows"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00f8e0071f00ffff"
+        }
+      }
+    },
+    {
+      "name": "an image isn't bytes",
+      "edit": {
+        "connect": {
+          "from": "make.image",
+          "to": "reverse.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "an image isn't text",
+      "edit": {
+        "connect": {
+          "from": "make.image",
+          "to": "encode.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "bytes aren't an image",
+      "edit": {
+        "connect": {
+          "from": "data.out",
+          "to": "png.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "a list isn't an image",
+      "edit": {
+        "connect": {
+          "from": "list.out",
+          "to": "png.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "a picture for each item",
+      "edit": {
+        "connect": {
+          "from": "list.out",
+          "to": "eachOp.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.listOfImages"
+      }
+    },
+    {
+      "name": "a chain's picture for each item",
+      "edit": {
+        "connect": {
+          "from": "list.out",
+          "to": "eachChain.i1"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.listOfImages"
+      }
+    }
+  ]
+}

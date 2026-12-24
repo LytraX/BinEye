@@ -49,6 +49,7 @@ export const CATEGORIES = [
   'generate',
   'list',
   'math',
+  'image',
 ] as const;
 
 /** The categories' order where people read them: the picker, the documentation */
@@ -74,10 +75,11 @@ export const CATEGORY_ORDER: readonly (typeof CATEGORIES)[number][] = [
   'bridge',
   'math',
   'list',
+  'image',
   'generate',
 ];
 
-/** The item types of a `list<T>` (bitsmixer-lists.md 1): no lists of lists, no lists of records */
+/** The item types of a `list<T>` (bitsmixer-lists.md 1): no lists of lists, of records or of images */
 export const LIST_ITEM_TYPES = ['bytes', 'text', 'number', 'bool'] as const;
 
 /** The parameter types (bitsmixer-nodes.md 3.2) */
