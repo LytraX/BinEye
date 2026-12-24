@@ -386,8 +386,6 @@ export default {
     noSpace: 'There isn’t enough room for {{file}}, so none of it was kept.',
     done: '“{{name}}” is written to {{file}} ({{size}}).',
     type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file. Leave out =FILE to see it as text or json.',
-    image:
-      '“{{name}}” is a picture, which has no bytes of its own to go into a file. In the sheet, put Encode image after it for a PNG, or Pixels to bytes for its pixels.',
     twice: '“{{name}}” is given two files. Give it one.',
     sameFile: '{{file}} is given to two results. Give each its own file.',
     // The file was checked before the run; something changed it while it ran
