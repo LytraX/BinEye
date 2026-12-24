@@ -258,9 +258,14 @@ void checkDecode(const uint8_t* c, const Bytes& file, size_t cut) {
     const Rope whole = ropeOf(file, 0), pieces = ropeOf(file, cut);
     const Out sound = run("image.file.decode", params(false), whole, 0);
     const Out kept = run("image.file.decode", params(true), whole, 0);
-    if (!(sound == run("image.file.decode", params(false), pieces, 1 + cut * 7)) ||
-        !(kept == run("image.file.decode", params(true), pieces, 1 + cut * 7)))
+    for (const bool keep : {false, true}) {
+        const Out& at = keep ? kept : sound;
+        const Out cutUp = run("image.file.decode", params(keep), pieces, 1 + cut * 7);
+        if (at == cutUp) continue;
+        std::fprintf(stderr, "whole: %zu bytes, '%s'; in steps and pieces: %zu bytes, '%s'\n",
+                     at.value.size(), at.error.c_str(), cutUp.value.size(), cutUp.error.c_str());
         fail("decoded in steps and pieces, another result");
+    }
     if (sound.error.empty() && !(sound == kept)) fail("a sound file gave less when asked to keep");
     for (const Out& out : {sound, kept}) {
         if (!out.error.empty()) continue;

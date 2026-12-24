@@ -732,8 +732,7 @@
         "values": {
           "row": "3",
           "rows": "4",
-          "index": "4",
-          "offset": "0x64"
+          "index": "4"
         }
       }
     },

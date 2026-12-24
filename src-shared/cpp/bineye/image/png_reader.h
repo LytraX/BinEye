@@ -161,7 +161,7 @@ private:
 
     uint64_t inflate();
     bool nextInput();
-    void took(size_t n);
+    void took(const uint8_t* p, size_t n);
     const uint8_t* nextLine();
     void unfilter(uint8_t type, uint8_t* line);
     void badIndex(uint32_t index);
@@ -187,6 +187,7 @@ private:
     // Where the rows were when it began, and where they're whole to once there's a fault
     Place sound_{0, 0}, whole_{0, 0};
     SpanPin span_;
+    OpVector<uint8_t> across_; // a call's bytes that lie in two pieces
 
     // The rows under way: whole lines from start_ on, each its filter's byte first
     uint8_t pass_ = 0;

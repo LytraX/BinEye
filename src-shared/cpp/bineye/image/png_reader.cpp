@@ -420,7 +420,7 @@ void PngRows::rowFault(const char* id) {
 
 void PngRows::badIndex(uint32_t index) {
     rowFault("badIndex");
-    fault_->values.push_back({"index", number(index)});
+    fault_->values.back() = {"index", number(index)};
 }
 
 // A fault inside a chunk: when the chunk's checksum is wrong, that is the damage, and none of its
@@ -431,7 +431,8 @@ void PngRows::settle() {
     while (at_ < stop_) {
         span_ = SpanPin(file_, at_);
         const size_t skip = static_cast<size_t>(at_ - span_.start());
-        took(static_cast<size_t>(std::min<uint64_t>(span_.size() - skip, stop_ - at_)));
+        took(span_.data() + skip,
+             static_cast<size_t>(std::min<uint64_t>(span_.size() - skip, stop_ - at_)));
     }
     checkChunk();
 }
@@ -491,26 +492,32 @@ bool PngRows::isStill() {
     return c.is("IDAT");
 }
 
-void PngRows::took(size_t n) {
-    crc_ = crc32Update(crc_, span_.data() + (at_ - span_.start()), n);
+void PngRows::took(const uint8_t* p, size_t n) {
+    crc_ = crc32Update(crc_, p, n);
     at_ += n;
 }
 
 // One call of the library: the work it did, in bytes
 uint64_t PngRows::inflate() {
-    constexpr uint64_t kCall = 64;
+    constexpr uint64_t kCall = 64, kPiece = 32 << 10;
     if (!inChunk_ || at_ == stop_) {
         nextInput();
         return kCall;
     }
+    // The same bytes a call however the file lies in memory: where a call ends is where a fault is
+    // said to be
+    const auto n = static_cast<uint32_t>(std::min<uint64_t>(stop_ - at_, kPiece));
     if (!span_.size() || at_ < span_.start() || at_ >= span_.start() + span_.size())
         span_ = SpanPin(file_, at_);
     const uint8_t* p = span_.data() + (at_ - span_.start());
-    const auto n = static_cast<uint32_t>(
-        std::min<uint64_t>({span_.start() + span_.size() - at_, stop_ - at_, uint64_t{1} << 30}));
+    if (span_.start() + span_.size() - at_ < n) {
+        across_.resize(kPiece);
+        in_.read(at_, n, across_.data());
+        p = across_.data();
+    }
     if (ended_) {
         extra_ += n;
-        took(n);
+        took(p, n);
         return kCall + n / 8;
     }
     z_.next_in = p;
@@ -521,7 +528,7 @@ uint64_t PngRows::inflate() {
     const int rc = zng_inflate(&z_, Z_NO_FLUSH);
     if (rc == Z_MEM_ERROR) throw std::bad_alloc();
     const uint32_t used = n - z_.avail_in, made = space - z_.avail_out;
-    took(used);
+    took(p, used);
     fill_ += made;
     if (rc == Z_STREAM_END) {
         ended_ = true;

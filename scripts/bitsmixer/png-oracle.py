@@ -525,9 +525,7 @@ def damaged_cases():
     index[2][3] = (4,)
     blob = png(index, 3, 8, palette=colours(4), level=0, kinds=(0,))
     whole = png(index[:2] + [[(0,) * 1] * 5] * 2, 3, 8, palette=colours(4), kinds=(0,))
-    end = offset(blob.index(b"IDAT") + 4 + 7 + 4 * 6 + 4)
-    out.append(error("a colour the palette doesn't have", blob, "badIndex", row=3, rows=4, index=4,
-                     offset=end))
+    out.append(error("a colour the palette doesn't have", blob, "badIndex", row=3, rows=4, index=4))
     out.append(kept("a colour the palette doesn't have", blob, whole, 2))
     # Interlaced: the rows from the top that every pass has reached. 9 × 9 has 2 + 2 + 3 + 6 + 10 +
     # 20 + 36 bytes a pixel in passes of 2, 1, 1... rows; the seventh gives rows 2, 4, 6 and 8
