@@ -14,6 +14,7 @@ import {
   pressBar,
   setUpPage,
 } from '@features/node-canvas/canvas/several-nodes-test-utils';
+import { framesOnSheet } from '@features/node-canvas/frames/frames-test-utils';
 import type { CalculatorSheetV2 } from '@shared/format/words';
 import { NODE_MODELS } from '@shared/tools/words/node-types/models';
 import type { NodeKindModel } from '@shared/tools/words/node-types/model-types';
@@ -26,6 +27,7 @@ import {
   useCalculatorStore,
   useDocumentStore,
 } from '@/words/stores';
+import { getCalculatorFrames } from '@/words/stores/calculator-store';
 import { setCalculatorSetting, useWordsSettingsStore } from '@/words/stores/words-settings';
 import { Surface } from '@/words/features/surface/surface';
 
@@ -98,7 +100,9 @@ dragMovesOrSelects(three, {
   set: moves => setCalculatorSetting('dragLock', moves),
 });
 menuOfSeveral(three);
-barOfSeveral(three, ['Select connected', 'Delete', 'Clear the selection']);
+const settle = () => act(() => flushHistory());
+framesOnSheet(() => ({ ...three(), frames: getCalculatorFrames, actions: store, settle }));
+barOfSeveral(three, ['Select connected', 'Frame', 'Delete', 'Clear the selection']);
 
 it('the bar selects what the selected nodes are wired to', () => {
   three().wire();
@@ -131,6 +135,7 @@ it('every kind of node offers the same for a selection it is in', () => {
   ];
   expectBlockOnEvery(all, 'add', [
     'Select connected nodes, Nothing to add (greyed)',
+    'Frame',
     'Delete the selected nodes',
   ]);
 });

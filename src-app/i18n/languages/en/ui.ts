@@ -237,6 +237,17 @@ export default {
     deleteShort: 'Delete',
     clear: 'Clear the selection',
   },
+  // A frame around nodes (features/node-canvas/frames)
+  frames: {
+    frame: 'Frame',
+    full: 'A sheet has at most {{max}} frames',
+    titleHere: 'Title',
+    rename: 'Rename…',
+    fit: 'Fit to its nodes',
+    selectNodes: 'Select its nodes',
+    noNodes: 'No nodes in it',
+    remove: 'Remove frame',
+  },
   // A junction node's menu (features/node-canvas/nodes/junction-node.tsx)
   junction: {
     turn: 'Turn a quarter',

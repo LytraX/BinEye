@@ -7,7 +7,7 @@ import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isVSCode } from '@utils/system';
 import { isTyping } from '@utils/typing-target';
 import { onEmptyCanvas } from './empty-canvas';
-import { CANVAS, CANVAS_NODE, onGrip, SELECTION_BAR } from './node-surface';
+import { CANVAS, CANVAS_FRAME, CANVAS_NODE, onGrip, SELECTION_BAR } from './node-surface';
 
 /** A Reroute's direction handle */
 const KNOB = '[data-junction-knob]';
@@ -18,6 +18,8 @@ export interface SelectionStore {
   spacePressed: boolean;
   /** `add`: the node joins the selection or leaves it */
   select(id: string, add: boolean): void;
+  /** A frame, alone */
+  selectFrame(id: string): void;
   clearSelection(): void;
 }
 
@@ -138,8 +140,9 @@ export function pressesSeveral(
  * header's drag stops the mouse's event, and a control that cancels the pointer's (a strip of bits)
  * leaves no mouse event at all. A click on a node selects it, Shift or Ctrl (Cmd) adds it or
  * takes it away, at the release when the press can begin a drag of the selection; a right-click keeps
- * a selection the node is in, so its menu acts on the selection; a click on the empty canvas clears,
- * but one with Shift, whose box adds to the selection. A pan with Space changes nothing
+ * a selection the node is in, so its menu acts on the selection; a press on a frame's title or edge
+ * selects the frame alone; a click on the empty canvas clears, but one with Shift, whose box adds to
+ * the selection. A pan with Space changes nothing
  */
 export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: SelectionStore): void {
   const target = e.target;
@@ -150,6 +153,11 @@ export function selectOnPress(e: React.PointerEvent<HTMLElement>, store: Selecti
   if (store.spacePressed) return;
   const nodeId = target.closest(CANVAS_NODE)?.getAttribute('data-node-canvas-node');
   if (!nodeId) {
+    const frameId = target.closest(CANVAS_FRAME)?.getAttribute('data-node-canvas-frame');
+    if (frameId) {
+      if (e.button === 0 || e.button === 2) store.selectFrame(frameId);
+      return;
+    }
     if (e.button === 0 && !(isShortcut(e, 'selection.box') && onEmptyCanvas(target))) {
       cleared = store.selected;
       store.clearSelection();

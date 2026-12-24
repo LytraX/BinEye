@@ -23,6 +23,9 @@ export const FRAME_BAR_HEIGHT = 28;
 
 export type NodeRects = ReadonlyMap<string, Rect>;
 
+/** What tells where a frame is: the document's own, or the canvas's while one is dragged */
+type Placed = Pick<SheetFrame, 'id'> & Rect;
+
 /** The frame's colour as this build draws it */
 export const frameColour = (frame: Pick<SheetFrame, 'colour'>): ColourName =>
   colourNameOf(frame.colour) ?? COLOUR_NAMES[0];
@@ -50,10 +53,7 @@ const holds = (outer: Rect, inner: Rect) =>
   inner.y + inner.height <= outer.y + outer.height;
 
 /** The other frames wholly inside one */
-export function framesInFrame(
-  frame: Pick<SheetFrame, 'id'> & Rect,
-  frames: readonly SheetFrame[]
-): SheetFrame[] {
+export function framesInFrame<F extends Placed>(frame: Placed, frames: readonly F[]): F[] {
   return frames.filter(f => f.id !== frame.id && holds(frame, f));
 }
 
@@ -66,11 +66,11 @@ export function framesInDrawOrder(frames: readonly SheetFrame[]): SheetFrame[] {
  * The frames that go where `nodes` go: those whose nodes are all among them, with the frames
  * without nodes that lie in one of those
  */
-export function framesOfNodes(
-  frames: readonly SheetFrame[],
+export function framesOfNodes<F extends Placed>(
+  frames: readonly F[],
   rects: NodeRects,
   nodes: ReadonlySet<string>
-): SheetFrame[] {
+): F[] {
   const inside = new Map(frames.map(frame => [frame, nodesInFrame(frame, rects)]));
   const full = frames.filter(frame => {
     const ids = inside.get(frame) ?? [];

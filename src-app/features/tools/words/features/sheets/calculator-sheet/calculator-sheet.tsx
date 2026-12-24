@@ -30,6 +30,7 @@ import type { NodeMove } from '@features/node-canvas/canvas/use-node-drag';
 import { useSelectionKeys, type SheetSelection } from '@features/node-canvas/canvas/selection-keys';
 import { CANVAS_NODE, HEADER } from '@features/node-canvas/canvas/node-surface';
 import { nodeMenuControl } from '@features/node-canvas/nodes/copy-id-item';
+import { frameSelection } from '@features/node-canvas/frames/canvas-frames';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
 import { useKeptCentre } from '@features/node-canvas/canvas/keep-centre';
 import { useSidebarKeys } from '@features/node-canvas/monitor-sidebar/sidebar-keys';
@@ -59,7 +60,7 @@ import {
 } from '@/words/features/calculator/node-types/registry';
 import type { MoreMenuProps } from '@features/node-canvas/kinds/types';
 import { useWordsSettingsStore } from '@/words/stores/words-settings';
-import { shownCanvas } from '@/words/features/calculator/export/shown-sheet';
+import { sheetFrames, shownCanvas } from '@/words/features/calculator/export/shown-sheet';
 import { onHistoryRestore } from '@/words/stores/history';
 import { renameNode } from '@/words/stores/node-name';
 import { sheetFit } from '@/words/stores/sheet-fit';
@@ -145,6 +146,8 @@ const CANVAS_SELECTION: CanvasSelection = {
 
 /** The sheet's selection, for the keys that every node canvas has */
 function selection(): SheetSelection {
+  const frame = frameSelection(sheetFrames);
+  if (frame) return frame;
   const { selected, clearSelection, removeNodes, turnReroutes } = useCalculatorStore.getState();
   const nodes = getCalculatorNodes();
   return {
@@ -394,6 +397,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
           nodes={nodes}
           edges={edges}
           renderNode={renderNode}
+          frames={sheetFrames}
           edgeColor={edgeColor}
           background={themeColor('tools.words.sheets.calculator.background')}
           renderScale={settledZoom}

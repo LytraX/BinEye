@@ -25,14 +25,14 @@ export const isFrameEdit = (action: string): action is FrameEdit => FRAME_EDITS.
 export interface FrameActions {
   selectedFrame: string | null;
   /** A new frame, selected; null when it can't be made */
-  addFrame(place: Rect): string | null;
-  changeFrame(id: string, action: FrameChangeAction, change: FrameChange): void;
+  addFrame: (place: Rect) => string | null;
+  changeFrame: (id: string, action: FrameChangeAction, change: FrameChange) => void;
   /** Frames to new places, with the nodes that go with them */
-  moveFrames(places: readonly FramePlace[], nodes: readonly NodeMove[]): void;
+  moveFrames: (places: readonly FramePlace[], nodes: readonly NodeMove[]) => void;
   /** Takes the frame away, never what is in it */
-  removeFrame(id: string): void;
+  removeFrame: (id: string) => void;
   /** Selects a frame, and no node; null: none */
-  selectFrame(id: string | null): void;
+  selectFrame: (id: string | null) => void;
 }
 
 interface Selected {

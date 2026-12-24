@@ -110,7 +110,7 @@ export function expectBlockOnEvery(
     const alone = menuItems();
     expect({ kind, both: alone.filter(item => block.includes(item)) }).toEqual({
       kind,
-      both: block.filter(item => item.startsWith('Select connected')),
+      both: block.filter(item => /^(Select connected|Frame$)/.test(item)),
     });
     fireEvent.keyDown(document.body, { key: 'Escape' });
   }

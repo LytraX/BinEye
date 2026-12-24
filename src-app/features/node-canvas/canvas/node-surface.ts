@@ -5,6 +5,8 @@
 
 export const CANVAS = '[data-node-canvas-container]';
 export const CANVAS_NODE = '[data-node-canvas-node]';
+/** A frame: its title's bar and its edges take the pointer, what is inside it goes through */
+export const CANVAS_FRAME = '[data-node-canvas-frame]';
 
 /** The mark of a control that no tag, role or tab stop tells: `<span data-node-control onClick…>` */
 const CONTROL_MARK = '[data-node-control]';

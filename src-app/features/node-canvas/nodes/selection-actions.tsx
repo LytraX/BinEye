@@ -76,7 +76,7 @@ export interface SelectionOffer {
   /** For several nodes */
   actions(ids: readonly string[]): SelectionAction[];
   /** For a node alone, among its own items */
-  alone(ids: readonly string[]): SelectionAction;
+  alone(ids: readonly string[]): SelectionAction[];
 }
 
 export interface NodeSelectionItems {
@@ -93,7 +93,7 @@ export const nodeSelectionItems =
     const selected = offer.selected();
     const item = (action: SelectionAction) => selectionActionItem(action, close);
     if (selected.length < 2 || !selected.includes(nodeId))
-      return { several: false, block: [], own: [item(offer.alone([nodeId]))] };
+      return { several: false, block: [], own: offer.alone([nodeId]).map(item) };
     const divider = <ContextMenu.Divider key="selection-divider" />;
     return { several: true, block: [...offer.actions(selected).map(item), divider], own: [] };
   };

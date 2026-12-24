@@ -13,6 +13,7 @@ import {
 
 let selected: string[];
 let spacePressed: boolean;
+let frame: string | null;
 
 const store = () => ({
   selected,
@@ -20,8 +21,13 @@ const store = () => ({
   select(id: string, add: boolean) {
     selected = selectionWith(selected, id, add);
   },
+  selectFrame(id: string) {
+    selected = [];
+    frame = id;
+  },
   clearSelection() {
     selected = [];
+    frame = null;
   },
 });
 
@@ -41,6 +47,9 @@ function Sheet() {
       >
         <button>View</button>
         <div data-node-canvas-container data-testid="canvas">
+          <div data-node-canvas-frame="f1">
+            <div data-testid="title" />
+          </div>
           {['a', 'b', 'c'].map(id => (
             <div key={id} data-node-canvas-node={id} data-testid={id}>
               <input aria-label={`Field ${id}`} />
@@ -107,6 +116,20 @@ it('the empty canvas clears it with the first button alone, and a pan with Space
   spacePressed = false;
   press(canvas);
   expect(selected).toEqual([]);
+});
+
+it('a press on a frame’s title selects the frame alone, whatever key is held', () => {
+  const title = screen.getByTestId('title');
+  for (const options of [{}, { button: 2 }, { shiftKey: true }, { ctrlKey: true }]) {
+    selected = ['a'];
+    frame = null;
+    press(title, options);
+    expect([selected, frame]).toEqual([[], 'f1']);
+  }
+  frame = null;
+  spacePressed = true;
+  press(title);
+  expect(frame).toBeNull();
 });
 
 it('a field of a selected node keeps the selection, Shift held or not; another’s selects it', () => {

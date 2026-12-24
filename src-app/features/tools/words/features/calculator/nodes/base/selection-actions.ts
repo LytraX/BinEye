@@ -6,6 +6,8 @@ import {
   deleteAction,
   nodeSelectionItems,
 } from '@features/node-canvas/nodes/selection-actions';
+import { frameAction } from '@features/node-canvas/frames/canvas-frames';
+import { sheetFrames } from '../../export/shown-sheet';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { sheetEdges, sheetNodes } from '../../hooks/sheet-values';
@@ -26,11 +28,12 @@ export const selectionActions = (ids: readonly string[]) => [
     ...connect(ids),
     bar: { label: i18n.t('ui.selection.connectedShort'), icon: LuWaypoints, worded: true },
   },
+  frameAction(ids, sheetFrames),
   deleteAction(ids, useCalculatorStore.getState().removeNodes),
 ];
 
 export const selectionItems = nodeSelectionItems({
   selected: () => useCalculatorStore.getState().selected,
   actions: selectionActions,
-  alone: connect,
+  alone: ids => [connect(ids), frameAction(ids, sheetFrames)],
 });

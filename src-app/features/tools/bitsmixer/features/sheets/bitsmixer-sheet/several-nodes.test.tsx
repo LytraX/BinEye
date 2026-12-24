@@ -20,6 +20,7 @@ import {
   release,
   setUpPage,
 } from '@features/node-canvas/canvas/several-nodes-test-utils';
+import { framesOnSheet } from '@features/node-canvas/frames/frames-test-utils';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
@@ -112,10 +113,13 @@ dragMovesOrSelects(three, {
   set: moves => useBmSettings.getState().setSheetSetting('dragLock', moves),
 });
 menuOfSeveral(three);
+const settle = () => act(() => flushHistory());
+framesOnSheet(() => ({ ...three(), frames: () => sheet().frames, actions: sheet, settle }));
 barOfSeveral(three, [
   'Collapse into a chain',
   'Save to library…',
   'Bypass',
+  'Frame',
   'Delete',
   'Clear the selection',
 ]);
@@ -204,6 +208,7 @@ it('every kind of node offers the same for a selection it is in', () => {
       'Save selection as a chain in the library…',
       `Bypass the ${count} selected`,
       'Select connected nodes, Nothing to add (greyed)',
+      'Frame',
       'Delete the selected nodes',
     ]);
   }
@@ -217,6 +222,7 @@ it('what can’t be done to the selection is greyed, and says why', () => {
     'Save selection as a chain in the library…, Can’t be a chain (greyed)',
     'Bypass, No eligible nodes (greyed)',
     'Select connected nodes, Nothing to add (greyed)',
+    'Frame',
     'Delete the selected nodes',
   ]);
 });

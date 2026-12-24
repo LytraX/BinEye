@@ -1,6 +1,6 @@
 /**
- * The node canvas: the layers (container, world, lines, nodes), and its interactions as pointer
- * sessions: dragging a node, panning, wheel zoom, dragging a connection. The engine
+ * The node canvas: the layers (container, world, frames, lines, nodes), and its interactions as
+ * pointer sessions: dragging a node or a frame, panning, wheel zoom, dragging a connection. The engine
  * (`useNodeCanvasEngine`, from the `NodeCanvasEngineProvider` the tool mounts) writes every
  * position straight to the DOM, so none of these re-renders React.
  *
@@ -28,6 +28,9 @@ import { useSpacePan } from './use-space-pan';
 import { preventSelectionStart, trackPointer, type PointerSession } from './pointer-session';
 import { useNodeDrag, type NodeDragProps } from './use-node-drag';
 import { useSelectionBox } from './use-selection-box';
+import { FrameLayer } from '../frames/frame-layer';
+import { useFrameGestures } from '../frames/use-frame-gestures';
+import type { CanvasFrames } from '../frames/canvas-frames';
 
 /** A connection dot's radius, in CSS px */
 export const DOT_RADIUS = 6;
@@ -100,6 +103,8 @@ export interface NodeCanvasProps<N extends CanvasNode> extends NodeDragProps {
    * props change
    */
   renderNode: (node: N, handlers: NodeCanvasHandlers) => React.ReactNode;
+  /** The sheet's frames, drawn under the wires; absent: a tool without them */
+  frames?: CanvasFrames;
   /** A line's colour */
   edgeColor: (edge: Edge) => string;
   /**
@@ -283,6 +288,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
   // --- Node handlers (stable) ---
 
   const handleNodeDragStart = useNodeDrag(engine, propsRef, startPointerSession, setBusy);
+  const frameGestures = useFrameGestures(engine, propsRef, startPointerSession, setBusy);
 
   // Drag a new connection from a transmitter, or an existing one off a receiver. An input with
   // nothing on it drags too: its wire is drawn backwards, and its drop can pick what
@@ -531,6 +537,16 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     >
       {/* World layer: the engine writes its pan/zoom transform */}
       <div ref={worldRef} className={styles.world} data-node-canvas-world="">
+        {props.frames && (
+          <FrameLayer
+            frames={props.frames}
+            gestures={frameGestures}
+            sheetKey={props.sheetKey}
+            selectionColor={props.selection.color}
+            spacePressed={spacePressed}
+            onRefused={props.onNodeDragRefused}
+          />
+        )}
         <svg className={styles.edges} data-node-canvas-edges="true">
           {edges.map(edge => {
             const { from, to } = edge;
