@@ -199,7 +199,15 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
   useEffect(() => {
     // Redraw when the shown sheet's nodes change, or another sheet is shown
     const unsubscribeNodes = nodesRef.current.subscribeNodes(scheduleDraw);
-    const unsubscribeFrames = nodesRef.current.frames?.subscribe(scheduleDraw);
+    // The frames' tool tells of a selection too, which changes nothing here
+    const { frames } = nodesRef.current;
+    let shown = frames?.list();
+    const unsubscribeFrames = frames?.subscribe(() => {
+      const now = frames.list();
+      if (now === shown) return;
+      shown = now;
+      scheduleDraw();
+    });
     const unsubscribeViewport = engine.subscribeViewport(scheduleDraw);
     const unsubscribeLayout = engine.subscribeLayout(scheduleDraw);
 
