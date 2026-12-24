@@ -28,11 +28,11 @@ export function useSaveKey(save: SaveKey): void {
   useEffect(() => {
     const press = (win: Window, event: KeyboardEvent) => {
       if (!isShortcut(event, 'document.save')) return;
+      // Also with nothing to save, and in a window that saves nothing: a browser would save the page
+      event.preventDefault();
       // A browser opens its file picker only in the window that was pressed in, and Save's is the
       // page's
       if (win !== window && !(isCppBackend && latest.current.isItsWindow?.(win))) return;
-      // Also with nothing to save: a browser would save the page
-      event.preventDefault();
       if (event.repeat || modalOpen()) return;
       const field = isHTMLElement(event.target) ? event.target : null;
       commitTyped(field);

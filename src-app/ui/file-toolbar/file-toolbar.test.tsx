@@ -223,7 +223,8 @@ describe('Save’s key', () => {
     const win = other.contentWindow as Window;
     const gone = addOwnerWindow(win);
     const { rerender } = render(<FileToolbar {...props} />);
-    press(win.document.body);
+    // Taken from the browser there too
+    expect(press(win.document.body)).toBe(false);
     await later();
     expect(run.save).not.toHaveBeenCalled();
     rerender(
