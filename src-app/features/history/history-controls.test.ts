@@ -28,8 +28,9 @@ function openTool() {
     win.document.body.dispatchEvent(
       Object.assign(new win.Event(type, { bubbles: true }), { pointerId: 1 })
     );
-  const undo = () =>
-    win.document.body.dispatchEvent(
+  const field = () => win.document.body.appendChild(win.document.createElement('textarea'));
+  const undo = (target: HTMLElement = win.document.body) =>
+    target.dispatchEvent(
       new win.KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true, bubbles: true })
     );
   const close = () => {
@@ -37,7 +38,7 @@ function openTool() {
     unlist();
     frame.remove();
   };
-  return { run, hold, release, stop, pointer, undo, close };
+  return { run, hold, release, stop, pointer, field, undo, close };
 }
 
 let one: ReturnType<typeof openTool>;
@@ -66,6 +67,15 @@ it('undoes the window’s own tool, not the other one', () => {
   two.undo();
   expect(one.run).toHaveBeenCalledTimes(1);
   expect(two.run).toHaveBeenCalledTimes(2);
+});
+
+it('undoes from a text that is only shown, not from one typed in', () => {
+  const area = one.field();
+  one.undo(area);
+  expect(one.run).not.toHaveBeenCalled();
+  area.readOnly = true;
+  one.undo(area);
+  expect(one.run.mock.calls).toEqual([['undo']]);
 });
 
 it('makes a press one step of the window’s own tool, and undoes nothing under it', () => {

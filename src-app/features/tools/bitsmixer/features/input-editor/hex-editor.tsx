@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { encodingOf, type EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { ownerWindowOf } from '@ui/owner-window';
 import {
   drawHexRows,
   hexCharWidth,
@@ -61,6 +62,10 @@ export interface HexEditorProps {
   width: number;
   maxHeight: number;
   fill?: boolean;
+  /** The fewest bytes a row, where it's too narrow for more */
+  narrowest?: 4 | 8;
+  /** Shown, selected and copied, never changed */
+  readOnly?: boolean;
   /** Shown in an empty field */
   placeholder: string;
   /** The editing state, kept by the field so Text and Hex agree on nothing but focus */
@@ -82,6 +87,8 @@ function HexEditorComponent({
   width,
   maxHeight,
   fill = false,
+  narrowest = 8,
+  readOnly = false,
   placeholder,
   editing,
   onEditing,
@@ -103,13 +110,19 @@ function HexEditorComponent({
 
   const bytes = value.bytes;
   const length = bytes?.length ?? 0;
-  const { layout, totalRows, rows, height } = hexFieldLayout(length, width, maxHeight, charWidth());
+  const { layout, totalRows, rows, height } = hexFieldLayout(
+    length,
+    width,
+    maxHeight,
+    charWidth(),
+    narrowest
+  );
   const rowBytes = layout.rowBytes;
   const scrollable = totalRows > rows;
   const fieldHeight = fill ? Math.max(height, maxHeight) : height;
   const canvasWidth = Math.max(1, width - SCROLLBAR_WIDTH);
   const shownFirst = clampFirstRow(firstRow, rows, totalRows);
-  const canEdit = bytes !== null;
+  const canEdit = bytes !== null && !readOnly;
 
   useEffect(() => {
     value.setView(shownFirst, rows, rowBytes);
@@ -329,13 +342,13 @@ function HexEditorComponent({
   const onCut = (e: React.ClipboardEvent) => {
     const b = selectedBytes();
     e.preventDefault();
-    if (!b || !bytes) return;
+    if (!b || !bytes || !canEdit) return;
     e.clipboardData.setData('text/plain', copyText(b));
     apply(st => deleteForward(st, bytes), true);
   };
   const onPaste = (e: React.ClipboardEvent) => {
     e.preventDefault();
-    if (!bytes) return;
+    if (!bytes || !canEdit) return;
     const text = e.clipboardData.getData('text/plain');
     if (!text) return;
     let b: Uint8Array | null;
@@ -388,6 +401,7 @@ function HexEditorComponent({
     apply(st => place(st, bytes, hit, e.shiftKey), false);
     const down = e.shiftKey ? (editRef.current.anchor ?? hit.offset) : hit.offset;
     let dragged = false;
+    const win = ownerWindowOf(e.currentTarget);
     const moveFn = (ev: MouseEvent) => {
       if ((ev.buttons & 1) === 0) return end();
       const over = hitAt(ev.clientX, ev.clientY);
@@ -397,13 +411,13 @@ function HexEditorComponent({
       apply(st => ({ ...dragTo(st, bytes, down, over.offset), column: hit.column }), false);
     };
     const end = () => {
-      window.removeEventListener('mousemove', moveFn);
-      window.removeEventListener('mouseup', end);
-      window.removeEventListener('blur', end);
+      win.removeEventListener('mousemove', moveFn);
+      win.removeEventListener('mouseup', end);
+      win.removeEventListener('blur', end);
     };
-    window.addEventListener('mousemove', moveFn);
-    window.addEventListener('mouseup', end);
-    window.addEventListener('blur', end);
+    win.addEventListener('mousemove', moveFn);
+    win.addEventListener('mouseup', end);
+    win.addEventListener('blur', end);
   };
 
   // The wheel scrolls rows when there are more than shown (never the canvas's zoom)
@@ -435,6 +449,7 @@ function HexEditorComponent({
     e.stopPropagation();
     const startY = e.clientY;
     const startTop = thumb.top;
+    const win = ownerWindowOf(e.currentTarget);
     const zoom = (rootRef.current?.getBoundingClientRect().height ?? fieldHeight) / fieldHeight;
     const moveFn = (ev: MouseEvent) => {
       if ((ev.buttons & 1) === 0) return end();
@@ -442,11 +457,11 @@ function HexEditorComponent({
       setFirstRow(rowForThumb(top, { firstRow: shownFirst, rows }, totalRows, fieldHeight));
     };
     const end = () => {
-      window.removeEventListener('mousemove', moveFn);
-      window.removeEventListener('mouseup', end);
+      win.removeEventListener('mousemove', moveFn);
+      win.removeEventListener('mouseup', end);
     };
-    window.addEventListener('mousemove', moveFn);
-    window.addEventListener('mouseup', end);
+    win.addEventListener('mousemove', moveFn);
+    win.addEventListener('mouseup', end);
   };
   const onTrackDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -491,6 +506,7 @@ function HexEditorComponent({
         data-own-caret
         tabIndex={keysTabIndex}
         aria-label={t('tools.bitsmixer.nodes.input.hexLabel')}
+        readOnly={readOnly}
         aria-readonly={!canEdit}
         autoComplete="off"
         autoCorrect="off"

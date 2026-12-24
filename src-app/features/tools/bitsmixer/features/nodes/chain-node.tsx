@@ -75,7 +75,9 @@ function ChainNodeComponent(props: BmNodeProps<ChainNodeModel>) {
     openEditPopper({
       anchorEl: title,
       defaultValue: definition.card.name,
+      takesOnLeave: true,
       onConfirm: value => {
+        if (value === definition.card.name) return;
         const name = value.trim();
         const problem = chainNameProblem(name, t);
         if (problem) return { valid: false, error: problem };

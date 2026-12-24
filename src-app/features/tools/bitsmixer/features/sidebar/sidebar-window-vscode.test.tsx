@@ -10,6 +10,8 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
 import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
+import { editorTab } from '@features/node-canvas/monitor-sidebar/tab-model';
+import { editInSidebar } from './edit-input';
 import { MonitorSidebar } from './monitor-sidebar';
 import { sidebarTabs } from './sidebar';
 import { windowPins } from './pins-host';
@@ -43,7 +45,7 @@ it('has the sidebar without its window', () => {
   expect(windowPins.scope()).toBeNull();
   const id = useSheetStore.getState().addNode({ kind: 'monitor.hex' }, { x: 0, y: 0 });
   act(() => useBmSettings.getState().setSidebarSetting('open', true));
-  render(
+  const { unmount } = render(
     <NodeCanvasEngineProvider>
       <SidebarControls />
       <MonitorSidebar />
@@ -62,6 +64,23 @@ it('has the sidebar without its window', () => {
   fireEvent.contextMenu(document.querySelector(`[data-tab-id="${id}"]`) as Element);
   expect(screen.getByText('Unpin tab')).toBeTruthy();
   expect(items().some(t => /window/i.test(t ?? ''))).toBe(false);
+  // An Input is edited in the sidebar only
+  let input = '';
+  act(() => {
+    input = useSheetStore.getState().addNode({ kind: 'input' }, { x: 0, y: 0 });
+    editInSidebar(input);
+  });
+  fireEvent.contextMenu(document.querySelector(`[data-tab-id="${editorTab(input)}"]`) as Element);
+  expect(screen.getByText('Reveal on canvas')).toBeTruthy();
+  expect(items().some(t => /window/i.test(t ?? ''))).toBe(false);
+  unmount();
+  const node = render(
+    <NodeMenu nodeId={input} at={{ anchor: { x: 0, y: 0 } }} onClose={() => undefined} />,
+    { wrapper: MemoryRouter }
+  );
+  expect(items()).toContain('Edit in sidebar');
+  expect(items().some(t => /window/i.test(t ?? ''))).toBe(false);
+  node.unmount();
   sidebarWindow.prepare();
   expect(open).not.toHaveBeenCalled();
 });

@@ -3,6 +3,7 @@
  * (features/node-canvas/monitor-sidebar/) with BitsMixer's monitors, each in its own view with its
  * bar and tools (one monitor in two places, monitor-view.tsx), and the menu's item for the
  * sidebar's own window (sidebar-window.ts).
+ * - **An Input's or a List's tab** edits it (input-tab.tsx); its menu moves it to the other place.
  * - **Reveal** from the window with the page on the settings or another tool: the page goes to the
  *   sheet first.
  */
@@ -24,11 +25,15 @@ import {
 import { createReveal } from '@features/node-canvas/monitor-sidebar/reveal';
 import { MonitorSidebarColumn as SidebarColumn } from '@features/node-canvas/monitor-sidebar/sidebar-panes';
 import { useSidebar } from '@features/node-canvas/monitor-sidebar/sidebar-store';
+import { hasSidebarWindow } from '@features/node-canvas/monitor-sidebar/sidebar-window';
 import { useSidebarWindowItem } from '@features/node-canvas/monitor-sidebar/sidebar-window-controls';
+import { editedNode } from '@features/node-canvas/monitor-sidebar/tab-model';
+import { ContextMenu } from '@ui/menu';
 import type { BmUiNode, ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { MonitorIcon, type MonitorKind } from '@/bitsmixer/features/nodes/monitor-icon';
+import { INPUT_ICONS } from '@/bitsmixer/features/nodes/input-icons';
 import { nodeTitle, outputLabel } from '@/bitsmixer/features/nodes/node-look';
 import { NodeStatus } from '@/bitsmixer/features/nodes/status/node-status';
 import { keepReadingAnchors, type MonitorViewProps } from '@/bitsmixer/features/nodes/monitor-view';
@@ -42,8 +47,10 @@ import { DiffMonitorView } from '@/bitsmixer/features/diff/diff-monitor-node';
 import { ReportMonitorView } from '@/bitsmixer/features/report/report-monitor-node';
 import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-notice';
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
+import { editInSidebar, editInWindow } from './edit-input';
+import { InputTab } from './input-tab';
 import type { ReportTabs } from './report-tabs';
-import { startSidebarSync, sidebarTabs, windowTabs } from './sidebar';
+import { isSidebarInput, startSidebarSync, sidebarTabs, windowTabs } from './sidebar';
 import { sidebarWindow } from './sidebar-window';
 import styles from './sidebar-window.module.scss';
 
@@ -66,6 +73,11 @@ function useParts(
     tabs,
     colors: COLORS,
     tabOf(id) {
+      const edited = byId.get(editedNode(id) ?? '');
+      if (edited && isSidebarInput(edited)) {
+        const Icon = INPUT_ICONS[edited.kind];
+        return { title: nodeTitle(edited), icon: <Icon aria-hidden /> };
+      }
       const node = byId.get(id);
       const title = nodeTitle(node);
       return {
@@ -75,6 +87,12 @@ function useParts(
       };
     },
     sourceOf(id) {
+      const edited = editedNode(id);
+      if (edited !== null) {
+        // Nothing comes into it: where its value goes
+        const reader = byId.get(edges.find(e => e.from.node === edited)?.to.node ?? '');
+        return reader ? { node: nodeTitle(reader), output: '' } : null;
+      }
       const wire = edges.find(e => e.to.node === id);
       const source = wire && byId.get(wire.from.node);
       return source
@@ -82,12 +100,18 @@ function useParts(
         : null;
     },
     view(id, keys) {
+      const edited = byId.get(editedNode(id) ?? '');
+      if (edited && isSidebarInput(edited))
+        return <InputTab node={edited} place={tabs === windowTabs ? 'window' : 'panel'} />;
       const node = byId.get(id);
       return node && <SidebarMonitor node={node} tabs={tabs} keys={keys} />;
     },
     onOpenTabs: keepReadingAnchors,
   };
 }
+
+/** A tab's node: a monitor, or the one it edits */
+const nodeOf = (id: string) => editedNode(id) ?? id;
 
 export function MonitorSidebar() {
   const engine = useNodeCanvasEngine();
@@ -106,8 +130,22 @@ export function MonitorSidebar() {
       {...parts}
       place="panel"
       empty={t('ui.monitorSidebar.empty')}
-      onReveal={id => reveal.onCanvas(engine, id)}
-      menuItems={windowItem}
+      onReveal={id => reveal.onCanvas(engine, nodeOf(id))}
+      menuItems={(id, close) => {
+        const edited = editedNode(id);
+        if (edited === null) return windowItem(id, close);
+        return (
+          hasSidebarWindow && (
+            <ContextMenu.Item
+              label={t('tools.bitsmixer.sidebar.editInWindow')}
+              onAction={() => {
+                editInWindow(edited);
+                close();
+              }}
+            />
+          )
+        );
+      }}
       settings={settings}
       onWidthChange={w => setSidebar('width', w)}
       beside={beside}
@@ -131,7 +169,23 @@ export function MonitorSidebarColumn() {
       {...parts}
       place="window"
       empty={t('tools.bitsmixer.sidebar.window.empty')}
-      onReveal={id => reveal.fromWindow(engine, id, () => void navigate(TOOL_ROUTES.bitsmixer))}
+      onReveal={id =>
+        reveal.fromWindow(engine, nodeOf(id), () => void navigate(TOOL_ROUTES.bitsmixer))
+      }
+      menuItems={(id, close) => {
+        const edited = editedNode(id);
+        return (
+          edited !== null && (
+            <ContextMenu.Item
+              label={t('tools.bitsmixer.sidebar.edit')}
+              onAction={() => {
+                close();
+                editInSidebar(edited);
+              }}
+            />
+          )
+        );
+      }}
       className={styles.column}
     >
       <SaveNotice />

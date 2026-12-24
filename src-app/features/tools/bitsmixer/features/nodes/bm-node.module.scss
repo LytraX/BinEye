@@ -121,6 +121,19 @@
   flex: 1;
 }
 
+// A List's items, with its *Edit here* beside them: the choice is never cut
+.itemTypeRow {
+  position: relative;
+}
+
+.itemTypeElsewhere {
+  gap: 8px;
+}
+
+.controlWhole {
+  flex: 1 0 auto;
+}
+
 // A setting that would hide a wired parameter's row: disabled, its hover on the
 // whole control (a disabled control gets no pointer events of its own)
 .controlLocked {
@@ -536,6 +549,18 @@
     &:focus:hover {
       box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.55);
     }
+  }
+}
+
+.listFieldReadOnly {
+  cursor: default;
+}
+
+.listFieldSized .listFieldReadOnly.listFieldReadOnly {
+  &,
+  &:hover,
+  &:focus {
+    box-shadow: none;
   }
 }
 

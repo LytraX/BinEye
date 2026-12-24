@@ -105,7 +105,7 @@ describe('a node’s header', () => {
     expect(rightClick(title(id))).toBe(true);
     expect(screen.getByRole('menuitem', { name: /^Copy ID/ })).toBeTruthy();
     fireEvent.doubleClick(title(id));
-    expect(editing()).toBe(true);
+    expect(useEditPopperStore.getState()).toMatchObject({ open: true, takesOnLeave: true });
   });
 
   it('opens no editor in a built-in chain: the bar’s line flashes, and the menu has no Rename…', () => {

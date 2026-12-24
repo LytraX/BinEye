@@ -29,7 +29,8 @@ import { nameHistoryEdit } from '@/bitsmixer/stores/history-hint';
  * held in memory.
  */
 import i18n from 'i18next';
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { ownerDocumentOf } from '@ui/owner-window';
 import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { INLINE_MAX_BYTES, isEmbedded, type SourceDoc } from '@shared/format/bitsmixer/schema';
 import { documents } from '@/bitsmixer/features/document/document';
@@ -115,7 +116,7 @@ export interface InputBytes {
   /** Call after editing `bytes`: commits now or soon */
   edited(): void;
   /** Commits what's waiting now (leaving the field) */
-  flush(): void;
+  flush: () => void;
   /** The rows on screen, so the windows under them are read (a large value) */
   setView(firstRow: number, rows: number, rowBytes: number): void;
   /** The Hex | Text switch and the encoding: the source's look, its bytes unchanged */
@@ -208,7 +209,7 @@ function refusedWords(why: { key: string; values: Record<string, string> }): str
 }
 
 /** A read's failure, in words: the engine's when it said why */
-function readWords(error: unknown): string {
+export function readWords(error: unknown): string {
   const message =
     error instanceof BmError && error.key
       ? errorText({ key: error.key, values: error.values ?? {} })
@@ -319,7 +320,13 @@ function placesOf(h: Held, nodeId: string, epoch: number): NonNullable<Held['sho
   return { epoch, stretches: baseStretches(h.baseSize ?? 0, patch), patch: JSON.stringify(patch) };
 }
 
-export function useInputBytes(nodeId: string, sourceId: string, look: InputLook): InputBytes {
+/** `fieldRef`: the field the bytes are typed in, in whichever window it's drawn */
+export function useInputBytes(
+  nodeId: string,
+  sourceId: string,
+  look: InputLook,
+  fieldRef?: RefObject<HTMLElement | null>
+): InputBytes {
   const src = useSourceStore(s => s.sources[sourceId]);
   const loads = useSheetStore(s => s.loads);
   const [version, bump] = useReducer((v: number) => v + 1, 0);
@@ -773,7 +780,8 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
   }, [commitMemory, commitWindowed]);
 
   const edited = useCallback(() => {
-    if (document.activeElement) historyTyping(document.activeElement, flush);
+    const { activeElement } = ownerDocumentOf(fieldRef?.current);
+    if (activeElement) historyTyping(activeElement, flush);
     bump();
     const hh = held.current;
     if (!hh) return;
@@ -789,7 +797,7 @@ export function useInputBytes(nodeId: string, sourceId: string, look: InputLook)
       if (held.current?.windowed) commitWindowed();
       else commitMemory();
     }, COMMIT_DELAY_MS);
-  }, [commitMemory, commitWindowed, flush]);
+  }, [commitMemory, commitWindowed, flush, fieldRef]);
 
   // Edits made again over a new base with no commit waiting (one came due before the move):
   // committed after the delay, as typed ones are

@@ -11,9 +11,11 @@ import { isPlainObject } from '@shared/utils/object';
 import {
   chooseTab,
   closeTab,
+  heldTab,
   mergedTabs,
   NO_TABS,
   sameTabs,
+  showTab,
   tabOrder,
   unlockTabs,
   type SheetTabs,
@@ -176,7 +178,7 @@ export function joinedPanes(
 
 /** A tab taken out of its pane, and the pane's lock with it when that holds it */
 function takenTab(tabs: SheetTabs, id: string): { left: SheetTabs; locked: boolean } {
-  const locked = tabs.locked && tabs.active === id;
+  const locked = tabs.locked && (heldTab(tabs) ?? tabs.active) === id;
   return { left: closeTab(locked ? unlockTabs(tabs) : tabs, id), locked };
 }
 
@@ -189,12 +191,7 @@ export function movedTab(panes: SheetPanes, id: string, to: number): SheetPanes 
   return {
     ...panes,
     [from]: left,
-    [to]: {
-      ...there,
-      pinned: [...there.pinned, id],
-      active: id,
-      locked: there.locked || locked,
-    },
+    [to]: showTab({ ...there, pinned: [...there.pinned, id], locked: there.locked || locked }, id),
   };
 }
 

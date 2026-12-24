@@ -4,6 +4,7 @@
  * context. A Diff that ignores something can keep lines equal that differ; what they differ in is
  * told as the option that ignores it.
  */
+import { sameBytes } from '../../../utils/same-bytes';
 import type { Hunk } from './diff-answer';
 
 /** What a Diff can ignore */
@@ -13,12 +14,6 @@ const decoder = new TextDecoder();
 const ENDING = /\r?\n$/;
 // The line diff's white space is Unicode's White_Space
 const WHITE_SPACE = /\p{White_Space}/gu;
-
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
-}
 
 /**
  * What two lines kept equal differ in: none when their bytes are the same; null when it's none of

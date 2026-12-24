@@ -219,7 +219,9 @@ leave a session stuck.
 - **The cursor** says what a drag would do: a hand where it pans, a crosshair where it draws a box.
   The canvas has it from two attributes, `data-node-canvas-drag` and `data-shift-held`; the second is
   written at the key (`canvas/use-shift-mark.ts`), so Shift draws no node again. Nodes, wires and what
-  floats over the canvas keep their own.
+  floats over the canvas keep their own. A rule for a state names what it styles by a class or an
+  attribute, never by `*`: with `*`, each press restyled everything in the nodes, and in Chrome a textarea of
+  880 lines took a quarter of a second, more at each press (the old styles stay until its garbage is collected).
 - **Wheel zoom**: native non-passive listener (so it can `preventDefault`), factor proportional to
   `deltaY` (~10% per mouse wheel notch, smooth on trackpads), `engine.zoomAt` keeps the point
   under the cursor fixed and stops at 100% when crossing it.
@@ -538,7 +540,8 @@ use it. It takes data and callbacks and reads no tool's store.
   the information before them (the size, a count, the offset under the pointer) shrinks, cut with
   "…" and with its hover text, down to 56 px, then hides whole, the last first (each bar puts its
   most useful first); the actions and a list's stepper never shrink. Where they alone don't fit, in a
-  narrow pane of the sidebar's window, the space around them closes up. No view in the panel scrolls
+  narrow pane of the sidebar's window, the space around them closes up. A part marked `data-bar-info` among
+  the actions is information too, and hides whole. No view in the panel scrolls
   sideways: each fits the panel's width.
 - **The canvas beside it.** A change of the canvas's width (the panel opened, closed or
   resized, the window resized) keeps the zoom and the world point at the canvas's centre. Center
@@ -568,6 +571,11 @@ use it. It takes data and callbacks and reads no tool's store.
     needed to bring the monitor in with a margin, selects it and focuses its header). Switching
     tabs never moves the canvas. The tool's own items come after these;
   - each tab shows the monitor's header icon and title, then the status the tool gives it;
+  - **an editor's tab** (`editorTab(node)`, `tab-model.ts`) edits a node that isn't a monitor, in a tool that has
+    one ([BitsMixer's Input and List](../bitsmixer/UI.md#editing-in-the-sidebar)). Only the tool opens it, by
+    name, never a selection. It's among the pinned tabs from the start, with a × and no pin, and it isn't
+    stored, nor is its pane. It's shown over the tab the pane showed before: a lock stays on that one, and the
+    pane comes back to it when the editor goes. One that opens or goes changes nothing in the stored pins;
   - tabs of one title have a quiet description after it: the title of the node
     the monitor's input comes from, and when that is the same too, the output's name after it
     (`tab-descriptions.ts`). It's in the tab's name and its hover text;
@@ -630,7 +638,7 @@ use it. It takes data and callbacks and reads no tool's store.
 | Prop | What |
 | --- | --- |
 | `tabs` | Its `SidebarTabs`, made over a `PinsBackend`: the document's identity on the host (`scope`), and a sheet's pins read and written there. A pin is stored as an entry (`domain/pin-entry.ts`: the id, the tab's own mode, the lock) |
-| `tabOf(id)`, `sourceOf(id)` | A tab's title, icon and status; the node and output its input comes from, for tabs of one title |
+| `tabOf(id)`, `sourceOf(id)` | A tab's title, icon and status; the node and output its input comes from, for tabs of one title. The id is a monitor's or an editor's tab (`editedNode(id)` gives its node), here and in `view` and `onReveal` |
 | `view(id, keys)` | The active tab's view, in a `MonitorViewBox`: measured, its bar fitted, "Connect an input." while nothing is wired. The bar is the element around `data-monitor-tools`. `keys.view` is what the view keeps its reading position under, `keys.tab` a mode of its own |
 | `colors`, `empty` | The body's and the open tab's colours; the words shown with no tab |
 | `onReveal(id)` | *Reveal monitor on canvas*: `createReveal(select).onCanvas(engine, id)` (`reveal.ts`) |
@@ -1094,8 +1102,10 @@ tools have them from the same code:
   120 × 80.
 - **A frame is selected alone**, never with nodes: selecting a node lets go of it, and the other way
   round. Delete takes the frame and leaves what is in it; F2 or a double click on the bar renames it.
-- **Its title** is typed in the nodes' name editor, but a press elsewhere takes the text, as Enter does, where a
-  node's name is dropped (`takesOnLeave`). Escape leaves the title as it was. One over 200 characters is refused.
+- **Its title** is typed in the nodes' name editor: Enter or a press elsewhere takes the text (`takesOnLeave`, of
+  every editor of a name), and Escape leaves the title as it was. One over 200 characters is refused.
+  The press takes it as it is let go, before its click: a longer name moves the tabs and buttons beside
+  it, and the press must end on what it began on. In the history the name is a step of its own.
 - **Zoomed out**, the title's bar stays at least 14 px high on the screen and its text 11 px. It grows
   upward, out of the frame, so it covers no node. The bar and the edges can be taken hold of at every zoom.
 - **The place it takes** has 24 px around the nodes, and the title's bar above them (28 px). When a frame is

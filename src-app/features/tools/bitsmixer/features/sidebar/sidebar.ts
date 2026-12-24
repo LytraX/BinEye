@@ -4,7 +4,8 @@
  * - The sheet shown: the document's id and which load of it (a document opened again, or a copy
  *   with the same id, starts a new session and reads its pins), the sheet tab and the chain level
  *   on it.
- * - The monitors there: the sheet's monitor nodes, Save to file excepted.
+ * - The monitors there: the sheet's monitor nodes, Save to file excepted. The nodes that a tab can
+ *   edit (edit-input.ts): its Inputs and Lists, in a chain that can be edited.
  * - A user's selection of exactly one such monitor chooses it; any other selection (none,
  *   several, another node, Save to file) leaves the tabs alone. While the panel is closed the tabs
  *   follow all the same, and the panel stays closed.
@@ -17,15 +18,16 @@
  *   once the document isn't busy: a save's (a first save, a Save As) takes the session's pins
  *   there; an open's or a start's comes with the document's load, which reads them instead.
  */
-import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmUiNode, InputNode, ListInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { documents } from '@/bitsmixer/features/document/document';
 import { onNodeSelect, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
-import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { shownReadOnly, useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { hostPins, windowPins } from './pins-host';
 import { settingsLayout } from '@features/node-canvas/monitor-sidebar/monitor-sidebar-settings';
+import { editorTab } from '@features/node-canvas/monitor-sidebar/tab-model';
 import {
   followingTabs,
   isWindowOpen,
@@ -36,6 +38,11 @@ import { ReportTabs } from './report-tabs';
 /** A node the sidebar shows: a monitor with a value to read (Save to file has none) */
 export function isSidebarMonitor(node: BmUiNode | undefined): boolean {
   return !!node && node.kind.startsWith('monitor.') && node.kind !== 'monitor.save';
+}
+
+/** A node that a tab can edit: an Input or a List */
+export function isSidebarInput(node: BmUiNode): node is InputNode | ListInputNode {
+  return node.kind === 'input' || node.kind === 'input.list';
 }
 
 /** The panel's tabs */
@@ -54,12 +61,12 @@ const following = () => followingTabs(useSidebarWindow, { panel: sidebarTabs, wi
 documents.sessionPins = () => sidebarTabs.sessionPins();
 
 function liveNow(): (id: string) => boolean {
-  const ids = new Set(
-    useSheetStore
-      .getState()
-      .nodes.filter(isSidebarMonitor)
-      .map(n => n.id)
-  );
+  const { nodes } = useSheetStore.getState();
+  const inputs = shownReadOnly() ? [] : nodes.filter(isSidebarInput);
+  const ids = new Set([
+    ...nodes.filter(isSidebarMonitor).map(n => n.id),
+    ...inputs.map(n => editorTab(n.id)),
+  ]);
   return id => ids.has(id);
 }
 
@@ -74,7 +81,7 @@ function levelNow(): string {
  * The tabs brought in step with the sheet shown. Not while a document opens: the sheets there are
  * not yet the document's, and its pins would be read against another sheet's monitors
  */
-function sync(): void {
+export function syncSidebar(): void {
   if (useDocStore.getState().busy === 'opening') return;
   const shown = {
     doc: `${documents.docId}#${useSheetsStore.getState().documentLoad}`,
@@ -85,19 +92,23 @@ function sync(): void {
   for (const tabs of BOTH) tabs.show(shown, live);
 }
 
+export function openSidebar(): void {
+  const settings = useBmSettings.getState();
+  if (!settings.sidebar.open) settings.setSidebarSetting('open', true);
+}
+
 /**
  * A monitor's tab shown: *Show in sidebar*, Reveal's counterpart. Where a selection would go, or
  * with every view locked in the sidebar's window while it's open; the panel opens for it
  * when the window doesn't show it
  */
 export function showInSidebar(id: string): void {
-  sync();
+  syncSidebar();
   const [asked = isWindowOpen(useSidebarWindow) ? windowTabs : sidebarTabs, ...others] =
     following();
   asked.choose(id);
   for (const tabs of others) tabs.follow(id);
-  if (asked === sidebarTabs && !useBmSettings.getState().sidebar.open)
-    useBmSettings.getState().setSidebarSetting('open', true);
+  if (asked === sidebarTabs) openSidebar();
 }
 
 /** The document load seen when the identity changed, until the document isn't busy */
@@ -124,20 +135,20 @@ let stop: (() => void) | null = null;
 /** Keeps the tabs in step while the panel or the window is there; the returned function stops it */
 export function startSidebarSync(): () => void {
   if (started++ === 0) {
-    sync();
+    syncSidebar();
     const offs = [
       useSheetStore.subscribe((s, prev) => {
-        if (s.nodes !== prev.nodes || s.loads !== prev.loads) sync();
+        if (s.nodes !== prev.nodes || s.loads !== prev.loads) syncSidebar();
       }),
       useSheetsStore.subscribe((s, prev) => {
-        if (s.activeId !== prev.activeId || s.documentLoad !== prev.documentLoad) sync();
+        if (s.activeId !== prev.activeId || s.documentLoad !== prev.documentLoad) syncSidebar();
       }),
       useOpenChain.subscribe((s, prev) => {
-        if (s.levels !== prev.levels) sync();
+        if (s.levels !== prev.levels) syncSidebar();
       }),
       useDocStore.subscribe((s, prev) => {
         const opened = prev.busy === 'opening' && s.busy !== 'opening';
-        if (s.docId !== prev.docId || opened) sync();
+        if (s.docId !== prev.docId || opened) syncSidebar();
         if (s.path !== prev.path || s.hasFile !== prev.hasFile || s.docId !== prev.docId)
           identitySeen();
         else if (s.busy !== prev.busy) settleIdentity();
@@ -146,7 +157,7 @@ export function startSidebarSync(): () => void {
         if (selected.length !== 1) return;
         const node = useSheetStore.getState().nodes.find(n => n.id === selected[0]);
         if (!isSidebarMonitor(node)) return;
-        sync();
+        syncSidebar();
         for (const tabs of following()) tabs.follow(selected[0]);
       }),
     ];

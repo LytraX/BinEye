@@ -8,7 +8,8 @@
  *   focus has its own ring.
  * - **Buttons:** a tab that isn't pinned has its pin and close buttons, shown on hover and on the
  *   active tab; a pinned tab has a pin in place of its close button, always shown, that unpins it
- *   (it closes from its menu, a middle click or Delete).
+ *   (it closes from its menu, a middle click or Delete). One that can't be pinned has only the close
+ *   button.
  * - **Pointer:** a click activates, a double-click renames or pins a temporary tab, a middle click
  *   or the close button closes, a right-click opens the tab's menu (its owner draws it).
  * - **Keys** (a roving focus: one tab in the page's Tab order): Left and Right move between tabs,
@@ -60,6 +61,8 @@ export interface TabStripItem {
   status?: ReactNode;
   /** Kept: a pin in place of the close button, that unpins */
   pinned?: boolean;
+  /** Kept with nothing to pin: only its close button */
+  unpinnable?: boolean;
 }
 
 /**
@@ -141,6 +144,8 @@ export function TabStrip({
   const listRef = useRef<HTMLDivElement>(null);
   const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
+  /** The tab the button went down on: let go over another one, it closes neither */
+  const pressed = useRef<string | null>(null);
   const close = closable ? onClose : undefined;
   // The tab in the page's Tab order: the focused one, else the active one, else the first
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -208,6 +213,7 @@ export function TabStrip({
     openEditPopper({
       anchorEl,
       defaultValue: tab.title,
+      takesOnLeave: true,
       onConfirm: value => {
         const title = value.trim();
         if (!title) return { valid: false, error: emptyTitleError };
@@ -293,12 +299,15 @@ export function TabStrip({
                 data-tab-temporary={tab.temporary ? '' : undefined}
                 data-tab-pinned={tab.pinned ? '' : undefined}
                 onFocus={() => setFocusId(tab.id)}
+                onMouseDownCapture={() => {
+                  pressed.current = tab.id;
+                }}
                 onMouseDown={e => {
                   // The middle button closes; its press mustn't start the browser's autoscroll
                   if (e.button === 1 && close) e.preventDefault();
                 }}
                 onMouseUp={e => {
-                  if (e.button === 1) requestClose(tab.id);
+                  if (e.button === 1 && pressed.current === tab.id) requestClose(tab.id);
                 }}
                 onClick={e => {
                   if (e.button === 0) onActivate(tab.id);
@@ -356,7 +365,8 @@ export function TabStrip({
                         <HoverHint hint={() => unpinLabel ?? null} />
                       </span>
                     )
-                  : onPin && (
+                  : onPin &&
+                    !tab.unpinnable && (
                       <span
                         role="button"
                         tabIndex={-1}

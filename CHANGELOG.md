@@ -64,6 +64,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - The monitor sidebar's own window shows up to four monitors at once, in BitsMixer and in Words:
   *Split right* or *Split down* in a tab's menu gives the tab a pane of its own, with its own lock. Drag the
   line between two panes to resize them. The panes are there again the next time.
+- BitsMixer: *Edit in sidebar* and *Edit in window*, in the menu of an Input and of a List, open it in a tab of
+  the monitor sidebar or of its window, with room for a long text. The node shows what you type there.
+  BinEye in VS Code has *Edit in sidebar*.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 - BitsMixer: **Checksum** gives the small checksums of protocols and firmware: the sum of all bytes, with
@@ -104,6 +107,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   the ones wired to them.
 - BitsMixer: the title of the sidebar's own window says *BitsMixer sidebar*, to tell it from the one of
   Words.
+- A name you type for a node, a sheet, a chain, one of its inputs or outputs, or a slot of a Template is
+  kept when you click elsewhere, as with Enter. Escape still leaves the old one.
 
 ### Changes for scripts
 
@@ -127,6 +132,17 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: an option folded under *More options* no longer leaves its port on the node with nothing
   beside it (AES encrypt's *Tag length*, ChaCha20's *Counter*, RC4's *Drop*, Split's *Most items*). An
   option with a wire keeps its row while the others are folded.
+- BitsMixer: a List with more than 4 KiB of lines keeps showing them. Its field could turn empty, and typing in it
+  then replaced all the lines.
+- BitsMixer in VS Code: Ctrl+S saves from every field, with what you typed there. It did nothing in an
+  Input's text, a parameter, a query or a name.
+- BitsMixer: a character that an Input's encoding can't hold is named under the field, and your text stays
+  until you change it or pick another encoding. The character was dropped without a word.
+- BitsMixer: Ctrl+Z in an Input's text or a List undoes the sheet's last step when nothing was typed there. In
+  the Input it did nothing, and in the List it could undo what was typed in another field.
+- BitsMixer: after Ctrl+Z over *Clear* or a loaded file, the caret is in the Input's field again.
+- BitsMixer: an Input or a List that an agent changes while the caret is in it shows its new value.
+- BitsMixer: a List whose lines couldn't be read says so and has *Try again*.
 - BitsMixer: an output that fails while the node's others don't says why on the node, as JWT Decode's
   *Payload* does when it isn't JSON. It showed "working…" for good. The views, the Checks and Save to
   file go by the output they are wired to, no longer by the node's first one.

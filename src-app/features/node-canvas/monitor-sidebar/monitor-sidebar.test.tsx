@@ -8,6 +8,7 @@ import { defaultMonitorSidebarSettings } from './monitor-sidebar-settings';
 import { MonitorSidebarToggle } from './monitor-sidebar-toggle';
 import { MonitorViewBox } from './monitor-view-box';
 import { SidebarTabs, type PinsBackend } from './sidebar-store';
+import { editorTab } from './tab-model';
 
 /** The tool's monitors: a gauge shows its number */
 interface Gauge {
@@ -196,6 +197,22 @@ test('the tab menu pins, closes, reveals, and ends with the tool’s own items',
   await flush();
   expect(tabNames()).toEqual([]);
   expect(pinsOf('s1')).toEqual([]);
+});
+
+test('the tab that edits a node has nothing to pin, and a selection leaves it', async () => {
+  const editor = editorTab('n');
+  gauges[editor] = { title: 'Input', value: 40, from: 'Keys' };
+  tabs.choose(editor);
+  render(<Tool />);
+  await change(() => tabs.follow('a'));
+  expect(tabNames()).toEqual([expect.stringContaining('Input'), expect.stringContaining('Speed')]);
+  const strip = tab(/Input/).closest('[data-tab-id]') as HTMLElement;
+  expect(strip.querySelector('[data-tab-pin], [data-tab-unpin]')).toBeNull();
+  expect(strip.querySelector('[data-tab-close]')).toBeTruthy();
+
+  await change(() => fireEvent.contextMenu(tab(/Input/)));
+  const items = within(await screen.findByRole('menu')).getAllByRole('menuitem');
+  expect(items.map(item => item.textContent)).toEqual(['Close tab', 'Reveal on canvas']);
 });
 
 test('Delete on a tab closes it', async () => {

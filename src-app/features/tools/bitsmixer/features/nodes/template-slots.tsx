@@ -44,6 +44,7 @@ function SlotName({
     openEditPopper({
       anchorEl: anchor.current,
       defaultValue: name,
+      takesOnLeave: true,
       onConfirm: value => {
         const next = value.trim();
         if (next === name) {
