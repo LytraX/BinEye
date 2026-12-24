@@ -526,6 +526,65 @@ void surrogateTemplate(Tally& t, const std::string& spillRoot) {
     }
 }
 
+// Parse TLV's rows mark their elements' bytes: the range of each item is what its members say, and
+// starts with its tag. The vectors compare the members only.
+void tlvRanges(Tally& t, const std::string& spillRoot) {
+    StoreConfig c;
+    c.spillRoot = spillRoot;
+    Store st(c);
+    struct Case {
+        const char* form;
+        std::vector<uint8_t> in;
+        int items;
+    };
+    const Case cases[] = {
+        // 6F { 84, A5 { 5F2D, zeros } }, zeros, and half a tag
+        {"emv",
+         {0x6F, 0x0E, 0x84, 0x02, 0xA0, 0x01, 0xA5, 0x08, 0x5F, 0x2D, 0x02, 'e', 'n', 0, 0, 0, 0, 0,
+          0x9F},
+         7},
+        {"fixed", {1, 2, 'a', 'b', 2, 0, 3}, 3},
+    };
+    for (const Case& k : cases) {
+        RunInputs inputs;
+        inputs["in"] = ropeFromBytesCut(st, k.in.data(), k.in.size(), {});
+        RunResult res =
+            runOp(st, *findOp("parse.tlv.parse"), {{"form", RawParam::ofString(k.form)}}, inputs);
+        record::Reader r(res.outputs.at(0));
+        int items = 0;
+        auto walk = [&](auto& self, const record::Item& list) -> void {
+            for (uint32_t i = 0; i < list.count; ++i) {
+                record::Item it = r.child(list, i);
+                uint64_t offset = 0, length = 0;
+                std::string tag, raw = r.raw(it);
+                for (uint32_t m = 0; m < it.count; ++m) {
+                    record::Item member = r.child(it, m);
+                    const std::string name = r.key(member);
+                    if (name == "offset") offset = std::stoull(r.raw(member));
+                    if (name == "length" || name == "headerLength")
+                        length += std::stoull(r.raw(member));
+                    if (name == "tag") tag = r.text(member);
+                    if (name == "children") self(self, member);
+                }
+                std::string head;
+                for (size_t b = 0; b < tag.size() / 2 && b < raw.size(); ++b) {
+                    char hex[3];
+                    std::snprintf(hex, sizeof hex, "%02X", static_cast<uint8_t>(raw[b]));
+                    head += hex;
+                }
+                t.check(it.offset == offset && it.length == length && head == tag,
+                        std::string("Parse TLV, ") + k.form + ": the item at " +
+                            std::to_string(offset) + " has the bytes it says (" +
+                            std::to_string(it.offset) + ", " + std::to_string(it.length) + ")");
+                ++items;
+            }
+        };
+        walk(walk, r.root());
+        t.check(items == k.items,
+                std::string("Parse TLV, ") + k.form + ": " + std::to_string(items) + " items");
+    }
+}
+
 } // namespace
 
 void runTreeTests(Tally& t, const std::string& spillRoot) {
@@ -534,6 +593,7 @@ void runTreeTests(Tally& t, const std::string& spillRoot) {
     stepsDontMatter(t, spillRoot);
     templateBounds(t, spillRoot);
     surrogateTemplate(t, spillRoot);
+    tlvRanges(t, spillRoot);
 }
 
 } // namespace bineye::bitsmixer::test

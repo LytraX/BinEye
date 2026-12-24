@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The vectors and examples of the protocol ops: Checksum, Luhn, CMAC, BCD, LEB128.
+"""The vectors and examples of the protocol ops: Checksum, Luhn, CMAC, BCD, LEB128, Parse TLV.
 
     python -I -B scripts/bitsmixer/protocol-oracle.py                     # checks every case
     python -I -B scripts/bitsmixer/protocol-oracle.py --write             # writes them
@@ -20,6 +20,8 @@ wrong stops before it writes or checks anything. SOURCES.md says where each exam
 - **BCD:** as the hex text of its bytes, whose digits are the half bytes.
 - **LEB128:** encoded by working out how many groups of 7 bits a number takes, then writing it in
   base 128; decoded as the sum of its groups, the sign taken from the length.
+- **Parse TLV:** each element cut off the front of what is left, an EMV value read again as elements
+  on its own.
 """
 import functools
 import hashlib
@@ -805,6 +807,216 @@ def leb128_decode_made():
     return cases
 
 
+# ---- Parse TLV -----------------------------------------------------------------------------------
+
+
+def treev(v):
+    """A record as a vector's "tree" writes it"""
+    if isinstance(v, dict):
+        return {"object": [[k, treev(x)] for k, x in v.items()]}
+    if isinstance(v, list):
+        return [treev(x) for x in v]
+    return {"number": str(v)} if isinstance(v, int) and not isinstance(v, bool) else v
+
+
+def hex_members(data):
+    return {"hex": data[:65536].hex()} | ({"hexCut": True} if len(data) > 65536 else {})
+
+
+class Cut(Exception):
+    """The bytes end inside a header"""
+
+
+def fixed_header(p, rest, offset):
+    tag_size, length_size = int(p["tagSize"][1:]), int(p["lengthSize"][1:])
+    header = tag_size + length_size
+    if len(rest) < header:
+        raise Cut
+    tag = int.from_bytes(rest[:tag_size], p["order"])
+    length = int.from_bytes(rest[tag_size:header], p["order"])
+    whole = length if p["lengthCounts"] == "all" else header + length
+    if whole < header:
+        raise Refused("lengthShort", offset=offset, length=length, header=header)
+    return {"tag": f"{tag:0{2 * tag_size}X}", "tagNumber": tag}, header, whole - header, length, False
+
+
+def emv_header(p, rest, offset):
+    tag_size = 1
+    if rest[0] & 31 == 31:
+        while True:
+            if tag_size == len(rest):
+                raise Cut
+            if tag_size == 4:
+                raise Refused("tagLong", offset=offset)
+            tag_size += 1
+            if rest[tag_size - 1] < 128:
+                break
+    if tag_size == len(rest):
+        raise Cut
+    first = rest[tag_size]
+    more = 0 if first < 128 else first - 128
+    if first >= 128 and not 1 <= more <= 4:
+        raise Refused("lengthForm", offset=offset, byte=f"{first:02X}")
+    if tag_size + 1 + more > len(rest):
+        raise Cut
+    length = int.from_bytes(rest[tag_size + 1:tag_size + 1 + more], "big") if more else first
+    return {"tag": rest[:tag_size].hex().upper()}, tag_size + 1 + more, length, length, rest[0] & 32 != 0
+
+
+def tlv_elements(p, data, start, depth):
+    """The elements of `data`, a view that starts at `start` in the input"""
+    out, at, read = [], 0, False
+    count = 0
+    where = "Parent" if depth > 1 else "End"
+    while at < len(data):
+        rest, offset = data[at:], start + at
+        count += 1
+        if count > 1000000:
+            raise Refused("limitElements", offset=offset)
+        if p["form"] == "emv" and rest[0] == 0:
+            zeros = next((i for i, b in enumerate(rest) if b), len(rest))
+            out.append({"padding": True, "offset": offset, "length": zeros})
+            at += zeros
+            continue
+        try:
+            said_tag, header, length, written_length, nested = (
+                emv_header if p["form"] == "emv" else fixed_header)(p, rest, offset)
+        except Cut:
+            if depth > 1:
+                raise Refused("headerPastParent", offset=offset, end=start + len(data)) from None
+            if not read:
+                raise Refused("headerCut", offset=offset) from None
+            out.append({"trailing": True, "offset": offset, "length": len(rest),
+                        "note": "These bytes after the last element are too few for a tag and a length"} | hex_members(rest))
+            break
+        if header + length > len(rest):
+            raise Refused(f"lengthPast{where}", offset=offset, length=written_length, end=start + len(data))
+        if depth > 64:
+            raise Refused("depth", offset=offset)
+        read = True
+        body = rest[header:header + length]
+        item = said_tag | {"offset": offset, "headerLength": header, "length": length}
+        out.append(item | ({"children": tlv_elements(p, body, offset + header, depth + 1)} if nested else hex_members(body)))
+        at += header + length
+    return out
+
+
+def tlv_parse(p, ins):
+    if not ins["in"]:
+        raise Refused("empty")
+    tree = treev(tlv_elements(p, memoryview(ins["in"]), 0, 1))
+    text = json.dumps(tree, ensure_ascii=False, separators=(",", ":"))
+    return {"out": {"treeSha256": hashlib.sha256(text.encode()).hexdigest()} if len(text) > 4096 else {"tree": tree}}
+
+
+# The phone call of the TLV article, version 2's message
+PHONE_CALL = bytes.fromhex("000000040000002000110 00c3631332d3731352d39373139001000083732322d34323436".replace(" ", ""))
+# RFC 2865 section 7.1's Access-Request without its 20 bytes of header
+RADIUS = bytes.fromhex("01066e656d6f02120dbe708d93d413ce3196e43f782a0aee0406c0a80110050600000003")
+FCI = bytes.fromhex("6F468407A0000000031010A53B500B56495341204352454449548701015F2D02656E9F38189F66049F02069F03069F1A02"
+                    "95055F2A029A039C019F3704BF0C089F5A051108400840")
+
+
+def tlv_standard():
+    def item(tag, offset, header, value, number_too=False):
+        names = {"tag": tag} | ({"tagNumber": int(tag, 16)} if number_too else {})
+        return names | {"offset": offset, "headerLength": header, "length": len(value)} | {"hex": value.hex()}
+    call = [item("0000", 0, 4, b"\0\0\0\x20", True), item("0011", 8, 4, b"613-715-9719", True),
+            item("0010", 24, 4, b"722-4246", True)]
+    radius = [item("01", 0, 2, b"nemo", True), item("02", 6, 2, bytes.fromhex("0dbe708d93d413ce3196e43f782a0aee"), True),
+              item("04", 24, 2, bytes([192, 168, 1, 16]), True), item("05", 30, 2, bytes([0, 0, 0, 3]), True)]
+    pdol = bytes.fromhex("9F66049F02069F03069F1A0295055F2A029A039C019F3704")
+    card = [{"tag": "6F", "offset": 0, "headerLength": 2, "length": 70, "children": [
+        item("84", 2, 2, bytes.fromhex("A0000000031010")),
+        {"tag": "A5", "offset": 11, "headerLength": 2, "length": 59, "children": [
+            item("50", 13, 2, b"VISA CREDIT"), item("87", 26, 2, b"\1"), item("5F2D", 29, 3, b"en"),
+            item("9F38", 34, 3, pdol),
+            {"tag": "BF0C", "offset": 61, "headerLength": 3, "length": 8, "children": [
+                item("9F5A", 64, 3, bytes.fromhex("1108400840"))]}]}]}]
+    return {"source": "the Wikipedia article on type-length-value (its phone call, version 2); RFC 2865 section 7.1 (the "
+                      "attributes of the first Access-Request); the card's answer in the README of the bertlv Go "
+                      "library, its tree by hand; read 2026-12-24",
+            "cases": [case("the phone call: 2-byte tags and lengths", {"tagSize": "t2", "lengthSize": "l2"},
+                           {"in": hexv(PHONE_CALL)}, {"out": {"tree": treev(call)}}),
+                      case("RFC 2865 section 7.1: a length that counts the whole element", {"lengthCounts": "all"},
+                           {"in": hexv(RADIUS)}, {"out": {"tree": treev(radius)}}),
+                      case("a payment card's answer to SELECT", {"form": "emv"}, {"in": hexv(FCI)},
+                           {"out": {"tree": treev(card)}})]}
+
+
+def tlv(tag, value, form=None):
+    """An EMV element, its length in the shortest form or in `form` bytes after 80 + form"""
+    n = len(value)
+    form = (0 if n < 128 else -(-n.bit_length() // 8)) if form is None else form
+    return bytes.fromhex(tag) + (bytes([n]) if not form else bytes([128 + form]) + n.to_bytes(form, "big")) + value
+
+
+def tlv_made():
+    op, cases = "parse.tlv.parse", []
+
+    def add(name, data, **params):
+        cases.append(answer(op, name, params, {"in": hexv(data) if isinstance(data, bytes) else data}))
+    sizes = [(t, n, o, c) for t in (1, 2, 4) for n in (1, 2, 4) for o in ("big", "little") for c in ("value", "all")]
+    for i, (t, n, o, c) in enumerate(sizes):
+        params = dict(tagSize=f"t{t}", lengthSize=f"l{n}", order=o, lengthCounts=c)
+        name = f"tag {t}, length {n}, {o}, counting {'the value' if c == 'value' else 'all'}"
+
+        def element(tag, value, add_to=0):
+            return tag.to_bytes(t, o) + (len(value) + (t + n if c == "all" else 0) + add_to).to_bytes(n, o) + value
+        top = 256**t - 1
+        whole = b"".join(element(tag, random_bytes(size, 3500 + i + size)) for tag, size in ((1, 3), (top, 0), (0x81, 40)))
+        add(f"{name}: three elements", whole, **params)
+        add(f"{name}: one byte left over", whole + b"\x01", **params)
+        add(f"{name}: all of a header but its last byte left over", whole + bytes(t + n - 1), **params)
+        add(f"{name}: the last length is one too many", whole + element(2, b"abc", 1), **params)
+        add(f"{name}: the first header is cut", b"\x01" * (t + n - 1), **params)
+        if c == "all":
+            add(f"{name}: a length of less than the header", whole + element(2, b"", -1), **params)
+        else:
+            add(f"{name}: zeros are elements too", bytes(2 * (t + n)), **params)
+    add("no bytes", b"")
+    # The first five bytes are the header: tag 1, a length of 0x11170
+    add("a value of 70,000 bytes, longer than the hex shown", repeated(70005, "\1\0\1\x11\x70"), lengthSize="l4")
+    add("a length of FFFFFFFF", b"\1" + b"\xff" * 4 + b"abc", lengthSize="l4")
+    add(f"{BIG} zeros (past 1 MiB), over a million elements of tag 0 and no value: past the limit", repeated(2200000, "\0"))
+    add("a million bytes, 300,000 and more elements", repeated(BIG, "\1\2ab"), order="big")
+
+    emv = [
+        ("an element", tlv("5A", bytes.fromhex("4111111111111111"))),
+        ("tags of 1 to 4 bytes", tlv("5A", b"1") + tlv("9F38", b"2") + tlv("DFAE22", b"3") + tlv("DF818102", b"4")),
+        ("a tag of 5 bytes", tlv("5A", b"1") + tlv("DF81818102", b"5")),
+        ("lengths of 0, 127, 128, 255, 256", b"".join(tlv("50", bytes([65]) * n) for n in (0, 127, 128, 255, 256))),
+        ("a length of 3 in each longer form", b"".join(tlv("50", b"abc", f) for f in (0, 1, 2, 3, 4))),
+        ("a length starting with 80", bytes.fromhex("5080414200 00".replace(" ", ""))),
+        ("a length starting with 85", bytes.fromhex("50850000000001 41".replace(" ", ""))),
+        ("a length starting with FF", bytes.fromhex("5A0131 50FF41".replace(" ", ""))),
+        ("zeros before, between and after the elements", b"\0" + tlv("50", b"A") + b"\0\0\0" + tlv("87", b"\1") + b"\0\0"),
+        ("zeros inside a constructed one", tlv("A5", b"\0\0" + tlv("50", b"A") + b"\0")),
+        ("only zeros", bytes(5)),
+        ("an empty constructed one", tlv("A5", b"")),
+        ("a constructed one inside two", tlv("6F", tlv("84", b"\1") + tlv("A5", tlv("BF0C", tlv("9F5A", b"\2"))))),
+        ("a child past its parent", tlv("6F", bytes.fromhex("8405A0")) + tlv("50", b"after")),
+        ("a child's tag past its parent", tlv("6F", b"\x9f") + tlv("50", b"after")),
+        ("a child's length past its parent", tlv("6F", b"\x84") + tlv("50", b"after")),
+        ("a child's long length past its parent", tlv("6F", b"\x84\x82\1") + tlv("50", b"after")),
+        ("a tag and no length at the end", tlv("50", b"A") + b"\x5a"),
+        ("half a tag at the end", tlv("50", b"A") + b"\x9f"),
+        ("half a length at the end", tlv("50", b"A") + b"\x5a\x82\1"),
+        ("the first header is cut", b"\x9f"),
+        ("zeros, then a cut header", b"\0\0\x9f"),
+        ("a length past the end", tlv("50", b"A") + b"\x5a\x08\x41"),
+        ("a length of FFFFFFFF", b"\x5a\x84\xff\xff\xff\xff\x41"),
+    ]
+    for name, data in emv:
+        add(f"EMV: {name}", data, form="emv")
+    deep = b""
+    for _ in range(64):
+        deep = tlv("A5", deep)
+    add("EMV: 64 levels", deep, form="emv")
+    add("EMV: 65 levels", tlv("A5", deep), form="emv")
+    return cases
+
+
 # ---- the ops -------------------------------------------------------------------------------------
 
 # id: (folder, the oracle, the made cases, the standards' files)
@@ -818,6 +1030,7 @@ OPS_HERE = {
                              {"standard.json": leb128_encode_standard}),
     "bridge.leb128.decode": ("bridge/leb128-decode", leb128_decode, leb128_decode_made,
                              {"standard.json": leb128_decode_standard}),
+    "parse.tlv.parse": ("parse/tlv-parse", tlv_parse, tlv_made, {"standard.json": tlv_standard}),
 }
 
 

@@ -5173,6 +5173,22 @@ Integers in groups of 7 bits (DWARF 5 section 7.6), unsigned, signed or ZigZag (
   write them so.
 - No bytes is an empty list, and only *First* fails.
 
+### Parse TLV (`parse.tlv.parse`)
+
+Elements of a tag, a length and a value as a record tree over the input (`record/tree_record.h`), as
+Parse ASN.1's: an array of objects with `tag`, `offset`, `headerLength`, `length` (the value's) and
+`hex` (its first 64 KiB, then `hexCut`), each over its element's bytes, so its row marks them in Hex.
+
+- **Fixed:** *Tag* and *Length* of 1, 2 or 4 bytes in either *Byte order*; `tagNumber` is the tag as a
+  number. *Length counts* says whether the length has the tag and itself in it, as RADIUS's has.
+- **EMV:** ISO/IEC 7816-4's BER-TLV. Bit 6 of a tag's first byte says its value is more elements, which
+  are its `children`. A tag has up to 4 bytes, a length 1 to 5 (`00` to `7F`, `81` to `84`). Zeros between
+  elements are an item with `padding: true`.
+- **A length that doesn't fit is refused** with its element's offset, wherever it is, unlike Parse
+  ASN.1's later elements: with a wrong size every length after it is at random too. The bytes at the end
+  that are too few for a tag and a length are a last item with `trailing: true` and a note.
+- At most 64 levels and 1,000,000 elements. `core/trees` holds each item's range to its members.
+
 ## Compression, Entropy and Strings
 
 `bitsmixer-nodes.md` section 6's rows 44 to 47, 50 and 51: eight compression ops in the `compress`
@@ -9619,7 +9635,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Fields records against the page's reader | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
-| Checksum's, Luhn's, CMAC's, BCD's and LEB128's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
+| Checksum's, Luhn's, CMAC's, BCD's, LEB128's and Parse TLV's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
 | The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |

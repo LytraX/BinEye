@@ -49,6 +49,7 @@ is held to them before it writes or checks anything.
 | CMAC (21, and 96 in `cavp.json`) | NIST's *Examples with Intermediate Values* for SP 800-38B (`AES_CMAC.pdf`, `TDES_CMAC.pdf`: 4 for each of the 5 ciphers) and RFC 4493 section 4's fourth message; the MACs of NIST's CAVP files `CMACGenAES192.rsp` and `CMACGenTDES3.rsp` (`cmactestvectors.zip`, CAVS 11.0) that aren't cut. The oracle is held to all 1,968 of that archive, the cut and the wrong ones too, when it writes them |
 | BCD encode and decode (7 each) | the Wikipedia articles on binary-coded decimal (91 packed and unpacked, 12345, `127C`, `127D`, `1234567C`) and on GSM 03.40 (the number +1 555 123 4567 as `51 55 21 43 65 F7`) |
 | LEB128 encode (26) and decode (6) | DWARF 5 (13 February 2017) tables 7.7 and 7.8; the Encoding page of Protobuf's documentation (150, and ZigZag's table); the Wikipedia article on LEB128 (624485 and -123456) |
+| Parse TLV (3) | the Wikipedia article on type-length-value (its phone call, version 2's message); RFC 2865 section 7.1 (the attributes of its Access-Request); the payment card's answer in the README of the bertlv Go library (github.com/moov-io/bertlv), whose tree was worked out by hand |
 
 ## AES, ChaCha20, ChaCha20-Poly1305, ML-KEM and ML-DSA
 

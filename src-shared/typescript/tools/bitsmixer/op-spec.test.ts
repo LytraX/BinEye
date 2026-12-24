@@ -489,6 +489,7 @@ describe('BitsMixer ops', () => {
       'analyse.bytes.distance': 'several ports, no passThrough',
       // The keys and certificates ops: PEM and OIDs between bytes and text, the parsers' records,
       // PEM decode's label and Public key's three outputs
+      'parse.tlv.parse': 'bytes in, record out',
       'encode.bcd.decode': 'bytes in, text out',
       'encode.bcd.encode': 'text in, bytes out',
       'encode.pem.decode': 'several ports, no passThrough',

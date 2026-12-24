@@ -76,6 +76,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   numbers.
 - BitsMixer: **LEB128 encode** and **LEB128 decode** write and read the varints of Protobuf, WebAssembly
   and DWARF: one number or a list of them, unsigned, signed or ZigZag.
+- BitsMixer: **Parse TLV** reads elements of a tag, a length and a value into a tree whose rows mark their
+  bytes in Hex: tags and lengths of 1, 2 or 4 bytes, or the nested ones of EMV cards.
 
 ### Changed
 

@@ -1,0 +1,48 @@
+{
+  "source": "scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's text in Python's integers, by an oracle held to the standard's own examples first",
+  "made": true,
+  "cases": [
+    {
+      "name": "1052675 zeros (past 1 MiB), over a million elements of tag 0 and no value: past the limit",
+      "params": {},
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 2200000,
+            "text": "\u0000"
+          }
+        }
+      },
+      "error": {
+        "key": "parse.tlv.parse.errors.limitElements",
+        "values": {
+          "offset": "2000000"
+        }
+      }
+    },
+    {
+      "name": "a million bytes, 300,000 and more elements",
+      "params": {
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "\u0001\u0002ab"
+          }
+        }
+      },
+      "error": {
+        "key": "parse.tlv.parse.errors.lengthPastEnd",
+        "values": {
+          "offset": "1052672",
+          "length": "2",
+          "end": "1052675"
+        }
+      }
+    }
+  ]
+}
