@@ -34,5 +34,5 @@ export function desktopSettingsHost(
     shownAt = at;
     file.refresh();
   });
-  return host;
+  return { ...host, refresh: () => void file.refresh() };
 }
