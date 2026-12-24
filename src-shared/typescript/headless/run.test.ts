@@ -146,6 +146,31 @@ describe('a BitsMixer document', () => {
     });
   });
 
+  it('fails when a parameter is wired from a missing file, and names both', async () => {
+    const { result, exitCode, log } = await runDocument({
+      manifest: manifest(
+        [
+          input,
+          inputNode('k', 'key'),
+          opNode('xor', 'bits.logic.xor', { key: { hex: '01' } }),
+          monitor('hex'),
+        ],
+        [wire('in', 'xor'), wire('k', 'xor', 'key'), wire('xor', 'm')],
+        [
+          { ...text, value: 'abc' },
+          { ...link, id: 'key' },
+        ]
+      ),
+      values: { 'xor:out': Uint8Array.from([1]) },
+    });
+    expect(exitCode).toBe(1);
+    expect(result.outputs[0].error).toMatchObject({
+      key: 'tools.bitsmixer.sources.missing',
+      node: 'k',
+    });
+    expect(log.windows).toEqual([]);
+  });
+
   it('names a link that no path says where to find', async () => {
     const { result } = await runDocument({ manifest: hashOf({ ...link, path: undefined }) });
     expect(result.outputs[0].error).toMatchObject({

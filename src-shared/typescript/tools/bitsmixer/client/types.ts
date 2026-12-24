@@ -101,6 +101,8 @@ export type BmNode =
       bypass?: boolean;
       repeat?: BmRepeat;
       limits?: BmLimits;
+      /** The ports a wire comes into whose source gives no value: the node fails, never guesses */
+      noValue?: string[];
     }
   | {
       type: 'chain';
@@ -109,6 +111,7 @@ export type BmNode =
       limits?: BmLimits;
       bypass?: boolean;
       repeat?: BmRepeat;
+      noValue?: string[];
     };
 
 export interface BmChain {

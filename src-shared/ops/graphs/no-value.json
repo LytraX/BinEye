@@ -1,0 +1,204 @@
+{
+  "source": "made: wires whose source gives no value (`noValue`, or a Chain input with nothing wired and no default): their readers fail, and never run with the parameter typed on them or a default; the one value is worked out by hand (0x30..0x33 XOR 0x01)",
+  "graph": {
+    "chains": {
+      "sha256:keyed": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes", "default": null },
+          "i2": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes",
+            "default": { "hex": "01" }
+          },
+          "x": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1,
+            "params": { "key": { "hex": "07" } }
+          }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "x.in" },
+          { "from": "i2.out", "to": "x.key" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "x.out", "valueType": "bytes" },
+          { "port": "o2", "valueType": "bytes" }
+        ]
+      },
+      "sha256:open": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes", "default": null },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "bytes", "default": null },
+          "in": { "type": "chain", "chain": "sha256:keyed" }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "in.i1" },
+          { "from": "i2.out", "to": "in.i2" }
+        ],
+        "outputs": [{ "port": "o1", "from": "in.o1", "valueType": "bytes" }]
+      },
+      "sha256:promoted": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes", "default": null },
+          "x": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1,
+            "params": { "key": { "hex": "07" } }
+          }
+        },
+        "wires": [{ "from": "i1.out", "to": "x.in" }],
+        "outputs": [{ "port": "o1", "from": "x.out", "valueType": "bytes" }],
+        "params": [{ "id": "p1", "targets": ["x.key"] }]
+      }
+    },
+    "nodes": {
+      "src": { "type": "input", "value": { "text": "0123" } },
+      "items": {
+        "type": "input",
+        "value": { "list": { "type": "bytes", "items": [{ "text": "01" }, { "text": "23" }] } }
+      },
+      "good": { "type": "chain", "chain": "sha256:keyed" },
+      "param": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": { "key": { "hex": "07" } },
+        "noValue": ["key"]
+      },
+      "after": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1 },
+      "fill": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": { "template": "a${x}", "slots": "[{\"name\":\"x\",\"missing\":\"empty\"}]" }
+      },
+      "default": { "type": "chain", "chain": "sha256:keyed", "noValue": ["i2"] },
+      "each": { "type": "chain", "chain": "sha256:keyed", "noValue": ["i2"] },
+      "inner": { "type": "chain", "chain": "sha256:open" },
+      "innerEach": { "type": "chain", "chain": "sha256:open" },
+      "promoted": {
+        "type": "chain",
+        "chain": "sha256:promoted",
+        "params": { "p1": { "hex": "01" } },
+        "noValue": ["p1"]
+      },
+      "output": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": { "key": { "hex": "07" } }
+      },
+      "passed": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "bypass": true,
+        "noValue": ["key"]
+      }
+    },
+    "wires": [
+      { "from": "src.out", "to": "good.i1" },
+      { "from": "src.out", "to": "param.in" },
+      { "from": "param.out", "to": "after.in" },
+      { "from": "param.out", "to": "fill.slot1" },
+      { "from": "src.out", "to": "default.i1" },
+      { "from": "items.out", "to": "each.i1" },
+      { "from": "src.out", "to": "inner.i1" },
+      { "from": "items.out", "to": "innerEach.i1" },
+      { "from": "src.out", "to": "promoted.i1" },
+      { "from": "src.out", "to": "output.in" },
+      { "from": "good.o2", "to": "output.key" },
+      { "from": "src.out", "to": "passed.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a Chain input's default is used when nothing is wired",
+      "request": { "node": "good" },
+      "expect": { "outcome": "value", "out": { "text": "1032" } }
+    },
+    {
+      "name": "a parameter whose wire brings nothing",
+      "request": { "node": "param" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "param",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "what reads it",
+      "request": { "node": "after" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "param",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "an input with its own rule for no value goes on without it",
+      "request": { "node": "fill" },
+      "expect": { "outcome": "value", "out": { "text": "a" }, "runs": { "fill": 1 } }
+    },
+    {
+      "name": "a Chain input whose wire brings nothing doesn't take its default",
+      "request": { "node": "default" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "default/x",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "nor does one of a chain run per item",
+      "request": { "node": "each" },
+      "expect": { "outcome": "error", "error": "engine.errors.inputMissing", "totalRuns": 0 }
+    },
+    {
+      "name": "a chain inside, fed by a Chain input that has nothing",
+      "request": { "node": "inner" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "inner/in/x",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "the same in a run per item",
+      "request": { "node": "innerEach" },
+      "expect": { "outcome": "error", "error": "engine.errors.inputMissing" }
+    },
+    {
+      "name": "a promoted parameter whose wire brings nothing",
+      "request": { "node": "promoted" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "promoted/x",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "a parameter wired from a chain's output that nothing feeds inside",
+      "request": { "node": "output" },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "output",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "a bypassed node passes its input on, whatever its parameters",
+      "request": { "node": "passed" },
+      "expect": { "outcome": "value", "out": { "text": "0123" }, "totalRuns": 0 }
+    }
+  ]
+}

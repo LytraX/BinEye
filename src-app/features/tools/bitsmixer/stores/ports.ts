@@ -55,7 +55,12 @@ export function missingInput(
   nodeId: string,
   seen = new Set<string>(),
   hasValue: (source: string | null) => boolean = s => sourceValue(s) !== null,
-  checkInput?: string
+  onlyPort?: string
 ): string | null {
-  return missingInputIn(sheet, nodeId, seen, hasValue, pinHasValue, boundaryHasValue, checkInput);
+  return missingInputIn(sheet, nodeId, seen, hasValue, pinHasValue, boundaryHasValue, onlyPort);
+}
+
+/** Whether the wire into a port brings no value (`missingInput`, of that port alone) */
+export function wireIsEmpty(sheet: BmSheet, to: PortRef): boolean {
+  return missingInput(sheet, to.node, undefined, undefined, to.port) !== null;
 }

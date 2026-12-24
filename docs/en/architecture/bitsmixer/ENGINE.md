@@ -8977,12 +8977,16 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   matching the boundary port. A list default uses `defaultFrom: "node.port"` and reads a hidden
   `list.make.lines` op fed by a constant text input. An outer wire takes precedence over either
   default. A record can only be wired. `outputs` give each port's type and an optional inner
-  source. An unwired output omits `from` and gives no input.
+  source. An unwired output omits `from` and gives no value: what reads it fails (`noValue`, below).
   `params` are the promoted parameters, each with its targets (`node.param`). `pair` is Bypass's and
   Repeat's, given or inferred (one input and one output of the same type).
 - **An instance**: `type: chain`, its definition's name, its promoted values in `params` (by the
   promoted id), and the frame's `bypass`, `repeat` and `limits`. Its wires name its ports
   (`n5.i1`, `n5.o1`), and a wire into a wirable promoted parameter names its id (`n5.p1`).
+- **`noValue`**, of an op or an instance: the ports and parameters a wire comes into whose source
+  gives no value and isn't in the graph (a file that isn't there, a newer BinEye's node, a bypassed
+  node's other output). The node fails with `inputMissing` naming the first, and never runs with the
+  parameter typed on it or a Chain input's default. An `absentWhenFailed` input has its own rule.
 - **Node ids have no `/`**: an inner node's id is a path (below). The form refuses one with words,
   as a definition without `nodes`, a type it doesn't know, a target that isn't `node.param`.
   An unreadable or invalid definition in a load gives its instances a reason and leaves the
@@ -9032,8 +9036,9 @@ the nesting. **An inner node's id is its path through the instances**: `n5/n2`, 
 inside a nested one. A graph without instances is run as it is.
 
 - **A Chain input dissolves** into the wire its port gets outside, or into its `default` (an input
-  node at the Chain input's path, `n5/i1`), or into nothing: its readers then have no input, as an
-  unwired port (`inputMissing`).
+  node at the Chain input's path, `n5/i1`), or into nothing: its readers then get it in their
+  `noValue`, a parameter too, and fail with `inputMissing`. A wire outside that brings nothing is
+  nothing, not the default.
 - **A Chain output is its inner source**: what reads `n5.o1` outside reads `n5/n2.out`, and a
   request on `n5` (its first output, or `port`) is one on that node.
 - **A promoted parameter** writes the instance's value into each target; unset, the inner node's

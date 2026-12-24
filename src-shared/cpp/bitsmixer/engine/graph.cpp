@@ -112,6 +112,19 @@ void Graph::wireExpanded(const Wire& w) {
     wires_.push_back(w);
 }
 
+void Graph::stopExpanded(const PortRef& to) {
+    if (auto it = nodes_.find(to.node); it != nodes_.end())
+        it->second.noValue.push_back(to.port);
+}
+
+const std::string* Node::stoppedBy() const {
+    for (auto& to : noValue) {
+        const int input = spec ? spec->inputIndex(to) : -1;
+        if (input < 0 || !spec->inputs[static_cast<size_t>(input)].absentWhenFailed) return &to;
+    }
+    return nullptr;
+}
+
 const ChainDef* Graph::chain(const std::string& name) const {
     auto it = chains_.find(name);
     return it == chains_.end() ? nullptr : it->second.get();

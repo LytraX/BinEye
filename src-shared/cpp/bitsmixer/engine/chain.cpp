@@ -472,6 +472,8 @@ struct Expander {
             return PortRef{s.prefix + local.node, local.port};
         case Node::Kind::ChainInput: {
             if (s.parent) {
+                // Wired outside, to nothing: its default isn't its value
+                if (wiredToNothing(*s.instance, n.port)) return std::nullopt;
                 auto w = s.parent->into.find(PortRef{s.instance->id, n.port});
                 if (w != s.parent->into.end()) return source(*s.parent, w->second->from);
             }
@@ -491,11 +493,24 @@ struct Expander {
         return std::nullopt;
     }
 
+    static bool wiredToNothing(const Node& n, const std::string& port) {
+        return std::find(n.noValue.begin(), n.noValue.end(), port) != n.noValue.end();
+    }
+
+    // A wire of this scope into the expanded graph, from its real source, or none it has
+    void addWire(const Scope& s, const PortRef& from, const PortRef& to) {
+        if (auto src = source(s, from))
+            out.graph.wireExpanded({*src, to});
+        else
+            out.graph.stopExpanded(to);
+    }
+
     void addWires(Scope& s) {
         for (auto& id : s.kept) {
             const NodeId path = s.prefix + id;
             const Node& n = *out.graph.node(path);
-            if (!n.bypass || n.def->pairFrom.empty() || s.into.count({id, n.def->pairFrom}))
+            if (!n.bypass || n.def->pairFrom.empty() || s.into.count({id, n.def->pairFrom}) ||
+                wiredToNothing(n, n.def->pairFrom))
                 continue;
             const Node& in = n.def->nodes.at(n.def->inputPorts.at(n.def->pairFrom));
             if (!in.value) continue;
@@ -517,8 +532,7 @@ struct Expander {
             if (t == s.nodes->end()) continue;
             if (t->second.kind == Node::Kind::Chain && s.kept.count(w.to.node)) {
                 // Into a kept instance's port or promoted parameter, from its real source
-                if (auto src = source(s, w.from))
-                    out.graph.wireExpanded({*src, {s.prefix + w.to.node, w.to.port}});
+                addWire(s, w.from, {s.prefix + w.to.node, w.to.port});
                 continue;
             }
             if (t->second.kind != Node::Kind::Op) continue;
@@ -530,17 +544,18 @@ struct Expander {
                     continue;
                 }
             }
-            if (auto src = source(s, w.from))
-                out.graph.wireExpanded({*src, {s.prefix + w.to.node, w.to.port}});
+            addWire(s, w.from, {s.prefix + w.to.node, w.to.port});
         }
         if (s.def && s.parent) {
             for (auto& p : s.def->params) {
+                if (wiredToNothing(*s.instance, p.id)) {
+                    for (auto& t : p.targets) out.graph.stopExpanded({s.prefix + t.node, t.port});
+                    continue;
+                }
                 auto w = s.parent->into.find(PortRef{s.instance->id, p.id});
                 if (w == s.parent->into.end()) continue;
-                auto src = source(*s.parent, w->second->from);
-                if (!src) continue;
                 for (auto& t : p.targets)
-                    out.graph.wireExpanded({*src, {s.prefix + t.node, t.port}});
+                    addWire(*s.parent, w->second->from, {s.prefix + t.node, t.port});
             }
             for (auto& o : s.def->outputs) {
                 if (auto src = source(s, o.from)) s.info->outputs[o.port] = *src;

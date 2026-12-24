@@ -5,7 +5,7 @@ import { bypassRules } from './bypass';
 import { edgesInto, edgeTo, nodeIn } from './lookup';
 import { chainPorts, promotedParams } from './chain-interface';
 import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
-import { nodeSpec, templateSlotOf, templateSlotWord } from './template';
+import { nodeSpec, TEMPLATE_OP, templateSlotOf, templateSlotWord } from './template';
 import { REPORT_HTML, reportMarkdown, reportPortId } from './report-markdown';
 import { treeOutline, treeSockets, treePorts, TREE_SLOTS_MAX } from './tree-rows';
 import { converterOpFor, converterRules, typeGiven, type ActiveConverter } from './converters';
@@ -406,11 +406,36 @@ export function portRules(specOf: OpLookup) {
   }
 
   /**
-   * The first input of a node that has no value: a required input with no wire, or a wire from a
-   * node that has none itself (a source without data: no file chosen, a link that's missing or
-   * waits for approval; or a node missing an input). null when every input has a value. The engine
-   * gives an unwired input an empty value, so "no input" (bitsmixer-nodes.md 4.4) is the sheet's
-   * to tell.
+   * The ports of an op or a chain that need a value once they're wired: its parameters and the
+   * inputs it can go without. Template's slots have a rule of their own for no value
+   */
+  function wiredPorts(sheet: BmSheet, node: BmUiNode): string[] {
+    if (node.kind !== 'op' && node.kind !== 'chain') return [];
+    const spec = node.kind === 'op' ? specOf(node.op) : undefined;
+    return edgesInto(sheet.edges, node.id)
+      .map(edge => edge.to.port)
+      .filter(
+        port =>
+          !(node.kind === 'op' && node.op === TEMPLATE_OP) &&
+          !spec?.inputs.some(input => input.id === port && input.absentWhenFailed)
+      );
+  }
+
+  /** Whether an output of a chain has nothing inside that gives it a value */
+  function emptyOutput(sheet: BmSheet, from: PortRef): boolean {
+    const node = nodeIn(sheet.nodes, from.node);
+    if (node?.kind !== 'chain') return false;
+    const output = sheet.chains?.graph[node.definition.hash]?.outputs.find(
+      ({ port }) => port === from.port
+    );
+    return !!output && !output.from;
+  }
+
+  /**
+   * The first input or wired parameter of a node that has no value: a required input with no wire,
+   * or a wire from a node that has none itself (a source without data: no file chosen, a link that's
+   * missing or waits for approval; a node this build doesn't know; or a node missing an input). null
+   * when every one has a value. A parameter with no wire has the value typed on it.
    */
   function missingInput(
     sheet: BmSheet,
@@ -420,15 +445,16 @@ export function portRules(specOf: OpLookup) {
     pinHasValue: (tree: string, pin: string) => boolean = () => true,
     /** A Chain input's value inside an instance (its port's wire, else its default) */
     boundaryHasValue: (node: string) => boolean = () => true,
-    checkInput?: string,
+    /** Asks of this one port of the node, a Check's letter or a parameter, and no other */
+    onlyPort?: string,
     /**
      * The answers found so far, by node, for asking of many nodes of one sheet whose values don't
      * change: each walk would go all the way up again
      */
     known?: Map<string, string | null>
   ): string | null {
-    if (!known || checkInput !== undefined)
-      return missingOf(sheet, nodeId, seen, hasValue, pinHasValue, boundaryHasValue, checkInput);
+    if (!known || onlyPort !== undefined)
+      return missingOf(sheet, nodeId, seen, hasValue, pinHasValue, boundaryHasValue, onlyPort);
     const found = known.get(nodeId);
     if (found !== undefined) return found;
     const first = !seen.has(nodeId);
@@ -439,7 +465,7 @@ export function portRules(specOf: OpLookup) {
       hasValue,
       pinHasValue,
       boundaryHasValue,
-      checkInput,
+      onlyPort,
       known
     );
     if (first) known.set(nodeId, missing);
@@ -453,7 +479,7 @@ export function portRules(specOf: OpLookup) {
     hasValue: (source: string | null) => boolean,
     pinHasValue: (tree: string, pin: string) => boolean,
     boundaryHasValue: (node: string) => boolean,
-    checkInput?: string,
+    onlyPort?: string,
     known?: Map<string, string | null>
   ): string | null {
     if (seen.has(nodeId)) return null;
@@ -465,36 +491,21 @@ export function portRules(specOf: OpLookup) {
     if (node.kind === 'input.number') return null;
     if (node.kind === 'chainInput') return boundaryHasValue(node.id) ? null : FILE_OUT;
     if (node.kind === 'chainOutput') return null;
-    // A Reroute has a value when its input does; with nothing on its input, what it
-    // feeds waits, as for an unplugged input
-    if (node.kind === 'reroute') {
-      const e = edgeTo(sheet.edges, { node: nodeId, port: 'in' });
-      if (!e) return 'in';
-      return missingInput(
-        sheet,
-        e.from.node,
-        seen,
-        hasValue,
-        pinHasValue,
-        boundaryHasValue,
-        undefined,
-        known
-      ) !== null
-        ? 'in'
-        : null;
-    }
     if (node.kind === 'opaque') return FILE_OUT;
     // The Check monitor's outputs always have a value: a row without one counts as not passed
-    if ((node.kind === 'monitor.check' && checkInput === undefined) || node.kind === 'tree')
+    if ((node.kind === 'monitor.check' && onlyPort === undefined) || node.kind === 'tree')
       return null;
     // Bypassed (an op, or a chain): only the input it passes on
     const pair = passingPair(node);
     const inputs =
-      node.kind === 'monitor.check' && checkInput !== undefined
-        ? [checkInput]
+      onlyPort !== undefined
+        ? [onlyPort]
         : node.kind === 'monitor.diff'
           ? [DIFF_A, DIFF_B]
-          : node.kind === 'monitor.hex' ||
+          : // A Reroute has a value when its input does; with nothing on its input, what it
+            // feeds waits, as for an unplugged input
+            node.kind === 'reroute' ||
+              node.kind === 'monitor.hex' ||
               node.kind === 'monitor.text' ||
               node.kind === 'monitor.tree' ||
               node.kind === 'monitor.entropy' ||
@@ -512,12 +523,13 @@ export function portRules(specOf: OpLookup) {
                 : node.kind === 'op'
                   ? (specOf(node.op)?.inputs ?? []).filter(p => !p.optional).map(p => p.id)
                   : [];
-    for (const port of inputs) {
+    const ports = pair || onlyPort !== undefined ? inputs : [...inputs, ...wiredPorts(sheet, node)];
+    for (const port of new Set(ports)) {
       const edge = edgeTo(sheet.edges, { node: nodeId, port });
       if (!edge) return port;
       // From a bypassed node's other output (Query's count): no value, as an unwired input
       const fromPair = passingPair(nodeIn(sheet.nodes, edge.from.node));
-      if (fromPair && edge.from.port !== fromPair.to) return port;
+      if (fromPair ? edge.from.port !== fromPair.to : emptyOutput(sheet, edge.from)) return port;
       // A newer BinEye's converter on the wire: this build doesn't run it
       if (edge.converter?.raw) return port;
       if (

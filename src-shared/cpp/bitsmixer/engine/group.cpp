@@ -226,6 +226,10 @@ struct Compiler {
             }
             return;
         }
+        if (auto* port = n.stoppedBy()) {
+            failAll(failureOf("engine.errors.inputMissing", {{"name", *port}}, path));
+            return;
+        }
         if (n.repeat && !repeatsOk(n)) {
             int from, to;
             bool pair = s.repeatPair(from, to);
@@ -322,6 +326,11 @@ struct Compiler {
                         fail(failureOf("engine.errors.bypassNoValue", {{"port", o.port}}, path));
                 }
             }
+            return;
+        }
+        if (auto* port = n.stoppedBy()) {
+            auto f = failureOf("engine.errors.inputMissing", {{"name", *port}}, path);
+            for (auto& o : def->outputs) slotOf[{id, o.port}] = fail(f);
             return;
         }
         Step st;
@@ -478,7 +487,10 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
     for (auto& w : def.wires) {
         Wire c = w;
         if (auto r = redirect.find(w.from.node); r != redirect.end()) {
-            if (!r->second) continue;
+            if (!r->second) {
+                sheet.stopExpanded(w.to);
+                continue;
+            }
             c.from = *r->second;
         }
         sheet.wireExpanded(c);

@@ -440,7 +440,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                 return false;
             }
             if (n->kind == Node::Kind::Input) return true;
-            if (keptChain(*n) && !n->bypass) return true; // a group node: its job makes it
+            if (keptChain(*n) && !n->bypass) return hasValues(*n, why); // its job makes it
             if (keptChain(*n)) {
                 // Bypassed: the pair's output is its input's value; the others give none
                 const ChainDef& d = *n->def;
@@ -500,7 +500,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
                     }
                     return false;
                 }
-                return true;
+                return hasValues(*n, why);
             }
             int from, to;
             if (!n->spec->bypassPair(from, to)) {
@@ -531,6 +531,13 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             port = portIndex(*graph.node(node), w->from.port);
         }
         return false;
+    }
+
+    // Whether every wire into the node brings a value the graph has a source for
+    static bool hasValues(const Node& n, Failure* why) {
+        const std::string* port = n.stoppedBy();
+        if (port && why) *why = {"engine.errors.inputMissing", {{"name", *port}}, n.id};
+        return !port;
     }
 
     // A chain instance kept as one node of the expanded graph: a group node or a bypassed one
@@ -4765,7 +4772,16 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         NodeStatus s;
         const Node* n = &nd;
         auto k = valueKey(id, 0);
-        if (!k) return s;
+        if (!k) {
+            Failure why;
+            if (!n->bypass && !hasValues(*n, &why)) {
+                s.state = NodeState::Error;
+                s.errorKey = why.key;
+                s.errorValues = why.values;
+                s.errorNode = why.node;
+            }
+            return s;
+        }
         if (n->kind == Node::Kind::Input) {
             s.state = n->value && n->value->pending ? NodeState::Waiting : NodeState::Done;
             if (n->value && n->value->reportGrouped) {

@@ -1310,7 +1310,8 @@ sheet then (`BaseNode`'s `portHover`, `ConnectionDot`'s `hover`):
   "An item of the list out." (Item at, First, Last on any list); past three targets "Hex view,
   Text view and 2 more";
 - a parameter: "Key: bytes or text. Not wired: the value typed here is used.", "Offset: a number.
-  Wired from Number: its value is used.";
+  Wired from Number: its value is used.", or, while the wire brings nothing, "Wired from File, which
+  has no value.";
 - a port among others on its side says its name first: "Passed: true or false out.", "a: bytes in.
   Wired from XOR."; a kept Check letter: "b: any value in. Not wired: its checks wait until
   something is wired here again.";
@@ -3069,7 +3070,7 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   | several matches  | the path finds more than one                                             | no value, with _use the first_ |
 
   **No value** is what an unwired input gives: `missingInput` (stores/ports.ts) counts a wire from a
-  pin with no value as missing, so the nodes after it say _no input_, wait, keep their parameters,
+  pin with no value as missing, a wired parameter's too, so the nodes after it say _no input_, wait,
   and ask again by themselves when the pin's value comes back (the runtime refreshes what the
   monitor feeds when a pin's strip answers). The engine's graph never depends on it: it's made before
   a pin answers, so a Check's row after a pin is always in it, and says the pin's own error.
@@ -5247,7 +5248,9 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   _Bypassed_ with _Turn on_ (above).
 - **The other outputs** (Query's `count`) say "no value while bypassed". Their wires aren't the
   engine's (the glue leaves them out), and `missingInput` counts them as unplugged: what reads them
-  waits as for an unplugged input ("no input"). A bypassed node needs only the input it passes on
+  waits as for an unplugged input ("no input"). A wired parameter is asked the same way, and the
+  value typed on it isn't used: the strip names it, "no input: Key", as it does an input the node can
+  go without. A bypassed node needs only the input it passes on
   (a bypassed Concat with `b` unwired still gives `a`).
 - **A document bypassing an op that can't be** opens as it is: the engine loads it and fails the
   node with `bypassNoPair`, the nodes after it say it failed, the rest runs, and its status offers

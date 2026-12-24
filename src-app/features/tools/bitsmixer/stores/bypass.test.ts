@@ -117,18 +117,24 @@ describe("the engine's graph", () => {
     expect(g.wires).toContainEqual({ from: 'p.out', to: 'j.in' });
   });
 
-  it('a toggle is a setBypass edit (and the count’s wire), never a reload', () => {
+  it('a toggle is a setBypass edit (and the count’s reader, which gets nothing), never a reload', () => {
     const before = projectGraph(sheet(false));
     const after = projectGraph(sheet(true));
     const edits = diffGraphs(before, after);
+    const reader = { type: 'op', op: 'bytes.join.concat', opVersion: 1, params: {} };
     expect(edits).toEqual([
-      { disconnect: { to: 'c.b' } },
+      { removeNode: 'c' },
+      { addNode: { id: 'c', ...reader, noValue: ['b'] } },
       { setBypass: { node: 'q', bypass: true } },
+      { connect: { from: 'f.out', to: 'c.a' } },
     ]);
     expect(edits.reduce(applyEdit, before)).toEqual(after);
     const back = diffGraphs(after, before);
     expect(back).toEqual([
+      { removeNode: 'c' },
+      { addNode: { id: 'c', ...reader } },
       { setBypass: { node: 'q', bypass: false } },
+      { connect: { from: 'f.out', to: 'c.a' } },
       { connect: { from: 'q.count', to: 'c.b' } },
     ]);
     expect(back.reduce(applyEdit, after)).toEqual(before);

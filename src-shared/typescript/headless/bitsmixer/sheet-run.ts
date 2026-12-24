@@ -22,7 +22,7 @@ import { NeedsPage, readValue, settleValue, ValueError } from './engine-value';
 import { nodesBefore, wiresOf, type NodeBefore } from './nodes-before';
 import { say } from '../texts';
 import type { Sources } from './sources';
-import { missingInput, projectGraph, wireSource, wireType } from './specs';
+import { missingInput, portsOf, projectGraph, wireSource, wireType } from './specs';
 import { checkAnswer, diffAnswer, entropyAnswer, notWired } from './views';
 import { reportAnswer, type ReportSources } from './report';
 
@@ -39,6 +39,7 @@ export const ANSWERS: ReadonlySet<BmUiNode['kind']> = new Set([
 /** A view with no wire, and one whose wire brings nothing */
 const NOT_WIRED = 'ui.monitorSidebar.noInput';
 const NO_INPUT = 'tools.bitsmixer.strip.noInput';
+const INPUT_MISSING = 'engine.errors.inputMissing';
 const NO_NODE = 'engine.errors.graphUnknownNode';
 /** A value that waits for another that never comes */
 const NEVER_READY = 'cli.output.neverReady';
@@ -201,19 +202,25 @@ export class SheetRun {
     const none: RunError = { key: NO_INPUT, node };
     const { nodes, edges } = this.sheet;
     const seen = new Set<string>();
+    // A parameter that waits looks like one with a value typed on it: the error names it
+    let waits: RunError | undefined;
     for (let at = node; !seen.has(at); ) {
       seen.add(at);
       const port = this.missing(at);
       const found = nodeIn(nodes, at);
+      const param = found && portsOf(found).find(p => p.param && p.id === port);
+      if (param)
+        waits = { key: INPUT_MISSING, values: { name: param.label ?? param.id }, node: at };
       const source = found && 'source' in found && found.source;
       const unread = source ? this.sources.unread.get(source) : undefined;
       if (unread) return { ...unread, node: at };
       const from = port === null ? undefined : edgeTo(edges, { node: at, port })?.from;
-      if (!from) return none;
+      if (!from) return waits ? { ...none, cause: waits } : none;
       if (this.missing(from.node) === null) {
         const tree = nodeIn(nodes, from.node)?.kind === 'monitor.tree';
         const cause = tree ? this.pinError(from.node, from.port) : null;
-        return cause && cause.key !== NO_INPUT ? { ...none, cause } : none;
+        const known = cause && cause.key !== NO_INPUT ? cause : waits;
+        return known ? { ...none, cause: known } : none;
       }
       at = from.node;
     }

@@ -233,6 +233,8 @@ export default {
     wiredThrough: 'Wired from {{source}}, through {{converter}}.',
     paramFree: 'Not wired: the value typed here is used.',
     paramWired: 'Wired from {{source}}: its value is used.',
+    // The wire brings nothing: the node waits, and doesn't use the value typed on the parameter
+    paramWaits: 'Wired from {{source}}, which has no value.',
     // A Check letter whose wire was removed, kept while a row uses it
     kept: 'Not wired: its checks wait until something is wired here again.',
     // BitsMixer's own rows of the canvas's legend (`ui.ports.legend`)
@@ -314,6 +316,7 @@ export default {
   nodes: {
     // A parameter wired from a Tree view's pin that has no value: the pin's state
     wired: {
+      noValue: 'no value',
       pin: {
         value: 'value',
         notFound: 'the pin finds nothing',
@@ -1711,6 +1714,8 @@ export default {
   },
   strip: {
     noInput: 'no input',
+    // A wired parameter whose wire brings no value
+    noInputFor: 'no input: {{port}}',
     // An output whose value is a picture drawn in characters (op.json's previewSummary): its
     // characters by its lines
     textArt: 'Text art',
@@ -1802,7 +1807,7 @@ export default {
     spilling: '{{size}} of the engine’s data is on disk, so it reads more slowly',
     slower: 'Runs in WebAssembly here, at about {{factor}}× the desktop app’s speed',
     singleThreaded: 'This browser can’t run it on several threads, so it takes longer',
-    noInput: 'Nothing is connected to {{port}}',
+    noInput: 'Nothing comes into {{port}}',
     bypassed: 'Bypassed: its input passes through unchanged',
     turnOn: 'Turn on',
     turnOff: 'Turn off',

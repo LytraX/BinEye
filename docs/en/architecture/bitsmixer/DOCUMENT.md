@@ -571,7 +571,8 @@ the app rounds and clamps. An op's `params` are the op's (below).
   - **Read back,** the parameters that equal the converter's defaults are dropped (the app keeps
     only what differs). A converter of an op this build doesn't know, or with a field it doesn't
     know, is kept as it was read and written back unchanged; its wire isn't given to the engine, so
-    what it feeds waits as for an unplugged input, never a guess. So is any converter of a wire with
+    what it feeds waits as for an unplugged input, never a guess (a parameter too: the value typed
+    on it isn't used while a wire comes into it). So is any converter of a wire with
     an end whose type this build can't tell (`projection/ports.ts`, `unknownEnd`): an opaque node's
     port, an unknown op's, a port this build's op doesn't have, or an output that gives on what one
     of them gives, through a reroute, First or a bypassed pair. A wire there without a converter

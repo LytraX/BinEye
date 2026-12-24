@@ -132,6 +132,9 @@ struct Node {
     std::optional<RepeatMode> repeat; // repeat; bypass wins
     NodeLimits limits;
     bool chip = false; // a converter chip on a wire (1.2)
+    // The ports and parameters a wire comes into whose source gives no value and isn't in the
+    // graph: the node fails with inputMissing, never runs with a default or its own parameter
+    std::vector<std::string> noValue;
 
     // An input node; a chain input's default (null: none, and the port must be wired)
     std::shared_ptr<const InputValue> value;
@@ -153,6 +156,8 @@ struct Node {
     // fails with its reason
     std::shared_ptr<const ChainFailure> failure;
     bool opaque() const { return kind == Kind::Op && spec == nullptr; }
+    // The first of `noValue` that stops the node, or null: an absentWhenFailed input does not
+    const std::string* stoppedBy() const;
 };
 
 struct Wire {
@@ -294,6 +299,8 @@ public:
     // Trusted additions for an expanded graph (chain.h), made of pieces checked already
     void addExpanded(Node node);
     void wireExpanded(const Wire& wire);
+    // A wire into this port or parameter has a source that gives no value (Node::noValue)
+    void stopExpanded(const PortRef& to);
 
     const Node* node(const NodeId& id) const;
     const std::map<NodeId, Node>& nodes() const { return nodes_; }

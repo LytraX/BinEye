@@ -94,7 +94,18 @@ export function projectAlone(
     } else if (scalar) {
       nodes[n.id] = { type: 'input', value: scalar };
     } else {
+      const nothing = wires.filter(w => w.from.startsWith(`${n.id}.`));
       wires = wires.filter(w => !w.from.startsWith(`${n.id}.`));
+      for (const { to } of nothing) {
+        const dot = to.lastIndexOf('.');
+        const id = to.slice(0, dot);
+        const reader = nodes[id];
+        if (reader && reader.type !== 'input')
+          nodes[id] = {
+            ...reader,
+            noValue: [...(reader.noValue ?? []), to.slice(dot + 1)].sort(),
+          };
+      }
     }
   }
   wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
@@ -140,9 +151,13 @@ function sameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** Whether a node changed in a way an edit can't express (another op, or kind): remove and add */
+/**
+ * Whether a node changed in a way an edit can't express (another op, or kind, or a wire that began
+ * or stopped to bring nothing): remove and add
+ */
 function replaced(a: BmNode, b: BmNode): boolean {
   if (a.type !== b.type) return true;
+  if (a.type !== 'input' && b.type !== 'input' && !sameJson(a.noValue, b.noValue)) return true;
   if (a.type === 'op' && b.type === 'op') return a.op !== b.op || a.opVersion !== b.opVersion;
   if (a.type === 'chain' && b.type === 'chain')
     return a.bypass !== b.bypass || !sameJson(a.repeat, b.repeat);

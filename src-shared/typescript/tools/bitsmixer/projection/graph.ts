@@ -427,6 +427,12 @@ export function graphProjection(specOf: OpLookup) {
       pathCheck(t.id, d);
     }
     for (const [id, d] of Object.entries(drafts)) if (isCheckQuery(id)) pathCheck(id, d);
+    // A wire that brings nothing, told to the engine: an op would run with the parameter typed on
+    // it, or without the input, and give a value nobody asked for
+    const stop = ({ to }: BmEdge) => {
+      const node = nodes[to.node];
+      if (node && node.type !== 'input') node.noValue = [...(node.noValue ?? []), to.port].sort();
+    };
     const reportViews: (ReportViewSettings & { id: string; from: string; type: string })[] = [];
     const treeWires = new Map<string, Map<string, BmEdge>>();
     for (const e of sheet.edges) {
@@ -436,8 +442,14 @@ export function graphProjection(specOf: OpLookup) {
         treeWires.set(e.to.node, inputs);
         continue;
       }
-      if (!endOf(e.from) || !nodes[e.to.node]) continue;
+      if (!nodes[e.to.node]) continue;
       const target = nodeIn(sheet.nodes, e.to.node);
+      const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
+      if (!endOf(e.from)) {
+        // Template's slots have their own rule for no value
+        if (!template) stop(e);
+        continue;
+      }
       if (target?.kind === 'monitor.report') {
         // The Report reads its slots from the page. A record's formatted text is read from the
         // corresponding formatter after the page reads the record's format.
@@ -480,15 +492,20 @@ export function graphProjection(specOf: OpLookup) {
       }
       // A newer BinEye's converter: not this build's to run, so what it feeds waits as for
       // an unplugged input
-      if (e.converter?.raw) continue;
+      if (e.converter?.raw) {
+        if (!template) stop(e);
+        continue;
+      }
       // Omit incompatible list wires so their receivers wait for input.
       // The engine validates mismatches for single values.
       const ty = flowOf(sheet, e.to.node).typing;
       if (ty && !ty.ok && isList(outputTypeOf(sheet, e.from))) {
-        if (ty.error !== 'types' || ty.port === e.to.port) continue;
+        if (ty.error !== 'types' || ty.port === e.to.port) {
+          if (!template) stop(e);
+          continue;
+        }
       }
       // Template: a wire goes to its slot's engine port, found from the name's place now
-      const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
       const port = template ? templateEnginePort(template.params, e.to.port) : e.to.port;
       if (!port) continue;
       const from = intoEnd(e);
@@ -767,7 +784,8 @@ export function graphProjection(specOf: OpLookup) {
    * Where the value on a sheet's output port is in the engine: the node's own port, or for a Tree
    * monitor's pin, its hidden op's. A Reroute's output isn't in the engine at all: the value is
    * whatever feeds the reroute, walked back through any number of them. A reroute with
-   * nothing on its input names no engine end: what it feeds waits, as for an unplugged input.
+   * nothing on its input, or a newer BinEye's converter on its wire, names no engine end: what it
+   * feeds waits, as for an unplugged input.
    */
   function engineEndOf(
     sheet: BmSheet,
@@ -778,7 +796,7 @@ export function graphProjection(specOf: OpLookup) {
       const n = nodeIn(sheet.nodes, cur.node);
       if (n?.kind !== 'reroute') break;
       const e = edgeTo(sheet.edges, { node: cur.node, port: 'in' });
-      if (!e) return null;
+      if (!e || e.converter?.raw) return null;
       cur = e.from;
     }
     // A bypassed node's other outputs give no value

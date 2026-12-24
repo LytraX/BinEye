@@ -30,6 +30,7 @@ import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
 import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { wireIsEmpty } from '@/bitsmixer/stores/ports';
 import type { OpNode, ParamForm } from '@shared/tools/bitsmixer/projection/sheet';
 import { PromoteMenu, PromotedMark } from './promote-menu';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
@@ -292,6 +293,13 @@ export const ParamRow = memo(function ParamRow({
     [loads, nodeId, paramId]
   );
   const wired = wiredFrom !== null;
+  // A wire that brings nothing: the row says so, and a pin's says what is wrong with the pin
+  const nothing = useSheetStore(
+    s =>
+      wired &&
+      s.nodes.find(n => n.id === wiredFrom)?.kind !== 'monitor.tree' &&
+      wireIsEmpty(s, { node: nodeId, port: paramId })
+  );
   // A setting that would hide a wired parameter's row can't be chosen
   const off = wired || lockedBy !== null || onChain !== undefined;
   const action = (bytes?: { stored: string; typed: string | null }) => (
@@ -624,7 +632,15 @@ export const ParamRow = memo(function ParamRow({
           <HoverHint hint={() => t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy })} />
         </span>
       ) : (
-        <span className={styles.control}>{control}</span>
+        <span className={styles.control}>
+          {nothing ? (
+            <span className={styles.wiredState} data-bm-wired-state="empty">
+              {t('tools.bitsmixer.nodes.wired.noValue')}
+            </span>
+          ) : (
+            control
+          )}
+        </span>
       )}
     </div>
   );

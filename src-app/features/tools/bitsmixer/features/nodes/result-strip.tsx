@@ -28,6 +28,7 @@ import { firstLine } from '@shared/tools/bitsmixer/byte-text';
 import { hexPairs } from '@shared/utils/hex';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { nodeTitle } from './node-look';
+import { waitedPortName } from './port-hover';
 import { ScalarSummary } from './scalar-value';
 import { ownOutputsAsked, usePortHeadResult } from './use-wired-source';
 import { useRecordFacts } from './record-facts';
@@ -141,7 +142,16 @@ export const ResultStrip = memo(function ResultStrip({
   const otherPort = port !== undefined && port !== firstPort;
   const status = useEngineStore(s => s.status[nodeId]);
   const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
-  const noInput = useSheetStore(s => missingInput(s, nodeId) !== null);
+  const missing = useSheetStore(s => missingInput(s, nodeId));
+  const noInput = missing !== null;
+  const waitsOn = useSheetStore(s =>
+    missing === null
+      ? null
+      : waitedPortName(
+          s.nodes.find(n => n.id === nodeId),
+          missing
+        )
+  );
   // An input node's own source: without a value its body says why, and the strip
   // says where to look (or that the value isn't in the document), never "no input"
   const ownSource = useSheetStore(s => {
@@ -269,7 +279,13 @@ export const ResultStrip = memo(function ResultStrip({
       </span>
     );
   } else if (noInput || unwired) {
-    content = <span className={styles.stripQuiet}>{t('tools.bitsmixer.strip.noInput')}</span>;
+    content = (
+      <span className={styles.stripQuiet}>
+        {waitsOn === null
+          ? t('tools.bitsmixer.strip.noInput')
+          : t('tools.bitsmixer.strip.noInputFor', { port: waitsOn })}
+      </span>
+    );
   } else if (cancelled) {
     content = (
       <>
