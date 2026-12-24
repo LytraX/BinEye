@@ -167,8 +167,8 @@ export function TabStrip({
       scrollbarRef.current?.ensureVisible(active, { behavior: 'instant' });
     }
   };
-  useEffect(revealActive, [activeId, tabs.length, shown]);
-  useActiveKeptInView(listRef, activeInView, revealActive);
+  useEffect(revealActive, [activeId, shown]);
+  useActiveKeptInView(listRef, activeInView, tabs.length, revealActive);
 
   // Restore focus after the owner removes a tab that had focus, including after a confirmation.
   const closingFocusedTab = useRef<string | null>(null);
@@ -429,28 +429,34 @@ export function TabStrip({
   );
 }
 
-/** The active tab in view stays so while the strip gets narrower */
+/** The active tab in view stays so while the strip gets narrower, and as tabs come and go */
 function useActiveKeptInView(
   listRef: RefObject<HTMLElement | null>,
   inView: RefObject<boolean>,
+  tabs: number,
   reveal: () => void
 ) {
   const latest = useRef(reveal);
   latest.current = reveal;
+  useEffect(() => {
+    if (inView.current) latest.current();
+  }, [inView, tabs]);
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
     const win = ownerWindowOf(list);
     if (typeof win.ResizeObserver === 'undefined') return;
     let width = list.clientWidth;
-    const onScroll = () => {
-      // Narrower by now, before the observer said so: where the tab is says nothing of the reader
-      if (list.clientWidth < width) return;
+    const look = () => {
       const active = list.querySelector('[role="tab"][aria-selected="true"]');
       if (!active) return;
       const [tab, box] = [active.getBoundingClientRect(), list.getBoundingClientRect()];
       const there = Math.min(tab.right, box.right) - Math.max(tab.left, box.left);
       inView.current = there >= Math.min(tab.width, box.width) / 2;
+    };
+    const onScroll = () => {
+      // Narrower by now, before the observer said so: where the tab is says nothing of the reader
+      if (list.clientWidth >= width) look();
     };
     const observer = new win.ResizeObserver(() => {
       const { clientWidth } = list;
@@ -458,7 +464,8 @@ function useActiveKeptInView(
       if (clientWidth === 0) return;
       const narrower = clientWidth < width;
       width = clientWidth;
-      if (narrower && inView.current) latest.current();
+      if (!narrower) look();
+      else if (inView.current) latest.current();
     });
     list.addEventListener('scroll', onScroll);
     observer.observe(list);

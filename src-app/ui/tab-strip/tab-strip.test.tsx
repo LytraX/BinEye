@@ -321,7 +321,7 @@ describe('in a strip that gets narrower', () => {
 
   /** Four tabs of a hundred pixels in `room`, laid out as a page would */
   function strip() {
-    const made = ['a', 'b', 'c', 'd'].map(id => ({ id, title: id }));
+    let made = ['a', 'b', 'c', 'd'].map(id => ({ id, title: id }));
     const draw = (activeId: string) => (
       <TabStrip label="Monitors" tabs={made} activeId={activeId} onActivate={jest.fn()} />
     );
@@ -346,7 +346,15 @@ describe('in a strip that gets narrower', () => {
     };
     // Its size is told once at first, as a browser does
     resize(room);
-    return { list, resize, activate: (id: string) => rerender(draw(id)) };
+    const close = async (id: string, active: string) => {
+      made = made.filter(tab => tab.id !== id);
+      // The scroll bar measures the tabs a moment later
+      await act(() => {
+        rerender(draw(active));
+        return Promise.resolve();
+      });
+    };
+    return { list, resize, close, activate: (id: string) => rerender(draw(id)) };
   }
 
   beforeEach(() => {
@@ -385,5 +393,25 @@ describe('in a strip that gets narrower', () => {
     expect(list.scrollLeft).toBe(20);
     resize(120);
     expect(list.scrollLeft).toBe(80);
+  });
+
+  it('keeps it in view again once a wider strip has shown it', () => {
+    const { list, resize, activate } = strip();
+    activate('c');
+    resize(220);
+    list.scrollLeft = 0;
+    fireEvent.scroll(list);
+    resize(400);
+    resize(220);
+    expect(list.scrollLeft).toBe(80);
+  });
+
+  it('stays where the reader scrolled it when another tab closes', async () => {
+    const { list, resize, close } = strip();
+    resize(150);
+    list.scrollLeft = 120;
+    fireEvent.scroll(list);
+    await close('d', 'a');
+    expect(list.scrollLeft).toBe(120);
   });
 });
