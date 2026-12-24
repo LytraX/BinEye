@@ -1058,7 +1058,8 @@ never an edit). What a press and a key do to it is here, for every tool:
 - **A press on the canvas lets go of a focus held beside it** (a sheet tab, a side panel): the canvas
   cancels the browser's own focus move, and the next Delete would close the tab.
 - **Escape** during a drag puts the nodes back, selected as they were; during a box it brings back the
-  selection from before the press. Nothing else that Escape closes hears it. A drag that loses the
+  selection from before the press. During a wire's drag it gives the wire up: a new one isn't made, and
+  one picked up from its input stays on it. Nothing else that Escape closes hears it. A drag that loses the
   window's focus is dropped where it is. A node taken away meanwhile (an undo, an agent's edit) stays
   away, and the others move.
 - **Every node of a selection of several has the same block in its menu**, and the bar shows those of

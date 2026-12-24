@@ -40,7 +40,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - *Move* and *Select* in the toolbar of a calculator sheet and of BitsMixer choose what a drag on the
   empty sheet does without Shift: *Move* moves the sheet, *Select* draws a box and selects the nodes it
   touches. The pointer shows which one it is.
-- Escape during a drag of nodes puts them back where they were.
+- Escape during a drag of nodes puts them back where they were, and a wire's drag is given up with it.
 - Titled frames around nodes, in a calculator sheet and in BitsMixer: select nodes and press *Frame*, and
   give it a title. A frame moves with everything in it, or alone with Alt, and has eight colours. It is
   in the exported pictures too, and agents can make frames. BinEye 4.3 opens such a document without showing the

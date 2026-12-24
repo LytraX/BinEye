@@ -353,6 +353,13 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         if (near) engine.setNodeAttribute(near, TWINS_NEAR_ATTRIBUTE, targetType);
       };
 
+      const clearDrag = () => {
+        previewPathRef.current?.setAttribute('d', '');
+        showTwinsNear(null);
+        propsRef.current.onConnectionStateChange(null);
+        propsRef.current.onHoveredPortChange(null);
+      };
+
       startPointerSession({
         onMove(ev) {
           pointer = engine.screenToWorld(ev.clientX, ev.clientY);
@@ -387,10 +394,12 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
             }
           }
         },
+        // Nothing is connected or taken away before the release: a picked-up wire is back where it was
+        onEscape() {
+          clearDrag();
+          return true;
+        },
         onEnd(event) {
-          previewPathRef.current?.setAttribute('d', '');
-          showTwinsNear(null);
-
           const { originalReceiverNodeId, originalReceiverPointId } = state;
           const pickedUp =
             originalReceiverNodeId && originalReceiverPointId
@@ -472,8 +481,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
             }
           }
 
-          propsRef.current.onConnectionStateChange(null);
-          propsRef.current.onHoveredPortChange(null);
+          clearDrag();
         },
       });
       setBusy();
