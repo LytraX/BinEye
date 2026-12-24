@@ -13,12 +13,14 @@ import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
 import { inlineRef } from '@shared/tools/bitsmixer/edit/input-value';
 import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import type { InputNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { isTextAreaElement } from '@ui/owner-window';
 import { baseName } from '@shared/utils/path';
 import { isVSCode } from '@utils/system';
 import { openFileInto, type PickedFile } from '@/bitsmixer/engine/files';
 import { pickVscodeFile } from '@/bitsmixer/features/document/vscode-pick';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
+import { keepEditorFocus, type EditorPlace } from './editor-place';
 import type { InputFieldProps } from './input-field';
 import { adoptedSources } from './use-input-bytes';
 
@@ -45,11 +47,14 @@ export interface InputFile {
   fileInput: ReactNode;
 }
 
-/** `bodyRef`: an element around the field, which has the focus after Clear */
-export function useInputFile(node: InputNode, bodyRef: RefObject<HTMLElement | null>): InputFile {
+/** `bodyRef`: an element around the field, in `place` */
+export function useInputFile(
+  node: InputNode,
+  bodyRef: RefObject<HTMLElement | null>,
+  place: EditorPlace | 'node'
+): InputFile {
   const { t } = useTranslation();
   const fileRef = useRef<HTMLInputElement>(null);
-  const refocus = useRef(false);
   const [failure, setFailure] = useState<string | null>(null);
   const src = useSourceStore(s => s.sources[node.source]);
   const loads = useSheetStore(s => s.loads);
@@ -85,15 +90,30 @@ export function useInputFile(node: InputNode, bodyRef: RefObject<HTMLElement | n
       size: 0,
     });
     useSheetStore.getState().setSource(node.id, id);
-    refocus.current = true;
+    cleared.current = true;
   };
-  // Clear gives the node a new source, and the field is made afresh: the focus goes into its
-  // typing area, ready for the new value, rather than to the page (the button pressed is gone)
+  // Clear, a loaded file and an undo of either give the node another source, and the field is made
+  // afresh: the focus goes into its typing area, not to the page with what had it (the text, the
+  // button pressed). A button pressed has no focus in every browser, so Clear says it
+  const value = adoptedSources.get(node.source) ?? node.source;
+  const cleared = useRef(false);
+  const shown = useRef({ value, loads });
+  const isAfresh = shown.current.value !== value && shown.current.loads === loads;
+  const body = isAfresh ? bodyRef.current : null;
+  const focused = body?.ownerDocument.activeElement ?? null;
+  const hadFocus = !!body?.querySelector('[data-bm-input-field]')?.contains(focused);
+  const typing = hadFocus && isTextAreaElement(focused);
   useLayoutEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    bodyRef.current?.querySelector<HTMLElement>('[data-bm-input-field] textarea')?.focus();
-  }, [node.source, bodyRef]);
+    shown.current = { value, loads };
+    if (hadFocus || cleared.current) keepEditorFocus(node.id, place, loaded ? 'start' : 'end');
+    cleared.current = false;
+    // The undo selects the node it changed, and the user is typing in it
+    const sheet = useSheetStore.getState();
+    if (typing && sheet.selected.length === 1 && sheet.selected[0] === node.id)
+      sheet.clearSelection();
+    // hadFocus, typing and loaded are the render's that brought the value
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, loads]);
 
   // Stable for the memoised field, reading this render's state
   const actions = useRef({ load, chooseFile, clear });
@@ -103,7 +123,7 @@ export function useInputFile(node: InputNode, bodyRef: RefObject<HTMLElement | n
   const loadPicked = useCallback((picked: PickedFile) => void actions.current.load(picked), []);
 
   return {
-    fieldKey: `${adoptedSources.get(node.source) ?? node.source}:${loads}`,
+    fieldKey: `${value}:${loads}`,
     field: {
       nodeId: node.id,
       sourceId: node.source,

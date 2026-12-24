@@ -13,7 +13,12 @@ interface EditorPlaces {
   /** By node id, on the sheet shown */
   at: Readonly<Record<string, EditorPlace>>;
   /** The editor that takes the focus once it's there to take it, and the caret left in another one */
-  focus: { node: string; place: EditorPlace | 'node'; caret?: Caret } | null;
+  focus: {
+    node: string;
+    place: EditorPlace | 'node';
+    caret?: Caret;
+    anew?: 'start' | 'end';
+  } | null;
 }
 
 interface Caret {
@@ -59,6 +64,14 @@ export function askEditorFocus(node: string, place: EditorPlace | 'node'): void 
   useEditorPlaces.setState({ focus: { node, place, caret } });
 }
 
+/**
+ * The focus was in this editor, made afresh over another value: it goes on in the new one, its caret
+ * there. A value may be read first: the focus stays where the user has put it meanwhile
+ */
+export function keepEditorFocus(node: string, place: EditorPlace | 'node', anew: 'start' | 'end') {
+  useEditorPlaces.setState({ focus: { node, place, anew } });
+}
+
 /** The focus, with the caret scrolled into the area's view: nothing around the area moves */
 function focusInView(area: HTMLTextAreaElement): void {
   const around: [Element, number, number][] = [];
@@ -88,13 +101,16 @@ export function useEditorFocus(node: string, place: EditorPlace | 'node', area: 
   useLayoutEffect(() => {
     const at = asked && area();
     if (!at) return;
+    const { caret, anew } = useEditorPlaces.getState().focus ?? {};
+    useEditorPlaces.setState({ focus: null });
+    const { activeElement, body } = at.ownerDocument;
+    if (anew && activeElement && activeElement !== body) return;
     if (isTextAreaElement(at)) {
       const { length } = at.value;
-      const caret = useEditorPlaces.getState().focus?.caret;
-      const { start, end } = caret?.length === length ? caret : { start: length, end: length };
+      const place = anew === 'start' ? 0 : length;
+      const { start, end } = caret?.length === length ? caret : { start: place, end: place };
       at.setSelectionRange(start, end);
       focusInView(at);
     } else at.focus({ preventScroll: true });
-    useEditorPlaces.setState({ focus: null });
   });
 }

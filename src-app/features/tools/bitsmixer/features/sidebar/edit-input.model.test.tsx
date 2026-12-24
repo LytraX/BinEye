@@ -1,6 +1,7 @@
 /**
  * An Input and a List edited in the node, the panel and the window, with their real nodes, tabs and
- * history, against a small model: random typing in whichever field takes it, the places opened and
+ * history, against a small model: random typing in whichever field takes it, undo's and redo's keys
+ * there (the field's own steps while it has one, else the sheet's), the places opened and
  * left, tabs and sheets switched, the panel and the window closed, files dropped on the Input's node, an
  * agent's edits, undo, redo and deletes. What is typed is left waiting for whatever comes next, and after
  * that:
@@ -15,6 +16,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
 import { READY } from '@features/node-canvas/monitor-sidebar/sidebar-window';
 import { editorTab } from '@features/node-canvas/monitor-sidebar/tab-model';
+import { useAppKeyboardShortcuts } from '@ui/use-menu-shortcuts';
 import { AppWindows } from '@ui/window-portal/app-windows';
 import type {
   InputNode as InputModel,
@@ -80,6 +82,7 @@ type Id = 'input' | 'list';
 const SHEETS = ['s1', 's2'] as const;
 type Sheet = (typeof SHEETS)[number];
 type Place = 'node' | 'panel' | 'window';
+type Way = 'undo' | 'redo';
 /** The text of each node on each sheet; none: the node is deleted */
 type Content = Record<Sheet, Partial<Record<Id, string>>>;
 
@@ -120,6 +123,7 @@ function openWindow(): Window {
 }
 
 function Nodes() {
+  useAppKeyboardShortcuts();
   useHistoryControls();
   const nodes = useSheetStore(s => s.nodes);
   const at = {
@@ -272,7 +276,16 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<num
   let run: string | null = null;
   let left = 0;
   let typedIn: HTMLTextAreaElement | null = null;
+  /** Typing that its own undo took back whole is no step */
+  const endRun = () => {
+    const last = undos.at(-1);
+    if (run && last && JSON.stringify(last.before) === JSON.stringify(last.after)) undos.pop();
+    run = null;
+  };
+  /** The texts each field's own undo and redo give */
+  const own = new Map<HTMLTextAreaElement, Record<'now', string> & Record<Way, string[]>>();
   const step = (sheet: Sheet, id: Id, text: string | undefined) => {
+    endRun();
     const after = { ...content, [sheet]: { ...content[sheet], [id]: text } };
     if (text === undefined) delete after[sheet][id];
     undos.push({ before: content, after, sheet });
@@ -284,13 +297,63 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<num
     const id = pick(['input', 'list'] as const);
     const node = ids[id];
     const there = content[shown][id] !== undefined;
-    const roll = random(100);
+    const roll = random(112);
     const where = areas(node);
     const live = (Object.keys(where) as Place[]).find(place => !where[place]?.readOnly);
     let event = 'nothing';
     let ends = true;
     let waits = false;
-    if (roll < 30 && there && live) {
+    const typed = (area: HTMLTextAreaElement, field: string, text: string) => {
+      if (run === field) {
+        content = { ...content, [shown]: { ...content[shown], [id]: text } };
+        undos[undos.length - 1].after = content;
+        redos.length = 0;
+      } else step(shown, id, text);
+      run = field;
+      typedIn = area;
+      waits = true;
+    };
+    /** The sheet's undo or redo of the step before what is typed now */
+    const applied = (way: Way) => {
+      endRun();
+      const made = (way === 'undo' ? undos : redos).pop();
+      if (!made) return;
+      (way === 'undo' ? redos : undos).push(made);
+      content = way === 'undo' ? made.before : made.after;
+      shown = made.sheet;
+    };
+    if (roll >= 100 && there && live) {
+      const area = where[live] as HTMLTextAreaElement;
+      const way: Way = random(3) ? 'undo' : 'redo';
+      const field = `${shown} ${id} ${live}`;
+      const goesOn = run === field;
+      if (!goesOn) press(area.ownerDocument);
+      act(() => area.focus());
+      const kept = own.get(area);
+      const isOwn = !!kept && kept.now === area.value && kept.undo.length + kept.redo.length > 0;
+      event = `${isOwn ? 'the field’s' : 'the sheet’s'} ${way} by its keys`;
+      const letter = way === 'undo' ? 'z' : 'y';
+      await act(async () => {
+        fireEvent.keyDown(area, { key: letter, code: `Key${letter.toUpperCase()}`, ctrlKey: true });
+        await Promise.resolve();
+      });
+      const text = isOwn ? kept[way].pop() : undefined;
+      if (text !== undefined && kept) {
+        kept[way === 'undo' ? 'redo' : 'undo'].push(kept.now);
+        kept.now = text;
+        typed(area, field, text);
+      } else if (isOwn) {
+        ends = !goesOn;
+      } else {
+        const sheet: Sheet = shown;
+        applied(way);
+        await settle();
+        // Its field, or the one made afresh over another value, still has the focus
+        const after = areas(node)[live];
+        if (shown === sheet && after && !after.readOnly)
+          expect(after.ownerDocument.activeElement).toBe(after);
+      }
+    } else if (roll < 30 && there && live) {
       // Typed at the end; now and then more than is committed at once
       const area = where[live] as HTMLTextAreaElement;
       const more = random(3) ? pick(['a', 'é', '\n', '😀', 'bc']) : 'long '.repeat(900);
@@ -303,15 +366,12 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<num
         fireEvent.input(area, { target: { value: area.value + more } });
         await Promise.resolve();
       });
-      const text = `${content[shown][id]}${more}`;
-      if (goesOn) {
-        const last = undos[undos.length - 1];
-        content = { ...content, [shown]: { ...content[shown], [id]: text } };
-        last.after = content;
-      } else step(shown, id, text);
-      run = field;
-      typedIn = area;
-      waits = true;
+      const was = content[shown][id] as string;
+      const text = `${was}${more}`;
+      const kept = own.get(area);
+      const undo = kept?.now === was ? kept.undo : [];
+      own.set(area, { now: text, undo: [...undo, was], redo: [] });
+      typed(area, field, text);
     } else if (roll < 42 && there) {
       event = 'edit in the panel';
       act(() => editInSidebar(node));
@@ -379,16 +439,11 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<num
       shown = shown === 's1' ? 's2' : 's1';
       act(() => useSheetsStore.getState().select(shown));
     } else if (roll < 91) {
-      const undo = random(3) > 0;
-      event = undo ? 'undo' : 'redo';
+      const way: Way = random(3) > 0 ? 'undo' : 'redo';
+      event = way;
       press(document);
-      act(() => void applyHistory(undo ? 'undo' : 'redo'));
-      const made = (undo ? undos : redos).pop();
-      if (made) {
-        (undo ? redos : undos).push(made);
-        content = undo ? made.before : made.after;
-        shown = made.sheet;
-      }
+      act(() => void applyHistory(way));
+      applied(way);
     } else if (roll < 93 && there) {
       event = 'delete';
       press(document);
@@ -425,18 +480,22 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<num
       await act(() => jest.advanceTimersByTimeAsync(600));
     }
     await settle();
+    // A field whose text another change made forgets its steps
+    for (const [area, { now }] of own)
+      if (!area.isConnected || area.value !== now) own.delete(area);
 
     const said = `seed ${seed}, event ${n}: ${event} (${id})`;
     seen.add(event);
     if (waits) continue;
     // Gone from the field, what was typed is in the document at once, before anything asks for it
-    if (typedIn && (!typedIn.isConnected || typedIn.readOnly)) {
+    const area = typedIn as HTMLTextAreaElement | null;
+    if (area && (!area.isConnected || area.readOnly)) {
       left += 1;
       expect({ said, content: stored(ids) }).toEqual({ said, content });
     }
     typedIn = null;
     if (ends) {
-      run = null;
+      endRun();
       act(() => flushHistory());
     } else act(() => flushInputs());
     expect({ said, content: stored(ids), shown: useSheetsStore.getState().activeId }).toEqual({
@@ -514,7 +573,11 @@ it('holds over random events', async () => {
       'nothing',
       'redo',
       'select the monitor',
+      'the field’s redo by its keys',
+      'the field’s undo by its keys',
       'the panel opened or closed',
+      'the sheet’s redo by its keys',
+      'the sheet’s undo by its keys',
       'the window closed',
       'type in the node',
       'type in the panel',

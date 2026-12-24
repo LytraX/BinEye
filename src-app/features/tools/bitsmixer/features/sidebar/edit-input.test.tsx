@@ -6,17 +6,30 @@
 import '@i18n';
 import { useState, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
 import { watchBar } from '@features/node-canvas/monitor-sidebar/bar-fit';
 import type { BmUiNode, InputNode, ListInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
 import { inlineRef } from '@shared/tools/bitsmixer/edit/input-value';
 import { hexToBytes } from '@shared/utils/hex';
-import { askEditorFocus, useEditorPlaces } from '@/bitsmixer/features/input-editor/editor-place';
+import {
+  askEditorFocus,
+  keepEditorFocus,
+  useEditorPlaces,
+} from '@/bitsmixer/features/input-editor/editor-place';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import {
+  applyHistory,
   flushHistory,
   historyTyping,
   resetHistory,
@@ -24,6 +37,7 @@ import {
 } from '@/bitsmixer/stores/history';
 import { shownReadOnly } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { InputTab } from './input-tab';
 
@@ -323,6 +337,29 @@ describe('*Edit here*', () => {
     expect(cover.isConnected).toBe(false);
   });
 
+  it('gives them back after a double click’s time too', () => {
+    jest.useFakeTimers();
+    try {
+      const cover = open();
+      act(() => jest.advanceTimersByTime(400));
+      expect(cover.isConnected).toBe(true);
+      act(() => jest.advanceTimersByTime(200));
+      expect(cover.isConnected).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('by a finger leaves them as they are', () => {
+    render(<Places id={add('input', '414243')} elsewhere />, { wrapper });
+    const here = document.querySelector('[data-bm-edit-here]') as HTMLElement;
+    const tap = createEvent.click(here, { detail: 1 });
+    Object.defineProperty(tap, 'pointerType', { value: 'touch' });
+    fireEvent(here, tap);
+    expect(areaIn('tab')).toBeNull();
+    expect(document.querySelector('[data-bm-press-cover]')).toBeNull();
+  });
+
   it('by the keyboard leaves them as they are', () => {
     render(<Places id={add('input', '414243')} elsewhere />, { wrapper });
     fireEvent.click(document.querySelector('[data-bm-edit-here]') as HTMLElement, { detail: 0 });
@@ -353,6 +390,50 @@ describe('the caret', () => {
     expect(areaIn('tab').selectionStart).toBe(3);
   });
   const caret = { start: 1, end: 1, length: 99 };
+
+  /** The tab over the node as the store has it */
+  function Tab({ id }: { id: string }) {
+    const node = useSheetStore(s => s.nodes.find(n => n.id === id)) as InputNode;
+    return <InputTab node={node} place="panel" />;
+  }
+  const area = () => document.querySelector('textarea') as HTMLTextAreaElement;
+  const undo = () => act(() => void applyHistory('undo'));
+
+  it('is in the field again after Clear and after its undo, and the node isn’t selected', () => {
+    const id = add('input', '414243');
+    render(<Tab id={id} />, { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    act(() => flushHistory());
+    expect([document.activeElement, area().value]).toEqual([area(), '']);
+    undo();
+    expect([document.activeElement, area().value]).toEqual([area(), 'ABC']);
+    expect(area().selectionStart).toBe(3);
+    expect(sheet().selected).toEqual([]);
+  });
+
+  it('stays where the user has put it when another value comes', () => {
+    const id = add('input', '414243');
+    render(
+      <>
+        <button>elsewhere</button>
+        <Tab id={id} />
+      </>,
+      { wrapper }
+    );
+    act(() => {
+      const source = useSourceStore.getState().sources['src-x'];
+      useSourceStore.getState().put('src-y', { ...source, ref: { ...source.ref, id: 'src-y' } });
+      sheet().setSource(id, 'src-y');
+      flushHistory();
+    });
+    const button = screen.getByRole('button', { name: 'elsewhere' });
+    act(() => button.focus());
+    undo();
+    expect(document.activeElement).toBe(button);
+    // The field's own, asked for while its value is read
+    act(() => keepEditorFocus(id, 'panel', 'end'));
+    expect(document.activeElement).toBe(button);
+  });
 });
 
 describe('a character the encoding can’t hold', () => {
@@ -398,6 +479,67 @@ describe('a character the encoding can’t hold', () => {
       useSourceStore.getState().put('src-x', { ...source, ref, value: { hex: '7a' }, size: 1 });
     });
     expect([areaIn(at).value, framed(at)]).toEqual(['z', false]);
+  });
+});
+
+describe('a text its encoding can’t hold', () => {
+  const show = () => {
+    const id = add('input', '616263', 'text', 'iso-8859-1');
+    const view = render(<Places id={id} elsewhere={false} />, { wrapper });
+    act(() => areaIn('node').focus());
+    fireEvent.input(areaIn('node'), { target: { value: 'abcΩ日' } });
+    act(() => areaIn('node').blur());
+    act(() => flushHistory());
+    return { id, ...view };
+  };
+  const says = () => document.querySelector('[data-bm-input-line]')?.textContent ?? '';
+  const chip = () => document.querySelector('[data-bm-input-encoding]') as HTMLElement;
+  const pick = async (name: RegExp) => {
+    const before = chip().textContent;
+    fireEvent.click(chip());
+    fireEvent.click(screen.getByRole('option', { name }));
+    await waitFor(() => expect(chip().textContent).not.toBe(before));
+    act(() => flushHistory());
+  };
+  const undo = () => act(() => void applyHistory('undo'));
+  const LATIN = ['abcΩ日', true, '616263'];
+  const now = (id: string) => [areaIn('node').value, says().includes('Latin-1'), hexOf(id)];
+
+  it('stays in one that can’t hold it either, and after the undo of that choice', async () => {
+    const { id } = show();
+    expect(now(id)).toEqual(LATIN);
+    await pick(/Greek \(ISO-8859-7\)/);
+    expect([areaIn('node').value, hexOf(id)]).toEqual(['abcΩ日', '616263']);
+    expect(says()).toMatch(/hold 日:/);
+    undo();
+    expect(now(id)).toEqual(LATIN);
+  });
+
+  it('is written in one that holds it, and is there again after the undo of that choice', async () => {
+    const { id } = show();
+    await pick(/UTF-8/);
+    expect([areaIn('node').value, says(), hexOf(id)]).toEqual(['abcΩ日', '', '616263cea9e697a5']);
+    undo();
+    expect(now(id)).toEqual(LATIN);
+    // Given up by typing the value itself
+    fireEvent.input(areaIn('node'), { target: { value: 'abc' } });
+    act(() => areaIn('node').blur());
+    expect([areaIn('node').value, says()]).toEqual(['abc', '']);
+  });
+
+  it('is what Copy gives', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    show();
+    fireEvent.click(document.querySelector('[data-bm-input-copy]') as HTMLElement);
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('abcΩ日'));
+  });
+
+  it('isn’t shown in another document, whose source has the same id and value', () => {
+    show().unmount();
+    act(() => useSheetsStore.setState(s => ({ documentLoad: s.documentLoad + 1 })));
+    render(<Places id={sheet().nodes[0].id} elsewhere={false} />, { wrapper });
+    expect([areaIn('node').value, says()]).toEqual(['abc', '']);
   });
 });
 

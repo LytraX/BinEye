@@ -98,7 +98,7 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   const { t } = useTranslation();
   const outRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const file = useInputFile(node, bodyRef);
+  const file = useInputFile(node, bodyRef, 'node');
   // Edited in the sidebar: the field shows the value
   const editedIn = useEditorPlace(node.id);
   const onEditHere = useCallback(() => editInNode(node.id), [node.id]);

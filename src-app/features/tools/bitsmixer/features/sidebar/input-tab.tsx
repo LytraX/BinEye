@@ -42,7 +42,7 @@ function InputEditor({ node, place, box }: EditorProps<InputNode>) {
   const engine = useNodeCanvasEngine();
   // How many files are dragged over it
   const [dropping, setDropping] = useState(0);
-  const { fieldKey, field, fileInput, failure, load } = useInputFile(node, ref);
+  const { fieldKey, field, fileInput, failure, load } = useInputFile(node, ref, place);
   useEditorHere(node.id, place);
   useFittedBar(ref, fieldKey);
 
