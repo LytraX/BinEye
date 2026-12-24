@@ -4089,12 +4089,14 @@ IV, then the last block masked with one of the two subkeys. *Cipher* says the ke
   as its one's or two's complement; their XOR; RFC 1071's Internet checksum; Fletcher-16, -32 and -64.
   - Fletcher's sums are modulo 2^k − 1 for words of k bits and are given reduced (0, never all
     ones). The words of Fletcher-32 and -64 are read little- or big-endian, and a last word that is
-    cut is filled with zero bytes.
+    too short is filled with zero bytes.
   - One's complement has two zeros: the Internet checksum of bytes that are all zero is `FFFF`, and
     one whose words add up to `FFFF` is `0000`.
 - **Luhn** (`hash.luhn.check-digit`, ISO/IEC 7812-1), own code: a text of digits, with spaces and
-  hyphens anywhere, streaming. *Check digit* is a number with no chosen width; *Valid* reads the last
-  digit as the check digit. Any other character is refused with its place.
+  hyphens anywhere, streaming. *Valid* reads the last digit as the check digit; *Digit to add* is the
+  one for a number that has none yet, with no chosen width. Any other character, and a byte that isn't
+  UTF-8, is refused with its place, a character that can't be seen by its name (`text/char_name.h`,
+  BCD encode's too).
 - Checksum's and Luhn's vectors: `protocol-oracle.py` ("The checks").
 - **Out** is a chosen unsigned integer. CRC uses the smallest supported number width that holds
   its register (8, 16, 32 or 64 bits), so CRC-24 uses 32 bits. Adler-32 uses 32 bits, and Checksum
@@ -5153,25 +5155,33 @@ in front count in a phone or card number, and BCD doesn't say whether they do.
 - **An odd number of digits** is the writer's choice in packed: a zero in front, a zero behind, or
   the filler `F` behind. Signed packed always has the zero in front, where it doesn't change the
   number.
+- **Encode** skips spaces. A hyphen isn't skipped, as it could be a minus: outside signed packed a
+  sign in front of the digits is refused with a message that names that format.
 - **Decode** refuses a half byte above 9 with its offset. *F fills the end* takes the first `F` as
-  the end of the digits, with only more `F` after it.
+  the end of the digits, with only more `F` after it. In packed, a `C` or a `D` that is only the last
+  half byte, and an `F` with nothing but `F` after it, are refused with the choice that reads them.
 - Both are whole ops: a zero in front and a minus are known only from the other end.
 
 ### LEB128 (`bridge.leb128.encode`, `bridge.leb128.decode`)
 
-Integers in groups of 7 bits (DWARF 5 section 7.6), unsigned, signed or ZigZag (Protobuf's), on
-`core/wide.h`, so up to the 1024 bits of a number value.
+Integers in groups of 7 bits (DWARF 5 section 7.6), on `core/wide.h`, so up to the 1024 bits of a
+number value. The forms: unsigned; signed, as WebAssembly's and DWARF's; ZigZag, Protobuf's `sint32`
+and `sint64`; and *int32/int64*, Protobuf's types of these names, whose 64 bits of two's complement
+are written as an unsigned number, so one below zero takes ten bytes, an `int32` too.
 
 - **Encode** takes one number or, whole, a list of them (`"accepts": ["list"]`), written one after
-  the other, each in the fewest bytes. A float, and a number below zero in Unsigned, are refused with
-  the item's place.
-- **Decode** gives *Numbers* (a list), *First* and *Rest*. *Count* stops after that many; 0 reads to
+  the other, each in the fewest bytes its form has. A float, a number below zero in Unsigned and one
+  that doesn't fit 64 bits in int32/int64 are refused with the item's place.
+- **Decode** gives *First*, *Numbers* (a list) and *Rest*. *Count* stops after that many; 0 reads to
   the end. The numbers have the chosen *Width* (32, 64, 128 bits), or with Any none.
 - **What Decode refuses,** with the offset the number starts at: one the bytes end in the middle of;
-  one that goes on past the bytes its width needs (5, 10, 19, and 147 for Any); one whose value
-  doesn't fit the width. A number written longer than it has to be, inside those, is read: linkers
-  write them so.
-- No bytes is an empty list, and only *First* fails.
+  one that goes on past the bytes its width needs (5, 10, 19, and 147 for Any; 10 in int32/int64); one
+  whose value doesn't fit the width, so in int32/int64 with *Width* 32 one that isn't an `int32`. A
+  number written longer than it has to be, inside those, is read: linkers write them so.
+- **A fault after the first number** fails *Numbers* and *Rest* alone, with the *Count* that stops before
+  it: *First* is right without them. No bytes is an empty list, and only *First* fails.
+- Numbers of up to 64 bits, nearly all there are, are read without `core/wide.h`: about 50 ns each
+  natively, where the wide integers take 200 to 1500.
 
 ### Parse TLV (`parse.tlv.parse`)
 
@@ -5179,11 +5189,13 @@ Elements of a tag, a length and a value as a record tree over the input (`record
 Parse ASN.1's: an array of objects with `tag`, `offset`, `headerLength`, `length` (the value's) and
 `hex` (its first 64 KiB, then `hexCut`), each over its element's bytes, so its row marks them in Hex.
 
-- **Fixed:** *Tag* and *Length* of 1, 2 or 4 bytes in either *Byte order*; `tagNumber` is the tag as a
-  number. *Length counts* says whether the length has the tag and itself in it, as RADIUS's has.
+- **Fixed:** *Tag bytes* and *Length bytes* of 1, 2 or 4 in either *Byte order*; `tagNumber` is the tag
+  as a number. *Length counts* says whether the length has the tag and itself in it, as RADIUS's has.
 - **EMV:** ISO/IEC 7816-4's BER-TLV. Bit 6 of a tag's first byte says its value is more elements, which
   are its `children`. A tag has up to 4 bytes, a length 1 to 5 (`00` to `7F`, `81` to `84`). Zeros between
-  elements are an item with `padding: true`.
+  elements are an item with `padding: true`, and so are bytes of `FF` that fill the rest of the input or
+  of the parent, as in a card's record that isn't full (ISO/IEC 7816-4:1995, annex D.1, which has no tag
+  `FF`). An indefinite length (`80`) is refused with a message that names Parse ASN.1.
 - **A length that doesn't fit is refused** with its element's offset, wherever it is, unlike Parse
   ASN.1's later elements: with a wrong size every length after it is at random too. The bytes at the end
   that are too few for a tag and a length are a last item with `trailing: true` and a note.

@@ -68,14 +68,14 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 - BitsMixer: **Checksum** gives the small checksums of protocols and firmware: the sum of all bytes, with
   its one's or two's complement, their XOR, the Internet checksum (RFC 1071) and Fletcher's three.
-- BitsMixer: **Luhn** gives the check digit of a card number or an IMEI, and says whether a number that
-  already has one is right.
+- BitsMixer: **Luhn** says whether the check digit at the end of a card number or an IMEI is right, and
+  gives the one to add to a number without it.
 - BitsMixer: **CMAC** gives the MAC of a message made with AES or Triple DES (NIST SP 800-38B, RFC 4493).
 - BitsMixer: **BCD encode** and **BCD decode** write decimal digits in half bytes and read them back:
   packed in either digit order, signed as in COMP-3, or unpacked, with the F that fills phone and card
   numbers.
 - BitsMixer: **LEB128 encode** and **LEB128 decode** write and read the varints of Protobuf, WebAssembly
-  and DWARF: one number or a list of them, unsigned, signed or ZigZag.
+  and DWARF: one number or a list of them, unsigned, signed, ZigZag, or as Protobuf's int32 and int64.
 - BitsMixer: **Parse TLV** reads elements of a tag, a length and a value into a tree whose rows mark their
   bytes in Hex: tags and lengths of 1, 2 or 4 bytes, or the nested ones of EMV cards.
 
