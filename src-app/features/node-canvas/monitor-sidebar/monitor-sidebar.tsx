@@ -157,8 +157,6 @@ function LockButton({ locked, onChange }: { locked: boolean; onChange: (on: bool
 /** What a window with panes adds to one */
 export interface PaneParts {
   pane: number;
-  /** Another pane is in use: this one's active tab is quieter */
-  quiet?: boolean;
   /** The tab menu's items for the panes */
   paneItems?: (id: string, close: () => void) => ReactNode;
   /** The strip's last control while the pane has no tab */
@@ -178,7 +176,7 @@ export function useSidebarParts<Mode extends string>(
     onReveal,
     menuItems,
   }: MonitorSidebarParts<Mode>,
-  { pane, quiet = false, paneItems, emptyTrail }: PaneParts
+  { pane, paneItems, emptyTrail }: PaneParts
 ): { header: ReactNode; body: ReactNode; menu: ReactNode } {
   const { t } = useTranslation();
   const bodyId = useId();
@@ -224,7 +222,6 @@ export function useSidebarParts<Mode extends string>(
       pinLabel={`${t('ui.monitorSidebar.pin')}: ${t('ui.monitorSidebar.pinHint')}`}
       unpinLabel={`${t('ui.monitorSidebar.unpin')}: ${t('ui.monitorSidebar.unpinHint')}`}
       controls={bodyId}
-      className={quiet ? styles.quiet : undefined}
       surfaceColor={colors.background}
       surfaceTextColor={colors.title}
       trail={

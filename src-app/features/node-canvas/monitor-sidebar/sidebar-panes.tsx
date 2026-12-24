@@ -85,7 +85,6 @@ export function MonitorSidebarColumn<Mode extends string>({
               pane={pane.id}
               first={at === 0}
               last={at === panes.length - 1}
-              quiet={pane.id !== inUse}
               cantSplitRight={refusal(false)}
               cantSplitDown={refusal(true)}
             />
@@ -113,7 +112,6 @@ interface SidebarPaneProps {
   pane: number;
   first: boolean;
   last: boolean;
-  quiet: boolean;
   cantSplitRight?: string;
   cantSplitDown?: string;
 }
@@ -123,7 +121,6 @@ const SidebarPane = memo(function SidebarPane<Mode extends string>({
   pane,
   first,
   last,
-  quiet,
   cantSplitRight,
   cantSplitDown,
   ...parts
@@ -145,7 +142,6 @@ const SidebarPane = memo(function SidebarPane<Mode extends string>({
   );
   const { header, body, menu } = useSidebarParts(parts, {
     pane,
-    quiet,
     paneItems(id, close) {
       const then = (act: () => void) => () => {
         close();

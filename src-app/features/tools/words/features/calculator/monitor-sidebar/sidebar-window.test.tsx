@@ -32,6 +32,7 @@ import { setMonitorsSetting, useWordsSettingsStore } from '@/words/stores/words-
 import { useHistoryControls } from '@/words/features/history-controls';
 import { Surface } from '@/words/features/surface/surface';
 import { layOut, monitorSheets } from './monitor-sidebar-test-utils';
+import { newWindowTabs, windowTabs } from './monitor-tabs';
 import { sidebarWindow } from './sidebar-window';
 
 jest.mock('@/words/features/main-toolbar', () => ({ MainToolbar: () => null }));
@@ -142,6 +143,9 @@ beforeEach(async () => {
     setActiveSheet(A);
     setMonitorsSetting('open', true);
     setMonitorsSetting('windowPlace', []);
+    setMonitorsSetting('windowPanes', []);
+    setMonitorsSetting('windowStacked', false);
+    Object.assign(windowTabs, newWindowTabs());
   });
   render(
     <MemoryRouter initialEntries={['/tools/words']}>
@@ -325,6 +329,78 @@ describe('its tabs', () => {
     select('led');
     select('num2');
     expect([inPanel().scrollTop, view().scrollTop]).toEqual([0, 300]);
+  });
+});
+
+describe('its panes', () => {
+  const paneEls = () => [
+    ...latest().document.querySelectorAll<HTMLElement>('[data-monitor-sidebar-pane]'),
+  ];
+  const shownNow = () => paneEls().map(shownIn);
+  const split = (pane: number, tab: number, name: string) => {
+    fireEvent.contextMenu(tabsIn(paneEls()[pane])[tab]);
+    fireEvent.click(within(latest().document.body).getByText(name));
+  };
+
+  it('split from a tab’s menu, a selection going to the one in use, or the next not locked', () => {
+    openWindow();
+    select('num');
+    split(0, 0, 'Split down');
+    expect(shownNow()).toEqual(['', 'num']);
+    select('led');
+    expect(shownNow()).toEqual(['led', 'num']);
+    // Its tab is there: shown, not opened again
+    select('num');
+    expect(shownNow()).toEqual(['led', 'num']);
+    lockIn(paneEls()[0]);
+    select('col');
+    expect(shownNow()).toEqual(['led', 'col']);
+    expect(shownIn(panel())).toBe('col');
+    lockIn(paneEls()[1]);
+    select('bits');
+    expect([...shownNow(), shownIn(panel())]).toEqual(['led', 'col', 'bits']);
+  });
+
+  it('keep how far down a view is when its tab moves', () => {
+    openWindow();
+    select('led');
+    split(0, 0, 'Split down');
+    select('num2');
+    pinIn(paneEls()[0]);
+    const there = paneEls()[0].querySelector('[data-words-monitor-view]') as HTMLElement;
+    fireEvent.scroll(there, { target: { scrollTop: 300 } });
+    split(0, 0, 'Move to the next pane');
+    expect(paneEls()).toHaveLength(1);
+    expect(names(column())).toEqual(['LED Monitor', 'Number Monitor']);
+    expect(view().scrollTop).toBe(300);
+  });
+
+  it('are back when the app starts again, each with its pins and its lock', async () => {
+    openWindow();
+    select('num');
+    split(0, 0, 'Split down');
+    select('led');
+    lockIn(paneEls()[0]);
+    const stored = () =>
+      (JSON.parse(localStorage.getItem(PINS_KEY) ?? '{}') as { sheets?: Record<string, object> })
+        .sheets?.[A];
+    await waitFor(() =>
+      expect(stored()).toMatchObject({ windowPins: ['led..lock', 'num'], windowPanes: { num: 2 } })
+    );
+    expect(useWordsSettingsStore.getState().sheets.calculator.sidebar).toMatchObject({
+      windowPanes: [
+        { id: 1, share: 0.5 },
+        { id: 2, share: 0.5 },
+      ],
+      windowStacked: true,
+    });
+    act(() => sidebarWindow.close());
+    Object.assign(windowTabs, newWindowTabs());
+    act(() => setActiveSheet(B));
+    act(() => setActiveSheet(A));
+    openWindow();
+    await waitFor(() => expect(shownNow()).toEqual(['led', 'num']));
+    expect(windowTabs.state.panes[1].locked).toBe(true);
   });
 });
 

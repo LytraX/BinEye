@@ -29,7 +29,7 @@ import { SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
 import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import { MonitorSidebar } from './monitor-sidebar';
 import { SidebarWindowHost } from './sidebar-window-view';
-import { showInSidebar, sidebarTabs, windowTabs } from './sidebar';
+import { newWindowTabs, showInSidebar, sidebarTabs, windowTabs } from './sidebar';
 import { SidebarTabs } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 import { hostPins, windowPins } from './pins-host';
 import {
@@ -51,13 +51,16 @@ jest.mock('@/bitsmixer/features/document/document', () => ({ documents: { docId:
 /** The device: the panel's pins and the window's, each under a key of its own */
 jest.mock('./pins-host', () => {
   const device = new Map<string, readonly string[]>();
+  const panesOf: Record<string, Record<string, number>> = {};
   const backend = (prefix: string) => ({
     scope: () => 'file',
     read: (_file: string, sheet: string) => Promise.resolve(device.get(prefix + sheet) ?? null),
-    write: (_file: string, sheet: string, pins: readonly string[]) => {
+    write: (_file: string, sheet: string, pins: readonly string[], places = {}) => {
       device.set(prefix + sheet, [...pins]);
+      panesOf[prefix + sheet] = places;
       return Promise.resolve();
     },
+    placesOf: (_file: string, sheet: string) => panesOf[prefix + sheet] ?? {},
   });
   return { device, hostPins: backend('pins:'), windowPins: backend('window-pins:') };
 });
@@ -516,6 +519,81 @@ describe('its own tabs', () => {
     fireEvent.click(within(win.document.body).getByRole('option', { name: to }));
     await waitFor(() => expect(modeIn(win.document)).toBe(to.toLowerCase()));
     expect({ panel: modeIn(document), node: node().mode }).toEqual(before);
+  });
+});
+
+describe('its panes', () => {
+  beforeEach(() => {
+    const { setSidebarSetting } = useBmSettings.getState();
+    act(() => {
+      setSidebarSetting('windowPanes', []);
+      setSidebarSetting('windowStacked', false);
+    });
+    Object.assign(windowTabs, newWindowTabs());
+  });
+
+  const panes = () =>
+    [...latest().win.document.querySelectorAll('[data-monitor-sidebar-pane]')].map(pane => ({
+      tabs: [...pane.querySelectorAll('[data-tab-id]')].map(el => el.getAttribute('data-tab-id')),
+      shows: pane
+        .querySelector('[data-monitor-sidebar-body]')
+        ?.getAttribute('data-monitor-sidebar-body'),
+      inUse: pane.hasAttribute('data-in-use'),
+    }));
+  function splitOff(id: string) {
+    const { win } = latest();
+    Object.defineProperty(
+      (win as Window & typeof globalThis).HTMLElement.prototype,
+      'clientWidth',
+      {
+        configurable: true,
+        get: () => 900,
+      }
+    );
+    act(() => void win.dispatchEvent(new win.Event('pagehide')));
+    ready();
+    const { document: doc } = win;
+    fireEvent.contextMenu(doc.querySelector(`[data-tab-id="${id}"]`) as Element);
+    fireEvent.click(within(doc.body).getByText('Split right'));
+  }
+
+  it('split from a tab’s menu, a selection going to the one in use, or the next not locked', () => {
+    const [report, hex, other] = setup();
+    fireEvent.click(button());
+    ready();
+    select(hex);
+    splitOff(hex);
+    expect(panes()).toEqual([
+      { tabs: [], shows: '', inUse: true },
+      { tabs: [hex], shows: hex, inUse: false },
+    ]);
+    select(report);
+    expect(panes()[0]).toEqual({ tabs: [report], shows: report, inUse: true });
+    act(() => windowTabs.setLocked(true));
+    select(other);
+    expect(panes().map(pane => pane.shows)).toEqual([report, other]);
+    // It follows alone
+    expect(shownIn(document, 'body')).toBe(other);
+  });
+
+  it('are back when the app starts again, each with its pins', async () => {
+    const [report, hex] = setup();
+    fireEvent.click(button());
+    ready();
+    select(hex);
+    splitOff(hex);
+    select(report);
+    act(() => windowTabs.pin(report));
+    await settle();
+    const { activeId } = useSheetsStore.getState();
+    expect(device.get(`window-pins:${activeId}`)).toEqual([report, hex]);
+    act(() => sidebarWindow.close());
+    Object.assign(windowTabs, newWindowTabs());
+    fireEvent.click(button());
+    ready();
+    act(() => showInSidebar(hex));
+    await settle();
+    expect(panes().map(pane => pane.tabs)).toEqual([[report], [hex]]);
   });
 });
 

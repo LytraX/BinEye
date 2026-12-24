@@ -109,7 +109,7 @@
 }
 
 // The tab shown in a pane that isn't the one in use
-.quiet [aria-selected='true'] {
+.pane:not([data-in-use]) .columnHeader [aria-selected='true'] {
   color: color-mix(in srgb, var(--tab-surface-text) 55%, var(--tab-surface));
 }
 
