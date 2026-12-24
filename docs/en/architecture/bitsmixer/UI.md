@@ -1607,7 +1607,8 @@ opens an editor. What such a tab is, for every tool: "An editor's tab" in
   while the other place has the tab moves it.
 - **The caret** comes along to the place that opens, in view; a field that had none starts at its end.
 - **_Edit here_** brings the bar's buttons back under the pointer, so they are covered until it moves
-  (`useEditHere`): the second press of a double click reaches none of them.
+  or half a second is over (`useEditHere`): the second press of a double click reaches none of them. A finger's
+  tap has no cover.
 - **A long text** (past 64 K characters) follows in the node once the typing pauses for a second, as the
   browser lays it out whole for each change.
 - **What was typed** is committed before the editor goes anywhere (`flushInputs`, and each field's own as it's

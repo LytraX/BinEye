@@ -133,7 +133,9 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
           className={cc([styles.inputBody, styles.listInputBody])}
           onMouseDown={e => e.stopPropagation()}
         >
-          <div className={cc([styles.row, styles.itemTypeRow])}>
+          <div
+            className={cc([styles.row, styles.itemTypeRow, editedIn && styles.itemTypeElsewhere])}
+          >
             <span className={styles.paramLabel}>
               {label('itemType')}
               <HoverHint
