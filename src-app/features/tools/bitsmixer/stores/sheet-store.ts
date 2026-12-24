@@ -502,7 +502,8 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     const fills = fields.filter(
       p =>
         Object.prototype.hasOwnProperty.call(values, p.id) &&
-        paramShown({ params: fields }, p, node.params) &&
+        // With the value being set: it may be what shows the others
+        paramShown({ params: fields }, p, { ...node.params, [param]: values[param] }) &&
         !edges.some(e => e.to.node === id && e.to.port === p.id)
     );
     if (!fills.some(p => p.id === param) || !editable('setParam', id, param)) return;

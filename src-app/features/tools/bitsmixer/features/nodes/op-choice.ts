@@ -7,8 +7,12 @@
 import { useEffect, useState } from 'react';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
-import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
+import { specOf } from '@shared/tools/bitsmixer/ops';
+import type { BmErrorInfo, BmParam } from '@shared/tools/bitsmixer/client/types';
+import type { ImageInfo } from '@shared/tools/bitsmixer/image-value';
 
 /** By op: the parameter, the value that lets the op choose, and the output it names its choice on */
 export const OP_CHOICES: Readonly<
@@ -117,4 +121,41 @@ export function useOpCount(
   const shown = now === undefined ? last : now;
   if (held.nodeId !== nodeId || held.count !== shown) setHeld({ nodeId, count: shown });
   return shown;
+}
+
+/**
+ * By op and parameter: the choice that takes a number from another parameter in place of the one the
+ * op works out (Make image's Fixed), and that number of the image the op gives
+ */
+const OP_WORKED_OUT: Readonly<
+  Record<
+    string,
+    Record<string, { value: string; param: string; number: (image: ImageInfo) => number }>
+  >
+> = {
+  'image.raw.make': {
+    stride: { value: 'fixed', param: 'rowBytes', number: image => image.rowBytes },
+    height: { value: 'fixed', param: 'rows', number: image => image.height },
+  },
+};
+
+/**
+ * What choosing `value` also sets, so that it starts from the picture on the screen: the number the
+ * op worked out. Null: nothing, as when a number was typed there before
+ */
+export function useWorkedOut(
+  nodeId: string | null,
+  opId: string,
+  param: string,
+  current: BmParam | undefined
+): (value: string) => Record<string, BmParam> | null {
+  const kept = OP_WORKED_OUT[opId]?.[param];
+  const image = useImageFacts(nodeId, undefined, !!kept && current !== kept.value);
+  return value => {
+    if (!kept || !image || value !== kept.value) return null;
+    const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
+    const own = specOf(opId)?.params.find(p => p.id === kept.param)?.default;
+    if (node?.kind !== 'op' || (node.params[kept.param] ?? own) !== own) return null;
+    return { [param]: value, [kept.param]: kept.number(image) };
+  };
 }
