@@ -113,8 +113,7 @@ void Graph::wireExpanded(const Wire& w) {
 }
 
 void Graph::stopExpanded(const PortRef& to) {
-    if (auto it = nodes_.find(to.node); it != nodes_.end())
-        it->second.noValue.push_back(to.port);
+    if (auto it = nodes_.find(to.node); it != nodes_.end()) it->second.noValue.push_back(to.port);
 }
 
 const std::string* Node::stoppedBy() const {
