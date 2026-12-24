@@ -302,7 +302,7 @@ export function grownFrames(
   const chosen = new Set(nodes);
   if (!chosen.size) return [];
   const put: { place: Rect; own: ReadonlySet<string> }[] = [{ place, own: chosen }];
-  const grown = new Map<string, FramePlace>();
+  const grown = new Map<string, FramePlace & Rect>();
   const all = outwards(others, rects);
   for (const { frame, own } of all) {
     // One that lies in the new place is an inner frame, though it holds the same nodes
