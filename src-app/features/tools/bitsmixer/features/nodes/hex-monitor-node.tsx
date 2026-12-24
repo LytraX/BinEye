@@ -57,7 +57,8 @@ import {
   useMonitorCopy,
   type ByteRange,
 } from './monitor-copy-button';
-import { imageFactsText, useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
+import { imageText } from '@shared/tools/bitsmixer/image-text';
+import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { MonitorSizeChip } from './monitor-size-chip';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
@@ -288,7 +289,7 @@ function HexMonitorViewImpl({
     sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(bytes) });
   }
 
-  if (image) sizeText = imageFactsText(image);
+  if (image) sizeText = imageText(image);
 
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.hex.noInput');

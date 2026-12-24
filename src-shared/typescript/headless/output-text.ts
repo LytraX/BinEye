@@ -1,9 +1,9 @@
 /** Results as text for people: the values to stdout, and what there is to say of them to stderr */
+import { imageText } from '../tools/bitsmixer/image-text';
 import { formatSize } from '../utils/format-size';
 import {
   printJson,
   type CheckRowOutcome,
-  type PictureFacts,
   type RecordSummary,
   type RunError,
   type RunOutput,
@@ -18,20 +18,6 @@ function summaryText({ format, textSize, items, matches }: RecordSummary): strin
     matches === undefined ? undefined : say('cli.output.summary.matches', { count: matches }),
   ];
   return facts.filter(Boolean).join(', ');
-}
-
-/** An image's size and pixel format, as its views' bars say them */
-function pictureText({ width, height, format, leftOver }: PictureFacts): string {
-  const number = (n: number) => n.toLocaleString('en');
-  const said = [
-    `${number(width)} × ${number(height)}`,
-    say(`tools.bitsmixer.image.formats.${format}`),
-  ];
-  if (leftOver)
-    said.push(
-      say('tools.bitsmixer.image.leftOut', { count: leftOver, formatted: number(leftOver) })
-    );
-  return said.join(' · ');
 }
 
 function itemText(item: unknown): string {
@@ -51,7 +37,7 @@ export function valueText(output: RunOutput): string | null {
   if (items) return items.map(itemText).join('\n');
   if (record) return printJson(record);
   if (text !== undefined) return text;
-  if (picture) return pictureText(picture);
+  if (picture) return imageText({ ...picture, leftOut: picture.leftOver }, 'after');
   if (number !== undefined) return String(number);
   if (bool !== undefined) return String(bool);
   // A number this build can't read has its bytes

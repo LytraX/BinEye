@@ -11,7 +11,8 @@ import { CHECK_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes'
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
-import { imageFactsText, useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
+import { imageText } from '@shared/tools/bitsmixer/image-text';
+import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { useMonitorInput } from '@/bitsmixer/features/nodes/monitor-view';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
@@ -64,7 +65,7 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
   const image = useImageFacts(endNode, sourcePort, isImage && !blocked);
   const listRefused = wiredType !== undefined && isList(wiredType) ? t(`${K}.list`) : null;
   const sizeText = isImage
-    ? image && imageFactsText(image)
+    ? image && imageText(image)
     : !blocked && !listRefused && value
       ? value.size !== null
         ? formatSize(value.size)

@@ -12,7 +12,8 @@ import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { ScalarSummary } from '../scalar-value';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { useRecordFacts } from '../record-facts';
-import { imageFactsText, useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
+import { imageText } from '@shared/tools/bitsmixer/image-text';
+import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { RecordChip } from '../record-in-view';
 import { typeWords } from '@shared/tools/bitsmixer/type-words';
 import styles from '../bm-node.module.scss';
@@ -55,7 +56,7 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
     ) : null;
   }
   if (isImage) {
-    return image ? <span className={styles.inputSize}>{` · ${imageFactsText(image)}`}</span> : null;
+    return image ? <span className={styles.inputSize}>{` · ${imageText(image)}`}</span> : null;
   }
   if (!value) return null;
   if (isScalar(source.type)) {

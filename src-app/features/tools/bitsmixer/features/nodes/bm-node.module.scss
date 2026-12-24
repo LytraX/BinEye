@@ -258,6 +258,11 @@
   min-width: 0;
 }
 
+// Words, not a value: narrower, so an image's size and what it left out fit the row
+.stripFacts {
+  font-family: inherit;
+}
+
 .stripQuiet,
 .quiet {
   color: var(--joy-palette-text-tertiary);

@@ -3,29 +3,11 @@
  * say of it ("8,160 × 6,120 · RGBA 8"). Read again when the node's value key changes.
  */
 import { useEffect, useState } from 'react';
-import i18n from 'i18next';
 import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import { readImageInfo } from '@shared/tools/bitsmixer/image-read';
 import type { ImageInfo } from '@shared/tools/bitsmixer/image-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
-
-/** An image's size and pixel format, with what it left out of its bytes when `leftOut` */
-export function imageFactsText(info: ImageInfo, leftOut = false): string {
-  const number = (n: number) => n.toLocaleString(i18n.language);
-  const said = [
-    `${number(info.width)} × ${number(info.height)}`,
-    i18n.t(`tools.bitsmixer.image.formats.${info.format}`),
-  ];
-  if (leftOut && info.leftOut > 0)
-    said.push(
-      i18n.t('tools.bitsmixer.image.leftOut', {
-        count: info.leftOut,
-        formatted: number(info.leftOut),
-      })
-    );
-  return said.join(' · ');
-}
 
 /** The facts of the image a node's port gives (its first output when absent), while `active` */
 export function useImageFacts(

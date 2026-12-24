@@ -64,7 +64,7 @@ import {
   zoomOut,
 } from '@shared/tools/bitsmixer/image-model';
 import { useImageData, type ImageData } from './use-image-data';
-import { imageFactsText } from './use-image-facts';
+import { imageText } from '@shared/tools/bitsmixer/image-text';
 import { useBarFold } from './use-bar-fold';
 
 /** The bar over the picture, in CSS px */
@@ -192,7 +192,7 @@ function ImageMonitorViewImpl({
 
   const header =
     data.state === 'ready' && data.info
-      ? imageFactsText(data.info)
+      ? imageText(data.info)
       : data.state === 'ready'
         ? imageHeader(
             data.type,

@@ -37,7 +37,8 @@ import { useRecordJson } from './record-json';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { PreviewSummary } from '@shared/tools/bitsmixer/op-spec';
 import { useTextGrid } from './text-art';
-import { imageFactsText, useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
+import { imageText } from '@shared/tools/bitsmixer/image-text';
+import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { HtmlErrorsNote } from './html-errors-note';
 import { OutputFormatBadge } from './output-format-badge';
 import { engineScope, nodeOfEnginePath } from '@/bitsmixer/stores/open-chain';
@@ -368,9 +369,9 @@ export const ResultStrip = memo(function ResultStrip({
     );
   } else if (isImage && image) {
     // Its size and format: its first bytes are a pixel or two
-    const facts = imageFactsText(image, true);
+    const facts = imageText(image, 'instead');
     content = (
-      <span className={styles.stripText} title={facts} data-bm-image-facts>
+      <span className={cc([styles.stripText, styles.stripFacts])} title={facts} data-bm-image-facts>
         {facts}
       </span>
     );
