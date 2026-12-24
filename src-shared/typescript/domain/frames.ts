@@ -290,7 +290,8 @@ const sharing = <F extends Rect>(
 /**
  * The frames that grow for one put at `place` around `nodes`, at their new places: those of `others`
  * that hold all its nodes and whose title or edge it would cover, and so on outwards. One without
- * room for it stays as it is
+ * room for it stays as it is. One that grows leaves the titles of those that share some of its nodes
+ * free, as a new one does
  */
 export function grownFrames(
   place: Rect,
@@ -301,24 +302,28 @@ export function grownFrames(
   const chosen = new Set(nodes);
   if (!chosen.size) return [];
   const put: { place: Rect; own: ReadonlySet<string> }[] = [{ place, own: chosen }];
-  const grown: FramePlace[] = [];
-  for (const { frame, own } of outwards(others, rects)) {
+  const grown = new Map<string, FramePlace>();
+  const all = outwards(others, rects);
+  for (const { frame, own } of all) {
     // One that lies in the new place is an inner frame, though it holds the same nodes
     if (!isSubset(chosen, own) || leavesFree(place, frame)) continue;
     const covering = put.filter(p => isSubset(p.own, own) && !leavesFree(frame, p.place));
     if (!covering.length) continue;
     const was = rectOf(edgesOf(frame));
     const free = freeOf(was, othersThan(own, rects));
-    const next = aroundFrames(
+    const close = aroundFrames(
       was,
       covering.map(p => p.place),
       free
     );
-    if (sameData(next, was)) continue;
+    if (sameData(close, was)) continue;
+    // Two that share the nodes grow alike, to the same corner
+    const shares = sharing(own, all).map(f => grown.get(f.id) ?? f);
+    const next = clearOf(close, shares.map(edgesOf).map(rectOf), free);
     put.push({ place: next, own });
-    grown.push({ id: frame.id, ...next });
+    grown.set(frame.id, { id: frame.id, ...next });
   }
-  return grown;
+  return [...grown.values()];
 }
 
 /** Where a frame goes, and the frames around it that grow for it */

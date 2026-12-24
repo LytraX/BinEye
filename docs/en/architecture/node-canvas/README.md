@@ -1117,7 +1117,8 @@ tools have them from the same code:
   grows to go around it with the same room, and so on outwards, in the same change (`grownFrames`). A drag or a
   resize by hand makes no other frame larger.
 - **Around some of another frame's nodes**, the new one leaves that frame's title free (`clearOf`): it goes
-  around the frame when it would hold it whole, else it starts above it and has no side in common with it.
+  around the frame when it would hold it whole, else it starts above it and has no side in common with it. So
+  does a frame that grows for one in it (`grownFrames`).
 - **It grows over no node that isn't in it** for a title or a frame inside: neither into the frame nor under
   its title (`freeOf`). Where the whole room would, an edge stays, and only a title's bar goes above the other
   frame's; where that would too, the titles lie over each other. A node that a frame around the chosen nodes

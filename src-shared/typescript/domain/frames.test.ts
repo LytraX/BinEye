@@ -262,6 +262,30 @@ describe('a frame beside nodes that are not in it', () => {
     ]);
   });
 
+  it('grows clear of the title of one that grows with it, around a node they share', () => {
+    // 3 × 3 nodes: a row's and a column's frame, then one around the node in both
+    const grid = new Map(
+      Array.from({ length: 9 }, (_, k) => [
+        `n${k + 1}`,
+        rect((k % 3) * 420, Math.floor(k / 3) * 390, 300, 200),
+      ])
+    );
+    let frames: readonly SheetFrame[] = [];
+    for (const own of [['n5', 'n6'], ['n5', 'n8'], ['n5']]) {
+      const room = frameAround(own, grid, frames);
+      frames = withFrame(frames, room?.place as Rect, {}, room?.others)?.frames ?? [];
+    }
+    const [row, column, one] = frames;
+    expect(frames.map(f => nodesInFrame(f, grid))).toEqual([['n5', 'n6'], ['n5', 'n8'], ['n5']]);
+    const bar = (f: Rect) => ({ ...f, height: FRAME_BAR_HEIGHT });
+    for (const [a, b] of [
+      [row, column],
+      [row, one],
+      [column, one],
+    ])
+      expect(rectsOverlap(bar(a), bar(b))).toBe(false);
+  });
+
   it('never holds a node beyond the chosen ones for a title, on 500 random sheets', () => {
     let state = 1;
     const random = (n: number) => {
