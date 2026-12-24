@@ -3580,7 +3580,8 @@ a wire's types are checked against what its source gives at that moment, and a n
 gives a list only once its list is wired in. A loaded graph's wires came sorted by their target
 (the page's order), so a run of ops such as a test per item then All (or a user's URL decode per
 item then Join, when Join's id sorted first) was refused with `graphTypeMismatch`. Both now connect
-a node's inputs before the wires out of it. Graph scenario `graphs/load-order.json`.
+a node's inputs before the wires out of it. Graph scenario `graphs/load-order.json`. Edits given as
+one are checked only at their end ("Edits" below), where the order doesn't matter to the types.
 
 **The proofs:**
 - the vectors: Size and Length on made texts with characters of every UTF-8 length; Equal on
@@ -8607,7 +8608,12 @@ Out: **Distance**, a number.
 - **Edits** (`Edit`): set or reset a parameter, connect or disconnect a wire, add or remove a node,
   toggle bypass, set a node's limits, set an input's value, set or clear its repeat (`setRepeat`);
   add, replace or drop a chain's definition, and give an instance another (`setChain`,
-  `dropChain`, `setNodeChain`, "Chains" below). Each makes a new generation.
+  `dropChain`, `setNodeChain`, "Chains" below). Several can be given as one
+  (`{ "cmd": "edit", "edits": [ … ] }`): they're applied in order to one copy of the graph, which is
+  then checked, expanded and run once, as one new generation. A node a wire goes to and a free port
+  are asked for as each edit is applied; loops, types, and an instance's repeat and bypass only at
+  the end, so the graph may be wrong between two of them. A refusal of any leaves the graph as it
+  was. Graph scenario `graphs/edits.json`.
 - **Chains** (below): the graph holds definitions by name and `chain` nodes that use them, checked
   at their interface as an op at its ports; the evaluator runs the graph expanded.
 - **The wires are indexed** by their target port and by their source and target nodes, built when
@@ -8709,10 +8715,10 @@ again.
 
 ### Generations, cancel, states and progress
 
-- **Every edit makes a new generation.** The keys are worked out again; work whose key isn't in the
-  new graph is stale, and is cancelled by its token (requests on it end as *stale*). Work whose key
-  is still there goes on: an edit downstream doesn't stop the run upstream. A fused run whose last
-  nodes changed keeps its first ones.
+- **Every edit makes a new generation**, and so do several given as one. The keys are worked out
+  again; work whose key isn't in the new graph is stale, and is cancelled by its token (requests on
+  it end as *stale*). Work whose key is still there goes on: an edit downstream doesn't stop the run
+  upstream. A fused run whose last nodes changed keeps its first ones.
 - **Cancel:** a ticket's `cancel()` cancels the work no other request needs. Ops check the token
   once per chunk, so a cancel lands within a chunk (14.5.2: under 50 ms).
 - **A paused prefix stays.** A run paused at its prefix (*partial*: what was asked for is made,

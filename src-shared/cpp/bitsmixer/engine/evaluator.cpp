@@ -5161,35 +5161,46 @@ uint64_t Evaluator::load(const Graph& graph) {
     return core_->setGraph(std::move(x.graph));
 }
 
-uint64_t Evaluator::edit(const Edit& edit) {
+uint64_t Evaluator::edit(const std::vector<Edit>& edits) {
     std::lock_guard<std::mutex> l(core_->mu);
-    Graph g = core_->doc.applied(edit); // throws with the graph unchanged
+    auto& c = *core_;
+    Graph g = c.doc.applied(edits); // throws with the graph unchanged
     // Every instance expanded again: one generation, and an inner node whose recipe didn't
     // change keeps its key, so its value
     Expansion x = expand(g);
-    if (edit.kind == Edit::Kind::SetLimits) {
-        // maxInput isn't in the key (it never changes a value, only refuses one): forget the
-        // node's failed runs, which a limit may have decided; an instance's, its inner nodes'
-        auto& c = *core_;
-        std::vector<NodeId> nodes{edit.nodeId};
-        if (auto it = c.instances.find(edit.nodeId);
-            it != c.instances.end() && it->second.mode == ChainInstance::Mode::Inlined)
-            nodes = it->second.inner;
-        for (auto& id : nodes) {
-            const Node* n = c.graph.node(id);
-            if (!n || (!n->spec && !EvalCore::keptChain(*n))) continue;
-            for (size_t p = 0; p < EvalCore::outCount(*n); ++p) {
-                if (auto k = c.valueKey(id, p)) {
-                    auto it = c.runs.find(*k);
-                    if (it != c.runs.end() && (it->second->failed || it->second->cut))
-                        c.runs.erase(it);
+    // maxInput isn't in the key (it never changes a value, only refuses one): forget the failed
+    // runs of a node with new limits, which a limit may have decided; an instance's, its inner
+    // nodes'. A node that takes the place of one with its id may bring other limits too.
+    std::vector<NodeId> limited;
+    for (auto& e : edits) {
+        if (e.kind == Edit::Kind::SetLimits) limited.push_back(e.nodeId);
+        if (e.kind == Edit::Kind::AddNode && c.doc.node(e.node.id)) limited.push_back(e.node.id);
+    }
+    auto forget = [&] {
+        for (auto& limitedId : limited) {
+            std::vector<NodeId> nodes{limitedId};
+            if (auto it = c.instances.find(limitedId);
+                it != c.instances.end() && it->second.mode == ChainInstance::Mode::Inlined)
+                nodes = it->second.inner;
+            for (auto& id : nodes) {
+                const Node* n = c.graph.node(id);
+                if (!n || (!n->spec && !EvalCore::keptChain(*n))) continue;
+                for (size_t p = 0; p < EvalCore::outCount(*n); ++p) {
+                    if (auto k = c.valueKey(id, p)) {
+                        auto it = c.runs.find(*k);
+                        if (it != c.runs.end() && (it->second->failed || it->second->cut))
+                            c.runs.erase(it);
+                    }
                 }
             }
         }
-    }
-    core_->doc = std::move(g);
-    core_->instances = std::move(x.instances);
-    return core_->setGraph(std::move(x.graph));
+    };
+    forget();
+    c.doc = std::move(g);
+    c.instances = std::move(x.instances);
+    const uint64_t gen = c.setGraph(std::move(x.graph));
+    forget(); // and at the keys the other edits gave them
+    return gen;
 }
 
 uint64_t Evaluator::generation() const {

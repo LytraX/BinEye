@@ -36,6 +36,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -234,7 +235,7 @@ struct Typing {
 // An input node's one output port
 inline constexpr const char* kInputPort = "out";
 
-// One edit (14.3); each makes a new generation in the evaluator
+// One edit (14.3)
 struct Edit {
     enum class Kind : uint8_t {
         SetParam,   // node, param, value
@@ -276,8 +277,11 @@ public:
     // Checks that no chip is bypassed, and that the wires hold (after a whole load)
     void validate() const;
 
-    // Applies an edit to a copy, which is checked: the result, or OpError with the graph unchanged
-    Graph applied(const Edit& edit) const;
+    // Applies edits in order to one copy, which is checked once, after the last: the result, or
+    // OpError with the graph unchanged. What they need of each other (a node a wire goes to, a free
+    // port) is asked as each is applied; loops and types only of the end
+    Graph applied(const std::vector<Edit>& edits) const;
+    Graph applied(const Edit& edit) const { return applied(std::vector<Edit>{edit}); }
 
     // Adds or replaces a definition, checked (checkChain), with every definition that uses it
     // and every instance's wires; the instances that name it take it
@@ -323,9 +327,9 @@ public:
     std::optional<VType> inputType(const NodeId& node, const std::string& port) const;
     // An op node's flow of types. Memoised until the graph changes.
     const Typing& typing(const Node& n) const;
-    // The node and every node after it: their types hold, else graphError with the first one's
+    // The nodes and every node after them: their types hold, else graphError with the first one's
     // error (a wire made, an input's type changed)
-    void checkTypesFrom(const NodeId& node) const;
+    void checkTypesFrom(std::vector<NodeId> nodes) const;
 
 private:
     // A bypassed chip is refused; so is a bypass without a pair when `strict` (the setBypass edit)
@@ -336,7 +340,20 @@ private:
     void checkRepeat(const Node& n, bool strict) const;
     void checkEnds(const Wire& w) const;                      // the nodes and ports exist
     void checkWire(const Wire& w) const;                      // checkEnds, and the types hold
+    void checkLoops(const std::vector<Wire>& made) const;     // none of these wires closes one
+    void checkChains(const std::set<std::string>& set) const; // these, and what uses them
     bool reaches(const NodeId& from, const NodeId& to) const; // a path from -> ... -> to
+    void place(const Wire& w); // adds it between ends that exist, into a free port
+    // What edits left to check at their end
+    struct Unchecked {
+        std::vector<Wire> wires;
+        std::vector<NodeId> nodes; // from here on
+        std::set<std::string> chains;
+        std::vector<NodeId> instances; // repeat and bypass by their definition
+    };
+    void apply(const Edit& edit, Unchecked& left);
+    void putChain(const std::string& name, std::shared_ptr<const ChainDef> def, Unchecked& left);
+    void check(const Unchecked& left) const;
     void disconnect(const PortRef& to);
     void removeNode(const NodeId& id);
 

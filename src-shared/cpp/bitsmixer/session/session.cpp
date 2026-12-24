@@ -371,9 +371,17 @@ json Session::command(const json& cmd) {
         return json{{"generation", eval_->load(g)}};
     }
     if (name == "edit") {
-        if (!cmd.contains("edit")) throw FormError("edit needs an edit");
-        Edit e = readEdit(cmd["edit"], inputs);
-        return json{{"generation", eval_->edit(e)}};
+        if (!cmd.contains("edits")) {
+            if (!cmd.contains("edit")) throw FormError("edit needs an edit, or edits");
+            return json{{"generation", eval_->edit(readEdit(cmd["edit"], inputs))}};
+        }
+        const json& list = cmd["edits"];
+        if (!list.is_array() || list.empty() || cmd.contains("edit"))
+            throw FormError("edits must be an array of edits");
+        std::vector<Edit> edits;
+        edits.reserve(list.size());
+        for (auto& e : list) edits.push_back(readEdit(e, inputs));
+        return json{{"generation", eval_->edit(edits)}};
     }
     if (name == "status") {
         if (!cmd.contains("nodes")) return statusJson();

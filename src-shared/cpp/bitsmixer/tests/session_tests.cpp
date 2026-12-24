@@ -316,6 +316,30 @@ void runSessionTests(Tally& t, const std::string& spillRoot) {
         s.command(
             json::parse(R"({"cmd":"edit","edit":{"setBypass":{"node":"rev","bypass":true}}})"));
 
+        // Several edits as one: one generation, or, with a bad one among them, none and nothing
+        // done
+        const uint64_t before = s.command({{"cmd", "status"}}).value("generation", uint64_t{0});
+        r = s.command(json::parse(R"({"cmd":"edit","edits":[
+            {"setBypass":{"node":"rev","bypass":false}},
+            {"setRepeat":{"node":"rev","repeat":{"until":"count","max":2}}},
+            {"setRepeat":{"node":"rev","repeat":null}},
+            {"setBypass":{"node":"rev","bypass":true}}]})"));
+        t.check(r.value("generation", uint64_t{0}) == before + 1,
+                "session " + mode + ": several edits make one generation");
+        int badEdits = 0;
+        for (const char* e : {R"([])", R"({})", R"([{"setBypass":{"node":"rev","bypass":false}},
+                                  {"setBypass":{"node":"rev"}}])"}) {
+            try {
+                s.command({{"cmd", "edit"}, {"edits", json::parse(e)}});
+            } catch (const FormError&) {
+                ++badEdits;
+            }
+        }
+        st = s.command({{"cmd", "status"}});
+        t.check(badEdits == 3 && st.value("generation", uint64_t{0}) == before + 1 &&
+                    st["nodes"]["rev"].value("state", "") == "bypassed",
+                "session " + mode + ": malformed edits change nothing");
+
         // An unknown node: an error completion, not a throw
         Request bad = rq;
         bad.node = "nope";

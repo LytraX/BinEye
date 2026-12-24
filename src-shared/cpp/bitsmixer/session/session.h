@@ -88,6 +88,7 @@ public:
 
     // { "cmd": "load", "graph": {...} } -> { "generation" }
     // { "cmd": "edit", "edit": {...} } -> { "generation" }
+    // { "cmd": "edit", "edits": [...] } -> { "generation" }: all of them, or none
     // { "cmd": "status", "nodes"?: [...] } -> { "generation", "nodes": { id: status } }
     // { "cmd": "cancelNode", "node" } -> { "cancelled": n }: every pending request on the node
     //   or inside it
