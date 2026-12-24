@@ -14,6 +14,7 @@ import { documents } from '@/bitsmixer/features/document/document';
 import * as vs from '@/bitsmixer/features/document/vscode-host';
 import * as web from '@/bitsmixer/features/document/web-storage';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
+import { placesOf, usePanePlaces } from '@/bitsmixer/stores/pane-places';
 import type { PinsBackend } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 
 /** The web's owner for a file handle, found once per document and handle */
@@ -77,8 +78,9 @@ export const hostPins: PinsBackend = {
 };
 
 /**
- * The pins of the sidebar's own window, beside the panel's in the same map. VS Code hasn't the
- * window: there's nothing to read or write there
+ * The pins of the sidebar's own window, beside the panel's in the same map; the pane each is in is
+ * kept in the settings (pane-places.ts). VS Code hasn't the window: there's nothing to read or write
+ * there
  */
 export const windowPins: PinsBackend = {
   scope: () => (documents.host === 'vscode' ? null : hostPins.scope()),
@@ -99,10 +101,16 @@ export const windowPins: PinsBackend = {
     if (!file) return null;
     return web.webPins(doc, await webOwner(doc, slot, file), sheet, 'window');
   },
-  async write(key, sheet, pins) {
+  placesOf(key, sheet) {
+    const scope = scopes.get(key);
+    return scope ? placesOf(scope.doc, sheet) : {};
+  },
+  changePlaces: change => usePanePlaces.getState().changePlaces(change),
+  async write(key, sheet, pins, places = {}) {
     const scope = scopes.get(key);
     if (!scope) return;
     const { doc, path, slot, file } = scope;
+    usePanePlaces.getState().setPlaces(doc, sheet, places);
     if (documents.host === 'desktop') {
       await docFile(globalThis, {
         op: 'saveSetPins',

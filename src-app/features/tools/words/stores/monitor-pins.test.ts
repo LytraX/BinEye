@@ -10,7 +10,10 @@ import type { SettingsHost } from '@utils/store/settings';
 import { desktopSettingsHost } from '@utils/store/settings/desktop-host';
 import { createMonitorPinsStore, PINNED_SHEETS_MAX, PINS_KEY, pinsBackend } from './monitor-pins';
 
-type Stored = Record<string, { at: number; pins?: string[]; windowPins?: string[] }>;
+type Stored = Record<
+  string,
+  { at: number; pins?: string[]; windowPins?: string[]; windowPanes?: unknown }
+>;
 
 /** The app's storage file, and windows on it whose writes take a while */
 class Device {
@@ -109,6 +112,30 @@ describe('the sheets kept', () => {
     expect(device.sheets).toEqual({});
   });
 
+  it('has the panes of the window’s pins with them, and none without', async () => {
+    const device = new Device({
+      t: { at: 1, windowPins: ['c', 'd'], windowPanes: { c: 2, d: 3 } },
+    });
+    const own = pinsBackend(createMonitorPinsStore(device.host()), 'window');
+    await own.write('words', 's', ['a', 'b'], { b: 2 });
+    await settle();
+    expect(device.sheets.s).toMatchObject({ windowPins: ['a', 'b'], windowPanes: { b: 2 } });
+    const again = pinsBackend(createMonitorPinsStore(device.host()), 'window');
+    expect(again.placesOf?.('words', 's')).toEqual({ b: 2 });
+    expect(again.placesOf?.('words', 'other')).toEqual({});
+
+    // On every sheet there is; one that has none left has no field for them
+    again.changePlaces?.(places =>
+      Object.fromEntries(Object.entries(places).filter(([id]) => id === 'd'))
+    );
+    await settle();
+    expect(device.sheets.s).toEqual({ at: expect.any(Number) as number, windowPins: ['a', 'b'] });
+    expect(device.sheets.t).toEqual({ at: 1, windowPins: ['c', 'd'], windowPanes: { d: 3 } });
+    await again.write('words', 't', []);
+    await settle();
+    expect(Object.keys(device.sheets)).toEqual(['s']);
+  });
+
   it('writes nothing until something is pinned', async () => {
     const device = new Device();
     const backend = pinsBackend(createMonitorPinsStore(device.host()));
@@ -133,6 +160,15 @@ describe('values this version did not write', () => {
     const backend = pinsBackend(createMonitorPinsStore(device.host()));
     await expect(backend.read('words', 'bad')).resolves.toBeNull();
     await expect(backend.read('words', 'good')).resolves.toEqual(['b..lock']);
+  });
+
+  it('reads the pins of an entry whose panes it cannot read, all in the first pane', async () => {
+    for (const windowPanes of ['x', null, [2], { a: 'x', b: 9 }]) {
+      const device = new Device({ s: { at: 1, windowPins: ['a', 'b'], windowPanes } });
+      const own = pinsBackend(createMonitorPinsStore(device.host()), 'window');
+      await expect(own.read('words', 's')).resolves.toEqual(['a', 'b']);
+      expect(own.placesOf?.('words', 's')).toEqual({});
+    }
   });
 
   it('reads a newer version’s value, and keeps what an entry has more', async () => {

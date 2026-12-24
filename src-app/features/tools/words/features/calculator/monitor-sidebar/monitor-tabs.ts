@@ -4,6 +4,7 @@
  * with what the user selects on it. A document opened starts its sheets' tabs afresh, from the pins
  * on this device.
  */
+import { settingsLayout } from '@features/node-canvas/monitor-sidebar/monitor-sidebar-settings';
 import { SidebarTabs } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 import { followingTabs } from '@features/node-canvas/monitor-sidebar/sidebar-window-state';
 import type { CalculatorNode } from '@shared/tools/words/domain/nodes';
@@ -13,13 +14,19 @@ import { onNodeSelect, useCalculatorStore } from '@/words/stores/calculator-stor
 import { selectCalculatorSheet, useDocumentStore } from '@/words/stores/document-store';
 import { panelPins, windowPins } from '@/words/stores/monitor-pins';
 import { wordsDocumentOpen } from '@/words/stores/sheet-actions';
+import { setMonitorsSetting, useWordsSettingsStore } from '@/words/stores/words-settings';
 import { MONITOR_ICONS } from '../nodes/monitor/monitor-icon';
 import { useSidebarWindow } from './sidebar-window-state';
 
 /** The panel's tabs */
 export const monitorTabs = new SidebarTabs(panelPins);
-/** The tabs of the sidebar's own window */
-export const windowTabs = new SidebarTabs(windowPins);
+const windowLayout = settingsLayout(
+  () => useWordsSettingsStore.getState().sheets.calculator.sidebar,
+  setMonitorsSetting
+);
+/** The tabs of the sidebar's own window, in its panes */
+export const newWindowTabs = () => new SidebarTabs(windowPins, [], windowLayout);
+export const windowTabs = newWindowTabs();
 
 /** A node's kind when it's a monitor this version draws */
 export function monitorKindOf(node: CalculatorNode): MonitorKind | null {

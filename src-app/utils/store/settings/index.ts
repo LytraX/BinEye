@@ -14,6 +14,7 @@ import { snapshotFromMeta, vscodeSettingsHost } from './vscode-host';
 import { webSettingsHost } from './web-host';
 
 export type { SettingsHost } from './host';
+export { lastChanged } from './last-changed';
 export type { SettingsDefinition, VsCodeLeaf } from './schema';
 export { createSettingsStore, type SettingsStore, type SettingsUpdate } from './settings-store';
 

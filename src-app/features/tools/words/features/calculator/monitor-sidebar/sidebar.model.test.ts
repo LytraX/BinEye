@@ -1,7 +1,7 @@
-/** The lock's model (view-lock-model-test-utils.ts) against the calculator's sidebar */
+/** The sidebar's model (sidebar-model-test-utils.ts) against the calculator's */
 import '@i18n';
 import { SidebarTabs } from '@features/node-canvas/monitor-sidebar/sidebar-store';
-import { holdsOverRandomEvents } from '@features/node-canvas/monitor-sidebar/view-lock-model-test-utils';
+import { holdsOverRandomEvents } from '@features/node-canvas/monitor-sidebar/sidebar-model-test-utils';
 import {
   applyHistory,
   flushHistory,
@@ -11,8 +11,15 @@ import {
   useCalculatorStore,
 } from '@/words/stores';
 import { panelPins, windowPins } from '@/words/stores/monitor-pins';
+import { setMonitorsSetting } from '@/words/stores/words-settings';
 import { calc, monitorSheets } from './monitor-sidebar-test-utils';
-import { monitorKindOf, monitorTabs, startMonitorTabs, windowTabs } from './monitor-tabs';
+import {
+  monitorKindOf,
+  monitorTabs,
+  newWindowTabs,
+  startMonitorTabs,
+  windowTabs,
+} from './monitor-tabs';
 import { sidebarWindow } from './sidebar-window';
 
 const SHEETS = ['sheet-1', 'sheet-2'] as const;
@@ -27,6 +34,7 @@ it('holds over random events', async () => {
     load() {
       for (const pins of [panelPins, windowPins])
         for (const sheet of SHEETS) void pins.write('words', sheet, []);
+      setMonitorsSetting('windowPanes', []);
       const [{ nodes }] = monitorSheets(...SHEETS);
       openDocument({
         tool: 'words',
@@ -37,7 +45,7 @@ it('holds over random events', async () => {
     },
     start() {
       Object.assign(monitorTabs, new SidebarTabs(panelPins));
-      Object.assign(windowTabs, new SidebarTabs(windowPins));
+      Object.assign(windowTabs, newWindowTabs());
       return startMonitorTabs();
     },
     sheet: () => calculator().sheetId,

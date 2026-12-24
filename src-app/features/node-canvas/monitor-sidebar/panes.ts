@@ -1,0 +1,274 @@
+/**
+ * The panes of a sidebar's own window (node-canvas/README.md, "Panes"): one to four in a single
+ * direction, each with the tabs of a sidebar (tab-model.ts) and its own lock. Pure functions over
+ * the layout, which is the window's, and over a sheet's tabs in the panes.
+ * - A pane is known by its number, not by its place in the row: a pane that comes or goes leaves the
+ *   others' tabs, on every sheet, where they are.
+ * - A monitor is in one pane at most.
+ */
+import { isPlainObject } from '@shared/utils/object';
+import {
+  chooseTab,
+  closeTab,
+  mergedTabs,
+  NO_TABS,
+  sameTabs,
+  tabOrder,
+  type SheetTabs,
+} from './tab-model';
+
+export const PANES_MAX = 4;
+/** The least size of a pane, in CSS pixels, while the window has the room */
+export const PANE_LEAST = { width: 220, height: 160 } as const;
+
+export interface Pane {
+  id: number;
+  /** Its part of the window, against the other panes' */
+  share: number;
+}
+
+export interface PaneLayout {
+  /** The panes are one above the other, not side by side */
+  stacked: boolean;
+  /** At least one */
+  panes: readonly Pane[];
+}
+
+/** A sheet's tabs in the panes that have any, by the pane's number */
+export type SheetPanes = Readonly<Record<number, SheetTabs>>;
+
+/** The pane of each pinned monitor that isn't in the first one */
+export type PanePlaces = Readonly<Record<string, number>>;
+
+export const ONE_PANE: PaneLayout = { stacked: false, panes: [{ id: 1, share: 1 }] };
+
+/** Stored panes read: none for anything that isn't two to four panes, which is one pane then */
+export function readPanes(value: unknown): Pane[] {
+  if (!Array.isArray(value) || value.length < 2 || value.length > PANES_MAX) return [];
+  const panes = value.flatMap((pane: unknown) =>
+    isPlainObject(pane) && isPaneId(pane.id) && isShare(pane.share)
+      ? [{ id: pane.id, share: pane.share }]
+      : []
+  );
+  return new Set(panes.map(pane => pane.id)).size === value.length ? panes : [];
+}
+
+const isPaneId = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 1 && (value as number) <= PANES_MAX;
+
+const isShare = (value: unknown): value is number =>
+  typeof value === 'number' && value > 0 && value <= 1;
+
+/** The stored panes of a sheet's pins read; what isn't one is left out */
+export function readPlaces(value: unknown): PanePlaces {
+  if (!isPlainObject(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, number] => isPaneId(entry[1]))
+  );
+}
+
+/** The stored panes of a sheet's pins once pane `from` is gone, `first` being the first one then */
+export function joinedPlaces(
+  places: PanePlaces,
+  from: number,
+  into: number,
+  first: number
+): PanePlaces {
+  return Object.fromEntries(
+    Object.entries(places)
+      .map(([id, pane]): [string, number] => [id, pane === from ? into : pane])
+      .filter(([, pane]) => pane !== first)
+  );
+}
+
+export function tabsIn(panes: SheetPanes, pane: number): SheetTabs {
+  return panes[pane] ?? NO_TABS;
+}
+
+/** The pane a monitor has its tab in */
+export function paneOf(panes: SheetPanes, id: string): number | undefined {
+  for (const [pane, tabs] of Object.entries(panes))
+    if (tabs.pinned.includes(id) || tabs.temporary === id) return Number(pane);
+  return undefined;
+}
+
+/** Every pane's tabs */
+export function allTabs(panes: SheetPanes): string[] {
+  return Object.values(panes).flatMap(tabOrder);
+}
+
+export function mapPanes(panes: SheetPanes, change: (tabs: SheetTabs) => SheetTabs): SheetPanes {
+  return Object.fromEntries(Object.entries(panes).map(([pane, tabs]) => [pane, change(tabs)]));
+}
+
+export function samePanes(a: SheetPanes, b: SheetPanes): boolean {
+  if (a === b) return true;
+  const ids = new Set([...Object.keys(a), ...Object.keys(b)].map(Number));
+  return [...ids].every(id => sameTabs(tabsIn(a, id), tabsIn(b, id)));
+}
+
+/** A pane made after `from`, with half of its room; every pane in the direction asked for */
+export function splitLayout(
+  { panes }: PaneLayout,
+  from: number,
+  stacked: boolean
+): { layout: PaneLayout; made: number } {
+  const ids = panes.map(pane => pane.id);
+  let made = 1;
+  while (ids.includes(made)) made++;
+  const split = panes.flatMap(pane => {
+    if (pane.id !== from) return [pane];
+    const share = pane.share / 2;
+    return [
+      { ...pane, share },
+      { id: made, share },
+    ];
+  });
+  return { layout: { stacked, panes: split }, made };
+}
+
+/** The pane that gets a gone one's tabs and room: the one before it, or after the first */
+export function heirOf({ panes }: PaneLayout, from: number): number | undefined {
+  const at = panes.findIndex(pane => pane.id === from);
+  return at < 0 ? undefined : (panes[at - 1] ?? panes[at + 1])?.id;
+}
+
+export function closedLayout(layout: PaneLayout, from: number, into: number): PaneLayout {
+  const share = layout.panes.find(pane => pane.id === from)?.share ?? 0;
+  const panes = layout.panes
+    .filter(pane => pane.id !== from)
+    .map(pane => (pane.id === into ? { ...pane, share: pane.share + share } : pane));
+  return panes.length === 1
+    ? { ...ONE_PANE, panes: [{ ...panes[0], share: 1 }] }
+    : { ...layout, panes };
+}
+
+/**
+ * The tabs of pane `from` put with those of `into`, in the panes' order. What `into` shows and its
+ * lock stay; it keeps its temporary tab too, so the other's is pinned
+ */
+export function joinedPanes(
+  { panes: order }: PaneLayout,
+  panes: SheetPanes,
+  from: number,
+  into: number
+): SheetPanes {
+  const { [from]: moved = NO_TABS, ...rest } = panes;
+  const kept = tabsIn(panes, into);
+  if (!tabOrder(moved).length) return rest;
+  if (!tabOrder(kept).length) return { ...rest, [into]: moved };
+  const pinned =
+    kept.temporary === null || moved.temporary === null
+      ? moved.pinned
+      : [...moved.pinned, moved.temporary];
+  const first = order.findIndex(p => p.id === from) < order.findIndex(p => p.id === into);
+  return {
+    ...rest,
+    [into]: {
+      ...kept,
+      pinned: first ? [...pinned, ...kept.pinned] : [...kept.pinned, ...pinned],
+      temporary: kept.temporary ?? moved.temporary,
+    },
+  };
+}
+
+/** A tab taken to another pane: pinned there, and shown; a lock there holds it from then on */
+export function movedTab(panes: SheetPanes, id: string, to: number): SheetPanes {
+  const from = paneOf(panes, id);
+  if (from === undefined || from === to) return panes;
+  const there = tabsIn(panes, to);
+  return {
+    ...panes,
+    [from]: closeTab(tabsIn(panes, from), id),
+    [to]: { ...there, pinned: [...there.pinned, id], active: id },
+  };
+}
+
+/** What the reader did in the panes while a sheet's stored pins were read (`mergedTabs`) */
+export interface PaneAsks {
+  asked: ReadonlySet<number>;
+  locks: ReadonlyMap<number, boolean>;
+}
+
+/**
+ * A sheet's stored tabs, and the ones made while they were read, pane by pane. A monitor in one pane
+ * there and in another here stays where the reader pinned it; one only selected meanwhile is shown in
+ * the pane it's stored in
+ */
+export function mergedPanes(
+  { panes: order }: PaneLayout,
+  stored: SheetPanes,
+  made: SheetPanes,
+  { asked, locks }: PaneAsks
+): SheetPanes {
+  const elsewhere = (panes: SheetPanes, pane: number, id: string) =>
+    order.some(other => other.id !== pane && tabsIn(panes, other.id).pinned.includes(id));
+  const chosen: { id: string; by: number }[] = [];
+  const merged: Record<number, SheetTabs> = {};
+  for (const { id: pane } of order) {
+    let was = tabsIn(stored, pane);
+    let now = tabsIn(made, pane);
+    for (const id of was.pinned) if (elsewhere(made, pane, id)) was = closeTab(was, id);
+    const { temporary } = now;
+    if (temporary !== null && elsewhere(stored, pane, temporary)) {
+      if (now.active === temporary) chosen.push({ id: temporary, by: pane });
+      now = closeTab(now, temporary);
+    }
+    merged[pane] = mergedTabs(was, now, asked.has(pane), locks.get(pane));
+  }
+  for (const { id, by } of chosen) {
+    const pane = paneOf(merged, id);
+    if (pane !== undefined && (asked.has(by) || !merged[pane].locked))
+      merged[pane] = chooseTab(merged[pane], id);
+  }
+  return merged;
+}
+
+/** Whether `count` panes fit in a window's content, none below its least size */
+export function panesFit(
+  count: number,
+  stacked: boolean,
+  box: { width: number; height: number }
+): boolean {
+  return stacked ? box.height >= count * PANE_LEAST.height : box.width >= count * PANE_LEAST.width;
+}
+
+/**
+ * Each pane's size out of `total`, as the style sheet's flex rules give it: by the shares, none below
+ * its least size, or all the same where that doesn't fit
+ */
+export function paneSizes({ stacked, panes }: PaneLayout, total: number): number[] {
+  const least = Math.min(PANE_LEAST[stacked ? 'height' : 'width'], total / panes.length);
+  const held = new Set<Pane>();
+  for (;;) {
+    const free = panes.filter(pane => !held.has(pane));
+    const room = total - held.size * least;
+    const shares = free.reduce((sum, pane) => sum + pane.share, 0);
+    const small = free.filter(pane => (room * pane.share) / shares < least);
+    if (!small.length || small.length === free.length)
+      return panes.map(pane =>
+        held.has(pane) || small.length ? least : (room * pane.share) / shares
+      );
+    for (const pane of small) held.add(pane);
+  }
+}
+
+/** The pane at `at` given `size` of the two it and the next one have: the others stay as they are */
+export function resizedLayout(
+  layout: PaneLayout,
+  sizes: readonly number[],
+  at: number,
+  size: number
+): PaneLayout {
+  const next = [...sizes];
+  next[at] = size;
+  next[at + 1] = sizes[at] + sizes[at + 1] - size;
+  const total = sizes.reduce((sum, n) => sum + n, 0);
+  if (!(total > 0)) return layout;
+  return { ...layout, panes: layout.panes.map((pane, i) => ({ ...pane, share: next[i] / total })) };
+}
+
+export function equalLayout(layout: PaneLayout): PaneLayout {
+  const share = 1 / layout.panes.length;
+  return { ...layout, panes: layout.panes.map(pane => ({ ...pane, share })) };
+}
