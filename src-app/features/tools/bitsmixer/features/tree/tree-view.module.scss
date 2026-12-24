@@ -12,6 +12,7 @@
   // Keep the footer and pin rows reachable when the panel is shorter than their layout.
   overflow: hidden auto;
   scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
 
 // The Tree monitor's view (UI.md, "The Tree monitor"): rows in the hex view's monospace and tones,
