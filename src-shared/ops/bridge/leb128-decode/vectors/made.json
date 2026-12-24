@@ -12526,6 +12526,79 @@
           "hex": "000240000000000000000000"
         }
       }
+    },
+    {
+      "name": "Count wired: 2",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010203"
+        },
+        "count": {
+          "hex": "0000080002"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000240000100000000000000"
+              },
+              {
+                "hex": "000240000200000000000000"
+              }
+            ]
+          }
+        },
+        "rest": {
+          "hex": "03"
+        },
+        "first": {
+          "hex": "000240000100000000000000"
+        }
+      }
+    },
+    {
+      "name": "Count wired: 16777217",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010203"
+        },
+        "count": {
+          "hex": "0000200001000001"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredRange",
+        "values": {
+          "name": "count",
+          "value": "16777217",
+          "min": "0",
+          "max": "16777216"
+        }
+      }
+    },
+    {
+      "name": "Count wired: 1.5",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "010203"
+        },
+        "count": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "error": {
+        "key": "engine.errors.wiredFloat",
+        "values": {
+          "name": "count",
+          "value": "1.5"
+        }
+      }
     }
   ]
 }

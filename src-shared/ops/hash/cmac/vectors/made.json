@@ -2714,6 +2714,45 @@
           "hex": "6ddd49772700afd7"
         }
       }
+    },
+    {
+      "name": "aes128, the key wired",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "a"
+        },
+        "key": {
+          "hex": "63aa8740b8f2f66cade4aa68813e38ad"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b40e66435f06b0787e02e9852f6900f6"
+        }
+      }
+    },
+    {
+      "name": "aes256: a wired key of 16 bytes",
+      "params": {
+        "cipher": "aes256"
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        },
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "AES-256",
+          "need": "32",
+          "size": "16"
+        }
+      }
     }
   ]
 }

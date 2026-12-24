@@ -429,6 +429,9 @@ def cmac_made():
             for n in (8, 16, 17):
                 cases.append(answer(op, f"{cipher}, the key all {b * 2:02X}, {n} bytes", {"cipher": cipher, "key": key},
                                     {"in": {"hex": "00" * n}}))
+    cases.append(answer(op, "aes128, the key wired", {}, {"in": textv("a"), "key": {"hex": random_bytes(16, 3292).hex()}}))
+    cases.append(refuses(op, "aes256: a wired key of 16 bytes", {"cipher": "aes256"}, {"in": textv("a"), "key": {"hex": "5a" * 16}},
+                         "keyLength", cipher="AES-256", need=32, size=16))
     return cases
 
 
@@ -804,6 +807,13 @@ def leb128_decode_made():
     add("as many as asked for", bytes.fromhex("010203"), count=3)
     add("one, and the text after it", b"\x05Hello", count=1)
     add("zero written in two bytes", bytes.fromhex("8000"))
+    three = {"in": hexv(bytes.fromhex("010203"))}
+    cases.append(answer(op, "Count wired: 2", {}, three | {"count": hexv(number(2))}))
+    # ENGINE.md, "Wired integer parameters": out of the range or a float, never clamped or rounded
+    for name, v, key, more in (("16777217", number(16777217), "wiredRange", {"min": "0", "max": "16777216"}),
+                               ("1.5", FLOAT_1_5, "wiredFloat", {})):
+        cases.append({"name": f"Count wired: {name}", "params": {}, "in": three | {"count": hexv(v)},
+                      "error": {"key": f"engine.errors.{key}", "values": {"name": "count", "value": name} | more}})
     return cases
 
 
@@ -1050,7 +1060,8 @@ def compute(op, params, ins):
     p = dict(defaults_of(op))
     p.update({k: value(v) if isinstance(v, dict) else v for k, v in params.items()})
     ins = {k: value(v) for k, v in ins.items()}
-    p.update({k: ins.pop(k) for k in list(ins) if k in p})
+    # A wired parameter: a number value where it's an integer
+    p.update({k: integer(v) if isinstance(p[k], int) else v for k, v in ((k, ins.pop(k)) for k in list(ins) if k in p)})
     try:
         return OPS_HERE[op][1](p, ins), None
     except Refused as e:
@@ -1095,11 +1106,11 @@ def same(got, want):
 
 
 def problem_of(op, c):
+    if c.get("error", {}).get("key", "").startswith("engine."):
+        return None  # refused before the op runs
     out, refused = compute(op, c.get("params", {}), c["in"])
     if "error" in c:
         want = c["error"]
-        if want["key"].startswith("engine."):
-            return None
         got = refused and {"key": f"{op}.errors.{refused.key}", "values": refused.values}
         return None if got == want else f"{got}, not {want}"
     if refused:
