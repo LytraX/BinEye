@@ -10,6 +10,9 @@
  * Zoom out and Zoom in fold away first, so the picture's words keep their room (use-bar-fold.ts):
  * the zoom's label then opens a menu of them. While they fit, it's a plain label.
  *
+ * An `image` value is drawn from its pixels, with its size and its pixel format in the bar
+ * (`8,160 × 6,120 · RGBA 8`); Copy and Save give it as a PNG.
+ *
  * A list shows one item at a time, as the Hex view does: the stepper in the bar, the item's range
  * read as the value. The node and its sidebar tab show the same item; Copy and Save act on it.
  */
@@ -61,6 +64,7 @@ import {
   zoomOut,
 } from '@shared/tools/bitsmixer/image-model';
 import { useImageData, type ImageData } from './use-image-data';
+import { imageFactsText } from './use-image-facts';
 import { useBarFold } from './use-bar-fold';
 
 /** The bar over the picture, in CSS px */
@@ -92,6 +96,7 @@ function ImageMonitorViewImpl({
     noInput,
     endNode: engineSource,
     sourcePort,
+    endPort,
     type: wiredType,
   } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
@@ -119,7 +124,8 @@ function ImageMonitorViewImpl({
     item?.port ?? sourcePort,
     valueKey,
     undefined,
-    item
+    item,
+    wiredType === 'image' ? (endPort ?? null) : null
   );
   const clipboardRefused = useClipboardRefusal(s => s.image);
   const textRefused = useClipboardRefusal(s => s.text);
@@ -185,7 +191,9 @@ function ImageMonitorViewImpl({
   }
 
   const header =
-    data.state === 'ready'
+    data.state === 'ready' && data.info
+      ? imageFactsText(data.info)
+      : data.state === 'ready'
       ? imageHeader(
           data.type,
           data.dims,
@@ -209,7 +217,7 @@ function ImageMonitorViewImpl({
     tooLarge: t('tools.bitsmixer.nodes.image.copyTooLarge'),
     loading: t('tools.bitsmixer.nodes.image.loading'),
   });
-  const svgParts = ready && empty === null ? data.svgParts : undefined;
+  const svgParts = ready && !data.info && empty === null ? data.svgParts : undefined;
   const copyText =
     copyReason && svgParts
       ? {
@@ -389,6 +397,7 @@ function ImageMonitorViewImpl({
           height={viewHeight}
           picture={data.picture}
           dims={data.dims}
+          tiles={data.info && data.tiles}
           scale={scale}
           resetKey={`${valueKey ?? ''}|${item?.key ?? ''}|${String(zoom)}`}
         />

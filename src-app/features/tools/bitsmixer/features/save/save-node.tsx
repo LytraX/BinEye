@@ -11,6 +11,7 @@ import { CHECK_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes'
 import { monitorHeader } from '@/bitsmixer/features/nodes/monitor-header';
 import { MonitorSizeChip } from '@/bitsmixer/features/nodes/monitor-size-chip';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
+import { imageFactsText, useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { useMonitorInput } from '@/bitsmixer/features/nodes/monitor-view';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import nodeStyles from '@/bitsmixer/features/nodes/bm-node.module.scss';
@@ -58,10 +59,14 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
   const blocked = useMonitorSaveBlocked(node.id);
   const { value } = useWiredSource(node.id, MONITOR_IN);
   // A list is refused in words, as Diff refuses one: nothing is written
-  const { type: wiredType } = useMonitorInput(node.id);
+  const { type: wiredType, endNode, sourcePort } = useMonitorInput(node.id);
+  const isImage = wiredType === 'image';
+  const image = useImageFacts(endNode, sourcePort, isImage && !blocked);
   const listRefused = wiredType !== undefined && isList(wiredType) ? t(`${K}.list`) : null;
   const sizeText =
-    !blocked && !listRefused && value
+    isImage
+      ? image && imageFactsText(image)
+      : !blocked && !listRefused && value
       ? value.size !== null
         ? formatSize(value.size)
         : value.known > 0

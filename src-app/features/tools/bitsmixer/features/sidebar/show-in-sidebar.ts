@@ -50,7 +50,9 @@ export function sidebarViews(type: string): { view: SidebarView | null; others: 
   const wanted: SidebarView =
     isList(type) || base === 'record'
       ? 'monitor.tree'
-      : base === 'text' || isScalar(base)
+      : base === 'image'
+        ? 'monitor.image'
+        : base === 'text' || isScalar(base)
         ? 'monitor.text'
         : 'monitor.hex';
   const view = takes.includes(wanted) ? wanted : (takes[0] ?? null);

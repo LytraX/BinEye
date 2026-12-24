@@ -13,6 +13,7 @@ import {
 } from '@shared/domain/edges';
 import { dissolveNodeEdges } from '@shared/domain/junction-edges';
 import { constantFits } from '@shared/format/bitsmixer/schema';
+import { CHAIN_PORT_TYPES } from '@shared/tools/bitsmixer/op-spec';
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { isNameable } from '@shared/tools/bitsmixer/projection/node-names';
 import { MAX_ROWS, tidyInputs, type CheckRow } from '@shared/tools/bitsmixer/projection/check';
@@ -78,17 +79,7 @@ export function firstWireTypes(type: string): boolean {
   return PORT_TYPES.has(type);
 }
 
-const PORT_TYPES = new Set([
-  'bytes',
-  'text',
-  'number',
-  'bool',
-  'record',
-  'list<bytes>',
-  'list<text>',
-  'list<number>',
-  'list<bool>',
-]);
+const PORT_TYPES = new Set<string>(CHAIN_PORT_TYPES);
 
 /**
  * The nodes with a Chain input's or output's type set from its first wire (the other end's type),
@@ -115,7 +106,7 @@ export function firstWireTyped(sheet: SheetGraph, from: PortRef, to: PortRef): B
   const raw = { ...node.raw, valueType: type } as Record<string, unknown>;
   for (const field of ['default', 'test']) {
     const value = raw[field] as Parameters<typeof constantFits>[1] | null | undefined;
-    if (value && (type === 'record' || !constantFits(type as never, value))) delete raw[field];
+    if (value && !constantFits(type as never, value)) delete raw[field];
   }
   const id = node.id;
   return sheet.nodes.map(n => (n.id === id ? ({ ...n, raw } as BmUiNode) : n));

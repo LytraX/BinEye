@@ -17,7 +17,7 @@ export const HEX_FIELD_WIDTH =
 /** The chain port's width and a height estimate until the canvas has measured it. */
 export function chainPortSize(type: string, valuesOpen: boolean) {
   const height = 170;
-  if (!valuesOpen || type === 'record') return { width: WIDTH, height };
+  if (!valuesOpen || type === 'record' || type === 'image') return { width: WIDTH, height };
   const bytes = type === 'bytes' || type === 'text';
   // The list editor uses 18 px lines and 14 px of vertical padding and border.
   const field = type.startsWith('list<') ? LIST_FIELD_ROWS * 18 + 14 : bytes ? FIELD_HEIGHT : 36;

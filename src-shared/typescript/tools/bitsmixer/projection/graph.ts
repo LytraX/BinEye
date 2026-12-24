@@ -5,6 +5,7 @@ import { chainPorts } from './chain-interface';
 import { portRules, type OpLookup } from './ports';
 import { engineRepeat } from './repeat-form';
 import {
+  FILE_OUT,
   MONITOR_IN,
   TEXT_AUTO,
   type BmEdge,
@@ -20,6 +21,8 @@ import {
   entropyId,
   entropyItemId,
   frequencyId,
+  IMAGE_OPS,
+  imageOpId,
   lineIndexId,
   recordJsonId,
   textDetectId,
@@ -32,6 +35,7 @@ import {
   queryProbeId,
   textItemId,
   type CopyProbe,
+  type ImageOp,
   type PinDraft,
 } from './hidden-ids';
 import { numberInputHex } from './number-input';
@@ -616,6 +620,31 @@ export function graphProjection(specOf: OpLookup) {
         if (from) recordJson(from);
       }
     }
+    // An image's picture, tiles, PNG and rows: hidden ops on each image output, which run only when
+    // a view, a save or an agent asks for them
+    for (const n of sheet.nodes) {
+      const ports =
+        n.kind === 'op'
+          ? (specOf(n.op)?.outputs ?? []).filter(p => !p.internal).map(p => p.id)
+          : n.kind === 'chain'
+            ? chainPorts(n.definition).outputs.map(p => p.port)
+            : n.kind === 'chainInput'
+              ? [FILE_OUT]
+              : [];
+      for (const port of ports) {
+        if (outputTypeOf(sheet, { node: n.id, port }) !== 'image') continue;
+        const from = endOf({ node: n.id, port });
+        if (!from) continue;
+        const dot = from.lastIndexOf('.');
+        for (const [kind, op] of Object.entries(IMAGE_OPS)) {
+          const id = imageOpId(kind as ImageOp, from.slice(0, dot), from.slice(dot + 1));
+          if (nodes[id]) continue;
+          const spec = specOf(op);
+          nodes[id] = { type: 'op', op, ...(spec ? { opVersion: spec.version } : {}), params: {} };
+          wires.push({ from, to: `${id}.in` });
+        }
+      }
+    }
     // Both monitors can read the JSON of a record pin. Text also indexes the value it shows.
     const textInputs: {
       id: string;
@@ -649,6 +678,7 @@ export function graphProjection(specOf: OpLookup) {
     for (const n of textInputs) {
       const { from } = n;
       let { type } = n;
+      if (type === 'image') continue;
       let indexed = from;
       // A record isn't text: the view shows its JSON, and indexes that
       if (type === 'record') {

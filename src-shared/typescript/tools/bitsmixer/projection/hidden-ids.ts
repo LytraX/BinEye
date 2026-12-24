@@ -114,6 +114,24 @@ export function recordJsonId(node: string, port: string): string {
   return `${node}~json~${port}`;
 }
 
+/** The hidden ops on an image a port gives (`projection/graph.ts`): each its own node */
+export const IMAGE_OPS = {
+  /** The picture an Image view draws whole: at most 2,048 pixels a side */
+  fit: 'image.view.fit',
+  /** The picture's own pixels in tiles, for 1:1 and closer */
+  tiles: 'image.view.tiles',
+  /** The PNG that Save, Copy, a Report and an agent get */
+  png: 'image.file.encode',
+  /** The rows a Hex view shows */
+  pixels: 'image.raw.to-bytes',
+} as const;
+export type ImageOp = keyof typeof IMAGE_OPS;
+
+/** The engine's id of a hidden op on the image a node's port gives (its engine end) */
+export function imageOpId(op: ImageOp, node: string, port: string): string {
+  return `${node}~${op}~${port}`;
+}
+
 /** A record's hidden JSON */
 export function isRecordJsonNode(id: string): boolean {
   return id.includes('~json~');

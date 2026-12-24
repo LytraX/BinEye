@@ -45,7 +45,7 @@ export type BmInputValue =
   | { text: string; valueType: 'number' };
 
 export type BmListItem = 'bytes' | 'text' | 'number' | 'bool';
-export type BmChainValueType = BmListItem | 'record' | `list<${BmListItem}>`;
+export type BmChainValueType = BmListItem | 'record' | 'image' | `list<${BmListItem}>`;
 
 /**
  * Repeat (ENGINE.md, "Repeat"): the op runs again on its own output. Each field is

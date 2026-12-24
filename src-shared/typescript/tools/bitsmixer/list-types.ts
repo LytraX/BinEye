@@ -1,6 +1,6 @@
 /**
  * Lists' types on the page (bitsmixer-lists.md 1, 2.1): a value's type as a wire carries
- * it is one of the single types (`bytes`, `text`, `number`, `bool`, `record`) or `list<T>`, T one
+ * it is one of the single types (`bytes`, `text`, `number`, `bool`, `record`, `image`) or `list<T>`, T one
  * of bytes, text, number and bool. `typing` is the engine's rule (graph.cpp's
  * Graph::computeTyping), so the sheet refuses what the engine would:
  *
@@ -10,8 +10,8 @@
  *   accepts `list` (Format JSON's) any list besides its own type;
  * - an output's type can follow an input's (`typeOf`: Split's list of texts from a text, Join's text
  *   from a list of texts) or an enum parameter (`itemParam`: Query's Values);
- * - a lifted op whose one run would give a list or a record is refused: `listOfLists` (Split on a
- *   list), `listOfRecords` (a parser on a list).
+ * - a lifted op whose one run would give a list, a record or an image is refused: `listOfLists`
+ *   (Split on a list), `listOfRecords` (a parser on a list), `listOfImages` (Make image on one).
  *
  * Kept free of imports other than op-spec: the engine's tests and the page both use it.
  */
@@ -72,12 +72,20 @@ export function howTaken(port: PortLike, type: string): 'single' | 'each' | 'who
   return takesSingle(port, type) ? 'single' : null;
 }
 
+export type NoListOf = 'listOfLists' | 'listOfRecords' | 'listOfImages';
+
+/** Why a run per item can't give this type: a list has no items of it; null when it can */
+export function noListOf(type: string): NoListOf | null {
+  if (isList(type)) return 'listOfLists';
+  return type === 'record' ? 'listOfRecords' : type === 'image' ? 'listOfImages' : null;
+}
+
 export type Typing =
   | { ok: true; lifted: boolean; liftedPorts: string[]; outputs: Record<string, string> }
   | {
       ok: false;
       /** `types`: a wire whose type the port doesn't take (`port`, `got`, `takes`) */
-      error: 'types' | 'listOfLists' | 'listOfRecords';
+      error: 'types' | NoListOf;
       port?: string;
       got?: string;
       takes?: string;
@@ -136,8 +144,8 @@ export function typing(
       one = listOf(o.items?.[0] ?? 'bytes');
     }
     if (lifted) {
-      if (isList(one)) return { ok: false, error: 'listOfLists' };
-      if (one === 'record') return { ok: false, error: 'listOfRecords' };
+      const refused = noListOf(one);
+      if (refused) return { ok: false, error: refused };
       one = listOf(one);
     }
     outputs[o.id] = one;

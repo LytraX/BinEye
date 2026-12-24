@@ -9,6 +9,7 @@
  *   pass-through: a text is UTF-8 inside, so its own bytes go on, with no op run and no copy.
  *   Another encoding, or a BOM, runs Encode text.
  * - **`record` into a bytes or text port:** *Format JSON*, minified by default.
+ * - **`image` into a `bytes` port:** *Pixels to bytes*, the rows as they lie, nothing copied.
  *
  * It belongs to the wire: its parameters are on the edge (`BmEdge.converter`, left out while they
  * are the defaults), it can't be deleted, moved or bypassed alone, and removing the wire removes it.
@@ -29,12 +30,14 @@ import type { BmEdge, ConverterOp } from './sheet';
 export const DECODE_TEXT = 'text.encoding.decode';
 export const ENCODE_TEXT = 'text.encoding.encode';
 export const FORMAT_JSON = 'format.json.format';
+export const PIXELS_TO_BYTES = 'image.raw.to-bytes';
 
 /** The converter's own defaults over its op's: Decode text's invalid bytes are an error (1.2) */
 const OWN_DEFAULTS: Record<ConverterOp, Record<string, BmParam>> = {
   [DECODE_TEXT]: { encoding: 'utf-8', invalid: 'error' },
   [ENCODE_TEXT]: { encoding: 'utf-8' },
   [FORMAT_JSON]: { style: 'minified' },
+  [PIXELS_TO_BYTES]: {},
 };
 
 /** A converter's fields this build reads and writes */
@@ -60,6 +63,8 @@ export function converterOpFor(
     (takesText(portType) || accepts?.includes('text'))
   )
     return FORMAT_JSON;
+  if (carried === 'image')
+    return portType === 'bytes' && !accepts?.includes('image') ? PIXELS_TO_BYTES : null;
   const item = itemOf(carried) ?? carried;
   if (item === 'bytes' && portType === 'text') return DECODE_TEXT;
   if (item === 'text' && portType === 'bytes') return ENCODE_TEXT;
@@ -68,7 +73,7 @@ export function converterOpFor(
 
 /** The type a converted wire gives its port: the carried type, its item converted */
 export function convertedType(carried: string, op: ConverterOp): string {
-  const to = op === ENCODE_TEXT ? 'bytes' : 'text';
+  const to = op === ENCODE_TEXT || op === PIXELS_TO_BYTES ? 'bytes' : 'text';
   return itemOf(carried) !== null ? `list<${to}>` : to;
 }
 

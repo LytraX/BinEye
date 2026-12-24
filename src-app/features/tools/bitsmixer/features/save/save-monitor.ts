@@ -29,11 +29,12 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { missingInput } from '@/bitsmixer/stores/ports';
-import { isNamedChainOutput, wiredPort, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
+import { isNamedChainOutput, outputTypeOf, wiredPort, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { givenName } from '@shared/tools/bitsmixer/projection/node-names';
 import { MONITOR_IN, type BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
 import { extensionOf, suggestedName } from '@shared/tools/bitsmixer/save-name';
@@ -266,6 +267,8 @@ export function saveMonitorDataFromMenu(
 }
 
 interface MonitorValue {
+  /** An image: where its PNG is, which is what's written */
+  png?: string;
   /** The engine's node and port of the value */
   node: string;
   port: string | undefined;
@@ -285,6 +288,7 @@ function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
       port: wire.first ? undefined : wire.port,
       upstream: nodeTitle(s.nodes.find(n => n.id === edge.from.node)),
       missing: missingInput(s, edge.from.node) !== null,
+      ...(wire.type === 'image' ? { png: imageOpId('png', wire.resultId, wire.port) } : {}),
     };
   }
   const view = s.nodes.find(n => n.id === monitor);
@@ -301,6 +305,7 @@ function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
   return {
     node: end.node,
     port: wiredPort(s, e.to),
+    ...(outputTypeOf(s, e.from) === 'image' ? { png: imageOpId('png', end.node, end.port) } : {}),
     upstream: nodeTitle(from),
     missing:
       missingInput(
@@ -432,8 +437,9 @@ async function prepareMonitorSave(
   input?: BmEdge['to'],
   item?: SaveItem
 ) {
-  const v = valueOf(monitor, input);
-  if (!v || monitorSaveBlocked(monitor, input)) return null;
+  const wired = valueOf(monitor, input);
+  if (!wired || monitorSaveBlocked(monitor, input)) return null;
+  const v = wired.png ? { ...wired, node: wired.png, port: undefined } : wired;
   const client = await runtime.ensureClient();
   const keyNow = () => windowValueKey(useEngineStore.getState().keys, v.node, v.port);
   // An item's bytes are read from its range, as if they were the whole value

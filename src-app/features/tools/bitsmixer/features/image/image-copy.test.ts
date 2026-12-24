@@ -1,6 +1,6 @@
 import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy';
 import { useClipboardRefusal } from '@ui/clipboard';
-import type { ImageData } from './use-image-data';
+import type { FilePicture } from './use-image-data';
 import type { ImageType } from '@shared/tools/bitsmixer/image-model';
 
 class Item {
@@ -19,7 +19,7 @@ const PNG = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
 const rendered = new Blob([PNG, 'raster'], { type: 'image/png' });
 const picture = document.createElement('img');
 
-const ready = (type: ImageType): Extract<ImageData, { state: 'ready' }> => ({
+const ready = (type: ImageType): FilePicture => ({
   state: 'ready',
   type,
   picture,

@@ -162,6 +162,7 @@ export function describeOpFolders(group: keyof typeof FOLDER_GROUPS): void {
               out?: Record<string, unknown>;
               error?: string | { key: string; values?: Record<string, string> };
               back?: { op: string; params?: Record<string, unknown> };
+              keep?: boolean;
             }[];
           };
           expect(typeof doc.source).toBe('string');
@@ -184,6 +185,7 @@ export function describeOpFolders(group: keyof typeof FOLDER_GROUPS): void {
                 out: { out: { hex } } as Record<string, unknown>,
                 error: undefined,
                 back: undefined,
+                keep: undefined,
               }));
             }),
           ];
@@ -199,8 +201,10 @@ export function describeOpFolders(group: keyof typeof FOLDER_GROUPS): void {
               is(where, inputs.has(p) || wired.has(p));
             }
             for (const p of Object.keys(c.out ?? {})) is(where, outputs.has(p));
-            // Out or error; or `back` alone (a compressor proven by its way back)
-            const one = c.back
+            // Out or error; or `back` alone (a compressor proven by its way back); or `keep` alone
+            // (an output that the op's oracle decodes)
+            const one =
+              c.back || (c.keep && !c.out && !c.error)
               ? c.out === undefined && c.error === undefined
               : (c.out === undefined) !== (c.error === undefined);
             is(where, one);

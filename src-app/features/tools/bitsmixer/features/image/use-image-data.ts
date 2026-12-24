@@ -7,12 +7,24 @@
  * SVG sized by its viewBox alone isn't held to the pixel limit, and is drawn no larger than it.
  * A new value (its key) starts again. A list's item is read from its range in the list value, as
  * if it were the whole value.
+ *
+ * An `image` value has no file to decode: the engine makes the picture drawn whole (at most 2,048
+ * pixels a side: the picture itself up to that size), and gives a larger one's own pixels in tiles.
  */
 import { useEffect, useState } from 'react';
 import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { blobToBase64 } from '@utils/filesystem';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { readImageInfo, readParts } from '@shared/tools/bitsmixer/image-read';
+import {
+  FIT_SIDE,
+  IMAGE_TRAILER,
+  readImageTrailer,
+  type ImageInfo,
+} from '@shared/tools/bitsmixer/image-value';
+import { ImageTiles, pixelBitmap } from './image-tiles';
 import {
   detectImageType,
   drawnSize,
@@ -46,19 +58,36 @@ export type ImageData =
   | { state: 'error'; error: BmErrorInfo }
   /** A failure the engine gave no words for: its message, or null */
   | { state: 'failed'; message: string | null }
-  | {
-      state: 'ready';
-      type: ImageType;
-      size: number;
-      /** The size it's drawn at */
-      dims: Dimensions;
-      /** An SVG sized by its viewBox alone and drawn smaller: its own size */
-      own?: Dimensions;
-      picture: CanvasImageSource;
-      /** The original encoding for formats copied without re-encoding */
-      original?: Blob;
-      svgParts?: Uint8Array[];
-    };
+  | FilePicture
+  | PixelPicture;
+
+/** An image file's picture */
+export interface FilePicture {
+  state: 'ready';
+  type: ImageType;
+  size: number;
+  /** The size it's drawn at */
+  dims: Dimensions;
+  /** An SVG sized by its viewBox alone and drawn smaller: its own size */
+  own?: Dimensions;
+  picture: CanvasImageSource;
+  /** The original encoding for formats copied without re-encoding */
+  original?: Blob;
+  svgParts?: Uint8Array[];
+  info?: undefined;
+}
+
+/** An `image` value's picture */
+export interface PixelPicture {
+  state: 'ready';
+  info: ImageInfo;
+  dims: Dimensions;
+  picture: CanvasImageSource;
+  /** Its own pixels, when `picture` is a smaller one */
+  tiles?: ImageTiles;
+  /** The PNG the engine writes of it */
+  png: () => Promise<Blob>;
+}
 
 /** An SVG drawn with no size of its own: the size an `<img>` takes for one */
 const SVG_DEFAULT: Dimensions = { width: 300, height: 150 };
@@ -260,12 +289,81 @@ function readImage(
   };
 }
 
+/** Reads the picture of an `image` value: its facts, then the picture drawn whole */
+function readPixels(
+  node: string,
+  port: string,
+  set: (data: ImageData) => void
+): () => void {
+  const stop = new AbortController();
+  let bitmap: ImageBitmap | null = null;
+  let tiles: ImageTiles | undefined;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const run = async () => {
+    set({ state: 'reading', read: 0 });
+    const client = await runtime.ensureClient();
+    const options = { priority: PRIORITY, signal: stop.signal };
+    try {
+      const info = await readImageInfo(client, node, port, options);
+      if (stop.signal.aborted) return;
+      const fit = await readParts(client, imageOpId('fit', node, port), 'out', options);
+      const bytes = new Uint8Array(await new Blob(fit as BlobPart[]).arrayBuffer());
+      const drawn = readImageTrailer(bytes.subarray(-IMAGE_TRAILER));
+      if (!info || !drawn) {
+        set({ state: 'error', error: { key: 'engine.errors.ioError', values: {} } });
+        return;
+      }
+      bitmap = await pixelBitmap(bytes, drawn.width, drawn.height);
+      if (stop.signal.aborted) {
+        bitmap.close();
+        return;
+      }
+      if (Math.max(info.width, info.height) > FIT_SIDE)
+        tiles = new ImageTiles(client, imageOpId('tiles', node, port), info);
+      set({
+        state: 'ready',
+        info,
+        dims: { width: info.width, height: info.height },
+        picture: bitmap,
+        tiles,
+        png: async () => {
+          const png = await readParts(client, imageOpId('png', node, port), 'out');
+          return new Blob(png as BlobPart[], { type: 'image/png' });
+        },
+      });
+    } catch (e) {
+      if (stop.signal.aborted) return;
+      if (isRetryable(e)) {
+        timer = setTimeout(start, 50);
+        return;
+      }
+      const error = errorInfoOf(e);
+      set(error ? { state: 'error', error } : { state: 'failed', message: decodeMessage(e) });
+    }
+  };
+  const start = () => {
+    run().catch((e: unknown) => {
+      if (!stop.signal.aborted) set({ state: 'failed', message: decodeMessage(e) });
+    });
+  };
+  start();
+
+  return () => {
+    if (timer) clearTimeout(timer);
+    stop.abort();
+    tiles?.stop();
+    bitmap?.close();
+  };
+}
+
 /**
  * @param node the engine node whose value is shown, or null
  * @param port its output port, when not its first
  * @param valueKey the value's key: a new one reads again
  * @param decode the page's decoder (a stub in tests)
  * @param range a list item's range: only those bytes are read, as the value
+ * @param pixels the value is an `image`: the port that gives it (its first output's, too)
  *
  * The views of one value (a node and its sidebar tab) share its read and its decoded picture:
  * the first starts them, the last to go stops them and lets the picture go.
@@ -275,7 +373,8 @@ export function useImageData(
   port: string | undefined,
   valueKey: string | undefined,
   decode: Decoder = decodeImage,
-  range: ImageRange | null = null
+  range: ImageRange | null = null,
+  pixels: string | null = null
 ): ImageData {
   const [data, setData] = useState<ImageData>({ state: 'idle' });
   // The range by its numbers: a new object for the same item reads nothing again
@@ -290,7 +389,7 @@ export function useImageData(
     }
     let reads = shared.get(decode);
     if (!reads) shared.set(decode, (reads = new Map()));
-    const key = JSON.stringify([node, port ?? '', valueKey, offset, length]);
+    const key = JSON.stringify([node, port ?? '', valueKey, offset, length, pixels]);
     let read = reads.get(key);
     if (!read) {
       const created: SharedRead = {
@@ -298,10 +397,13 @@ export function useImageData(
         views: new Set(),
         stop: () => undefined,
       };
-      created.stop = readImage(node, port, item, decode, d => {
+      const set = (d: ImageData) => {
         created.data = d;
         for (const view of created.views) view(d);
-      });
+      };
+      created.stop = pixels
+        ? readPixels(node, pixels, set)
+        : readImage(node, port, item, decode, set);
       reads.set(key, created);
       read = created;
     }
@@ -318,7 +420,7 @@ export function useImageData(
         if (reads.get(key) === mine) reads.delete(key);
       }
     };
-  }, [node, port, valueKey, decode, offset, length]);
+  }, [node, port, valueKey, decode, offset, length, pixels]);
 
   return data;
 }

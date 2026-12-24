@@ -112,7 +112,7 @@ export function PortShape({
   const side = color ?? portColor(type, subType);
   const c = wired ? side : mixWithGround(side, ground, FREE_STRENGTH);
   const diamond = glyph === 'diamond';
-  const square = glyph === 'square' || glyph === 'hollowSquare' || glyph === 'framedSquare';
+  const square = glyph !== undefined && glyph !== 'circle' && !diamond;
   return (
     <div
       onMouseDown={onMouseDown}
@@ -135,13 +135,18 @@ export function PortShape({
         height: `${radius * 2}px`,
         borderWidth: `${ring}px`,
         // Text is a ring in the colour on the node's own ground, a record the ring with a filled
-        // square inside, every other type filled
+        // square inside, an image the ring with its lower half filled, every other type filled
         ...(glyph === 'framedSquare'
           ? {
               background: `linear-gradient(${c}, ${c}) center / 40% 40% no-repeat, var(--node-background-color)`,
               borderColor: c,
             }
-          : glyph === 'hollowSquare'
+          : glyph === 'halfSquare'
+            ? {
+                background: `linear-gradient(transparent 50%, ${c} 50%), var(--node-background-color)`,
+                borderColor: c,
+              }
+            : glyph === 'hollowSquare'
             ? { backgroundColor: 'var(--node-background-color)', borderColor: c }
             : { backgroundColor: c }),
         // A list: the glyph's outline around it, centred (listOutlineShadow); it fades with it

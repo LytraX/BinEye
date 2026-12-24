@@ -1,8 +1,7 @@
 import { constantFits } from '@shared/format/bitsmixer/schema';
+import type { ChainPortType } from '@shared/tools/bitsmixer/op-spec';
 import { canConnect } from '@/bitsmixer/stores/ports';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-
-export type ChainPortType = Parameters<typeof constantFits>[0];
 
 /** A Chain input's or output's new type: the wires and values that don't fit it go */
 export function setPortType(nodeId: string, type: ChainPortType): void {
@@ -13,7 +12,7 @@ export function setPortType(nodeId: string, type: ChainPortType): void {
   if (node.kind === 'chainInput') {
     for (const field of ['default', 'test'] as const) {
       const value = node.raw[field];
-      if (value && (type === 'record' || !constantFits(type, value))) patch[field] = undefined;
+      if (value && !constantFits(type, value)) patch[field] = undefined;
     }
   }
   store.setBoundary(nodeId, patch);

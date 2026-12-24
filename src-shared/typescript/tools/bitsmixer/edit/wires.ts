@@ -12,7 +12,7 @@ import {
   wouldCreateLoop,
 } from '@shared/domain/edges';
 import { specOf } from '@shared/tools/bitsmixer/ops';
-import { howTaken, isList, itemOf, type Typing } from '@shared/tools/bitsmixer/list-types';
+import { howTaken, isList, itemOf, type NoListOf, type Typing } from '@shared/tools/bitsmixer/list-types';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { CHECK_PASSED, summaryId } from '@shared/tools/bitsmixer/projection/check';
 import { diffOutputEnd } from '@shared/tools/bitsmixer/projection/diff';
@@ -87,6 +87,7 @@ export function portOf(node: BmUiNode, portId: string): BmPort | undefined {
  * per item)
  */
 export function inputTakes(inp: BmPort, type: string): boolean {
+  if (inp.refuses?.includes(type)) return false;
   if (inp.type === 'any') return true;
   if (inp.scalarOnly && isList(type)) return false;
   // A Chain input of a list type takes that list exactly; a single-value one takes a list of what
@@ -143,6 +144,7 @@ export function takesWire(inp: BmPort, type: string, insert: boolean): boolean {
     inputTakes(inp, type) ||
     (insert &&
       !(inp.scalarOnly && isList(type)) &&
+      !inp.refuses?.includes(type) &&
       converterOpFor(type, inp.type, inp.accepts) !== null)
   );
 }
@@ -224,7 +226,7 @@ export function canWire(sheet: BmSheet, from: PortRef, to: PortRef, insert: bool
   }
   if (carried === 'any') return true;
   if (!takesWire(inp, carried, insert)) return false;
-  // A list flowing on mustn't reach an op that would give a list or a record per item
+  // A list flowing on mustn't reach an op that would give a list, a record or an image per item
   return brokenFrom(withWire(sheet, from, to), to.node) === null;
 }
 
@@ -235,6 +237,7 @@ export function canWire(sheet: BmSheet, from: PortRef, to: PortRef, insert: bool
  *   Parse JSON between them (not a refusal: the sheet does it);
  * - `tree`: anything else a Tree view doesn't take;
  * - `decode`: bytes into a text port (Decode text decides the encoding);
+ * - `pixels`: an image into a view that shows none, or a bytes port without its chip;
  * - `types`: what the port takes and what the wire carries;
  * - `loop`: the wire would close a loop.
  */
@@ -243,6 +246,7 @@ export type DropRefusal =
   | { kind: 'tree'; carries: string }
   | { kind: 'decode' }
   | { kind: 'formatJson' | 'recordListJson' }
+  | { kind: 'pixels' }
   | { kind: 'treeSlots' }
   | { kind: 'treeKeyList' }
   | { kind: 'types'; takes: string[]; carries: string }
@@ -258,10 +262,10 @@ export type DropRefusal =
    */
   | { kind: 'perItem'; bools: boolean }
   /**
-   * a list would reach an op that gives a list (Split) or a record (a parser) per item, or a chain
-   * that does (`name`: the chain's)
+   * a list would reach an op that gives a list (Split), a record (a parser) or an image per item,
+   * or a chain that does (`name`: the chain's)
    */
-  | { kind: 'listOfLists' | 'listOfRecords'; op: string; name?: string };
+  | { kind: NoListOf; op: string; name?: string };
 
 export function wireRefusal(
   sheet: BmSheet,
@@ -280,6 +284,11 @@ export function wireRefusal(
   const carried = outputTypeOf(sheet, from);
   if (!inputTakes(inp, carried)) {
     if (b.kind === 'tree' && inp.scalarOnly && isList(carried)) return { kind: 'treeKeyList' };
+    if (
+      carried === 'image' &&
+      (inp.refuses || b.kind === 'monitor.tree' || typesTaken(inp).includes('bytes'))
+    )
+      return { kind: 'pixels' };
     if (b.kind === 'monitor.tree') {
       return carried === 'bytes' || carried === 'text'
         ? { kind: 'parseJson' }

@@ -57,6 +57,8 @@ import {
   useMonitorCopy,
   type ByteRange,
 } from './monitor-copy-button';
+import { imageFactsText, useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
+import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { MonitorSizeChip } from './monitor-size-chip';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { useRecordFacts } from './record-facts';
@@ -94,7 +96,13 @@ function HexMonitorViewImpl({
     noInput,
     endNode: engineSource,
     sourcePort,
+    endPort,
+    type,
   } = useMonitorInput(node.id, input, visible);
+  // An image: its rows, from the hidden op that gives them, and what it is in the bar
+  const isImage = type === 'image' && !!endPort;
+  const image = useImageFacts(engineSource, sourcePort, isImage && !noInput);
+  const readNode = isImage && engineSource ? imageOpId('pixels', engineSource, endPort) : engineSource;
   const source = edge?.from.node ?? null;
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
@@ -153,7 +161,7 @@ function HexMonitorViewImpl({
   const readRows = useSettled(rows, corner.resizing);
   // The view's place: the first byte shown, so a change of the row width (16 or
   // 8) keeps that byte in the first row
-  const valueKey = useValueKey(engineSource, sourcePort);
+  const valueKey = useValueKey(readNode, isImage ? undefined : sourcePort);
   const [top, setTop] = useReadingAnchor(viewKey, valueKey, 0);
   const goToRef = useRef<HTMLButtonElement>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
@@ -175,9 +183,9 @@ function HexMonitorViewImpl({
     sharedListKey(node.id, input)
   );
   // Another output than its node's first: its own port's windows
-  const shownPort = isListValue ? undefined : sourcePort;
+  const shownPort = isListValue || isImage ? undefined : sourcePort;
   const windows = useHexWindows(
-    noInput || isRecord || (isListValue && !listView.slice) ? null : engineSource,
+    noInput || isRecord || (isListValue && !listView.slice) ? null : readNode,
     view,
     isListValue ? listView.slice : null,
     shownPort
@@ -226,7 +234,7 @@ function HexMonitorViewImpl({
   const { start, end } = copyRange(highlight, size ?? windows.extent);
   const selected = !!highlight && highlight.start < end && highlight.end > start && end > start;
   const byteCopy = useMonitorCopy({
-    source: copyBlocked ? null : engineSource,
+    source: copyBlocked ? null : readNode,
     port: listView.slice?.port ?? shownPort,
     start: sliceOffset + start,
     length: end - start,
@@ -278,6 +286,8 @@ function HexMonitorViewImpl({
   else if (source && !sourceCancelled && bytes > 0) {
     sizeText = t('tools.bitsmixer.nodes.hex.sizeSoFar', { size: formatSize(bytes) });
   }
+
+  if (image) sizeText = imageFactsText(image);
 
   let empty: string | null = null;
   if (!source) empty = t('tools.bitsmixer.nodes.hex.noInput');
