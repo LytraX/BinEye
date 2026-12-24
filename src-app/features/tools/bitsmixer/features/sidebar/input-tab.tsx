@@ -97,10 +97,9 @@ function ListEditor({ node, place, box }: EditorProps<ListInputNode>) {
     [problem, box.width]
   );
   useEditorHere(node.id, place);
-  useEditorFocus(node.id, place, () => {
-    ref.current?.querySelector('textarea')?.focus({ preventScroll: true });
-    return true;
-  });
+  useEditorFocus(node.id, place, () =>
+    field.readOnly ? null : ref.current?.querySelector('textarea')
+  );
   return (
     <div ref={ref} className={styles.list}>
       <ListLinesField {...field} height={Math.max(0, box.height - problemHeight)} />

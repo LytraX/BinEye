@@ -169,6 +169,35 @@ describe('a node edited in the sidebar', () => {
     expect(useHistoryStore.getState().undo).toBeUndefined();
   });
 
+  it('leaves undo’s keys to the sheet, and keeps its other keys', () => {
+    const { area } = field(add('input', '414243'));
+    const seen: string[] = [];
+    const listen = (e: KeyboardEvent) => seen.push(e.key);
+    window.addEventListener('keydown', listen);
+    for (const key of ['z', 'a'])
+      fireEvent.keyDown(area, { key, code: `Key${key.toUpperCase()}`, ctrlKey: true });
+    window.removeEventListener('keydown', listen);
+    expect(seen).toEqual(['z']);
+  });
+
+  it('isn’t changed by the undo its field had before', () => {
+    const id = add('input', '41');
+    const at = (editedIn?: 'panel') => (
+      <InputField nodeId={id} sourceId="src-x" width={400} maxHeight={200} editedIn={editedIn} />
+    );
+    const { container, rerender } = render(at());
+    const area = container.querySelector('textarea') as HTMLTextAreaElement;
+    act(() => area.focus());
+    fireEvent.input(area, { target: { value: 'AB' } });
+    const undo = () => fireEvent.keyDown(area, { key: 'z', code: 'KeyZ', ctrlKey: true });
+    undo();
+    expect(hexOf(id)).toBe('41');
+    fireEvent.input(area, { target: { value: 'AC' } });
+    rerender(at('panel'));
+    undo();
+    expect(hexOf(id)).toBe('4143');
+  });
+
   it('has the note and Copy in its bar, and none of the tools that change it', () => {
     const { container } = field(add('input', '414243'));
     const buttons = [...container.querySelectorAll('[data-bm-input-bar] button')];

@@ -160,9 +160,9 @@ export function useLineEndsEdit(
       a.dispatchEvent(new Event('input', { bubbles: true }));
       restoring.current = null;
     };
-    // An area whose undo keys are the sheet's (`data-bm-input-keys`, the Report's) keeps none of
-    // its own: the keys go on to the sheet
-    const sheetKeys = () => a.hasAttribute('data-bm-input-keys');
+    // An area whose undo keys are the sheet's (`data-bm-input-keys`, the Report's), or whose text
+    // is only shown, keeps none of its own: the keys go on to the sheet
+    const sheetKeys = () => a.readOnly || a.hasAttribute('data-bm-input-keys');
     const keys = (e: KeyboardEvent) => {
       const dir = historyKey(e);
       if (!dir || sheetKeys()) return;

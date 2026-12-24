@@ -5,6 +5,7 @@
  */
 import { useLayoutEffect } from 'react';
 import { create } from 'zustand';
+import { isTextAreaElement } from '@ui/owner-window';
 
 export type EditorPlace = 'panel' | 'window';
 
@@ -44,16 +45,20 @@ export function askEditorFocus(node: string, place: EditorPlace | 'node'): void 
 }
 
 /**
- * The focus asked for this editor, given by `take` as soon as it can: false when there's nothing to
- * focus yet (a value still read), asked again at the next render
+ * The focus asked for this editor, given to `area` as soon as it's there, the caret at the text's
+ * end: null when there's nothing to focus yet (a value still read), asked again at the next render
  */
 export function useEditorFocus(
   node: string,
   place: EditorPlace | 'node',
-  take: () => boolean
+  area: () => HTMLElement | null | undefined
 ): void {
   const asked = useEditorPlaces(s => s.focus?.node === node && s.focus.place === place);
   useLayoutEffect(() => {
-    if (asked && take()) useEditorPlaces.setState({ focus: null });
+    const at = asked && area();
+    if (!at) return;
+    at.focus({ preventScroll: true });
+    if (isTextAreaElement(at)) at.setSelectionRange(at.value.length, at.value.length);
+    useEditorPlaces.setState({ focus: null });
   });
 }

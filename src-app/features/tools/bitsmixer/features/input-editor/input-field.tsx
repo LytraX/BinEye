@@ -184,12 +184,11 @@ function InputFieldComponent({
   }, [readOnly, flush]);
   const reading = value.state === 'loading' || (value.state === 'ready' && !value.bytes);
   useEditorFocus(nodeId, place, () => {
-    if (readOnly || reading) return false;
+    if (readOnly || reading) return null;
     const root = rootRef.current;
     // A text with its bad bytes marked is typed over once it has the focus
     const marked = root?.querySelector('[data-seg]');
-    (marked ? root : root?.querySelector('textarea'))?.focus({ preventScroll: true });
-    return true;
+    return marked ? root : root?.querySelector('textarea');
   });
 
   const onCaret = useCallback((s: EditState) => setInsert(s.insert), []);

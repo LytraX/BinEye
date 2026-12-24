@@ -93,9 +93,13 @@ export function createHistoryControls({
     };
   }
 
-  /** Fields with an undo of their own */
+  /** Fields with an undo of their own: one that takes no typing has nothing to undo */
   function textField(target: EventTarget | null): target is HTMLElement {
-    return typingField(target) && !(documentKeys && target.hasAttribute(documentKeys));
+    return (
+      typingField(target) &&
+      !(isTextAreaElement(target) && target.readOnly) &&
+      !(documentKeys && target.hasAttribute(documentKeys))
+    );
   }
 
   const menu: MenuHistory = { useStore: history.useStore, run, textField };

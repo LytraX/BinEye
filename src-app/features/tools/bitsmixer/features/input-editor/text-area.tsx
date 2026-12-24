@@ -27,6 +27,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import cc from 'classcat';
+import { isHistoryKey } from '@features/history/history-controls';
 import styles from './input-editor.module.scss';
 
 export interface EditorTextAreaProps {
@@ -177,6 +178,8 @@ export function EditorTextArea({
           latest.current.onEscape();
           return;
         }
+        // Of a text only shown, undo's and redo's keys are the sheet's
+        if (e.currentTarget.readOnly && isHistoryKey(e)) return;
         e.stopPropagation();
       },
       scroll: e => {

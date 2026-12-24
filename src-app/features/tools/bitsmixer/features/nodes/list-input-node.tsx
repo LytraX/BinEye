@@ -66,11 +66,9 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   const { field, problem } = useListLines(node);
   // Edited in the sidebar: the field shows the lines
   const editedIn = useEditorPlace(node.id);
-  useEditorFocus(node.id, 'node', () => {
-    if (editedIn) return false;
-    bodyRef.current?.querySelector('textarea')?.focus({ preventScroll: true });
-    return true;
-  });
+  useEditorFocus(node.id, 'node', () =>
+    editedIn || field.readOnly ? null : bodyRef.current?.querySelector('textarea')
+  );
   // The field's height: the node's own once resized, else its lines' (3 to 12); the corner
   // handle starts from what is shown
   const grown = listFieldHeight(field.value);
