@@ -9,6 +9,9 @@ the vectors of the ops under src-shared/ops/image and their examples.
       of PNG each one is, with this model
   python -B scripts/bitsmixer/image-oracle.py --outputs <dir> --pillow
       the same with Pillow's reader as well, where it's installed
+  python -I -B scripts/bitsmixer/image-oracle.py --outputs <dir> --write
+      then writes each PNG's SHA-256 into its vector, once its pixels were the right ones. A new
+      picture's vector has only zeros there until then, and fails
 
 Nothing is taken from the engine. The image value's 64 bytes are written from ENGINE.md's table; a
 pixel format is one function here that gives a row's pixels as (red, green, blue, alpha), checked
@@ -35,7 +38,7 @@ GREY8, GREY16, GREY16BE, RGBA8, RGBA16, INDEX8 = 1, 2, 3, 4, 5, 6
 BGRA8, RGB8, BGR8, RGB565, RGB555, GREY1 = 7, 8, 9, 10, 11, 12
 BITS = {GREY8: 8, GREY16: 16, GREY16BE: 16, RGBA8: 32, RGBA16: 64, INDEX8: 8, BGRA8: 32, RGB8: 24,
         BGR8: 24, RGB565: 16, RGB555: 16, GREY1: 1}
-BOTTOM_UP, OPAQUE = 1, 2
+BOTTOM_UP, OPAQUE, CLEAR = 1, 2, 4
 # Make image's choices
 FORMATS = {"bgra": BGRA8, "rgba": RGBA8, "bgr": BGR8, "rgb": RGB8, "rgb565": RGB565,
            "rgb555": RGB555, "grey8": GREY8, "grey16le": GREY16, "grey16be": GREY16BE,
@@ -418,15 +421,13 @@ def make_cases():
                          {"format": "bgr", "width": 3, "stride": "four"}))
     big = {"generate": {"pattern": "counter", "size": 1_000_000}}
     out.append(make_error("too few bytes for the height", big,
-                          {"width": 640, "height": "fixed", "rows": 480}, "tooFew", width=640,
-                          height=480, needed=1228800, size=1000000))
+                          {"width": 640, "height": "fixed", "rows": 480}, "tooFew", needed=1228800, size=1000000))
     out.append(make_error("one byte too few", data[:23], {"width": 2, "height": "fixed", "rows": 3},
-                          "tooFew", width=2, height=3, needed=24, size=23))
-    out.append(make_error("less than a row", data, {"width": 7}, "noRow", width=7, needed=28, size=24))
-    out.append(make_error("no bytes", b"", {}, "noRow", width=256, needed=1024, size=0))
+                          "tooFew", needed=24, size=23))
+    out.append(make_error("less than a row", data, {"width": 7}, "noRow", needed=28, size=24))
+    out.append(make_error("no bytes", b"", {}, "noRow", needed=1024, size=0))
     out.append(make_error("a row size under a row's pixels", data,
-                          {"width": 3, "stride": "fixed", "rowBytes": 11}, "shortRow", width=3,
-                          needed=12, rowBytes=11))
+                          {"width": 3, "stride": "fixed", "rowBytes": 11}, "shortRow", needed=12, rowBytes=11))
     out.append(make_error("one row more than 100 megapixels", data,
                           {"width": 10_000, "height": "fixed", "rows": 10_001}, "tooLarge",
                           width=10000, height=10001, max=100))
@@ -434,8 +435,7 @@ def make_cases():
                           {"width": MAX_PIXELS, "height": "fixed", "rows": MAX_PIXELS}, "tooLarge",
                           width=MAX_PIXELS, height=MAX_PIXELS, max=100))
     out.append(make_error("100 megapixels, and the bytes aren't there", data,
-                          {"width": 10_000, "height": "fixed", "rows": 10_000}, "tooFew", width=10000,
-                          height=10000, needed=400_000_000, size=24))
+                          {"width": 10_000, "height": "fixed", "rows": 10_000}, "tooFew", needed=400_000_000, size=24))
     return out
 
 
@@ -448,7 +448,7 @@ def lying():
            ("a byte missing", good.value[1:])]
     for name, more in (("another magic", {"magic": b"BML1"}), ("a later version", {"version": 2}),
                        ("version 0", {"version": 0}), ("format 0", {"fmt": 0}),
-                       ("format 13", {"fmt": 13}), ("a flag of a later version", {"flags": 4}),
+                       ("format 13", {"fmt": 13}), ("a flag of a later version", {"flags": 8}),
                        ("no width", {"width": 0}), ("no height", {"height": 0}),
                        ("a pixel too wide", {"width": 5}), ("a row too many", {"height": 4}),
                        ("the most of everything", {"width": 2 ** 32 - 1, "height": 2 ** 32 - 1}),
@@ -508,18 +508,32 @@ def spilled():
 BUDGET = 4 << 20
 
 
-def encode_cases():
-    out = [{"name": name, **image_in(image), "keep": True} for name, image in pictures()]
-    out.append({"name": "9.6 MB on the disk", **image_in(spilled()), "budget": BUDGET,
-                "keep": True})
+SPILLED = "9.6 MB on the disk"
+PNG_VECTORS = "image/encode/vectors/png.json"
+
+
+def png_hashes():
+    """Each picture's PNG as its vector has it: written by --outputs --write"""
+    path = OPS / PNG_VECTORS
+    cases = json.loads(path.read_text(encoding="utf-8"))["cases"] if path.exists() else []
+    return {c["name"]: c["out"]["out"]["sha256"] for c in cases if "out" in c}
+
+
+def encode_cases(hashes):
+    out = []
+    for name, image in [*pictures(), (SPILLED, spilled())]:
+        out.append({"name": name, **image_in(image), **({"budget": BUDGET} if name == SPILLED else {}),
+                    "keep": True, "out": {"out": {"sha256": hashes.get(name, "0" * 64)}}})
     return out + [index_error()] + refusals()
 
 
 def fit(image, side=2048):
     k = -(-max(image.width, image.height) // side)
     rows, out = image.rgba8(), []
+    flags = 0 if any(px[3] for row in image.rows()[0] for px in row) else CLEAR
     if k == 1:  # as it is, the colour of a pixel nobody sees too
-        return Image(RGBA8, image.width, image.height, bytes(c for r in rows for p in r for c in p)).value
+        return Image(RGBA8, image.width, image.height, bytes(c for r in rows for p in r for c in p),
+                     flags=flags).value
     for top in range(0, image.height, k):
         for left in range(0, image.width, k):
             block = [px for row in rows[top:top + k] for px in row[left:left + k]]
@@ -527,7 +541,7 @@ def fit(image, side=2048):
             for c in range(3):
                 out.append(nearest(sum(px[c] * px[3] for px in block), alpha, 1) if alpha else 0)
             out.append(nearest(alpha, len(block), 1))
-    return Image(RGBA8, -(-image.width // k), -(-image.height // k), bytes(out)).value
+    return Image(RGBA8, -(-image.width // k), -(-image.height // k), bytes(out), flags=flags).value
 
 
 def tiles(image, side=256):
@@ -557,6 +571,24 @@ def fit_cases():
     clear = Image(RGBA8, 2050, 2, (b"\xff\x00\x00\x00" + b"\x00\x00\xff\x02") * 2050)
     out.append({"name": "a hidden colour doesn't tint its neighbour", **image_in(clear),
                 "out": {"out": out_of(fit(clear))}})
+    def clear_but(fmt, width, height, last=b"", flags=0):
+        """A colour everywhere, alpha 0, but for the last pixel's bytes"""
+        size = BITS[fmt] // 8
+        data = (b"\x3c\x5a\x28\x00" * (size // 4) if size == 4 else b"\x3c" * 6 + b"\0\0")
+        data *= width * height
+        return Image(fmt, width, height, data[:len(data) - len(last)] + last, flags=flags)
+    for name, image in (
+            ("no pixel shows", clear_but(BGRA8, 5, 3)),
+            ("no pixel shows, 2,049 wide", clear_but(RGBA8, 2049, 2)),
+            ("no pixel shows, 16 bits", clear_but(RGBA16, 4, 2)),
+            ("no pixel shows, a palette of two", Image(INDEX8, 3, 2, bytes([0, 1, 0, 1, 1, 0]),
+                                                       palette=[(1, 2, 3, 0), (9, 9, 9, 0)])),
+            ("one pixel shows, the last", clear_but(BGRA8, 5, 3, b"\1\2\3\1")),
+            ("the alpha of 16 bits that shows rounds to 0", clear_but(RGBA16, 4, 2, b"\x01\0")),
+            ("one pixel of 6,150 shows, and its mean rounds to 0",
+             clear_but(RGBA8, 2050, 3, b"\1\2\3\1")),
+            ("alpha ignored: every pixel shows", clear_but(BGRA8, 5, 3, flags=OPAQUE))):
+        out.append({"name": name, **image_in(image), "out": {"out": out_of(fit(image))}})
     return out + [index_error()] + refusals()
 
 
@@ -566,7 +598,7 @@ def tiles_cases():
              ("wide, bottom row first", picture(RGB565, 700, 300, 1403, flags=BOTTOM_UP))]
     out = [{"name": name, **image_in(image), "out": {"out": out_of(tiles(image))}}
            for name, image in some]
-    out.append({"name": "9.6 MB on the disk", **image_in(spilled()), "budget": BUDGET,
+    out.append({"name": SPILLED, **image_in(spilled()), "budget": BUDGET,
                 "out": {"out": out_of(tiles(spilled()))}})
     return out + [index_error()] + refusals()
 
@@ -641,11 +673,13 @@ def number(value):
     return struct.pack("<BBHQ", 0, 0, 64, value).hex()
 
 
-def scenario():
-    """An image on the wires: what takes one, and what is refused where it would be wired"""
+def scenario(hashes):
+    """An image on the wires: what takes one, and what is refused where it would be wired; then every
+    op on a picture larger than the memory budget"""
     row = b"\x00\xf8\xe0\x07"
     image = Image(RGB565, 2, 2, row + b"\x1f\x00\xff\xff")
     taller = Image(RGB565, 1, 4, image.pixels)
+    large = spilled()
 
     def value(node, want, port=None, **expect):
         return {"request": {"node": node, **({"port": port} if port else {})},
@@ -661,7 +695,8 @@ def scenario():
     return {
         "source": "made: an image from Make image to Pixels to bytes, through a chain and with its width "
                   "wired; bytes, text and a list where an image goes, and an image where they go, "
-                  "refused. The values are " + SOURCE + "'s",
+                  "refused; then each op on 9.6 MB under a budget of 4 MiB. The values are " + SOURCE + "'s",
+        "budget": BUDGET,
         "graph": {
             "chains": {
                 "makes": {
@@ -690,9 +725,18 @@ def scenario():
                 "reverse": op_node("bytes.order.reverse"),
                 "encode": op_node("text.encoding.encode"),
                 "png": op_node("image.file.encode"),
+                "large": {"type": "input", "value": large.short["concat"][0]},
+                "largeImage": op_node("image.raw.make", width=500, stride="fixed", rowBytes=16001,
+                                      bottomUp=True),
+                "largeRows": op_node("image.raw.to-bytes"),
+                "largePng": op_node("image.file.encode"),
+                "largeFit": op_node("image.view.fit"),
+                "largeTiles": op_node("image.view.tiles"),
             },
             "wires": [wire("data.out", "make.in"), wire("width.out", "make.width"),
-                      wire("make.image", "rows.in"), wire("make.image", "chain.i1")],
+                      wire("make.image", "rows.in"), wire("make.image", "chain.i1"),
+                      wire("large.out", "largeImage.in"),
+                      *(wire("largeImage.image", f"large{n}.in") for n in ("Rows", "Png", "Fit", "Tiles"))],
         },
         "steps": [
             {"name": "the width from the wire wins over the field", **value("make", image.value)},
@@ -708,13 +752,21 @@ def scenario():
             refused("a list isn't an image", "list.out", "png.in", "graphTypeMismatch"),
             refused("a picture for each item", "list.out", "eachOp.in", "listOfImages"),
             refused("a chain's picture for each item", "list.out", "eachChain.i1", "listOfImages"),
+            {"name": "the large picture's PNG", "request": {"node": "largePng"},
+             "expect": {"outcome": "value", "out": {"sha256": hashes.get(SPILLED, "0" * 64)}}},
+            {"name": "its tiles", "request": {"node": "largeTiles"},
+             "expect": {"outcome": "value", "out": out_of(tiles(large))}},
+            {"name": "its picture for Fit", "request": {"node": "largeFit"},
+             "expect": {"outcome": "value", "out": out_of(fit(large))}},
+            {"name": "its rows", "request": {"node": "largeRows"},
+             "expect": {"outcome": "value", "out": out_of(large.pixels)}},
         ],
     }
 
 
 # ---- the files ------------------------------------------------------------------------------------
 
-def files():
+def files(hashes):
     for args in ((GREY1, 9, 2, b"\xaa\x80\x55\0"), (BGR8, 3, 2, bytes(range(18)))):
         image = Image(*args)
         check_png("this file's own PNG", image, write_png(image))
@@ -726,14 +778,15 @@ def files():
     out = {
         "image/make/vectors/make.json": doc(make_cases()),
         "image/to-bytes/vectors/bytes.json": doc(bytes_cases()),
-        "image/encode/vectors/png.json": doc(
-            encode_cases(), "; the PNGs (keep) are decoded by its --outputs, as ISO/IEC 15948 says"),
+        PNG_VECTORS: doc(
+            encode_cases(hashes), "; each PNG's SHA-256 is written by its --outputs --write, once that "
+                                  "has decoded the PNG as ISO/IEC 15948 says and found every pixel"),
         "image/view-fit/vectors/fit.json": doc(fit_cases()),
         "image/view-tiles/vectors/tiles.json": doc(tiles_cases()),
     }
     for name, items in examples().items():
         out[name] = {"$schema": "../../examples.schema.json", "examples": items}
-    out["graphs/image.json"] = scenario()
+    out["graphs/image.json"] = scenario(hashes)
     return out
 
 
@@ -745,35 +798,43 @@ def fnv(s):
 
 
 def check_outputs(outdir, pillow):
-    vectors, op = "image/encode/vectors/png.json", "image.file.encode"
+    """The SHA-256 of each PNG, by its picture's name, once it's the right picture"""
+    vectors, op, hashes = PNG_VECTORS, "image.file.encode", {}
     checked = again = 0
-    for name, image in [*pictures(), ("9.6 MB on the disk", spilled())]:
+    for name, image in [*pictures(), (SPILLED, spilled())]:
         label = f"{op} / {vectors} / {name}"
         path = Path(outdir) / ("%016x.bin" % fnv(label))
         if not path.exists():
             sys.exit(f"MISSING {label}")
         check_png(name, image, path.read_bytes())
+        hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
         checked += 1
         if pillow:
             again += check_pillow(name, image, path.read_bytes())
     print(f"{checked} PNGs read with zlib and struct: every pixel, the kind of PNG and its chunks"
           + (f"; {again} of them with Pillow too" if pillow else ""))
+    return hashes
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--check", action="store_true")
-    mode.add_argument("--write", action="store_true")
-    mode.add_argument("--outputs")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--outputs")
     parser.add_argument("--pillow", action="store_true")
     args = parser.parse_args()
+    if not (args.check or args.write or args.outputs):
+        parser.error("one of --check, --write and --outputs")
     by_hand = check_by_hand()
+    hashes = png_hashes()
     if args.outputs:
-        check_outputs(args.outputs, args.pillow)
-        return
-    docs = files()
+        found = check_outputs(args.outputs, args.pillow)
+        if not args.write:
+            assert found == hashes, "a PNG's SHA-256 isn't its vector's"
+            return
+        hashes = found
+    docs = files(hashes)
     for name, want in docs.items():
         path = OPS / name
         if args.write:

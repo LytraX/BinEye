@@ -1,6 +1,7 @@
 // The picture an Image view draws at Fit: RGBA 8, at most kSide pixels a side. A larger one is made
 // smaller by a whole number, k: each pixel is the mean of k × k, its colour weighed by alpha, so
-// what a transparent pixel hides doesn't tint its neighbours. Only for the screen.
+// what a transparent pixel hides doesn't tint its neighbours. It says when no pixel shows (kClear).
+// Only for the screen.
 #include "bm_ops_gen.h"
 #include "engine/op.h"
 #include "image/pixels.h"
@@ -28,6 +29,7 @@ public:
         for (uint64_t done = 0; y_ < info.height && done < bytes; done += line_.size()) {
             ctx.checkCancel();
             reader_->rgba8(y_, 0, info.width, line_.data());
+            clear_ = clear_ && !reader_->shows(y_);
             ++y_;
             if (k_ == 1) {
                 out.write(line_.data(), line_.size());
@@ -42,6 +44,7 @@ public:
         made.width = width_;
         made.height = (info.height + k_ - 1) / k_;
         made.rowBytes = uint64_t{width_} * 4;
+        if (clear_) made.flags |= image::kClear;
         uint8_t trailer[image::kTrailer];
         image::writeTrailer(trailer, made);
         out.write(trailer, sizeof trailer);
@@ -102,6 +105,7 @@ private:
     OpVector<Sum> sums_;
     uint32_t k_ = 1, width_ = 0, y_ = 0;
     uint32_t rows_ = 0; // in sums_
+    bool clear_ = true;
 };
 
 } // namespace

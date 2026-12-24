@@ -1,5 +1,5 @@
 {
-  "source": "rows worked out by hand per pixel format, the image value's table in ENGINE.md and the independent model in scripts/bitsmixer/image-oracle.py; the PNGs (keep) are decoded by its --outputs, as ISO/IEC 15948 says",
+  "source": "rows worked out by hand per pixel format, the image value's table in ENGINE.md and the independent model in scripts/bitsmixer/image-oracle.py; each PNG's SHA-256 is written by its --outputs --write, once that has decoded the PNG as ISO/IEC 15948 says and found every pixel",
   "made": "python -I -B scripts/bitsmixer/image-oracle.py --write",
   "cases": [
     {
@@ -12,7 +12,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "e42d51560635277833c9d2e7a7ae9fe9eae1f3d25249bfc3670b98c028077a67"
+        }
+      }
     },
     {
       "name": "bgra, 1 × 5, 3 bytes after each row",
@@ -24,7 +29,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "2ff5725e42a983db270da7eacdec3730f10b295cd5fc4160a63a9cc65868cd42"
+        }
+      }
     },
     {
       "name": "bgra, 7 × 3, bottom row first",
@@ -36,7 +46,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "5f6f9735c6b6a5fc0c5d4e16e404e95a6830f3d66b917487e2a848b1157336b0"
+        }
+      }
     },
     {
       "name": "bgra, 9 × 4, 5 bytes after each row",
@@ -48,7 +63,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "2b8907b760c3df2c9e3545788e3c9e38e68ee5e975bf41fb9e552838b420cc65"
+        }
+      }
     },
     {
       "name": "bgra, 16 × 1",
@@ -60,7 +80,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "a7f80e0f95d6b9a3ff0480c6e6537bf3f29331f0b59fc38a1e1f1288fe283410"
+        }
+      }
     },
     {
       "name": "bgra, 13 × 6, 7 bytes after each row, bottom row first",
@@ -72,7 +97,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "87fcbeb7540fdce6f775a2cbd154b196083edd671db210dafc1a724d35c21d08"
+        }
+      }
     },
     {
       "name": "bgra, 6 × 5, alpha ignored",
@@ -84,7 +114,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "4082c6e8fc141c54f1a138a2f6036669c0a46d10d74cbea5ba603de736100d98"
+        }
+      }
     },
     {
       "name": "rgba, 1 × 1",
@@ -96,7 +131,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "09b6924dd7d1fc5e4e0815dd19c037e55c732539e3aba26825613015ebb4f7e6"
+        }
+      }
     },
     {
       "name": "rgba, 1 × 5, 3 bytes after each row",
@@ -108,7 +148,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "e506673cc9aa60716338591cd12d1de36d02f63ad1985a4add230733f7ee2518"
+        }
+      }
     },
     {
       "name": "rgba, 7 × 3, bottom row first",
@@ -120,7 +165,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "4e2b51d59e66a3ecde2203382e92ba5f21c1a450764f238bd9be09437a91473a"
+        }
+      }
     },
     {
       "name": "rgba, 9 × 4, 5 bytes after each row",
@@ -132,7 +182,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "a70f124006e70ca0461a0e6c9e549a29d1a41169ce96cf417941b4ff1d61c3a5"
+        }
+      }
     },
     {
       "name": "rgba, 16 × 1",
@@ -144,7 +199,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "6501b14ad6ed5f8eb3369e824f77af8202e482b1148dc17d8b92751851abf11d"
+        }
+      }
     },
     {
       "name": "rgba, 13 × 6, 7 bytes after each row, bottom row first",
@@ -156,7 +216,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "cf307390ad2981315c39ff67b3aded0b1753b9a6814b359b29ffd885e395acad"
+        }
+      }
     },
     {
       "name": "rgba, 6 × 5, alpha ignored",
@@ -168,7 +233,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "6020ab0df2e01766b364b7a69434c8b04ab86bb9796b7028f22dc3fd757ce2cf"
+        }
+      }
     },
     {
       "name": "bgr, 1 × 1",
@@ -180,7 +250,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "feba12a83bc1696adf1d712f5ef2112cf41d3a37270bd61da9e9be1560a8039d"
+        }
+      }
     },
     {
       "name": "bgr, 1 × 5, 3 bytes after each row",
@@ -192,7 +267,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "bf3bb68e11026fcce913eb9d4da88d343bf4f005037adb478b4995ce1972ae22"
+        }
+      }
     },
     {
       "name": "bgr, 7 × 3, bottom row first",
@@ -204,7 +284,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "13390d9a291f9ddd91f1b3b29d2a6d5d51739e9fda684a49a4c8ce2a3e83a8ac"
+        }
+      }
     },
     {
       "name": "bgr, 9 × 4, 5 bytes after each row",
@@ -216,7 +301,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "a378e8e5161550b9462cbba034e2371098bb1dcc8caa6fc29c35fe015b9959cd"
+        }
+      }
     },
     {
       "name": "bgr, 16 × 1",
@@ -228,7 +318,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "9806066756321ff7f1ca9ce2884f8ae53114953a0aa8381f22bd84bc312bd05b"
+        }
+      }
     },
     {
       "name": "bgr, 13 × 6, 7 bytes after each row, bottom row first",
@@ -240,7 +335,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "6899ba8f71b4ba57958573215a72db4fa5db16c6ccc56d8784121e444806fd69"
+        }
+      }
     },
     {
       "name": "rgb, 1 × 1",
@@ -252,7 +352,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "958a644b291b2e9e1444abdee7ab987227750dd10bcee631fa26175983128e69"
+        }
+      }
     },
     {
       "name": "rgb, 1 × 5, 3 bytes after each row",
@@ -264,7 +369,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "d9b1fc55696827e8c12a78d6b802328a28939a22e5b6932d3645375f0c0ef07d"
+        }
+      }
     },
     {
       "name": "rgb, 7 × 3, bottom row first",
@@ -276,7 +386,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "18a3c619cb49620ec3378caef43ab876785e035509e8e799b9fdda882faca1aa"
+        }
+      }
     },
     {
       "name": "rgb, 9 × 4, 5 bytes after each row",
@@ -288,7 +403,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "5db06fd5fa4480d5279c14fa977a1982db229f5dfae5c182039f64b9e5262a9e"
+        }
+      }
     },
     {
       "name": "rgb, 16 × 1",
@@ -300,7 +420,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "f2620d382a8abd74111603fc7b8e33d98f4eeac4b00d13569eaa2d01bfd141c9"
+        }
+      }
     },
     {
       "name": "rgb, 13 × 6, 7 bytes after each row, bottom row first",
@@ -312,7 +437,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "09d13d406004f72538c30a700c3037d871fad0cfbea1bfa88f795cfaa68277c8"
+        }
+      }
     },
     {
       "name": "rgb565, 1 × 1",
@@ -324,7 +454,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "8981eb22556658dfe32e5270af863d0fef20666a76d22f22c366d99fd436ebcf"
+        }
+      }
     },
     {
       "name": "rgb565, 1 × 5, 3 bytes after each row",
@@ -336,7 +471,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "76e395f96f3af666b58cf1b705b7d08eb762a115d570f09f8024c3ed5680b1bf"
+        }
+      }
     },
     {
       "name": "rgb565, 7 × 3, bottom row first",
@@ -348,7 +488,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "46559a2c4867e355f561cc71159817682a0ef485d8e5b40e72a5aee03d96a05e"
+        }
+      }
     },
     {
       "name": "rgb565, 9 × 4, 5 bytes after each row",
@@ -360,7 +505,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "65c97a62339656387ac67e303fe57941c4650dd1dd14b282ebd815e094859260"
+        }
+      }
     },
     {
       "name": "rgb565, 16 × 1",
@@ -372,7 +522,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "2123c6b828e4c6575fc8dcfe61fce016dc3178488c39a264a90c9b0214b0414a"
+        }
+      }
     },
     {
       "name": "rgb565, 13 × 6, 7 bytes after each row, bottom row first",
@@ -384,7 +539,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "12320cad749bc30a477bc50c0f8a11bd3a0ede8cfeb9ff8eb3bc454a5f56232d"
+        }
+      }
     },
     {
       "name": "rgb555, 1 × 1",
@@ -396,7 +556,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "bb2d41ccd4750f2267c207dce0317ab442d0fee4802768c805d30f2bd5c8981f"
+        }
+      }
     },
     {
       "name": "rgb555, 1 × 5, 3 bytes after each row",
@@ -408,7 +573,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "d096f371161eeef3e2daca17e82ae96f3120128de6a574682d90958e4459ad4c"
+        }
+      }
     },
     {
       "name": "rgb555, 7 × 3, bottom row first",
@@ -420,7 +590,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "31ab803798329c75fa3e4c0423a83da748c8592d99da79d81961c987edc3a8e7"
+        }
+      }
     },
     {
       "name": "rgb555, 9 × 4, 5 bytes after each row",
@@ -432,7 +607,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "9a5aed8314146bcd143bf6f5d7ee3da7ad12706bacce36afaeb2eba7dd6aa637"
+        }
+      }
     },
     {
       "name": "rgb555, 16 × 1",
@@ -444,7 +624,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "5faabac2b7764545c8b4527c6e7bbc97fc5017c951a725e1686207f7bb2de099"
+        }
+      }
     },
     {
       "name": "rgb555, 13 × 6, 7 bytes after each row, bottom row first",
@@ -456,7 +641,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "5b28090ff80237618077ca48a09ec98c7150516ba0a315683f29b2905e71aec2"
+        }
+      }
     },
     {
       "name": "grey8, 1 × 1",
@@ -468,7 +658,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "f6c7c71de3fa86be7e9a6c3463b964878fc25a61418a298b592fb51a51b6c1b4"
+        }
+      }
     },
     {
       "name": "grey8, 1 × 5, 3 bytes after each row",
@@ -480,7 +675,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "ffc37dc07181b79770e8a42335b794ea6c3b329322b2292715a5a01424d4736b"
+        }
+      }
     },
     {
       "name": "grey8, 7 × 3, bottom row first",
@@ -492,7 +692,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "2e6348c204c4f42d568955cb2ee8e4cfa294f3b645e3b4c6eb32915375d30b00"
+        }
+      }
     },
     {
       "name": "grey8, 9 × 4, 5 bytes after each row",
@@ -504,7 +709,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "77aeaf5cef84f458266ac68259657de744fe2da10051750fd31d6273e1e75819"
+        }
+      }
     },
     {
       "name": "grey8, 16 × 1",
@@ -516,7 +726,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "03213093d09e730bfe4b86100f75b22bebc099965876569312704ae3dc7b2154"
+        }
+      }
     },
     {
       "name": "grey8, 13 × 6, 7 bytes after each row, bottom row first",
@@ -528,7 +743,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "e32ce266a71303e7f53e93c16d05973f57a0bef5ae4033d6e9d3be0e2427a5e5"
+        }
+      }
     },
     {
       "name": "grey16le, 1 × 1",
@@ -540,7 +760,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "97f51e58647752fa474b9b21e3ef20b5d9868b85156ac24879f7970c2a294fa1"
+        }
+      }
     },
     {
       "name": "grey16le, 1 × 5, 3 bytes after each row",
@@ -552,7 +777,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "1357be5c40b02338611bdb613b85acb75340c14f847dfd484f1bfff8228d2b73"
+        }
+      }
     },
     {
       "name": "grey16le, 7 × 3, bottom row first",
@@ -564,7 +794,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "3898bdea7e13231f243d2e7a55f498d1e5ae658e34e5da90cb7575167fce6419"
+        }
+      }
     },
     {
       "name": "grey16le, 9 × 4, 5 bytes after each row",
@@ -576,7 +811,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "bb40ffa5930250dc55f003f0b813e40d5ae99d6fc31c88d8a1e30c300a0e62f5"
+        }
+      }
     },
     {
       "name": "grey16le, 16 × 1",
@@ -588,7 +828,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "7f0c878ea8afb9b936c83beece11306c89fbf1a2088d2e817ae9bfd1159fa6f3"
+        }
+      }
     },
     {
       "name": "grey16le, 13 × 6, 7 bytes after each row, bottom row first",
@@ -600,7 +845,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "df33891e1dffbebf75ac42d6060290e2c0b32f6984f60023a5fa57963c4163e3"
+        }
+      }
     },
     {
       "name": "grey16be, 1 × 1",
@@ -612,7 +862,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "265f515ba77443fb44be8948e32eccf19fc99d2d18512136fe49d8cfdc1121eb"
+        }
+      }
     },
     {
       "name": "grey16be, 1 × 5, 3 bytes after each row",
@@ -624,7 +879,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "4e8cb18d16912e4cfc0c9c863094bfd08ac9df1764bd8026d5a9428a081d6818"
+        }
+      }
     },
     {
       "name": "grey16be, 7 × 3, bottom row first",
@@ -636,7 +896,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "f4d3d5d1370663ec9e1624493cafec83619672fcff3e1ae67ec69c96a2d6d60e"
+        }
+      }
     },
     {
       "name": "grey16be, 9 × 4, 5 bytes after each row",
@@ -648,7 +913,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "9a17971b5d0b411b458caf11452d6bb762f9e52d0ec5049ee30e8c57fb512a5c"
+        }
+      }
     },
     {
       "name": "grey16be, 16 × 1",
@@ -660,7 +930,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "80b47a92f2f1e45413500d658c7adb64268e1641ca499c550efa024a0db6e4f9"
+        }
+      }
     },
     {
       "name": "grey16be, 13 × 6, 7 bytes after each row, bottom row first",
@@ -672,7 +947,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "951e5714966da3706df1f064d3853e4d4b07e7d0f91db2a0c93f1cd4e36697a0"
+        }
+      }
     },
     {
       "name": "grey1, 1 × 1",
@@ -684,7 +964,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "2d966415dbb0802b0af86bac1913f465f832d70d690dbd4daf647daaabe12aa8"
+        }
+      }
     },
     {
       "name": "grey1, 1 × 5, 3 bytes after each row",
@@ -696,7 +981,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "b3734dc8c538f84198bfae49d2925ab3f2737d9a3594d2a9ad78f74548451103"
+        }
+      }
     },
     {
       "name": "grey1, 7 × 3, bottom row first",
@@ -708,7 +998,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "2a9a70a0d582ed47ce2cd21802f6ec038af4567d2b07b2b0660a70c5aaa09867"
+        }
+      }
     },
     {
       "name": "grey1, 9 × 4, 5 bytes after each row",
@@ -720,7 +1015,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "cc13ea339fc9c6ef6f0abcf00255216c2068a000851a12f08bf58323d76ef462"
+        }
+      }
     },
     {
       "name": "grey1, 16 × 1",
@@ -732,7 +1032,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "e4da2b17420e1d00cbc2bb90121cc771952ec96b9ab0ab92e18e91caa69fbbdb"
+        }
+      }
     },
     {
       "name": "grey1, 13 × 6, 7 bytes after each row, bottom row first",
@@ -744,7 +1049,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "8d9ba3e67cb228348a58a0a345fc85373d457dfe7240e5c05a94f6a043352bb1"
+        }
+      }
     },
     {
       "name": "rgba16, 1 × 1",
@@ -756,7 +1066,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "2fb42b540f93487de5c04954938e02748794059dde736d2f55746e958b07551d"
+        }
+      }
     },
     {
       "name": "rgba16, 1 × 5, 3 bytes after each row",
@@ -768,7 +1083,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "5047e69dd1be0bb2c947459f4506d51782f70e300dab9fb4c55fac90d66b0dda"
+        }
+      }
     },
     {
       "name": "rgba16, 7 × 3, bottom row first",
@@ -780,7 +1100,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "5c117d33898f5c35029a2d48323215349156be3c72871b54e3d886cd2a1f0717"
+        }
+      }
     },
     {
       "name": "rgba16, 9 × 4, 5 bytes after each row",
@@ -792,7 +1117,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "deb042caffdadad4fe7ee68d4bd59b3d3dbafd4f3b42dd4fe522bfa3646297d0"
+        }
+      }
     },
     {
       "name": "rgba16, 16 × 1",
@@ -804,7 +1134,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "f3585a152b35286b96821061ed964ffca60e21e1a2e35d119dac927f34f0abf8"
+        }
+      }
     },
     {
       "name": "rgba16, 13 × 6, 7 bytes after each row, bottom row first",
@@ -816,7 +1151,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "3f15d91f5e5f1eb213aa545e40bc36cf51b999b9bd34909db1377c717e881f2f"
+        }
+      }
     },
     {
       "name": "rgba16, 6 × 5, alpha ignored",
@@ -828,7 +1168,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "eed882c03da527032d0fa5ad91511f3503350522d0a994c16fe93827c3cbe609"
+        }
+      }
     },
     {
       "name": "index8, 1 × 1",
@@ -840,7 +1185,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "42ed0a90ea8f5bc6bb46800de69035bd424bdd7ab33b81ae9d940f00109e23dc"
+        }
+      }
     },
     {
       "name": "index8, 1 × 5, 3 bytes after each row",
@@ -852,7 +1202,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "e5dd77fbb3ed5c17c99d696da59772731146eea3a030e1437a1480c54c5ffa5f"
+        }
+      }
     },
     {
       "name": "index8, 7 × 3, bottom row first",
@@ -864,7 +1219,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "8d48b00f0489c52af74b82395061dfcad079d93a8c6372e7ed56f01f8b4d353e"
+        }
+      }
     },
     {
       "name": "index8, 9 × 4, 5 bytes after each row",
@@ -876,7 +1236,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "bca725e7d61dc470bc6b535c167403e9b8f5e8e62f59fd0b538bb6b66ad712bc"
+        }
+      }
     },
     {
       "name": "index8, 16 × 1",
@@ -888,7 +1253,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "c023eb7b7d55fc5a36badb4d286a2a3e7e36cf209b368edd70d92ae6a60bf111"
+        }
+      }
     },
     {
       "name": "index8, 13 × 6, 7 bytes after each row, bottom row first",
@@ -900,7 +1270,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "61dcad352ef18dd5c9511b62b84f5fc85a2c4f222f39ec4d340ac333375086a5"
+        }
+      }
     },
     {
       "name": "a last row without its padding",
@@ -912,7 +1287,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "a9defb1993d7318b557f607075fe44d590edafcd56b99ef3027fa7b3e2e11c2e"
+        }
+      }
     },
     {
       "name": "a last row without its padding, bottom row first",
@@ -924,7 +1304,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "8ba37d143fd0df25be16ca0b45f396f9711d81093ee7b4f6c500744d22c0f973"
+        }
+      }
     },
     {
       "name": "rows that begin after other bytes",
@@ -936,7 +1321,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "552e5f9d5bd881fc419b8be29d10e0bf4363973c72d377c420775695f816e3ed"
+        }
+      }
     },
     {
       "name": "rows after other bytes and a palette after more",
@@ -948,7 +1338,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "3d144aa733b172d59add7507897f0098d979f11b9e1c5e7f2a8e9d3ddbc8d049"
+        }
+      }
     },
     {
       "name": "256 colours",
@@ -960,7 +1355,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "2883ed337aaba4a3f5adb8be47d34b30bad5b7e2e8b8dbba48e3f3fb6740868a"
+        }
+      }
     },
     {
       "name": "one colour, transparent",
@@ -972,7 +1372,12 @@
       "types": {
         "in": "image"
       },
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "8d0ba0ad0e6a46935769f8d9b948d1c5276f54357ccb8ee4fb86d24a9a41fb6c"
+        }
+      }
     },
     {
       "name": "9.6 MB on the disk",
@@ -996,7 +1401,12 @@
         "in": "image"
       },
       "budget": 4194304,
-      "keep": true
+      "keep": true,
+      "out": {
+        "out": {
+          "sha256": "abe439079c6393b81f10a316de4987d92e4f01b13ed3a71bf0b72424db5850ce"
+        }
+      }
     },
     {
       "name": "a colour the palette doesn't have",
@@ -1149,7 +1559,7 @@
       "name": "refused: a flag of a later version",
       "in": {
         "in": {
-          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a040400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a080400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
         }
       },
       "types": {

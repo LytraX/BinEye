@@ -1,6 +1,6 @@
 {
   "title": "Pixels to bytes",
-  "description": "Give a picture's pixels as bytes, row after row, just as they lie: the format, the padding after each row and the order of the rows stay as they are. A picture with a palette gives its indexes, one byte a pixel, without the palette.",
+  "description": "Give a picture's pixels as bytes, row after row, just as they lie: the format, the padding after each row and the order of the rows stay as they are.",
   "ports": {
     "in": {
       "label": "Image",

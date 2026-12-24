@@ -812,8 +812,6 @@
       "error": {
         "key": "image.raw.make.errors.tooFew",
         "values": {
-          "width": "640",
-          "height": "480",
           "needed": "1228800",
           "size": "1000000"
         }
@@ -834,8 +832,6 @@
       "error": {
         "key": "image.raw.make.errors.tooFew",
         "values": {
-          "width": "2",
-          "height": "3",
           "needed": "24",
           "size": "23"
         }
@@ -854,7 +850,6 @@
       "error": {
         "key": "image.raw.make.errors.noRow",
         "values": {
-          "width": "7",
           "needed": "28",
           "size": "24"
         }
@@ -871,7 +866,6 @@
       "error": {
         "key": "image.raw.make.errors.noRow",
         "values": {
-          "width": "256",
           "needed": "1024",
           "size": "0"
         }
@@ -892,7 +886,6 @@
       "error": {
         "key": "image.raw.make.errors.shortRow",
         "values": {
-          "width": "3",
           "needed": "12",
           "rowBytes": "11"
         }
@@ -955,8 +948,6 @@
       "error": {
         "key": "image.raw.make.errors.tooFew",
         "values": {
-          "width": "10000",
-          "height": "10000",
           "needed": "400000000",
           "size": "24"
         }

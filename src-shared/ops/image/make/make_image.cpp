@@ -54,16 +54,14 @@ class MakeImage : public WholeOp {
                         : p.stride == spec::Stride::four ? (packed + 3) / 4 * 4
                                                          : packed;
         if (info.rowBytes < packed)
-            throw InputError(spec::errors::shortRow, {{"width", std::to_string(info.width)},
-                                                      {"needed", std::to_string(packed)},
+            throw InputError(spec::errors::shortRow, {{"needed", std::to_string(packed)},
                                                       {"rowBytes", std::to_string(info.rowBytes)}});
 
         // A last row without its padding is a whole row
         uint64_t height = static_cast<uint64_t>(p.rows);
         if (p.height == spec::Height::auto_) {
             if (size < packed)
-                throw InputError(spec::errors::noRow, {{"width", std::to_string(info.width)},
-                                                       {"needed", std::to_string(packed)},
+                throw InputError(spec::errors::noRow, {{"needed", std::to_string(packed)},
                                                        {"size", std::to_string(size)}});
             height = (size - packed) / info.rowBytes + 1;
         }
@@ -75,9 +73,7 @@ class MakeImage : public WholeOp {
         // Under 2^59: at most 2^27 rows of 2^32 bytes
         const uint64_t needed = (height - 1) * info.rowBytes + packed;
         if (size < needed)
-            throw InputError(spec::errors::tooFew, {{"width", std::to_string(info.width)},
-                                                    {"height", std::to_string(height)},
-                                                    {"needed", std::to_string(needed)},
+            throw InputError(spec::errors::tooFew, {{"needed", std::to_string(needed)},
                                                     {"size", std::to_string(size)}});
         info.height = static_cast<uint32_t>(height);
         const uint64_t used = std::min(size, height * info.rowBytes);

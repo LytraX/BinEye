@@ -1,5 +1,6 @@
 {
-  "source": "made: an image from Make image to Pixels to bytes, through a chain and with its width wired; bytes, text and a list where an image goes, and an image where they go, refused. The values are scripts/bitsmixer/image-oracle.py's",
+  "source": "made: an image from Make image to Pixels to bytes, through a chain and with its width wired; bytes, text and a list where an image goes, and an image where they go, refused; then each op on 9.6 MB under a budget of 4 MiB. The values are scripts/bitsmixer/image-oracle.py's",
+  "budget": 4194304,
   "graph": {
     "chains": {
       "makes": {
@@ -136,6 +137,47 @@
         "type": "op",
         "op": "image.file.encode",
         "opVersion": 1
+      },
+      "large": {
+        "type": "input",
+        "value": {
+          "generate": {
+            "pattern": "random",
+            "size": 9600600,
+            "seed": 1
+          }
+        }
+      },
+      "largeImage": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "width": 500,
+          "stride": "fixed",
+          "rowBytes": 16001,
+          "bottomUp": true
+        }
+      },
+      "largeRows": {
+        "type": "op",
+        "op": "image.raw.to-bytes",
+        "opVersion": 1
+      },
+      "largePng": {
+        "type": "op",
+        "op": "image.file.encode",
+        "opVersion": 1
+      },
+      "largeFit": {
+        "type": "op",
+        "op": "image.view.fit",
+        "opVersion": 1
+      },
+      "largeTiles": {
+        "type": "op",
+        "op": "image.view.tiles",
+        "opVersion": 1
       }
     },
     "wires": [
@@ -154,6 +196,26 @@
       {
         "from": "make.image",
         "to": "chain.i1"
+      },
+      {
+        "from": "large.out",
+        "to": "largeImage.in"
+      },
+      {
+        "from": "largeImage.image",
+        "to": "largeRows.in"
+      },
+      {
+        "from": "largeImage.image",
+        "to": "largePng.in"
+      },
+      {
+        "from": "largeImage.image",
+        "to": "largeFit.in"
+      },
+      {
+        "from": "largeImage.image",
+        "to": "largeTiles.in"
       }
     ]
   },
@@ -301,6 +363,54 @@
       },
       "expect": {
         "refused": "engine.errors.listOfImages"
+      }
+    },
+    {
+      "name": "the large picture's PNG",
+      "request": {
+        "node": "largePng"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "abe439079c6393b81f10a316de4987d92e4f01b13ed3a71bf0b72424db5850ce"
+        }
+      }
+    },
+    {
+      "name": "its tiles",
+      "request": {
+        "node": "largeTiles"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "439061980b2ced095ff8d041e5c739277cae9b551af3e424276a2c0348e147d1"
+        }
+      }
+    },
+    {
+      "name": "its picture for Fit",
+      "request": {
+        "node": "largeFit"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "70a4fbf07f2650c91658b6db0a9864707d435de71e78a98ee8212ef9eec872bd"
+        }
+      }
+    },
+    {
+      "name": "its rows",
+      "request": {
+        "node": "largeRows"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "5204d3b72f178f2f93e7bebdad117a58025a5daaeaea782a4a28735de26e5c53"
+        }
       }
     }
   ]

@@ -51,6 +51,7 @@ enum class PixelFormat : uint8_t {
 enum Flag : uint8_t {
     kBottomUp = 1, // the first stored row is the picture's last
     kOpaque = 2,   // the fourth channel isn't alpha: every pixel is opaque
+    kClear = 4,    // no pixel shows: Fit says it of the picture it was made from
 };
 
 struct Info {
@@ -99,6 +100,9 @@ public:
     // The same pixels as RGBA, 8 bits a channel, whatever the format: 16 bits as the nearest of 8,
     // an index as its colour
     void rgba8(uint32_t y, uint32_t x, uint32_t n, uint8_t* dst);
+    // Whether row y has a pixel whose alpha isn't 0, asked of the stored values: 16 bits of it, or a
+    // mean of several, can round to 0
+    bool shows(uint32_t y);
 
 private:
     const uint8_t* stored(uint64_t offset, size_t n);

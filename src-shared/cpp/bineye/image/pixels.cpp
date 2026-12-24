@@ -133,7 +133,7 @@ std::optional<Info> readInfo(const Rope& v) {
     i.palette = le(t + 32, 8);
     i.colours = static_cast<uint32_t>(le(t + 40, 4));
     i.leftOut = le(t + 48, 8);
-    if (!bitsAPixel(i.format) || (i.flags & ~(kBottomUp | kOpaque)) || le(t + 44, 4) ||
+    if (!bitsAPixel(i.format) || (i.flags & ~(kBottomUp | kOpaque | kClear)) || le(t + 44, 4) ||
         le(t + 56, 8))
         return std::nullopt;
     // Two 32-bit sides: their product can't wrap
@@ -309,6 +309,21 @@ void RowReader::rgba8(uint32_t y, uint32_t x, uint32_t n, uint8_t* dst) {
     case RowKind::Rgba8:
         break;
     }
+}
+
+bool RowReader::shows(uint32_t y) {
+    if (!hasAlpha(info_) && info_.format != PixelFormat::Index8) return true;
+    const size_t step = kindBytes(kind_);
+    wide_.resize(size_t{info_.width} * step);
+    row(y, 0, info_.width, wide_.data());
+    for (size_t at = 0; at < wide_.size(); at += step) {
+        const uint8_t* p = &wide_[at];
+        const bool shown = kind_ == RowKind::Index8   ? palette_[size_t{*p} * 4 + 3] != 0
+                           : kind_ == RowKind::Rgba16 ? (p[6] | p[7]) != 0
+                                                      : p[3] != 0;
+        if (shown) return true;
+    }
+    return false;
 }
 
 } // namespace bineye::image

@@ -4,7 +4,7 @@
   "ports": {
     "in": {
       "label": "Bytes",
-      "tooltip": "The pixels, row after row, from the first byte. For a file with a header, Slice it off first"
+      "tooltip": "The pixels, row after row. When a header comes before them, cut it off with Slice"
     },
     "image": {
       "label": "Image",
@@ -67,10 +67,10 @@
     }
   },
   "errors": {
-    "tooFew": "{{width}} × {{height}} needs {{needed}} bytes; there are {{size}}",
-    "noRow": "A row of {{width}} pixels needs {{needed}} bytes; there are {{size}}",
-    "shortRow": "A row of {{width}} pixels needs {{needed}} bytes; Row size is {{rowBytes}}",
-    "tooLarge": "{{width}} × {{height}} is more than {{max}} megapixels, the most a picture has"
+    "tooFew": "Needs {{needed}} bytes, has {{size}}",
+    "noRow": "Needs {{needed}} bytes a row, has {{size}}",
+    "shortRow": "A row needs {{needed}} bytes, not {{rowBytes}}",
+    "tooLarge": "{{width}} × {{height}} is over {{max}} megapixels"
   },
   "examples": {
     "one-bit": "An icon of 8 × 8 pixels, one bit each: a frame with a dot in it",
