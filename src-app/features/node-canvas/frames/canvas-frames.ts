@@ -3,7 +3,12 @@ import { flushSync } from 'react-dom';
 import i18n from 'i18next';
 import { LuPanelTop } from 'react-icons/lu';
 import { frameAround, framesInDrawOrder } from '@shared/domain/frames';
-import { FRAMES_MAX, type SheetFrame } from '@shared/format/common/frames';
+import {
+  FRAME_TITLE_MAX,
+  FRAMES_MAX,
+  isFrameTitleLong,
+  type SheetFrame,
+} from '@shared/format/common/frames';
 import type { SheetSelection } from '../canvas/selection-keys';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { ShownCanvas } from '../export/shown-canvas';
@@ -24,7 +29,7 @@ export interface CanvasFrames {
   canvas: ShownCanvas;
 }
 
-/** Opens the editor of a frame's title, over it */
+/** Opens the editor of a frame's title, under it. A press elsewhere takes the text, as Enter does */
 export function renameFrame(frames: CanvasFrames, id: string): void {
   const title = frames.canvas.engine
     ?.getContainer()
@@ -34,7 +39,11 @@ export function renameFrame(frames: CanvasFrames, id: string): void {
     value: frames.list().find(frame => frame.id === id)?.title ?? '',
     placeholder: i18n.t('ui.frames.titleHere'),
     popperProps: { placement: 'bottom-start' },
+    takesOnLeave: true,
     onName(text) {
+      // Another sheet is shown: its frame of the same id is another one
+      if (!title.isConnected) return null;
+      if (isFrameTitleLong(text)) return i18n.t('ui.frames.titleLong', { max: FRAME_TITLE_MAX });
       frames.actions().changeFrame(id, 'renameFrame', { title: text });
       return null;
     },

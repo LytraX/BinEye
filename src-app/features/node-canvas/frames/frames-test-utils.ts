@@ -93,6 +93,23 @@ export function framesOnSheet(canvasFrames: CanvasFrames, tool: () => FramedShee
       expect(place('f1')).toBeDefined();
     });
 
+    it('keeps a title over 200 characters in the editor, and one typed for a sheet left', () => {
+      frameTwo('Two');
+      pressKey('F2');
+      expect(editor().takesOnLeave).toBe(true);
+      expect(editor().onConfirm?.('x'.repeat(201))).toEqual({
+        valid: false,
+        error: 'A title has at most 200 characters.',
+      });
+      const { onConfirm } = editor();
+      act(() => void onConfirm?.(` ${'é'.repeat(200)} `));
+      expect(sheet().frames()[0].title).toBe('é'.repeat(200));
+      // The frame of this id is another sheet's by now
+      titleOf('f1').remove();
+      act(() => void onConfirm?.('Other'));
+      expect(sheet().frames()[0].title).toBe('é'.repeat(200));
+    });
+
     it('goes around one node from its menu, and takes the next colour', () => {
       frameTwo();
       rightClick(gripOf(sheet().c));
@@ -309,6 +326,10 @@ export function framesOnSheet(canvasFrames: CanvasFrames, tool: () => FramedShee
       };
       choose('Fit to its nodes');
       expect(place('f1')).toEqual(fitted);
+      rightClick(titleOf('f1'));
+      for (const name of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'Enter'])
+        pressKey(name);
+      expect(sheet().frames()[0].colour).toBe('c3');
       rightClick(titleOf('f1'));
       fireEvent.click(document.querySelector('[data-colour="c5"]') as HTMLElement);
       expect(sheet().frames()[0].colour).toBe('c5');

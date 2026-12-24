@@ -23,7 +23,7 @@ export interface SheetFrame {
 
 /** The frames a sheet can have; more in a document are left out */
 export const FRAMES_MAX = 500;
-/** The longest title, in characters; a longer one is cut */
+/** The longest title, in characters; a longer one is refused where it's given, and cut in a document */
 export const FRAME_TITLE_MAX = 200;
 export const FRAME_MIN_WIDTH = 120;
 export const FRAME_MIN_HEIGHT = 80;
@@ -39,14 +39,19 @@ const FARTHEST = 1e9;
 const coordinate = (value: unknown): value is number =>
   typeof value === 'number' && Math.abs(value) <= FARTHEST;
 
-/** A title as it's kept: one line, trimmed, its letters composed (NFC), at most `FRAME_TITLE_MAX` */
-export function cleanFrameTitle(text: string): string {
-  const line = text
+const titleLine = (text: string) => [
+  ...text
     .replace(/[\p{Cc}\u2028\u2029]+/gu, ' ')
     .trim()
-    .normalize('NFC');
-  return [...line].slice(0, FRAME_TITLE_MAX).join('').trimEnd();
-}
+    .normalize('NFC'),
+];
+
+/** Whether a title would be cut */
+export const isFrameTitleLong = (text: string) => titleLine(text).length > FRAME_TITLE_MAX;
+
+/** A title as it's kept: one line, trimmed, its letters composed (NFC), at most `FRAME_TITLE_MAX` */
+export const cleanFrameTitle = (text: string) =>
+  titleLine(text).slice(0, FRAME_TITLE_MAX).join('').trimEnd();
 
 function readFrame(value: unknown): SheetFrame | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;

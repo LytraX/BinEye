@@ -1,8 +1,9 @@
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { FormControl, FormHelperText, Input } from '@mui/joy';
 import { ClickAwayListener } from '@mui/base/ClickAwayListener';
 import { Popover } from '@ui/popover/popover';
 import { ControlSurface } from '@ui/control-surface';
-import { ownerWindowOf } from '@ui/owner-window';
+import { isNode, ownerWindowOf } from '@ui/owner-window';
 import { WindowStyles } from '@ui/window-portal/window-styles';
 import { useEditPopperStore } from './edit-popper-store';
 import { useUncommitted } from '@ui/controls/uncommitted';
@@ -16,6 +17,7 @@ export function EditPopper() {
     placeholder,
     error,
     popperProps,
+    takesOnLeave,
     onClose,
     setValue,
     setError,
@@ -30,6 +32,7 @@ export function EditPopper() {
     placeholder: state.placeholder,
     error: state.error,
     popperProps: state.popperProps,
+    takesOnLeave: state.takesOnLeave,
     setValue: state.setValue,
     setError: state.setError,
     resetError: state.resetError,
@@ -47,6 +50,30 @@ export function EditPopper() {
     closePopper();
   };
   useUncommitted(open && value !== initial, confirm);
+
+  // The popper is the app's one, but it opens in the window its anchor is in
+  const anchorNode =
+    anchorEl && typeof anchorEl !== 'function'
+      ? 'nodeType' in anchorEl
+        ? anchorEl
+        : anchorEl.contextElement
+      : undefined;
+  const win = ownerWindowOf(anchorNode);
+
+  const surface = useRef<HTMLDivElement>(null);
+  const leave = useRef(confirm);
+  useLayoutEffect(() => {
+    leave.current = confirm;
+  });
+  // On the press, before it does anything: its click may show another sheet
+  useEffect(() => {
+    if (!open || !takesOnLeave) return;
+    const onPress = (e: PointerEvent) => {
+      if (!isNode(e.target) || !surface.current?.contains(e.target)) leave.current();
+    };
+    win.addEventListener('pointerdown', onPress, true);
+    return () => win.removeEventListener('pointerdown', onPress, true);
+  }, [open, takesOnLeave, win]);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setValue(event.target.value);
@@ -74,27 +101,21 @@ export function EditPopper() {
     event.target.select();
   };
 
-  // The popper is the app's one, but it opens in the window its anchor is in
-  const anchorNode =
-    anchorEl && typeof anchorEl !== 'function'
-      ? 'nodeType' in anchorEl
-        ? anchorEl
-        : anchorEl.contextElement
-      : undefined;
-  const win = ownerWindowOf(anchorNode);
-
   return (
     <WindowStyles win={win}>
       <Popover
-        onDismiss={closePopper}
+        onDismiss={() => {
+          if (takesOnLeave) confirm();
+          closePopper();
+        }}
         open={open}
         anchorEl={anchorEl}
         container={win.document.body}
         style={{ zIndex: 1000 }}
         {...popperProps}
       >
-        <ClickAwayListener onClickAway={closePopper}>
-          <ControlSurface>
+        <ClickAwayListener onClickAway={() => !takesOnLeave && closePopper()}>
+          <ControlSurface ref={surface}>
             <FormControl sx={{ maxWidth: 240 }}>
               <Input
                 autoFocus

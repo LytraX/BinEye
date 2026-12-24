@@ -24,6 +24,8 @@ export interface NameEditor {
   placeholder?: string;
   onName: (text: string) => string | null;
   popperProps?: AnyPopperProps;
+  /** A press elsewhere gives the text to `onName` too; without it, the text is dropped */
+  takesOnLeave?: boolean;
 }
 
 export function openNameEditor(nodeId: string, { value, placeholder, onName }: NameEditor): void {
@@ -36,7 +38,7 @@ export function openNameEditor(nodeId: string, { value, placeholder, onName }: N
 /** The same editor over any title on the canvas: a frame's */
 export function openTitleEditor(
   title: HTMLElement,
-  { value, placeholder, onName, popperProps }: NameEditor
+  { value, placeholder, onName, popperProps, takesOnLeave }: NameEditor
 ): void {
   const { openPopper, closePopper } = useEditPopperStore.getState();
   openPopper({
@@ -44,6 +46,7 @@ export function openTitleEditor(
     defaultValue: value,
     placeholder,
     popperProps,
+    takesOnLeave,
     onConfirm: text => {
       // Confirmed as it was opened: the name may be another by now
       if (text === value) return;

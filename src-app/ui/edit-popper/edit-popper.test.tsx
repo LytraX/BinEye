@@ -30,4 +30,38 @@ describe('the edit popper', () => {
     expect(useEditPopperStore.getState().open).toBe(false);
     anchor.remove();
   });
+
+  it.each([
+    [true, 'takes'],
+    [undefined, 'drops'],
+  ])('left by a press elsewhere (takesOnLeave %s) %s the text', async (takesOnLeave, does) => {
+    const anchor = document.body.appendChild(document.createElement('div'));
+    const onConfirm = jest.fn((text: string) =>
+      text === 'long' ? ({ valid: false, error: 'Too long' } as const) : ({ valid: true } as const)
+    );
+    render(<EditPopper />);
+    const { openPopper } = useEditPopperStore.getState();
+    const onClose = jest.fn();
+    act(() => openPopper({ anchorEl: anchor, takesOnLeave, onConfirm, onClose }));
+    const field = screen.getByRole('textbox');
+    // The click-away listener hears nothing in the task that opened it
+    await act(() => new Promise(done => setTimeout(done)));
+    const press = (element: Element) => {
+      fireEvent.pointerDown(element);
+      fireEvent.click(element);
+    };
+    press(field);
+    expect(useEditPopperStore.getState().open).toBe(true);
+    if (does === 'takes') {
+      fireEvent.change(field, { target: { value: 'long' } });
+      press(document.body);
+      expect(screen.getByText('Too long')).toBeTruthy();
+      onConfirm.mockClear();
+    }
+    fireEvent.change(field, { target: { value: 'typed' } });
+    press(document.body);
+    expect(onConfirm.mock.calls).toEqual(does === 'takes' ? [['typed']] : []);
+    expect(useEditPopperStore.getState().open).toBe(false);
+    anchor.remove();
+  });
 });

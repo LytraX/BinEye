@@ -242,6 +242,7 @@ export default {
     frame: 'Frame',
     full: 'A sheet has at most {{max}} frames',
     titleHere: 'Title',
+    titleLong: 'A title has at most {{max}} characters.',
     rename: 'Rename…',
     fit: 'Fit to its nodes',
     selectNodes: 'Select its nodes',

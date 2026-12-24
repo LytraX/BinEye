@@ -8,6 +8,7 @@ import {
   FRAME_MIN_WIDTH,
   FRAME_TITLE_MAX,
   FRAMES_MAX,
+  isFrameTitleLong,
   type SheetFrame,
 } from '../format/common/frames';
 import { rectOf } from '../domain/arrange';
@@ -60,7 +61,7 @@ const given = (value: unknown) => value !== undefined && value !== null;
 /** What an edit says of a frame's title and colour */
 function lookGiven(edit: Record<string, unknown>): { title?: string; colour?: string } {
   const title = given(edit.title) ? text(edit.title, 'title') : undefined;
-  if (title !== undefined && [...title.trim()].length > FRAME_TITLE_MAX)
+  if (title !== undefined && isFrameTitleLong(title))
     fail('mcp.edits.frames.title', { most: FRAME_TITLE_MAX });
   const colour = given(edit.colour) ? text(edit.colour, 'colour') : undefined;
   const colours: readonly string[] = COLOUR_NAMES;
