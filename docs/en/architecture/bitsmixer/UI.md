@@ -565,7 +565,9 @@ sheet adds Alt+B, Ctrl+G and Enter around it):
 
 - **Ctrl+A** selects the sheet's nodes wherever the focus is, in a sidebar and on a checkbox too, and the keys
   are the canvas's then: a control lets go of the focus, so Delete takes the nodes. In a field that takes text
-  it's the field's. With a menu, a list, a popover or a dialog open it does nothing.
+  it's the field's. With a menu, a list, a popover or a dialog open, and in the sidebar's own window, it does
+  nothing. The interface's text is never selected by it, in any window: `ui/no-text-select-all.ts` refuses the
+  key's own effect before anything else sees it.
 - **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
   one undo step (`removeNodes`), and doesn't ask. In a built-in chain's definition it's refused and
   the bar's line flashes once. It works only when the keys are the sheet's:

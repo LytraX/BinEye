@@ -1,6 +1,7 @@
 /** The keys of a sheet's selection, and above all where Delete doesn't take its nodes away */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { noTextSelectAll } from '@ui/no-text-select-all';
 import { Popover } from '@ui/popover/popover';
 import { TabStrip } from '@ui/tab-strip';
 import { isTyping } from '@utils/typing-target';
@@ -12,14 +13,6 @@ jest.mock('@ui/menu/utils', () => ({
   ...jest.requireActual<object>('@ui/menu/utils'),
   get shownOnMac() {
     return mockOnMac;
-  },
-}));
-
-let mockVSCode = false;
-jest.mock('@utils/system', () => ({
-  ...jest.requireActual<object>('@utils/system'),
-  get isVSCode() {
-    return mockVSCode;
   },
 }));
 
@@ -40,6 +33,7 @@ function Page() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   show = more => act(() => setMore(more));
   const elsewhere = useSidebarKeys('monitors');
+  useEffect(noTextSelectAll, []);
   useSelectionKeys(
     useMemo(
       () => ({ canvas, selection: () => ({ selected, ...does }), selectAll, elsewhere }),
@@ -113,7 +107,6 @@ beforeAll(() => {
 afterAll(() => jest.restoreAllMocks());
 beforeEach(() => {
   mockOnMac = false;
-  mockVSCode = false;
   selected = ['a', 'b'];
   jest.clearAllMocks();
 });
@@ -377,22 +370,11 @@ describe('Ctrl+A', () => {
     expect(selectAll).not.toHaveBeenCalled();
   });
 
-  it('stays with another sheet shown', () => {
+  it('selects nothing with another sheet shown', () => {
     click(canvas());
     show({ behind: true });
-    expect(press()).toBe(true);
+    expect(press()).toBe(false);
     expect(selectAll).not.toHaveBeenCalled();
-  });
-
-  it('refuses the text selection that VS Code asks for after it, and no later one', () => {
-    const starts = () => fireEvent(document.body, new Event('selectstart', SELECT));
-    const SELECT = { bubbles: true, cancelable: true };
-    press();
-    expect(starts()).toBe(true);
-    mockVSCode = true;
-    press();
-    expect(starts()).toBe(false);
-    expect(starts()).toBe(true);
   });
 
   it('changes no selection while a mouse button is held', () => {

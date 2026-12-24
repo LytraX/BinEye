@@ -13,7 +13,6 @@ import { shownOnMac } from '@ui/menu/utils';
 import { modalOpen } from '@ui/modal-open';
 import { isElement } from '@ui/owner-window';
 import { popoverOpen } from '@ui/popover/popover';
-import { isVSCode } from '@utils/system';
 import { isTyping } from '@utils/typing-target';
 import { CANVAS_NODE, isSurface, SELECTION_BAR } from './node-surface';
 
@@ -92,16 +91,6 @@ function keysAreCanvas(target: EventTarget | null, canvas: HTMLElement, last: La
   return last.onCanvas && isSurface(target, canvas);
 }
 
-/**
- * VS Code acts on Ctrl+A too, whatever the page did with it: a moment later it tells the page to
- * select all its text
- */
-function refuseTextSelection(): void {
-  const refuse = (e: Event) => e.preventDefault();
-  window.addEventListener('selectstart', refuse, { capture: true, once: true });
-  setTimeout(() => window.removeEventListener('selectstart', refuse, true), 500);
-}
-
 export interface SheetSelection {
   selected: readonly string[];
   clear(): void;
@@ -177,13 +166,12 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
       wasCovered = isShortcut(e, 'selection.clear') && covered();
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || isTyping(e.target)) return;
+      // Ctrl+A comes refused, for the browser alone (no-text-select-all.ts)
+      const all = isShortcut(e, 'selection.all');
+      if ((e.defaultPrevented && !all) || isTyping(e.target)) return;
       const element = canvas.current;
       if (!element || !isShown(element)) return;
-      if (isShortcut(e, 'selection.all')) {
-        // The browser would select the text of the whole page, under what is open too
-        e.preventDefault();
-        if (isVSCode) refuseTextSelection();
+      if (all) {
         if (!last.pressed && !sheetCovered()) takeAll(element);
         return;
       }
