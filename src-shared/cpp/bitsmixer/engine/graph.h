@@ -155,6 +155,9 @@ struct Node {
     // In an expanded graph only: an instance that gives no value, kept so that what reads it
     // fails with its reason
     std::shared_ptr<const ChainFailure> failure;
+    // In an expanded graph only: a port whose list runs an instance per item. A list that never
+    // comes has no wire there to tell it by
+    std::string liftedPort;
     bool opaque() const { return kind == Kind::Op && spec == nullptr; }
     // The first of `noValue` that stops the node, or null: an absentWhenFailed input does not
     const std::string* stoppedBy() const;

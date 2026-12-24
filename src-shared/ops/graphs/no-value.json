@@ -126,6 +126,36 @@
           { "port": "o1", "from": "in.o1", "valueType": "bytes" },
           { "port": "o2", "from": "in.o2", "valueType": "bytes" }
         ]
+      },
+      "sha256:lists": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "list<bytes>", "default": null },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "list<bytes>", "default": null },
+          "in": { "type": "chain", "chain": "sha256:two" }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "in.i1" },
+          { "from": "i2.out", "to": "in.p1" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "in.o1", "valueType": "list<bytes>" },
+          { "port": "o2", "from": "in.o2", "valueType": "list<bytes>" }
+        ]
+      },
+      "sha256:list": {
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes", "default": null },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "list<bytes>", "default": null },
+          "in": { "type": "chain", "chain": "sha256:two" }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "in.i1" },
+          { "from": "i2.out", "to": "in.p1" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "in.o1", "valueType": "list<bytes>" },
+          { "port": "o2", "from": "in.o2", "valueType": "list<bytes>" }
+        ]
       }
     },
     "nodes": {
@@ -201,7 +231,9 @@
         "repeat": { "until": "count", "max": 3 },
         "noValue": ["i1"]
       },
-      "once": { "type": "chain", "chain": "sha256:once", "repeat": { "until": "count", "max": 3 } }
+      "once": { "type": "chain", "chain": "sha256:once", "repeat": { "until": "count", "max": 3 } },
+      "lists": { "type": "chain", "chain": "sha256:lists" },
+      "list": { "type": "chain", "chain": "sha256:list" }
     },
     "wires": [
       { "from": "src.out", "to": "good.i1" },
@@ -223,7 +255,9 @@
       { "from": "items.out", "to": "joinEach.i1" },
       { "from": "src.out", "to": "nested.i1" },
       { "from": "items.out", "to": "nestedEach.i1" },
-      { "from": "src.out", "to": "once.i1" }
+      { "from": "src.out", "to": "once.i1" },
+      { "from": "items.out", "to": "lists.i1" },
+      { "from": "src.out", "to": "list.i1" }
     ]
   },
   "steps": [
@@ -467,6 +501,29 @@
       "name": "asked again, no pass runs again",
       "request": { "node": "once", "port": "o1" },
       "expect": { "outcome": "value", "out": { "text": "3210" }, "totalRuns": 0 }
+    },
+    {
+      "name": "a chain inside run per item, with one of its two lists: the output made from it",
+      "request": { "node": "lists", "port": "o1" },
+      "expect": {
+        "outcome": "value",
+        "list": { "type": "bytes", "items": [{ "text": "10" }, { "text": "32" }] }
+      }
+    },
+    {
+      "name": "the same: the output that reads the other list",
+      "request": { "node": "lists", "port": "o2" },
+      "expect": { "outcome": "error", "error": "engine.errors.inputMissing" }
+    },
+    {
+      "name": "a chain inside run per item, without its only list: no items to run on",
+      "request": { "node": "list", "port": "o1" },
+      "expect": { "outcome": "error", "error": "engine.errors.inputMissing" }
+    },
+    {
+      "name": "the same: the output that reads it",
+      "request": { "node": "list", "port": "o2" },
+      "expect": { "outcome": "error", "error": "engine.errors.inputMissing" }
     }
   ]
 }

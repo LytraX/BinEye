@@ -9046,6 +9046,9 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   parameter typed on it. An `absentWhenFailed` input has its own rule. An instance takes neither its
   Chain input's default nor its promoted value there, and what is asked for decides: only the outputs
   made from that port fail, with the inner op that read it, inlined or run per item or per pass.
+  Run per item without any of its lists, it has no items and none of its outputs a value. A list that
+  isn't in the graph also changes the types after it: the page sends only the wires whose types hold
+  without it (`projectGraph`), as the engine refuses a whole graph for one that doesn't.
 - **Node ids have no `/`**: an inner node's id is a path (below). The form refuses one with words,
   as a definition without `nodes`, a type it doesn't know, a target that isn't `node.param`.
   An unreadable or invalid definition in a load gives its instances a reason and leaves the

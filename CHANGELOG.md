@@ -130,6 +130,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   conversion on it that this one doesn't know. They used the value as it was before the conversion.
 - BitsMixer: a chain that runs for each item of a list or repeats no longer reads an output with nothing
   in it, of a chain inside it, as empty bytes. Its other outputs still give their value.
+- BitsMixer: a list that brings nothing, as from a missing file, no longer stops the whole sheet. Every
+  view of it showed an error where an operation after the list takes only a list, such as Join.
 - BitsMixer: in the desktop app, saving over a file keeps the old one until the new one is complete.
   A save that is cancelled, or that fails, no longer leaves you without both. In a folder that
   allows no new files, such a save can still leave part of the data in the file.

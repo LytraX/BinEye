@@ -428,8 +428,14 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
     p.path = path;
     p.limits = nodeLimits(g.limits);
     const Typing& ty = around.typing(g);
+    // The items are those of the lists that come; with none of them there is nothing to run on
+    std::string noItems;
     if (ty.ok) {
-        p.liftedPorts = ty.liftedPorts;
+        for (auto& port : ty.liftedPorts) {
+            if (!empty.count(port)) p.liftedPorts.push_back(port);
+        }
+        if (p.liftedPorts.empty())
+            noItems = ty.liftedPorts.empty() ? g.liftedPort : ty.liftedPorts.front();
         p.outTypes = ty.outputs;
     }
     if (p.outTypes.size() != def.outputs.size()) {
@@ -631,7 +637,10 @@ std::shared_ptr<const GroupProgram> compileGroup(const Graph& around, const Node
             }
             if (!from.node.empty()) slot = sourceSlot(from);
         }
-        if (slot < 0) slot = cc.missing(o.port, path);
+        if (!noItems.empty())
+            slot = cc.missing(noItems, path);
+        else if (slot < 0)
+            slot = cc.missing(o.port, path);
         p.outputs.emplace_back(o.port, slot);
     }
     if (g.repeat && !g.bypass && p.pairTo >= 0) {

@@ -9,6 +9,7 @@ import { CHECK_FAILURES, CHECK_PASSED, nextLetter } from './check';
 import { nodeSpec, TEMPLATE_OP, templateSlotOf, templateSlotWord } from './template';
 import { REPORT_HTML, reportMarkdown, reportPortId } from './report-markdown';
 import { treeOutline, treeSockets, treePorts, TREE_SLOTS_MAX } from './tree-rows';
+import { definitionOfProjection } from './projected-definitions';
 import { converterOpFor, converterRules, typeGiven, type ActiveConverter } from './converters';
 import {
   DIFF_A,
@@ -588,12 +589,24 @@ export function portRules(specOf: OpLookup) {
     const ports = emptyPorts(sheet, node, facts);
     if (!ports.length) return null;
     const chain = sheet.chains?.graph[node.definition.hash];
+    const lifted = emptyLift(sheet, node.id, ports);
+    if (lifted !== null) return lifted;
     const asked = output ?? chainPorts(node.definition).outputs[0]?.port;
     if (!chain || asked === undefined) return ports[0];
     const waits = (empty: readonly string[]) =>
       emptyOutputs(sheet, chain, empty, !!node.repeat).has(asked);
     if (!waits(ports) || waits([])) return null;
     return ports.find(port => waits([port])) ?? ports[0];
+  }
+
+  /**
+   * A chain run per item with nothing in any of the ports its lists come into has no items to run
+   * on: the first of them, or null. `empty`: its ports with nothing in them
+   */
+  function emptyLift(sheet: FlowSheet, node: string, empty: readonly string[]): string | null {
+    const { typing: flow } = flowOf(sheet, node);
+    const lifted = flow?.ok ? flow.liftedPorts : [];
+    return lifted.length && lifted.every(port => empty.includes(port)) ? lifted[0] : null;
   }
 
   const outputsMemo = new WeakMap<BmChain, Map<string, ReadonlySet<string>>>();
@@ -651,6 +664,8 @@ export function portRules(specOf: OpLookup) {
           .map(n => n.port);
         const params = inner.params.map(p => p.id).filter(p => wireInto(`${id}.${p}`));
         const nothing = [...new Set([...stopped, ...wired, ...params])];
+        const around = definitionOfProjection(chain)?.sheet;
+        if (around && emptyLift(around, id, nothing) !== null) return true;
         return emptyOutputs(sheet, inner, nothing, !!node.repeat).has(port);
       }
       const spec = specOf(node.op);
@@ -679,6 +694,7 @@ export function portRules(specOf: OpLookup) {
 
   return {
     portsOf,
+    portOf,
     flowOf,
     outputTypeOf,
     typeKnown,

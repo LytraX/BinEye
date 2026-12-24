@@ -1,8 +1,9 @@
+import type { PortRef } from '../../../format/words';
 import type { BmChain, BmGraph, BmNode, BmInputValue, BmWire } from '../client/types';
 import { encodingOf } from '../encodings/encodings';
 import { isList, itemOf } from '../list-types';
 import { chainPorts } from './chain-interface';
-import { portRules, type OpLookup } from './ports';
+import { portRules, type FlowSheet, type OpLookup } from './ports';
 import { engineRepeat } from './repeat-form';
 import {
   FILE_OUT,
@@ -136,7 +137,8 @@ function usedDefinitions(
 }
 
 export function graphProjection(specOf: OpLookup) {
-  const { flowOf, outputTypeOf, wireEmpty, converterOf, passingPair } = portRules(specOf);
+  const { flowOf, portOf, outputTypeOf, typeKnown, wireEmpty, converterOf, passingPair } =
+    portRules(specOf);
   /**
    * The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's)
    *
@@ -148,6 +150,35 @@ export function graphProjection(specOf: OpLookup) {
   function projectGraph(
     sheet: BmSheet,
     valueOf: (source: string | null) => BmInputValue | null,
+    options: ProjectionOptions = {}
+  ): BmGraph {
+    const { nodes } = sheet;
+    let typed: FlowSheet = sheet;
+    for (;;) {
+      const { graph, stopped } = projectOnce(sheet, typed, valueOf, options);
+      const edges = sheet.edges.filter(edge => !stopped.has(edge));
+      const next = { nodes, edges };
+      if (
+        edges.length === typed.edges.length ||
+        !edges.some(
+          ({ from }) =>
+            !typeKnown(sheet, from) || outputTypeOf(next, from) !== outputTypeOf(sheet, from)
+        )
+      )
+        return graph;
+      typed = next;
+    }
+  }
+
+  /**
+   * `typed` is the sheet with the wires that the engine's graph has: a list that never comes makes
+   * what it feeds give single values there, where the sheet still has lists. The engine refuses the
+   * whole graph for one wire of a type its port doesn't take, so `stopped` has the wires left out
+   */
+  function projectOnce(
+    sheet: BmSheet,
+    typed: FlowSheet,
+    valueOf: (source: string | null) => BmInputValue | null,
     {
       drafts = {},
       probes = {},
@@ -158,8 +189,13 @@ export function graphProjection(specOf: OpLookup) {
       detected = {},
       patches = {},
       outputs,
-    }: ProjectionOptions = {}
-  ): BmGraph {
+    }: ProjectionOptions
+  ): { graph: BmGraph; stopped: ReadonlySet<BmEdge> } {
+    if (outputs) outputs.length = 0;
+    const stopped = new Set<BmEdge>();
+    /** Whether an output has another type in the engine than on the sheet */
+    const drifts = (from: PortRef) =>
+      typed !== sheet && outputTypeOf(typed, from) !== outputTypeOf(sheet, from);
     const nodes: Record<string, BmNode> = {};
     const treeSlots = new Map<string, ReadonlyMap<string, string>>();
     const boundaryIds = new Set(sheet.nodes.filter(n => n.kind === 'chainInput').map(n => n.id));
@@ -226,12 +262,13 @@ export function graphProjection(specOf: OpLookup) {
     };
     // A wire's start; none for a newer BinEye's converter, which this build doesn't run: what it
     // feeds waits as for an unplugged input
-    const startOf = (e: BmEdge | undefined) => (e && !e.converter?.raw ? endOf(e.from) : null);
+    const engineStart = (e: BmEdge) => (e.converter?.raw ? null : endOf(e.from));
+    // The same for the page's own nodes, made for the type the sheet has there
+    const startOf = (e: BmEdge | undefined) => (e && !drifts(e.from) ? engineStart(e) : null);
     // What a wire gives its port: a converter that runs is a hidden op between its ends
     // (`<to>~conv~<port>`, Decode text or Encode text with the wire's parameters), wired from the
     // wire's start; any other wire, its start (an Encode text at UTF-8 passes the text's bytes on)
-    const intoEnd = (e: BmEdge): string | null => {
-      const from = startOf(e);
+    const intoEnd = (e: BmEdge, from = startOf(e)): string | null => {
       if (!from) return null;
       const conv = converterOf(sheet, e);
       if (!conv || passesThrough(conv)) return from;
@@ -362,7 +399,7 @@ export function graphProjection(specOf: OpLookup) {
           },
           noValue: letter => {
             const e = edgeOf(letter);
-            return !!e && wireEmpty(sheet, e, facts);
+            return !!e && (drifts(e.from) || wireEmpty(sheet, e, facts));
           },
         },
         {
@@ -434,7 +471,9 @@ export function graphProjection(specOf: OpLookup) {
     for (const [id, d] of Object.entries(drafts)) if (isCheckQuery(id)) pathCheck(id, d);
     // A wire that brings nothing, told to the engine: an op would run with the parameter typed on
     // it, or without the input, and give a value nobody asked for
-    const stop = ({ to }: BmEdge) => {
+    const stop = (edge: BmEdge) => {
+      stopped.add(edge);
+      const { to } = edge;
       const node = nodes[to.node];
       if (node && node.type !== 'input') node.noValue = [...(node.noValue ?? []), to.port].sort();
     };
@@ -443,6 +482,19 @@ export function graphProjection(specOf: OpLookup) {
     // A chain's outputs wait each on its own ports, but where the chain repeats or runs per item, an
     // op before one port that fails for want of an input would fail them all
     const asked = { ...facts, known: new Map<string, string | null>() };
+    // A wire left out stays out: put back it could change the types again, and so on
+    const left = new Set(typed.edges);
+    const refused = ({ to }: BmEdge): boolean => {
+      const ty = flowOf(typed, to.node).typing;
+      return !!ty && !ty.ok && (ty.error !== 'types' || ty.port === to.port);
+    };
+    // A single value where the sheet has a list: whether the engine lets its receiver have it
+    const takesSingle = ({ from, to }: BmEdge): boolean => {
+      if (itemOf(outputTypeOf(sheet, from)) !== outputTypeOf(typed, from)) return false;
+      const target = nodeIn(sheet.nodes, to.node);
+      if (target?.kind === 'chain') return !isList(portOf(target, to.port)?.type ?? '');
+      return target?.kind === 'op' && flowOf(typed, to.node).typing?.ok === true;
+    };
     for (const e of sheet.edges) {
       if (treeSlots.has(e.to.node)) {
         const inputs = treeWires.get(e.to.node) ?? new Map<string, BmEdge>();
@@ -453,9 +505,17 @@ export function graphProjection(specOf: OpLookup) {
       if (!nodes[e.to.node]) continue;
       const target = nodeIn(sheet.nodes, e.to.node);
       const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
-      if (!startOf(e) || (target?.kind === 'chain' && wireEmpty(sheet, e, asked))) {
+      const start = engineStart(e);
+      const drifted = drifts(e.from);
+      if (
+        !start ||
+        !left.has(e) ||
+        ((target?.kind === 'chain' || drifted || refused(e)) && wireEmpty(sheet, e, asked)) ||
+        (drifted && !takesSingle(e))
+      ) {
         // Template's slots have their own rule for no value
-        if (!template) stop(e);
+        if (template) stopped.add(e);
+        else stop(e);
         continue;
       }
       if (target?.kind === 'monitor.report') {
@@ -510,14 +570,15 @@ export function graphProjection(specOf: OpLookup) {
       const ty = flowOf(sheet, e.to.node).typing;
       if (ty && !ty.ok && isList(outputTypeOf(sheet, e.from))) {
         if (ty.error !== 'types' || ty.port === e.to.port) {
-          if (!template) stop(e);
+          if (template) stopped.add(e);
+          else stop(e);
           continue;
         }
       }
       // Template: a wire goes to its slot's engine port, found from the name's place now
       const port = template ? templateEnginePort(template.params, e.to.port) : e.to.port;
       if (!port) continue;
-      const from = intoEnd(e);
+      const from = intoEnd(e, start);
       if (!from) continue;
       wires.push({ from, to: `${e.to.node}.${port}` });
       // A slot whose bytes rule waits for its first value: a hidden Detect encoding on the
@@ -544,7 +605,7 @@ export function graphProjection(specOf: OpLookup) {
       if (!inputs) continue;
       for (const [port, slot] of slots) {
         const e = inputs.get(port);
-        const from = e ? intoEnd(e) : null;
+        const from = e ? intoEnd(e, engineStart(e)) : null;
         if (!from || !e) continue;
         wires.push({ from, to: `${id}.${slot}` });
         const detector = specOf(DETECT_OP);
@@ -638,6 +699,7 @@ export function graphProjection(specOf: OpLookup) {
       for (const p of ports) {
         if (p.type !== 'record') continue;
         if (outputTypeOf(sheet, { node: n.id, port: p.id }) !== 'record') continue;
+        if (drifts({ node: n.id, port: p.id })) continue;
         const from = endOf({ node: n.id, port: p.id });
         if (from) recordJson(from);
       }
@@ -655,6 +717,7 @@ export function graphProjection(specOf: OpLookup) {
               : [];
       for (const port of ports) {
         if (outputTypeOf(sheet, { node: n.id, port }) !== 'image') continue;
+        if (drifts({ node: n.id, port })) continue;
         const from = endOf({ node: n.id, port });
         if (!from) continue;
         const dot = from.lastIndexOf('.');
@@ -802,7 +865,9 @@ export function graphProjection(specOf: OpLookup) {
         .sort((a, b) => a.raw.order - b.raw.order);
       for (const n of ordered) {
         const edge = edgeTo(sheet.edges, { node: n.id, port: 'in' });
-        const from = edge ? intoEnd(edge) : null;
+        // What a node of a newer version gives has another type here than the output's own
+        const fits = !!edge && isList(outputTypeOf(typed, edge.from)) === isList(n.raw.valueType);
+        const from = edge && fits ? intoEnd(edge) : null;
         outputs.push({
           port: n.raw.port,
           ...(from ? { from } : {}),
@@ -812,7 +877,10 @@ export function graphProjection(specOf: OpLookup) {
     }
     wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
     const chains = usedDefinitions(nodes, sheet.chains?.graph);
-    return { nodes, wires, ...(Object.keys(chains).length ? { chains } : {}) };
+    return {
+      graph: { nodes, wires, ...(Object.keys(chains).length ? { chains } : {}) },
+      stopped,
+    };
   }
 
   /**

@@ -305,13 +305,17 @@ struct Expander {
     // ports' types, from the sheet's graph or from its definition's own)
     ChainInstance::Mode modeOf(const Scope& s, const Node& n) {
         if (n.bypass) return ChainInstance::Mode::Bypassed;
-        if (n.repeat) return ChainInstance::Mode::Group;
-        const Graph& types = s.def ? bodyOf(s.chainName) : g;
-        if (const Node* own = types.node(n.id)) {
-            const Typing& t = types.typing(*own);
-            if (t.ok && t.lifted) return ChainInstance::Mode::Group;
-        }
+        if (n.repeat || !liftedPortOf(s, n).empty()) return ChainInstance::Mode::Group;
         return ChainInstance::Mode::Inlined;
+    }
+
+    // The first port whose list runs an instance per item, or ""
+    std::string liftedPortOf(const Scope& s, const Node& n) {
+        const Graph& types = s.def ? bodyOf(s.chainName) : g;
+        const Node* own = types.node(n.id);
+        if (!own) return {};
+        const Typing& t = types.typing(*own);
+        return t.ok && t.lifted ? t.liftedPorts.front() : std::string();
     }
 
     void indexWires(Scope& s) {
@@ -430,6 +434,7 @@ struct Expander {
                     c.def = g.chains().at(n.chain);
                     c.failure = nullptr;
                     c.limits = capsOf(s.caps, n.limits);
+                    c.liftedPort = liftedPortOf(s, n);
                     info.mode = mode;
                     for (auto& o : c.def->outputs) info.outputs[o.port] = PortRef{path, o.port};
                     out.graph.addExpanded(std::move(c));
