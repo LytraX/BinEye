@@ -39,7 +39,6 @@ export function renameFrame(frames: CanvasFrames, id: string): void {
     value: frames.list().find(frame => frame.id === id)?.title ?? '',
     placeholder: i18n.t('ui.frames.titleHere'),
     popperProps: { placement: 'bottom-start' },
-    takesOnLeave: true,
     onName(text) {
       // Another sheet is shown: its frame of the same id is another one
       if (!title.isConnected) return null;

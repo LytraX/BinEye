@@ -253,7 +253,7 @@ it('supports colors, status, slots, data attributes, add and rename', () => {
 
   fireEvent.doubleClick(tab);
   const edit = useEditPopperStore.getState();
-  expect(edit).toMatchObject({ open: true, anchorEl: tab, value: 'Number' });
+  expect(edit).toMatchObject({ open: true, anchorEl: tab, value: 'Number', takesOnLeave: true });
   expect(edit.onConfirm?.('  ')).toEqual({ valid: false, error: 'Give the sheet a name.' });
   edit.onConfirm?.(' Number ');
   expect(onRename).not.toHaveBeenCalled();

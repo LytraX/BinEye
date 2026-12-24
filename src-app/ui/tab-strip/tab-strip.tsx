@@ -211,6 +211,7 @@ export function TabStrip({
     openEditPopper({
       anchorEl,
       defaultValue: tab.title,
+      takesOnLeave: true,
       onConfirm: value => {
         const title = value.trim();
         if (!title) return { valid: false, error: emptyTitleError };

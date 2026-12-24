@@ -66,6 +66,21 @@ describe('the edit popper', () => {
     anchor.remove();
   });
 
+  it('gives no text to what isn’t shown any more', async () => {
+    const anchor = document.body.appendChild(document.createElement('div'));
+    const onConfirm = jest.fn();
+    render(<EditPopper />);
+    const { openPopper } = useEditPopperStore.getState();
+    act(() => openPopper({ anchorEl: anchor, takesOnLeave: true, onConfirm, onClose: jest.fn() }));
+    await act(() => new Promise(done => setTimeout(done)));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'typed' } });
+    anchor.remove();
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(useEditPopperStore.getState().open).toBe(false);
+  });
+
   it('closes on a press that takes its anchor away, also with a text that is refused', async () => {
     const anchor = document.body.appendChild(document.createElement('div'));
     const onConfirm = () => ({ valid: false, error: 'Too long' }) as const;

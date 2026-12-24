@@ -86,6 +86,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   the ones wired to them.
 - BitsMixer: the title of the sidebar's own window says *BitsMixer sidebar*, to tell it from the one of
   Words.
+- A name you type for a node, a sheet, a chain, one of its inputs or outputs, or a slot of a Template is
+  kept when you click elsewhere, as with Enter. Escape still leaves the old one.
 
 ### Changes for scripts
 

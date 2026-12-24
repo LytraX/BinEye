@@ -1101,8 +1101,8 @@ tools have them from the same code:
   120 × 80.
 - **A frame is selected alone**, never with nodes: selecting a node lets go of it, and the other way
   round. Delete takes the frame and leaves what is in it; F2 or a double click on the bar renames it.
-- **Its title** is typed in the nodes' name editor, but a press elsewhere takes the text, as Enter does, where a
-  node's name is dropped (`takesOnLeave`). Escape leaves the title as it was. One over 200 characters is refused.
+- **Its title** is typed in the nodes' name editor: Enter or a press elsewhere takes the text (`takesOnLeave`, of
+  every editor of a name), and Escape leaves the title as it was. One over 200 characters is refused.
 - **Zoomed out**, the title's bar stays at least 14 px high on the screen and its text 11 px. It grows
   upward, out of the frame, so it covers no node. The bar and the edges can be taken hold of at every zoom.
 - **The place it takes** has 24 px around the nodes, and the title's bar above them (28 px). When a frame is

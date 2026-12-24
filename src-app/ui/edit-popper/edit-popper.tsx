@@ -41,16 +41,6 @@ export function EditPopper() {
     closePopper: state.closePopper,
   }));
 
-  const confirm = () => {
-    const result = onConfirm?.(value);
-    if (result?.valid === false) {
-      setError(result.error);
-      return;
-    }
-    closePopper();
-  };
-  useUncommitted(open && value !== initial, confirm);
-
   // The popper is the app's one, but it opens in the window its anchor is in
   const anchorNode =
     anchorEl && typeof anchorEl !== 'function'
@@ -59,6 +49,21 @@ export function EditPopper() {
         : anchorEl.contextElement
       : undefined;
   const win = ownerWindowOf(anchorNode);
+
+  const confirm = () => {
+    // What it's the name of isn't shown any more, and another sheet's can have the same id
+    if (anchorNode?.isConnected === false) {
+      closePopper();
+      return;
+    }
+    const result = onConfirm?.(value);
+    if (result?.valid === false) {
+      setError(result.error);
+      return;
+    }
+    closePopper();
+  };
+  useUncommitted(open && value !== initial, confirm);
 
   const surface = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);

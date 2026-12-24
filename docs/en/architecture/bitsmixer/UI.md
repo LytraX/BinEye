@@ -358,7 +358,8 @@ A document holds several sheets, each a tab, as Words' documents do (DOCUMENT.md
 canvas toolbar. Each sheet tab starts with a short vertical mark in BitsMixer's sheet colour
 (`tools.bitsmixer.sheet.accent`). The active tab also has a rounded top accent in that colour.
 
-- A click shows a sheet; a double-click renames it in the edit popper. An empty name is refused, and
+- A click shows a sheet; a double-click renames it in the edit popper: Enter or a press elsewhere takes
+  the name, and Escape drops it. An empty name is refused, and
   so is another sheet's (the popper stays open and says whose it is); a file that has two sheets of
   one name opens and saves as it is. The `+` adds an empty sheet after the others and shows it.
 - New names are "Sheet N": N counts from the number of sheets there are plus one, skipping a name
@@ -1735,8 +1736,8 @@ monitor's data").
 - **Renamed in place** (`features/node-canvas/nodes/name-editor.ts`, both tools'): a double-click on
   the title, _Rename…_ in the node's menu, or F2 with the node selected. It opens the edit popper
   the sheet tabs use, with the name, or empty with the kind's title as its placeholder. An empty
-  name removes it. The title still drags the node, and a name is one undo step. Enter and Escape are
-  the input method's while it composes a word. A double-click or a right-click in a popover of the
+  name removes it. The title still drags the node, and a name is one undo step. A press elsewhere
+  takes the name as Enter does, and Escape drops it. Both keys are the input method's while it composes a word. A double-click or a right-click in a popover of the
   header is the popover's: its text has the browser's own menu.
 - **In a chain nobody can change** (a built-in one), the menu has no _Rename…_, and F2 and the
   double-click open nothing: the bar's line flashes, as for every refused edit.
@@ -3722,7 +3723,8 @@ the new syntax takes, dropping no wire, is sent.
   (_1 wire removed: Ctrl+Z brings it back_) until the next edit; Ctrl+Z brings back the text, the
   wires and the rules.
 - **Rename slot…** in the slot name's chip menu (_Renames every ${name}, keeps the wire_) asks for
-  the new name in the edit popper, refuses one that isn't a name or is already a slot, and renames
+  the new name in the edit popper (a press elsewhere takes it too), refuses one that isn't a name or is
+  already a slot, and renames
   every occurrence in the form it's written in (`$a` stays without braces, `{{ a }}` keeps its
   spaces): one undo step, the wire and the rules kept. Retyping a slot used twice one occurrence
   at a time still drops its wire when the last one goes, with the note.
