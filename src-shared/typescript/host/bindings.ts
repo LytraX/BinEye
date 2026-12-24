@@ -20,6 +20,7 @@ export const HostErrorCodes = {
   FileWriteFailed: 'file-write-failed',
   FileReadOnly: 'file-read-only',
   FolderReadOnly: 'folder-read-only',
+  SaveFileOpen: 'save-file-open',
   DiskFull: 'disk-full',
   FileChanged: 'file-changed',
   UnsupportedPlatform: 'unsupported-platform',
@@ -57,7 +58,12 @@ export interface ReadFileResult
 }
 
 export type WriteResult = HostResult<
-  'file-write-failed' | 'file-read-only' | 'folder-read-only' | 'disk-full' | 'invalid-arguments'
+  | 'file-write-failed'
+  | 'file-read-only'
+  | 'folder-read-only'
+  | 'save-file-open'
+  | 'disk-full'
+  | 'invalid-arguments'
 >;
 
 /**

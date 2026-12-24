@@ -49,6 +49,7 @@ it('is waited for by the toolbar’s Close', async () => {
 it.each([
   ['file-read-only', 'This file is read-only'],
   ['folder-read-only', 'This folder is read-only'],
+  ['save-file-open', 'Another program has the file open; close it and try again'],
   ['disk-full', 'The disk is full'],
   ['file-write-failed', 'An error occurred while saving the file'],
 ])('says why a file couldn’t be written: %s', async (error, words) => {

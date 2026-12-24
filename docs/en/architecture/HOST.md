@@ -189,7 +189,7 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `showFolderDialog` | `folder?`: where it starts | `{ success, path? }`: a folder; Settings, Agents adds it | `user-cancelled`, `unsupported-platform` |
 | `showSaveDialog` | `suggestedName?`, `filterName?`, `filterExtensions?`, `defaultExt?` (no dot: `'words.bineye'`) | `{ success, path? }`; its name ends in `defaultExt` unless another ending was typed, or an existing `.bineye` file was picked (`SaveName.h`), and the dialog asks before replacing that file | `user-cancelled`, `unsupported-platform` |
 | `readFile` | `path` | `{ success, data? }`: the bytes as a string, no newline translation | `invalid-arguments`, `file-not-found` (also any file that can't be opened), `file-read-failed` |
-| `writeFile` | `path`, `content` | `{ success }`: the string's bytes, binary mode (no newline translation) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `disk-full` |
+| `writeFile` | `path`, `content` | `{ success }`: the string's bytes, binary mode (no newline translation) | `invalid-arguments`, `file-write-failed`, `file-read-only`, `folder-read-only`, `save-file-open`, `disk-full` |
 | `writeBinaryFile` | `path`, `base64` (standard, padding required, no line breaks) | `{ success }` | `invalid-arguments` (also invalid base64), and those of `writeFile` |
 | `openExternalUrl` | `url` (`http://`, `https://` or `mailto:` only) | `null` | **rejects** `{ error }` on an invalid URL or a failure to open it; see [Opening an external URL](#opening-an-external-url) |
 | `writeStorage` | `json`: the whole storage object as a string, `since?`: the change stamp the file must still have | `{ success, data }`: the new stamp; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed`, `file-changed` (another stamp than `since`: nothing is written) |
@@ -260,7 +260,8 @@ the two lists differ.
 | `file-not-found` | the file couldn't be opened for reading |
 | `file-read-failed` | reading failed after the file was opened |
 | `file-write-failed` | the file couldn't be written (or replaced) |
-| `file-read-only`, `folder-read-only`, `disk-full` | why it couldn't, where the system says it |
+| `file-read-only`, `folder-read-only`, `disk-full` | why it couldn't, where the system says it (`FileWrite.h`) |
+| `save-file-open` | another program holds the file open (Windows) |
 | `file-changed` | another window wrote the storage file since this one read it |
 | `unsupported-platform` | no dialog on this platform |
 | `offline`, `timeout`, `http`, `invalid` | why the update check has no version ([Updates](UPDATES.md#the-request)) |
