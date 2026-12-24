@@ -48,6 +48,7 @@ import {
   hiddenOwner,
   isHiddenNode,
   isPinNode,
+  isImagePixelsNode,
   isRecordJsonNode,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { engineEndOf, wireSource } from './graph-glue';
@@ -949,7 +950,8 @@ class Runtime {
     // A Check monitor's rows: the ops whose values its words read, and its summary
     // A Diff monitor's outputs: a view wired to one waits for it. Its patch only while one is, as
     // asking makes the whole patch
-    // A record's JSON: a Text view shows it, and learns its size from its strip
+    // A record's JSON: a Text view shows it, and learns its size from its strip. An image's rows,
+    // for a Hex view
     // A wire's converter: its chip shows its state and error, its port the value
     if (
       isHiddenNode(id) &&
@@ -959,6 +961,7 @@ class Runtime {
       !isDiffPickNode(id) &&
       !patchWired(currentSheet(), id) &&
       !isRecordJsonNode(id) &&
+      !isImagePixelsNode(id) &&
       !isConverterNode(id)
     )
       return;

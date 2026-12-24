@@ -129,7 +129,7 @@ describe('the count a pick shows', () => {
 describe('useOpCount', () => {
   const listOf = (count: number): ListState => ({
     state: 'value',
-    facts: { info: { count } as never, first: null },
+    facts: { info: { count } as never, first: null, of: '' },
   });
   const ok: object = { head: new Uint8Array(), size: 0, known: 0, state: 'done' };
   const setResult = (r: unknown) =>

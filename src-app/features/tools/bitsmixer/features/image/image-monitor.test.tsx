@@ -24,7 +24,7 @@ import {
   zoomIn,
   zoomOut,
 } from '@shared/tools/bitsmixer/image-model';
-import { IMAGE_CHUNK, useImageData, type Decoded } from './use-image-data';
+import { IMAGE_CHUNK, useImageData, type Decoded, type FilePicture } from './use-image-data';
 
 const mockRequest = jest.fn();
 jest.mock('@/bitsmixer/engine/runtime', () => ({
@@ -363,7 +363,9 @@ describe('Generate QR into an Image view', () => {
     const g = projectGraph(qrSheet());
     expect(g.nodes.qr).toMatchObject({ type: 'op', op: 'generate.qr.make' });
     expect(g.nodes.v).toBeUndefined();
-    expect(portsOf(qrSheet().nodes[1])).toEqual([{ id: 'in', direction: 'in', type: 'bytes' }]);
+    expect(portsOf(qrSheet().nodes[1])).toMatchObject([
+      { id: 'in', direction: 'in', type: 'bytes' },
+    ]);
   });
 
   it('saves the zoom only when it isn’t Fit, and reads it back', () => {
@@ -406,7 +408,7 @@ describe('Generate QR into an Image view', () => {
     await waitFor(() => expect(result.current.state).toBe('ready'));
     expect(mockRequest).toHaveBeenCalledWith('qr', 'image', 0, IMAGE_CHUNK, expect.any(Object));
     expect(decode).toHaveBeenCalledWith('png', expect.any(Blob), null);
-    const ready = result.current as Extract<typeof result.current, { state: 'ready' }>;
+    const ready = result.current as FilePicture;
     expect(ready.type).toBe('png');
     expect(ready.dims).toEqual({ width: 296, height: 296 });
     expect(ready.size).toBe(QR_PNG.length);

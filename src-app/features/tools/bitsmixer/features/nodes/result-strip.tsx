@@ -38,6 +38,8 @@ import { useRecordJson } from './record-json';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import type { PreviewSummary } from '@shared/tools/bitsmixer/op-spec';
 import { useTextGrid } from './text-art';
+import { imageText } from '@shared/tools/bitsmixer/image-text';
+import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { HtmlErrorsNote } from './html-errors-note';
 import { OutputFormatBadge } from './output-format-badge';
 import { engineScope, nodeOfEnginePath } from '@/bitsmixer/stores/open-chain';
@@ -172,6 +174,7 @@ export const ResultStrip = memo(function ResultStrip({
   // Another output's own type (Find all's Count, Find bytes' Matches), not the first's
   const outType = type ?? (opId ? listType : undefined);
   const isBytes = (outType ?? 'bytes') === 'bytes' && !listOut;
+  const isImage = outType === 'image';
   const isText = outType === 'text' || outType === 'record';
   const chainOutput = useSheetStore(s => {
     const node = s.nodes.find(n => n.id === nodeId);
@@ -210,6 +213,7 @@ export const ResultStrip = memo(function ResultStrip({
     previewSummary === 'textArt' && valueReady ? nodeId : null,
     otherPort ? port : undefined
   );
+  const image = useImageFacts(nodeId, otherPort ? port : undefined, isImage && valueReady);
   const list = useListFacts(
     nodeId,
     otherPort ? port : undefined,
@@ -381,7 +385,15 @@ export const ResultStrip = memo(function ResultStrip({
         <PassNoteText facts={shown.repeat} />
       </>
     );
-  } else if (shown) {
+  } else if (isImage && image) {
+    // Its size and format: its first bytes are a pixel or two
+    const facts = imageText(image, 'instead');
+    content = (
+      <span className={cc([styles.stripText, styles.stripFacts])} title={facts} data-bm-image-facts>
+        {facts}
+      </span>
+    );
+  } else if (shown && !isImage) {
     const result = shown;
     const size =
       result.size !== null

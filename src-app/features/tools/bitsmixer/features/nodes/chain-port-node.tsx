@@ -43,6 +43,7 @@ import {
   LIST_FIELD_ROWS,
 } from '@shared/tools/bitsmixer/edit/chain-port-layout';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
+import { CHAIN_PORT_TYPES, type ChainPortType } from '@shared/tools/bitsmixer/op-spec';
 import { lookOf } from '@shared/tools/bitsmixer/input-look';
 import { ChoiceChip } from '@/bitsmixer/features/check/choice-chip';
 import { hoverType } from './port-hover';
@@ -56,19 +57,6 @@ import { NumberConstant } from './chain-number-constant';
 import styles from './bm-node.module.scss';
 import { useUncommitted } from '@ui/controls/uncommitted';
 
-/** What a port may carry (bitsmixer-chains.md 1.1): no `any` */
-export const PORT_TYPES = [
-  'bytes',
-  'text',
-  'number',
-  'bool',
-  'record',
-  'list<bytes>',
-  'list<text>',
-  'list<number>',
-  'list<bool>',
-] as const;
-type PortType = (typeof PORT_TYPES)[number];
 type Constant = NonNullable<ChainInputNodeDoc['default']>;
 type Field = 'default' | 'test';
 
@@ -377,9 +365,9 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
           <div className={styles.row}>
             <span className={styles.paramLabel}>{kind}</span>
             <span className={styles.control}>
-              <ChoiceChip<PortType>
+              <ChoiceChip<ChainPortType>
                 label={hoverType(type)}
-                choices={PORT_TYPES.map(v => ({ value: v, label: hoverType(v) }))}
+                choices={CHAIN_PORT_TYPES.map(v => ({ value: v, label: hoverType(v) }))}
                 current={type}
                 hint={t('tools.bitsmixer.chainEdit.port.typeHint')}
                 data={`type-${node.id}`}
@@ -389,7 +377,7 @@ function ChainPortNodeComponent(props: BmNodeProps<ChainBoundaryNode>) {
               />
             </span>
           </div>
-          {input && type !== 'record' && (
+          {input && type !== 'record' && type !== 'image' && (
             <>
               <NodeFold
                 id={node.id}

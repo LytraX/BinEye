@@ -38,9 +38,11 @@ import {
   DECODE_TEXT,
   ENCODE_TEXT,
   FORMAT_JSON,
+  PIXELS_TO_BYTES,
 } from '@shared/tools/bitsmixer/projection/converters';
 import type { FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
+import { CHAIN_PORT_TYPES } from '@shared/tools/bitsmixer/op-spec';
 import type {
   BmEdge,
   BmUiNode,
@@ -143,23 +145,14 @@ const COMPUTES = new Set<BmUiNode['kind']>([
 ]);
 
 /** The types a chain's port may declare (1.1): no `any` */
-const PORT_TYPES = new Set([
-  'bytes',
-  'text',
-  'number',
-  'bool',
-  'record',
-  'list<bytes>',
-  'list<text>',
-  'list<number>',
-  'list<bool>',
-]);
+const PORT_TYPES = new Set<string>(CHAIN_PORT_TYPES);
 
 /** The type each converter takes */
 const CONVERTER_TAKES: Readonly<Record<string, string | undefined>> = {
   [DECODE_TEXT]: 'bytes',
   [ENCODE_TEXT]: 'text',
   [FORMAT_JSON]: 'record',
+  [PIXELS_TO_BYTES]: 'image',
 } satisfies Record<ConverterOp, string>;
 
 const keyOf = (p: PortRef) => `${p.node}\u0000${p.port}`;

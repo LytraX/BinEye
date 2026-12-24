@@ -381,6 +381,32 @@ describe('Collapse', () => {
     expect(r.outer.edges.some(e => e.from.node === 'key' && e.to.node === 'n99')).toBe(true);
   });
 
+  it('gives an image’s wire an image port, with the Pixels to bytes chip inside', () => {
+    const { inner, outer } = collapsed(
+      {
+        nodes: [
+          input('in', 0, 0, 'abcd'),
+          op('make', 'image.raw.make', 300, 0),
+          op('enc', 'image.file.encode', 600, 0),
+          op('sha', 'hash.sha2.digest', 600, 300),
+          op('b64', 'encode.base64.encode', 900, 0),
+        ],
+        edges: [
+          wire('in', 'make'),
+          wire('make', 'enc', 'in', 'image'),
+          wire('make', 'sha', 'in', 'image'),
+          wire('enc', 'b64'),
+        ],
+      },
+      ['enc', 'sha', 'b64']
+    );
+    const ports = inner.nodes.filter(n => n.kind === 'chainInput');
+    expect(ports.map(n => n.kind === 'chainInput' && n.raw.valueType)).toEqual(['image']);
+    expect(ports[0]).not.toHaveProperty('raw.default');
+    expect(inner.edges.filter(e => e.from.node === ports[0].id)).toHaveLength(2);
+    expect(outer.edges.filter(e => e.from.node === 'make')).toHaveLength(1);
+  });
+
   it('keeps a converter chip with its receiver, inside for a wire in and outside for a wire out', () => {
     const chip = { op: 'text.encoding.decode', params: { encoding: 'latin1' } };
     const sheet: CollapseSheet = {

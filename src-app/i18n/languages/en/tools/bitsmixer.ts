@@ -107,6 +107,7 @@ export default {
       generate: 'Generate',
       list: 'Lists',
       math: 'Math',
+      image: 'Images',
     },
     // A category heading's hover: what its ops are
     categoryHints: {
@@ -132,6 +133,7 @@ export default {
       generate: 'Values made from parameters: random bytes, patterns, ranges',
       list: 'Lists of values: made, filtered, sorted, reduced',
       math: 'Arithmetic, comparisons and bit tests on numbers',
+      image: 'Pictures as pixels: made from raw bytes, written as files',
     },
   },
   // What only BitsMixer's monitor sidebar says; the rest is ui.monitorSidebar
@@ -243,7 +245,7 @@ export default {
       lists: 'A list: its item’s shape, outlined',
       converter: 'A wire’s converter',
       converterHint:
-        'Decode text or Encode text, on a wire between bytes and text: click it for its settings',
+        'On a wire between two types: UTF-8 and other encodings for bytes and text, JSON for a record, Pixels for an image. Click it for its settings',
     },
   },
   // A number or a bool shown as a value, never as its bytes ( UI.md, "Numbers
@@ -722,14 +724,17 @@ export default {
     image: {
       title: 'Image view',
       description:
-        'Shows the bytes wired into it as a picture: PNG, JPEG, GIF (its first frame), WebP, BMP, ICO or SVG',
-      input: 'The image’s bytes',
+        'Shows the bytes wired into it as a picture: PNG, JPEG, GIF (its first frame), WebP, BMP, ICO or SVG. It shows an image, such as Make image gives, too',
+      input: 'The image, or an image file’s bytes',
       viewOnly:
         'A view of the value wired into it: it shows the picture, it doesn’t change the bytes',
       noInput: 'Wire an image’s bytes into it',
       loading: 'Reading…',
       emptyValue: 'The value is empty: no picture',
       notImage: 'Not an image this view shows. Its first bytes: {{bytes}}',
+      rawPixels: 'Raw pixels? Put Make image before it.',
+      clear: 'Every pixel is transparent',
+      clearAlpha: 'Turn Alpha off in Make image',
       tooManyBytes: 'The value is {{size}}: the Image view shows images of at most {{max}}',
       tooManyPixels:
         'The picture is {{width}} × {{height}}, {{megapixels}} megapixels: the Image view decodes at most {{max}} megapixels',
@@ -1733,6 +1738,26 @@ export default {
     empty: 'empty',
     cut: 'cut at {{size}}',
   },
+  // An image value: its pixel format and what it left out, after its size (8,160 × 6,120)
+  image: {
+    formats: {
+      grey8: 'Grey 8',
+      grey16: 'Grey 16',
+      grey16be: 'Grey 16 BE',
+      rgba8: 'RGBA 8',
+      rgba16: 'RGBA 16',
+      index8: 'Index 8',
+      bgra8: 'BGRA 8',
+      rgb8: 'RGB 8',
+      bgr8: 'BGR 8',
+      rgb565: 'RGB565',
+      rgb555: 'RGB555',
+      grey1: '1 bit',
+    },
+    leftOut_one: '{{formatted}} byte left over',
+    leftOut_other: '{{formatted}} bytes left over',
+    notShown: 'This is a picture: see it in an Image view',
+  },
   // A record's size chip and a Hex or Text view wired to a record
   record: {
     chip_one: '{{format}} · {{n}} item',
@@ -2226,6 +2251,8 @@ export default {
       decodeHint: 'Decode text: the bytes read as {{encoding}}. Click to choose the encoding',
       encodeHint: 'Encode text: the text written as {{encoding}}. Click to choose the encoding',
       jsonHint: 'Format JSON writes the record as JSON text. Click to choose the formatting.',
+      pixels: 'Pixels',
+      pixelsHint: 'Pixels to bytes: the picture’s rows, without its size and format',
       utf8Hint: 'The text’s UTF-8 bytes, as they are. Click to choose another encoding',
       keptHint:
         '{{op}} ({{label}}), kept as it is: it needs a newer BinEye, and this one doesn’t run it',
@@ -2243,6 +2270,8 @@ export default {
       // a record refused on a parameter that says what to wire instead
       instead: '{{why}}. {{instead}}',
       formatJson: 'Add Format JSON or turn on converter chips to write this record as text',
+      pixels:
+        'This is a picture: wire it into an Image view, or put Pixels to bytes between them for its bytes',
       recordListJson: 'Use a chain to format a list of records one item at a time.',
       decode:
         'This takes text; this wire carries bytes. Put Decode text between them to choose the encoding',
@@ -2254,6 +2283,8 @@ export default {
         '{{op}} gives a record for each item, and a list of records doesn’t exist yet: parsers don’t take lists',
       listOfRecordsChain:
         '{{op}} gives a record for each item, so it can’t take a list: lists of records come later',
+      listOfImages:
+        '{{op}} gives a picture for each item, and a list of pictures doesn’t exist yet',
       loop: 'This wire would make a loop: this node already feeds the wire’s start',
       // one value on a list port that takes one per item
       perItemBool:

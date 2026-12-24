@@ -4,14 +4,20 @@
  * Upscaled, its pixels stay square (no smoothing); downscaled, it's smoothed. A picture larger than
  * the view pans by a drag or the wheel (the wheel then never zooms the sheet). The canvas is the
  * view's own: no `<img>` is shown, an SVG included.
+ *
+ * A picture too large to draw whole comes with its tiles: from 1:1 the part shown is put together
+ * from them on a canvas of its own, a pixel each, and drawn as one picture, so a zoom between whole
+ * screen pixels leaves no seams. A tile that isn't here yet shows from the smaller picture.
  */
-import React, { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { themeColor } from '@shared/theme/theme';
 import { placement, smoothed, type Dimensions } from '@shared/tools/bitsmixer/image-model';
+import { TILE_SIDE } from '@shared/tools/bitsmixer/image-value';
 import { ownerWindowOf } from '@ui/owner-window';
+import { tilesShown, type ImageTiles, type TileRange } from './image-tiles';
 
 /** A checkerboard square, in CSS px */
 export const CHECKER = 8;
@@ -21,10 +27,18 @@ export interface ImageCanvasProps {
   height: number;
   picture: CanvasImageSource;
   dims: Dimensions;
+  /** The picture's own pixels, when `picture` is a smaller one of it */
+  tiles?: ImageTiles;
   /** CSS px per image pixel */
   scale: number;
-  /** A new picture, or another zoom: the pan goes back to the middle */
-  resetKey: string;
+  /** The image pixel in the view's middle, where the picture is larger than the view */
+  pan: Point;
+  onPan: (pan: Point) => void;
+}
+
+export interface Point {
+  x: number;
+  y: number;
 }
 
 /** The checkerboard over a rectangle, its squares fixed to the rectangle's corner */
@@ -56,12 +70,52 @@ interface ImageDrawing {
   /** Where the whole picture is, in the view's CSS px */
   place: { x: number; y: number; width: number; height: number };
   scale: number;
+  /** The part drawn in the picture's place: its canvas, and where it is in the view */
+  part?: { canvas: HTMLCanvasElement; x: number; y: number } | null;
+}
+
+/** The part of a picture its tiles hold, a pixel each; what isn't here yet from `picture` */
+function drawTiles(
+  canvas: HTMLCanvasElement,
+  { left, top, right, bottom }: TileRange,
+  tiles: ImageTiles,
+  picture: CanvasImageSource,
+  dims: Dimensions
+): boolean {
+  const x = left * TILE_SIDE;
+  const y = top * TILE_SIDE;
+  const width = Math.min(right * TILE_SIDE, dims.width) - x;
+  const height = Math.min(bottom * TILE_SIDE, dims.height) - y;
+  const ctx = canvas.getContext('2d');
+  if (!ctx || width <= 0 || height <= 0) return false;
+  // A new size clears it too
+  canvas.width = width;
+  canvas.height = height;
+  const missing = new Path2D();
+  let any = false;
+  for (let row = top; row < bottom; row++)
+    for (let column = left; column < right; column++) {
+      const at = { x: column * TILE_SIDE - x, y: row * TILE_SIDE - y };
+      const tile = tiles.tile(column, row);
+      if (tile) ctx.drawImage(tile, at.x, at.y);
+      else {
+        missing.rect(at.x, at.y, TILE_SIDE, TILE_SIDE);
+        any = true;
+      }
+    }
+  if (any) {
+    ctx.save();
+    ctx.clip(missing);
+    ctx.drawImage(picture, -x, -y, dims.width, dims.height);
+    ctx.restore();
+  }
+  return true;
 }
 
 /** Draws the part of the picture the view shows, over its checkerboard */
 export function drawImageView(
   ctx: DrawingContext,
-  { width, height, picture, place, scale }: ImageDrawing
+  { width, height, picture, place, scale, part }: ImageDrawing
 ) {
   const color = (k: string) => themeColor(`tools.bitsmixer.image.${k}`);
   // The visible part of the picture's rectangle
@@ -73,7 +127,10 @@ export function drawImageView(
   drawChecker(ctx, vx, vy, vw, vh, color('checkerLight'), color('checkerDark'));
   ctx.imageSmoothingEnabled = smoothed(scale);
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(picture, place.x, place.y, place.width, place.height);
+  if (part) {
+    const { canvas, x, y } = part;
+    ctx.drawImage(canvas, x, y, canvas.width * scale, canvas.height * scale);
+  } else ctx.drawImage(picture, place.x, place.y, place.width, place.height);
   // A hairline round a picture smaller than the view: where it ends on a dark ground
   if (place.width <= width && place.height <= height) {
     ctx.strokeStyle = color('edge');
@@ -82,21 +139,50 @@ export function drawImageView(
   }
 }
 
-function ImageCanvasComponent({ width, height, picture, dims, scale, resetKey }: ImageCanvasProps) {
+const NO_TILES = { subscribe: () => () => undefined, version: () => 0 };
+
+function ImageCanvasComponent({
+  width,
+  height,
+  picture,
+  dims,
+  tiles,
+  scale,
+  pan,
+  onPan,
+}: ImageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const deviceScale = useCanvasScale();
-  const [pan, setPan] = useState<{ x: number; y: number } | null>(null);
-  useEffect(() => setPan(null), [resetKey]);
   const view = { width, height };
   const place = placement(dims, view, scale, pan);
   const pannable = place.width > width || place.height > height;
+  const shown = tiles && scale >= 1 ? tilesShown(dims, view, place, scale) : null;
+  const { subscribe, version } = tiles ?? NO_TILES;
+  useSyncExternalStore(subscribe, version);
+  const exact = useRef<HTMLCanvasElement | null>(null);
+  const viewer = useRef({}).current;
+  const range = shown && JSON.stringify(shown);
+  useEffect(() => {
+    tiles?.show(viewer, range ? (JSON.parse(range) as TileRange) : null);
+  }, [tiles, viewer, range]);
+  useEffect(() => () => tiles?.show(viewer, null), [tiles, viewer]);
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = prepareCanvas(canvas, width, height, deviceScale);
     if (!ctx) return;
-    const drawing = { width, height, picture, place, scale };
+    let part: ImageDrawing['part'] = null;
+    if (tiles && shown) {
+      const canvas = (exact.current ??= document.createElement('canvas'));
+      if (drawTiles(canvas, shown, tiles, picture, dims))
+        part = {
+          canvas,
+          x: place.x + shown.left * TILE_SIDE * scale,
+          y: place.y + shown.top * TILE_SIDE * scale,
+        };
+    }
+    const drawing = { width, height, picture, place, scale, part };
     drawImageView(ctx, drawing);
     registerCanvasExport(canvas, svg => drawImageView(svg, drawing));
   });
@@ -111,7 +197,7 @@ function ImageCanvasComponent({ width, height, picture, dims, scale, resetKey }:
     const move = (m: MouseEvent) => {
       const d = drag.current;
       if (!d) return;
-      setPan({ x: d.pan.x - (m.clientX - d.x) / scale, y: d.pan.y - (m.clientY - d.y) / scale });
+      onPan({ x: d.pan.x - (m.clientX - d.x) / scale, y: d.pan.y - (m.clientY - d.y) / scale });
     };
     const up = () => {
       drag.current = null;
@@ -123,8 +209,8 @@ function ImageCanvasComponent({ width, height, picture, dims, scale, resetKey }:
   };
 
   // The wheel pans a picture larger than the view (a native listener, not passive)
-  const latest = useRef({ pannable, scale, pan: place.pan });
-  latest.current = { pannable, scale, pan: place.pan };
+  const latest = useRef({ pannable, scale, pan: place.pan, onPan });
+  latest.current = { pannable, scale, pan: place.pan, onPan };
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -136,7 +222,7 @@ function ImageCanvasComponent({ width, height, picture, dims, scale, resetKey }:
       const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
       const dx = (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * unit;
       const dy = (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * unit;
-      setPan({ x: l.pan.x + dx / l.scale, y: l.pan.y + dy / l.scale });
+      l.onPan({ x: l.pan.x + dx / l.scale, y: l.pan.y + dy / l.scale });
     };
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', onWheel);

@@ -71,6 +71,7 @@ export function takeTier(port: BmPort, carried: string): 0 | 1 | 2 | null {
   if (carried === 'any') return 2;
   // A new Chain output: its first wire gives it its type, so it takes the wire as it is
   if (port.firstWire) return firstWireTypes(carried) ? 0 : null;
+  if (port.refuses?.includes(carried)) return null;
   if (port.type === 'any') return 2;
   const how = howTaken(port, carried);
   if (how === 'each') return 1;

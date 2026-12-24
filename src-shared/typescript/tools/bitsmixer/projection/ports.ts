@@ -1,7 +1,7 @@
 import type { Edge, PortRef } from '../../../format/words';
 import type { BmChain } from '../client/types';
 import { bypassPair, isBypassPair, type OpSpec } from '../op-spec';
-import { isList, itemOf, listOf, typing, type Typing } from '../list-types';
+import { isList, itemOf, listOf, noListOf, typing, type Typing } from '../list-types';
 import { bypassRules } from './bypass';
 import { edgesInto, edgeTo, nodeIn } from './lookup';
 import { chainPorts, enginePair, promotedParams } from './chain-interface';
@@ -39,6 +39,8 @@ export interface BmPort {
   atTreeSlotLimit?: boolean;
   /** Other types an input takes as they are (its spec's `accepts`), besides `portTakes` */
   accepts?: readonly string[];
+  /** What a port of type `any` doesn't take after all: an image, where the page shows no pixels */
+  refuses?: readonly string[];
   /** A list port's item types (its spec's `items`) */
   items?: readonly string[];
   /**
@@ -55,6 +57,9 @@ export interface NodeFlow {
   /** The outputs that give what an input gets, when this build can't tell what that is (`typeKnown`) */
   unknown?: ReadonlySet<string>;
 }
+
+/** What a view that shows no pixels doesn't take */
+const NO_PIXELS = ['image'] as const;
 
 export type FlowSheet = Pick<BmSheet, 'nodes' | 'edges'>;
 
@@ -150,13 +155,16 @@ export function portRules(specOf: OpLookup) {
         ];
       }
       case 'monitor.hex':
-      case 'monitor.text':
         return [{ id: MONITOR_IN, direction: 'in', type: 'any' }];
+      case 'monitor.text':
+        return [{ id: MONITOR_IN, direction: 'in', type: 'any', refuses: NO_PIXELS }];
       // The Entropy view and the Image view: bytes in (a text as its UTF-8 bytes)
       case 'monitor.entropy':
+        return [{ id: MONITOR_IN, direction: 'in', type: 'bytes' }];
+      // An image as it is: shown, and saved as a PNG
       case 'monitor.image':
       case 'monitor.save':
-        return [{ id: MONITOR_IN, direction: 'in', type: 'bytes' }];
+        return [{ id: MONITOR_IN, direction: 'in', type: 'bytes', accepts: ['image'] }];
       case 'monitor.tree':
         // A record in; each pin a port out, by the pin's id
         return [
@@ -170,6 +178,7 @@ export function portRules(specOf: OpLookup) {
             id: p.id,
             direction: 'in' as const,
             type: p.role === 'name' ? 'bytes' : 'any',
+            refuses: NO_PIXELS,
             ...(p.role === 'name' ? { accepts: ['text'], scalarOnly: !p.paired } : {}),
             atTreeSlotLimit: used.size >= TREE_SLOTS_MAX && !used.has(p.id),
           })),
@@ -189,8 +198,8 @@ export function portRules(specOf: OpLookup) {
       case 'monitor.diff':
         // Two values in, compared; whether they're the same, how many changes and the patch out
         return [
-          { id: DIFF_A, direction: 'in', type: 'any' },
-          { id: DIFF_B, direction: 'in', type: 'any' },
+          { id: DIFF_A, direction: 'in', type: 'any', refuses: NO_PIXELS },
+          { id: DIFF_B, direction: 'in', type: 'any', refuses: NO_PIXELS },
           { id: DIFF_SAME, direction: 'out', type: 'bool' },
           { id: DIFF_CHANGES, direction: 'out', type: 'number' },
           { id: DIFF_PATCH, direction: 'out', type: 'text' },
@@ -204,6 +213,7 @@ export function portRules(specOf: OpLookup) {
             id: l,
             direction: 'in' as const,
             type: 'any',
+            refuses: NO_PIXELS,
           })),
           { id: CHECK_PASSED, direction: 'out', type: 'bool' },
           { id: CHECK_FAILURES, direction: 'out', type: 'number' },
@@ -338,7 +348,7 @@ export function portRules(specOf: OpLookup) {
   /**
    * A chain instance's flow (bitsmixer-chains.md 3.2), the lifting rule at its ports: a list into a
    * single-value Chain input or a wired promoted parameter runs the whole chain per item, and every
-   * output gives a list; an output that's a list or a record per item is refused, as for an op. A
+   * output gives a list; an output that's a list, a record or an image per item is refused, as for an op. A
    * bypassed instance's pair gives what its input gets.
    */
   function chainFlow(
@@ -366,8 +376,9 @@ export function portRules(specOf: OpLookup) {
     let t: Typing = { ok: true, lifted: liftedPorts.length > 0, liftedPorts, outputs };
     if (liftedPorts.length) {
       for (const o of chainPorts(node.definition).outputs) {
-        if (isList(o.valueType) || o.valueType === 'record') {
-          t = { ok: false, error: isList(o.valueType) ? 'listOfLists' : 'listOfRecords' };
+        const refused = noListOf(o.valueType);
+        if (refused) {
+          t = { ok: false, error: refused };
           break;
         }
         outputs[o.port] = listOf(o.valueType);

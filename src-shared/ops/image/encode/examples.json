@@ -1,0 +1,113 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "colours",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "9f1c20fd6a2ca7d8f0b43a6e",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb565",
+              "width": 3
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "image.file.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "89504e470d0a1a0a0000000d49484452000000030000000208020000001216f14d0000001d49444154785e63949cf4ff9908a3d68b20c67b2256d7bbbcb669040100530e081341806de30000000049454e44ae426082"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "one-bit",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "80c0e0f0f8fcfeff",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey1",
+              "width": 8
+            }
+          },
+          "last": {
+            "type": "op",
+            "op": "image.file.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          },
+          {
+            "from": "image.image",
+            "to": "last.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "last",
+            "port": "out"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "89504e470d0a1a0a0000000d4948445200000008000000080100000000ec7483260000001949444154785e63686038c0f080e103c30f863f0cff18fe0300330d0702e1d0774f0000000049454e44ae426082"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

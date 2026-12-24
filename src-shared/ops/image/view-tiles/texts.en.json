@@ -1,0 +1,11 @@
+{
+  "title": "Image view: tiles",
+  "description": "The part of a picture an Image view draws at 1:1 and closer.",
+  "ports": {
+    "in": { "label": "Image", "tooltip": "The picture" },
+    "out": { "label": "Tiles", "tooltip": "The picture in squares of 256 × 256 pixels" }
+  },
+  "params": {},
+  "errors": {},
+  "examples": {}
+}

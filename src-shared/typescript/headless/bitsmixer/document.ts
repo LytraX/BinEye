@@ -595,13 +595,18 @@ class BitsMixerDocument implements OpenDocument {
   ): RunError | null {
     const { type = '' } = result;
     const from = this.last?.run.bytesOf(this.last.view);
-    const said = (key: 'cli.output.rawRecord' | 'cli.output.rawType', values: object) => ({
+    const said = (
+      key: 'cli.output.rawRecord' | 'cli.output.rawImage' | 'cli.output.rawType',
+      values: object
+    ) => ({
       key,
       values: { name, ...values },
       text: say(key, { name, ...values }),
     });
     if (type === 'record' && (!from || result.summary)) return said('cli.output.rawRecord', {});
-    if (!from || (type !== 'record' && type !== 'bytes' && type !== 'text'))
+    // Into a file, an image is a PNG, as the app saves it
+    if (type === 'image' && !into) return said('cli.output.rawImage', {});
+    if (!from || (type !== 'record' && type !== 'image' && type !== 'bytes' && type !== 'text'))
       return said('cli.output.rawType', { type });
     const reply = JSON.parse(
       into

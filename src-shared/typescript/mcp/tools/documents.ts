@@ -37,7 +37,7 @@ import type { CalledDocument } from '../called';
 import { fullPath } from '../documents';
 import { askedFile, mayReplace, namedFile, resultMade } from '../into-files';
 import { listPiece } from '../lists';
-import { isTextMedia, mediaOf } from '../media';
+import { isTextMedia, mediaOf, PNG_MEDIA } from '../media';
 import { chainOf, describeNode, nodeCalled, nodeOutputs, nodesNear, sheetsCalled } from '../nodes';
 import {
   fitValue,
@@ -197,13 +197,15 @@ function fileIn(
   const extension =
     answer.type === 'bytes'
       ? mediaOf(head, !answer.cut, answer.formats).extension
-      : answer.type === 'record'
-        ? '.json'
-        : answer.type === 'report'
-          ? '.md'
-          : answer.type === 'text'
-            ? extensionOf(new TextEncoder().encode(answer.text ?? ''), !answer.cut)
-            : '.txt';
+      : answer.type === 'image'
+        ? PNG_MEDIA.extension
+        : answer.type === 'record'
+          ? '.json'
+          : answer.type === 'report'
+            ? '.md'
+            : answer.type === 'text'
+              ? extensionOf(new TextEncoder().encode(answer.text ?? ''), !answer.cut)
+              : '.txt';
   return namedFile(folder.path, nameOf(output, opened.outputs).use, extension, taken, read);
 }
 
@@ -880,6 +882,7 @@ export const readValueTool: McpTool = {
       offset: { type: 'integer' },
       length: { type: 'integer' },
       hex: { type: 'string' },
+      picture: OPEN,
       text: { type: 'string' },
       encoding: { type: 'string' },
       form: { type: 'string' },
@@ -951,6 +954,7 @@ export const readValueTool: McpTool = {
         };
       }
     }
+    if (answer.picture) return { value: { ...place, type, picture: answer.picture } };
     // Only bytes and text are read by their bytes: those of a number, a record or a list are the
     // engine's own way of keeping them, where a reply gives what they are
     if (type !== 'bytes' && type !== 'text')

@@ -1,0 +1,957 @@
+{
+  "source": "rows worked out by hand per pixel format, the image value's table in ENGINE.md and the independent model in scripts/bitsmixer/image-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/image-oracle.py --write",
+  "cases": [
+    {
+      "name": "bgra, 1 pixels a row, 1 rows from the length",
+      "params": {
+        "format": "bgra",
+        "width": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5d6bb49c424d4931010007000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bgra, 7 pixels a row, 3 rows from the length",
+      "params": {
+        "format": "bgra",
+        "width": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0f60fa4cba08b4f3b4b16afbe2983eb28212b61de0ebec662b188a445193b471c6cf5ffa8809b6a5848a6"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0f60fa4cba08b4f3b4b16afbe2983eb28212b61de0ebec662b188a445193b471c6cf5ffa8809b6a5848a6424d49310100070107000000030000001c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bgra, 9 pixels a row, 4 rows from the length",
+      "params": {
+        "format": "bgra",
+        "width": 9,
+        "stride": "fixed",
+        "rowBytes": 41
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc655127c96b6b5375f398a934f3c230c005385ed365b62c30d147afe75ba4c9a93eac29243322c0e1523b3ef60db77f18adbb5aa121bf9989a22a498731144a28c7a853b38d57f9d3d0b5"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc655127c96b6b5375f398a934f3c230c005385ed365b62c30d147afe75ba4c9a93eac29243322c0e1523b3ef60db77f18adbb5aa121bf9989a22a498731144a28c7a853b38d57f9d3d0b5424d4931010007000900000004000000290000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgba, 1 pixels a row, 1 rows from the length",
+      "params": {
+        "format": "rgba",
+        "width": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb49c"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5d6bb49c424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgba, 7 pixels a row, 3 rows from the length",
+      "params": {
+        "format": "rgba",
+        "width": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0f60fa4cba08b4f3b4b16afbe2983eb28212b61de0ebec662b188a445193b471c6cf5ffa8809b6a5848a6"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0f60fa4cba08b4f3b4b16afbe2983eb28212b61de0ebec662b188a445193b471c6cf5ffa8809b6a5848a6424d49310100040107000000030000001c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgba, 9 pixels a row, 4 rows from the length",
+      "params": {
+        "format": "rgba",
+        "width": 9,
+        "stride": "fixed",
+        "rowBytes": 41
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc655127c96b6b5375f398a934f3c230c005385ed365b62c30d147afe75ba4c9a93eac29243322c0e1523b3ef60db77f18adbb5aa121bf9989a22a498731144a28c7a853b38d57f9d3d0b5"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc655127c96b6b5375f398a934f3c230c005385ed365b62c30d147afe75ba4c9a93eac29243322c0e1523b3ef60db77f18adbb5aa121bf9989a22a498731144a28c7a853b38d57f9d3d0b5424d4931010004000900000004000000290000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bgr, 1 pixels a row, 1 rows from the length",
+      "params": {
+        "format": "bgr",
+        "width": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb4"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5d6bb4424d4931010009000100000001000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bgr, 7 pixels a row, 3 rows from the length",
+      "params": {
+        "format": "bgr",
+        "width": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0f60fa4cba08b4f3b4b16afbe2983eb28212b61de0e"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0f60fa4cba08b4f3b4b16afbe2983eb28212b61de0e424d4931010009010700000003000000150000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bgr, 9 pixels a row, 4 rows from the length",
+      "params": {
+        "format": "bgr",
+        "width": 9,
+        "stride": "fixed",
+        "rowBytes": 32
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc655127c96b6b5375f398a934f3c230c005385ed365b62c30d147afe75ba4c9a93eac29243322"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc655127c96b6b5375f398a934f3c230c005385ed365b62c30d147afe75ba4c9a93eac29243322424d4931010009000900000004000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb, 1 pixels a row, 1 rows from the length",
+      "params": {
+        "format": "rgb",
+        "width": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d6bb4"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5d6bb4424d4931010008000100000001000000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb, 7 pixels a row, 3 rows from the length",
+      "params": {
+        "format": "rgb",
+        "width": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0f60fa4cba08b4f3b4b16afbe2983eb28212b61de0e"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0f60fa4cba08b4f3b4b16afbe2983eb28212b61de0e424d4931010008010700000003000000150000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb, 9 pixels a row, 4 rows from the length",
+      "params": {
+        "format": "rgb",
+        "width": 9,
+        "stride": "fixed",
+        "rowBytes": 32
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc655127c96b6b5375f398a934f3c230c005385ed365b62c30d147afe75ba4c9a93eac29243322"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc655127c96b6b5375f398a934f3c230c005385ed365b62c30d147afe75ba4c9a93eac29243322424d4931010008000900000004000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb565, 1 pixels a row, 1 rows from the length",
+      "params": {
+        "format": "rgb565",
+        "width": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d6b"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5d6b424d493101000a000100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb565, 7 pixels a row, 3 rows from the length",
+      "params": {
+        "format": "rgb565",
+        "width": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0424d493101000a0107000000030000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb565, 9 pixels a row, 4 rows from the length",
+      "params": {
+        "format": "rgb565",
+        "width": 9,
+        "stride": "fixed",
+        "rowBytes": 23
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc6551"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc6551424d493101000a000900000004000000170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb555, 1 pixels a row, 1 rows from the length",
+      "params": {
+        "format": "rgb555",
+        "width": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d6b"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5d6b424d493101000b000100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb555, 7 pixels a row, 3 rows from the length",
+      "params": {
+        "format": "rgb555",
+        "width": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0424d493101000b0107000000030000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb555, 9 pixels a row, 4 rows from the length",
+      "params": {
+        "format": "rgb555",
+        "width": 9,
+        "stride": "fixed",
+        "rowBytes": 23
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc6551"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc6551424d493101000b000900000004000000170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey8, 1 pixels a row, 1 rows from the length",
+      "params": {
+        "format": "grey8",
+        "width": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5d424d4931010001000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey8, 7 pixels a row, 3 rows from the length",
+      "params": {
+        "format": "grey8",
+        "width": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94424d4931010001010700000003000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey8, 9 pixels a row, 4 rows from the length",
+      "params": {
+        "format": "grey8",
+        "width": 9,
+        "stride": "fixed",
+        "rowBytes": 14
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e424d49310100010009000000040000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey16le, 1 pixels a row, 1 rows from the length",
+      "params": {
+        "format": "grey16le",
+        "width": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d6b"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5d6b424d4931010002000100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey16le, 7 pixels a row, 3 rows from the length",
+      "params": {
+        "format": "grey16le",
+        "width": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0424d49310100020107000000030000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey16le, 9 pixels a row, 4 rows from the length",
+      "params": {
+        "format": "grey16le",
+        "width": 9,
+        "stride": "fixed",
+        "rowBytes": 23
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc6551"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc6551424d4931010002000900000004000000170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey16be, 1 pixels a row, 1 rows from the length",
+      "params": {
+        "format": "grey16be",
+        "width": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d6b"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5d6b424d4931010003000100000001000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey16be, 7 pixels a row, 3 rows from the length",
+      "params": {
+        "format": "grey16be",
+        "width": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bdad561a2d8cb8e20b45e89c9af5275a3ca4c0424d49310100030107000000030000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey16be, 9 pixels a row, 4 rows from the length",
+      "params": {
+        "format": "grey16be",
+        "width": 9,
+        "stride": "fixed",
+        "rowBytes": 23
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc6551"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039844c8da3274519b133a0508f40dd6aa97ca529c5f3909f6e718552c791c32804c9c671e4df16b85252b52d18618abf0dbfc561855c388bf78dcc6551424d4931010003000900000004000000170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey1, 1 pixels a row, 1 rows from the length",
+      "params": {
+        "format": "grey1",
+        "width": 1
+      },
+      "in": {
+        "in": {
+          "hex": "5d"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "5d424d493101000c000100000001000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey1, 7 pixels a row, 3 rows from the length",
+      "params": {
+        "format": "grey1",
+        "width": 7,
+        "bottomUp": true
+      },
+      "in": {
+        "in": {
+          "hex": "f169c3"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "f169c3424d493101000c010700000003000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey1, 9 pixels a row, 4 rows from the length",
+      "params": {
+        "format": "grey1",
+        "width": 9,
+        "stride": "fixed",
+        "rowBytes": 7
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba23"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba23424d493101000c000900000004000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bgr, 5 pixels in rows padded to 4 bytes",
+      "params": {
+        "format": "bgr",
+        "width": 5,
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec2314d4d3c783989b6a31443a3be97e21932da11"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec2314d4d3c783989b6a31443a3be97e21932da11424d4931010009000500000003000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bgr, 4 pixels in rows padded to 4 bytes",
+      "params": {
+        "format": "bgr",
+        "width": 4,
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec2314d4d3c783989"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec2314d4d3c783989424d49310100090004000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey1, 9 pixels in rows padded to 4 bytes",
+      "params": {
+        "format": "grey1",
+        "width": 9,
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "c5331cb6df529fa29ec0d978424d493101000c000900000003000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "grey8, 1 pixels in rows padded to 4 bytes",
+      "params": {
+        "format": "grey8",
+        "width": 1,
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "c5331cb6df529fa29ec0d978424d4931010001000100000003000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgb565, 3 pixels in rows padded to 4 bytes",
+      "params": {
+        "format": "rgb565",
+        "width": 3,
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943424d493101000a000300000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgba, 3 pixels in rows padded to 4 bytes",
+      "params": {
+        "format": "rgba",
+        "width": 3,
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec2314d4d3c783989"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec2314d4d3c783989424d49310100040003000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "bgra, alpha ignored",
+      "params": {
+        "format": "bgra",
+        "width": 2,
+        "alpha": false
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6424d4931010007020200000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rgba, alpha ignored",
+      "params": {
+        "format": "rgba",
+        "width": 2,
+        "alpha": false
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6424d4931010004020200000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "alpha off says nothing about a format without a fourth byte",
+      "params": {
+        "format": "rgb",
+        "width": 2,
+        "alpha": false
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6424d4931010008000200000004000000060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "fewer rows than the bytes hold: the bytes after them",
+      "params": {
+        "width": 2,
+        "height": "fixed",
+        "rows": 2
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96d424d4931010007000200000002000000080000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "half a row after the last whole one",
+      "params": {
+        "width": 4
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96d424d4931010007000400000001000000100000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "the last row without its padding",
+      "params": {
+        "format": "bgr",
+        "width": 3,
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a03984"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a03984424d49310100090003000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "the last row without its padding, 3 rows given",
+      "params": {
+        "format": "bgr",
+        "width": 3,
+        "stride": "four",
+        "height": "fixed",
+        "rows": 3
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a03984"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a03984424d49310100090003000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "a last row one byte too short is left out",
+      "params": {
+        "format": "bgr",
+        "width": 3,
+        "stride": "four"
+      },
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a039"
+        }
+      },
+      "out": {
+        "image": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15b424d49310100090003000000020000000c0000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "too few bytes for the height",
+      "params": {
+        "width": 640,
+        "height": "fixed",
+        "rows": 480
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 1000000
+          }
+        }
+      },
+      "error": {
+        "key": "image.raw.make.errors.tooFew",
+        "values": {
+          "needed": "1228800",
+          "size": "1000000"
+        }
+      }
+    },
+    {
+      "name": "one byte too few",
+      "params": {
+        "width": 2,
+        "height": "fixed",
+        "rows": 3
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3"
+        }
+      },
+      "error": {
+        "key": "image.raw.make.errors.tooFew",
+        "values": {
+          "needed": "24",
+          "size": "23"
+        }
+      }
+    },
+    {
+      "name": "less than a row",
+      "params": {
+        "width": 7
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6"
+        }
+      },
+      "error": {
+        "key": "image.raw.make.errors.noRow",
+        "values": {
+          "needed": "28",
+          "size": "24"
+        }
+      }
+    },
+    {
+      "name": "no bytes",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "image.raw.make.errors.noRow",
+        "values": {
+          "needed": "1024",
+          "size": "0"
+        }
+      }
+    },
+    {
+      "name": "a row size under a row's pixels",
+      "params": {
+        "width": 3,
+        "stride": "fixed",
+        "rowBytes": 11
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6"
+        }
+      },
+      "error": {
+        "key": "image.raw.make.errors.shortRow",
+        "values": {
+          "needed": "12",
+          "rowBytes": "11"
+        }
+      }
+    },
+    {
+      "name": "one row more than 100 megapixels",
+      "params": {
+        "width": 10000,
+        "height": "fixed",
+        "rows": 10001
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6"
+        }
+      },
+      "error": {
+        "key": "image.raw.make.errors.tooLarge",
+        "values": {
+          "width": "10000",
+          "height": "10001",
+          "max": "100"
+        }
+      }
+    },
+    {
+      "name": "the widest and the tallest",
+      "params": {
+        "width": 100000000,
+        "height": "fixed",
+        "rows": 100000000
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6"
+        }
+      },
+      "error": {
+        "key": "image.raw.make.errors.tooLarge",
+        "values": {
+          "width": "100000000",
+          "height": "100000000",
+          "max": "100"
+        }
+      }
+    },
+    {
+      "name": "100 megapixels, and the bytes aren't there",
+      "params": {
+        "width": 10000,
+        "height": "fixed",
+        "rows": 10000
+      },
+      "in": {
+        "in": {
+          "hex": "26e0fcef4c833de5a33aa5b0f8eaa96db5974ec157f3e3e6"
+        }
+      },
+      "error": {
+        "key": "image.raw.make.errors.tooFew",
+        "values": {
+          "needed": "400000000",
+          "size": "24"
+        }
+      }
+    }
+  ]
+}

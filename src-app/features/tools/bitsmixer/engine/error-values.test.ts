@@ -29,6 +29,18 @@ describe("an error's capped values", () => {
   });
 });
 
+it("groups the digits of an image's sizes", () => {
+  expect(
+    errorText(
+      {
+        key: 'image.raw.make.errors.tooFew',
+        values: { width: '640', height: '480', needed: '1228800', size: '1000000' },
+      },
+      'image.raw.make'
+    )
+  ).toBe('Needs 1,228,800 bytes, has 1,000,000');
+});
+
 describe("an error's counts", () => {
   const fields = (count: string) =>
     errorText(

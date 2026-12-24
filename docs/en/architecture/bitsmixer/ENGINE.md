@@ -59,7 +59,8 @@ src-shared/
       text/            the text encodings' table and streaming codecs, Detect encoding, Fix
                        mojibake, Unicode, regex (RE2), the line index ("Text encodings" below)
       compress/        the compression formats on zlib-ng, bzip2, liblzma and zstd
-      image/           the bilevel PNG writer on zlib-ng (Generate QR's image)
+      image/           the `image` value's layout and its reader of rows, its PNG writer ("Images"
+                       below), and the bilevel PNG writer of Generate QR's image, all on zlib-ng
       record/          the `record` value's layout and reader, the parsers (JSON and its dialects,
                        YAML on rapidyaml, TOML, XML, HTML), the writers (Format JSON, YAML, TOML,
                        XML to JSON), JSONPath (RFC 9535), XPath, CSS selectors, Query, and what
@@ -2631,6 +2632,62 @@ Values and the list pin as numbers (`bitsmixer-lists.md` 5.1a).
 - **Size:** the list sources that aren't hot are built `-Oz` in WebAssembly (the number reader,
   Values, the list ops and pin, the graph's typing, the list layout, Query's and Format JSON's
   op files): the worker grows 37.6 KB gzipped.
+
+## Images
+
+### The image value (`bineye/image/pixels.h`)
+
+An `image` is a picture's pixels as they lie in memory, and what says how. It's laid out as a list
+and a record are, so any part of it is read through an ordinary window:
+
+```
+[ the pixels, row after row ][ the palette, when there is one ][ the trailer: 64 bytes ]
+```
+
+| Bytes | The trailer (little-endian) |
+| --- | --- |
+| 0 to 3 | `BMI1` |
+| 4, 5 | the layout's version (1) |
+| 6 | the pixel format: 1 Grey 8, 2 Grey 16, 3 Grey 16 big-endian, 4 RGBA 8, 5 RGBA 16, 6 Index 8, 7 BGRA 8, 8 RGB 8, 9 BGR 8, 10 RGB565, 11 RGB555, 12 1 bit |
+| 7 | flags: 1 the first row is the picture's last, 2 the fourth channel isn't alpha, 4 no pixel shows (every alpha is 0; `image.view.fit` alone says it, of the exact pixels) |
+| 8 to 15 | width, height (4 bytes each) |
+| 16 to 23 | bytes a row, from the start of one to the start of the next |
+| 24 to 31 | the first stored row's offset |
+| 32 to 43 | the palette's offset (8) and its colours (4), each R, G, B, A |
+| 48 to 55 | bytes after the last row that the picture doesn't have |
+
+- **A reader refuses** a version, a format or a flag it doesn't know, sizes that don't fit the
+  value's length, and more than 100 megapixels (`engine.errors.imageInvalid`), before it allocates
+  anything. The last row may end without its padding.
+- **`RowReader` is the one place that knows a pixel format's bytes.** It gives a row, from the top
+  one down, as Grey 8 or 16, RGBA 8 or 16 or Index 8 (`row`), or as RGBA 8 (`rgba8`). A channel of 5
+  or 6 bits becomes the nearest value of v × 255 / 31 or v × 255 / 63, and 16 bits the nearest of 8.
+  An index the palette doesn't have is an error (`imageIndex`), never a colour.
+- **There's no list of images.** An op that gives an image isn't run per item (`lift`).
+
+### The image ops
+
+- **Make image** (`image.raw.make`) shares its input's bytes and appends the trailer, and **Pixels to
+  bytes** (`image.raw.to-bytes`) slices the rows back out: neither copies or reads a pixel. The
+  second is also the chip on a wire from an image into a `bytes` port (UI.md).
+- **Encode image** (`image.file.encode`) writes a PNG (`png_writer.h`): grey at 1, 8 or 16 bits, RGB
+  or RGBA at 8 or 16, or a palette with its alpha as `tRNS`. An image that can't have alpha is
+  written without it. Each row takes the filter whose bytes have the smallest sum of absolute
+  values (a palette and 1 bit: none); zlib-ng's level is 4, which is about 3 % larger than level 6 at less
+  than half its time. The same image gives the same bytes on every platform. It goes a few rows at a time, with
+  progress.
+- **`image.view.fit`** and **`image.view.tiles`** (internal) are what the Image view draws: the whole
+  picture as RGBA 8 with no side over 2,048 (each pixel the average of those it stands for, weighted
+  by their alpha), and the picture at its own size in tiles of 256 × 256, each made when a window
+  asks for it.
+
+**Proofs.** `scripts/bitsmixer/image-oracle.py` (Python's standard library) has a model of each
+format, checked first against rows worked out by hand; it writes the vectors, and reads the PNGs the
+runner keeps (`BM_COMPRESS_OUT`) with its own reader, and with Pillow (`--pillow`). A PNG's vector holds
+its SHA-256, which the script writes only once it has read the right pixels out of it (`--outputs <dir> --write`).
+`src-shared/ops/graphs/image.json` runs the ops together, under a small memory budget too. The fuzz
+target is `image` (`tests/fuzz_image.cpp`), and `--bench-image <out.json>` in the runner times 12 and
+50 megapixels (`tests/image_bench.cpp`), never in CI.
 
 ## The text ops
 
@@ -9831,6 +9888,10 @@ vectors and suites"). They run as `xml` does; `--op html`, `--op css` run them.
 **Lists and the run per item** are a target beside the ops, `list` (`tests/fuzz_list.cpp`,
 `bm-fuzz-list`; above in "The lists' proofs"). It runs with every op when the core
 changes, and alone when its harness changes; `--op list` runs it.
+
+**The image value and its ops** are a target beside the ops, `image` (`tests/fuzz_image.cpp`,
+`bm-fuzz-image`; above in "Images"). It runs with every op when the core changes, and alone when its
+harness changes; `--op image` runs it.
 
 **The regex engine and the text ops** are two targets beside the ops, `regex`
 (`tests/fuzz_regex.cpp`, `bm-fuzz-regex`) and `text` (`tests/fuzz_text.cpp`, `bm-fuzz-text`; above

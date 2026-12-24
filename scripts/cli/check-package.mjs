@@ -144,7 +144,7 @@ same('the processor', processorOf(readFileSync(program)), processor);
 checkNeeds(program);
 if (options.run) {
   same('--version', tool(program, ['--version']).trim(), `BinEye ${version}`);
-  await Promise.all([check('examples', program, work), check('writes', program, work)]);
+  await Promise.all(['examples', 'writes', 'images'].map(name => check(name, program, work)));
   // It measures how soon the program ends: alone
   await check('mcp', program, work);
 }

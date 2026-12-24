@@ -202,6 +202,13 @@ ValueType itemTypeOf(const OpSpec& s, const RawParams& params, int index) {
     return ValueType::Bytes;
 }
 
+// Why a run per item can't give this type: a list has no items of it
+const ErrorId* notAnItem(VType one) {
+    if (one.list) return &engine_errors::listOfLists;
+    return one.base == ValueType::Image ? &engine_errors::listOfImages
+                                        : &engine_errors::listOfRecords;
+}
+
 // A list port's name in a message: list<its first item type>, or list
 std::string listPortName(const PortSpec& p) {
     if (p.items.size() == 1) return typeName(VType::listOf(p.items[0]));
@@ -262,10 +269,10 @@ Typing Graph::chainTyping(const Node& n) const {
     for (auto& o : n.def->outputs) {
         VType one = o.valueType;
         if (t.lifted) {
-            // Per item: a list on each output, as for an op; a list or a record per item is refused
-            if (one.list || one.base == ValueType::Record) {
+            // Per item: a list on each output, as for an op; what a list can't hold is refused
+            if (one.list || !listItemType(one.base)) {
                 t.ok = false;
-                t.error = one.list ? &engine_errors::listOfLists : &engine_errors::listOfRecords;
+                t.error = notAnItem(one);
                 t.values = {{"node", n.id}, {"op", n.chain}, {"chain", n.chain}};
                 t.outputs.clear();
                 return t;
@@ -360,15 +367,9 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
         }
         if (t.lifted) {
             // Per item: a list on each output, of the type one run gives
-            if (one.list) {
+            if (one.list || !listItemType(one.base)) {
                 t.ok = false;
-                t.error = &engine_errors::listOfLists;
-                t.values = {{"node", n.id}, {"op", s.id}};
-                return t;
-            }
-            if (one.base == ValueType::Record) {
-                t.ok = false;
-                t.error = &engine_errors::listOfRecords;
+                t.error = notAnItem(one);
                 t.values = {{"node", n.id}, {"op", s.id}};
                 return t;
             }

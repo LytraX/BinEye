@@ -1,0 +1,1196 @@
+{
+  "source": "rows worked out by hand per pixel format, the image value's table in ENGINE.md and the independent model in scripts/bitsmixer/image-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/image-oracle.py --write",
+  "cases": [
+    {
+      "name": "bgra, 1 × 5, 3 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec2314d4d3c7839424d4931010007000100000005000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "a42e54a866ed9aff63ae8d8771ddee167ce169c15d27911ed1a6d2cbc79bdfc3"
+        }
+      }
+    },
+    {
+      "name": "bgra, 9 × 4, 5 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "120f3a69162e362788ab98322a3b9878e64fbc5cf8fba64ff872b57afcededa39e244c6ac91f210752f054c6f98b495c10563c8b82399333e2e9853dbe7951fe9b7c49e928807546ce12dd4f110f38dc5f165c62d958405e4e38109130c7f791671daa4cc971e52bb06ab12f1ba336724d18d6c4d1bfcef8515e4a7a01a42525ec16fbb5e8da3ff43a4883a29394ffa3c0d5f9a6b9e845440318829310b6b9fa1223d9fc424d4931010007000900000004000000290000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "d172f9c404592d8af86580843910672b1f1d476602008cdb8c4dcefcc26d19c2"
+        }
+      }
+    },
+    {
+      "name": "bgra, 13 × 6, 7 bytes after each row, bottom row first",
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f54671826483572ad996ee80d7164e507209eb8722c1b97b0b8cabac4239c6fc6493d959eff102a23d55fe9920be3e485440c00faa1957dfdb21f408e781d763348cb78ff84f2be7ed0e4ae8c8376e32a11620fa790059081d2c8ddb8d3de3a83b321e0d41ccab9aef389e1dd0b67f30159429c2bc8abeb84fb5db4d6eaef2c52bdb04b6697dd6436ee0819cb096e2925eeba391991329f734195515f9db1c2c702ab4c6dd12508473e9a34aea45d603b111fb87e300903dbd1da98efe3e7685f90a3e934538e55d1968d0e102bc09b8481a0fedd3ed8c5f6ec8207b3d559499e00f4c72c4d407d6648fe2ad0a85d887baf0a72867f6b60a1b016679cededa5120a58a4c13f4f9ac824385219898929e34418fba9b33489061a60b82a5e8d64c742f513429438ca7d8cda696d4955997b9560fbb9f20ff58bd8ede4efa6e8fb8a0bd9d04a4b398386d7424d4931010007010d000000060000003b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "18b78cfe50b22dd7850b0356741b349091298509c70881d82008e76f4aeb888c"
+        }
+      }
+    },
+    {
+      "name": "rgba, 1 × 1",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c424d4931010004000100000001000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "1464a63f99992c48d51582334fc7ffbd6ffa351fabbf0f242a04d887e33a875e"
+        }
+      }
+    },
+    {
+      "name": "rgba, 7 × 3, bottom row first",
+      "in": {
+        "in": {
+          "hex": "b0f8779328e74e29e1608bd8b08d8c8798b84949f2e992ac2b0015534a4b847bf57eabf38add201f836013c590c26faa5aeb7e666eb4ebce9011f22677da989e26404a613d816c0a1a212e4867b90b4dc75d7bb5424d49310100040107000000030000001c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "2c0217cfad9f0592680f310cc9448770a0fd15e1a77ad09ecba45211c8daf603"
+        }
+      }
+    },
+    {
+      "name": "rgba, 16 × 1",
+      "in": {
+        "in": {
+          "hex": "537c753196f97f4ee990e2b9295ec5f44beffeabfc8665fdcaffc95d76224496b72fe06453ca5716d66d48827297cc33aa663f0a0e178eeb31e934068e9a67fe424d4931010004001000000001000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "2ec8a97fe5b4bb5262fc7a33ebfcff8df0808fd34347ea372854ae886b872d9d"
+        }
+      }
+    },
+    {
+      "name": "rgba, 6 × 5, alpha ignored",
+      "in": {
+        "in": {
+          "hex": "33852bf5dfc225455867cbe924bd1c915c6fc52de826cd6df9165fc85edd75b614d27b1c127893b55e6a089ddaf1f7a9e18e29e67b60664e551553ade53a240bd2d28e10e237de528871a680b4ccdcb6bc956d6d9470b2f9847b566c5a6fa472a944976ae41296e0663935f1b5b3eb0d878ba7e55ecab33d424d4931010004020600000005000000180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "31603952cfaf87b7b89ae5e5d666e6edf7ab1227b30ad0158efa94d5289cc75d"
+        }
+      }
+    },
+    {
+      "name": "bgr, 1 × 5, 3 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec231424d4931010009000100000005000000060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "b463cedc607a6a375c6ef026f2d16ee117ed9461a534889a86f641665eefcd3d"
+        }
+      }
+    },
+    {
+      "name": "bgr, 9 × 4, 5 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "120f3a69162e362788ab98322a3b9878e64fbc5cf8fba64ff872b57afcededa39e244c6ac91f210752f054c6f98b495c10563c8b82399333e2e9853dbe7951fe9b7c49e928807546ce12dd4f110f38dc5f165c62d958405e4e38109130c7f791671daa4cc971e52bb06ab12f1ba336724d18d6c4d1bfcef8515e4a7a01a42525424d4931010009000900000004000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "be2529ecd5d6ceab1a6058b59ca690f6eb9dea00b72a84640d5d277c155df09a"
+        }
+      }
+    },
+    {
+      "name": "bgr, 13 × 6, 7 bytes after each row, bottom row first",
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f54671826483572ad996ee80d7164e507209eb8722c1b97b0b8cabac4239c6fc6493d959eff102a23d55fe9920be3e485440c00faa1957dfdb21f408e781d763348cb78ff84f2be7ed0e4ae8c8376e32a11620fa790059081d2c8ddb8d3de3a83b321e0d41ccab9aef389e1dd0b67f30159429c2bc8abeb84fb5db4d6eaef2c52bdb04b6697dd6436ee0819cb096e2925eeba391991329f734195515f9db1c2c702ab4c6dd12508473e9a34aea45d603b111fb87e300903dbd1da98efe3e7685f90a3e934538e55d1968d0e102bc09b8481a0fedd3ed8c5f6ec8207b3d559499e00f4c72c4d407d6648fe2ad0a85d887baf0a72867f6b60a1b01667424d4931010009010d000000060000002e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "f06f1ca5506d4cfabca149e43d407ea1e98c2fdc1610f8595be15196cf5c116e"
+        }
+      }
+    },
+    {
+      "name": "rgb, 1 × 5, 3 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec231424d4931010008000100000005000000060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "5af9195f3af4eea570b48d160a22782d92074f3c31a3cc3ec251c6ad86e93c22"
+        }
+      }
+    },
+    {
+      "name": "rgb, 9 × 4, 5 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "120f3a69162e362788ab98322a3b9878e64fbc5cf8fba64ff872b57afcededa39e244c6ac91f210752f054c6f98b495c10563c8b82399333e2e9853dbe7951fe9b7c49e928807546ce12dd4f110f38dc5f165c62d958405e4e38109130c7f791671daa4cc971e52bb06ab12f1ba336724d18d6c4d1bfcef8515e4a7a01a42525424d4931010008000900000004000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "e5384991f89d1e4b871d6acc9acb2389b55d75cff3ca7d009ad3beccc8bb12c0"
+        }
+      }
+    },
+    {
+      "name": "rgb, 13 × 6, 7 bytes after each row, bottom row first",
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f54671826483572ad996ee80d7164e507209eb8722c1b97b0b8cabac4239c6fc6493d959eff102a23d55fe9920be3e485440c00faa1957dfdb21f408e781d763348cb78ff84f2be7ed0e4ae8c8376e32a11620fa790059081d2c8ddb8d3de3a83b321e0d41ccab9aef389e1dd0b67f30159429c2bc8abeb84fb5db4d6eaef2c52bdb04b6697dd6436ee0819cb096e2925eeba391991329f734195515f9db1c2c702ab4c6dd12508473e9a34aea45d603b111fb87e300903dbd1da98efe3e7685f90a3e934538e55d1968d0e102bc09b8481a0fedd3ed8c5f6ec8207b3d559499e00f4c72c4d407d6648fe2ad0a85d887baf0a72867f6b60a1b01667424d4931010008010d000000060000002e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "351ef3cca13fe8d21e05bcd48d6e9d58d203d038375f4c4e4cac0f79f3fd091c"
+        }
+      }
+    },
+    {
+      "name": "rgb565, 1 × 5, 3 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e3424d493101000a000100000005000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "130af04f729db394555d351da54082d0916ad6797774c966ccf5783f68126b65"
+        }
+      }
+    },
+    {
+      "name": "rgb565, 9 × 4, 5 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "120f3a69162e362788ab98322a3b9878e64fbc5cf8fba64ff872b57afcededa39e244c6ac91f210752f054c6f98b495c10563c8b82399333e2e9853dbe7951fe9b7c49e928807546ce12dd4f110f38dc5f165c62d958405e4e381091424d493101000a000900000004000000170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "0034ded3ea3920446f581b18af9cb197d03d2b2629dcf1c2e9abb3ed40423652"
+        }
+      }
+    },
+    {
+      "name": "rgb565, 13 × 6, 7 bytes after each row, bottom row first",
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f54671826483572ad996ee80d7164e507209eb8722c1b97b0b8cabac4239c6fc6493d959eff102a23d55fe9920be3e485440c00faa1957dfdb21f408e781d763348cb78ff84f2be7ed0e4ae8c8376e32a11620fa790059081d2c8ddb8d3de3a83b321e0d41ccab9aef389e1dd0b67f30159429c2bc8abeb84fb5db4d6eaef2c52bdb04b6697dd6436ee0819cb096e2925eeba391991329f734195515f9db1c2c702ab4c6dd12508473e9a34aea4424d493101000a010d00000006000000210000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "13f7cf5a7d940ca24cf338e08b80d0189f712b97e015b8e3f3e8bbb0e1d13058"
+        }
+      }
+    },
+    {
+      "name": "rgb555, 1 × 5, 3 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e3424d493101000b000100000005000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "8c08b327f5aa9dcd0f654ccb4e7bbc781592705df63df3915d91b0080959267b"
+        }
+      }
+    },
+    {
+      "name": "rgb555, 9 × 4, 5 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "120f3a69162e362788ab98322a3b9878e64fbc5cf8fba64ff872b57afcededa39e244c6ac91f210752f054c6f98b495c10563c8b82399333e2e9853dbe7951fe9b7c49e928807546ce12dd4f110f38dc5f165c62d958405e4e381091424d493101000b000900000004000000170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "2b1d436b3bc9c08475d85a6cd4e4d5c785b8cc9b734beaa95b3881fc00846487"
+        }
+      }
+    },
+    {
+      "name": "rgb555, 13 × 6, 7 bytes after each row, bottom row first",
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f54671826483572ad996ee80d7164e507209eb8722c1b97b0b8cabac4239c6fc6493d959eff102a23d55fe9920be3e485440c00faa1957dfdb21f408e781d763348cb78ff84f2be7ed0e4ae8c8376e32a11620fa790059081d2c8ddb8d3de3a83b321e0d41ccab9aef389e1dd0b67f30159429c2bc8abeb84fb5db4d6eaef2c52bdb04b6697dd6436ee0819cb096e2925eeba391991329f734195515f9db1c2c702ab4c6dd12508473e9a34aea4424d493101000b010d00000006000000210000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "b0b549bce2a46c8294db79beead9e86909b2c66cd6aaa80c6d0af6041da7241c"
+        }
+      }
+    },
+    {
+      "name": "grey8, 1 × 5, 3 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c10424d4931010001000100000005000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "b7730bf313c359520814670d06daa8f109f58edf16a0c5c18e14cfc4eef31476"
+        }
+      }
+    },
+    {
+      "name": "grey8, 9 × 4, 5 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "120f3a69162e362788ab98322a3b9878e64fbc5cf8fba64ff872b57afcededa39e244c6ac91f210752f054c6f98b495c10563c8b82399333424d49310100010009000000040000000e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "1e4dcf451473d5465ea9ee91458c9439ef079f02e804fe075a40515d462a57a4"
+        }
+      }
+    },
+    {
+      "name": "grey8, 13 × 6, 7 bytes after each row, bottom row first",
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f54671826483572ad996ee80d7164e507209eb8722c1b97b0b8cabac4239c6fc6493d959eff102a23d55fe9920be3e485440c00faa1957dfdb21f408e781d763348cb78ff84f2be7ed0e4ae8c8376e32a11620fa790059081d2c8ddb8d3de3a424d4931010001010d00000006000000140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "ca0abcbe6786e52fe16fabe725f77861104f69d6a6fc5beef78abf3e1bf6e225"
+        }
+      }
+    },
+    {
+      "name": "grey16le, 1 × 5, 3 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e3424d4931010002000100000005000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "9fa81a6e9af03ff13e4f463459869b2c6a243b96722159becc69d532e9a3e6a9"
+        }
+      }
+    },
+    {
+      "name": "grey16le, 9 × 4, 5 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "120f3a69162e362788ab98322a3b9878e64fbc5cf8fba64ff872b57afcededa39e244c6ac91f210752f054c6f98b495c10563c8b82399333e2e9853dbe7951fe9b7c49e928807546ce12dd4f110f38dc5f165c62d958405e4e381091424d4931010002000900000004000000170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "ce01f3dde7df3e6874e025852ebcdec85890549d583cad84141e2608eecf5348"
+        }
+      }
+    },
+    {
+      "name": "grey16le, 13 × 6, 7 bytes after each row, bottom row first",
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f54671826483572ad996ee80d7164e507209eb8722c1b97b0b8cabac4239c6fc6493d959eff102a23d55fe9920be3e485440c00faa1957dfdb21f408e781d763348cb78ff84f2be7ed0e4ae8c8376e32a11620fa790059081d2c8ddb8d3de3a83b321e0d41ccab9aef389e1dd0b67f30159429c2bc8abeb84fb5db4d6eaef2c52bdb04b6697dd6436ee0819cb096e2925eeba391991329f734195515f9db1c2c702ab4c6dd12508473e9a34aea4424d4931010002010d00000006000000210000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "e926cf0d0c6f40dd147f321e6d39943fe04ba086bd254f50521aebfe2141eb60"
+        }
+      }
+    },
+    {
+      "name": "grey16be, 1 × 5, 3 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e3424d4931010003000100000005000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "c48d945dd5b001b2273a35bbe91d139a2d0691e52134fc1dca14a365b96bf477"
+        }
+      }
+    },
+    {
+      "name": "grey16be, 9 × 4, 5 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "120f3a69162e362788ab98322a3b9878e64fbc5cf8fba64ff872b57afcededa39e244c6ac91f210752f054c6f98b495c10563c8b82399333e2e9853dbe7951fe9b7c49e928807546ce12dd4f110f38dc5f165c62d958405e4e381091424d4931010003000900000004000000170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "49f1ee5118bf26a32d61dedb15cdf705cd04bf5638df86c6777e92ddc75943d3"
+        }
+      }
+    },
+    {
+      "name": "grey16be, 13 × 6, 7 bytes after each row, bottom row first",
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f54671826483572ad996ee80d7164e507209eb8722c1b97b0b8cabac4239c6fc6493d959eff102a23d55fe9920be3e485440c00faa1957dfdb21f408e781d763348cb78ff84f2be7ed0e4ae8c8376e32a11620fa790059081d2c8ddb8d3de3a83b321e0d41ccab9aef389e1dd0b67f30159429c2bc8abeb84fb5db4d6eaef2c52bdb04b6697dd6436ee0819cb096e2925eeba391991329f734195515f9db1c2c702ab4c6dd12508473e9a34aea4424d4931010003010d00000006000000210000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "902ac6b4df59e67cb9d6d127aab857a558396f614e6421204bd00b2024039c78"
+        }
+      }
+    },
+    {
+      "name": "grey1, 1 × 5, 3 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c10424d493101000c000100000005000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "716faa6afdbfeac45b14dbe800d6afa84e071e3bb3b263279fb61d4ccd07348a"
+        }
+      }
+    },
+    {
+      "name": "grey1, 9 × 4, 5 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "120f3a69162e362788ab98322a3b9878e64fbc5cf8fba64ff872b57a424d493101000c000900000004000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "c7c6f7e21a4f7e850003a97c3322426985d4ca6342036e7b59e4a669ba6fbedc"
+        }
+      }
+    },
+    {
+      "name": "grey1, 13 × 6, 7 bytes after each row, bottom row first",
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f54671826483572ad996ee80d7164e507209eb8722c1b97b0b8cabac423424d493101000c010d00000006000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "2a2388bd811d7ce356c69b64ba15ae1275a6b815e82848731351c0d19c19483b"
+        }
+      }
+    },
+    {
+      "name": "rgba16, 1 × 5, 3 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "c5331cb6df529fa29ec0d978f3256c927f6b2c103d366943e37037aec2314d4d3c783989b6a31443a3be97e21932da11f03b9ce79197e2424d49310100050001000000050000000b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "3b96018647685978563650ea926bd92ad374f83b0fa0b0c94e417e07837f5084"
+        }
+      }
+    },
+    {
+      "name": "rgba16, 9 × 4, 5 bytes after each row",
+      "in": {
+        "in": {
+          "hex": "120f3a69162e362788ab98322a3b9878e64fbc5cf8fba64ff872b57afcededa39e244c6ac91f210752f054c6f98b495c10563c8b82399333e2e9853dbe7951fe9b7c49e928807546ce12dd4f110f38dc5f165c62d958405e4e38109130c7f791671daa4cc971e52bb06ab12f1ba336724d18d6c4d1bfcef8515e4a7a01a42525ec16fbb5e8da3ff43a4883a29394ffa3c0d5f9a6b9e845440318829310b6b9fa1223d9fc1d75382008a10cf1dba4d45f48c4050f261a852868bd3ac95b6abfca7173aa9c585c928cca0bd41a9c92809ae16974680b71db516573669320d881fec9024a95b7d4d38a2bafa231c1e2fa4277d011ded1b78b415c19f8bf8770fd7d54940b6919158d70ef4e89d6263645b4dbdfb2c5c4db3280389592fb038ee7448bfbade536d9ac9bf354d0c55a94e2fd8f0eeab7424d49310100050009000000040000004d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "4c960314901664fc57bf8e9bd4374f96df198e61dadba0167f1650130ee4ab27"
+        }
+      }
+    },
+    {
+      "name": "rgba16, 13 × 6, 7 bytes after each row, bottom row first",
+      "in": {
+        "in": {
+          "hex": "6d5f91a4b376033b2d908def3e043b8696e3b07939e77bb14f54671826483572ad996ee80d7164e507209eb8722c1b97b0b8cabac4239c6fc6493d959eff102a23d55fe9920be3e485440c00faa1957dfdb21f408e781d763348cb78ff84f2be7ed0e4ae8c8376e32a11620fa790059081d2c8ddb8d3de3a83b321e0d41ccab9aef389e1dd0b67f30159429c2bc8abeb84fb5db4d6eaef2c52bdb04b6697dd6436ee0819cb096e2925eeba391991329f734195515f9db1c2c702ab4c6dd12508473e9a34aea45d603b111fb87e300903dbd1da98efe3e7685f90a3e934538e55d1968d0e102bc09b8481a0fedd3ed8c5f6ec8207b3d559499e00f4c72c4d407d6648fe2ad0a85d887baf0a72867f6b60a1b016679cededa5120a58a4c13f4f9ac824385219898929e34418fba9b33489061a60b82a5e8d64c742f513429438ca7d8cda696d4955997b9560fbb9f20ff58bd8ede4efa6e8fb8a0bd9d04a4b398386d737771fc98238cf7e2484a07a57eafb754cf9bf571fe94c5d37e59fbef0d67c1fbf52d208f68e7ca0ce6e7b0ce04d442b8f94aba5ae06aa37423695791fcff4656c54fd2eb0305deb0662bbe6ff0dd8806edbdd1937f705f753c7b43f87e26c1c538809c159b648f9ebcc817f6ed76a5ea92315badee6b6d6080ea6d5199e6e330d44045639a5c48f3f4349da0e1cee7ea3814a6c716f266ffdde6c2a2f1324a9bf1e9c6b0be70a2dfb80acb5b0bdb1dda520899c8965d157cfd11656b09decff132bda40446b4ed94a101b63913ffb1e4ba01d7f036bf29e969ffccd8855e64ffb8104952cb8d9b23fc5f87c34575ae4766ec90681a7262bda7511aa3192dc26e0960960f42b3e29516bf59c7bd93ac164626e6b4e7bbaba071536897af8d624ee0f143883c8fb79f734306ed358e72cbcfc630480252b57424d4931010005010d000000060000006f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "5f3ee710cf76ed0d60b593dd99218b2b2b7b458222abc19ff77eb0cf9fed6c15"
+        }
+      }
+    },
+    {
+      "name": "index8, 1 × 1",
+      "in": {
+        "in": {
+          "hex": "03ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000100000001000000010000000000000000000000000000000100000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "8318734c8280684997201bd658f5f6865a5d4ec984319d6c4827c12fbc02333e"
+        }
+      }
+    },
+    {
+      "name": "index8, 7 × 3, bottom row first",
+      "in": {
+        "in": {
+          "hex": "010304020001030100010401010100000204030302ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006010700000003000000070000000000000000000000000000001500000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "738e8aec8d105e0b538c6bb2b6b00e037f9e80ec655a02ed007ef79d874c8d7b"
+        }
+      }
+    },
+    {
+      "name": "index8, 16 × 1",
+      "in": {
+        "in": {
+          "hex": "03040204000402030304010001040204ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006001000000001000000100000000000000000000000000000001000000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "cc4afc871ce92ad63f31dd0ad8ff82c96d4aa6a6df5fe0957733d3d933f749a8"
+        }
+      }
+    },
+    {
+      "name": "a last row without its padding",
+      "in": {
+        "in": {
+          "hex": "19382bf5c454bb60c5a8efe20ff61dc2771e896a4534f15bf4beba233904a03984424d49310100090003000000030000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "5641e07d177af9dfdd97b2fbd2ea82904da871aebca7ad6938d3472bbb6179cb"
+        }
+      }
+    },
+    {
+      "name": "rows that begin after other bytes",
+      "in": {
+        "in": {
+          "hex": "6865616465722122dc5e07adb83a24d6ef8c2fcfa46e8b1a589d201ce6de8a01a54768c4c3405e1c202504c1dd4f1607d9dc582a18fa4e424d493101000a0005000000040000000c0000000000000007000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "ca244458a9853b70e07851041d9f84ed15bc2086672261cbc1f03bb80e3338c1"
+        }
+      }
+    },
+    {
+      "name": "256 colours",
+      "in": {
+        "in": {
+          "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff00ff00ff01fe00ff02fd01ff03fc01ff04fb02ff05fa02ff06f903ff07f803ff08f704ff09f604ff0af505ff0bf405ff0cf306ff0df206ff0ef107ff0ff007ff10ef08ff11ee08ff12ed09ff13ec09ff14eb0aff15ea0aff16e90bff17e80bff18e70cff19e60cff1ae50dff1be40dff1ce30eff1de20eff1ee10fff1fe00fff20df10ff21de10ff22dd11ff23dc11ff24db12ff25da12ff26d913ff27d813ff28d714ff29d614ff2ad515ff2bd415ff2cd316ff2dd216ff2ed117ff2fd017ff30cf18ff31ce18ff32cd19ff33cc19ff34cb1aff35ca1aff36c91bff37c81bff38c71cff39c61cff3ac51dff3bc41dff3cc31eff3dc21eff3ec11fff3fc01fff40bf20ff41be20ff42bd21ff43bc21ff44bb22ff45ba22ff46b923ff47b823ff48b724ff49b624ff4ab525ff4bb425ff4cb326ff4db226ff4eb127ff4fb027ff50af28ff51ae28ff52ad29ff53ac29ff54ab2aff55aa2aff56a92bff57a82bff58a72cff59a62cff5aa52dff5ba42dff5ca32eff5da22eff5ea12fff5fa02fff609f30ff619e30ff629d31ff639c31ff649b32ff659a32ff669933ff679833ff689734ff699634ff6a9535ff6b9435ff6c9336ff6d9236ff6e9137ff6f9037ff708f38ff718e38ff728d39ff738c39ff748b3aff758a3aff76893bff77883bff78873cff79863cff7a853dff7b843dff7c833eff7d823eff7e813fff7f803fff807f40ff817e40ff827d41ff837c41ff847b42ff857a42ff867943ff877843ff887744ff897644ff8a7545ff8b7445ff8c7346ff8d7246ff8e7147ff8f7047ff906f48ff916e48ff926d49ff936c49ff946b4aff956a4aff96694bff97684bff98674cff99664cff9a654dff9b644dff9c634eff9d624eff9e614fff9f604fffa05f50ffa15e50ffa25d51ffa35c51ffa45b52ffa55a52ffa65953ffa75853ffa85754ffa95654ffaa5555ffab5455ffac5356ffad5256ffae5157ffaf5057ffb04f58ffb14e58ffb24d59ffb34c59ffb44b5affb54a5affb6495bffb7485bffb8475cffb9465cffba455dffbb445dffbc435effbd425effbe415fffbf405fffc03f60ffc13e60ffc23d61ffc33c61ffc43b62ffc53a62ffc63963ffc73863ffc83764ffc93664ffca3565ffcb3465ffcc3366ffcd3266ffce3167ffcf3067ffd02f68ffd12e68ffd22d69ffd32c69ffd42b6affd52a6affd6296bffd7286bffd8276cffd9266cffda256dffdb246dffdc236effdd226effde216fffdf206fffe01f70ffe11e70ffe21d71ffe31c71ffe41b72ffe51a72ffe61973ffe71873ffe81774ffe91674ffea1575ffeb1475ffec1376ffed1276ffee1177ffef1077fff00f78fff10e78fff20d79fff30c79fff40b7afff50a7afff6097bfff7087bfff8077cfff9067cfffa057dfffb047dfffc037efffd027efffe017fffff007fff424d4931010006001000000010000000100000000000000000000000000000000001000000000000000100000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "f491ce47961f5b6a57d03e2752668db61ffcba56ae510d9db1794fdd3c061dd6"
+        }
+      }
+    },
+    {
+      "name": "one tile",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "generate": {
+                "pattern": "random",
+                "size": 65536,
+                "seed": 1
+              }
+            },
+            {
+              "hex": "424d4931010001000001000000010000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "5b272df59ec58471618fe0d7a1228649b41c4cce9cd5ff43684aaefa84395174"
+        }
+      }
+    },
+    {
+      "name": "one pixel more",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "generate": {
+                "pattern": "random",
+                "size": 8481,
+                "seed": 1
+              }
+            },
+            {
+              "hex": "424d493101000c000101000001010000210000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "4053bffa33ebc33910acb25285db4518e0a6af5519f235f13855ed6cc9fa6305"
+        }
+      }
+    },
+    {
+      "name": "wide, bottom row first",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "generate": {
+                "pattern": "random",
+                "size": 420900,
+                "seed": 1
+              }
+            },
+            {
+              "hex": "424d493101000a01bc0200002c0100007b0500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "out": {
+        "out": {
+          "sha256": "1f47ae0c87dc9775ce9df861dcf954a81b36eb735b001cc9a673c3044d15a349"
+        }
+      }
+    },
+    {
+      "name": "9.6 MB on the disk",
+      "in": {
+        "in": {
+          "concat": [
+            {
+              "generate": {
+                "pattern": "random",
+                "size": 9600600,
+                "seed": 1
+              }
+            },
+            {
+              "hex": "424d493101000701f401000058020000813e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ]
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "budget": 4194304,
+      "out": {
+        "out": {
+          "sha256": "439061980b2ced095ff8d041e5c739277cae9b551af3e424276a2c0348e147d1"
+        }
+      }
+    },
+    {
+      "name": "a colour the palette doesn't have",
+      "in": {
+        "in": {
+          "hex": "000102030400010502ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000300000003000000030000000000000000000000000000000900000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageIndex",
+        "values": {
+          "x": "1",
+          "y": "2",
+          "index": "5",
+          "colours": "5",
+          "last": "4"
+        }
+      }
+    },
+    {
+      "name": "refused: no bytes",
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: 63 bytes",
+      "in": {
+        "in": {
+          "hex": "4d493101000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: a list's trailer",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d4c31000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: a byte missing",
+      "in": {
+        "in": {
+          "hex": "6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: another magic",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d4c3101000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: a later version",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493102000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: version 0",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493100000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: format 0",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d4931010000000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: format 13",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000d000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: a flag of a later version",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a080400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: no width",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000000000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: no height",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: a pixel too wide",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000500000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: a row too many",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000004000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: the most of everything",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a00ffffffffffffffff080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: no bytes a row",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: rows that overlap",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000070000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: rows past the end",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: the most bytes a row",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000ffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: rows that begin past the end",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000080000000000000019000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: the last offset there is",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a0004000000030000000800000000000000ffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: a palette without indexes",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000080000000000000000000000000000000100000000000000010000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: a word that is always 0",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000080000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: the last word",
+      "in": {
+        "in": {
+          "hex": "5d6bb49c2232618010fe39c487140f06ec7a4f8a4d14ffbf424d493101000a000400000003000000080000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: no palette",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000400000003000000040000000000000000000000000000000c00000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: 257 colours",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000400000003000000040000000000000000000000000000000c00000000000000010100000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: the most colours",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000400000003000000040000000000000000000000000000000c00000000000000ffffffff0000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: a colour past the end",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000400000003000000040000000000000000000000000000000c00000000000000060000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: a palette past the end",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d4931010006000400000003000000040000000000000000000000000000002100000000000000050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    },
+    {
+      "name": "refused: the last palette offset",
+      "in": {
+        "in": {
+          "hex": "000000000000000000000000ff0000ff00ff00ff0000ff8010203000fafbfcff424d493101000600040000000300000004000000000000000000000000000000ffffffffffffffff050000000000000000000000000000000000000000000000"
+        }
+      },
+      "types": {
+        "in": "image"
+      },
+      "error": {
+        "key": "engine.errors.imageInvalid"
+      }
+    }
+  ]
+}

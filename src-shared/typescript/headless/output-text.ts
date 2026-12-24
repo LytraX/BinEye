@@ -1,4 +1,5 @@
 /** Results as text for people: the values to stdout, and what there is to say of them to stderr */
+import { imageText } from '../tools/bitsmixer/image-text';
 import { formatSize } from '../utils/format-size';
 import {
   printJson,
@@ -31,11 +32,12 @@ export function checkRowText({ name, text, reason }: CheckRowOutcome): string {
 
 /** A result's value as text; null for one that has none */
 export function valueText(output: RunOutput): string | null {
-  const { text, hex, number, bool, record, items, type, shown } = output;
+  const { text, hex, number, bool, record, items, type, shown, picture } = output;
   if (shown !== undefined) return shown;
   if (items) return items.map(itemText).join('\n');
   if (record) return printJson(record);
   if (text !== undefined) return text;
+  if (picture) return imageText({ ...picture, leftOut: picture.leftOver }, 'after');
   if (number !== undefined) return String(number);
   if (bool !== undefined) return String(bool);
   // A number this build can't read has its bytes

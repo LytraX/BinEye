@@ -2,7 +2,12 @@
 import type { BmGraph, BmNodeStatus } from '../../tools/bitsmixer/client/types';
 import { cutLine, repeatLimitLine, type Cut } from '../../tools/bitsmixer/limit-text';
 import { specOf } from '../../tools/bitsmixer/ops';
-import { hiddenOwner, pinNodeId, recordJsonId } from '../../tools/bitsmixer/projection/hidden-ids';
+import {
+  hiddenOwner,
+  imageOpId,
+  pinNodeId,
+  recordJsonId,
+} from '../../tools/bitsmixer/projection/hidden-ids';
 import type { ReadSheet } from '../../tools/bitsmixer/projection/read-manifest';
 import { edgeTo, nodeIn } from '../../tools/bitsmixer/projection/lookup';
 import type { CheckGraph } from '../../tools/bitsmixer/projection/check';
@@ -225,12 +230,14 @@ export class SheetRun {
     return none;
   }
 
-  /** The port whose bytes are all of a view's value: a record's are its JSON */
+  /** The port whose bytes are all of a view's value: a record's are its JSON, an image's its PNG */
   bytesOf(view: BmUiNode): BmEdge['from'] | null {
     const edge = this.wireOf(view);
     const from = edge && wireSource(this.sheet, edge);
     if (!from) return null;
-    return wireType(this.sheet, edge) === 'record' ? this.jsonOf(from) : from;
+    const type = wireType(this.sheet, edge);
+    if (type === 'image') return { node: imageOpId('png', from.node, from.port), port: 'out' };
+    return type === 'record' ? this.jsonOf(from) : from;
   }
 
   private wireOf(view: BmUiNode): BmEdge | undefined {

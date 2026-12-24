@@ -31,7 +31,8 @@
         "bridge",
         "generate",
         "list",
-        "math"
+        "math",
+        "image"
       ]
     },
     "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 } },

@@ -13,6 +13,7 @@ import {
   reportFormatNode,
   type ReportFormat,
 } from '@shared/tools/bitsmixer/projection/graph';
+import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readListInfo, readListItem } from '@shared/tools/bitsmixer/list-read';
 import { detectImageType } from '../image-model';
 import { reportError, reportErrorText } from './errors';
@@ -99,6 +100,13 @@ export interface ReportSlotSource {
   name?: string;
 }
 
+/** An image as bytes a Report reads: its PNG, or its pixels; any other value as it is */
+export function imageSource(source: ReportSlotSource, as: 'png' | 'pixels'): ReportSlotSource {
+  if (source.type !== 'image') return source;
+  const { resultId, port } = source;
+  return { ...source, resultId: imageOpId(as, resultId, port), port: 'out', type: 'bytes' };
+}
+
 export function reportReader(client: BmClient, source: ReportSlotSource, signal: AbortSignal) {
   return async (
     offset: number,
@@ -133,10 +141,11 @@ export async function readReportSlot(
   client: BmClient,
   id: string,
   port: string,
-  source: ReportSlotSource,
+  slot: ReportSlotSource,
   signal: AbortSignal,
   formatText: ReportFormatText
 ): Promise<ReportValue> {
+  const source = imageSource(slot, 'png');
   const read = reportReader(client, source, signal);
   const type = source.type;
   if (type === 'record') {

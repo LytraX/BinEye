@@ -81,6 +81,15 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   and DWARF: one number or a list of them, unsigned, signed, ZigZag, or as Protobuf's int32 and int64.
 - BitsMixer: **Parse TLV** reads elements of a tag, a length and a value into a tree whose rows mark their
   bytes in Hex: tags and lengths of 1, 2 or 4 bytes, or the nested ones of EMV cards.
+- BitsMixer: **Make image** shows raw pixels as a picture, such as a screen's memory or a bitmap out of a
+  firmware: choose the format of a pixel and the width, and see it in an Image view. It takes RGB, BGR
+  and grey in ten formats, rows with padding, and pictures stored from the bottom row up.
+- BitsMixer: **Encode image** writes such a picture as a PNG file, and an Image view copies and saves it as
+  one.
+- BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them. A wire
+  from a picture to a node that takes bytes does it by itself.
+- The command line and agents say the size and the format of such a picture, and write it into a file as a
+  PNG. Agents can look at it too.
 
 ### Changed
 
@@ -161,6 +170,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - On Linux with X11, BinEye's windows could open a little further left and higher at each start.
 - On Linux with Wayland, the monitor sidebar's window that opens again when BinEye starts stays behind the main one, without its focus, also when you clicked meanwhile.
 - An exported picture on macOS has the values, the encodings and the numbers of Words in the sheet's font, and cuts a long value where the sheet does.
+- BitsMixer: an input behind a Reroute says what the label on its wire makes of the value, such as the text of a
+  record's JSON, as it does without the Reroute.
+- BitsMixer: the list that opens when a wire is dropped on the sheet draws a record's port with its own mark. It
+  looked like a text's.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22

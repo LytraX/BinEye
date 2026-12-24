@@ -91,6 +91,8 @@ void runFormatBench(const std::string& path, const std::string& opsDir);
 // The compression ops', Entropy's, Byte frequency's and Strings' speed
 // (tests/compress_bench.cpp)
 void runCompressBench(const std::string& path, uint64_t mib);
+// The image ops' speed (tests/image_bench.cpp)
+void runImageBench(const std::string& path);
 void runArchiveBench(const std::string& path, uint64_t mib);
 // 7z and RAR extracted from ropes cut at many places: the whole archive's outcome
 void runArchiveCutTests(Tally& t, const std::string& opsDir);

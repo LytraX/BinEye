@@ -36,7 +36,14 @@ import { PromoteMenu, PromotedMark } from './promote-menu';
 import { EncodingPicker } from '@/bitsmixer/features/encoding-picker/encoding-picker';
 import { pinStatus } from '@/bitsmixer/features/tree/pin-model';
 import { NumberParamField } from './number-param-field';
-import { OP_CHOICES, OP_COUNTS, choiceParts, useOpChoice, useOpCount } from './op-choice';
+import {
+  OP_CHOICES,
+  OP_COUNTS,
+  choiceParts,
+  useOpChoice,
+  useOpCount,
+  useWorkedOut,
+} from './op-choice';
 import { useWiredSource } from './use-wired-source';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
@@ -293,6 +300,7 @@ export const ParamRow = memo(function ParamRow({
     (v: BmParam) => (onSet ? onSet(v) : useSheetStore.getState().setParam(nodeId, paramId, v)),
     [nodeId, paramId, onSet]
   );
+  const workedOut = useWorkedOut(onSet ? null : nodeId, opId, param.id, value);
   const hint = useCallback(() => opText(opId, `params.${param.id}.tooltip`), [opId, param.id]);
   const { t } = useTranslation();
   // The sheet this row is drawn for: once another is shown (a tab, an Open), the field's last
@@ -395,7 +403,11 @@ export const ParamRow = memo(function ParamRow({
           value={enumValue}
           label={label}
           disabled={off}
-          onChange={setParam}
+          onChange={v => {
+            const kept = workedOut(v);
+            if (kept) useSheetStore.getState().fillParams(nodeId, paramId, kept);
+            else setParam(v);
+          }}
         />
       );
       break;

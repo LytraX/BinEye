@@ -49,7 +49,7 @@ import { SafeIntSchema } from '../common/int-schema';
 import { firstVersion } from '../common/kind-version';
 import { NAME_MAX } from '../../utils/names';
 import { SLOT_SYNTAXES } from '../../tools/bitsmixer/projection/text-slots';
-import { CATEGORIES, LIST_ITEM_TYPES, OP_ID } from '../../tools/bitsmixer/op-spec';
+import { CATEGORIES, CHAIN_PORT_TYPES, OP_ID } from '../../tools/bitsmixer/op-spec';
 import {
   TREE_BYTES,
   TREE_KINDS,
@@ -135,11 +135,7 @@ const InputPort = string().check(
 const OutputPort = string().check(
   refine(port => /^o[1-9]\d*$/.test(port), 'expected an output port id')
 );
-const ValueType = zEnum([
-  ...LIST_ITEM_TYPES,
-  'record',
-  ...LIST_ITEM_TYPES.map(type => `list<${type}>` as const),
-]);
+const ValueType = zEnum(CHAIN_PORT_TYPES);
 const PortNode = {
   id: Id,
   x: number(),
@@ -203,6 +199,7 @@ export function constantFits(
     case 'bool':
       return form === 'bool' && typeof value === 'boolean';
     case 'record':
+    case 'image':
       return false;
     default:
       return (

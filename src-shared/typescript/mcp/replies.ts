@@ -14,7 +14,7 @@ import { say } from '../headless/texts';
 import { bytesToBase64 } from '../utils/base64';
 import { hexToBytes } from '../utils/hex';
 import { wholeCharacters } from '../utils/utf8';
-import { isTextMedia, mediaOf, PICTURE_TYPES, type Media } from './media';
+import { isTextMedia, mediaOf, PICTURE_TYPES, PNG_MEDIA, type Media } from './media';
 import type { ToolContent } from './tool';
 
 /**
@@ -128,13 +128,8 @@ export class ValueFacts {
         this.hashed.add(start);
       }
     }
-    if (
-      fresh &&
-      shown.picture &&
-      PICTURE_TYPES.has(shown.picture.media.type) &&
-      size <= IMAGES_MOST
-    ) {
-      const bytes = this.read(size);
+    if (fresh && shown.picture && PICTURE_TYPES.has(shown.picture.media.type)) {
+      const bytes = type === 'image' ? this.png() : size <= IMAGES_MOST ? this.read(size) : null;
       if (bytes) facts.bytes = bytes;
     }
     if (fresh) this.bySource.set(source, facts);
@@ -159,6 +154,12 @@ export class ValueFacts {
       if (error instanceof EngineRefusal) return null;
       throw error;
     }
+  }
+
+  /** An image as its PNG, where a reply can carry that */
+  private png(): Uint8Array | null {
+    const start = this.opened.readWindow(0, 1);
+    return start && 'size' in start && start.size <= IMAGES_MOST ? this.read(start.size) : null;
   }
 
   private read(size: number): Uint8Array | null {
@@ -275,6 +276,8 @@ export function fitValue(
     if (media && images && media.type.startsWith('image/'))
       picture = { media, ...(facts.bytes ? { bytes: facts.bytes } : {}) };
   }
+  if (entry.picture && images)
+    picture = { media: PNG_MEDIA, ...(facts.bytes ? { bytes: facts.bytes } : {}) };
   if (typeof value.text === 'string' && (value.text.length > preview.textWhole || entry.cut)) {
     value.text = textStart(value.text, preview.textStart);
     cut();
@@ -371,7 +374,10 @@ export function sameKey(value: Record<string, unknown>, source: string | undefin
   const { type, size, error, written, stoppedAt } = value;
   // Results that failed with one sentence, those after one node that failed, are one error
   if (error) return sizeInReply(error) > SAME_LEAST ? `error|${replyText(error)}` : null;
-  if (written || stoppedAt || typeof size !== 'number' || size <= SAME_LEAST) return null;
+  if (written || stoppedAt) return null;
+  // Its facts are the same for another picture of the same size
+  if (type === 'image') return source === undefined ? null : `${source}|${contentOf(value)}`;
+  if (typeof size !== 'number' || size <= SAME_LEAST) return null;
   if (type !== 'bytes' && type !== 'text' && type !== 'record' && !String(type).startsWith('list'))
     return null;
   const content = contentOf(value);

@@ -138,6 +138,7 @@ function TextMonitorViewImpl({
   const source = edge?.from.node ?? null;
   // The type the wire carries (a list's, item by item)
   const sourceType = type ?? 'bytes';
+  const isImage = sourceType === 'image';
   const sourceIsText = (itemOf(sourceType) ?? sourceType) === 'text';
   const isListValue = isList(sourceType);
   const sourceTitle = useSheetStore(s =>
@@ -213,7 +214,7 @@ function TextMonitorViewImpl({
     () => ({ firstRow: anchor.block * ROWS_PER_WINDOW, rows: 2 * ROWS_PER_WINDOW }),
     [anchor.block]
   );
-  const active = source !== null && !noInput && !recordMode;
+  const active = source !== null && !noInput && !recordMode && !isImage;
   // A list: one item at a time, from the hidden Item at the glue puts on it, so the
   // view and its line index read just that item
   const listPort = useSheetStore(s => {
@@ -471,6 +472,7 @@ function TextMonitorViewImpl({
   if (!source) empty = t('tools.bitsmixer.nodes.text.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
+  else if (isImage) empty = t('tools.bitsmixer.image.notShown');
   else if (windows.error) empty = errorText(windows.error);
   else if (isListValue && listFacts.state === 'error') empty = errorText(listFacts.error);
   else if (isListValue && listInfo?.count === 0) empty = t('tools.bitsmixer.list.noItems');

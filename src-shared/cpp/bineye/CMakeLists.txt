@@ -3,8 +3,8 @@
 # (core/), the text codecs, Detect encoding, Fix mojibake, Unicode and regex (text/), the record's
 # parsers, writers and queries (record/), the digests (hash/) and the ciphers' context (cipher/),
 # both header-only on OpenSSL, which their users link, the compression formats (compress/:
-# zlib-ng, bzip2, liblzma, zstd; and the archives, ZIP and tar), and the bilevel PNG writer
-# (image/, on zlib-ng), and PEM, OIDs and DER read and written (pki/, no OpenSSL). Everything is
+# zlib-ng, bzip2, liblzma, zstd; and the archives, ZIP and tar), and the image value and
+# the PNG writers (image/, on zlib-ng), and PEM, OIDs and DER read and written (pki/, no OpenSSL). Everything is
 # in namespace bineye.
 #
 # The boundary: nothing here includes BitsMixer's engine. Its include folder is this one only, so
@@ -21,7 +21,7 @@ set(BINEYE_SHARED_SOURCES
   date/date.cpp date/epoch.cpp date/parse.cpp date/pattern.cpp
   detect/catalog.cpp detect/detect.cpp
   format/description.cpp format/interp.cpp
-  image/png.cpp
+  image/pixels.cpp image/png.cpp image/png_writer.cpp
   media/aiff.cpp media/asf.cpp media/avi.cpp media/blocks.cpp media/bmp.cpp media/flac.cpp
   media/flv.cpp media/gif.cpp media/heif.cpp media/id3.cpp media/isobmff.cpp media/jpeg.cpp
   media/media.cpp media/mkv.cpp media/mp3.cpp media/mp4.cpp media/ogg.cpp media/png.cpp

@@ -31,6 +31,7 @@ const TYPES: readonly { type: string; glyph: PortGlyph; also?: string }[] = [
   { type: 'bytes', glyph: 'square' },
   { type: 'text', glyph: 'hollowSquare' },
   { type: 'record', glyph: 'framedSquare' },
+  { type: 'image', glyph: 'halfSquare' },
   { type: 'bool', glyph: 'diamond' },
   { type: 'number', glyph: 'circle', also: 'any' },
 ];

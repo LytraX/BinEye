@@ -1260,6 +1260,7 @@ and in the picker (`glyphOf`, `portGlyph` in `node-ports.ts`; the library's `gly
 | `bytes`                                 | a filled square (`square`)                                                                                                                                                              |
 | `text`                                  | a hollow square: a 2 px ring in the port's colour, the node's ground inside (`hollowSquare`)                                                                                            |
 | `record`                                | the ring with a small filled square inside, a box of fields (`framedSquare`)                                                                                                            |
+| `image`                                 | the ring with its lower half filled (`halfSquare`)                                                                                                                                      |
 | `bool`                                  | a diamond                                                                                                                                                                               |
 | `number`, or a port that takes any type | a circle                                                                                                                                                                                |
 | a list of any of these                  | the item's shape with an outline of the same shape around it, 1 px of the node's ground between (`stacked`, `listOutlineShadow`); a port that takes any list: a circle with its outline |
@@ -1270,6 +1271,7 @@ and in the picker (`glyphOf`, `portGlyph` in `node-ports.ts`; the library's `gly
   after its wire was removed is a free port.
 - **The views' inputs** take any value and show their kind: the Hex view's a filled square (it
   shows bytes), the Text view's a hollow square (it shows text), the Tree view's the framed square.
+  The Image view's is a filled square too: it takes an image file's bytes, and an `image`.
 - **The List input's output** is a list of its item type, outlined.
 - **An output whose type follows its input** (Replace by regex, Matches regex, Find all on bytes
   or text) has the type it gives in the sheet; with nothing wired in, its first type (bytes).
@@ -3926,6 +3928,11 @@ conversion needs a choice carries a converter, drawn as a chip on the wire
   two spaces reads `JSON · 2`. XML and HTML show Format JSON's error and advice to use XML to
   JSON. To format a list of records per item, use a chain. A record-aware input takes the record
   directly.
+- **`image` into a `bytes` port:** a **Pixels** chip runs Pixels to bytes, the picture's rows without
+  its size and format, nothing copied. It has no choices, so its popover has only _Turn into a node_.
+  A text or a record port refuses an image, and so do the Text, Tree, Diff and Check views (`refuses`
+  on a view's port): "This is a picture: wire it into an Image view, or put Pixels to bytes between
+  them for its bytes".
 - **The chip** is the wire's label (the canvas's `edgeLabel`, at the wire's middle): the encoding's
   short name (`UTF-8`, `WIN-1252`, `UTF-16LE +BOM`), quiet, a button. Its hover says what it does
   ("Decode text: the bytes read as UTF-8. Click to choose the encoding"); red with its error, the
@@ -4492,7 +4499,8 @@ pass or item.
 ### The Image view
 
 `features/image/` (the node, its canvas, its data, its model). A monitor (kind `monitor.image`, the
-picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
+picker's _Monitors_, `LuImage`) on an image file's bytes, or on an `image` (ENGINE.md, "Images"): the
+value wired into it as a picture.
 
 - **The formats:** PNG, JPEG, GIF (its first frame), WebP, BMP, ICO and SVG, told by their
   signatures (`detectImageType`), never by a name or a type: an SVG is text whose first markup is
@@ -4502,7 +4510,13 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   40, 52, 56, 108, 124) and a file size of 0 (allowed for an uncompressed bitmap) or no smaller
   than its headers, so text such as "BMW …" isn't one; an ICO
   needs 1 to 255 images and its first directory entry inside the value with a size. Other bytes
-  show "Not an image this view shows. Its first bytes: 7b 22 61 …" (16).
+  show "Not an image this view shows. Its first bytes: 7b 22 61 …" (16), and "Raw pixels? Put Make image
+  before it.".
+- **A picture that changes** (another width, a file written again, an op's setting) takes the last one's
+  place once it's ready (`useImageData`'s `place`, `image-hold.test.tsx`): until then the last one stays with
+  its own words in the bar, and there's no "Reading…". A failure is said at once. The zoom and the place
+  stay, through a failure too. The place is kept as it was asked for, and drawn inside the edges of the
+  picture there is now. Another node's picture, or another item of a list, starts at its middle.
 - **Decoded by the page, never the engine** (`use-image-data.ts`): the value is read in 1 MiB
   windows, in order, into a Blob, then `createImageBitmap` decodes a raster picture, and an SVG is
   loaded by an `<img>` from a `data:` URL, never put in the DOM (from a `blob:` URL an SVG with a
@@ -4524,6 +4538,23 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   limit: it's drawn fitted to the view, and at 1:1 at no more than the limit (scaled down to it,
   its aspect kept), the bar saying both, "SVG · 20,000 × 20,000 · drawn at 10,000 × 10,000 ·
   140 B" (`drawnSize`). An SVG's own `width` and `height` keep the limit.
+- **An `image` value** has nothing to decode and no limit of its own (Make image refuses more than 100
+  megapixels). The page's graph has hidden nodes on each image output (`imageOpId` in
+  `projection/hidden-ids.ts`), which run only when something asks for them: `fit`, the whole picture
+  with no side over 2,048 pixels; `tiles`, its own pixels in tiles of 256 × 256; `png`, Encode image,
+  for Copy, Save and a Report's slot; and `pixels`, Pixels to bytes, for a Hex and an Entropy view and
+  their strips. The view draws `fit` whole. A picture that is larger is drawn from its tiles at 1:1
+  and closer (`image-tiles.ts`): only those on the screen are read, six at a time, a tile scrolled
+  away before it came is cancelled, and 256 stay in memory. Until a tile is here its place shows the
+  smaller picture. The tiles are put together on a canvas of their own, a pixel each, so no zoom
+  leaves a seam between them. The next picture waits up to 300 ms for the tiles in sight, so that a width tried
+  at 1:1 isn't blurred first. The bar says the size and the pixel format, "8,160 × 6,120 · RGBA 8"
+  (`useImageFacts`, from the value's trailer), as a result strip and an input's row do. When no pixel of it
+  shows, words over the checkerboard say "Every pixel is transparent", with "Turn Alpha off in Make image"
+  straight after one (behind a Reroute too).
+- **Make image's _Fixed_** (_Height_, _Bytes a row_) takes over the number that _Auto_ or _Fours_ worked out, in one
+  step of undo, so the picture stays (`useWorkedOut`, `op-choice.ts`). Another choice puts that number back to
+  its default in the same step, so a document never holds a hidden number that nobody typed. A typed one is kept.
 - **The canvas** (`image-canvas.tsx`) draws the picture over a checkerboard of 8 px squares where
   it's transparent (`tools.bitsmixer.image`), centred, with a hairline round it when it's smaller
   than the view. Fit shrinks a picture larger than the view by the fraction that fits it, smoothed,
@@ -4539,7 +4570,9 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
   time, as the Hex view: the stepper in the bar after the picture's words, built from
   `useListView`, and the item's range read as the value (`useImageData`'s `range`), never the
   list's whole value. A list over its source (Pictures) has the whole file as its payload, so a
-  read from 0 would be the file's main picture. The bar's words are the item's; an empty list says
+  read from 0 would be the file's main picture. After a step or a change of the list, nothing is read
+  until that item's range in that value is there (`useListView`'s `current`): a step says "Reading…", and a
+  changed list keeps the picture. The bar's words are the item's; an empty list says
   the list's "The list has no items"; an item that isn't a picture says "Not an image this view
   shows" with its own first bytes. The node and its sidebar tab show the same item
   (`useListView`'s `shared` key: the monitor, and a Report slot's input), kept while either is
@@ -4577,7 +4610,7 @@ picker's _Monitors_, `LuImage`) on bytes: the value wired into it as a picture.
 
 **Copy image** is immediately before Save and is also in the Image view's menu. An original PNG
 supplies its bytes directly. Other images are drawn at decoded size and encoded as PNG, up to
-16,777,216 pixels.
+16,777,216 pixels. An `image` value is the PNG that the engine writes, at any size.
 GIF uses the frame shown in the view. SVG includes both the rendering and its markup in the same
 clipboard item. The menu offers **Copy SVG text** when image writes are unavailable and the host
 can write text, including for SVGs above the pixel limit. A clipboard refusal disables image
@@ -4595,7 +4628,8 @@ format chip on the left and the zoom readout, Fit, 1:1, zoom buttons, Copy and S
 The Save actions show why they are unavailable when the input has no value, fails or is cancelled.
 
 - **What it saves:** the value wired into the monitor, as bytes, as the engine gives them
-  (a record's or a list's bytes as they are). Check saves the value of its first wired input from
+  (a record's or a list's bytes as they are). An `image` is saved as a PNG from every view, and by
+  Save to file. Check saves the value of its first wired input from
   top to bottom as displayed. If that first wire has no value, Save is unavailable.
 - **Where:** through the sources' save path (`saveBytesAs` in `links.ts`), the user's choice always
   first: the desktop's save dialog; VS Code's save dialog, written by the extension at once from the

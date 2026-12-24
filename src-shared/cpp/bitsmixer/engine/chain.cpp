@@ -37,6 +37,7 @@ std::optional<VType> parseVType(const std::string& name) {
         if (n == "number") return ValueType::Number;
         if (n == "bool") return ValueType::Bool;
         if (n == "record") return ValueType::Record;
+        if (n == "image") return ValueType::Image;
         return std::nullopt;
     };
     if (name.size() > 6 && name.rfind("list<", 0) == 0 && name.back() == '>') {

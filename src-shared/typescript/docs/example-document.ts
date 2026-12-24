@@ -40,6 +40,8 @@ const MONITOR_LEAST = 160;
 /** A Tree view's, and the header and the list's line above it */
 const TREE = { least: 200, frame: 59 };
 const VALUE = { least: 96, most: 320, line: 20, width: 440, frame: 24 };
+/** An Image view's, which draws a small picture enlarged */
+const IMAGE_VIEW = { width: 360, height: 260 };
 const OP_WIDTH = 300;
 /** The Template node has a width of its own */
 const TEMPLATE_WIDTH = 460;
@@ -234,6 +236,22 @@ export function exampleDocument(
             name: drawn.title,
           },
           valueSize(height, TREE.frame)
+        );
+        continue;
+      }
+      if (drawn.inputs.some(port => port.type === 'image')) {
+        const { width, height } = IMAGE_VIEW;
+        add(
+          id,
+          {
+            type: 'monitor',
+            monitorType: 'image',
+            kindVersion: 1,
+            width,
+            height,
+            name: drawn.title,
+          },
+          { ...valueSize(height), width }
         );
         continue;
       }

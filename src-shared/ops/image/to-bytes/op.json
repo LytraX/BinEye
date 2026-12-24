@@ -1,0 +1,28 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.raw.to-bytes",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "raw pixels",
+    "raw image",
+    "image to bytes",
+    "bitmap",
+    "frame buffer",
+    "pixel data",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "image" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

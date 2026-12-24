@@ -56,7 +56,13 @@ import {
   xmlPreviewOf,
 } from '../record/row-text';
 import { PAGE_ITEMS, readFieldTables } from '../record/field-tables';
-import { clipped, reportReader, REPORT_TEXT_MAX, type ReportSlotSource } from './values';
+import {
+  clipped,
+  imageSource,
+  reportReader,
+  REPORT_TEXT_MAX,
+  type ReportSlotSource,
+} from './values';
 import { reportError } from './errors';
 import { REPORT_IMAGE_MAX } from './images';
 import type { ReportValue } from './render';
@@ -296,11 +302,14 @@ export async function readReportViewExport(
   report: string,
   port: string,
   id: string,
-  source: ReportSlotSource,
+  slot: ReportSlotSource,
   settings: ReportViewSettings,
   pictures: ReportPictures,
   signal: AbortSignal
 ): Promise<ReportValue> {
+  if (slot.type === 'image' && settings.view === 'text')
+    return { kind: 'paragraph', text: i18n.t('tools.bitsmixer.image.notShown') };
+  const source = imageSource(slot, settings.view === 'image' ? 'png' : 'pixels');
   const read = reportReader(client, source, signal);
   const item = itemOf(source.type);
   if (settings.view === 'tree')

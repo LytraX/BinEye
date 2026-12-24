@@ -1,0 +1,21 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.view.tiles",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "internal": true,
+  "aliases": [],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "image" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [],
+  "shape": "whole",
+  "seekable": true,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}
