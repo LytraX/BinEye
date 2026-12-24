@@ -122,6 +122,8 @@ it('around Inputs is around the Chain inputs they become, and around Inputs agai
   expect(inIt()[0]).toHaveLength(2);
   expect(places(sheet(), frame)).toEqual(places(before, before.frames[0]));
   expect([frame.width, frame.height]).toEqual([before.frames[0].width, before.frames[0].height]);
+  // Where it was: nothing that stands left of it is covered
+  expect([frame.x, frame.y]).toEqual([before.frames[0].x, before.frames[0].y]);
 });
 
 it('in a built-in chain is shown, and isn’t changed', () => {
