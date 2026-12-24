@@ -69,6 +69,7 @@ export function saveChain(
       },
       typeWords: type => typeWords(tr, type),
       nodeTitle,
+      measured: sourceOf.drawn,
     })
   );
   if ('refusal' in result) return { refused: words(result.refusal) };

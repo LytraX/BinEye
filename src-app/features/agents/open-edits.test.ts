@@ -322,8 +322,9 @@ describe('an agent’s change of the open document', () => {
     expect(useHistoryStore.getState().undo).toBeUndefined();
   });
 
-  it('lays a sheet out by the sizes its nodes are drawn with', async () => {
-    const drawn = sheet().nodes.map(node => {
+  /** Draws each node 1000 × 50 */
+  const drawWide = () =>
+    sheet().nodes.map(node => {
       const element = document.createElement('div');
       element.id = `calc-node-${node.id}`;
       Object.defineProperty(element, 'offsetWidth', { value: 1000 });
@@ -331,6 +332,22 @@ describe('an agent’s change of the open document', () => {
       document.body.append(element);
       return element;
     });
+
+  it('tells which frames go into a chain by the sizes the nodes are drawn with', async () => {
+    sheet().moveNode('hex', 5000, 5000);
+    sheet().addFrame({ x: 5450, y: 4950, width: 120, height: 100 });
+    const drawn = drawWide();
+    const { one, id, revision } = await reader();
+    const made = await one.call('save_chain', {
+      ...{ document: id, revision, sheet: 'sheet-1', nodes: ['hex'], name: 'Hexed' },
+    });
+    expect(made.error).toBeUndefined();
+    expect(sheet().frames).toEqual([]);
+    for (const element of drawn) element.remove();
+  });
+
+  it('lays a sheet out by the sizes its nodes are drawn with', async () => {
+    const drawn = drawWide();
     const { one, id, revision } = await reader();
     await one.call('arrange_sheet', { document: id, revision, sheet: 'sheet-1' });
     const at = (node: string) => sheet().nodes.find(one => one.id === node)?.x ?? 0;
