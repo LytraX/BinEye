@@ -1,0 +1,191 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "length-prefix",
+      "source": "by hand: 0b is 11, and 11 bytes follow it",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "hex": "0b48656c6c6f20776f726c64"
+            }
+          },
+          "length": {
+            "type": "op",
+            "op": "bridge.leb128.decode",
+            "opVersion": 1,
+            "params": {
+              "count": 1
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "length.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "First",
+          "request": {
+            "node": "length",
+            "port": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000240000b00000000000000"
+            }
+          }
+        },
+        {
+          "name": "Rest",
+          "request": {
+            "node": "length",
+            "port": "rest"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "Hello world"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "forms",
+      "source": "DWARF 5, table 7.8; Protobuf's ZigZag by hand: 126 is twice 63",
+      "graph": {
+        "nodes": {
+          "byte": {
+            "type": "input",
+            "value": {
+              "hex": "7e"
+            }
+          },
+          "unsigned": {
+            "type": "op",
+            "op": "bridge.leb128.decode",
+            "opVersion": 1
+          },
+          "signed": {
+            "type": "op",
+            "op": "bridge.leb128.decode",
+            "opVersion": 1,
+            "params": {
+              "form": "signed"
+            }
+          },
+          "zigzag": {
+            "type": "op",
+            "op": "bridge.leb128.decode",
+            "opVersion": 1,
+            "params": {
+              "form": "zigzag"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "byte.out",
+            "to": "unsigned.in"
+          },
+          {
+            "from": "byte.out",
+            "to": "signed.in"
+          },
+          {
+            "from": "byte.out",
+            "to": "zigzag.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Unsigned",
+          "request": {
+            "node": "unsigned",
+            "port": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000240007e00000000000000"
+            }
+          }
+        },
+        {
+          "name": "Signed",
+          "request": {
+            "node": "signed",
+            "port": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00034000feffffffffffffff"
+            }
+          }
+        },
+        {
+          "name": "ZigZag",
+          "request": {
+            "node": "zigzag",
+            "port": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000340003f00000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "cut",
+      "source": "by hand: the second number starts at offset 2 and never ends",
+      "graph": {
+        "nodes": {
+          "bytes": {
+            "type": "input",
+            "value": {
+              "hex": "9601e58e"
+            }
+          },
+          "numbers": {
+            "type": "op",
+            "op": "bridge.leb128.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "bytes.out",
+            "to": "numbers.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The cut one",
+          "request": {
+            "node": "numbers"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "bridge.leb128.decode.errors.cut",
+            "errorValues": {
+              "offset": "2"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

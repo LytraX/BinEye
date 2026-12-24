@@ -1,0 +1,155 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "list",
+      "source": "DWARF 5, table 7.7",
+      "graph": {
+        "nodes": {
+          "numbers": {
+            "type": "input",
+            "value": {
+              "list": {
+                "type": "number",
+                "items": [
+                  {
+                    "hex": "0000080002"
+                  },
+                  {
+                    "hex": "000008007f"
+                  },
+                  {
+                    "hex": "000010003932"
+                  }
+                ]
+              }
+            }
+          },
+          "leb": {
+            "type": "op",
+            "op": "bridge.leb128.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "numbers.out",
+            "to": "leb.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Bytes",
+          "request": {
+            "node": "leb"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "027fb964"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "forms",
+      "source": "DWARF 5, table 7.8, and Protobuf's Encoding page",
+      "graph": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "-2",
+              "valueType": "text"
+            }
+          },
+          "number": {
+            "type": "op",
+            "op": "bridge.text.to-number",
+            "opVersion": 1
+          },
+          "signed": {
+            "type": "op",
+            "op": "bridge.leb128.encode",
+            "opVersion": 1,
+            "params": {
+              "form": "signed"
+            }
+          },
+          "zigzag": {
+            "type": "op",
+            "op": "bridge.leb128.encode",
+            "opVersion": 1,
+            "params": {
+              "form": "zigzag"
+            }
+          },
+          "unsigned": {
+            "type": "op",
+            "op": "bridge.leb128.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "number.in"
+          },
+          {
+            "from": "number.out",
+            "to": "signed.in"
+          },
+          {
+            "from": "number.out",
+            "to": "zigzag.in"
+          },
+          {
+            "from": "number.out",
+            "to": "unsigned.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Signed",
+          "request": {
+            "node": "signed"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "7e"
+            }
+          }
+        },
+        {
+          "name": "ZigZag",
+          "request": {
+            "node": "zigzag"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "03"
+            }
+          }
+        },
+        {
+          "name": "Unsigned",
+          "request": {
+            "node": "unsigned"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "bridge.leb128.encode.errors.negative",
+            "errorValues": {
+              "value": "-2"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

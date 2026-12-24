@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The vectors and examples of the protocol ops: Checksum, Luhn, CMAC, BCD.
+"""The vectors and examples of the protocol ops: Checksum, Luhn, CMAC, BCD, LEB128.
 
     python -I -B scripts/bitsmixer/protocol-oracle.py                     # checks every case
     python -I -B scripts/bitsmixer/protocol-oracle.py --write             # writes them
@@ -18,14 +18,18 @@ wrong stops before it writes or checks anything. SOURCES.md says where each exam
   subkeys as polynomials over GF(2). `--cavp` takes the folder with NIST's CMACGen*.rsp and
   CMACVer*.rsp, holds the oracle to all of them, the cut MACs too, and writes those that are whole.
 - **BCD:** as the hex text of its bytes, whose digits are the half bytes.
+- **LEB128:** encoded by working out how many groups of 7 bits a number takes, then writing it in
+  base 128; decoded as the sum of its groups, the sign taken from the length.
 """
 import functools
 import hashlib
 import importlib.util
+import itertools
 import json
 import operator
 import os
 import re
+import struct
 import sys
 
 sys.dont_write_bytecode = True
@@ -39,7 +43,12 @@ class Refused(Exception):
     def __init__(self, key, **values):
         super().__init__(key, values)
         self.key = key
-        self.values = {k: str(v) for k, v in values.items()}
+        self.values = {k: capped(str(v)) for k, v in values.items()}
+
+
+def capped(s):
+    """A message's value as the engine shows a long one"""
+    return s if len(s) <= 256 else f"{s[:256]}…({len(s):,} characters)"
 
 
 # ---- values as the vectors write them ------------------------------------------------------------
@@ -61,6 +70,20 @@ def number(n, width=None, signed=False):
         while not (-(1 << (width - 1)) <= n if n < 0 else n < 1 << width):
             width *= 2
     return bytes([0, flags, width & 255, width >> 8]) + (n % (1 << width)).to_bytes(width // 8, "little")
+
+
+def integer(b):
+    """An integer value read back"""
+    assert b[0] == 0, b
+    return int.from_bytes(b[4:], "little", signed=b[1] & 1 == 1)
+
+
+def listv(kind, items):
+    return {"list": {"type": kind, "items": items}}
+
+
+def numbers(ns, width=None, signed=False):
+    return listv("number", [hexv(number(n, width, signed)) for n in ns])
 
 
 def random_bytes(size, seed):
@@ -89,7 +112,9 @@ BIG = 1048576 + 4099  # past 1 MiB: the store's chunks
 
 
 def value(v):
-    """A vector's value: bytes, or a list of them"""
+    """A vector's value: bytes, or a list as (its items' type, their bytes)"""
+    if "list" in v:
+        return v["list"]["type"], [value(i) for i in v["list"]["items"]]
     if "text" in v:
         return v["text"].encode("utf-8")
     if "hex" in v:
@@ -97,8 +122,10 @@ def value(v):
     if "generate" in v:
         g = v["generate"]
         if g["pattern"] == "repeat":
-            text = g["text"].encode("utf-8")
+            text = g["text"].encode("ascii")
             return (text * (g["size"] // len(text) + 1))[:g["size"]]
+        if g["pattern"] == "counter":
+            return bytes(i & 255 for i in range(g["size"]))
         assert g["pattern"] == "random", v
         return random_bytes(g["size"], g["seed"])
     raise ValueError(v)
@@ -587,6 +614,197 @@ def bcd_decode_made():
     return list(unique.values())
 
 
+# ---- LEB128 --------------------------------------------------------------------------------------
+
+
+def leb128(n, form):
+    if form == "zigzag":
+        n = 2 * n if n >= 0 else 2 * -n - 1
+    groups = 1
+    while not (-(1 << 7 * groups - 1) <= n < 1 << 7 * groups - 1 if form == "signed" else n < 1 << 7 * groups):
+        groups += 1
+    n %= 1 << 7 * groups
+    return bytes(n // 128**i % 128 | (128 if i < groups - 1 else 0) for i in range(groups))
+
+
+def is_float(b):
+    return b[0] == 1
+
+
+def leb128_encode(p, ins):
+    v, out = ins["in"], b""
+    is_list = isinstance(v, tuple)
+    if is_list and v[1] and v[0] != "number":
+        raise Refused("itemType", position=1, type=v[0])
+    for i, b in enumerate(v[1] if is_list else [v], 1):
+        at = {"position": i} if is_list else {}
+        if is_float(b):
+            raise Refused("isFloatItem" if is_list else "isFloat", value=repr(struct.unpack("<d", b[4:])[0]), **at)
+        n = integer(b)
+        if n < 0 and p["form"] == "unsigned":
+            raise Refused("negativeItem" if is_list else "negative", value=n, **at)
+        out += leb128(n, p["form"])
+    return {"out": out}
+
+
+def leb128_numbers(p, data):
+    """The numbers one by one: (the number, the offset after it)"""
+    bits = {"w32": 32, "w64": 64, "w128": 128, "any": 1024}[p["width"]]
+    most, at = -(-bits // 7), 0
+    while at < len(data):
+        end = next((i for i in range(at, len(data)) if data[i] < 128), len(data))
+        if end - at >= most and at + most < len(data):
+            raise Refused("tooLong", offset=at, bytes=most, bits=bits)
+        if end == len(data):
+            raise Refused("cut", offset=at)
+        groups = end + 1 - at
+        n = sum((b & 127) * 128**i for i, b in enumerate(data[at:end + 1]))
+        if p["form"] == "signed":
+            n -= 128**groups if data[end] & 64 else 0
+            low, high = -(1 << bits - 1), 1 << bits - 1
+            if p["width"] == "any" and n >= 0:
+                high = 1 << bits  # an adapted number is signed only below zero
+        else:
+            low, high = 0, 1 << bits
+        if not low <= n < high:
+            raise Refused("tooWide", offset=at, bits=bits)
+        if p["form"] == "zigzag":
+            n = -(n + 1) // 2 if n % 2 else n // 2
+        at = end + 1
+        yield n, at
+
+
+def leb128_decode(p, ins):
+    data, found, at = ins["in"], [], 0
+    reader = leb128_numbers(p, data)
+    while not p["count"] or len(found) < p["count"]:
+        try:
+            n, at = next(reader)
+        except StopIteration:
+            break
+        found.append(n)
+    if len(found) < p["count"]:
+        raise Refused("tooFew", found=len(found), count=p["count"])
+    width = {"w32": 32, "w64": 64, "w128": 128, "any": None}[p["width"]]
+    signed = p["form"] != "unsigned"
+    out = {"out": numbers(found, width, signed), "rest": data[at:]}
+    if found:
+        out["first"] = number(found[0], width, signed)
+    if len(found) > 1000:  # too many to write one by one: the list value itself (engine/list.h)
+        items = [number(n, width, signed) for n in found]
+        ends = list(itertools.accumulate(map(len, items)))
+        index = b"".join(struct.pack("<2Q", end - len(i), len(i)) for end, i in zip(ends, items))
+        assert len({len(i) for i in items}) > 1  # of one length they have no index
+        out["out"] = b"".join(items) + index + b"BML1" + bytes([1, 0, 3, 0]) + struct.pack(
+            "<7Q", len(found), ends[-1], 0, 0, 0, 0, 0)
+    return out
+
+
+# (the form, the numbers and their bytes): DWARF 5's tables 7.7 and 7.8, then Protobuf's page
+LEB128_TABLES = [
+    ("DWARF 5, table 7.7", "unsigned",
+     [(2, "02"), (127, "7f"), (128, "8001"), (129, "8101"), (12857, "b964")]),
+    ("DWARF 5, table 7.8", "signed",
+     [(2, "02"), (-2, "7e"), (127, "ff00"), (-127, "817f"), (128, "8001"), (-128, "807f"), (129, "8101"), (-129, "ff7e")]),
+    ("the LEB128 article", "unsigned", [(624485, "e58e26")]),
+    ("the LEB128 article", "signed", [(-123456, "c0bb78")]),
+    ("Protobuf's Encoding page", "unsigned", [(1, "01"), (150, "9601")]),
+    ("Protobuf's Encoding page", "zigzag",
+     [(0, "00"), (-1, "01"), (1, "02"), (-2, "03"), (0x7FFFFFFF, "feffffff0f"), (-0x80000000, "ffffffff0f"), (-500, "e707")]),
+]
+LEB128_SOURCE = ("DWARF Debugging Information Format 5, tables 7.7 and 7.8; the Encoding page of Protobuf's "
+                 "documentation (150, and ZigZag's table with its varints, 0xfffffffe, 0xffffffff and 999, "
+                 "in groups by hand); the Wikipedia article on LEB128 (624485, -123456); read 2026-12-24")
+
+
+def leb128_encode_standard():
+    cases = [case(f"{source}: {n}", {"form": form}, {"in": hexv(number(n))}, {"out": bytes.fromhex(b)})
+             for source, form, rows in LEB128_TABLES for n, b in rows]
+    cases += [case(f"{source}, all in one list, {form}", {"form": form}, {"in": numbers([n for n, _ in rows])},
+                   {"out": bytes.fromhex("".join(b for _, b in rows))}) for source, form, rows in LEB128_TABLES[:2]]
+    return {"source": LEB128_SOURCE, "cases": cases}
+
+
+def leb128_decode_standard():
+    cases = []
+    for source, form, rows in LEB128_TABLES:
+        signed = form != "unsigned"
+        cases.append(case(f"{source}, {form}", {"form": form}, {"in": {"hex": "".join(b for _, b in rows)}},
+                          {"out": numbers([n for n, _ in rows], 64, signed), "first": number(rows[0][0], 64, signed),
+                           "rest": b""}))
+    return {"source": LEB128_SOURCE, "cases": cases}
+
+
+def edges(bits):
+    return sorted({s * ((1 << k) + d) for k in range(0, bits + 1, 7) for d in (-1, 0, 1) for s in (1, -1)}
+                  | {s * ((1 << k) + d) for k in (6, 13, 31, 32, 63, 64, 127, 128) for d in (-1, 0, 1) for s in (1, -1)})
+
+
+def leb128_encode_made():
+    op, cases = "bridge.leb128.encode", []
+    for form in ("unsigned", "signed", "zigzag"):
+        ns = [n for n in edges(70) if n >= 0 or form != "unsigned"]
+        cases.append(answer(op, f"{form}: the edges of every length to 70 bits", {"form": form}, {"in": numbers(ns)}))
+        for n in (0, 1, 63, 64, 127, 128, 300, (1 << 64) - 1, 1 << 64, (1 << 128) - 1, (1 << 1024) - 1):
+            cases.append(answer(op, f"{form}: {n if n < 1 << 65 else f'a number of {n.bit_length()} bits'}",
+                                {"form": form}, {"in": hexv(number(n))}))
+        for width, signed, n in ((8, False, 255), (8, True, 127), (32, True, 5), (64, False, 0), (1024, True, 1)):
+            cases.append(answer(op, f"{form}: {n} at a chosen width of {width} bits, {'' if signed else 'un'}signed",
+                                {"form": form}, {"in": hexv(number(n, width, signed))}))
+        for width, n in ((8, -1), (8, -128), (64, -(1 << 63)), (1024, -(1 << 1023))):
+            name = n if width < 1024 else "the lowest number of 1024 bits"
+            cases.append(answer(op, f"{form}: {name}, {width} bits", {"form": form}, {"in": hexv(number(n, width, True))}))
+        cases.append(answer(op, f"{form}: an empty list gives no bytes", {"form": form}, {"in": numbers([])}))
+        cases.append(answer(op, f"{form}: a float in a list", {"form": form},
+                            {"in": listv("number", [hexv(number(1)), hexv(FLOAT_1_5)])}))
+        cases.append(refuses(op, f"{form}: a float", {"form": form}, {"in": hexv(FLOAT_1_5)}, "isFloat", value="1.5"))
+        cases.append(refuses(op, f"{form}: a list of texts", {"form": form}, {"in": listv("text", [textv("1")])},
+                             "itemType", position=1, type="text"))
+    cases.append(refuses(op, "unsigned: the third item is below zero", {}, {"in": numbers([1, 2, -3])}, "negativeItem",
+                         position=3, value=-3))
+    cases.append(refuses(op, "unsigned: -1", {}, {"in": hexv(number(-1))}, "negative", value=-1))
+    return cases
+
+
+FLOAT_1_5 = bytes([1, 1, 64, 0]) + struct.pack("<d", 1.5)
+
+
+def leb128_decode_made():
+    op, cases = "bridge.leb128.decode", []
+
+    def add(name, data, **params):
+        cases.append(answer(op, name, params, {"in": hexv(data) if isinstance(data, bytes) else data}))
+    for form in ("unsigned", "signed", "zigzag"):
+        for width, bits in (("w32", 32), ("w64", 64), ("w128", 128), ("any", 1024)):
+            unsigned = form == "unsigned"
+            most = -(-bits // 7)
+            top, low = (1 << bits) - 1 if unsigned else (1 << bits - 1) - 1, 0 if unsigned else -(1 << bits - 1)
+            ns = [n for n in edges(min(bits, 140)) if low <= n <= top] + [top, low]
+            both = dict(form=form, width=width)
+            add(f"{form}, {width}: every length to the width", b"".join(leb128(n, form) for n in ns), **both)
+            add(f"{form}, {width}: one past the highest", leb128(top + 1, form), **both)
+            if not unsigned:
+                add(f"{form}, {width}: one past the lowest", leb128(low - 1, form), **both)
+            for pad, name in ((b"\x80", "zeros"), (b"\xff", "ones")):
+                for n in (most - 1, most, most + 1):
+                    for last in (b"\x00", b"\x01", b"\x0f", b"\x7f"):
+                        add(f"{form}, {width}: {n} bytes of {name}, then {last.hex().upper()}", pad * n + last, **both)
+                add(f"{form}, {width}: {most} bytes of {name} and no more", pad * most, **both)
+        add(f"{form}: random bytes, any width", bytes(b if i % 9 else b & 127 for i, b in enumerate(random_bytes(255, 3400))) + b"\0",
+            form=form, width="any")
+        add(f"{form}: {BIG} bytes (past 1 MiB) counting up, 300,000 numbers of them",
+            {"generate": {"pattern": "counter", "size": BIG}}, form=form, width="any", count=300000)
+    add("no bytes: an empty list, and no first number", b"")
+    add("no bytes, one number asked for", b"", count=1)
+    add("cut after two whole numbers", bytes.fromhex("0196018080"))
+    add("a cut number after the ones asked for is Rest", bytes.fromhex("0196018080"), count=2)
+    add("fewer than asked for", bytes.fromhex("010203"), count=4)
+    add("as many as asked for", bytes.fromhex("010203"), count=3)
+    add("one, and the text after it", b"\x05Hello", count=1)
+    add("zero written in two bytes", bytes.fromhex("8000"))
+    return cases
+
+
 # ---- the ops -------------------------------------------------------------------------------------
 
 # id: (folder, the oracle, the made cases, the standards' files)
@@ -596,6 +814,10 @@ OPS_HERE = {
     "hash.cmac.digest": ("hash/cmac", cmac, cmac_made, {"standard.json": cmac_standard}),
     "encode.bcd.encode": ("encode/bcd-encode", bcd_encode, bcd_encode_made, {"standard.json": bcd_encode_standard}),
     "encode.bcd.decode": ("encode/bcd-decode", bcd_decode, bcd_decode_made, {"standard.json": bcd_decode_standard}),
+    "bridge.leb128.encode": ("bridge/leb128-encode", leb128_encode, leb128_encode_made,
+                             {"standard.json": leb128_encode_standard}),
+    "bridge.leb128.decode": ("bridge/leb128-decode", leb128_decode, leb128_decode_made,
+                             {"standard.json": leb128_decode_standard}),
 }
 
 

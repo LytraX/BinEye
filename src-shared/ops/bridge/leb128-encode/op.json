@@ -1,0 +1,40 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bridge.leb128.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bridge",
+  "aliases": [
+    "leb128",
+    "uleb128",
+    "sleb128",
+    "varint",
+    "base 128",
+    "zigzag",
+    "protobuf",
+    "wasm",
+    "dwarf",
+    "number to bytes",
+    "variable length"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "number", "accepts": ["list"] }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "form",
+      "type": "enum",
+      "values": ["unsigned", "signed", "zigzag"],
+      "default": "unsigned",
+      "control": "segmented"
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

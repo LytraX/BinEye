@@ -74,6 +74,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **BCD encode** and **BCD decode** write decimal digits in half bytes and read them back:
   packed in either digit order, signed as in COMP-3, or unpacked, with the F that fills phone and card
   numbers.
+- BitsMixer: **LEB128 encode** and **LEB128 decode** write and read the varints of Protobuf, WebAssembly
+  and DWARF: one number or a list of them, unsigned, signed or ZigZag.
 
 ### Changed
 

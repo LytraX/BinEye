@@ -1,0 +1,468 @@
+{
+  "source": "DWARF Debugging Information Format 5, tables 7.7 and 7.8; the Encoding page of Protobuf's documentation (150, and ZigZag's table with its varints, 0xfffffffe, 0xffffffff and 999, in groups by hand); the Wikipedia article on LEB128 (624485, -123456); read 2026-12-24",
+  "cases": [
+    {
+      "name": "DWARF 5, table 7.7: 2",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080002"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.7: 127",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "000008007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7f"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.7: 128",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8001"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.7: 129",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080081"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8101"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.7: 12857",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "000010003932"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b964"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.8: 2",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080002"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.8: -2",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7e"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.8: 127",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "000008007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ff00"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.8: -127",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "0001080081"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "817f"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.8: 128",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8001"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.8: -128",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "0001080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "807f"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.8: 129",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080081"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8101"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.8: -129",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "000110007fff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ff7e"
+        }
+      }
+    },
+    {
+      "name": "the LEB128 article: 624485",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "0000200065870900"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e58e26"
+        }
+      }
+    },
+    {
+      "name": "the LEB128 article: -123456",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "00012000c01dfeff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c0bb78"
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page: 1",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page: 150",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080096"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9601"
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page: 0",
+      "params": {
+        "form": "zigzag"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page: -1",
+      "params": {
+        "form": "zigzag"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page: 1",
+      "params": {
+        "form": "zigzag"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "02"
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page: -2",
+      "params": {
+        "form": "zigzag"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "03"
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page: 2147483647",
+      "params": {
+        "form": "zigzag"
+      },
+      "in": {
+        "in": {
+          "hex": "00002000ffffff7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "feffffff0f"
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page: -2147483648",
+      "params": {
+        "form": "zigzag"
+      },
+      "in": {
+        "in": {
+          "hex": "0001200000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffffffff0f"
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page: -500",
+      "params": {
+        "form": "zigzag"
+      },
+      "in": {
+        "in": {
+          "hex": "000110000cfe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e707"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.7, all in one list, unsigned",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080002"
+              },
+              {
+                "hex": "000008007f"
+              },
+              {
+                "hex": "0000080080"
+              },
+              {
+                "hex": "0000080081"
+              },
+              {
+                "hex": "000010003932"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "027f80018101b964"
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.8, all in one list, signed",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080002"
+              },
+              {
+                "hex": "00010800fe"
+              },
+              {
+                "hex": "000008007f"
+              },
+              {
+                "hex": "0001080081"
+              },
+              {
+                "hex": "0000080080"
+              },
+              {
+                "hex": "0001080080"
+              },
+              {
+                "hex": "0000080081"
+              },
+              {
+                "hex": "000110007fff"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "027eff00817f8001807f8101ff7e"
+        }
+      }
+    }
+  ]
+}

@@ -5157,6 +5157,22 @@ in front count in a phone or card number, and BCD doesn't say whether they do.
   the end of the digits, with only more `F` after it.
 - Both are whole ops: a zero in front and a minus are known only from the other end.
 
+### LEB128 (`bridge.leb128.encode`, `bridge.leb128.decode`)
+
+Integers in groups of 7 bits (DWARF 5 section 7.6), unsigned, signed or ZigZag (Protobuf's), on
+`core/wide.h`, so up to the 1024 bits of a number value.
+
+- **Encode** takes one number or, whole, a list of them (`"accepts": ["list"]`), written one after
+  the other, each in the fewest bytes. A float, and a number below zero in Unsigned, are refused with
+  the item's place.
+- **Decode** gives *Numbers* (a list), *First* and *Rest*. *Count* stops after that many; 0 reads to
+  the end. The numbers have the chosen *Width* (32, 64, 128 bits), or with Any none.
+- **What Decode refuses,** with the offset the number starts at: one the bytes end in the middle of;
+  one that goes on past the bytes its width needs (5, 10, 19, and 147 for Any); one whose value
+  doesn't fit the width. A number written longer than it has to be, inside those, is read: linkers
+  write them so.
+- No bytes is an empty list, and only *First* fails.
+
 ## Compression, Entropy and Strings
 
 `bitsmixer-nodes.md` section 6's rows 44 to 47, 50 and 51: eight compression ops in the `compress`
@@ -9603,7 +9619,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Fields records against the page's reader | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
-| Checksum's, Luhn's, CMAC's and BCD's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
+| Checksum's, Luhn's, CMAC's, BCD's and LEB128's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
 | The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |

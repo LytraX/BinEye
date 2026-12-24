@@ -451,6 +451,8 @@ describe('BitsMixer ops', () => {
       'text.diff.pick': 'several ports, no passThrough',
       // Lists: a list in or out of a single value, or a record in
       'bridge.text.to-number': 'text in, number out',
+      'bridge.leb128.decode': 'several ports, no passThrough',
+      'bridge.leb128.encode': 'number in, bytes out',
       'list.split.split': 'bytes in, list out',
       'list.split.chunk': 'bytes in, list out',
       'list.join.join': 'list in, bytes out',
