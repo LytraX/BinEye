@@ -2714,6 +2714,8 @@ filters; `PngPixels` makes an image's pixels of them.
 - **The limits come first:** 100 megapixels is checked before anything is allocated. An interlaced
   picture and a drawn frame need the whole picture at once, taken from the store.
 - **A damaged file is refused** with the row and the offset, a wrong CRC with its chunk's name.
+  A row's damage lies before the offset said: how far the reader had got. Each inflate call takes the
+  same bytes however the file lies in memory, so that offset is the same in every host.
   *Keep damaged* (`keepRows`) gives the whole rows before the damage as a shorter picture: no row is
   filled in. The header, the palette and `tRNS` have to be right all the same. Bytes after the last row
   and after the file's end are counted in the trailer.
