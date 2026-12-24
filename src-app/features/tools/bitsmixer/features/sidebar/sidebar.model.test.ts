@@ -26,7 +26,7 @@ import { hostPins, windowPins } from './pins-host';
 jest.mock('@/bitsmixer/features/document/document', () => ({ documents: { docId: 'doc-1' } }));
 /** The device: the panel's pins and the window's, each under a key of its own; the panes' real store */
 jest.mock('./pins-host', () => {
-  const { placesOf, usePanePlaces: kept } = jest.requireActual<
+  const { usePanePlaces: kept } = jest.requireActual<
     typeof import('@/bitsmixer/stores/pane-places')
   >('@/bitsmixer/stores/pane-places');
   const device = new Map<string, readonly string[]>();
@@ -38,15 +38,10 @@ jest.mock('./pins-host', () => {
       return Promise.resolve();
     },
   });
-  const pins = backend('window ');
   const windowPins: PinsBackend = {
-    ...pins,
-    write(file, sheet, ids, places = {}) {
-      kept.getState().setPlaces('doc-1', sheet, places);
-      return pins.write(file, sheet, ids);
-    },
-    placesOf: (_file, sheet) => placesOf('doc-1', sheet),
-    changePlaces: change => kept.getState().changePlaces(change),
+    ...backend('window '),
+    placesOf: (_file, sheet) => kept.getState().sheets[sheet]?.panes ?? {},
+    writePlaces: (_file, sheet, places) => kept.getState().setPlaces(sheet, places),
   };
   return { device, hostPins: backend('panel '), windowPins };
 });

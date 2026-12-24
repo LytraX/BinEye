@@ -27,7 +27,7 @@ import {
   useViewStateStore,
 } from '@/words/stores';
 import { useHistoryStore } from '@/words/stores/history';
-import { PINS_KEY } from '@/words/stores/monitor-pins';
+import { PANES_KEY, PINS_KEY } from '@/words/stores/monitor-pins';
 import { setMonitorsSetting, useWordsSettingsStore } from '@/words/stores/words-settings';
 import { useHistoryControls } from '@/words/features/history-controls';
 import { Surface } from '@/words/features/surface/surface';
@@ -381,12 +381,13 @@ describe('its panes', () => {
     split(0, 0, 'Split down');
     select('led');
     lockIn(paneEls()[0]);
-    const stored = () =>
-      (JSON.parse(localStorage.getItem(PINS_KEY) ?? '{}') as { sheets?: Record<string, object> })
+    const stored = (key: string) =>
+      (JSON.parse(localStorage.getItem(key) ?? '{}') as { sheets?: Record<string, object> })
         .sheets?.[A];
-    await waitFor(() =>
-      expect(stored()).toMatchObject({ windowPins: ['led..lock', 'num'], windowPanes: { num: 2 } })
-    );
+    await waitFor(() => {
+      expect(stored(PINS_KEY)).toMatchObject({ windowPins: ['led..lock', 'num'] });
+      expect(stored(PANES_KEY)).toMatchObject({ panes: { led: 1, num: 2 } });
+    });
     expect(useWordsSettingsStore.getState().sheets.calculator.sidebar).toMatchObject({
       windowPanes: [
         { id: 1, share: 0.5 },

@@ -14,7 +14,8 @@ import { documents } from '@/bitsmixer/features/document/document';
 import * as vs from '@/bitsmixer/features/document/vscode-host';
 import * as web from '@/bitsmixer/features/document/web-storage';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { placesOf, usePanePlaces } from '@/bitsmixer/stores/pane-places';
+import { placesKey, usePanePlaces } from '@/bitsmixer/stores/pane-places';
+import { placesIn } from '@features/node-canvas/monitor-sidebar/pane-places';
 import type { PinsBackend } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 
 /** The web's owner for a file handle, found once per document and handle */
@@ -103,14 +104,16 @@ export const windowPins: PinsBackend = {
   },
   placesOf(key, sheet) {
     const scope = scopes.get(key);
-    return scope ? placesOf(scope.doc, sheet) : {};
+    return scope ? placesIn(usePanePlaces, placesKey(scope.doc, sheet)) : {};
   },
-  changePlaces: change => usePanePlaces.getState().changePlaces(change),
-  async write(key, sheet, pins, places = {}) {
+  writePlaces(key, sheet, places) {
+    const scope = scopes.get(key);
+    if (scope) usePanePlaces.getState().setPlaces(placesKey(scope.doc, sheet), places);
+  },
+  async write(key, sheet, pins) {
     const scope = scopes.get(key);
     if (!scope) return;
     const { doc, path, slot, file } = scope;
-    usePanePlaces.getState().setPlaces(doc, sheet, places);
     if (documents.host === 'desktop') {
       await docFile(globalThis, {
         op: 'saveSetPins',

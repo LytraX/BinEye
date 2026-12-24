@@ -19,7 +19,7 @@ export interface MonitorSidebarSettings {
    * screens' pixels (the page's zoom aside); empty until it's been moved or resized
    */
   windowPlace: number[];
-  /** The panes of its own window, in their order; none while there's one */
+  /** The panes of its own window, in their order; none until it's split */
   windowPanes: Pane[];
   /** They are one above the other, not side by side */
   windowStacked: boolean;
@@ -69,7 +69,7 @@ export function settingsLayout(
       return windowPanes.length ? { panes: windowPanes, stacked: windowStacked } : ONE_PANE;
     },
     write({ panes, stacked }) {
-      set('windowPanes', panes.length > 1 ? [...panes] : []);
+      set('windowPanes', [...panes]);
       set('windowStacked', stacked);
     },
   };

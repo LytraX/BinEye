@@ -241,7 +241,7 @@ describe('words settings: the monitor sidebar', () => {
       windowPanes: panes,
       windowStacked: true,
     });
-    for (const windowPanes of [{}, 'x', null, [1, 2], [panes[0], panes[0]], panes.slice(1)])
+    for (const windowPanes of [{}, 'x', null, [1, 2], [panes[0], panes[0]], [{ id: 0, share: 1 }]])
       expect((await stored({ windowPanes })).sidebar).toEqual(sidebar);
   });
 

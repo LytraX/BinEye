@@ -33,7 +33,10 @@ it('holds over random events', async () => {
     sheets: SHEETS,
     load() {
       for (const pins of [panelPins, windowPins])
-        for (const sheet of SHEETS) void pins.write('words', sheet, []);
+        for (const sheet of SHEETS) {
+          void pins.write('words', sheet, []);
+          pins.writePlaces?.('words', sheet, {});
+        }
       setMonitorsSetting('windowPanes', []);
       const [{ nodes }] = monitorSheets(...SHEETS);
       openDocument({

@@ -1,6 +1,5 @@
 /** The panes of the sidebar's window: what is read of them, their sizes, and pins that come late */
 import {
-  ONE_PANE,
   panesFit,
   paneSizes,
   readPanes,
@@ -17,26 +16,30 @@ const row = (...shares: number[]): PaneLayout => ({
 });
 
 describe('stored panes', () => {
-  it('reads two to four panes', () => {
+  it('reads one to four panes', () => {
     const panes = [
       { id: 2, share: 0.25 },
       { id: 1, share: 0.75 },
     ];
     expect(readPanes(panes)).toEqual(panes);
     expect(readPanes(row(0.1, 0.2, 0.3, 0.4).panes)).toHaveLength(4);
+    // One that was split before, and its number
+    expect(readPanes([{ id: 7, share: 1, had: [1, 'x', 0, 6] }])).toEqual([
+      { id: 7, share: 1, had: [1, 6] },
+    ]);
   });
 
   it.each([
     ['nothing', undefined],
     ['no list', { 0: { id: 1, share: 1 } }],
-    ['one pane', [{ id: 1, share: 1 }]],
     ['five panes', [1, 2, 3, 4, 5].map(id => ({ id, share: 0.2 }))],
     ['a pane twice', [1, 1].map(id => ({ id, share: 0.5 }))],
     ['a pane that isn’t one', [{ id: 1, share: 0.5 }, null]],
-    ['a number no pane has', [1, 7].map(id => ({ id, share: 0.5 }))],
+    ['a number no pane has', [1, 0].map(id => ({ id, share: 0.5 }))],
     ['a share that is no number', [1, 2].map(id => ({ id, share: 'x' }))],
     ['a share of nothing', [1, 2].map(id => ({ id, share: 0 }))],
     ['a share that isn’t finite', [1, 2].map(id => ({ id, share: Infinity }))],
+    ['half a number', [1, 2.5].map(id => ({ id, share: 0.5 }))],
   ])('reads %s as one pane', (_name, value) => {
     expect(readPanes(value)).toEqual([]);
   });
@@ -90,13 +93,12 @@ describe('pins stored in panes', () => {
   const device: PinsBackend = {
     scope: () => 'here',
     read: () => Promise.resolve([...pins]),
-    write(_scope, _sheet, next, nextPlaces = {}) {
+    write(_scope, _sheet, next) {
       pins = [...next];
-      places = nextPlaces;
       return Promise.resolve();
     },
     placesOf: () => places,
-    changePlaces: change => void (places = change(places)),
+    writePlaces: (_scope, _sheet, next) => void (places = next),
   };
   const layouts: LayoutBackend = { read: () => layout, write: next => void (layout = next) };
   const live = (id: string) => there.includes(id);
@@ -164,8 +166,9 @@ describe('pins stored in panes', () => {
     tabs.setLive(live);
     await settle();
     expect(strips(tabs)).toEqual(['>a b']);
-    expect(layout).toEqual(ONE_PANE);
-    expect(places).toEqual({});
+    expect(layout.panes).toEqual([{ id: 1, share: 1, had: [2] }]);
+    // Right as it was stored
+    expect(places).toEqual({ b: 2, c: 2 });
   });
 
   it('read after a selection of one of them give it its pane, not a second tab', async () => {
@@ -186,7 +189,7 @@ describe('pins stored in panes', () => {
     await settle();
     expect(strips(tabs)).toEqual(['>a', '>b', '>c']);
     expect(pins).toEqual(['a', 'b', 'c..lock']);
-    expect(places).toEqual({ b: 3, c: 2 });
+    expect(places).toEqual({ a: 1, b: 3, c: 2 });
   });
 
   it('read after a selection leave a locked pane’s view', async () => {
@@ -205,7 +208,7 @@ describe('pins stored in panes', () => {
     tabs.closePane(1);
     await settle();
     expect(strips(tabs)).toEqual(['a b >c']);
-    expect(places).toEqual({});
+    expect(pins).toEqual(['a', 'b', 'c..lock']);
     const again = start();
     again.show(SHEET, live);
     await settle();

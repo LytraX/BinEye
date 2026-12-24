@@ -44,8 +44,9 @@ const windowLayout = settingsLayout(
   () => useBmSettings.getState().sidebar,
   (key, value) => useBmSettings.getState().setSidebarSetting(key, value)
 );
+const sheets = () => useSheetsStore.getState().tabs.map(tab => tab.id);
 /** The tabs of the sidebar's own window, in its panes */
-export const newWindowTabs = () => new ReportTabs(windowPins, windowLayout);
+export const newWindowTabs = () => new ReportTabs({ ...windowPins, sheets }, windowLayout);
 export const windowTabs = newWindowTabs();
 const BOTH = [sidebarTabs, windowTabs];
 const following = () => followingTabs(useSidebarWindow, { panel: sidebarTabs, window: windowTabs });

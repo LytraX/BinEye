@@ -55,12 +55,13 @@ jest.mock('./pins-host', () => {
   const backend = (prefix: string) => ({
     scope: () => 'file',
     read: (_file: string, sheet: string) => Promise.resolve(device.get(prefix + sheet) ?? null),
-    write: (_file: string, sheet: string, pins: readonly string[], places = {}) => {
+    write: (_file: string, sheet: string, pins: readonly string[]) => {
       device.set(prefix + sheet, [...pins]);
-      panesOf[prefix + sheet] = places;
       return Promise.resolve();
     },
     placesOf: (_file: string, sheet: string) => panesOf[prefix + sheet] ?? {},
+    writePlaces: (_file: string, sheet: string, places: Record<string, number>) =>
+      void (panesOf[prefix + sheet] = places),
   });
   return { device, hostPins: backend('pins:'), windowPins: backend('window-pins:') };
 });

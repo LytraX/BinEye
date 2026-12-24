@@ -187,7 +187,7 @@ test('a tab moves on and back, and its pane goes with the last one', async () =>
   expect(drawnPanes()).toEqual(['bc', 'a']);
   await take(1, 0, 'Move to the previous pane');
   expect(drawnPanes()).toEqual(['bca']);
-  expect(stored.panes).toEqual([{ id: 1, share: 1 }]);
+  expect(stored.panes).toEqual([{ id: 1, share: 1, had: [2] }]);
 });
 
 test('Close pane in the menu of a tab and of the strip gives the tabs to the pane before', async () => {

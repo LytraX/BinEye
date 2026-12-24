@@ -51,7 +51,7 @@ it('are one list in the panes’ order, back in their panes in the next session'
     place: 'window',
   });
   expect(usePanePlaces.getState().sheets).toEqual({
-    'doc-1 sheet-1': { at: expect.any(Number) as number, panes: { n1: 2 } },
+    'doc-1 sheet-1': { at: expect.any(Number) as number, panes: { n1: 2, n2: 1, n3: 1 } },
   });
 
   const again = newWindowTabs();
@@ -64,5 +64,8 @@ it('are one list in the panes’ order, back in their panes in the next session'
 
   again.closePane(2);
   await settle();
-  expect(usePanePlaces.getState().sheets['doc-1 sheet-1']?.panes ?? {}).toEqual({});
+  const last = newWindowTabs();
+  last.show(SHEET, isMonitor);
+  await settle();
+  expect(last.state.panes).toMatchObject({ 1: { pinned: ['n2', 'n3', 'n1'] } });
 });

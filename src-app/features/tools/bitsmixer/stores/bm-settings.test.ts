@@ -86,7 +86,7 @@ describe('BitsMixer settings', () => {
     ];
     expect(await stored({ windowPanes: panes, windowStacked: true })).toEqual([panes, true]);
     expect(await stored({ windowPanes: panes, windowStacked: 1 })).toEqual([panes, false]);
-    for (const odd of [{}, 'x', null, [1, 2], [panes[0], panes[0]], panes.slice(1)])
+    for (const odd of [{}, 'x', null, [1, 2], [panes[0], panes[0]], [{ id: 0, share: 1 }]])
       expect(await stored({ windowPanes: odd })).toEqual([[], false]);
   });
 

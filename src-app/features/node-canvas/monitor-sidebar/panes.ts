@@ -2,8 +2,9 @@
  * The panes of a sidebar's own window (node-canvas/README.md, "Panes"): one to four in a single
  * direction, each with the tabs of a sidebar (tab-model.ts) and its own lock. Pure functions over
  * the layout, which is the window's, and over a sheet's tabs in the panes.
- * - A pane is known by its number, not by its place in the row: a pane that comes or goes leaves the
- *   others' tabs, on every sheet, where they are.
+ * - A pane is known by its number, not by its place in the row, and a number isn't used again: the pane
+ *   that gets a closed one's tabs keeps its number (`had`). So what is stored of the other sheets, and
+ *   of other documents, stays right as it is.
  * - A monitor is in one pane at most.
  */
 import { isPlainObject } from '@shared/utils/object';
@@ -14,6 +15,7 @@ import {
   NO_TABS,
   sameTabs,
   tabOrder,
+  unlockTabs,
   type SheetTabs,
 } from './tab-model';
 
@@ -21,8 +23,13 @@ export const PANES_MAX = 4;
 /** The least size of a pane, in CSS pixels, while the window has the room */
 export const PANE_LEAST = { width: 220, height: 160 } as const;
 
+/** The closed panes a pane is known to have the tabs of */
+const HAD_MAX = 50;
+
 export interface Pane {
   id: number;
+  /** The numbers of the closed panes whose tabs it got */
+  had?: number[];
   /** Its part of the window, against the other panes' */
   share: number;
 }
@@ -37,24 +44,24 @@ export interface PaneLayout {
 /** A sheet's tabs in the panes that have any, by the pane's number */
 export type SheetPanes = Readonly<Record<number, SheetTabs>>;
 
-/** The pane of each pinned monitor that isn't in the first one */
+/** The pane of each pinned monitor, while there's more than one; one not here is in the first */
 export type PanePlaces = Readonly<Record<string, number>>;
 
 export const ONE_PANE: PaneLayout = { stacked: false, panes: [{ id: 1, share: 1 }] };
 
-/** Stored panes read: none for anything that isn't two to four panes, which is one pane then */
+/** Stored panes read: none for anything that isn't one to four panes, which is one pane then */
 export function readPanes(value: unknown): Pane[] {
-  if (!Array.isArray(value) || value.length < 2 || value.length > PANES_MAX) return [];
-  const panes = value.flatMap((pane: unknown) =>
-    isPlainObject(pane) && isPaneId(pane.id) && isShare(pane.share)
-      ? [{ id: pane.id, share: pane.share }]
-      : []
-  );
+  if (!Array.isArray(value) || value.length > PANES_MAX) return [];
+  const panes = value.flatMap((pane: unknown) => {
+    if (!isPlainObject(pane) || !isPaneId(pane.id) || !isShare(pane.share)) return [];
+    const had = Array.isArray(pane.had) ? pane.had.filter(isPaneId) : [];
+    return [{ id: pane.id, share: pane.share, ...(had.length && { had }) }];
+  });
   return new Set(panes.map(pane => pane.id)).size === value.length ? panes : [];
 }
 
 const isPaneId = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 1 && (value as number) <= PANES_MAX;
+  Number.isSafeInteger(value) && (value as number) >= 1;
 
 const isShare = (value: unknown): value is number =>
   typeof value === 'number' && value > 0 && value <= 1;
@@ -67,18 +74,10 @@ export function readPlaces(value: unknown): PanePlaces {
   );
 }
 
-/** The stored panes of a sheet's pins once pane `from` is gone, `first` being the first one then */
-export function joinedPlaces(
-  places: PanePlaces,
-  from: number,
-  into: number,
-  first: number
-): PanePlaces {
-  return Object.fromEntries(
-    Object.entries(places)
-      .map(([id, pane]): [string, number] => [id, pane === from ? into : pane])
-      .filter(([, pane]) => pane !== first)
-  );
+/** The pane a stored one is now: its own, the one that got its tabs, else the first */
+export function paneAt({ panes }: PaneLayout, place: number | undefined): number {
+  const is = ({ id, had }: Pane) => id === place || (place !== undefined && had?.includes(place));
+  return (panes.find(is) ?? panes[0]).id;
 }
 
 export function tabsIn(panes: SheetPanes, pane: number): SheetTabs {
@@ -113,9 +112,7 @@ export function splitLayout(
   from: number,
   stacked: boolean
 ): { layout: PaneLayout; made: number } {
-  const ids = panes.map(pane => pane.id);
-  let made = 1;
-  while (ids.includes(made)) made++;
+  const made = Math.max(...panes.flatMap(pane => [pane.id, ...(pane.had ?? [])])) + 1;
   const split = panes.flatMap(pane => {
     if (pane.id !== from) return [pane];
     const share = pane.share / 2;
@@ -134,10 +131,15 @@ export function heirOf({ panes }: PaneLayout, from: number): number | undefined 
 }
 
 export function closedLayout(layout: PaneLayout, from: number, into: number): PaneLayout {
-  const share = layout.panes.find(pane => pane.id === from)?.share ?? 0;
+  const gone = layout.panes.find(pane => pane.id === from);
+  if (!gone) return layout;
   const panes = layout.panes
-    .filter(pane => pane.id !== from)
-    .map(pane => (pane.id === into ? { ...pane, share: pane.share + share } : pane));
+    .filter(pane => pane !== gone)
+    .map(pane => {
+      if (pane.id !== into) return pane;
+      const had = [...(pane.had ?? []), ...(gone.had ?? []), from].sort((a, b) => a - b);
+      return { ...pane, share: pane.share + gone.share, had: had.slice(-HAD_MAX) };
+    });
   return panes.length === 1
     ? { ...ONE_PANE, panes: [{ ...panes[0], share: 1 }] }
     : { ...layout, panes };
@@ -172,15 +174,27 @@ export function joinedPanes(
   };
 }
 
-/** A tab taken to another pane: pinned there, and shown; a lock there holds it from then on */
+/** A tab taken out of its pane, and the pane's lock with it when that holds it */
+function takenTab(tabs: SheetTabs, id: string): { left: SheetTabs; locked: boolean } {
+  const locked = tabs.locked && tabs.active === id;
+  return { left: closeTab(locked ? unlockTabs(tabs) : tabs, id), locked };
+}
+
+/** A tab taken to another pane: pinned there, and shown; its lock goes along, and one there holds it */
 export function movedTab(panes: SheetPanes, id: string, to: number): SheetPanes {
   const from = paneOf(panes, id);
   if (from === undefined || from === to) return panes;
   const there = tabsIn(panes, to);
+  const { left, locked } = takenTab(tabsIn(panes, from), id);
   return {
     ...panes,
-    [from]: closeTab(tabsIn(panes, from), id),
-    [to]: { ...there, pinned: [...there.pinned, id], active: id },
+    [from]: left,
+    [to]: {
+      ...there,
+      pinned: [...there.pinned, id],
+      active: id,
+      locked: there.locked || locked,
+    },
   };
 }
 
@@ -204,17 +218,29 @@ export function mergedPanes(
   const elsewhere = (panes: SheetPanes, pane: number, id: string) =>
     order.some(other => other.id !== pane && tabsIn(panes, other.id).pinned.includes(id));
   const chosen: { id: string; by: number }[] = [];
-  const merged: Record<number, SheetTabs> = {};
+  const moved = new Set<string>();
+  const left = new Map<number, SheetTabs>();
   for (const { id: pane } of order) {
     let was = tabsIn(stored, pane);
+    for (const id of was.pinned) {
+      if (!elsewhere(made, pane, id)) continue;
+      const taken = takenTab(was, id);
+      if (taken.locked) moved.add(id);
+      was = taken.left;
+    }
+    left.set(pane, was);
+  }
+  const merged: Record<number, SheetTabs> = {};
+  for (const { id: pane } of order) {
     let now = tabsIn(made, pane);
-    for (const id of was.pinned) if (elsewhere(made, pane, id)) was = closeTab(was, id);
     const { temporary } = now;
     if (temporary !== null && elsewhere(stored, pane, temporary)) {
       if (now.active === temporary) chosen.push({ id: temporary, by: pane });
       now = closeTab(now, temporary);
     }
-    merged[pane] = mergedTabs(was, now, asked.has(pane), locks.get(pane));
+    const held = now.active !== null && moved.has(now.active) ? true : undefined;
+    const lock = locks.get(pane) ?? held;
+    merged[pane] = mergedTabs(left.get(pane) ?? NO_TABS, now, asked.has(pane), lock);
   }
   for (const { id, by } of chosen) {
     const pane = paneOf(merged, id);

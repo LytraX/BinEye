@@ -20,7 +20,10 @@
  * - **Panes** (panes.ts), in the sidebar's own window: the tabs above and the lock are a pane's then.
  *   The layout is the window's, the same for every sheet; which pane a tab is in is the sheet's. The
  *   pins of all the panes are one list in the panes' order, as if there were one: which pane each is
- *   in is kept apart from it (`placesOf`), so what reads the list alone has every pin.
+ *   in is kept apart from it (`placesOf`), so what reads the list alone has every pin. Each of the two
+ *   is written only when it changed. A change of the panes writes nothing of the other sheets, whose
+ *   pins another BinEye can have changed since: what they have stored is right with the new layout
+ *   (`paneAt`).
  * Apart from a locked place's, the active tab is never stored; the temporary one never is.
  */
 import { useStore } from 'zustand';
@@ -31,11 +34,11 @@ import {
   closedLayout,
   heirOf,
   joinedPanes,
-  joinedPlaces,
   mapPanes,
   mergedPanes,
   movedTab,
   ONE_PANE,
+  paneAt,
   paneOf,
   PANES_MAX,
   samePanes,
@@ -53,6 +56,7 @@ import {
   pinTab,
   pruneTabs,
   restoredTabs,
+  sameTabs,
   tabOrder,
   unlockTabs,
   unpinTab,
@@ -68,12 +72,14 @@ export interface PinsBackend {
   scope(): string | null;
   /** A sheet's pins as stored: each a monitor's id, with its tab's mode and lock (`pinEntry`) */
   read(scope: string, sheet: string): Promise<readonly string[] | null>;
-  /** `places`: the pane of each pinned monitor that isn't in the first one */
-  write(scope: string, sheet: string, pins: readonly string[], places?: PanePlaces): Promise<void>;
-  /** The `places` last written, in a place that has panes */
+  write(scope: string, sheet: string, pins: readonly string[]): Promise<void>;
+  /** The pane each pin of a sheet is in, as stored, in a place that has panes */
   placesOf?(scope: string, sheet: string): PanePlaces;
-  /** Those of every sheet there is, changed */
-  changePlaces?(change: (places: PanePlaces) => PanePlaces): void;
+  writePlaces?(scope: string, sheet: string, places: PanePlaces): void;
+  /** The sheets of the shown document: what isn't one no longer holds a pane open */
+  sheets?(): readonly string[];
+  /** `read` without waiting, where it can be */
+  pinsNow?(scope: string, sheet: string): readonly string[];
 }
 
 /** Where the window's panes are kept on this device; read once */
@@ -139,12 +145,31 @@ const NO_PANES: SheetPanes = {};
 
 /** A sheet's pins as they are written */
 interface KeptPins {
+  ids: string[];
   pins: string[];
   places: PanePlaces;
 }
 
-const asText = ({ pins, places }: KeptPins) =>
-  pins.length ? [pins.join(' '), JSON.stringify(places)].join('\n') : '';
+function samePlaces(a: PanePlaces, b: PanePlaces): boolean {
+  const ids = Object.keys(a);
+  return ids.length === Object.keys(b).length && ids.every(id => a[id] === b[id]);
+}
+
+/** `pins` with those of `others` that it hasn't, each after the one it followed there */
+function withMissing(
+  pins: readonly string[],
+  others: readonly string[],
+  idOf: (entry: string) => string
+): string[] {
+  const next = [...pins];
+  let at = 0;
+  for (const entry of others) {
+    const found = next.findIndex(pin => idOf(pin) === idOf(entry));
+    if (found < 0) next.splice(at, 0, entry);
+    at = (found < 0 ? at : found) + 1;
+  }
+  return next;
+}
 
 export class SidebarTabs<Mode extends string = never> {
   readonly store: StoreApi<SidebarState<Mode>> = createStore<SidebarState<Mode>>()(() => ({
@@ -159,8 +184,8 @@ export class SidebarTabs<Mode extends string = never> {
   private session = new Map<string, SheetPanes>();
   /** The modes the user picked, by `tabKey`: stored ones read later don't replace them */
   private picked = new Set<string>();
-  /** The pins last written per scope and sheet, so a write happens only on a change */
-  private written = new Map<string, string>();
+  /** What was last written per scope and sheet, so a write happens only on a change */
+  private written = new Map<string, Omit<KeptPins, 'ids'>>();
   /** The writes, one after the other per scope and sheet */
   private queue = new Map<string, Promise<void>>();
   /**
@@ -281,7 +306,7 @@ export class SidebarTabs<Mode extends string = never> {
     this.changeOf(id, tabs => unpinTab(tabs, id));
   }
 
-  /** A tab closed; the last one of a pane takes the pane with it, while there is another */
+  /** A tab closed; the last one of a pane takes the pane with it (`closeEmptied`) */
   close(id: string): void {
     const pane = this.changeOf(id, tabs => closeTab(tabs, id));
     if (pane !== undefined) this.closeEmptied(pane);
@@ -302,9 +327,8 @@ export class SidebarTabs<Mode extends string = never> {
     const from = paneOf(panes, id);
     if (!this.layouts || from === undefined || layout.panes.length >= PANES_MAX) return;
     const { layout: next, made } = splitLayout(layout, from, stacked);
-    this.asked(from);
-    this.asked(made);
-    this.arrange(next, movedTab(panes, id, made), from);
+    this.taken(id, from, made);
+    this.arrange(next, movedTab(panes, id, made), from, true);
   }
 
   /** A tab taken to the pane after its own, or before; its old pane goes with the last one */
@@ -313,10 +337,17 @@ export class SidebarTabs<Mode extends string = never> {
     const from = paneOf(panes, id);
     const to = layout.panes[layout.panes.findIndex(pane => pane.id === from) + step]?.id;
     if (from === undefined || to === undefined) return;
-    this.asked(from);
-    this.asked(to);
-    this.set(movedTab(panes, id, to));
+    this.taken(id, from, to);
+    this.arrange(layout, movedTab(panes, id, to), this.state.inUse, true);
     if (this.closeEmptied(from)) this.use(to);
+  }
+
+  /** A tab taken to another pane while the sheet's stored pins are read */
+  private taken(id: string, from: number, to: number): void {
+    const { locked, active } = tabsIn(this.state.panes, from);
+    const held = locked && active === id;
+    this.asked(from, held ? false : undefined);
+    this.asked(to, held ? true : undefined);
   }
 
   /** A pane closed: the tabs it has, on every sheet, go to the pane before it, or after the first */
@@ -338,16 +369,46 @@ export class SidebarTabs<Mode extends string = never> {
       if (asked.delete(pane)) asked.add(into);
       locks.delete(pane);
     }
-    this.backend.changePlaces?.(places => joinedPlaces(places, pane, into, next.panes[0].id));
-    this.arrange(next, joined(this.state.panes), inUse === pane ? into : inUse);
-    this.persistAll();
+    this.arrange(next, joined(this.state.panes), inUse === pane ? into : inUse, true);
+    for (const [sheet, panes] of this.storedSheets())
+      this.write(sheet, this.kept(sheet, panes), true);
   }
 
+  /**
+   * A pane without a tab closed, unless another sheet or chain level of the document has one in it.
+   * What a sheet not shown yet has stored counts as far as the backend tells it at once
+   */
   private closeEmptied(pane: number): boolean {
     const { layout, panes } = this.state;
-    if (layout.panes.length < 2 || tabOrder(tabsIn(panes, pane)).length) return false;
+    if (layout.panes.length < 2 || tabOrder(tabsIn(panes, pane)).length || this.usedElsewhere(pane))
+      return false;
     this.closePane(pane);
     return true;
+  }
+
+  private usedElsewhere(pane: number): boolean {
+    const { shown, layout } = this.state;
+    if (!shown) return false;
+    const sheets = this.backend.sheets?.();
+    for (const [key, panes] of this.session) {
+      const [doc, sheet] = key.split('\n');
+      if (doc !== shown.doc || key === keyOf(shown) || (sheets && !sheets.includes(sheet)))
+        continue;
+      if (tabOrder(tabsIn(panes, pane)).length) return true;
+    }
+    const scope = this.backend.scope();
+    if (!scope || !sheets) return false;
+    return sheets.some(sheet => {
+      const key = keyOf({ doc: shown.doc, sheet, level: '' });
+      if (this.session.has(key) && !this.reading.has(key)) return false;
+      const places = this.backend.placesOf?.(scope, sheet) ?? {};
+      const ids =
+        this.backend
+          .pinsNow?.(scope, sheet)
+          .map(entry => readPinEntry(entry, id => id in places, this.modes).id) ??
+        Object.keys(places);
+      return ids.some(id => paneAt(layout, places[id]) === pane);
+    });
   }
 
   /** The panes' sizes changed */
@@ -356,12 +417,13 @@ export class SidebarTabs<Mode extends string = never> {
     this.layouts?.write(layout);
   }
 
-  private arrange(layout: PaneLayout, panes: SheetPanes, inUse: number): void {
+  /** `moved`: not what the reader has pinned changed, but the panes, or what is stored came */
+  private arrange(layout: PaneLayout, panes: SheetPanes, inUse: number, moved = false): void {
     const { shown, layout: was } = this.state;
     if (layout !== was) this.layouts?.write(layout);
     this.put({ layout, inUse, panes, ...this.keptModes(panes) });
     if (shown) this.session.set(keyOf(shown), panes);
-    this.persist();
+    this.persist(moved);
   }
 
   /** A pane's tabs changed */
@@ -420,45 +482,52 @@ export class SidebarTabs<Mode extends string = never> {
     this.lastScope = this.backend.scope();
   }
 
-  /** A sheet's pinned tabs as stored, each with its mode where it has one, and the locks */
+  /**
+   * A sheet's pinned tabs as stored, each with its mode where it has one, and the locks; with their
+   * panes while there's more than one
+   */
   private kept(sheet: ShownSheet, panes: SheetPanes): KeptPins {
     const { layout, modes } = this.state;
+    const ids: string[] = [];
     const pins: string[] = [];
     const places: Record<string, number> = {};
-    for (const [at, pane] of layout.panes.entries()) {
+    for (const pane of layout.panes) {
       const { pinned, active, locked } = tabsIn(panes, pane.id);
       for (const id of pinned) {
+        ids.push(id);
         pins.push(pinEntry(id, modes[tabKey(sheet, id)], locked && id === active));
-        if (at > 0) places[id] = pane.id;
+        if (layout.panes.length > 1) places[id] = pane.id;
       }
     }
-    return { pins, places };
+    return { ids, pins, places };
   }
 
   /**
-   * The pins of every sheet of the shown document this session, by sheet. A sheet whose stored
+   * The sheets of the shown document this session that have pins of their own. A sheet whose stored
    * pins are still being read is left out: it writes them when they come
    */
-  private sessionSheets(): [sheet: string, kept: KeptPins][] {
+  private storedSheets(): [ShownSheet, SheetPanes][] {
     const { shown, panes } = this.state;
     if (!shown) return [];
     this.session.set(keyOf(shown), panes);
-    return [...this.session].flatMap(([key, sheetPanes]): [string, KeptPins][] => {
+    return [...this.session].flatMap(([key, sheetPanes]): [ShownSheet, SheetPanes][] => {
       const [doc, sheet, level] = key.split('\n');
       return doc === shown.doc && level === '' && !this.reading.has(key)
-        ? [[sheet, this.kept({ doc, sheet, level }, sheetPanes)]]
+        ? [[{ doc, sheet, level }, sheetPanes]]
         : [];
     });
   }
 
-  /** The pins alone of `sessionSheets` */
+  /** The pins of every sheet of the shown document this session, by sheet */
   sessionPins(): Record<string, string[]> {
-    return Object.fromEntries(this.sessionSheets().map(([sheet, { pins }]) => [sheet, pins]));
+    return Object.fromEntries(
+      this.storedSheets().map(([sheet, panes]) => [sheet.sheet, this.kept(sheet, panes).pins])
+    );
   }
 
   /** The pins of every session sheet of the shown document, written where they belong */
   private persistAll(): void {
-    for (const [sheet, kept] of this.sessionSheets()) this.write(sheet, kept);
+    for (const [sheet, panes] of this.storedSheets()) this.write(sheet, this.kept(sheet, panes));
   }
 
   /** The state changed, with the tabs of the pane in use beside it */
@@ -490,28 +559,81 @@ export class SidebarTabs<Mode extends string = never> {
   }
 
   /** The shown sheet's pins written, when it keeps them on the device */
-  private persist(): void {
+  private persist(moved = false): void {
     const { shown, panes } = this.state;
     if (!shown || shown.level !== '') return;
     // Its stored pins aren't read yet: they'd be overwritten
     if (this.reading.has(keyOf(shown))) return;
-    this.write(shown.sheet, this.kept(shown, panes));
+    this.write(shown, this.kept(shown, panes), moved);
   }
 
-  private write(sheet: string, kept: KeptPins): void {
+  /**
+   * `moved` (`arrange`): only what changed is made in what is stored now. The rest of that can be
+   * another BinEye's, or a pin whose monitor isn't there
+   */
+  private write({ doc, sheet }: ShownSheet, kept: KeptPins, moved = false): void {
     const scope = this.backend.scope();
     this.lastScope = scope;
     if (!scope) return;
     const wkey = `${scope}\n${sheet}`;
-    const value = asText(kept);
+    const stored = this.backend.placesOf?.(scope, sheet) ?? {};
     // Nothing stored yet and no pins: nothing to write
-    if ((this.written.get(wkey) ?? '') === value) return;
-    this.written.set(wkey, value);
-    const { shown } = this.state;
-    if (shown) this.waiting.delete(keyOf({ doc: shown.doc, sheet, level: '' }));
-    const prev = this.queue.get(wkey) ?? Promise.resolve();
-    const next = prev
-      .then(() => this.backend.write(scope, sheet, kept.pins, kept.places))
+    const was = this.written.get(wkey) ?? { pins: [], places: stored };
+    const { pins } = kept;
+    const same = pins.join(' ') === was.pins.join(' ');
+    if (same && !moved) return;
+    const places = moved ? this.movedPlaces(kept, was.places, stored, same) : kept.places;
+    this.written.set(wkey, {
+      pins,
+      places: Object.fromEntries(kept.ids.flatMap(id => (id in places ? [[id, places[id]]] : []))),
+    });
+    if (!samePlaces(places, stored)) this.backend.writePlaces?.(scope, sheet, places);
+    if (same) return;
+    const key = keyOf({ doc, sheet, level: '' });
+    if (!moved) {
+      this.waiting.delete(key);
+      this.enqueue(wkey, () => this.backend.write(scope, sheet, pins));
+      return;
+    }
+    const idOf = this.idIn(kept);
+    const waiting = this.waiting.get(key);
+    if (waiting) waiting.stored = withMissing(pins, waiting.stored, idOf);
+    const before = was.pins.map(idOf);
+    this.enqueue(wkey, async () => {
+      const now = (await this.backend.read(scope, sheet)) ?? [];
+      const known = pins.flatMap(pin => {
+        const there = now.find(entry => idOf(entry) === idOf(pin));
+        // Not there any more: another BinEye unpinned it
+        if (there === undefined) return before.includes(idOf(pin)) ? [] : [pin];
+        return [was.pins.includes(pin) ? there : pin];
+      });
+      await this.backend.write(scope, sheet, withMissing(known, now, idOf));
+    });
+  }
+
+  /** The stored panes with those that aren't right with the layout there is, and those not stored */
+  private movedPlaces(
+    { places }: KeptPins,
+    was: PanePlaces,
+    stored: PanePlaces,
+    samePins: boolean
+  ): PanePlaces {
+    const { layout } = this.state;
+    const ids = Object.keys(places);
+    const wrong = ids.filter(id => paneAt(layout, was[id]) !== places[id]);
+    if (samePins && !wrong.length) return stored;
+    const changed = ids.filter(id => !(id in was) || wrong.includes(id));
+    return { ...stored, ...Object.fromEntries(changed.map(id => [id, places[id]])) };
+  }
+
+  /** The monitor of a stored pin, over the pins there are */
+  private idIn({ ids }: KeptPins): (entry: string) => string {
+    return entry => readPinEntry(entry, id => ids.includes(id), this.modes).id;
+  }
+
+  private enqueue(wkey: string, write: () => Promise<void>): void {
+    const next = (this.queue.get(wkey) ?? Promise.resolve())
+      .then(write)
       .catch(error => console.warn('The monitor sidebar’s pins could not be stored', error));
     this.queue.set(wkey, next);
   }
@@ -532,10 +654,10 @@ export class SidebarTabs<Mode extends string = never> {
         const here = shown && keyOf(shown) === key;
         const made = here ? this.state.panes : (this.session.get(key) ?? NO_PANES);
         const merged = this.restore(sheet, scope, stored ?? [], made, meanwhile);
-        if (here) this.persist();
+        if (here) this.persist(true);
         // The sheet left meanwhile: what was chosen on it is written all the same
         else if (shown?.doc === sheet.doc && this.backend.scope() === scope)
-          this.write(sheet.sheet, this.kept(sheet, merged));
+          this.write(sheet, this.kept(sheet, merged), true);
       });
   }
 
@@ -552,19 +674,16 @@ export class SidebarTabs<Mode extends string = never> {
     const here = shown && keyOf(shown) === key;
     const live = here ? this.live : () => false;
     const read = stored.map(entry => ({ entry, ...readPinEntry(entry, live, this.modes) }));
-    const places = new Map(Object.entries(this.backend.placesOf?.(scope, sheet.sheet) ?? {}));
-    const panes = layout.panes.map(({ id: pane }, at) => {
-      const pins = read.filter(({ id }) => {
-        const place = places.get(id);
-        const there = layout.panes.some(p => p.id === place);
-        return there ? place === pane : at === 0;
-      });
+    const places = this.backend.placesOf?.(scope, sheet.sheet) ?? {};
+    const panes = layout.panes.map(({ id: pane }) => {
+      const pins = read.filter(({ id }) => paneAt(layout, places[id]) === pane);
+      const there = here ? this.live : () => true;
       const tabs = restoredTabs(
         pins.map(pin => pin.id),
-        here ? this.live : () => true,
-        pins.find(pin => pin.locked)?.id
+        there,
+        pins.find(pin => pin.locked && there(pin.id))?.id
       );
-      return { pane, at, tabs, there: pins.filter(({ id }) => tabs.pinned.includes(id)) };
+      return { pane, tabs, there: pins.filter(({ id }) => tabs.pinned.includes(id)) };
     });
     // The stored modes first, so a tab is never drawn without its own
     const modes = { ...this.state.modes };
@@ -576,22 +695,19 @@ export class SidebarTabs<Mode extends string = never> {
     // A pin whose monitor isn't here counts as written: an older copy of the document that is only
     // looked at (a diff's left side) leaves the pins of the newer one
     const found = panes.flatMap(pane => pane.there.map(pin => pin.entry));
-    this.written.set(
-      `${scope}\n${sheet.sheet}`,
-      asText({
-        pins: found,
-        places: Object.fromEntries(
-          panes.flatMap(({ pane, at, there }) => (at > 0 ? there.map(({ id }) => [id, pane]) : []))
-        ),
-      })
-    );
+    const foundIn = panes.flatMap(pane => pane.there.map(pin => pin.id));
+    this.written.set(`${scope}\n${sheet.sheet}`, {
+      pins: found,
+      places: Object.fromEntries(foundIn.flatMap(id => (id in places ? [[id, places[id]]] : []))),
+    });
     const restored = Object.fromEntries(panes.map(({ pane, tabs }) => [pane, tabs]));
     const after = mergedPanes(layout, restored, made, meanwhile);
     if (found.length < stored.length)
       this.waiting.set(key, { scope, stored, meanwhile, before: made, after });
     else this.waiting.delete(key);
-    if (here) this.set(after);
-    else this.session.set(key, after);
+    if (!here) this.session.set(key, after);
+    else if (!samePanes(this.state.panes, after))
+      this.arrange(layout, after, this.state.inUse, true);
     return after;
   }
 
@@ -605,15 +721,18 @@ export class SidebarTabs<Mode extends string = never> {
       .map(entry => readPinEntry(entry, this.live, this.modes).id)
       .some(id => this.live(id) && !Object.values(after).some(tabs => tabs.pinned.includes(id)));
     if (!come) return;
-    const untouched = samePanes(panes, after);
-    this.restore(
-      shown,
-      waiting.scope,
-      stored,
-      untouched ? before : panes,
-      untouched
-        ? meanwhile
-        : { asked: new Set(layout.panes.map(pane => pane.id)), locks: new Map() }
-    );
+    if (samePanes(panes, after)) {
+      this.restore(shown, waiting.scope, stored, before, meanwhile);
+      return;
+    }
+    const asked = new Set(meanwhile.asked);
+    const locks = new Map(meanwhile.locks);
+    for (const { id } of layout.panes) {
+      const tabs = tabsIn(panes, id);
+      if (sameTabs(tabs, tabsIn(after, id))) continue;
+      asked.add(id);
+      if (tabOrder(tabs).length) locks.set(id, tabs.locked);
+    }
+    this.restore(shown, waiting.scope, stored, panes, { asked, locks });
   }
 }

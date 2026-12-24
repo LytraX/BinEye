@@ -24,8 +24,9 @@ const windowLayout = settingsLayout(
   () => useWordsSettingsStore.getState().sheets.calculator.sidebar,
   setMonitorsSetting
 );
+const sheets = () => Object.keys(useDocumentStore.getState().sheets);
 /** The tabs of the sidebar's own window, in its panes */
-export const newWindowTabs = () => new SidebarTabs(windowPins, [], windowLayout);
+export const newWindowTabs = () => new SidebarTabs({ ...windowPins, sheets }, [], windowLayout);
 export const windowTabs = newWindowTabs();
 
 /** A node's kind when it's a monitor this version draws */
