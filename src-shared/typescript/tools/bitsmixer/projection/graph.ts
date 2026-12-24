@@ -132,7 +132,7 @@ function usedDefinitions(
 }
 
 export function graphProjection(specOf: OpLookup) {
-  const { flowOf, outputTypeOf, missingInput, converterOf, passingPair } = portRules(specOf);
+  const { flowOf, outputTypeOf, wireEmpty, converterOf, passingPair } = portRules(specOf);
   /**
    * The engine's graph of a sheet; `valueOf` gives a source's engine value (the source store's)
    *
@@ -220,11 +220,14 @@ export function graphProjection(specOf: OpLookup) {
       const e = engineEndOf(sheet, from);
       return e && (nodes[e.node] || boundaryIds.has(e.node)) ? `${e.node}.${e.port}` : null;
     };
+    // A wire's start; none for a newer BinEye's converter, which this build doesn't run: what it
+    // feeds waits as for an unplugged input
+    const startOf = (e: BmEdge | undefined) => (e && !e.converter?.raw ? endOf(e.from) : null);
     // What a wire gives its port: a converter that runs is a hidden op between its ends
     // (`<to>~conv~<port>`, Decode text or Encode text with the wire's parameters), wired from the
     // wire's start; any other wire, its start (an Encode text at UTF-8 passes the text's bytes on)
     const intoEnd = (e: BmEdge): string | null => {
-      const from = endOf(e.from);
+      const from = startOf(e);
       if (!from) return null;
       const conv = converterOf(sheet, e);
       if (!conv || passesThrough(conv)) return from;
@@ -250,7 +253,7 @@ export function graphProjection(specOf: OpLookup) {
       for (const t of trees) {
         if (done.has(t.id)) continue;
         const e = edgeTo(sheet.edges, { node: t.id, port: MONITOR_IN });
-        const from = e ? endOf(e.from) : null;
+        const from = startOf(e);
         if (!from) continue;
         done.add(t.id);
         more = true;
@@ -338,7 +341,10 @@ export function graphProjection(specOf: OpLookup) {
     };
     // Whether the engine has a pin's hidden op. Not whether the pin found a value: the engine says
     // that only once it has this graph, and a pin's error goes down the wires to what reads it
-    const pinInGraph = (tree: string, pin: string) => pinNodeId(tree, pin) in nodes;
+    const facts = {
+      source: (id: string | null) => valueOf(id) !== null,
+      pin: (tree: string, pin: string) => pinNodeId(tree, pin) in nodes,
+    };
     // The Check monitors: each checkable row a chain of hidden ops, and the summary
     // whose outputs are the node's; rows that can't be checked are counted, with no ops
     const projectCheck = (c: CheckMonitorNode) => {
@@ -352,17 +358,12 @@ export function graphProjection(specOf: OpLookup) {
           },
           noValue: letter => {
             const e = edgeOf(letter);
-            return (
-              !!e &&
-              missingInput(sheet, e.from.node, new Set(), s => valueOf(s) !== null, pinInGraph) !==
-                null
-            );
+            return !!e && wireEmpty(sheet, e, facts);
           },
         },
         {
           endOf: letter => {
-            const e = edgeOf(letter);
-            return e ? endOf(e.from) : null;
+            return startOf(edgeOf(letter));
           },
           versionOf: op => specOf(op)?.version,
         }
@@ -376,7 +377,7 @@ export function graphProjection(specOf: OpLookup) {
     const projectDiff = (n: DiffMonitorNode) => {
       const plan = diffPlan(n, side => {
         const e = edgeTo(sheet.edges, { node: n.id, port: side });
-        const from = e ? endOf(e.from) : null;
+        const from = startOf(e);
         const kind = e ? diffValueKind(outputTypeOf(sheet, e.from)) : 'other';
         if (!e || !from) return { kind, end: null };
         return { kind, end: kind === 'record' ? `${recordJson(from)}.out` : from };
@@ -445,7 +446,7 @@ export function graphProjection(specOf: OpLookup) {
       if (!nodes[e.to.node]) continue;
       const target = nodeIn(sheet.nodes, e.to.node);
       const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
-      if (!endOf(e.from)) {
+      if (!startOf(e)) {
         // Template's slots have their own rule for no value
         if (!template) stop(e);
         continue;
@@ -490,12 +491,6 @@ export function graphProjection(specOf: OpLookup) {
         }
         continue;
       }
-      // A newer BinEye's converter: not this build's to run, so what it feeds waits as for
-      // an unplugged input
-      if (e.converter?.raw) {
-        if (!template) stop(e);
-        continue;
-      }
       // Omit incompatible list wires so their receivers wait for input.
       // The engine validates mismatches for single values.
       const ty = flowOf(sheet, e.to.node).typing;
@@ -535,7 +530,7 @@ export function graphProjection(specOf: OpLookup) {
       if (!inputs) continue;
       for (const [port, slot] of slots) {
         const e = inputs.get(port);
-        const from = e && !e.converter?.raw ? intoEnd(e) : null;
+        const from = e ? intoEnd(e) : null;
         if (!from || !e) continue;
         wires.push({ from, to: `${id}.${slot}` });
         const detector = specOf(DETECT_OP);
@@ -555,8 +550,8 @@ export function graphProjection(specOf: OpLookup) {
       // A Check row's path: its hidden Query's record
       const from = isCheckQuery(query)
         ? (wires.find(w => w.to === `${query}.in`)?.from ?? null)
-        : e && nodes[query]
-          ? endOf(e.from)
+        : nodes[query]
+          ? startOf(e)
           : null;
       if (!from) continue;
       const spec = specOf('record.path.query');
@@ -657,7 +652,7 @@ export function graphProjection(specOf: OpLookup) {
       if (n.kind !== 'monitor.text' && n.kind !== 'monitor.tree') continue;
       const e = edgeTo(sheet.edges, { node: n.id, port: MONITOR_IN });
       const fromNode = e && nodeIn(sheet.nodes, e.from.node);
-      const from = e ? endOf(e.from) : null;
+      const from = startOf(e);
       if (!e || !fromNode || !from) continue;
       const type = outputTypeOf(sheet, e.from);
       if (n.kind === 'monitor.text') textInputs.push({ ...n, from, type });
@@ -724,7 +719,7 @@ export function graphProjection(specOf: OpLookup) {
     for (const n of sheet.nodes) {
       if (n.kind !== 'monitor.entropy') continue;
       const e = edgeTo(sheet.edges, { node: n.id, port: MONITOR_IN });
-      const from = e ? endOf(e.from) : null;
+      const from = startOf(e);
       if (!e || !from) continue;
       entropyInputs.push({
         ...n,
@@ -767,7 +762,7 @@ export function graphProjection(specOf: OpLookup) {
         .sort((a, b) => a.raw.order - b.raw.order);
       for (const n of ordered) {
         const edge = edgeTo(sheet.edges, { node: n.id, port: 'in' });
-        const from = edge && !edge.converter?.raw ? intoEnd(edge) : null;
+        const from = edge ? intoEnd(edge) : null;
         outputs.push({
           port: n.raw.port,
           ...(from ? { from } : {}),
@@ -815,9 +810,11 @@ export function graphProjection(specOf: OpLookup) {
 
   /**
    * Where a wire's value comes from in the engine: its converter when one runs on it
-   * (`<to>~conv~<port>`), else its start through its reroutes
+   * (`<to>~conv~<port>`), else its start through its reroutes; nowhere behind a newer BinEye's
+   * converter, which this build doesn't run
    */
   function wireSource(sheet: BmSheet, edge: BmEdge): { node: string; port: string } | null {
+    if (edge.converter?.raw) return null;
     const conv = converterOf(sheet, edge);
     if (conv && !passesThrough(conv)) return { node: converterId(edge.to), port: 'out' };
     return engineEndOf(sheet, edge.from);

@@ -213,14 +213,16 @@ it('connects the chain output, takes a list at a single-value port (the chain ru
   expect(dropRefusal(sheet, from, input)).toBeNull();
   expect(canConnect(sheet, list, input)).toBe(true);
   expect(dropRefusal(sheet, list, input)).toBeNull();
-  expect(missingInput(sheet, 'instance', new Set(), () => false)).toBeNull();
+  expect(missingInput(sheet, 'instance', undefined, { source: () => false })).toBeNull();
   expect(
-    missingInput({ ...sheet, edges: [{ from, to: input }] }, 'instance', new Set(), () => false)
+    missingInput({ ...sheet, edges: [{ from, to: input }] }, 'instance', undefined, {
+      source: () => false,
+    })
   ).toBe('i1');
   // Per item: each output a list of its type
   const perItem = { ...sheet, edges: [{ from: list, to: input }] };
   expect(outputTypeOf(perItem, { node: 'instance', port: 'o1' })).toBe('list<bytes>');
-  expect(missingInput(perItem, 'instance', new Set(), () => true)).toBeNull();
+  expect(missingInput(perItem, 'instance', undefined, { source: () => true })).toBeNull();
 });
 
 it('takes a list on a port with a localized label, with no refusal to name it', () => {

@@ -28,7 +28,7 @@ import { outputRead } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
-import { missingInput } from '@/bitsmixer/stores/ports';
+import { wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { isNamedChainOutput, wiredPort, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
@@ -279,12 +279,12 @@ function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
   if (input) {
     const wire = wiredSource(s, input);
     const edge = s.edges.find(e => e.to.node === input.node && e.to.port === input.port);
-    if (!wire || !edge || edge.converter?.raw) return null;
+    if (!wire || !edge) return null;
     return {
       node: wire.resultId,
       port: wire.first ? undefined : wire.port,
       upstream: nodeTitle(s.nodes.find(n => n.id === edge.from.node)),
-      missing: missingInput(s, edge.from.node) !== null,
+      missing: wireIsEmpty(s, input),
     };
   }
   const view = s.nodes.find(n => n.id === monitor);
@@ -302,14 +302,7 @@ function valueOf(monitor: string, input?: BmEdge['to']): MonitorValue | null {
     node: end.node,
     port: wiredPort(s, e.to),
     upstream: nodeTitle(from),
-    missing:
-      missingInput(
-        s,
-        monitor,
-        undefined,
-        undefined,
-        view?.kind === 'monitor.check' ? e.to.port : undefined
-      ) !== null,
+    missing: wireIsEmpty(s, e.to),
   };
 }
 

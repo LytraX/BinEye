@@ -57,6 +57,12 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   ),
 }));
 
+// The ops' own inputs are wired from nothing here: their values count as there
+jest.mock('@/bitsmixer/stores/ports', () => ({
+  ...jest.requireActual<object>('@/bitsmixer/stores/ports'),
+  wireIsEmpty: () => false,
+}));
+
 // A source's state in the header (the document's links, which Jest doesn't load): not read here
 jest.mock('@/bitsmixer/features/nodes/status/source-status', () => ({
   SourceStatus: () => null,

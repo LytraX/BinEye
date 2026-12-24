@@ -3,13 +3,15 @@
  * converters, the engine's results and the sources the page holds.
  */
 import type { PortRef } from '@shared/domain/edges';
-import type { BmPort } from '@shared/tools/bitsmixer/projection/ports';
+import type { BmPort, ValueFacts } from '@shared/tools/bitsmixer/projection/ports';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
 import { pinNodeId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import {
   canWire,
+  emptyPorts,
   missingInputIn,
   takesWire,
+  waitsOn,
   wireRefusal,
   type DropRefusal,
 } from '@shared/tools/bitsmixer/edit/wires';
@@ -41,26 +43,52 @@ export function pinHasValue(tree: string, pin: string): boolean {
 }
 
 /**
- * Whether a Chain input of the sheet shown has a value (open-chain.ts sets it: inside an instance,
- * its port's wire or its default); on a tab every one has
+ * What an instance opened gives the sheet shown (open-chain.ts sets it): whether a Chain input has
+ * a value, by its port's wire or its default, and a node's promoted parameters whose wire outside
+ * brings none. On a tab nothing is missing
  */
-let boundaryHasValue: (node: string) => boolean = () => true;
+type InstanceFacts = Required<Pick<ValueFacts, 'boundary' | 'promoted'>>;
+let instanceFacts: InstanceFacts = { boundary: () => true, promoted: () => [] };
 
-export function setBoundaryHasValue(fn: (node: string) => boolean): void {
-  boundaryHasValue = fn;
+export function setInstanceFacts(facts: InstanceFacts): void {
+  instanceFacts = facts;
 }
 
+const pageFacts = (): ValueFacts => ({
+  source: id => sourceValue(id) !== null,
+  pin: pinHasValue,
+  ...instanceFacts,
+});
+
+/** The port a node of the sheet shown waits on; a chain's by its output, its first without one */
 export function missingInput(
   sheet: BmSheet,
   nodeId: string,
-  seen = new Set<string>(),
-  hasValue: (source: string | null) => boolean = s => sourceValue(s) !== null,
-  onlyPort?: string
+  output?: string,
+  facts: ValueFacts = {}
 ): string | null {
-  return missingInputIn(sheet, nodeId, seen, hasValue, pinHasValue, boundaryHasValue, onlyPort);
+  return missingInputIn(sheet, nodeId, { ...pageFacts(), ...facts }, { output });
 }
 
-/** Whether the wire into a port brings no value (`missingInput`, of that port alone) */
+/** The first port a node waits on, whichever of its outputs needs it (a chain's) */
+export function waitedInput(sheet: BmSheet, nodeId: string): string | null {
+  return waitsOn(sheet, nodeId, pageFacts());
+}
+
+/** The ports of an instance with nothing in them, on the sheet that holds it (`facts`: its own) */
+export function emptyInstancePorts(
+  sheet: BmSheet,
+  instance: string,
+  facts: InstanceFacts
+): readonly string[] {
+  const node = sheet.nodes.find(n => n.id === instance);
+  // A pin's answer is the sheet shown's: above it, the engine's error says what a pin lacks
+  return node?.kind === 'chain'
+    ? emptyPorts(sheet, node, { source: id => sourceValue(id) !== null, ...facts })
+    : [];
+}
+
+/** Whether the wire into a port brings no value (`wireEmpty`), or there's no wire */
 export function wireIsEmpty(sheet: BmSheet, to: PortRef): boolean {
-  return missingInput(sheet, to.node, undefined, undefined, to.port) !== null;
+  return missingInputIn(sheet, to.node, pageFacts(), { port: to.port }) !== null;
 }

@@ -115,6 +115,30 @@ it('waits headlessly for slots, debounces text, and restores the current referen
   expect(value(project('tab-a', 2), report.id)).toHaveProperty('pending');
 });
 
+it('says a slot has nothing for a wire that brings none, and never asks for its value', async () => {
+  jest.useFakeTimers();
+  const { runtime, request, published } = setup();
+  const source = '1';
+  const slot = { node: report.id, port: reportPortId('score') };
+  const newer = { op: 'text.newer.op', opVersion: 1, params: {} };
+  for (const [value, converter] of [
+    [null, undefined],
+    [{ hex: '41' }, { op: 'text.newer.op', params: {}, raw: newer }],
+  ] as const) {
+    const sheet: BmSheet = {
+      nodes: [report, { id: 'file', kind: 'file', ...position, source }],
+      edges: [{ from: { node: 'file', port: 'out' }, to: slot, ...(converter && { converter }) }],
+    };
+    published.length = 0;
+    const graph = projectGraph(sheet, () => value);
+    runtime.project(graph, sheet, {}, value ? 'newer' : 'missing', '', 1);
+    runtime.synced();
+    await jest.advanceTimersByTimeAsync(200);
+    expect(published[0]).toContain('engine.errors.inputMissing');
+  }
+  expect(request).not.toHaveBeenCalled();
+});
+
 it('renders each instance from its own boundary inputs without mounting Report', async () => {
   jest.useFakeTimers();
   const store = useSheetStore.getState;

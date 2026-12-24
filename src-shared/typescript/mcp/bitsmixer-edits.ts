@@ -16,12 +16,7 @@ import { brokenRepeat } from '../tools/bitsmixer/edit/repeat';
 import { bmDrawing } from '../tools/bitsmixer/edit/node-drawing';
 import type { NewNode } from '../tools/bitsmixer/edit/new-node';
 import { dropHintText } from '../tools/bitsmixer/edit/wire-words';
-import {
-  converterOf,
-  firstOutputPort,
-  missingInputIn,
-  portsOf,
-} from '../tools/bitsmixer/edit/wires';
+import { converterOf, firstOutputPort, waitsOn, portsOf } from '../tools/bitsmixer/edit/wires';
 import { opTitle, specOf } from '../tools/bitsmixer/ops';
 import { givenName } from '../tools/bitsmixer/projection/node-names';
 import type { CheckRow } from '../tools/bitsmixer/projection/check';
@@ -689,7 +684,7 @@ export function sheetErrors(doc: edits.EditedDocument): NodeError[] {
       else if (brokenBypass(node)) wrong('bypass');
       else if (brokenRepeat(node)) wrong('repeat');
       else if (node.kind !== 'reroute' && node.kind !== 'input' && node.kind !== 'input.number') {
-        const port = missingInputIn(sheet as BmSheet, node.id);
+        const port = waitsOn(sheet as BmSheet, node.id);
         if (port !== null) wrong('noInput', port);
       }
     }

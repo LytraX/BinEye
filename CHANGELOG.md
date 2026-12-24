@@ -115,8 +115,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 - BitsMixer: an operation no longer uses the value typed on a parameter while a wire comes into it and
   brings nothing, as from a missing file. It gave a wrong result without a word, an XOR with the typed
-  key for one. The node now says "no input" with the parameter's name. The same goes for a chain's
-  parameters and inputs, and for what is inside a chain.
+  key for one. The node now says "no input" with the parameter's name. The same goes for a chain, where
+  only the outputs that need the parameter or the input wait, and for what is inside a chain.
+- BitsMixer: a Check and a Report say that a wire brings no value where a newer version of BinEye put a
+  conversion on it that this one doesn't know. They used the value as it was before the conversion.
+- BitsMixer: a chain that runs for each item of a list or repeats no longer reads an output with nothing
+  in it, of a chain inside it, as empty bytes. Its other outputs still give their value.
 - BitsMixer: in the desktop app, saving over a file keeps the old one until the new one is complete.
   A save that is cancelled, or that fails, no longer leaves you without both. In a folder that
   allows no new files, such a save can still leave part of the data in the file.

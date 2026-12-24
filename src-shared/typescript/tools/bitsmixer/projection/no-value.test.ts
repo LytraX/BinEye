@@ -6,23 +6,33 @@
  */
 import { opSpecs } from 'virtual:bitsmixer-ops';
 import type { BmChain, BmGraph } from '../client/types';
-import { chainInputDefaultEnd } from './index';
 import { graphProjection } from './graph';
+import { hiddenOwner } from './hidden-ids';
 import { portRules } from './ports';
+import { DEFAULT_REPEAT } from './repeat-form';
+import { reportPortId } from './report-markdown';
 import type { BmEdge, BmSheet, BmUiNode } from './sheet';
 
 const specs = new Map(opSpecs.map(spec => [spec.id, spec]));
 const specOf = (id: string) => specs.get(id);
 const { projectGraph } = graphProjection(specOf);
-const { missingInput } = portRules(specOf);
+const { missingInput, wireEmpty } = portRules(specOf);
 
 const at = { x: 0, y: 0 };
-const hash = `sha256:${'0'.repeat(64)}`;
-/** A chain of two inputs, the second with a default, and two outputs, the second with nothing in it */
-const definition = {
+const hashOf = (n: number) => `sha256:${String(n).repeat(64)}`;
+
+/**
+ * Chains of two inputs, the second with a default. In the first, o1 is made from A, o2 from A and
+ * the promoted key, o3 from B, and o4 from nothing. The others hold it, run once or repeated: A
+ * goes to its A, B to its key
+ */
+const PARTS = hashOf(0);
+const HOLDS = hashOf(1);
+const REPEATS = hashOf(2);
+const definitionOf = (hash: string) => ({
   hash,
-  params: [],
-  pair: null,
+  params: hash === PARTS ? [{ id: 'k', order: 0, targets: [{ node: 'x', param: 'key' }] }] : [],
+  pair: { from: 'i1', to: 'o1' },
   sheet: {
     nodes: [
       { type: 'chainInput', id: 'i1', port: 'i1', valueType: 'bytes', order: 0, name: 'A' },
@@ -30,24 +40,84 @@ const definition = {
         ...{ type: 'chainInput', id: 'i2', port: 'i2', valueType: 'bytes', order: 1, name: 'B' },
         default: { form: 'hex', value: '01' },
       },
-      { type: 'chainOutput', id: 'o1', port: 'o1', valueType: 'bytes', order: 0, name: 'Out' },
-      { type: 'chainOutput', id: 'o2', port: 'o2', valueType: 'bytes', order: 1, name: 'None' },
+      { type: 'op', id: 'x', op: 'bits.logic.xor', params: { key: { hex: '01' } } },
+      ...[1, 2, 3, 4].map(n => ({
+        ...{ type: 'chainOutput', id: `o${n}`, port: `o${n}`, valueType: 'bytes', order: n },
+        name: `Out ${n}`,
+      })),
     ],
     edges: [],
   },
+});
+
+const boundary = {
+  i1: { type: 'chainInput', port: 'i1', valueType: 'bytes' },
+  i2: { type: 'chainInput', port: 'i2', valueType: 'bytes', default: { hex: '01' } },
 };
+const outputs = (from: (n: number) => string | undefined) =>
+  [1, 2, 3, 4].map(n => ({ port: `o${n}`, from: from(n), valueType: 'bytes' }));
+const holding = (runs: object) => ({
+  nodes: { ...boundary, c: { type: 'chain', chain: PARTS, params: {}, ...runs } },
+  wires: [
+    { from: 'i1.out', to: 'c.i1' },
+    { from: 'i2.out', to: 'c.k' },
+  ],
+  outputs: outputs(n => `c.o${n}`),
+  params: [],
+  pair: { from: 'i1', to: 'o1' },
+});
+const repeat = DEFAULT_REPEAT;
 const chains = {
   graph: {
-    [hash]: {
-      nodes: {},
-      outputs: [
-        { port: 'o1', from: 'x.out', valueType: 'bytes' },
-        { port: 'o2', valueType: 'bytes' },
+    [PARTS]: {
+      nodes: {
+        ...boundary,
+        r: { type: 'op', op: 'bytes.order.reverse' },
+        x: { type: 'op', op: 'bits.logic.xor', params: { key: { hex: '01' } } },
+        d: { type: 'op', op: 'bytes.order.reverse' },
+      },
+      wires: [
+        { from: 'i1.out', to: 'r.in' },
+        { from: 'i1.out', to: 'x.in' },
+        { from: 'i2.out', to: 'd.in' },
       ],
-    } as unknown as BmChain,
-  },
+      outputs: outputs(n => ['r.out', 'x.out', 'd.out'][n - 1]),
+      params: [{ id: 'k', targets: ['x.key'] }],
+      pair: { from: 'i1', to: 'o1' },
+    },
+    [HOLDS]: holding({}),
+    [REPEATS]: holding({ repeat }),
+  } as unknown as Record<string, BmChain>,
   names: {},
 };
+
+/** An instance: its definition, how it runs, and what comes into its ports (null: no wire) */
+interface Instance {
+  hash: string;
+  runs: 'once' | 'repeated' | 'bypassed';
+  a: boolean | null;
+  b: boolean | null;
+  key: boolean | null;
+}
+
+/** Whether an instance's output has a value */
+function instanceGives({ hash, runs, a, b, key }: Instance, port: string): boolean {
+  const main = a === true;
+  if (runs === 'bypassed') return port === 'o1' && main;
+  if ((runs === 'repeated' || hash === REPEATS) && !main) return false;
+  // What the first definition gets, in the instance or inside it
+  const [fixed, ownKey] = hash === PARTS ? [b, key] : [true, b];
+  switch (port) {
+    case 'o1':
+      return main;
+    case 'o2':
+      return main && ownKey !== false;
+    case 'o3':
+      return fixed !== false;
+    default:
+      return false;
+  }
+}
 
 function randomOf(seed: number) {
   let state = seed;
@@ -61,6 +131,8 @@ interface Made {
   sheet: BmSheet;
   /** Every output of the sheet, `node.port`, and whether it has a value */
   has: Map<string, boolean>;
+  /** The wired letters of the Checks and slots of the Reports, and whether they get a value */
+  read: Map<string, boolean>;
   sources: Map<string, boolean>;
 }
 
@@ -70,6 +142,7 @@ function randomSheet(seed: number): Made {
   const nodes: BmUiNode[] = [];
   const edges: BmEdge[] = [];
   const has = new Map<string, boolean>();
+  const read = new Map<string, boolean>();
   const sources = new Map<string, boolean>();
   /** Wires a port, two times of three: `true`, `false` for one without a value, null for no wire */
   const wire = (node: string, port: string): boolean | null => {
@@ -90,7 +163,7 @@ function randomSheet(seed: number): Made {
     const id = `n${k}`;
     const op = (name: string, params: object = {}, more: object = {}) =>
       nodes.push({ kind: 'op', id, op: name, params, ...at, ...more } as unknown as BmUiNode);
-    switch (random(8)) {
+    switch (random(10)) {
       case 0: {
         const value = random(3) > 0;
         sources.set(`s${k}`, value);
@@ -131,11 +204,39 @@ function randomSheet(seed: number): Made {
         break;
       }
       case 6: {
-        nodes.push({ kind: 'chain', id, definition, raw: {}, params: {}, ...at } as never);
-        const main = wire(id, 'i1');
-        const other = wire(id, 'i2');
-        has.set(`${id}.o1`, main === true && other !== false);
-        has.set(`${id}.o2`, false);
+        const hash = [PARTS, PARTS, HOLDS, REPEATS][random(4)];
+        const runs = (['once', 'repeated', 'bypassed'] as const)[random(3)];
+        nodes.push({
+          ...{ kind: 'chain', id, definition: definitionOf(hash), params: {}, ...at },
+          raw: runs === 'bypassed' ? { bypass: true } : {},
+          ...(runs === 'repeated' ? { repeat } : {}),
+        } as never);
+        const a = wire(id, 'i1');
+        const b = wire(id, 'i2');
+        const key = hash === PARTS ? wire(id, 'k') : null;
+        for (const port of ['o1', 'o2', 'o3', 'o4'])
+          has.set(`${id}.${port}`, instanceGives({ hash, runs, a, b, key }, port));
+        break;
+      }
+      case 7: {
+        const row = { id: 'r1', what: { input: 'a', prop: 'size' }, test: 'gt' };
+        nodes.push({
+          ...{ kind: 'monitor.check', id, inputs: ['a'], width: 1, height: 1, ...at },
+          rows: [{ ...row, against: { kind: 'typed', text: '0' } }],
+        } as unknown as BmUiNode);
+        const letter = wire(id, 'a');
+        if (letter !== null) read.set(`${id}.a`, letter);
+        break;
+      }
+      case 8: {
+        const slot = { text: '${x}', syntax: 'dollar', slots: [{ name: 'x' }], images: [] };
+        nodes.push({
+          ...{ kind: 'monitor.report', id, mode: 'preview', width: 1, height: 1, ...at },
+          ...slot,
+        } as unknown as BmUiNode);
+        const port = reportPortId('x');
+        const value = wire(id, port);
+        if (value !== null) read.set(`${id}.${port}`, value);
         break;
       }
       default:
@@ -143,7 +244,7 @@ function randomSheet(seed: number): Made {
         has.set(`${id}.out`, wire(id, 'in') === true);
     }
   }
-  return { sheet: { nodes, edges, chains }, has, sources };
+  return { sheet: { nodes, edges, chains }, has, read, sources };
 }
 
 /** Whether the engine gives a node's output a value: what it says it does with `noValue` */
@@ -159,32 +260,50 @@ function engineGives(graph: BmGraph, node: string, port: string): boolean {
     return engineGives(graph, from.slice(0, dot), from.slice(dot + 1));
   };
   if (n.type === 'op' && n.bypass) return wired('in') === true;
+  const stopped = (id: string) => (n.noValue?.includes(id) ? false : wired(id));
+  if (n.type === 'chain')
+    return instanceGives(
+      {
+        hash: n.chain,
+        runs: n.bypass ? 'bypassed' : n.repeat ? 'repeated' : 'once',
+        a: stopped('i1'),
+        b: stopped('i2'),
+        key: stopped('k'),
+      },
+      port
+    );
   if (n.noValue?.length || into.some(w => wired(w.to.slice(node.length + 1)) === false))
     return false;
-  const output = n.type === 'chain' ? graph.chains?.[n.chain]?.outputs : undefined;
-  if (output && !output.find(o => o.port === port)?.from) return false;
-  return wired(n.type === 'chain' ? 'i1' : 'in') === true;
+  return wired('in') === true;
 }
 
 it('gives no value from a wire that has none, on 3000 random sheets', () => {
-  expect(chainInputDefaultEnd(definition.sheet.nodes[1] as never, 'i2')).not.toBeNull();
   let without = 0;
   for (let seed = 1; seed <= 3000; seed++) {
-    const { sheet, has, sources } = randomSheet(seed);
+    const { sheet, has, read, sources } = randomSheet(seed);
     const graph = projectGraph(sheet, source =>
       source && sources.get(source) ? { hex: '00' } : null
     );
+    const facts = { source: (s: string | null) => !!s && sources.get(s) === true };
     for (const [end, value] of has) {
       const [node, port] = end.split('.');
+      const missing = missingInput(sheet, node, facts, { output: port });
+      const wire = { from: { node, port }, to: { node: 'any', port: 'in' } };
+      const gives = missing === null && !wireEmpty(sheet, wire, facts);
+      expect({ seed, end, value: gives }).toEqual({ seed, end, value });
       const reroute = sheet.nodes.some(n => n.id === node && n.kind === 'reroute');
-      // A chain's second output is asked of what reads it: the chain itself runs
-      if (port !== 'o2') {
-        const missing = missingInput(sheet, node, new Set(), s => !!s && sources.get(s) === true);
-        expect({ seed, end, value: missing === null }).toEqual({ seed, end, value });
-      }
       if (!reroute)
         expect({ seed, end, value: engineGives(graph, node, port) }).toEqual({ seed, end, value });
       if (!value) without++;
+    }
+    for (const [end, value] of read) {
+      const [node, port] = end.split('.');
+      const given = missingInput(sheet, node, facts, { port }) === null;
+      expect({ seed, end, value: given }).toEqual({ seed, end, value });
+      // A row whose letter has no value is counted, and none of its ops is in the graph
+      if (port !== 'a') continue;
+      const ops = Object.keys(graph.nodes).filter(id => hiddenOwner(id) === node);
+      expect({ seed, end, value: ops.length > 1 }).toEqual({ seed, end, value });
     }
   }
   expect(without).toBeGreaterThan(3000);

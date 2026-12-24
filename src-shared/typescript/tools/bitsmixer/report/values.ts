@@ -245,3 +245,9 @@ export async function readReportSlot(
 export function reportReadError(error: unknown): ReportValue {
   return { kind: 'error', text: reportErrorText(error) };
 }
+
+/** What a slot says whose wire brings no value */
+export function reportNoValue(name: string): ReportValue {
+  const key = 'engine.errors.inputMissing';
+  return reportReadError(new BmError('op-error', key, { key, values: { name } }));
+}

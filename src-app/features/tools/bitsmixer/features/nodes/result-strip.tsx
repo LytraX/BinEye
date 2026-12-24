@@ -142,7 +142,7 @@ export const ResultStrip = memo(function ResultStrip({
   const otherPort = port !== undefined && port !== firstPort;
   const status = useEngineStore(s => s.status[nodeId]);
   const cancelled = useEngineStore(s => s.cancelled[nodeId] === true);
-  const missing = useSheetStore(s => missingInput(s, nodeId));
+  const missing = useSheetStore(s => missingInput(s, nodeId, shownPort));
   const noInput = missing !== null;
   const waitsOn = useSheetStore(s =>
     missing === null
@@ -227,7 +227,9 @@ export const ResultStrip = memo(function ResultStrip({
   const portError = listOut && list.state === 'error' ? list.error : portResult?.error;
   // The first output can fail alone, and the node's error is then only that one's
   const hasOwnValue = otherPort && (listOut ? list.state === 'value' : portHead !== undefined);
-  const nodeError = status?.state === 'error' ? status.error : result?.error;
+  // An instance's state is an error when any output of it fails: its first one's is its result's
+  const nodeError =
+    status?.state === 'error' && chainOutput === null ? status.error : result?.error;
   const error = unwired
     ? undefined
     : independent

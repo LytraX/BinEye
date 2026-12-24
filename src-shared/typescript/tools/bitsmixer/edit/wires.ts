@@ -40,6 +40,9 @@ export const {
   neededConverter,
   converterOf,
   missingInput: missingInputIn,
+  waitsOn,
+  wireEmpty,
+  emptyPorts,
 } = rules;
 
 /** Tree records and reroutes draw only their side sockets. */

@@ -70,6 +70,18 @@ const AS_BYTES = {
 };
 
 describe('a Report', () => {
+  it('has no value from a wire whose converter is a newer BinEye’s, never the unconverted one', async () => {
+    const manifest = reportDocument('Said: {a}.');
+    const converter = { op: 'text.newer.op', opVersion: 1, params: {} };
+    Object.assign(manifest.sheets[0], {
+      edges: [],
+      convertedEdges: [{ ...slotWire('a', 'a'), converter }],
+    });
+    const values = { 'a:out': TEXT, ...AS_BYTES };
+    const { stdout } = await runProgram({ manifest, values }, ['run', '/work/doc.bineye']);
+    expect(stdout).toBe(`Said: Nothing comes into a.\n${SIGNATURE}`);
+  });
+
   it('is its page as Markdown, signed as the app saves it', async () => {
     const manifest = reportDocument('Said: {a}.');
     const values = { 'a:out': TEXT, ...AS_BYTES };

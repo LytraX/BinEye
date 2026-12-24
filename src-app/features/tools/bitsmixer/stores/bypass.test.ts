@@ -185,9 +185,9 @@ describe('the sheet', () => {
       nodes: [file('f'), op('c', CONCAT, true), op('q', QUERY, true), op('x', XOR)],
       edges: [edge('f', 'out', 'c', 'a'), edge('q', 'count', 'x', 'in')],
     };
-    const has = () => true;
-    expect(missingInput(s, 'c', new Set(), has)).toBeNull();
-    expect(missingInput(s, 'x', new Set(), has)).toBe('in');
+    const has = { source: () => true };
+    expect(missingInput(s, 'c', undefined, has)).toBeNull();
+    expect(missingInput(s, 'x', undefined, has)).toBe('in');
   });
 });
 

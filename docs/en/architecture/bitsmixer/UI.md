@@ -3069,9 +3069,11 @@ A pin gives a value of the tree out on a port (the plan's "Pin lifecycle", agree
   | wrong kind       | the item doesn't fit the type (an integer past 1024 bits, past binary64) | no value                       |
   | several matches  | the path finds more than one                                             | no value, with _use the first_ |
 
-  **No value** is what an unwired input gives: `missingInput` (stores/ports.ts) counts a wire from a
-  pin with no value as missing, a wired parameter's too, so the nodes after it say _no input_, wait,
-  and ask again by themselves when the pin's value comes back (the runtime refreshes what the
+  **No value** is what an unwired input gives. Whether a wire brings a value is one question,
+  `wireEmpty` (`projection/ports.ts`; the page's `wireIsEmpty`, stores/ports.ts), asked for every port:
+  an op's inputs and parameters, a chain's ports, a view, a Check's letter, a Report's slot. A pin
+  with no value brings none, nor does a wire with a newer BinEye's converter, so the nodes after it
+  say _no input_, wait, and ask again by themselves when the pin's value comes back (the runtime refreshes what the
   monitor feeds when a pin's strip answers). The engine's graph never depends on it: it's made before
   a pin answers, so a Check's row after a pin is always in it, and says the pin's own error.
 
@@ -5247,10 +5249,11 @@ unchanged, with no copy (ENGINE.md, "Bypass and limits"). The page's half:
   The result strip shows the value going out (the input's), dimmed. The status icon says
   _Bypassed_ with _Turn on_ (above).
 - **The other outputs** (Query's `count`) say "no value while bypassed". Their wires aren't the
-  engine's (the glue leaves them out), and `missingInput` counts them as unplugged: what reads them
+  engine's (the glue leaves them out), and `wireEmpty` counts them as unplugged: what reads them
   waits as for an unplugged input ("no input"). A wired parameter is asked the same way, and the
   value typed on it isn't used: the strip names it, "no input: Key", as it does an input the node can
-  go without. A bypassed node needs only the input it passes on
+  go without. A chain's output waits only on the ports it's made from (`emptyOutputs`, which follows
+  the engine's), and its strip names them; the others give their value. A bypassed node needs only the input it passes on
   (a bypassed Concat with `b` unwired still gives `a`).
 - **A document bypassing an op that can't be** opens as it is: the engine loads it and fails the
   node with `bypassNoPair`, the nodes after it say it failed, the rest runs, and its status offers

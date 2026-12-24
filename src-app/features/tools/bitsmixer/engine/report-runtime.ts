@@ -10,7 +10,9 @@ import {
 } from '@shared/tools/bitsmixer/projection/report-view-options';
 import type { BmSheet, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { InlineDataDoc } from '@shared/format/bitsmixer/schema';
-import { liftedPorts, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
+import { liftedPorts, wiredSource, wireEmpty } from '@shared/tools/bitsmixer/edit/wires';
+import { edgeTo } from '@shared/tools/bitsmixer/projection/lookup';
+import type { ValueFacts } from '@shared/tools/bitsmixer/projection/ports';
 import { isRuntimeSource, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { colouredReportParts, reportHtml } from '@shared/tools/bitsmixer/report/export';
 import { readReportViewExport } from '@shared/tools/bitsmixer/report/view-export';
@@ -23,6 +25,7 @@ import {
 } from '@shared/tools/bitsmixer/report/render';
 import {
   readReportSlot,
+  reportNoValue,
   reportReadError,
   type ReportSlotSource,
 } from '@shared/tools/bitsmixer/report/values';
@@ -335,8 +338,21 @@ export class ReportRuntime {
       const views = new Map<string, Cell>();
       const sources = new Map<string, ReportSlotSource>();
       const markdown = reportMarkdown(node);
+      const given = new Set(
+        scope.sheet.nodes.flatMap(n =>
+          'source' in n && n.source && scope.nodes[n.id] ? [n.source] : []
+        )
+      );
+      const facts: ValueFacts = { source: id => id !== null && given.has(id) };
       for (const name of markdown.names) {
         const port = reportPortId(name);
+        const edge = edgeTo(scope.sheet.edges, { node: node.id, port });
+        if (!edge) continue;
+        if (!scope.grouped && wireEmpty(scope.sheet, edge, facts)) {
+          const value = reportNoValue(name);
+          cells.set(name, { key: 'empty', value, read: () => Promise.resolve(value) });
+          continue;
+        }
         const wired = wiredSource(scope.sheet, { node: node.id, port });
         if (!wired) continue;
         const end = address(scope, wired.resultId, wired.port);

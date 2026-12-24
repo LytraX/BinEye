@@ -86,6 +86,7 @@ import {
 import { nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { portNames } from '@shared/tools/bitsmixer/projection/node-names';
 import { nameTaken, numberedName } from '@shared/utils/names';
+import { emptyInstancePorts } from './ports';
 import { EMPTY_DRAFTS } from './param-drafts';
 import { moveVersionViews, versionViewKey } from './pin-drafts';
 import { catalogueOf, dropChain, heldChainIds, useChainsStore, versionOf } from './chains';
@@ -1419,6 +1420,9 @@ export function chainInputSource(
   let level = levels.length - 1;
   let node = id;
   let nodes: readonly BmUiNode[] = useSheetStore.getState().nodes;
+  const given = nodes.find(n => n.id === node);
+  if (given?.kind === 'chainInput' && emptyOutside().includes(given.raw.port))
+    return { none: true };
   while (level > base) {
     const boundary = nodes.find(n => n.id === node);
     if (boundary?.kind !== 'chainInput') return null;
@@ -1456,6 +1460,60 @@ export function chainInputSource(
     if (boundary?.kind === 'chainInput' && !aloneValue(boundary.raw)) return { none: true };
   }
   return null;
+}
+
+let outside: { reads: unknown[]; ports: readonly string[] } | null = null;
+
+/**
+ * The ports and promoted parameters of the instance shown opened that have nothing in them, by the
+ * sheets above it: neither a default inside nor the value typed in the definition stands in for a
+ * wire that brings nothing. None on a tab, or in a definition opened on its own
+ */
+function emptyOutside(): readonly string[] {
+  const { levels, above } = useOpenChain.getState();
+  const reads = [levels, above, useSourceStore.getState().sources];
+  if (outside && outside.reads.every((read, i) => read === reads[i])) return outside.ports;
+  const base = baseLevel(levels);
+  let ports: readonly string[] = [];
+  for (let level = base + 1; level < levels.length; level++) {
+    const sheet = above[level];
+    const instance = levels[level].instance;
+    if (!sheet || !instance) return [];
+    const { nodes, edges, chains } = sheet;
+    const around = level > 0 ? levels[level - 1].chain.hash : null;
+    const none = ports;
+    ports = emptyInstancePorts({ nodes, edges, chains }, instance, {
+      boundary: id => {
+        const n = nodes.find(x => x.id === id);
+        if (n?.kind !== 'chainInput') return true;
+        return level - 1 > base ? !none.includes(n.raw.port) : level === 0 || aloneValue(n.raw);
+      },
+      promoted: id => (level - 1 > base ? emptyPromoted(chains, around, none, id) : []),
+    });
+  }
+  outside = { reads, ports };
+  return ports;
+}
+
+/** A node's parameters that a definition promotes and whose wire outside brings nothing */
+function emptyPromoted(
+  chains: BmSheet['chains'],
+  hash: string | null,
+  ports: readonly string[],
+  node: string
+): readonly string[] {
+  if (!ports.length || !hash) return [];
+  return (chains?.graph[hash]?.params ?? [])
+    .filter(p => ports.includes(p.id))
+    .flatMap(p => p.targets)
+    .flatMap(to => (to.startsWith(`${node}.`) ? [to.slice(node.length + 1)] : []));
+}
+
+/** A node's parameters shown whose value the instance opened promotes and has no value for */
+export function chainPromotedEmpty(node: string): readonly string[] {
+  const level = useOpenChain.getState().levels.at(-1);
+  if (!level?.instance) return [];
+  return emptyPromoted(useSheetStore.getState().chains, level.chain.hash, emptyOutside(), node);
 }
 
 /** A Chain input's value in a definition opened on its own: its test value, else its default */
