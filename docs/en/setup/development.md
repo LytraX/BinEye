@@ -72,7 +72,7 @@ node scripts/cli/check-containers.mjs --package <folder>/bineye-cli-<v>-linux-x6
 The platforms are `win64`, `win-arm64`, `macos-arm64`, `macos-x64` and `linux-x64`. `package.mjs` strips
 the program, and on macOS signs it ad hoc. `check-package.mjs` unpacks the file into the empty folder,
 checks what is in it, the processor and what the program needs from the system, and with `--run` its
-version and the three checks below (`check-examples.mjs`, `check-writes.mjs`, `check-mcp.mjs`).
+version and the checks below (`check-examples.mjs`, `check-writes.mjs`, `check-images.mjs`, `check-mcp.mjs`).
 `check-containers.mjs` runs the Linux program in clean Ubuntu 22.04, Debian 12 and Ubuntu 24.04 images,
 without a network, with `bwrap`. On Linux, `bineye-cli` links libstdc++ and libgcc in, and needs only
 glibc 2.35 or newer; on Windows it is built with the static triplets and needs no DLL beside it.

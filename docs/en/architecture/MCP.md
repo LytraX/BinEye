@@ -621,4 +621,5 @@ with its own data folder: `node scripts/cli/check-mcp.mjs --program PATH --work 
 checks is that one's `--mcp`. On Windows it also reaches the data folder through
 `\\localhost`, `subst` and `net use`. `scripts/cli/check-writes.mjs` writes a result of each kind
 into a file (bytes, text, a Check, a Diff's patch, a Report in Markdown and HTML) and compares it
-with `--format raw`.
+with `--format raw`. `scripts/cli/check-images.mjs` runs an image: its text and JSON, its PNG in a file, which
+it decodes, what's refused, and the exit codes.
