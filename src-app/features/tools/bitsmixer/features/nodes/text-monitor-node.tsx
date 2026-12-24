@@ -52,6 +52,7 @@ import {
 import { useLineIndex } from '@/bitsmixer/features/text/use-line-index';
 import { useSteadyText } from '@/bitsmixer/utils/use-steady-text';
 import { useOutputState } from './use-wired-source';
+import { useFailedTitle } from './error-node-title';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { firstOutputPort, portOf } from '@shared/tools/bitsmixer/edit/wires';
@@ -68,7 +69,6 @@ import {
 } from '@/bitsmixer/features/text/use-auto-encoding';
 import { formatSize } from '@shared/utils/format-size';
 import { BmNodeFrame, type BmNodeProps } from './bm-node-frame';
-import { nodeTitle } from './node-look';
 import { useEncodingReady } from '@/bitsmixer/features/encoding-picker/use-encoding-ready';
 import { monitorHeader } from './monitor-header';
 import { copyRange, MonitorCopyButton, useMonitorCopy } from './monitor-copy-button';
@@ -141,9 +141,6 @@ function TextMonitorViewImpl({
   const isImage = sourceType === 'image';
   const sourceIsText = (itemOf(sourceType) ?? sourceType) === 'text';
   const isListValue = isList(sourceType);
-  const sourceTitle = useSheetStore(s =>
-    source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
-  );
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -179,6 +176,7 @@ function TextMonitorViewImpl({
   const scalar = isScalar(scalarBase) ? scalarBase : null;
   // Another output's bytes or list say what it gave by their own reads: only a record's is asked
   const wired = useOutputState(recordMode || !sourcePort ? engineSource : null, sourcePort);
+  const failedTitle = useFailedTitle(wired?.error, source);
   const facts = useRecordFacts(
     recordMode && !noInput ? engineSource : null,
     recordMode,
@@ -478,7 +476,7 @@ function TextMonitorViewImpl({
   else if (isListValue && listInfo?.count === 0) empty = t('tools.bitsmixer.list.noItems');
   else if (!wired && (recordMode ? !facts : extent === 0 && size === null))
     empty = t('tools.bitsmixer.nodes.text.loading');
-  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: failedTitle });
 
   return (
     <div

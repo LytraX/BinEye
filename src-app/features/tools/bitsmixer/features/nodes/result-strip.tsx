@@ -11,7 +11,7 @@ import React, { memo, useState } from 'react';
 import cc from 'classcat';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { errorKind, errorText, opText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
+import { errorKind, errorText, opText, specOf } from '@shared/tools/bitsmixer/ops';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { STRIP_BYTES } from '@/bitsmixer/engine/strip-sizes';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -31,6 +31,7 @@ import { nodeTitle } from './node-look';
 import { waitedPortName } from './port-hover';
 import { ScalarSummary } from './scalar-value';
 import { ownOutputsAsked, usePortHeadResult } from './use-wired-source';
+import { useErrorNodeTitle } from './error-node-title';
 import { useRecordFacts } from './record-facts';
 import type { RecordFacts } from '@shared/tools/bitsmixer/record/record-facts';
 import { RecordChip, recordChipText } from './record-in-view';
@@ -42,7 +43,6 @@ import { imageText } from '@shared/tools/bitsmixer/image-text';
 import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { HtmlErrorsNote } from './html-errors-note';
 import { OutputFormatBadge } from './output-format-badge';
-import { engineScope, nodeOfEnginePath } from '@/bitsmixer/stores/open-chain';
 import styles from './bm-node.module.scss';
 import { NodeActionButton } from './node-action-button';
 
@@ -250,23 +250,7 @@ export const ResultStrip = memo(function ResultStrip({
     if (error.node && error.node !== nodeId && !error.node.startsWith(nodeId + '/')) return null;
     return chainErrorText(s, nodeId, error, status?.innerOp);
   });
-  const errorNodeTitle = useSheetStore(s => {
-    if (!error?.node || error.node === nodeId) return '';
-    // A wire's converter: its op, on the wire
-    if (converterReceiver(error.node)) {
-      const op = converterOpAt(s, error.node);
-      return t('tools.bitsmixer.sheet.converter.upstream', { op: op ? opTitle(op) : '' });
-    }
-    const shown = s.nodes.find(n => n.id === error.node);
-    if (shown) return nodeTitle(shown);
-    // Inside an instance: a node outside it (`/` and its engine path), or inside an inner instance
-    // (`part/dec`), named from the level that holds it
-    const path = error.node.startsWith('/')
-      ? error.node.slice(1)
-      : engineScope().prefix + error.node;
-    const named = nodeOfEnginePath(path);
-    return named ? nodeTitle(named) : path;
-  });
+  const errorNodeTitle = useErrorNodeTitle(error, nodeId);
 
   let content: React.ReactNode;
   let tone: string | undefined;
