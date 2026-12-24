@@ -159,7 +159,6 @@ export interface SheetState extends BmSheet, FrameActions {
    * an edit
    */
   selected: string[];
-  /** The sheet's frames */
   frames: readonly SheetFrame[];
   /** The selected frame: never with a node selected, and not the document's */
   selectedFrame: string | null;

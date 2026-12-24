@@ -249,10 +249,10 @@ describe.each([
   });
 
   it.each([
-    [{ do: 'add_frame' }, 'one of the two'],
-    [{ do: 'add_frame', x: 1, y: 2, width: 300 }, 'one of the two'],
-    [{ do: 'add_frame', nodes: ['n1'], x: 5 }, 'one of the two'],
-    [{ do: 'add_frame', nodes: [] }, 'one of the two'],
+    [{ do: 'add_frame' }, 'Give either nodes'],
+    [{ do: 'add_frame', x: 1, y: 2, width: 300 }, 'Give either nodes'],
+    [{ do: 'add_frame', nodes: ['n1'], x: 5 }, 'Give either nodes'],
+    [{ do: 'add_frame', nodes: [] }, 'Give either nodes'],
     [{ do: 'add_frame', nodes: ['nope'] }, 'no node'],
     [{ do: 'add_frame', x: 1, y: 2, width: 300, height: 20 }, 'height is at least 80'],
     [{ do: 'add_frame', nodes: ['n1'], title: 'x'.repeat(201) }, '200 characters'],

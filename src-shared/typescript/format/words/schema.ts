@@ -15,7 +15,8 @@
  * - a Reroute's `angleIn`/`angleOut` (always present; the defaults when absent);
  * - `edges`: edges to missing nodes are dropped, and a receiver port of a known node keeps its first
  *   edge only; `fromTwin` and `toTwin` are kept when they are `true`, absent otherwise;
- * - a calculator sheet's `frames`: what isn't a frame is dropped, and the list without any (`readFrames`);
+ * - a calculator sheet's `frames`: what isn't a frame is dropped, and an empty list is left out
+ *   (`readFrames`);
  * - the fields this reader doesn't know, on the document, a sheet, a known node or an edge, go into
  *   that object's `extra`. A field it knows and leaves out above isn't one of them.
  *
