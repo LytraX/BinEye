@@ -822,12 +822,10 @@ export function expandInstance(
   }
 
   const body = inner.nodes.filter(n => !isBoundary(n));
-  // An Input made for a port in a frame stays in it, so its left edge counts like a node's
+  // A framed port's place counts like a node's: its Input goes there, and wired, the frame reaches it
   const framed = inner.nodes.filter(
     n =>
       n.kind === 'chainInput' &&
-      n.raw.default !== undefined &&
-      !wiredInto.has(n.raw.port) &&
       inner.frames.some(
         frame =>
           nodesInFrame(frame, new Map([[n.id, { x: n.x, y: n.y, ...estimatedSize(n) }]])).length

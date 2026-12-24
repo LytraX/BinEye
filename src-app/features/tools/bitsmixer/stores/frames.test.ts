@@ -114,6 +114,7 @@ it('around Inputs is around the Chain inputs they become, and around Inputs agai
   expect(inIt()).toEqual([['a', 'b']]);
   goTo(0);
   expect(sheet().frames).toEqual([]);
+  flushHistory();
   const [chain] = sheet().nodes;
   expect(expand(chain.id)).toBe(true);
   const [frame] = sheet().frames;
@@ -124,6 +125,19 @@ it('around Inputs is around the Chain inputs they become, and around Inputs agai
   expect([frame.width, frame.height]).toEqual([before.frames[0].width, before.frames[0].height]);
   // Where it was: nothing that stands left of it is covered
   expect([frame.x, frame.y]).toEqual([before.frames[0].x, before.frames[0].y]);
+
+  // Also with a value wired into the port, which then makes no Input
+  flushHistory();
+  applyHistoryStep('undo');
+  const { x, y } = before.frames[0];
+  sheet().addNode({ kind: 'input', mode: 'text' }, { x: -900, y: 0 });
+  const other = sheet().nodes.find(n => n.kind === 'input');
+  const wired = sheet().nodes.find(n => n.kind === 'chain');
+  if (other?.kind !== 'input' || wired?.kind !== 'chain') throw new Error('no such nodes');
+  for (const port of ['i1', 'i2']) wire(other.id, wired.id, port);
+  expect(sheet().edges.filter(({ to }) => to.node === wired.id)).toHaveLength(2);
+  expect(expand(wired.id)).toBe(true);
+  expect(sheet().frames).toMatchObject([{ x, y }]);
 });
 
 it('in a built-in chain is shown, and isn’t changed', () => {
