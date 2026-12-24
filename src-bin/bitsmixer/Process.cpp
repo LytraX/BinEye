@@ -315,6 +315,7 @@ bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, b
                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     }
     if (h == INVALID_HANDLE_VALUE) {
+        f.code = static_cast<long>(GetLastError());
         error = lastError("CreateFile");
         return false;
     }
@@ -627,6 +628,7 @@ bool openDocForEngine(const std::string& utf8Path, bool create, OpenedFile& f, b
         fd = ::open(utf8Path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
     }
     if (fd < 0) {
+        f.code = errno;
         error = errnoText("open");
         return false;
     }

@@ -3,7 +3,7 @@
  * `window.bineye.storage` and `writeStorage` binding, installed before fresh store modules load),
  * not in localStorage. Flushes wait for the file write; the close hook and "start empty" too.
  */
-import type { HostStorageValues, WriteResult } from '@shared/host/bindings';
+import type { HostStorageValues, StorageWriteResult } from '@shared/host/bindings';
 import { parseFixture } from './format-test-utils';
 
 const KEY = 'bineye.session';
@@ -39,7 +39,7 @@ function installDesktop(
     storage: file,
     storageUnreadable: unreadable,
   };
-  window.writeStorage = jest.fn((json: string): Promise<WriteResult> => {
+  window.writeStorage = jest.fn((json: string): Promise<StorageWriteResult> => {
     if (fail) return Promise.resolve({ success: false, error: 'file-write-failed' });
     desktop.file = JSON.parse(json) as HostStorageValues;
     return Promise.resolve({ success: true });

@@ -7,6 +7,7 @@
 #endif
 #include "../utils/BindingGuard.h"
 #include <array>
+#include <cerrno>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -761,18 +762,46 @@ static std::filesystem::path pathFromUtf8(const std::string& path) {
     return std::filesystem::u8path(path);
 }
 
+// Why a write failed, as far as the system's `error` says
+static const char* writeError(const std::filesystem::path& path, int error) {
+    if (error == ENOSPC) return FSB_ERROR_DISK_FULL;
+    if (error != EACCES && error != EPERM && error != EROFS) return FSB_ERROR_FILE_WRITE_FAILED;
+    std::error_code ec;
+    switch (std::filesystem::status(path, ec).type()) {
+    case std::filesystem::file_type::not_found:
+        return FSB_ERROR_FOLDER_READ_ONLY;
+    case std::filesystem::file_type::regular:
+#ifdef _WIN32
+        // Windows also denies emptying a hidden file, which isn't read-only
+        if (!(GetFileAttributesW(path.c_str()) & FILE_ATTRIBUTE_READONLY) &&
+            (GetFileAttributesW(path.c_str()) & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)))
+            return FSB_ERROR_FILE_WRITE_FAILED;
+#endif
+        return FSB_ERROR_FILE_READ_ONLY;
+    default:
+        return FSB_ERROR_FILE_WRITE_FAILED;
+    }
+}
+
 // Write bytes as they are: binary mode, so Windows doesn't turn "\n" into "\r\n"
 static std::string writeBytes(const std::string& path, const std::string& bytes) {
     try {
-        std::ofstream file(pathFromUtf8(path), std::ios::out | std::ios::binary | std::ios::trunc);
+        const auto target = pathFromUtf8(path);
+        std::error_code ec;
+        const bool made = !std::filesystem::exists(target, ec) && !ec;
+        errno = 0;
+        std::ofstream file(target, std::ios::out | std::ios::binary | std::ios::trunc);
         if (!file.is_open()) {
-            return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
+            return createJsonResponse(false, "", writeError(target, errno));
         }
 
+        errno = 0;
         file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
         file.close();
         if (file.fail()) {
-            return createJsonResponse(false, "", FSB_ERROR_FILE_WRITE_FAILED);
+            const char* why = errno == ENOSPC ? FSB_ERROR_DISK_FULL : FSB_ERROR_FILE_WRITE_FAILED;
+            if (made) std::filesystem::remove(target, ec);
+            return createJsonResponse(false, "", why);
         }
 
         return createJsonResponse(true);

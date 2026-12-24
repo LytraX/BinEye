@@ -13,6 +13,9 @@ constexpr const char* FSB_ERROR_INVALID_ARGUMENTS = "invalid-arguments";
 constexpr const char* FSB_ERROR_FILE_NOT_FOUND = "file-not-found";
 constexpr const char* FSB_ERROR_FILE_READ_FAILED = "file-read-failed";
 constexpr const char* FSB_ERROR_FILE_WRITE_FAILED = "file-write-failed";
+constexpr const char* FSB_ERROR_FILE_READ_ONLY = "file-read-only";
+constexpr const char* FSB_ERROR_FOLDER_READ_ONLY = "folder-read-only";
+constexpr const char* FSB_ERROR_DISK_FULL = "disk-full";
 constexpr const char* FSB_ERROR_FILE_CHANGED = "file-changed";
 constexpr const char* FSB_ERROR_UNSUPPORTED_PLATFORM = "unsupported-platform";
 

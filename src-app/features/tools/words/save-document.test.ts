@@ -3,7 +3,10 @@ import '@i18n';
 import { createEmptyDocument } from '@shared/format/words';
 import { fileSystem } from '@utils/filesystem';
 import { openDocument, useViewStateStore } from '@/words/stores';
-import { saveWordsDocument, wordsSavesEnd } from './save-document';
+import { showSnack } from '@shared/ui/snack';
+import { saveWordsAsUser, saveWordsDocument, wordsSavesEnd } from './save-document';
+
+jest.mock('@shared/ui/snack', () => ({ showSnack: jest.fn() }));
 
 const open = (name: string) =>
   openDocument(createEmptyDocument(), { name, path: `C:/${name}` }, { unsaved: true });
@@ -41,4 +44,21 @@ it('is waited for by the toolbar’s Close', async () => {
   await new Promise(resolve => setTimeout(resolve, 10));
   expect(ended).toHaveBeenCalled();
   expect(useViewStateStore.getState().isUnsaved).toBe(false);
+});
+
+it.each([
+  ['file-read-only', 'This file is read-only'],
+  ['folder-read-only', 'This folder is read-only'],
+  ['disk-full', 'The disk is full'],
+  ['file-write-failed', 'An error occurred while saving the file'],
+])('says why a file couldn’t be written: %s', async (error, words) => {
+  jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  const refused = { success: false, error };
+  jest.spyOn(fileSystem, 'saveFile').mockResolvedValue(refused);
+  jest.spyOn(fileSystem, 'writeSaveFile').mockResolvedValue(refused);
+  open('first');
+  expect(await saveWordsAsUser()).toBe(false);
+  expect(showSnack).toHaveBeenLastCalledWith(words, { variant: 'error' });
+  expect(await saveWordsDocument()).toBe(words);
+  expect(useViewStateStore.getState().isUnsaved).toBe(true);
 });

@@ -14,6 +14,12 @@ import { BINEYE_FILE_FILTER } from '@features/tools/open-document';
 
 type SavedFile = Parameters<typeof markSaved>[0];
 
+/** Why a save failed, where the host says it */
+function whyNot(error: unknown): string {
+  const key = `messages.file.save.${String(error)}`;
+  return i18n.t(i18n.exists(key) ? key : 'messages.file.save.error');
+}
+
 let saving: Promise<unknown> = Promise.resolve();
 
 /** Resolves once the saves under way have ended, their dialogs included */
@@ -36,7 +42,7 @@ function save(write: (text: string) => Promise<SavedFile>): Promise<boolean> {
 /** The user's Save, or Save As: whether it was saved */
 export async function saveWordsAsUser(askForFile = false): Promise<boolean> {
   const { file } = useViewStateStore.getState();
-  const failed = () => showSnack(i18n.t('messages.file.save.error'), { variant: 'error' });
+  const failed = (error?: string) => showSnack(whyNot(error), { variant: 'error' });
   try {
     return await save(async text => {
       const saved = await fileSystem.saveFile(
@@ -47,7 +53,7 @@ export async function saveWordsAsUser(askForFile = false): Promise<boolean> {
       );
       if (saved.success) return saved.fileHandle ?? file;
       // The desktop gives a cancelled dialog or a failed write as the result
-      if (saved.error !== 'user-cancelled') failed();
+      if (saved.error !== 'user-cancelled') failed(saved.error);
       return null;
     });
   } catch (error) {
@@ -70,7 +76,7 @@ export async function saveWordsDocument(path?: string): Promise<string | null> {
     });
   } catch (error) {
     console.error('words: the save for an agent', error);
-    return i18n.t('messages.file.save.error');
+    return whyNot(error instanceof Error ? error.message : undefined);
   }
   return null;
 }

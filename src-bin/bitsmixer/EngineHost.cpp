@@ -191,6 +191,7 @@ struct EngineHost::Impl {
         std::string destination; // The bound path, when the open file is its staging file
         unsigned destinationMode = 0;
         bool created = false; // the chosen file itself, made for the save: it goes when that fails
+        bool made = false; // a document's file that wasn't there: it goes with a close that says so
         bool finishing = false;
         // Its staging file is being copied into the destination: only that copy's thread removes
         // the record and the file, which is the only whole one until the end
@@ -883,6 +884,33 @@ bool EngineHost::rememberSaveDestination(const std::string& doc, const std::stri
     return true;
 }
 
+// The reason a file can't be written, of an open that failed with the system's `code`: what the
+// system says, else "open-failed"
+static const char* saveRefusal(const std::string& path, long code) {
+#ifdef _WIN32
+    const bool full = code == ERROR_DISK_FULL || code == ERROR_HANDLE_DISK_FULL ||
+                      code == ERROR_DISK_QUOTA_EXCEEDED;
+    const bool denied = code == ERROR_ACCESS_DENIED || code == ERROR_WRITE_PROTECT;
+#else
+    const bool full = code == ENOSPC || code == EDQUOT;
+    const bool denied = code == EACCES || code == EPERM || code == EROFS;
+#endif
+    if (full) return "disk-full";
+    if (!denied) return "open-failed";
+    std::error_code ec;
+    const auto status = fs::status(u8path(path), ec);
+    if (status.type() == fs::file_type::not_found) return "folder-read-only";
+    if (status.type() != fs::file_type::regular) return "open-failed";
+#ifdef _WIN32
+    // Windows also denies emptying a hidden or a system file, which isn't read-only
+    const DWORD attributes = GetFileAttributesW(u8path(path).c_str());
+    if (code == ERROR_ACCESS_DENIED && !(attributes & FILE_ATTRIBUTE_READONLY) &&
+        (attributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)))
+        return "open-failed";
+#endif
+    return "file-read-only";
+}
+
 void EngineHost::docFile(const std::string& json, ReplyFn done) {
     auto* d = impl_.get();
     Json in = Json::parse(json);
@@ -936,11 +964,14 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         OpenedFile f;
         bool writable = false;
         std::string error;
+        std::error_code ec;
+        const bool made = create && !saveTarget && !fs::exists(u8path(path), ec) && !ec;
         if (!openDocForEngine(path, create, f, writable, error))
-            return hostError("open-failed", error);
+            return hostError(create || saveTarget ? saveRefusal(path, f.code) : "open-failed",
+                             error);
         if (saveTarget && !writable) {
             closeOpened(f);
-            return hostError("open-failed", "the save target is not writable");
+            return hostError("file-read-only", "the save target is not writable");
         }
         std::string id;
         {
@@ -953,6 +984,7 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
             id = "d" + std::to_string(d->nextFile++);
             d->files[path] =
                 Impl::FileRec{id, f, writable, saveTarget && writable, destination, mode};
+            d->files[path].made = made;
         }
         intptr_t handle = f.handle;
         std::string stamp = f.stamp;
@@ -1015,8 +1047,12 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     auto openSave = [&](const std::string& chosen, bool fromDialog = false) {
         std::error_code error;
         const auto stageError = [&] {
-            return hostError(AtomicFile::stagingDenied(error) ? "save-folder" : "open-failed",
-                             error.message());
+            const char* code = "open-failed";
+            if (error == std::errc::no_space_on_device)
+                code = "disk-full";
+            else if (AtomicFile::stagingDenied(error))
+                code = fromDialog ? "folder-read-only" : "save-folder";
+            return hostError(code, error.message());
         };
         const auto path = u8string(AtomicFile::destination(u8path(chosen), error));
         if (path.empty()) return stageError();
@@ -1041,10 +1077,10 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
                 const bool held = why.find("(32)") != std::string::npos ||
                                   why.find("(33)") != std::string::npos ||
                                   why.find("Resource busy") != std::string::npos;
-                return hostError(held ? "save-file-open" : "open-failed", why);
+                return hostError(held ? "save-file-open" : saveRefusal(path, current.code), why);
             }
             closeOpened(current);
-            if (!writable) return hostError("open-failed", "the save target is not writable");
+            if (!writable) return hostError("file-read-only", "the save target is not writable");
         }
         AtomicFile::sweepAbandoned(u8path(path));
         const auto temp = AtomicFile::reserve(u8path(path), error);
@@ -1963,10 +1999,13 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
     if (op == "close") {
         std::string id = in.str("file");
         bool found = false;
+        // A Save As that failed: the new file it made goes, never one that was there
+        std::string made;
         {
             std::lock_guard<std::mutex> l(d->mu);
             for (auto it = d->files.begin(); it != d->files.end(); ++it) {
                 if (it->second.id == id && it->second.destination.empty()) {
+                    if (it->second.made && flag("discard")) made = it->first;
                     closeOpened(it->second.f);
                     d->files.erase(it);
                     found = true;
@@ -1981,7 +2020,11 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         // The engine's handle (a duplicate) goes with its closeFile
         Json c = Json::object();
         c.set("cmd", "closeFile").set("file", id);
-        command(c.dump(), [done](const std::string&) { done("{\"ok\":true,\"found\":true}"); });
+        command(c.dump(), [done, made](const std::string&) {
+            std::error_code ec;
+            if (!made.empty()) fs::remove(u8path(made), ec);
+            done("{\"ok\":true,\"found\":true}");
+        });
         return;
     }
     done(hostError("bad-command", "unknown document file operation: " + op));

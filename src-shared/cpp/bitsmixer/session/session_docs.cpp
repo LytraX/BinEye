@@ -393,8 +393,7 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             if (!e) throw doc::ContainerError("entryMissing", en);
             if (!e->plain()) throw doc::ContainerError("entryUnreadable", en);
             const plat::File& out = f.file->file();
-            if (!plat::truncateFile(out, 0))
-                throw doc::ContainerError("ioError", "emptying the file");
+            if (!plat::truncateFile(out, 0)) throw doc::writeError("emptying the file");
             std::vector<uint8_t> buf(1u << 20);
             for (uint64_t off = 0; off < e->size;) {
                 auto n = static_cast<size_t>(std::min<uint64_t>(buf.size(), e->size - off));
@@ -402,10 +401,10 @@ json Session::docCommand(const std::string& name, const json& cmd) {
                     throw doc::ContainerError("ioError", "reading " + en);
                 if (mask) maskXor(*mask, off, buf.data(), n);
                 if (!plat::writeAt(out, off, buf.data(), n))
-                    throw doc::ContainerError("ioError", "writing the file");
+                    throw doc::writeError("writing the file");
                 off += n;
             }
-            if (!plat::flushFile(out)) throw doc::ContainerError("ioError", "flushing the file");
+            if (!plat::flushFile(out)) throw doc::writeError("flushing the file");
             return json{{"written", e->size}, {"ms", ms()}};
         }
         if (name == "fileWrite") {
@@ -428,12 +427,11 @@ json Session::docCommand(const std::string& name, const json& cmd) {
             const plat::File& out = f.file->file();
             if (at != 0 && at > plat::fileLength(out))
                 throw doc::ContainerError("writeGap", "fileWrite past the file's end");
-            if (at == 0 && !plat::truncateFile(out, 0))
-                throw doc::ContainerError("ioError", "emptying the file");
+            if (at == 0 && !plat::truncateFile(out, 0)) throw doc::writeError("emptying the file");
             if (!bytes.empty() && !plat::writeAt(out, at, bytes.data(), bytes.size()))
-                throw doc::ContainerError("ioError", "writing the file");
+                throw doc::writeError("writing the file");
             if (cmd.value("last", false) && !plat::flushFile(out))
-                throw doc::ContainerError("ioError", "flushing the file");
+                throw doc::writeError("flushing the file");
             return json{{"written", bytes.size()}, {"ms", ms()}};
         }
         if (name == "docInfo") return infoJson(*containerOf(idString(cmd, "doc")));

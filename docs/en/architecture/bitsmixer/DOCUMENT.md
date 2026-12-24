@@ -80,6 +80,7 @@ hosts answer `{ ok: false, error: { code: "document", reason: <code> } }`):
 | `manifestMissing`, `manifestUnreadable`, `manifestTooLarge`, `manifestDamaged`, `manifestTooDeep` | no manifest; a compressed one; over 16 MiB; failing its CRC; nested past 64 (counted before any parsing) |
 | `entryMissing`, `entryUnreadable` | an input names an entry that isn't there, or isn't stored |
 | `readOnly`, `ioError` | a save into a read-only container; a read or write that failed |
+| `diskFull` | a write that failed because the disk is full |
 
 Entries are byte ranges, never extracted by name: there is no zip-slip.
 

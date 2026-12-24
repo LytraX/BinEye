@@ -18,6 +18,9 @@ export const HostErrorCodes = {
   FileNotFound: 'file-not-found',
   FileReadFailed: 'file-read-failed',
   FileWriteFailed: 'file-write-failed',
+  FileReadOnly: 'file-read-only',
+  FolderReadOnly: 'folder-read-only',
+  DiskFull: 'disk-full',
   FileChanged: 'file-changed',
   UnsupportedPlatform: 'unsupported-platform',
   Offline: 'offline',
@@ -53,7 +56,9 @@ export interface ReadFileResult
   data?: string;
 }
 
-export type WriteResult = HostResult<'file-write-failed' | 'invalid-arguments'>;
+export type WriteResult = HostResult<
+  'file-write-failed' | 'file-read-only' | 'folder-read-only' | 'disk-full' | 'invalid-arguments'
+>;
 
 /**
  * What the update check found. `offline`: no server was reached; the others: a request went out.

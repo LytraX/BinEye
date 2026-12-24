@@ -2135,6 +2135,9 @@ export default {
       'save-choice': 'BinEye couldn’t save the file choices on this device',
       'save-left': 'The partial file couldn’t be removed',
       'save-file-open': 'Another program has the file open; close it and try again',
+      'file-read-only': 'This file is read-only',
+      'folder-read-only': 'This folder is read-only',
+      'disk-full': 'The disk is full',
       'save-stage-kept':
         'BinEye couldn’t finish writing the chosen file. The complete data is kept at {{path}}',
       'save-folder':
@@ -2198,6 +2201,7 @@ export default {
       notSaveTarget: 'Only a file chosen to save into can be written',
       writeGap: 'A write would leave a gap in the file',
       ioError: 'Reading or writing the file failed',
+      diskFull: 'The disk is full',
       other: 'This sheet can’t be opened ({{code}})',
     },
   },

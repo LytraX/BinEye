@@ -2295,40 +2295,77 @@ export class Documents {
     }
   }
 
-  /** Whether `path` is the file this document is open from, writable */
+  /** Whether `path` is the file this document is open from. Read-only, it's refused: a save there
+      would empty the file it's read from */
   private async isOwnFile(path: string): Promise<boolean> {
-    if (!this.base?.writable) return false;
+    if (!this.base) return false;
     const r = await docFile(globalThis, { op: 'sameFile', file: this.base.file, path });
+    if (r.same === true && !this.base.writable)
+      throw new BmError('refused', 'the document’s own file', { reason: 'file-read-only' });
     return r.same === true;
   }
 
   private async compactDesktop(path: string): Promise<void> {
-    const client = await this.client();
-    // Links relative to the new folder, before the manifest is written (2.2)
-    this.loading++;
-    try {
-      const sources = useSourceStore.getState().sources;
-      relink(path);
-      for (const [id, source] of Object.entries(useSourceStore.getState().sources)) {
-        if (sources[id]) rewriteHistorySource(sources[id].ref, source);
-      }
-    } finally {
-      this.loading--;
-    }
-    const checkpoint = historySnapshot();
-    const { manifest, add: waiting } = this.current('all', 'save');
     const from = this.base ?? this.work;
     if (!from) {
       // Nothing written yet: a working copy first, then compacted from it
       await this.persist();
       return this.compactDesktop(path);
     }
-    await this.preserveHistoryEntries(manifest);
     const opened = await docFile(globalThis, { op: 'open', path, create: true }).catch(
       (error: unknown) => {
         throw markDocumentFile(error);
       }
     );
+    const { sources } = useSourceStore.getState();
+    try {
+      await this.compactInto(path, from, opened);
+    } catch (error) {
+      if (this.base?.file !== String(opened.file)) {
+        this.withoutEdits(() => {
+          for (const [id, source] of Object.entries(useSourceStore.getState().sources)) {
+            if (!sources[id] || sources[id].ref === source.ref) continue;
+            // A copy: the steps already lead from the old reference to this one, and back to the
+            // same one would be a circle
+            useSourceStore.getState().patch(id, { ref: { ...sources[id].ref } });
+            rewriteHistorySource(source.ref, useSourceStore.getState().sources[id]);
+          }
+        });
+        await docFile(globalThis, { op: 'close', file: opened.file, discard: true }).catch(
+          (e: unknown) => console.warn('bitsmixer: closing the file of a failed save', e)
+        );
+      }
+      throw error;
+    }
+  }
+
+  /** Changes of the stores that aren't the user's */
+  private withoutEdits(change: () => void): void {
+    this.loading++;
+    try {
+      change();
+    } finally {
+      this.loading--;
+    }
+  }
+
+  private async compactInto(
+    path: string,
+    from: Container,
+    opened: Record<string, unknown>
+  ): Promise<void> {
+    const client = await this.client();
+    // Links relative to the new folder, before the manifest is written (2.2)
+    this.withoutEdits(() => {
+      const sources = useSourceStore.getState().sources;
+      relink(path);
+      for (const [id, source] of Object.entries(useSourceStore.getState().sources)) {
+        if (sources[id]) rewriteHistorySource(sources[id].ref, source);
+      }
+    });
+    const checkpoint = historySnapshot();
+    const { manifest, add: waiting } = this.current('all', 'save');
+    await this.preserveHistoryEntries(manifest);
     const into = this.nextId('base');
     const fromInfo = await client.docInfo(from.doc);
     const inFrom = new Set(fromInfo.entries.map(e => e.name));

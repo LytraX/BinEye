@@ -293,9 +293,9 @@ int main(int argc, char** argv) {
 #endif
     {
         r = saveOpen(u8s(oldPath));
-        check(
-            !ok(r) && r.find("open-failed") != std::string::npos && asItWas() && stagedIn(dir) == 0,
-            "a save over a read-only file is refused at once: " + r);
+        check(!ok(r) && r.find("file-read-only") != std::string::npos && asItWas() &&
+                  stagedIn(dir) == 0,
+              "a save over a read-only file is refused at once: " + r);
     }
     fs::permissions(oldPath, fs::perms::owner_write, fs::perm_options::add);
 #ifdef _WIN32
@@ -312,6 +312,37 @@ int main(int argc, char** argv) {
     r = saveOpen(u8s(oldPath));
     check(ok(r) && ok(done("saveCommit", r)) && slurp(oldPath).empty() && stagedIn(dir) == 0,
           "a save over a file that finishes replaces it");
+
+    // Save As opens a document's file by its own name. One that fails removes only what it made
+    const auto saveDocument = [&](const fs::path& p) {
+        host.approveSavePath(u8s(p));
+        return docFile("{\"op\":\"open\",\"path\":\"" + esc(u8s(p)) + "\",\"create\":true}");
+    };
+    const auto discard = [&](const std::string& opened) {
+        return docFile("{\"op\":\"close\",\"file\":\"" + esc(fileId(opened)) +
+                       "\",\"discard\":true}");
+    };
+    const fs::path sheet = dir / "sheet.bitsmixer.bineye";
+    r = saveDocument(sheet);
+    check(ok(r) && fs::exists(sheet) && ok(discard(r)) && !fs::exists(sheet),
+          "the new file of a Save As that failed is removed: " + r);
+    std::ofstream(sheet, std::ios::binary) << "there before";
+    r = saveDocument(sheet);
+    check(ok(r) && ok(discard(r)) && fs::exists(sheet), "a file that was there stays: " + r);
+    std::ofstream(sheet, std::ios::binary) << "read-only";
+    const auto writes = fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write;
+    fs::permissions(sheet, writes, fs::perm_options::remove);
+#ifndef _WIN32
+    if (::geteuid() != 0)
+#endif
+    {
+        r = saveDocument(sheet);
+        check(
+            !ok(r) && r.find("file-read-only") != std::string::npos && slurp(sheet) == "read-only",
+            "a document isn't saved over a read-only file: " + r);
+    }
+    fs::permissions(sheet, fs::perms::owner_write, fs::perm_options::add);
+    fs::remove(sheet);
 
     // A folder that allows no new file, with a file in it that can be written
     const fs::path closed = dir / "closed";
@@ -336,9 +367,13 @@ int main(int argc, char** argv) {
         check(ok(done("close", r)) && fs::exists(closedFile) && stagedIn(closed) == 0,
               "and closing it leaves the file");
         r = saveOpen(u8s(closed / "new.bin"));
-        check(
-            !ok(r) && r.find("save-folder") != std::string::npos && !fs::exists(closed / "new.bin"),
-            "a new name there is refused: " + r);
+        check(!ok(r) && r.find("folder-read-only") != std::string::npos &&
+                  !fs::exists(closed / "new.bin"),
+              "a new name there is refused: " + r);
+        const auto made = closed / "sheet.bitsmixer.bineye";
+        r = saveDocument(made);
+        check(!ok(r) && r.find("folder-read-only") != std::string::npos && !fs::exists(made),
+              "so is a document: " + r);
     }
 #ifdef _WIN32
     check(rights("/remove:d *S-1-1-0"), "the folder allows new files again");

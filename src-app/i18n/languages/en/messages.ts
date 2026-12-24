@@ -44,6 +44,9 @@ export default {
     },
     save: {
       error: 'An error occurred while saving the file',
+      'file-read-only': 'This file is read-only',
+      'folder-read-only': 'This folder is read-only',
+      'disk-full': 'The disk is full',
     },
   },
   link: {

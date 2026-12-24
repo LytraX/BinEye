@@ -154,6 +154,15 @@ export async function statFile(p: string): Promise<{ size: number; mtime: string
   }
 }
 
+const denied = (e: unknown) =>
+  ['EACCES', 'EPERM', 'EROFS'].includes((e as NodeJS.ErrnoException).code ?? '');
+
+/** A write's error, with a full disk said as such */
+const said = (e: unknown) =>
+  ['ENOSPC', 'EDQUOT'].includes((e as NodeJS.ErrnoException).code ?? '')
+    ? new BmHostError('disk-full', 'The disk is full')
+    : e;
+
 /**
  * Writes `size` bytes into `target` safely: into a temp file in the target's folder, flushed,
  * then renamed over the target, so a crash or a failure leaves the target as it was. `fill`
@@ -173,7 +182,9 @@ export async function writeAtomically(
     `.${path.basename(target)}.${crypto.randomBytes(6).toString('hex')}.tmp`
   );
   const t0 = performance.now();
-  const fh = await fs.promises.open(temp, 'wx');
+  const fh = await fs.promises.open(temp, 'wx').catch((e: unknown) => {
+    throw denied(e) ? new BmHostError('folder-read-only', 'This folder is read-only') : said(e);
+  });
   let renamed = false;
   try {
     await fill(async (offset, bytes) => {
@@ -195,7 +206,15 @@ export async function writeAtomically(
     await fh.close();
     const t2 = performance.now();
     if (beforeRename) await beforeRename();
-    await renameOver(temp, target);
+    await renameOver(temp, target).catch(async (e: unknown) => {
+      const readOnly =
+        denied(e) &&
+        (await fs.promises.access(target, fs.constants.W_OK).then(
+          () => false,
+          (why: unknown) => denied(why)
+        ));
+      throw readOnly ? new BmHostError('file-read-only', 'This file is read-only') : e;
+    });
     renamed = true;
     const t3 = performance.now();
     const after = await fs.promises.stat(target);
@@ -204,6 +223,8 @@ export async function writeAtomically(
       mtime: isoTime(after.mtimeMs),
       ms: { write: t1 - t0, flush: t2 - t1, rename: t3 - t2 },
     };
+  } catch (e) {
+    throw said(e);
   } finally {
     await fh.close().catch(() => undefined);
     if (!renamed) await fs.promises.rm(temp, { force: true }).catch(() => undefined);
