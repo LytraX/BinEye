@@ -749,6 +749,14 @@ export const FUZZ_PLIST = [
   'src-shared/cpp/bitsmixer/tests/fuzz_plist.cpp',
   'src-shared/ops/parse/plist-parse/',
 ];
+/** The image value and the ops that read and make one (tests/fuzz_image.cpp) */
+export const IMAGE_TARGET = 'image';
+/** Files only the image target depends on (the core's changes run it with every op) */
+export const FUZZ_IMAGE = [
+  'src-shared/cpp/bitsmixer/tests/fuzz_image.cpp',
+  'src-shared/cpp/bineye/image/',
+  'src-shared/ops/image/',
+];
 /** The format interpreter: every shipped and test description (tests/fuzz_format_views.cpp) */
 export const FORMAT_VIEWS_TARGET = 'format-views';
 /** Files the format interpreter's target depends on beside the core's */
@@ -849,6 +857,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
     ...FUZZ_ARCHIVE,
     ...FUZZ_MEDIA,
     ...FUZZ_PLIST,
+    ...FUZZ_IMAGE,
     ...FUZZ_FORMAT,
     ...FUZZ_FORMAT_VIEWS,
     ...FUZZ_RECORD,
@@ -905,6 +914,7 @@ export function fuzzPlan(base, ops, repo = REPO) {
         ARCHIVE_TARGET,
         MEDIA_TARGET,
         PLIST_TARGET,
+        IMAGE_TARGET,
         FORMAT_TARGET,
         FORMAT_VIEWS_TARGET,
       ],
@@ -1023,6 +1033,11 @@ export function fuzzPlan(base, ops, repo = REPO) {
   if (plist.length) {
     picked.push(PLIST_TARGET);
     reasons.push(...plist);
+  }
+  const img = files.filter(f => within(f, FUZZ_IMAGE));
+  if (img.length) {
+    picked.push(IMAGE_TARGET);
+    reasons.push(...img);
   }
   const formats = files.filter(f =>
     FUZZ_FORMAT.some(c => (c.endsWith('/') ? f.startsWith(c) : f === c))

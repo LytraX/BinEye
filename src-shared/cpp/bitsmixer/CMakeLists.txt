@@ -35,6 +35,7 @@
 #                     bm-fuzz-archive: List archive and Extract file;
 #                     bm-fuzz-media: Parse media;
 #                     bm-fuzz-plist: Parse P-list;
+#                     bm-fuzz-image: the image value's readers and its ops;
 #                     bm-fuzz-format_views: the format interpreter, every description)
 # With BM_SANITIZE=thread (or address), the engine and its runner are built under that sanitizer.
 #
@@ -195,7 +196,7 @@ file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/bm_engine_ops_library.txt"
 
 add_executable(bm-engine-tests
   tests/concurrency_tests.cpp tests/detect_tests.cpp tests/container_tests.cpp tests/convert_tests.cpp tests/core_tests.cpp tests/fast_hash_tests.cpp tests/floats_tests.cpp tests/chain_tests.cpp tests/chain_vectors.cpp tests/graph_json.cpp tests/graph_tests.cpp
-  tests/fields_tests.cpp tests/format_bench.cpp tests/format_interp_tests.cpp tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/normalize_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/diff_bench.cpp tests/diff_tests.cpp tests/template_tests.cpp tests/text_tests.cpp tests/tree_tests.cpp tests/value_write_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
+  tests/fields_tests.cpp tests/format_bench.cpp tests/format_interp_tests.cpp tests/format_tests.cpp tests/html_tests.cpp tests/jsonpath_tests.cpp tests/lift_tests.cpp tests/normalize_tests.cpp tests/patch_tests.cpp tests/regex_tests.cpp tests/runner_main.cpp tests/session_tests.cpp tests/suite_tests.cpp tests/text_bench.cpp tests/hash_bench.cpp tests/cipher_bench.cpp tests/compress_bench.cpp tests/image_bench.cpp tests/archive_bench.cpp tests/archive_tests.cpp tests/media_tests.cpp tests/check_bench.cpp tests/diff_bench.cpp tests/diff_tests.cpp tests/template_tests.cpp tests/text_tests.cpp tests/tree_tests.cpp tests/value_write_tests.cpp tests/vectors.cpp tests/xpath_tests.cpp)
 bineye_cpp_settings(bm-engine-tests)
 target_link_libraries(bm-engine-tests PRIVATE bm_engine_session nlohmann_json::nlohmann_json OpenSSL::Crypto)
 if(NOT BM_STANDALONE)
@@ -498,6 +499,13 @@ if(BM_ENGINE_FUZZ)
   target_link_libraries(bm-fuzz-media PRIVATE bm_engine)
   if(NOT MSVC)
     target_link_options(bm-fuzz-media PRIVATE -fsanitize=fuzzer)
+  endif()
+  # The image value: trailers that lie, every pixel format (tests/fuzz_image.cpp)
+  add_executable(bm-fuzz-image tests/fuzz_image.cpp)
+  bineye_cpp_settings(bm-fuzz-image)
+  target_link_libraries(bm-fuzz-image PRIVATE bm_engine)
+  if(NOT MSVC)
+    target_link_options(bm-fuzz-image PRIVATE -fsanitize=fuzzer)
   endif()
   # Parse P-list: hostile binary and XML property lists (tests/fuzz_plist.cpp)
   add_executable(bm-fuzz-plist tests/fuzz_plist.cpp)
