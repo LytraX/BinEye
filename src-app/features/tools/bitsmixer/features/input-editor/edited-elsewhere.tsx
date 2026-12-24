@@ -55,6 +55,7 @@ export function useEditHere(onEditHere?: () => void): {
   );
   const cover = pressed && (
     <span
+      data-node-control
       className={styles.pressCover}
       data-export="skip"
       data-bm-press-cover
