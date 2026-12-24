@@ -364,7 +364,8 @@ canvas toolbar. Each sheet tab starts with a short vertical mark in BitsMixer's 
   one name opens and saves as it is. The `+` adds an empty sheet after the others and shows it.
 - New names are "Sheet N": N counts from the number of sheets there are plus one, skipping a name
   taken (a document of "AES" and "Greek" adds "Sheet 3").
-- The `×` (on the active tab, and on a tab under the pointer) closes a sheet. A sheet with nodes
+- The `×` (on the active tab, and on a tab under the pointer) closes a sheet, and so does a middle click,
+  pressed and let go on the same tab. A sheet with nodes
   asks first, in the app's dialog ("Close Sheet 2? Its 3 nodes go with it."), and so does one that has only
   frames ("Its 2 frames go with it."). Words uses the same
   dialog for sheets with content. An empty sheet closes at once. Closing the sheet shown shows

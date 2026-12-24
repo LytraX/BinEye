@@ -144,6 +144,8 @@ export function TabStrip({
   const listRef = useRef<HTMLDivElement>(null);
   const scrollbarRef = useRef<FlexyScrollbarHandle>(null);
   const { openEditPopper, closeEditPopper } = useEditPopper();
+  /** The tab the button went down on: let go over another one, it closes neither */
+  const pressed = useRef<string | null>(null);
   const close = closable ? onClose : undefined;
   // The tab in the page's Tab order: the focused one, else the active one, else the first
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -297,12 +299,15 @@ export function TabStrip({
                 data-tab-temporary={tab.temporary ? '' : undefined}
                 data-tab-pinned={tab.pinned ? '' : undefined}
                 onFocus={() => setFocusId(tab.id)}
+                onMouseDownCapture={() => {
+                  pressed.current = tab.id;
+                }}
                 onMouseDown={e => {
                   // The middle button closes; its press mustn't start the browser's autoscroll
                   if (e.button === 1 && close) e.preventDefault();
                 }}
                 onMouseUp={e => {
-                  if (e.button === 1) requestClose(tab.id);
+                  if (e.button === 1 && pressed.current === tab.id) requestClose(tab.id);
                 }}
                 onClick={e => {
                   if (e.button === 0) onActivate(tab.id);

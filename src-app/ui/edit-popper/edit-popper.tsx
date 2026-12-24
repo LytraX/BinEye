@@ -71,14 +71,27 @@ export function EditPopper() {
   useLayoutEffect(() => {
     leave.current = confirm;
   });
-  // On the press, before it does anything: its click may show another sheet
+  // As a press elsewhere is let go: a longer name moves what's beside it (tabs, a node's buttons),
+  // and a press must end on what it began on. Before its click, which may show another sheet; the
+  // click itself for a press whose mouse events were given up
   useEffect(() => {
     if (!open || !takesOnLeave) return;
+    let outside = false;
     const onPress = (e: PointerEvent) => {
-      if (!isNode(e.target) || !surface.current?.contains(e.target)) leave.current();
+      outside = !isNode(e.target) || !surface.current?.contains(e.target);
+    };
+    const onRelease = () => {
+      if (outside) leave.current();
+      outside = false;
     };
     win.addEventListener('pointerdown', onPress, true);
-    return () => win.removeEventListener('pointerdown', onPress, true);
+    win.addEventListener('mouseup', onRelease, true);
+    win.addEventListener('click', onRelease, true);
+    return () => {
+      win.removeEventListener('pointerdown', onPress, true);
+      win.removeEventListener('mouseup', onRelease, true);
+      win.removeEventListener('click', onRelease, true);
+    };
   }, [open, takesOnLeave, win]);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -126,7 +139,11 @@ export function EditPopper() {
         style={{ zIndex: 1000 }}
         {...popperProps}
       >
-        <ClickAwayListener onClickAway={onClickAway}>
+        {/* A touch's end comes before its click has found what it's on */}
+        <ClickAwayListener
+          onClickAway={onClickAway}
+          touchEvent={takesOnLeave ? false : 'onTouchEnd'}
+        >
           <ControlSurface ref={surface}>
             <FormControl sx={{ maxWidth: 240 }}>
               <Input

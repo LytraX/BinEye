@@ -105,8 +105,22 @@ it('gives a pinned tab a pin that unpins, in place of its close button', () => {
   expect(calls.unpin).toHaveBeenCalledWith('a');
   expect(calls.activate).not.toHaveBeenCalled();
   // Closed by a middle click
+  fireEvent.mouseDown(tab('a'), { button: 1 });
   fireEvent.mouseUp(tab('a'), { button: 1 });
   expect(calls.close).toHaveBeenCalledWith('a');
+});
+
+it('closes by the middle button only the tab it went down and up on', () => {
+  const onClose = jest.fn();
+  render(<TabStrip label="T" tabs={tabs} activeId="a" onActivate={jest.fn()} onClose={onClose} />);
+  const [a, b] = screen.getAllByRole('tab');
+  fireEvent.mouseDown(a, { button: 1 });
+  fireEvent.mouseUp(b, { button: 1 });
+  expect(onClose).not.toHaveBeenCalled();
+  const [close] = b.querySelectorAll('[data-tab-close]');
+  fireEvent.mouseDown(close, { button: 1 });
+  fireEvent.mouseUp(close, { button: 1 });
+  expect(onClose.mock.calls).toEqual([['b']]);
 });
 
 it('gives a tab not pinned its pin and its close button', () => {
@@ -286,6 +300,7 @@ it('omits optional controls and ignores close and menu gestures when unavailable
   expect(fireEvent.keyDown(tab, { key: 'Delete' })).toBe(true);
   expect(fireEvent.keyDown(tab, { key: 'F10', shiftKey: true })).toBe(true);
   expect(fireEvent.contextMenu(tab)).toBe(true);
+  fireEvent.mouseDown(tab, { button: 1 });
   fireEvent.mouseUp(tab, { button: 1 });
   fireEvent.doubleClick(tab);
   expect(onClose).not.toHaveBeenCalled();
