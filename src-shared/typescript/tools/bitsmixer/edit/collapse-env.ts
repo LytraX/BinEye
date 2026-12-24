@@ -20,6 +20,7 @@ import {
 } from '@shared/tools/bitsmixer/projection/number-input';
 import type { FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { Wired } from '@shared/tools/bitsmixer/param-rows';
 import { bytesToHex } from '@shared/utils/hex';
 import { definitionBody } from './chain-sheet';
 import { UNKNOWN, type CollapseEnv, type CollapseSheet } from './collapse';
@@ -133,7 +134,8 @@ export interface CollapseFacts {
   typeWords: CollapseEnv['typeWords'];
   nodeTitle: CollapseEnv['nodeTitle'];
   /** A node's size as it's drawn, where it is; else it's estimated */
-  measured?: (node: BmUiNode) => ReturnType<typeof estimatedSize> | null;
+  measured?: (node: BmUiNode, wired: Wired) => ReturnType<typeof estimatedSize> | null | undefined;
+  wholeSheet?: CollapseEnv['wholeSheet'];
 }
 
 /** Collapse's environment for a sheet */
@@ -146,6 +148,7 @@ export function collapseEnv({
   typeWords,
   nodeTitle,
   measured,
+  wholeSheet,
 }: CollapseFacts): CollapseEnv {
   return {
     outputTypeOf: knownTypeOf,
@@ -155,6 +158,7 @@ export function collapseEnv({
     nodeTitle,
     instanceId,
     promoted,
+    wholeSheet,
     define: inner =>
       newDefinition(
         inner,
@@ -166,7 +170,7 @@ export function collapseEnv({
         localIds
       ),
     sizeOf: (node, wired) =>
-      measured?.(node) ?? estimatedSize(node, { sourceOf: id => sourceOf(id)?.ref, wired }),
+      measured?.(node, wired) ?? estimatedSize(node, { sourceOf: id => sourceOf(id)?.ref, wired }),
     infer: {
       inputValue(node): ChainInputNodeDoc['default'] | null {
         if (node.kind === 'input.number') {

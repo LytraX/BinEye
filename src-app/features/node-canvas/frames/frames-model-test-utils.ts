@@ -24,6 +24,13 @@ export interface JsonDocument extends Json {
   sheets: JsonSheet[];
 }
 
+interface Inside {
+  frames: readonly SheetFrame[];
+  counts: number[];
+  x: number;
+  y: number;
+}
+
 /** A tool with a document of two sheets or more, open in its stores */
 export interface FramesSide {
   /** The first document, or one as it was saved */
@@ -47,11 +54,16 @@ export interface FramesSide {
     collapse(ids: string[]): boolean;
     /** The frames that go with the nodes, by the nodes' estimated sizes */
     going(ids: readonly string[]): readonly SheetFrame[];
+    /** The nodes in each frame of the sheet shown, by their estimated sizes */
+    nodesIn(frames: readonly SheetFrame[]): string[][];
     /** Back to the sheet */
     leave(): void;
     expand(id: string): boolean;
-    /** The frames inside an instance's chain, and where its own nodes begin */
-    inside(id: string): { frames: readonly SheetFrame[]; x: number; y: number } | null;
+    /**
+     * The frames inside an instance's chain, how many nodes in each come out of it, and where its
+     * own nodes begin
+     */
+    inside(id: string): Inside | null;
   };
 }
 
@@ -268,8 +280,11 @@ class Run {
     const { nodes = [], frames = [] } = this.sheet();
     const ids = [node.id, ...nodes.flatMap(({ id }) => (rng.int(2) && id !== node.id ? id : []))];
     const going = chains?.going(ids) ?? [];
+    const contents = chains?.nodesIn(going);
     if (!chains?.collapse(ids)) return;
     expect(side.frames()).toEqual(going);
+    // An Input that is one of the chain's inputs now keeps its id, and its frames
+    expect(chains.nodesIn(going).map(one => one.sort())).toEqual(contents?.map(one => one.sort()));
     this.did();
     const left = frames.filter(frame => !going.some(({ id }) => id === frame.id));
     expect(this.sheet().frames ?? []).toEqual(left);
@@ -293,11 +308,14 @@ class Run {
     expect(now.slice(0, frames.length)).toEqual(frames);
     // They lie around the chain's nodes as they did in it
     const brought = now.slice(frames.length);
-    const added = after.filter(({ id }) => !nodes.some(one => one.id === id));
-    const dx = Math.min(...added.map(({ x }) => x)) - inside.x;
-    const dy = Math.min(...added.map(({ y }) => y)) - inside.y;
+    const added = new Set(after.map(({ id }) => id));
+    for (const { id } of nodes) added.delete(id);
+    const [dx, dy] = [instance.x - inside.x, instance.y - inside.y];
     expect(brought).toEqual(
       inside.frames.map((f, k) => ({ ...f, id: brought[k].id, x: f.x + dx, y: f.y + dy }))
+    );
+    expect(side.chains.nodesIn(brought).map(ids => ids.filter(id => added.has(id)).length)).toEqual(
+      inside.counts
     );
     expect(new Set(now.map(({ id }) => id)).size).toBe(now.length);
     if (brought.length) seen();

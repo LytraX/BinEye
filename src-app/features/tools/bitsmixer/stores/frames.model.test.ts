@@ -4,11 +4,10 @@ import { framesModel, type FramesSide } from '@features/node-canvas/frames/frame
 import '@/bitsmixer/features/document/open';
 import { documents } from '@/bitsmixer/features/document/document';
 import { parsed } from '@/bitsmixer/features/document/newer-parts-test-utils';
-import { framesOfNodes } from '@shared/domain/frames';
+import { framesOfNodes, nodesInFrame, type NodeRects } from '@shared/domain/frames';
 import { createManifest, type ManifestDoc } from '@shared/format/bitsmixer';
 import { definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
-import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
-import { wiredInto } from '@shared/tools/bitsmixer/param-rows';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { collapse, expand } from './chain-actions';
 import { useChainsStore } from './chains';
@@ -16,10 +15,13 @@ import { applyHistoryStep, flushHistory } from './history';
 import { goTo } from './open-chain';
 import { Rng } from './rng-test-utils';
 import { useSheetStore } from './sheet-store';
+import { sheetNodeRect } from './node-size';
 import { useSheetsStore } from './sheets-store';
 
 const sheet = useSheetStore.getState;
 const tabs = useSheetsStore.getState;
+const rectsOf = (nodes: readonly BmUiNode[]): NodeRects =>
+  new Map(nodes.map(node => [node.id, sheetNodeRect(node)]));
 
 function first(): ManifestDoc {
   const base = createManifest('doc-frames');
@@ -28,9 +30,12 @@ function first(): ManifestDoc {
     ...{ id, type: 'op', op: 'encode.hex.encode', opVersion: 1, params: {} },
     ...{ x, y },
   });
-  const nodes = [op('n1', 0, 0), op('n2', 500, 0), op('n3', 0, 500)];
+  const input = { id: 'n4', type: 'input', source: 'src-1', x: -700, y: 0 };
+  const nodes = [op('n1', 0, 0), op('n2', 500, 0), op('n3', 0, 500), input];
   const two = { ...one, id: 'sheet-2', displayName: 'Two', nodes: [], edges: [] };
-  return parsed({ ...base, sheets: [{ ...one, nodes, edges: [] }, two] });
+  const data = { id: 'src-1', kind: 'data', kindVersion: 1, mode: 'inline', form: 'text' };
+  const sources = [{ ...data, value: 'abc' }];
+  return parsed({ ...base, sheets: [{ ...one, nodes, edges: [] }, two], sources });
 }
 
 const side: FramesSide = {
@@ -45,7 +50,11 @@ const side: FramesSide = {
   addSheet: () => void tabs().add(),
   frames: () => sheet().frames,
   actions: sheet,
-  addNode: (x, y) => void sheet().addNode({ kind: 'op', op: 'encode.hex.encode' }, { x, y }),
+  addNode: (x, y) =>
+    void sheet().addNode(x % 2 ? { kind: 'input' } : { kind: 'op', op: 'encode.hex.encode' }, {
+      x,
+      y,
+    }),
   moveNode: (id, x, y) => sheet().moveNode(id, x, y),
   removeNode: id => sheet().removeNode(id),
   connect: (from, to) =>
@@ -54,16 +63,8 @@ const side: FramesSide = {
   flush: flushHistory,
   chains: {
     collapse: ids => collapse(ids),
-    going(ids) {
-      const { nodes, edges, frames } = sheet();
-      const rects = new Map(
-        nodes.map(node => {
-          const { width, height } = estimatedSize(node, { wired: wiredInto(edges, node.id) });
-          return [node.id, { x: node.x, y: node.y, width, height }];
-        })
-      );
-      return framesOfNodes(frames, rects, new Set(ids));
-    },
+    going: ids => framesOfNodes(sheet().frames, rectsOf(sheet().nodes), new Set(ids)),
+    nodesIn: frames => frames.map(frame => nodesInFrame(frame, rectsOf(sheet().nodes))),
     leave: () => goTo(0),
     expand,
     inside(id) {
@@ -72,10 +73,15 @@ const side: FramesSide = {
       const { versions, unreadable } = useChainsStore.getState();
       const inner = definitionSheet(node.definition, chainReadOf(versions, unreadable));
       const own = inner.nodes.filter(({ kind }) => !/^chain(In|Out)put$/.test(kind));
+      const comes = inner.nodes.filter(
+        n => own.includes(n) || (n.kind === 'chainInput' && n.raw.default)
+      );
+      const first = own.length ? own : inner.nodes;
       return {
         frames: inner.frames,
-        x: Math.min(...own.map(({ x }) => x)),
-        y: Math.min(...own.map(({ y }) => y)),
+        counts: inner.frames.map(frame => nodesInFrame(frame, rectsOf(comes)).length),
+        x: Math.min(...first.map(({ x }) => x)),
+        y: Math.min(...first.map(({ y }) => y)),
       };
     },
   },

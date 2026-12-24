@@ -4,9 +4,12 @@ import {
   chainWith,
   instanceOf,
   openInStores,
+  parsed,
   sheetWith,
 } from '@/bitsmixer/features/document/newer-parts-test-utils';
-import { hashChain } from '@shared/format/bitsmixer';
+import { frameAround, nodesInFrame } from '@shared/domain/frames';
+import type { Rect } from '@shared/domain/placement';
+import { createManifest, hashChain } from '@shared/format/bitsmixer';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import {
   applyHistoryStep,
@@ -15,7 +18,9 @@ import {
   historyDirty,
   useHistoryStore,
 } from './history';
+import { collapse, expand } from './chain-actions';
 import { useChainsStore } from './chains';
+import { sheetNodeRect } from './node-size';
 import { goTo, onChainViewChanged, openInstance, shownReadOnly, useOpenChain } from './open-chain';
 import { useSheetStore } from './sheet-store';
 
@@ -79,6 +84,44 @@ it('in a chain used twice is in the chain, once, and changes no version', () => 
   goTo(0);
   openInstance('one');
   expect(sheet().frames).toEqual([]);
+});
+
+it('around Inputs is around the Chain inputs they become, and around Inputs again after Expand', () => {
+  const input = (id: string, x: number, y: number) => ({ id, type: 'input', source: id, x, y });
+  const text = { kind: 'data', kindVersion: 1, mode: 'inline', form: 'text', value: 'abc' };
+  const nodes = [
+    ...[input('a', 0, 0), input('b', 0, 130), input('alone', 0, 700)],
+    { id: 'join', type: 'op', op: 'bytes.join.concat', opVersion: 1, params: {}, x: 900, y: 0 },
+  ];
+  const base = createManifest('doc-inputs');
+  const sources = ['a', 'b', 'alone'].map(id => ({ ...text, id }));
+  openInStores(parsed({ ...base, sheets: [{ ...base.sheets[0], nodes }], sources }));
+  sheet().addNode({ kind: 'op', op: 'encode.hex.encode' }, { x: 900, y: 700 });
+  const wire = (from: string, node: string, port: string) =>
+    sheet().connect({ node: from, port: 'out' }, { node, port });
+  wire('a', 'join', 'a');
+  wire('b', 'join', 'b');
+  const inIt = () => {
+    const rects = new Map(sheet().nodes.map(node => [node.id, sheetNodeRect(node)]));
+    return sheet().frames.map(frame => nodesInFrame(frame, rects));
+  };
+  const rects = new Map(sheet().nodes.map(node => [node.id, sheetNodeRect(node)]));
+  sheet().addFrame(frameAround(['a', 'b'], rects, [])?.place as Rect);
+  flushHistory();
+  const before = sheet();
+  expect(collapse(before.nodes.map(({ id }) => id))).toBe(true);
+  expect(sheet().nodes.filter(({ kind }) => kind === 'chainInput')).toHaveLength(3);
+  expect(inIt()).toEqual([['a', 'b']]);
+  goTo(0);
+  expect(sheet().frames).toEqual([]);
+  const [chain] = sheet().nodes;
+  expect(expand(chain.id)).toBe(true);
+  const [frame] = sheet().frames;
+  const places = (all: typeof before, { x, y }: Rect) =>
+    all.nodes.flatMap(n => (n.kind === 'input' ? [[n.x - x, n.y - y]] : [])).slice(0, 2);
+  expect(inIt()[0]).toHaveLength(2);
+  expect(places(sheet(), frame)).toEqual(places(before, before.frames[0]));
+  expect([frame.width, frame.height]).toEqual([before.frames[0].width, before.frames[0].height]);
 });
 
 it('in a built-in chain is shown, and isn’t changed', () => {

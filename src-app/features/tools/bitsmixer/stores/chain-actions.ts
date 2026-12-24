@@ -123,13 +123,14 @@ interface CollapseOptions {
   copy?: boolean;
   name: string;
   useMeasuredBounds?: boolean;
+  wholeSheet?: boolean;
 }
 
 /** The nodes as a new chain, or why they can't be one, in words */
 function tryCollapse(
   sheet: CollapseSheet,
   ids: readonly string[],
-  { inDefinition, copy = false, name, useMeasuredBounds = false }: CollapseOptions
+  { inDefinition, copy = false, name, useMeasuredBounds = false, wholeSheet }: CollapseOptions
 ): { refused: string } | (Collapsed & { nextId: number }) {
   const sources = useSourceStore.getState().sources;
   const localIds = inDefinition ? shownLocalIds() : new Map<string, string>();
@@ -150,6 +151,7 @@ function tryCollapse(
       promoted: inDefinition && !copy ? promotedTargets() : undefined,
       typeWords: type => typeWords(asTr(i18n.t.bind(i18n)), type),
       nodeTitle,
+      wholeSheet,
       measured: node => {
         const element =
           useMeasuredBounds && typeof document !== 'undefined'
@@ -260,6 +262,7 @@ export function chainFromSheet(tabId: string, onOmitted?: (text: string) => void
   return copied(sheet, collapseAllIds(sheet), onOmitted, {
     inDefinition: false,
     name,
+    wholeSheet: true,
     useMeasuredBounds: !isOpen() && useSheetsStore.getState().activeId === tabId,
   });
 }
