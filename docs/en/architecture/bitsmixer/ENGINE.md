@@ -4060,7 +4060,15 @@ own PBKDF2 does). A key longer than the block is hashed first (RFC 2104 section 
 its rate, as OpenSSL gives it (FIPS 202's HMAC). BLAKE2 and BLAKE3 aren't offered: their keyed
 modes are MACs of their own.
 
-### The checksums (`hash.crc.checksum`, `hash.adler32.checksum`)
+### CMAC (`hash.cmac.digest`)
+
+SP 800-38B on AES with its three key sizes, or on Triple DES with two or three keys; streaming, the
+MAC one whole block. The trimmed OpenSSL has no CMAC ("vcpkg-ports/README.md"), so it's built on
+OpenSSL's CBC, as HMAC is on its digests: the message but for its last block through CBC with a zero
+IV, then the last block masked with one of the two subkeys. *Cipher* says the key's length, which
+*Generate* follows; another one is refused. The vectors: `protocol-oracle.py` ("The checks").
+
+### The checksums (`hash.crc.checksum`, `hash.adler32.checksum`, `hash.simple.checksum`)
 
 - **CRC** is the CRC RevEng catalogue's model (Williams's "A Painless Guide to CRC Error
   Detection Algorithms", section 15): *width* 1 to 64, *poly*, *init*, *refin*, *refout*, *xorout*,
@@ -4077,9 +4085,22 @@ modes are MACs of their own.
     `crc32` would serve CRC-32C alone): 1.4 GB/s natively for every model.
 - **Adler-32** (RFC 1950 section 8.2), own code: the two sums modulo 65521, taken once per 5552
   bytes (zlib's NMAX).
+- **Checksum**, own code, one op with a *Kind*: the sum of the bytes in 8, 16 or 32 bits, as it is or
+  as its one's or two's complement; their XOR; RFC 1071's Internet checksum; Fletcher-16, -32 and -64.
+  - Fletcher's sums are modulo 2^k − 1 for words of k bits and are given reduced (0, never all
+    ones). The words of Fletcher-32 and -64 are read little- or big-endian, and a last word that is
+    too short is filled with zero bytes.
+  - One's complement has two zeros: the Internet checksum of bytes that are all zero is `FFFF`, and
+    one whose words add up to `FFFF` is `0000`.
+- **Luhn** (`hash.luhn.check-digit`, ISO/IEC 7812-1), own code: a text of digits, with spaces and
+  hyphens anywhere, streaming. *Valid* reads the last digit as the check digit; *Digit to add* is the
+  one for a number that has none yet, with no chosen width. Any other character, and a byte that isn't
+  UTF-8, is refused with its place, a character that can't be seen by its name (`text/char_name.h`,
+  BCD encode's too).
+- Checksum's and Luhn's vectors: `protocol-oracle.py` ("The checks").
 - **Out** is a chosen unsigned integer. CRC uses the smallest supported number width that holds
-  its register (8, 16, 32 or 64 bits), so CRC-24 uses 32 bits. Adler-32 uses 32 bits. The numeric
-  value compares in a Check and can be written with Write number.
+  its register (8, 16, 32 or 64 bits), so CRC-24 uses 32 bits. Adler-32 uses 32 bits, and Checksum
+  what its kind has. The numeric value compares in a Check and can be written with Write number.
 
 ### The KDFs (`kdf.*`)
 
@@ -4143,7 +4164,7 @@ oracle:** its vectors are its repository's only.
 - **Lists:** the lifting rule runs every one of the 14 ops' vectors as lists of three.
 - **Fuzz:** the `hash` target (`tests/fuzz_hash.cpp`): a mode byte picks the op (every hash and
   variant, HMAC on every hash with a key cut from the input, every CRC preset and a Custom model
-  from the parameter bytes, Adler-32); the op runs whole and in random pieces of 1 to N bytes on
+  from the parameter bytes, Adler-32, Checksum's kinds, CMAC's ciphers); the op runs whole and in random pieces of 1 to N bytes on
   the input cut at random places, and both must give the same output. 60 s: 49,247 runs, no
   finding; each of the 14 ops' own targets 60 s, no finding.
 - **The `openssl` line** of the report lists every digest and MAC the ops fetch (SHA2-224 to
@@ -5118,6 +5139,67 @@ decoded parts and pairs).
 shares (the same build without each): Parse cookies 13.3 KB, Compose cookie 10.3 KB, Parse URI
 9.0 KB, Compose URI 6.3 KB. No library: their code, `web.h`'s helpers and the date code they
 share with the date ops.
+
+## The bytes of protocols
+
+The ops that write and read values as protocols, cards and firmware keep them, own code. The vectors
+of all are `protocol-oracle.py`'s ("The checks").
+
+### BCD (`encode.bcd.encode`, `encode.bcd.decode`)
+
+Decimal digits in half bytes, as text on one side and bytes on the other, never as a number: zeros
+in front count in a phone or card number, and BCD doesn't say whether they do.
+
+- **Formats:** packed (two digits a byte), signed packed (the sign in the last half byte: `C`, `D`,
+  `F`) and unpacked (a digit a byte, `00` to `09`). *Digit order* says which half of a byte is first.
+- **An odd number of digits** is the writer's choice in packed: a zero in front, a zero behind, or
+  the filler `F` behind. Signed packed always has the zero in front, where it doesn't change the
+  number.
+- **Encode** skips spaces. A hyphen isn't skipped, as it could be a minus: outside signed packed a
+  sign in front of the digits is refused with a message that names that format.
+- **Decode** refuses a half byte above 9 with its offset. *F fills the end* takes the first `F` as
+  the end of the digits, with only more `F` after it. In packed, a `C` or a `D` that is only the last
+  half byte, and an `F` with nothing but `F` after it, are refused with the choice that reads them.
+- Both are whole ops: a zero in front and a minus are known only from the other end.
+
+### LEB128 (`bridge.leb128.encode`, `bridge.leb128.decode`)
+
+Integers in groups of 7 bits (DWARF 5 section 7.6), on `core/wide.h`, so up to the 1024 bits of a
+number value. The forms: unsigned; signed, as WebAssembly's and DWARF's; ZigZag, Protobuf's `sint32`
+and `sint64`; and *int32/int64*, Protobuf's types of these names, whose 64 bits of two's complement
+are written as an unsigned number, so one below zero takes ten bytes, an `int32` too.
+
+- **Encode** takes one number or, whole, a list of them (`"accepts": ["list"]`), written one after
+  the other, each in the fewest bytes its form has. A float, a number below zero in Unsigned and one
+  that doesn't fit 64 bits in int32/int64 are refused with the item's place.
+- **Decode** gives *First*, *Numbers* (a list) and *Rest*. *Count* stops after that many; 0 reads to
+  the end. The numbers have the chosen *Width* (32, 64, 128 bits), or with Any none.
+- **What Decode refuses,** with the offset the number starts at: one the bytes end in the middle of;
+  one that goes on past the bytes its width needs (5, 10, 19, and 147 for Any; 10 in int32/int64); one
+  whose value doesn't fit the width, so in int32/int64 with *Width* 32 one that isn't an `int32`. A
+  number written longer than it has to be, inside those, is read: linkers write them so.
+- **A fault after the first number** fails *Numbers* and *Rest* alone, with the *Count* that stops before
+  it: *First* is right without them. No bytes is an empty list, and only *First* fails.
+- Numbers of up to 64 bits, nearly all there are, are read without `core/wide.h`: about 50 ns each
+  natively, where the wide integers take 200 to 1500.
+
+### Parse TLV (`parse.tlv.parse`)
+
+Elements of a tag, a length and a value as a record tree over the input (`record/tree_record.h`), as
+Parse ASN.1's: an array of objects with `tag`, `offset`, `headerLength`, `length` (the value's) and
+`hex` (its first 64 KiB, then `hexCut`), each over its element's bytes, so its row marks them in Hex.
+
+- **Fixed:** *Tag bytes* and *Length bytes* of 1, 2 or 4 in either *Byte order*; `tagNumber` is the tag
+  as a number. *Length counts* says whether the length has the tag and itself in it, as RADIUS's has.
+- **EMV:** ISO/IEC 7816-4's BER-TLV. Bit 6 of a tag's first byte says its value is more elements, which
+  are its `children`. A tag has up to 4 bytes, a length 1 to 5 (`00` to `7F`, `81` to `84`). Zeros between
+  elements are an item with `padding: true`, and so are bytes of `FF` that fill the rest of the input or
+  of the parent, as in a card's record that isn't full (ISO/IEC 7816-4:1995, annex D.1, which has no tag
+  `FF`). An indefinite length (`80`) is refused with a message that names Parse ASN.1.
+- **A length that doesn't fit is refused** with its element's offset, wherever it is, unlike Parse
+  ASN.1's later elements: with a wrong size every length after it is at random too. The bytes at the end
+  that are too few for a tag and a length are a last item with `trailing: true` and a note.
+- At most 64 levels and 1,000,000 elements. `core/trees` holds each item's range to its members.
 
 ## Compression, Entropy and Strings
 
@@ -9565,6 +9647,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Fields records against the page's reader | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
+| Checksum's, Luhn's, CMAC's, BCD's, LEB128's and Parse TLV's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
 | The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |

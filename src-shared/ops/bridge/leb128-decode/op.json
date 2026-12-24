@@ -1,0 +1,65 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "bridge.leb128.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "bridge",
+  "aliases": [
+    "leb128",
+    "uleb128",
+    "sleb128",
+    "varint",
+    "base 128",
+    "zigzag",
+    "protobuf",
+    "wasm",
+    "dwarf",
+    "bytes to number",
+    "variable length",
+    "variable length integer",
+    "vlq",
+    "uvarint",
+    "int32",
+    "int64"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "first", "type": "number" },
+    { "id": "out", "type": "list", "items": ["number"] },
+    { "id": "rest", "type": "bytes" }
+  ],
+  "params": [
+    {
+      "id": "form",
+      "type": "enum",
+      "values": ["unsigned", "signed", "zigzag", "int64"],
+      "default": "unsigned",
+      "control": "segmented"
+    },
+    {
+      "id": "width",
+      "type": "enum",
+      "values": ["w32", "w64", "w128", "any"],
+      "default": "w64",
+      "control": "segmented"
+    },
+    {
+      "id": "count",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 16777216,
+      "control": "number",
+      "port": { "type": "number" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

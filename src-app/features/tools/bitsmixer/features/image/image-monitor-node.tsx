@@ -24,6 +24,7 @@ import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/li
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { TranslationKey } from '@i18n';
 import { errorText } from '@shared/tools/bitsmixer/ops';
+import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { IMAGE_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
@@ -97,12 +98,12 @@ function ImageMonitorViewImpl({
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
-  const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
+  const wired = useOutputState(engineSource, sourcePort);
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
   const valueKey = useValueKey(engineSource, sourcePort);
-  const active = !!engineSource && !noInput && !sourceCancelled && !sourceResult?.error;
+  const active = !!engineSource && !noInput && !sourceCancelled && !wired?.error;
   // A list: one item at a time, read from its range. The views of this monitor (its node, its
   // sidebar tab) show the same one
   const isListValue = wiredType !== undefined && isList(wiredType);
@@ -138,7 +139,7 @@ function ImageMonitorViewImpl({
     if (!source) return t('tools.bitsmixer.nodes.image.noInput');
     if (noInput) return t('tools.bitsmixer.strip.noInput');
     if (sourceCancelled) return t('tools.bitsmixer.strip.cancelled');
-    if (sourceResult?.error) return t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+    if (wired?.error) return t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
     if (isListValue && listView.list.state === 'error') return errorText(listView.list.error);
     if (isListValue && listView.info?.count === 0) return t('tools.bitsmixer.list.noItems');
     return emptyText(data);

@@ -39,7 +39,8 @@ three SLH-DSA ops. Task 139 had dropped it because no op used it. X25519 needed 
 with EC and the ECX keys. The size: ENGINE.md, "SLH-DSA and X25519".
 
 **What's dropped:** ARIA, Blowfish (the engine has its own), Camellia, CAST, IDEA, MDC2, MD4 (the
-engine's own), OCB, RC2, RC4, RC5, SEED, SipHash, SIV, SM2/3/4, Whirlpool (the engine's own), CMAC, DH, DSA, CT,
+engine's own), OCB, RC2, RC4, RC5, SEED, SipHash, SIV, SM2/3/4, Whirlpool and CMAC (the
+engine's own), DH, DSA, CT,
 OCSP, CMS, TS, SRP, compression, TLS, DTLS and QUIC, the legacy provider (so single DES, DESX, CFB1
 and CFB8 DES, PBKDF1 and the PVK KDF aren't there either), the error strings, file names in errors,
 sockets, HTTP, CMP, GOST, async, engines, KTLS and RFC 3779. An op that needs one of them brings it

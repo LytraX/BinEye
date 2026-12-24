@@ -72,7 +72,7 @@ async function run(address, open, steps, views) {
   figure.querySelector('figcaption button').click();
   const monitor = () =>
     [...document.querySelectorAll('[data-node-canvas-node]')].some(n => n.getClientRects().length);
-  const { runtime, useEngineStore, useSheetStore } = await until('sheet', () => {
+  const { runtime, useSheetStore } = await until('sheet', () => {
     const handle = window.__bitsmixer;
     const ready = location.pathname === '/tools/bitsmixer' && monitor() && handle;
     return ready && (!before || handle.useDocStore.getState().docId !== before) && handle;
@@ -135,21 +135,22 @@ async function run(address, open, steps, views) {
     const { node } = request;
     const op = useSheetStore.getState().nodes.find(n => n.id === node).op;
     const port = request.port ?? window.__outputs[op];
-    if (expect.outcome === 'error') {
-      const error = await until('error', () => {
-        const { status, results } = useEngineStore.getState();
-        return status[node]?.error ?? results[node]?.error;
-      });
-      values.push(error.key);
-      continue;
-    }
     let read;
     // The first one is asked before the engine has the graph
     for (let i = 0; !read; i++) {
       read = await client.request(node, port, 0, 1 << 20, {}).result.catch(async error => {
-        if (i === 100 || !String(error).includes('graphUnknownNode')) throw error;
+        const unknown = String(error).includes('graphUnknownNode');
+        // The output's own error: a node can fail one output and give the others
+        if (expect.outcome === 'error' && error.code === 'op-error' && !unknown) {
+          return { failed: error.key };
+        }
+        if (i === 100 || !unknown) throw error;
         await wait(50);
       });
+    }
+    if (read.failed) {
+      values.push(read.failed);
+      continue;
     }
     const { bytes, size } = read;
     values.push(

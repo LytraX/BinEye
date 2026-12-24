@@ -9,6 +9,8 @@ import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { shownErrorNode } from '@/bitsmixer/engine/scoped-client';
+import { engineScope } from '@/bitsmixer/stores/open-chain';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useHeld } from '@/bitsmixer/stores/use-held';
 import { readListInfo, readListItem, type ListItem } from '@shared/tools/bitsmixer/list-read';
@@ -67,7 +69,11 @@ export function useListFacts(
         if (e.code !== 'op-error' && e.code !== 'refused') return;
         setState({
           state: 'error',
-          error: { key: e.key ?? 'engine.errors.ioError', values: e.values ?? {}, node: e.node },
+          error: {
+            key: e.key ?? 'engine.errors.ioError',
+            values: e.values ?? {},
+            node: shownErrorNode(engineScope().prefix, e.node),
+          },
         });
       }
     });

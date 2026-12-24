@@ -98,6 +98,8 @@ describe('the Query node', () => {
       'parse.media.parse',
       // Parse P-list: an array's dicts and arrays have their bytes
       'parse.plist.parse',
+      // Parse TLV: each element's row is the bytes its offset and lengths say
+      'parse.tlv.parse',
       'parse.toml.parse',
       'parse.xml.parse',
       'parse.yaml.parse',

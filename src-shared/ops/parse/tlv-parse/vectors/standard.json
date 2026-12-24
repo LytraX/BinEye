@@ -1,0 +1,495 @@
+{
+  "source": "the Wikipedia article on type-length-value (its phone call, version 2); RFC 2865 section 7.1 (the attributes of the first Access-Request); the card's answer in the README of the bertlv Go library, its tree by hand; read 2026-12-24",
+  "cases": [
+    {
+      "name": "the phone call: 2-byte tags and lengths",
+      "params": {
+        "tagSize": "t2",
+        "lengthSize": "l2"
+      },
+      "in": {
+        "in": {
+          "hex": "00000004000000200011000c3631332d3731352d39373139001000083732322d34323436"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["tag", "0000"],
+                [
+                  "tagNumber",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "4"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "4"
+                  }
+                ],
+                ["hex", "00000020"]
+              ]
+            },
+            {
+              "object": [
+                ["tag", "0011"],
+                [
+                  "tagNumber",
+                  {
+                    "number": "17"
+                  }
+                ],
+                [
+                  "offset",
+                  {
+                    "number": "8"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "4"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "12"
+                  }
+                ],
+                ["hex", "3631332d3731352d39373139"]
+              ]
+            },
+            {
+              "object": [
+                ["tag", "0010"],
+                [
+                  "tagNumber",
+                  {
+                    "number": "16"
+                  }
+                ],
+                [
+                  "offset",
+                  {
+                    "number": "24"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "4"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "8"
+                  }
+                ],
+                ["hex", "3732322d34323436"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "RFC 2865 section 7.1: a length that counts the whole element",
+      "params": {
+        "lengthCounts": "all"
+      },
+      "in": {
+        "in": {
+          "hex": "01066e656d6f02120dbe708d93d413ce3196e43f782a0aee0406c0a80110050600000003"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["tag", "01"],
+                [
+                  "tagNumber",
+                  {
+                    "number": "1"
+                  }
+                ],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "4"
+                  }
+                ],
+                ["hex", "6e656d6f"]
+              ]
+            },
+            {
+              "object": [
+                ["tag", "02"],
+                [
+                  "tagNumber",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "offset",
+                  {
+                    "number": "6"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "16"
+                  }
+                ],
+                ["hex", "0dbe708d93d413ce3196e43f782a0aee"]
+              ]
+            },
+            {
+              "object": [
+                ["tag", "04"],
+                [
+                  "tagNumber",
+                  {
+                    "number": "4"
+                  }
+                ],
+                [
+                  "offset",
+                  {
+                    "number": "24"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "4"
+                  }
+                ],
+                ["hex", "c0a80110"]
+              ]
+            },
+            {
+              "object": [
+                ["tag", "05"],
+                [
+                  "tagNumber",
+                  {
+                    "number": "5"
+                  }
+                ],
+                [
+                  "offset",
+                  {
+                    "number": "30"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "4"
+                  }
+                ],
+                ["hex", "00000003"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a payment card's answer to SELECT",
+      "params": {
+        "form": "emv"
+      },
+      "in": {
+        "in": {
+          "hex": "6f468407a0000000031010a53b500b56495341204352454449548701015f2d02656e9f38189f66049f02069f03069f1a0295055f2a029a039c019f3704bf0c089f5a051108400840"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["tag", "6F"],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "70"
+                  }
+                ],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["tag", "84"],
+                        [
+                          "offset",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "7"
+                          }
+                        ],
+                        ["hex", "a0000000031010"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["tag", "A5"],
+                        [
+                          "offset",
+                          {
+                            "number": "11"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "59"
+                          }
+                        ],
+                        [
+                          "children",
+                          [
+                            {
+                              "object": [
+                                ["tag", "50"],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "13"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "11"
+                                  }
+                                ],
+                                ["hex", "5649534120435245444954"]
+                              ]
+                            },
+                            {
+                              "object": [
+                                ["tag", "87"],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "26"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "1"
+                                  }
+                                ],
+                                ["hex", "01"]
+                              ]
+                            },
+                            {
+                              "object": [
+                                ["tag", "5F2D"],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "29"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "3"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "2"
+                                  }
+                                ],
+                                ["hex", "656e"]
+                              ]
+                            },
+                            {
+                              "object": [
+                                ["tag", "9F38"],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "34"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "3"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "24"
+                                  }
+                                ],
+                                ["hex", "9f66049f02069f03069f1a0295055f2a029a039c019f3704"]
+                              ]
+                            },
+                            {
+                              "object": [
+                                ["tag", "BF0C"],
+                                [
+                                  "offset",
+                                  {
+                                    "number": "61"
+                                  }
+                                ],
+                                [
+                                  "headerLength",
+                                  {
+                                    "number": "3"
+                                  }
+                                ],
+                                [
+                                  "length",
+                                  {
+                                    "number": "8"
+                                  }
+                                ],
+                                [
+                                  "children",
+                                  [
+                                    {
+                                      "object": [
+                                        ["tag", "9F5A"],
+                                        [
+                                          "offset",
+                                          {
+                                            "number": "64"
+                                          }
+                                        ],
+                                        [
+                                          "headerLength",
+                                          {
+                                            "number": "3"
+                                          }
+                                        ],
+                                        [
+                                          "length",
+                                          {
+                                            "number": "5"
+                                          }
+                                        ],
+                                        ["hex", "1108400840"]
+                                      ]
+                                    }
+                                  ]
+                                ]
+                              ]
+                            }
+                          ]
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

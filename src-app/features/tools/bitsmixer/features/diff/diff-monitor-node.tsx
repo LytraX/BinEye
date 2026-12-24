@@ -47,10 +47,11 @@ import {
 import { errorText } from '@shared/tools/bitsmixer/ops';
 import { engineEndOf } from '@/bitsmixer/engine/graph-glue';
 import { runtime } from '@/bitsmixer/engine/runtime';
+import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { missingInput } from '@/bitsmixer/stores/ports';
-import { outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
+import { outputTypeOf, wiredPort } from '@shared/tools/bitsmixer/edit/wires';
 import { DIFF_MONITOR_MIN_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { formatSize } from '@shared/utils/format-size';
 import { BmNodeFrame, type BmNodeProps } from '@/bitsmixer/features/nodes/bm-node-frame';
@@ -146,6 +147,8 @@ interface SideFacts {
   end: string | null;
   /** The engine's node its value comes from, for its errors */
   source: string | null;
+  /** Its output's port there, when it isn't the node's first */
+  port: string | undefined;
 }
 
 /** A side's wire, as the projection reads it (projection/graph.ts's Diff loop) */
@@ -156,19 +159,41 @@ function useSide(monitor: string, side: DiffSide): SideFacts {
     const type = outputTypeOf(s, e.from) ?? '';
     const end = engineEndOf(s, e.from);
     const from = s.nodes.find(n => n.id === e.from.node);
-    return JSON.stringify([type, end ? [end.node, end.port] : null, nodeTitle(from)]);
+    const port = wiredPort(s, e.to);
+    return JSON.stringify([type, end ? [end.node, end.port] : null, nodeTitle(from), port]);
   });
   return useMemo(() => {
     if (!key)
-      return { wired: false, title: '', type: undefined, kind: 'other', end: null, source: null };
-    const [type, end, title] = JSON.parse(key) as [string, [string, string] | null, string];
+      return {
+        wired: false,
+        title: '',
+        type: undefined,
+        kind: 'other',
+        end: null,
+        source: null,
+        port: undefined,
+      };
+    const [type, end, title, port] = JSON.parse(key) as [
+      string,
+      [string, string] | null,
+      string,
+      string | null,
+    ];
     const kind = diffValueKind(type || undefined);
     const at = end
       ? kind === 'record'
         ? `${recordJsonId(end[0], end[1])}.out`
         : `${end[0]}.${end[1]}`
       : null;
-    return { wired: true, title, type: type || undefined, kind, end: at, source: end?.[0] ?? null };
+    return {
+      wired: true,
+      title,
+      type: type || undefined,
+      kind,
+      end: at,
+      source: end?.[0] ?? null,
+      port: port ?? undefined,
+    };
   }, [key]);
 }
 
@@ -294,8 +319,8 @@ export function DiffMonitorView({
   const lacking = useSheetStore(s => missingInput(s, node.id));
   // The engine's own problem (it stopped, two restarts in a row): a read it ended shows it
   const problem = useEngineStore(s => s.problem);
-  const upstreamA = useEngineStore(s => (a.source ? s.results[a.source]?.error : undefined));
-  const upstreamB = useEngineStore(s => (b.source ? s.results[b.source]?.error : undefined));
+  const upstreamA = useOutputState(a.source, a.port)?.error;
+  const upstreamB = useOutputState(b.source, b.port)?.error;
   const [client, setClient] = useState<BmClient | null>(null);
   useEffect(() => {
     let gone = false;

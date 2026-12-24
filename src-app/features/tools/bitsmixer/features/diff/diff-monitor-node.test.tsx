@@ -133,6 +133,25 @@ describe('the Diff monitor’s node', () => {
     expect(chip()).toBe('Bytes');
   });
 
+  it('compares an output that has its value when its node’s first output failed', () => {
+    const sheet = useSheetStore.getState();
+    const id = addDiff();
+    const bytes = sheet.addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
+    const leb = sheet.addNode({ kind: 'op', op: 'bridge.leb128.decode' }, { x: 0, y: 0 });
+    sheet.connect({ node: bytes, port: 'out' }, { node: leb, port: 'in' });
+    sheet.connect({ node: leb, port: 'rest' }, { node: id, port: 'a' });
+    sheet.connect({ node: bytes, port: 'out' }, { node: id, port: 'b' });
+    const failed = { head: new Uint8Array(0), size: null, known: 0, state: 'error' as const };
+    const error = { key: 'bridge.leb128.decode.errors.noNumbers', values: {} };
+    act(() => useEngineStore.getState().setResult(leb, { ...failed, error }));
+    renderDiff(id);
+    expect(screen.getByText('Comparing…')).toBeTruthy();
+    // An error upstream stopped them all
+    const upstream = { ...error, node: bytes };
+    act(() => useEngineStore.getState().setResult(leb, { ...failed, error: upstream }));
+    expect(screen.queryByText('Comparing…')).toBeNull();
+  });
+
   it('says which side has no value when its source has none', () => {
     const id = addDiff();
     const { update } = renderDiff(id);

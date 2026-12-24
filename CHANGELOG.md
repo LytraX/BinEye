@@ -66,6 +66,18 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   line between two panes to resize them. The panes are there again the next time.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
+- BitsMixer: **Checksum** gives the small checksums of protocols and firmware: the sum of all bytes, with
+  its one's or two's complement, their XOR, the Internet checksum (RFC 1071) and Fletcher's three.
+- BitsMixer: **Luhn** says whether the check digit at the end of a card number or an IMEI is right, and
+  gives the one to add to a number without it.
+- BitsMixer: **CMAC** gives the MAC of a message made with AES or Triple DES (NIST SP 800-38B, RFC 4493).
+- BitsMixer: **BCD encode** and **BCD decode** write decimal digits in half bytes and read them back:
+  packed in either digit order, signed as in COMP-3, or unpacked, with the F that fills phone and card
+  numbers.
+- BitsMixer: **LEB128 encode** and **LEB128 decode** write and read the varints of Protobuf, WebAssembly
+  and DWARF: one number or a list of them, unsigned, signed, ZigZag, or as Protobuf's int32 and int64.
+- BitsMixer: **Parse TLV** reads elements of a tag, a length and a value into a tree whose rows mark their
+  bytes in Hex: tags and lengths of 1, 2 or 4 bytes, or the nested ones of EMV cards.
 
 ### Changed
 
@@ -106,6 +118,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: an option folded under *More options* no longer leaves its port on the node with nothing
   beside it (AES encrypt's *Tag length*, ChaCha20's *Counter*, RC4's *Drop*, Split's *Most items*). An
   option with a wire keeps its row while the others are folded.
+- BitsMixer: an output that fails while the node's others don't says why on the node, as JWT Decode's
+  *Payload* does when it isn't JSON. It showed "working…" for good. The views, the Checks and Save to
+  file go by the output they are wired to, no longer by the node's first one.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22

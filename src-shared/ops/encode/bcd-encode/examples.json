@@ -1,0 +1,165 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "price",
+      "source": "the Wikipedia article on binary-coded decimal (127C and 127D)",
+      "graph": {
+        "nodes": {
+          "plus": {
+            "type": "input",
+            "value": {
+              "text": "127",
+              "valueType": "text"
+            }
+          },
+          "minus": {
+            "type": "input",
+            "value": {
+              "text": "-127",
+              "valueType": "text"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "encode.bcd.encode",
+            "opVersion": 1,
+            "params": {
+              "format": "signed"
+            }
+          },
+          "second": {
+            "type": "op",
+            "op": "encode.bcd.encode",
+            "opVersion": 1,
+            "params": {
+              "format": "signed"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "plus.out",
+            "to": "first.in"
+          },
+          {
+            "from": "minus.out",
+            "to": "second.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "127",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "127c"
+            }
+          }
+        },
+        {
+          "name": "-127",
+          "request": {
+            "node": "second"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "127d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone",
+      "source": "the Wikipedia article on GSM 03.40",
+      "graph": {
+        "nodes": {
+          "number": {
+            "type": "input",
+            "value": {
+              "text": "15551234567",
+              "valueType": "text"
+            }
+          },
+          "bcd": {
+            "type": "op",
+            "op": "encode.bcd.encode",
+            "opVersion": 1,
+            "params": {
+              "order": "low",
+              "odd": "fLast"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "number.out",
+            "to": "bcd.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "BCD",
+          "request": {
+            "node": "bcd"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "5155214365f7"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "point-refused",
+      "source": "by hand: the point is the third character",
+      "graph": {
+        "nodes": {
+          "amount": {
+            "type": "input",
+            "value": {
+              "text": "12.50",
+              "valueType": "text"
+            }
+          },
+          "bcd": {
+            "type": "op",
+            "op": "encode.bcd.encode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "amount.out",
+            "to": "bcd.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The point",
+          "request": {
+            "node": "bcd"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "encode.bcd.encode.errors.notDigit",
+            "errorValues": {
+              "found": "\".\"",
+              "position": "3"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

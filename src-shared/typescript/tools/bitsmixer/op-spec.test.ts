@@ -451,6 +451,8 @@ describe('BitsMixer ops', () => {
       'text.diff.pick': 'several ports, no passThrough',
       // Lists: a list in or out of a single value, or a record in
       'bridge.text.to-number': 'text in, number out',
+      'bridge.leb128.decode': 'several ports, no passThrough',
+      'bridge.leb128.encode': 'number in, bytes out',
       'list.split.split': 'bytes in, list out',
       'list.split.chunk': 'bytes in, list out',
       'list.join.join': 'list in, bytes out',
@@ -462,6 +464,8 @@ describe('BitsMixer ops', () => {
       // The checksums, a number out of bytes
       'hash.adler32.checksum': 'bytes in, number out',
       'hash.crc.checksum': 'bytes in, number out',
+      'hash.simple.checksum': 'bytes in, number out',
+      'hash.luhn.check-digit': 'several ports, no passThrough',
       // AES encrypt's and ChaCha20-Poly1305 encrypt's Tag; the post-quantum ops' keys,
       // two inputs or none
       'cipher.aes.encrypt': 'several ports, no passThrough',
@@ -485,6 +489,9 @@ describe('BitsMixer ops', () => {
       'analyse.bytes.distance': 'several ports, no passThrough',
       // The keys and certificates ops: PEM and OIDs between bytes and text, the parsers' records,
       // PEM decode's label and Public key's three outputs
+      'parse.tlv.parse': 'bytes in, record out',
+      'encode.bcd.decode': 'bytes in, text out',
+      'encode.bcd.encode': 'text in, bytes out',
       'encode.pem.decode': 'several ports, no passThrough',
       'encode.pem.encode': 'bytes in, text out',
       'encode.oid.decode': 'bytes in, text out',

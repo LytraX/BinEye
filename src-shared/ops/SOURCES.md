@@ -36,6 +36,21 @@ Downloaded on **2026-11-24**. The SHA-256 of each download, its first 16 hex dig
 - **Adler-32** has no standard's vectors (RFC 1950 gives none): its cases are made, Python's
   `zlib.adler32` their oracle.
 
+## The protocol ops
+
+Read on **2026-12-24**. The examples are few and short, so `scripts/bitsmixer/protocol-oracle.py` has
+them in its own text, and `--write` writes each op's `vectors/standard.json` from there. The oracle
+is held to them before it writes or checks anything.
+
+| Op | Its examples |
+| --- | --- |
+| Checksum (22) | RFC 1071 section 3's worked sum, `ddf2`, and its complement; the Wikipedia articles on Fletcher's checksum (three texts, each in 16, 32 and 64 bits), the Internet checksum (an IPv4 header, `b861`), Intel HEX (its seven records) and NMEA 0183 (three sentences) |
+| Luhn (4) | 3GPP TS 23.003 (18.0.0) annex B.3's IMEI and the Wikipedia article's account number, each with and without its check digit |
+| CMAC (21, and 96 in `cavp.json`) | NIST's *Examples with Intermediate Values* for SP 800-38B (`AES_CMAC.pdf`, `TDES_CMAC.pdf`: 4 for each of the 5 ciphers) and RFC 4493 section 4's fourth message; the MACs of NIST's CAVP files `CMACGenAES192.rsp` and `CMACGenTDES3.rsp` (`cmactestvectors.zip`, CAVS 11.0) that aren't cut. The oracle is held to all 1,968 of that archive, the cut and the wrong ones too, when it writes them |
+| BCD encode and decode (7 each) | the Wikipedia articles on binary-coded decimal (91 packed and unpacked, 12345, `127C`, `127D`, `1234567C`) and on GSM 03.40 (the number +1 555 123 4567 as `51 55 21 43 65 F7`) |
+| LEB128 encode (27) and decode (7) | DWARF 5 (13 February 2017) tables 7.7 and 7.8; the Encoding page of Protobuf's documentation (150, -2 as an int64, and ZigZag's table); the Wikipedia article on LEB128 (624485 and -123456) |
+| Parse TLV (3) | the Wikipedia article on type-length-value (its phone call, version 2's message); RFC 2865 section 7.1 (the attributes of its Access-Request); the payment card's answer in the README of the bertlv Go library (github.com/moov-io/bertlv), whose tree was worked out by hand. The padding of `FF` is ISO/IEC 7816-4:1995's, annex D.1 (its note, read at cardwerk.com) |
+
 ## AES, ChaCha20, ChaCha20-Poly1305, ML-KEM and ML-DSA
 
 Downloaded on **2026-11-24**; read by `scripts/bitsmixer/cipher-oracle.py --standards <dir>` (the

@@ -1,0 +1,50 @@
+{
+  "title": "LEB128 decode",
+  "description": "Reads LEB128 numbers one after the other: seven bits in each byte, the lowest first, a number going on while the top bit is set. It's the varint of Protobuf, WebAssembly and DWARF. Numbers has all of them and First the first. Set Count to stop after that many: Rest has the bytes that follow.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The numbers' bytes, from the first number on" },
+    "out": { "label": "Numbers", "tooltip": "A list of the numbers read" },
+    "first": { "label": "First", "tooltip": "The first number alone, for one length or tag" },
+    "rest": {
+      "label": "Rest",
+      "tooltip": "The bytes after the last number read; none when Count is 0"
+    }
+  },
+  "params": {
+    "form": {
+      "label": "Form",
+      "tooltip": "How the numbers were written. Signed: WebAssembly's and DWARF's, so 7E is -2. ZigZag: Protobuf's sint32 and sint64, where 0, 1, 2, 3 are 0, -1, 1, -2. int32/int64: Protobuf's types of these names, where a number below zero takes ten bytes",
+      "values": {
+        "unsigned": "Unsigned",
+        "signed": "Signed",
+        "zigzag": "ZigZag",
+        "int64": "int32/int64"
+      }
+    },
+    "width": {
+      "label": "Width",
+      "tooltip": "The bits a number may take. One that takes more is refused, and so is one written in more bytes than the width needs: 5 for 32 bits, 10 for 64, 19 for 128. Any goes to 1024 bits. An int32/int64 always takes up to 10 bytes",
+      "values": { "w32": "32", "w64": "64", "w128": "128", "any": "Any" }
+    },
+    "count": {
+      "label": "Count",
+      "tooltip": "How many numbers to read; 0 reads to the end of the bytes. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "cut": "The number at offset {{offset}} is cut: the bytes end before its last byte",
+    "cutLater": "The number at offset {{offset}} is cut. Set Count to {{before}} to stop before it",
+    "tooLong": "The number at offset {{offset}} goes on past {{bytes}} bytes, the most for {{bits}} bits",
+    "tooLongLater": "The number at offset {{offset}} goes on past {{bytes}} bytes, the most for {{bits}} bits. Set Count to {{before}} to stop before it",
+    "tooWide": "The number at offset {{offset}} doesn't fit {{bits}} bits",
+    "tooWideLater": "The number at offset {{offset}} doesn't fit {{bits}} bits. Set Count to {{before}} to stop before it",
+    "tooFew": "Count is {{expected}}, but there are only {{count}} numbers",
+    "tooFew_one": "Count is {{expected}}, but there is only {{count}} number",
+    "noNumbers": "There are no bytes"
+  },
+  "examples": {
+    "length-prefix": "One number read from the front, here the length of the text after it, which is in Rest.",
+    "cut": "The last byte has its top bit set, so its number goes on, but there are no more bytes. First still has the first number.",
+    "forms": "The same byte is 126, or -2 in Signed, or 63 in ZigZag."
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "title": "LEB128 encode",
+  "description": "Writes a number, or a list of numbers one after the other, as LEB128: seven bits in each byte, the lowest first, with the top bit set in every byte but a number's last. It's the varint of Protobuf, WebAssembly and DWARF. Each number takes as few bytes as its form allows.",
+  "ports": {
+    "in": {
+      "label": "Numbers",
+      "tooltip": "An integer, or a list of them, written into one output"
+    },
+    "out": { "label": "Bytes", "tooltip": "The numbers' bytes" }
+  },
+  "params": {
+    "form": {
+      "label": "Form",
+      "tooltip": "Unsigned: a number below zero is refused. Signed: WebAssembly's and DWARF's, in as few bytes as it takes, so -2 is 7E. ZigZag: Protobuf's sint32 and sint64, where 0, -1, 1, -2 are written as 0, 1, 2, 3. int32/int64: Protobuf's types of these names, where a number below zero takes ten bytes",
+      "values": {
+        "unsigned": "Unsigned",
+        "signed": "Signed",
+        "zigzag": "ZigZag",
+        "int64": "int32/int64"
+      }
+    }
+  },
+  "errors": {
+    "negative": "{{value}} is below zero: choose Signed, ZigZag or int32/int64",
+    "negativeItem": "Item {{position}}, {{value}}, is below zero: choose Signed, ZigZag or int32/int64",
+    "notInt64": "{{value}} doesn't fit an int64: 64 bits, one of them for the sign",
+    "notInt64Item": "Item {{position}}, {{value}}, doesn't fit an int64: 64 bits, one of them for the sign",
+    "isFloat": "{{value}} is a float: LEB128 holds integers",
+    "isFloatItem": "Item {{position}}, {{value}}, is a float: LEB128 holds integers",
+    "itemType": "Numbers takes a list of numbers: item {{position}} is {{type}}"
+  },
+  "examples": {
+    "forms": "The same number in each form: -2 is one byte in Signed and in ZigZag, ten in int32/int64, and is refused in Unsigned.",
+    "list": "Three numbers one after the other: the first two take one byte each, the third two."
+  }
+}

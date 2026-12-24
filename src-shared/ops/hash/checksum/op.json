@@ -1,0 +1,83 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.simple.checksum",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": [
+    "checksum",
+    "fletcher",
+    "fletcher-16",
+    "fletcher-32",
+    "fletcher-64",
+    "internet checksum",
+    "ip checksum",
+    "tcp checksum",
+    "udp checksum",
+    "icmp checksum",
+    "rfc 1071",
+    "ones' complement",
+    "one's complement",
+    "two's complement",
+    "sum of bytes",
+    "modulo 256",
+    "checksum8",
+    "checksum16",
+    "sum8",
+    "sum16",
+    "sum32",
+    "xor8",
+    "bcc",
+    "block check character",
+    "lrc",
+    "longitudinal redundancy check",
+    "intel hex",
+    "modbus ascii",
+    "nmea"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "number" }],
+  "params": [
+    {
+      "id": "kind",
+      "type": "enum",
+      "values": [
+        "sum8",
+        "sum16",
+        "sum32",
+        "xor8",
+        "internet",
+        "fletcher16",
+        "fletcher32",
+        "fletcher64"
+      ],
+      "default": "sum8",
+      "control": "choice"
+    },
+    {
+      "id": "complement",
+      "type": "enum",
+      "values": ["none", "ones", "twos"],
+      "default": "none",
+      "control": "segmented",
+      "visibleWhen": { "param": "kind", "in": ["sum8", "sum16", "sum32"] }
+    },
+    {
+      "id": "order",
+      "type": "enum",
+      "values": ["little", "big"],
+      "default": "little",
+      "control": "segmented",
+      "visibleWhen": { "param": "kind", "in": ["fletcher32", "fletcher64"] }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": []
+}

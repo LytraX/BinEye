@@ -131,12 +131,15 @@ function TreeMonitorViewImpl({
   const foldsKey = pageStateKey(node.id);
   const [slotSpace, setSlotSpace] = useState(false);
   const [slotComments, setSlotComments] = useState(false);
-  const { edge, noInput, endNode, endPort } = useMonitorInput(node.id, input, visible);
+  const { edge, noInput, endNode, endPort, sourcePort } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
-  const sourceResult = useEngineStore(s => (endNode ? s.results[endNode] : undefined));
+  // The first output's: the record's or the list's own reads say what another one gave
+  const sourceError = useEngineStore(s =>
+    endNode && !sourcePort ? s.results[endNode]?.error : undefined
+  );
   const active = endNode !== null && !noInput;
   // A list: an array of its items, read from its index (ListTree), not a record
   const isListValue = useSheetStore(s => (edge ? isList(outputTypeOf(s, edge.from)) : false));
@@ -498,7 +501,7 @@ function TreeMonitorViewImpl({
   else if (record.error?.node && record.error.node !== endNode)
     empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
   else if (record.error) empty = errorText(record.error);
-  else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+  else if (sourceError) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
   else if (isListValue) {
     if (listFacts.state === 'error') empty = errorText(listFacts.error);
     else if (listFacts.state !== 'value') empty = t('tools.bitsmixer.nodes.tree.loading');
