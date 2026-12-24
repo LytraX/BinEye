@@ -204,6 +204,43 @@ describe('a pin whose monitor isn’t on the sheet', () => {
     expect(pins.s1).toEqual(['a', 'gone..lock']);
   });
 
+  it('comes locked beside the tabs of its own pane, closed with another sheet shown', async () => {
+    pins = { s1: ['a', 'b', 'd', 'gone..lock'] };
+    places = { s1: { a: 1, b: 2, d: 3, gone: 3 } };
+    layout = { stacked: false, panes: [1, 2, 3].map(id => ({ id, share: 1 / 3 })) };
+    const tabs = start();
+    await show(tabs, 's1');
+    await show(tabs, 's2');
+    tabs.closePane(3);
+    await show(tabs, 's1');
+    expect(strips(tabs)).toEqual(['>a', '>b d']);
+    monitors.push('gone');
+    tabs.setLive(live);
+    await settle();
+    expect(strips(tabs)).toEqual(['>a', 'b d !gone']);
+  });
+
+  it('takes no tab that was chosen before the pins were read, in a pane closed since', async () => {
+    pins = { s1: ['a', 'gone'] };
+    places = { s1: { a: 1, gone: 2 } };
+    layout = { stacked: false, panes: [1, 2, 3].map(id => ({ id, share: 1 / 3 })) };
+    const tabs = start();
+    tabs.use(3);
+    tabs.show(sheet('s1'), live);
+    tabs.follow('c');
+    await settle();
+    expect(strips(tabs)).toEqual(['>a', '', '>(c)']);
+    await show(tabs, 's2');
+    tabs.closePane(3);
+    await show(tabs, 's1');
+    expect(strips(tabs)).toEqual(['>a', '>(c)']);
+    monitors.push('gone');
+    tabs.setLive(live);
+    await settle();
+    expect(strips(tabs)[1]).toContain('(c)');
+    expect(strips(tabs)[1]).toContain('gone');
+  });
+
   it('doesn’t take the lock of the tab beside it', async () => {
     pins = { s1: ['gone..lock', 'a', 'b..lock'] };
     places = { s1: { gone: 1, a: 1, b: 1 } };

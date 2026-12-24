@@ -524,6 +524,8 @@ function paneEvent(tool: LockedTool, model: Model, random: (n: number) => number
     const sizes = paneSizes(layout, 1000);
     const size = Math.round(sizes[left] / 2 + sizes[left + 1] / 3);
     store.resize(resizedLayout(layout, sizes, left, size));
+    // Where it is already: each keeps its share, which can be another one than its size
+    if (size === Math.round(sizes[left])) return `resize ${left + 1} to its own size`;
     panes.forEach((p, i) => {
       const both = sizes[left] + sizes[left + 1];
       const px = i === left ? size : i === left + 1 ? both - size : sizes[i];
