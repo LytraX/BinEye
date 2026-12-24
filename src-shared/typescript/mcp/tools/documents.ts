@@ -15,6 +15,7 @@ import type {
   DocumentInput,
   DocumentOutput,
   GraphChain,
+  GraphFrame,
   OpenDocument,
 } from '../../headless/document';
 import { nameOf, placesCalled } from '../../headless/names';
@@ -362,7 +363,7 @@ class ChainParts {
 
 /**
  * A part of one sheet: its inputs, outputs, checks and results not run, then its nodes, each node
- * with the wires into it, then those of the chains it uses, from `from` in that order and as many
+ * with the wires into it, its frames, then the nodes of the chains it uses, from `from` in that order and as many
  * as fit. The parts of a sheet together have each of them once. `next` is where the next part begins
  */
 function partOf(
@@ -372,17 +373,19 @@ function partOf(
   from: number,
   room: Room
 ): { lists: Lists; given: Record<string, unknown>; chains: GraphChain[]; next: number | null } {
-  const { nodes: all, wires: allWires, ...own } = sheet;
+  const { nodes: all, wires: allWires, frames: allFrames = [], ...own } = sheet;
   const names = Object.keys(lists) as (keyof Lists)[];
   const entries = [
     ...names.flatMap(list => lists[list].map(item => ({ list, item }))),
     ...all.map(node => ({ list: 'nodes' as const, item: node })),
+    ...allFrames.map(frame => ({ list: 'frames' as const, item: frame })),
     ...chainEntries(chains).map(item => ({ list: 'chains' as const, item })),
   ];
   const part = { from, of: entries.length };
   const kept: Lists = { inputs: [], outputs: [], checks: [], notRun: [] };
   const nodes: GraphSheet['nodes'] = [];
   const wires: GraphSheet['wires'] = [];
+  const frames: GraphFrame[] = [];
   room.take({ ...kept, sheets: [{ ...own, nodes, wires, part }], chains: [] });
   const chained = new ChainParts(room);
   let at = from;
@@ -399,11 +402,12 @@ function partOf(
     if (node) {
       nodes.push(node);
       wires.push(...into);
-    } else kept[list as keyof Lists].push(item);
+    } else if (list === 'frames') frames.push(item);
+    else kept[list as keyof Lists].push(item);
   }
   return {
     lists: kept,
-    given: { ...own, nodes, wires, part },
+    given: { ...own, nodes, wires, ...(frames.length ? { frames } : {}), part },
     chains: chained.given,
     next: at < entries.length ? at : null,
   };
@@ -585,12 +589,13 @@ function describeCall(args: Record<string, unknown>, called: CalledDocument): To
     const overview = opened.graph().sheets.filter(({ id }) => !only || only.has(id));
     const given = room.fill(
       'sheets',
-      overview.map(({ id, name, nodes }) => ({
+      overview.map(({ id, name, nodes, frames }) => ({
         id,
         name,
         nodeCount: nodes.length,
         inputCount: count(inputs, id),
         outputCount: count(outputs, id),
+        ...(frames ? { frameCount: frames.length } : {}),
       })),
       one => ({ ref: one.id, sheet: one.name })
     );

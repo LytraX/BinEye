@@ -6,6 +6,7 @@
  */
 import { createManifest, serializeManifest } from '../../format/bitsmixer';
 import { createEmptyDocument, serializeDocument } from '../../format/words';
+import { refittedFrames } from '../../domain/frames';
 import { say } from '../../headless/texts';
 import { arrangedAmong, arrangedPlaces } from '../../tools/bitsmixer/edit/arrange';
 import * as edits from '../../tools/bitsmixer/edit/document-edits';
@@ -16,8 +17,8 @@ import {
   applyBmEdits,
   behindIn,
   BM_EDITS,
-  EditFailure,
   EditsRefused,
+  nodeRects,
   nodesOfSheet,
   runErrors,
   sheetErrors,
@@ -25,9 +26,11 @@ import {
   type NodeError,
 } from '../bitsmixer-edits';
 import type { CalledDocument, Content, Edited } from '../called';
+import { EditFailure } from '../edit-values';
 import { saveChain } from '../chain-save';
 import { ruleExample } from '../check-rules';
 import { fullPath } from '../documents';
+import type { FramesAdded } from '../frame-edits';
 import { Room, sizeInReply } from '../replies';
 import { finishWrite, noteMade, startWrite, writeContainer, writeText } from '../document-writes';
 import { revisionOf } from '../revision';
@@ -77,15 +80,19 @@ const idsIn = (room: Room, list: string, ids: Record<string, string> | undefined
       }
     : {};
 
-/** Where each node added is, and its size, by what `nodes` calls it */
-function placesIn(room: Room, places: BmApplied['places'] = {}) {
+/** Where each node or frame added is, and its size, by what the edits call it */
+function placesIn(
+  room: Room,
+  places: BmApplied['places'] | FramesAdded = {},
+  list: 'places' | 'frames' = 'places'
+) {
   const fit = room.fill(
-    'places',
+    list,
     Object.entries(places),
     ([as]) => ({ ref: as }),
     ([as, at]) => sizeInReply(as) + sizeInReply(at) + 2
   );
-  return fit.length ? { places: Object.fromEntries(fit) } : {};
+  return fit.length ? { [list]: Object.fromEntries(fit) } : {};
 }
 
 const listIn = <T extends object>(
@@ -207,6 +214,7 @@ export const editDocumentTool: McpTool = {
       converters: { type: 'array', items: OPEN },
       unwired: { type: 'array', items: OPEN },
       places: OPEN,
+      frames: OPEN,
       over: { type: 'array', items: OPEN },
       behind: { type: 'array', items: OPEN },
       errors: { type: 'array', items: OPEN },
@@ -246,6 +254,7 @@ export const editDocumentTool: McpTool = {
         ...idsIn(room, 'sheets', made.words.sheets),
         ...listIn(room, 'unwired', made.words.unwired ?? [], one => one.to),
         ...placesIn(room, made.words.places),
+        ...placesIn(room, made.words.frames, 'frames'),
         ...listIn(room, 'over', made.words.over ?? [], one => one.node),
         ...listIn(room, 'behind', made.words.behind ?? [], one => one.to),
         ...listIn(room, 'errors', made.errors, one => one.node),
@@ -270,6 +279,7 @@ export const editDocumentTool: McpTool = {
       ...idsIn(room, 'rules', applied.rules),
       ...listIn(room, 'converters', applied.converters, one => one.wire),
       ...placesIn(room, applied.places),
+      ...placesIn(room, applied.frames, 'frames'),
       ...listIn(room, 'over', applied.over, one => one.node),
       ...listIn(room, 'behind', applied.behind, one => one.to),
       ...listIn(room, 'errors', errors, one => one.node),
@@ -352,6 +362,7 @@ export const arrangeSheetTool: McpTool = {
       const { doc, sheet, ids } = bitsMixerSheet(args, content, target.path ?? target.name);
       const on = edits.sheetOf(doc, sheet);
       let moved = 0;
+      const before = nodeRects(doc, sheet);
       const places = args.nodes
         ? arrangedAmong(on, ids, edits.sourcesOf(doc))
         : arrangedPlaces(on, edits.sourcesOf(doc));
@@ -365,6 +376,8 @@ export const arrangeSheetTool: McpTool = {
       edits.sideWires(doc, sheet, ({ from, to }) =>
         placed.has(from.node) || placed.has(to.node) ? {} : null
       );
+      const frames = refittedFrames(on.frames, before, nodeRects(doc, sheet));
+      edits.setFrames(doc, sheet, frames);
       return {
         next: doc.touched.size ? edits.editedManifest(doc) : null,
         value: { moved, behind: behindIn(doc, sheet, placed) },

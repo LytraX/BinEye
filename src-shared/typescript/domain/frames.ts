@@ -14,6 +14,7 @@ import {
   FRAMES_MAX,
   type SheetFrame,
 } from '@shared/format/common/frames';
+import { sameData } from '@shared/utils/same-data';
 import type { Rect } from './placement';
 
 /** The room between a frame's edges and what it's put around */
@@ -121,8 +122,8 @@ export function fittedFrame(
 }
 
 /**
- * The frames after the nodes were all placed anew: each around what was in it `before`. One
- * without nodes stays where it is
+ * The frames after nodes were placed anew: each around what was in it `before`, where any of that
+ * went elsewhere. One without nodes stays where it is, and the list is the same one when all do
  */
 export function refittedFrames(
   frames: readonly SheetFrame[],
@@ -134,11 +135,17 @@ export function refittedFrames(
   for (const frame of framesInDrawOrder(frames).reverse()) {
     const own = nodesInFrame(frame, before).flatMap(id => after.get(id) ?? []);
     if (!own.length) continue;
+    const stayed = (id: string) => {
+      const [was, now] = [before.get(id), after.get(id)];
+      return was?.x === now?.x && was?.y === now?.y;
+    };
+    if (nodesInFrame(frame, before).every(stayed)) continue;
     const inner = framesInFrame(frame, frames).filter(f => nodesInFrame(f, before).length);
     const place = around([...own, ...inner.flatMap(f => placed.get(f.id) ?? [])]);
     if (place) placed.set(frame.id, { ...frame, ...place });
   }
-  return frames.map(f => placed.get(f.id) ?? f);
+  const next = frames.map(f => placed.get(f.id) ?? f);
+  return next.some((f, k) => !sameData(f, frames[k])) ? next : frames;
 }
 
 /** An id none of the sheet's frames has */

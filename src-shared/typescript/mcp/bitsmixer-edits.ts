@@ -5,7 +5,9 @@
  * refused stops the call, and says which it was and why
  */
 import type { ChainDoc } from '../format/bitsmixer/schema';
+import { NO_FRAMES } from '../format/common/frames';
 import type { EdgeSockets, PortRef } from '../domain/edges';
+import type { NodeRects } from '../domain/frames';
 import type { GivenEnds } from '../domain/wire-paths';
 import type { BmParam } from '../tools/bitsmixer/client/types';
 import * as edits from '../tools/bitsmixer/edit/document-edits';
@@ -34,6 +36,8 @@ import { sameName } from '../utils/names';
 import { typedIntoNumber, typedText } from '../headless/bitsmixer/inputs';
 import { runAnswers, wasRun } from '../headless/commands/run-result';
 import { ToolRefusal } from './tool';
+import { EditFailure, fail, number, text } from './edit-values';
+import { FRAME_FIELDS, FrameEdits, rectsOf, type FramesAdded } from './frame-edits';
 import { ValueProblem, type OpenDocument } from '../headless/document';
 import { say } from '../headless/texts';
 import { NODE_TYPE_IDS } from '@shared/tools/words/node-types/type-ids';
@@ -98,6 +102,7 @@ const BM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   rename_sheet: ['sheet', 'name'],
   remove_sheet: ['sheet'],
   remove_chain: ['chain'],
+  ...FRAME_FIELDS,
 };
 
 export const BM_EDITS = Object.keys(BM_FIELDS);
@@ -113,20 +118,6 @@ export function strayField(
   return stray === undefined ? null : { field: stray, fields: known.join(', ') };
 }
 
-/** Why one edit can't be made: its sentence, said to the agent with the edit's place */
-export class EditFailure extends Error {
-  constructor(
-    readonly key: string,
-    readonly values: Record<string, unknown> = {}
-  ) {
-    super(key);
-  }
-}
-
-export const fail = (key: string, values: Record<string, unknown> = {}): never => {
-  throw new EditFailure(key, values);
-};
-
 /** What a call's edits did: the ids of what they added, and the converters wires went through */
 export interface BmApplied {
   nodes: Record<string, string>;
@@ -137,6 +128,7 @@ export interface BmApplied {
   places: ReturnType<typeof placesOf>;
   over: NodeOver[];
   behind: BehindWire[];
+  frames: FramesAdded;
 }
 
 /** The document as its placing asks for it */
@@ -149,6 +141,12 @@ const placedIn = (doc: edits.EditedDocument): PlacedDocument<BmUiNode, BmEdge> =
   move: (sheet, id, x, y) => edits.moveNode(doc, sheet, id, x, y),
   side: (sheet, given) => edits.sideWires(doc, sheet, given),
 });
+
+/** Where the nodes of a sheet are, at the sizes they'll be drawn at */
+export function nodeRects(doc: edits.EditedDocument, sheet: string): NodeRects {
+  const on = placedIn(doc).sheet(sheet);
+  return on ? rectsOf(on) : new Map();
+}
 
 /** The wires of a sheet that pass behind nodes of `placed`, or join one and pass behind any */
 export function behindIn(
@@ -178,6 +176,14 @@ class Calls {
   readonly temp = new Map<string, Found>();
   readonly tempSheets = new Map<string, string>();
   readonly placing = new Placing();
+  readonly frames = new FrameEdits({
+    sheets: () => this.doc.sheets.map(({ id, displayName }) => ({ id, name: displayName })),
+    sheetCalled: given => this.sheetCalled(given),
+    nodeCalled: (given, sheet) => this.nodeCalled(given, sheet),
+    nodes: sheet => edits.sheetOf(this.doc, sheet).nodes,
+    frames: sheet => this.doc.sheets.find(({ id }) => id === sheet)?.frames ?? NO_FRAMES,
+    setFrames: (sheet, frames) => edits.setFrames(this.doc, sheet, frames),
+  });
   readonly applied: BmApplied = {
     nodes: {},
     sheets: {},
@@ -186,6 +192,7 @@ class Calls {
     places: {},
     over: [],
     behind: [],
+    frames: this.frames.added,
   };
 
   constructor(readonly doc: edits.EditedDocument) {}
@@ -294,14 +301,6 @@ class Calls {
     return { ...node, port: chosen.id };
   }
 }
-
-export const text = (value: unknown, name: string): string =>
-  typeof value === 'string' ? value : fail('mcp.edits.needsText', { name });
-
-export const number = (value: unknown, name: string): number =>
-  typeof value === 'number' && Number.isFinite(value)
-    ? value
-    : fail('mcp.edits.needsNumber', { name });
 
 /** The first field of an object inside an edit that isn't one of `fields` is refused by its name */
 function onlyFields(name: string, given: object, fields: readonly string[]): void {
@@ -581,6 +580,12 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
         calls.chainCalled(edit.chain),
         say('tools.bitsmixer.picker.chains.unreadableHolder')
       );
+    case 'add_frame':
+      return calls.frames.add(edit, addedName(edit, at, calls.applied.frames));
+    case 'set_frame':
+      return calls.frames.set(edit);
+    case 'remove_frame':
+      return calls.frames.remove(edit);
     default:
       return fail('mcp.edits.unknownEdit', { given: String(edit.do), edits: BM_EDITS.join(', ') });
   }
@@ -629,6 +634,7 @@ export async function applyBmEdits(
   }
   const placed = placedIn(doc);
   Object.assign(calls.applied, settle(calls.placing, placed));
+  calls.frames.settle(id => nodeRects(doc, id));
   calls.applied.places = placesOf(placed, calls.applied.nodes);
   return calls.applied;
 }

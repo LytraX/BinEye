@@ -1,5 +1,6 @@
 /** A document as the commands see it: what it takes and what it gives, the same for both tools */
 import { detectFileKind, DETECT_BYTES } from '../format/common/detect';
+import type { Rect } from '../domain/placement';
 import type { WireSides } from '../domain/wire-sides';
 import type { DocumentCopy, OpenDocument as OpenInApp } from '../mcp/app/messages';
 import { bitsMixerDocument, openBitsMixer } from './bitsmixer/document';
@@ -146,8 +147,25 @@ export interface GraphWire extends WireSides {
   to: { node: string; port: string };
 }
 
+/** A frame of a sheet, and what lies in it now */
+export interface GraphFrame extends Rect {
+  id: string;
+  title?: string;
+  colour: string;
+  /** The nodes whose centre is inside */
+  nodes: string[];
+}
+
 export interface DocumentGraph {
-  sheets: { id: string; name: string; kind?: string; nodes: GraphNode[]; wires: GraphWire[] }[];
+  sheets: {
+    id: string;
+    name: string;
+    kind?: string;
+    nodes: GraphNode[];
+    wires: GraphWire[];
+    /** None where the sheet has none */
+    frames?: GraphFrame[];
+  }[];
   /** The chains the document holds, each once; a Words document has none */
   chains: GraphChain[];
 }
