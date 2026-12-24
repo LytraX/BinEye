@@ -18,6 +18,7 @@
 
 #include <json-c/json.h>
 
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <cstdlib>

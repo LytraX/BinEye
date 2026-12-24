@@ -260,14 +260,14 @@ export interface DesktopBindings {
    */
   closeAsks?(): Promise<null>;
   /**
-   * Brings the tool's sidebar's own window to the front, restored if it's minimized, with the focus;
+   * Brings the window of a tool's sidebar to the front, restored if it's minimized, with the focus;
    * `success` is false while there's none. On Wayland the compositor decides
    */
   raiseSidebarWindow(tool: Tool): Promise<{ success: boolean }>;
   /**
-   * Whether the page is to open the tool's sidebar's own window: it was open at the app's last quit, or
-   * before this page was loaded again. The host reads the first once, at its start, so only one of
-   * several running BinEyes opens it (HOST.md, "The sidebar's window")
+   * Whether the page is to open the window of a tool's sidebar: it was open at the app's last quit,
+   * or before this page was loaded again. The host reads the first once, at its start, so only one
+   * of several running BinEyes opens it (HOST.md, "The sidebar's window")
    */
   sidebarWindowWasOpen(tool: Tool): Promise<{ success: boolean; open: boolean }>;
   /**
