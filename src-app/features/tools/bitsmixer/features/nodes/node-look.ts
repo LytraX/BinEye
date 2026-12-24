@@ -30,7 +30,7 @@ export function chainColor(card: { category?: unknown; colour?: unknown }): stri
   const category = cardCategory(card);
   const colour = cardColour(card);
   if (category && !colour) return categoryColor(category);
-  return themeColor(`tools.bitsmixer.chain.${colour ?? 'c1'}`);
+  return themeColor(`nodeCanvas.colours.${colour ?? 'c1'}`);
 }
 
 export function nodeAccent(node: BmUiNode): string {

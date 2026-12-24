@@ -19,6 +19,8 @@ import {
 } from '@shared/format/words';
 import { CalculatorNode, CalculatorNodeId } from '@shared/tools/words/domain/nodes';
 import type { Point } from '@shared/domain/geometry';
+import { withFrame, withFrameChanged, withFramesMoved, withoutFrame } from '@shared/domain/frames';
+import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { getNumberNodeIntValue } from '../features/calculator/helpers/node-value-helpers';
 import type { JunctionDirections } from '@shared/format/common/junction';
@@ -32,6 +34,7 @@ import {
   selectionLeft,
   selectionWith,
 } from '@features/node-canvas/canvas/selection';
+import type { FrameActions } from '@features/node-canvas/frames/frame-store';
 import type { NodeMove } from '@features/node-canvas/canvas/use-node-drag';
 import {
   isReferencedNumberNode,
@@ -66,10 +69,12 @@ interface CalculatorState {
   nodeZIndexStack: CalculatorNodeId[]; // Stack order for z-index (last = top)
   /** The selected nodes; not the document's: never saved, never an edit */
   selected: CalculatorNodeId[];
+  /** The selected frame: never with a node selected */
+  selectedFrame: string | null;
   moreMenu: MoreMenuContext;
 }
 
-interface CalculatorStore extends CalculatorState {
+interface CalculatorStore extends CalculatorState, FrameActions {
   reset(): void;
   /** Show a calculator sheet; z-order starts in node order, with nothing selected */
   setSheet: (sheetId: SheetId) => void;
@@ -193,6 +198,7 @@ const initialCalculatorState: () => CalculatorState = () => ({
   spacePressed: false,
   nodeZIndexStack: [],
   selected: [],
+  selectedFrame: null,
   moreMenu: { anchorEl: null, place: null, node: null },
 });
 
@@ -233,7 +239,12 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     setSheet(sheetId) {
       const sheet = selectCalculatorSheet(documentStore(), sheetId);
-      set({ sheetId, nodeZIndexStack: sheet?.nodes.map(node => node.id) ?? [], selected: [] });
+      set({
+        sheetId,
+        nodeZIndexStack: sheet?.nodes.map(node => node.id) ?? [],
+        selected: [],
+        selectedFrame: null,
+      });
     },
 
     setViewport(zoom, pan, sheetId = get().sheetId) {
@@ -269,6 +280,31 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     moveNodes(moves) {
       documentStore().moveNodes(get().sheetId, moves);
+    },
+
+    addFrame(place) {
+      const made = withFrame(getCalculatorFrames(), place);
+      if (!made) return null;
+      documentStore().changeFrames(get().sheetId, () => made.frames);
+      get().selectFrame(made.frame.id);
+      return made.frame.id;
+    },
+
+    changeFrame(id, _action, change) {
+      documentStore().changeFrames(get().sheetId, frames => withFrameChanged(frames, id, change));
+    },
+
+    moveFrames(places, moves) {
+      documentStore().changeFrames(get().sheetId, frames => withFramesMoved(frames, places), moves);
+    },
+
+    removeFrame(id) {
+      documentStore().changeFrames(get().sheetId, frames => withoutFrame(frames, id));
+    },
+
+    selectFrame(id) {
+      if (id !== get().selectedFrame)
+        set(id === null ? { selectedFrame: null } : { selected: [], selectedFrame: id });
     },
 
     removeNode(nodeId) {
@@ -485,6 +521,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 
     clearSelection() {
       if (get().selected.length > 0) set({ selected: [] });
+      get().selectFrame(null);
     },
 
     showMoreMenu(anchorEl, node, at) {
@@ -506,7 +543,7 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
 // that are still there in their order, with new nodes (added, or loaded) on top. The selection keeps
 // those still there
 useDocumentStore.subscribe(state => {
-  const { sheetId, nodeZIndexStack, selected } = useCalculatorStore.getState();
+  const { sheetId, nodeZIndexStack, selected, selectedFrame } = useCalculatorStore.getState();
   if (!sheetId) return;
 
   const sheet = selectCalculatorSheet(state, sheetId);
@@ -525,6 +562,13 @@ useDocumentStore.subscribe(state => {
   }
   const left = selectionLeft(selected, id => present.has(id));
   if (left !== selected) useCalculatorStore.setState({ selected: left });
+  if (selectedFrame !== null && !sheet.frames?.some(frame => frame.id === selectedFrame))
+    useCalculatorStore.setState({ selectedFrame: null });
+});
+
+useCalculatorStore.subscribe((state, previous) => {
+  if (state.selectedFrame !== null && state.selected.length && state.selected !== previous.selected)
+    useCalculatorStore.setState({ selectedFrame: null });
 });
 
 // Another sheet on the screen: the calculator behind a bits sheet stays the store's, unselected
@@ -537,6 +581,12 @@ useViewStateStore.subscribe((state, previous) => {
 export function getCalculatorNodes(): CalculatorNode[] {
   const sheet = selectCalculatorSheet(documentStore(), useCalculatorStore.getState().sheetId);
   return (sheet?.nodes as CalculatorNode[] | undefined) ?? [];
+}
+
+/** The shown calculator sheet's frames, now */
+export function getCalculatorFrames(): readonly SheetFrame[] {
+  const { sheetId } = useCalculatorStore.getState();
+  return selectCalculatorSheet(documentStore(), sheetId)?.frames ?? NO_FRAMES;
 }
 
 export function useCalculatorNodeMoreMenu() {

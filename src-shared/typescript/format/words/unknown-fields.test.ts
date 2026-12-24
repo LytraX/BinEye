@@ -18,7 +18,7 @@ type Fields = Record<string, unknown>;
 
 /** Of every type of value, with names this build uses elsewhere */
 const LATER = {
-  frames: [{ id: 'f1', title: 'Key', nodes: ['a'] }],
+  marks: [{ id: 'm1', title: 'Key', nodes: ['a'] }],
   width: 12,
   extra: { extra: null },
   selected: false,

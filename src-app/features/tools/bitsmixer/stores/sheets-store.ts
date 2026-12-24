@@ -22,6 +22,7 @@ import {
   useSheetStore,
   type ShownSheet,
 } from './sheet-store';
+import { NO_FRAMES } from '@shared/format/common/frames';
 import type { DocSheet, LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { nextNodeId } from '@shared/tools/bitsmixer/edit/new-node';
 import { sheetFit } from './sheet-fit';
@@ -73,6 +74,7 @@ function heldOf(sheet: LoadedSheet, drafts: DraftsSnapshot = EMPTY_DRAFTS): Held
     edges: sheet.edges,
     viewport: sheet.viewport,
     hideSpeedNotes: sheet.hideSpeedNotes,
+    frames: sheet.frames,
     zStack: sheet.nodes.map(n => n.id),
     nextId: nextNodeId(sheet.nodes),
     drafts,
@@ -119,6 +121,7 @@ export function heldShown(): HeldSheet {
     edges: s.edges,
     viewport: s.viewport,
     hideSpeedNotes: s.hideSpeedNotes,
+    frames: s.frames,
     zStack: s.zStack,
     nextId: s.nextId,
     drafts: useParamDrafts.getState().snapshot(),
@@ -189,6 +192,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
       edges: [],
       viewport: EMPTY_VIEWPORT,
       hideSpeedNotes: false,
+      frames: NO_FRAMES,
     });
     set(s => ({
       tabs: [...s.tabs, { id, displayName: nextSheetName(s.tabs) }],
@@ -236,6 +240,7 @@ export const useSheetsStore = create<SheetsState>()((set, get) => ({
             edges: [],
             viewport: EMPTY_VIEWPORT,
             hideSpeedNotes: false,
+            frames: NO_FRAMES,
           },
         ];
     const active = list.find(s => s.id === activeId) ?? list[0];
@@ -282,6 +287,7 @@ export function allSheets(): DocSheet[] {
       edges: s.edges,
       viewport: s.viewport,
       hideSpeedNotes: s.hideSpeedNotes,
+      frames: s.frames,
     };
   });
 }

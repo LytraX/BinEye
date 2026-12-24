@@ -27,12 +27,20 @@ beforeEach(() => {
   shown.length = 0;
   useChainsStore.getState().reset();
   useSourceStore.getState().reset();
-  useSheetsStore
-    .getState()
-    .loadAll(
-      [{ id: 'a', displayName: 'First', nodes: [], edges: [], viewport, hideSpeedNotes: false }],
-      'a'
-    );
+  useSheetsStore.getState().loadAll(
+    [
+      {
+        id: 'a',
+        displayName: 'First',
+        nodes: [],
+        edges: [],
+        viewport,
+        hideSpeedNotes: false,
+        frames: [],
+      },
+    ],
+    'a'
+  );
   resetHistory();
 });
 

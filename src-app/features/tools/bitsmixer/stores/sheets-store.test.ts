@@ -45,6 +45,7 @@ beforeEach(() => {
         edges: [],
         viewport: { x: 0, y: 0, zoom: 1 },
         hideSpeedNotes: false,
+        frames: [],
       },
     ],
     'sheet-1'
@@ -218,6 +219,7 @@ describe('the document’s sheets', () => {
           edges: [],
           viewport: { x: 1, y: 1, zoom: 1 },
           hideSpeedNotes: false,
+          frames: [],
         },
         {
           id: 'b',
@@ -226,6 +228,7 @@ describe('the document’s sheets', () => {
           edges: [],
           viewport: { x: 2, y: 2, zoom: 2 },
           hideSpeedNotes: true,
+          frames: [],
         },
       ],
       'b'

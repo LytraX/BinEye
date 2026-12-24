@@ -9,6 +9,7 @@ import {
   type SheetDoc,
 } from '../../../format/bitsmixer/schema';
 import type { ChainRead } from '../../../format/bitsmixer/chains';
+import { readFrames } from '../../../format/common/frames';
 import { readJunctionDirections } from '../../../format/common/junction';
 import { converterRules } from './converters';
 import { readRepeat } from './repeat-form';
@@ -534,6 +535,7 @@ export function documentSheetReader(specOf: OpLookup) {
       edges,
       viewport: { x: doc.pan.x, y: doc.pan.y, zoom: doc.zoom },
       hideSpeedNotes: doc.hideSpeedNotes ?? false,
+      frames: readFrames(doc.frames),
     };
   }
 

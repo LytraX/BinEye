@@ -188,6 +188,20 @@ export const ACTIONS = {
         calculator(id).nodes.map(node => ({ id: node.id, x: node.x + n * 10, y: node.y + 5 }))
       ),
   },
+  changeFrames: {
+    on: 'calculator',
+    change: (id, n) =>
+      doc().changeFrames(
+        id,
+        frames => [
+          ...frames.slice(n % 3 ? 1 : 0),
+          { id: freshId(), colour: 'c1', x: n, y: 0, width: 300, height: 200 },
+        ],
+        calculator(id)
+          .nodes.slice(0, 2)
+          .map(node => ({ id: node.id, x: node.x + 5, y: node.y }))
+      ),
+  },
   removeNode: {
     on: 'calculator',
     change: (id, n) => doc().removeNode(id, pick(calculator(id).nodes, n + 1)?.id ?? ''),

@@ -18,6 +18,7 @@ import {
 } from '@shared/format/bitsmixer/schema';
 import { type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { nameTaken } from '@shared/utils/names';
+import { NO_FRAMES } from '@shared/format/common/frames';
 import { canonicalJson, chainsForWrite, chainsOf } from '@shared/format/bitsmixer/chains';
 import { repeatReason, bypassReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { chainUses, promotedParams } from '@shared/tools/bitsmixer/chain-texts';
@@ -575,6 +576,7 @@ export function addSheet(doc: EditedDocument, name?: string): string {
       edges: [],
       viewport: { x: 0, y: 0, zoom: 1 },
       hideSpeedNotes: false,
+      frames: NO_FRAMES,
     } as DocSheet,
   ];
   doc.nextIds.set(id, 1);

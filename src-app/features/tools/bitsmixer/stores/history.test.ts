@@ -58,7 +58,17 @@ beforeEach(() => {
   useChainsStore.getState().reset();
   sources().reset();
   tabs().loadAll(
-    [{ id: 'a', displayName: 'First', nodes: [], edges: [], viewport, hideSpeedNotes: false }],
+    [
+      {
+        id: 'a',
+        displayName: 'First',
+        nodes: [],
+        edges: [],
+        viewport,
+        hideSpeedNotes: false,
+        frames: [],
+      },
+    ],
     'a'
   );
 });
@@ -622,6 +632,7 @@ describe('a revert and a restore', () => {
       edges: checkpoint.sheets[tab.id].edges,
       viewport,
       hideSpeedNotes: false,
+      frames: [],
     }));
     await loadKeepingSavedSteps(() => Promise.resolve(tabs().loadAll(file, 'a')));
     expect(useHistoryStore.getState().undo?.id).toBe(savedAt);
@@ -653,6 +664,7 @@ describe('a revert and a restore', () => {
       edges: checkpoint.sheets[tab.id].edges,
       viewport,
       hideSpeedNotes: false,
+      frames: [],
     }));
     await loadKeepingSavedSteps(() => Promise.resolve(tabs().loadAll(file, 'a')));
     expect(useHistoryStore.getState().undo?.id).toBe(second);
@@ -682,6 +694,7 @@ describe('a revert and a restore', () => {
       edges: historySnapshot().sheets[tab.id].edges,
       viewport,
       hideSpeedNotes: false,
+      frames: [],
     }));
     sheet().moveNode(id, 10, 10);
     flushHistory();
@@ -707,7 +720,17 @@ describe('a revert and a restore', () => {
       loadKeepingSavedSteps(() => Promise.reject(new Error('the file could not be read')))
     ).rejects.toThrow();
     tabs().loadAll(
-      [{ id: 'a', displayName: 'First', nodes: [], edges: [], viewport, hideSpeedNotes: false }],
+      [
+        {
+          id: 'a',
+          displayName: 'First',
+          nodes: [],
+          edges: [],
+          viewport,
+          hideSpeedNotes: false,
+          frames: [],
+        },
+      ],
       'a'
     );
     expect(useHistoryStore.getState().undo).toBeUndefined();
@@ -720,7 +743,17 @@ describe('a revert and a restore', () => {
     sheet().moveNode(id, 10, 10);
     flushHistory();
     tabs().loadAll(
-      [{ id: 'a', displayName: 'First', nodes: [], edges: [], viewport, hideSpeedNotes: false }],
+      [
+        {
+          id: 'a',
+          displayName: 'First',
+          nodes: [],
+          edges: [],
+          viewport,
+          hideSpeedNotes: false,
+          frames: [],
+        },
+      ],
       'a'
     );
     expect(useHistoryStore.getState().undo).toBeUndefined();

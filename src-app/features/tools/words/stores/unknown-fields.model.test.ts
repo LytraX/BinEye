@@ -62,7 +62,7 @@ function random(seed: number): (below: number) => number {
 
 // ---- the document -------------------------------------------------------------------------------
 
-const later = (tag: string) => ({ later: { tag, of: ['another', { build: 1 }] }, frames: [tag] });
+const later = (tag: string) => ({ later: { tag, of: ['another', { build: 1 }] }, marks: [tag] });
 
 const wire = (from: string, out: string, to: string, port: string): EdgeJson => ({
   from: { node: from, port: out },
@@ -136,7 +136,7 @@ const DOCUMENT: DocumentJson = {
 // ---- what must stay -----------------------------------------------------------------------------
 
 /** What's of a later build in a thing that this one knows */
-const ofLater = ({ later: tagged, frames }: Fields) => JSON.stringify([tagged, frames]);
+const ofLater = ({ later: tagged, marks }: Fields) => JSON.stringify([tagged, marks]);
 const NONE = ofLater({});
 const tagOf = (thing: Fields) => (thing.later as { tag: string } | undefined)?.tag;
 /** A node as it is wherever it was moved */

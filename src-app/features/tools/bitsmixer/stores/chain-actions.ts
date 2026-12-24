@@ -19,7 +19,7 @@ import {
   type ChainRef,
 } from '@shared/tools/bitsmixer/chain-edit';
 import { inlineBytes } from '@shared/tools/bitsmixer/projection/inline-data';
-import type { BmEdge, BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmUiNode, OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { isEffectOp, specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpParam } from '@shared/tools/bitsmixer/op-spec';
@@ -96,7 +96,7 @@ function promotedTargets(): Map<string, string> {
 
 /** A new chain's first version from its sheet (collapse-env.ts), its sources the store's */
 export function newDefinition(
-  inner: { nodes: BmUiNode[]; edges: BmEdge[] },
+  inner: CollapseSheet,
   name: string,
   sources: Readonly<
     Record<string, (Pick<SourceRuntime, 'ref'> & Partial<Pick<SourceRuntime, 'value'>>) | undefined>
@@ -213,6 +213,7 @@ export function collapse(ids: readonly string[] = useSheetStore.getState().selec
   const next = {
     nodes: result.outer.nodes,
     edges: result.outer.edges,
+    frames: result.outer.frames,
     selected: [result.instance.id],
     zStack: [...store.zStack.filter(id => !moved.has(id)), result.instance.id],
     nextId: result.nextId,
@@ -254,7 +255,7 @@ function omittedOutputText(ports: readonly string[]): string | undefined {
 export function chainFromSheet(tabId: string, onOmitted?: (text: string) => void): ChainDoc | null {
   const tab = documentTabs().find(s => s.id === tabId);
   if (!tab) return null;
-  const sheet = { nodes: [...tab.nodes], edges: [...tab.edges] };
+  const sheet = { nodes: [...tab.nodes], edges: [...tab.edges], frames: tab.frames };
   const name = [...tab.place].slice(0, CHAIN_NAME_MAX).join('').trim() || newChainName();
   return copied(sheet, collapseAllIds(sheet), onOmitted, {
     inDefinition: false,
@@ -391,6 +392,7 @@ export function expand(instanceId: string): boolean {
   const next = {
     nodes: result.sheet.nodes,
     edges: result.sheet.edges,
+    frames: result.sheet.frames,
     selected: result.added,
     zStack: [...store.zStack.filter(id => id !== instanceId), ...result.added],
     nextId,

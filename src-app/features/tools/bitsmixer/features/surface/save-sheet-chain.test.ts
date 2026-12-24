@@ -19,6 +19,7 @@ beforeEach(() => {
         displayName: 'Byte run',
         viewport: { x: 0, y: 0, zoom: 1 },
         hideSpeedNotes: false,
+        frames: [],
         nodes: [{ id: 'reverse', kind: 'op', op: 'bytes.order.reverse', params: {}, x: 0, y: 0 }],
         edges: [],
       },

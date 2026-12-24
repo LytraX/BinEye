@@ -19,10 +19,10 @@ import {
   numberInputInteger,
 } from '@shared/tools/bitsmixer/projection/number-input';
 import type { FlowSheet } from '@shared/tools/bitsmixer/projection/ports';
-import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { bytesToHex } from '@shared/utils/hex';
 import { definitionBody } from './chain-sheet';
-import { UNKNOWN, type CollapseEnv } from './collapse';
+import { UNKNOWN, type CollapseEnv, type CollapseSheet } from './collapse';
 import { estimatedSize } from './node-sizes';
 import { outputTypeOf, portsOf, typeKnown } from './wires';
 
@@ -58,7 +58,7 @@ export function chainSource({ ref, hex: own, captured }: HeldSource): SourceDoc 
  * nodes
  */
 export function newDefinition(
-  inner: { nodes: BmUiNode[]; edges: BmEdge[] },
+  inner: CollapseSheet,
   name: string,
   sourceOf: (id: string) => SourceDoc | undefined,
   localIds: ReadonlyMap<string, string> = new Map(),

@@ -44,6 +44,7 @@ import {
   union,
   unknown as zUnknown,
 } from 'zod/mini';
+import { colourNameOf, type ColourName } from '../common/colour-names';
 import { SafeIntSchema } from '../common/int-schema';
 import { firstVersion } from '../common/kind-version';
 import { NAME_MAX } from '../../utils/names';
@@ -768,6 +769,9 @@ export type TwinSocketsDoc = zInfer<typeof TwinSocketsSchema>;
  */
 const ExactHeightsSchema = array(string());
 
+/** The sheet's frames, whatever they hold: `readFrames` leaves out what isn't one */
+const FramesField = optional(zUnknown());
+
 export const SheetSchema = looseObject({
   id: Id,
   displayName: string(),
@@ -778,6 +782,7 @@ export const SheetSchema = looseObject({
   convertedEdges: optional(array(ConvertedEdgeSchema)),
   twinSockets: optional(array(TwinSocketsSchema)),
   exactHeights: optional(ExactHeightsSchema),
+  frames: FramesField,
   hideSpeedNotes: optional(boolean()),
 });
 
@@ -787,6 +792,7 @@ export const ChainSheetSchema = looseObject({
   convertedEdges: optional(array(ConvertedEdgeSchema)),
   twinSockets: optional(array(TwinSocketsSchema)),
   exactHeights: optional(ExactHeightsSchema),
+  frames: FramesField,
 });
 /** Unknown fields, kept and written back */
 type Loose = Record<string, unknown>;
@@ -804,6 +810,8 @@ export type SheetDoc = {
   twinSockets?: TwinSocketsDoc[];
   /** The Input nodes whose `height` is exact */
   exactHeights?: string[];
+  /** The sheet's frames, as `readFrames` reads them */
+  frames?: unknown;
   hideSpeedNotes?: boolean;
 } & Loose;
 
@@ -1028,9 +1036,6 @@ export const ChainSchema = looseObject({
   editedOutside: optional(boolean()),
 });
 
-export const CHAIN_COLOURS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'] as const;
-export type ChainColour = (typeof CHAIN_COLOURS)[number];
-
 interface Card {
   category?: unknown;
   colour?: unknown;
@@ -1042,8 +1047,8 @@ export function cardCategory(card: Card): (typeof CATEGORIES)[number] | undefine
 }
 
 /** A chain card's colour, when this build knows it */
-export function cardColour(card: Card): ChainColour | undefined {
-  return CHAIN_COLOURS.find(colour => colour === card.colour);
+export function cardColour(card: Card): ColourName | undefined {
+  return colourNameOf(card.colour);
 }
 
 export type ChainDoc = Pick<
@@ -1064,7 +1069,7 @@ export type ChainDoc = Pick<
   Loose & {
     sheet: Pick<
       zInfer<typeof ChainSheetSchema>,
-      'edges' | 'convertedEdges' | 'twinSockets' | 'exactHeights'
+      'edges' | 'convertedEdges' | 'twinSockets' | 'exactHeights' | 'frames'
     > &
       Loose & {
         nodes: (NodeDoc | ChainNodeDoc | ChainInputNodeDoc | ChainOutputNodeDoc)[];

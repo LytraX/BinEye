@@ -1,0 +1,36 @@
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.swatch {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--swatch) 70%, #000);
+  border-radius: 50%;
+  background: var(--swatch);
+  color: rgba(0, 0, 0, 0.75);
+  font-size: 12px;
+  cursor: pointer;
+  &:hover:not(:disabled) {
+    outline: 1px solid var(--joy-palette-text-secondary);
+    outline-offset: 1px;
+  }
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.swatchOn {
+  outline: 2px solid var(--joy-palette-primary-400);
+  outline-offset: 1px;
+}

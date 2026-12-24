@@ -28,6 +28,8 @@ export default {
     outputTaken: 'Another output of this chain is named “{{name}}”.',
     sheetTaken: 'Another sheet is named “{{name}}”.',
   },
+  // One of the eight colours of a chain's card or a frame, by its place
+  colourN: 'Colour {{n}}',
   copyValue: 'Copy Value',
   copyAllValues: 'Copy All Values',
   attach: 'Attach',

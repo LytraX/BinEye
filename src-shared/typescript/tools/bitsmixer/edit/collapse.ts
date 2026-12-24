@@ -13,6 +13,7 @@
  *   so is what comes out (per-item.ts);
  * - each selected port wired out of the selection is one Chain output, named after a named view that
  *   shows its value, else after the port;
+ * - a frame whose nodes all move goes with them, the others stay;
  * - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each
  *   end keeps its socket (side or twin);
  * - refused in words, with nothing changed: a wire that leaves the selection and comes back through
@@ -24,7 +25,8 @@
  * reaches every inner receiver), each Chain output the other way; promoted values go into their
  * targets, a wire into a promoted parameter into each target's port; an unwired Chain input with a
  * default becomes the node that holds it (an Input, a Number input, a List input), under the port's
- * name when someone gave it one. A name the sheet has gets a number. One level: nested instances
+ * name when someone gave it one. A name the sheet has gets a number. The definition's frames come
+ * with its nodes. One level: nested instances
  * stay instances.
  */
 import type { ChainDoc, ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
@@ -53,6 +55,8 @@ import type {
 import { givenName, storedName } from '@shared/tools/bitsmixer/projection/node-names';
 import { cleanName, nameProblem, namesOf, numberedName } from '@shared/utils/names';
 import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@shared/domain/placement';
+import { framesOfNodes, nextFrameId, nodesInFrame } from '@shared/domain/frames';
+import type { SheetFrame } from '@shared/format/common/frames';
 import { wiredInto, type Wired } from '@shared/tools/bitsmixer/param-rows';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { itemPorts } from '@shared/tools/bitsmixer/edit/per-item';
@@ -66,6 +70,7 @@ export interface PortRef {
 export interface CollapseSheet {
   nodes: BmUiNode[];
   edges: BmEdge[];
+  frames: readonly SheetFrame[];
 }
 
 /** Why a Collapse or an Expand is refused: an i18n key and its values */
@@ -90,7 +95,7 @@ export interface CollapseEnv {
   /** A node's title, in words */
   nodeTitle(node: BmUiNode): string;
   /** The new chain's definition from its sheet (pure: its hash, its card) */
-  define(inner: { nodes: BmUiNode[]; edges: BmEdge[] }): ChainDoc;
+  define(inner: CollapseSheet): ChainDoc;
   /** The instance's id on the sheet */
   instanceId: string;
   /**
@@ -111,10 +116,10 @@ export interface CollapseEnv {
 export interface Collapsed {
   /** The new chain's definition */
   definition: ChainDoc;
-  /** Its sheet: the moved nodes, its Chain inputs and outputs, its wires */
-  inner: { nodes: BmUiNode[]; edges: BmEdge[] };
+  /** Its sheet: the moved nodes, its Chain inputs and outputs, its wires, the frames that moved */
+  inner: CollapseSheet;
   /** The sheet after: the instance in the selection's place, its wires the crossing ones */
-  outer: { nodes: BmUiNode[]; edges: BmEdge[] };
+  outer: CollapseSheet;
   /** The instance */
   instance: ChainNode;
   /** The moved nodes' ids */
@@ -522,13 +527,16 @@ export function collapseSelection(
   const minY = Math.min(...chosen.map(n => n.y));
   const anchor = { x: minX, y: minY };
   const estimated = (node: BmUiNode, wired: Wired) => estimatedSize(node, { wired });
+  const sizeOf = env.sizeOf ?? estimated;
   const rects = new Map(
-    innerNodes.map(n => [
-      n.id,
-      { x: n.x, y: n.y, ...(env.sizeOf ?? estimated)(n, wiredInto(innerEdges, n.id)) },
-    ])
+    innerNodes.map(n => [n.id, { x: n.x, y: n.y, ...sizeOf(n, wiredInto(innerEdges, n.id)) }])
   );
-  const occupied = [...rects.values()];
+  const onSheet = sheet.frames.length ? sheet.nodes : [];
+  const places = new Map(
+    onSheet.map(n => [n.id, { x: n.x, y: n.y, ...sizeOf(n, wiredInto(sheet.edges, n.id)) }])
+  );
+  const frames = framesOfNodes(sheet.frames, places, inside);
+  const occupied: Rect[] = [...rects.values(), ...frames];
   const placed = portNodes.map(port => {
     const neighbors = innerEdges.flatMap(({ from, to }) => {
       const id =
@@ -540,7 +548,9 @@ export function collapseSelection(
             ? from.node
             : null;
       const rect = id ? rects.get(id) : undefined;
-      return rect ? [rect] : [];
+      // The port stands outside the frames its neighbour is in
+      const own = new Map(rect && [['', rect]]);
+      return rect ? [rect, ...frames.filter(frame => nodesInFrame(frame, own).length)] : [];
     });
     return placePort(port, neighbors, occupied, byId.get(port.id) ?? anchor);
   });
@@ -551,6 +561,7 @@ export function collapseSelection(
       ...placed.filter(n => n.kind === 'chainOutput'),
     ],
     edges: innerEdges,
+    frames,
   };
   const definition = env.define(inner);
   const instance: ChainNode = {
@@ -577,7 +588,7 @@ export function collapseSelection(
   return {
     definition,
     inner,
-    outer: { nodes, edges: outerEdges },
+    outer: { nodes, edges: outerEdges, frames: sheet.frames.filter(f => !frames.includes(f)) },
     instance,
     moved: chosen.map(n => n.id),
     omitted,
@@ -641,7 +652,7 @@ export interface ExpandEnv {
 }
 
 export interface Expanded {
-  sheet: { nodes: BmUiNode[]; edges: BmEdge[] };
+  sheet: { nodes: BmUiNode[]; edges: BmEdge[]; frames: readonly SheetFrame[] };
   /** The new nodes' ids (the inner nodes, the default holders, the conversion nodes) */
   added: string[];
   /** Each definition node's new id */
@@ -765,7 +776,11 @@ const CONVERSION_STEP = 240;
 export function expandInstance(
   sheet: CollapseSheet,
   instanceId: string,
-  inner: { nodes: readonly BmUiNode[]; edges: readonly BmEdge[] },
+  inner: {
+    nodes: readonly BmUiNode[];
+    edges: readonly BmEdge[];
+    frames: readonly SheetFrame[];
+  },
   env: ExpandEnv
 ): Expanded | { refusal: CollapseRefusal } {
   const instance = sheet.nodes.find(n => n.id === instanceId);
@@ -1237,5 +1252,8 @@ export function expandInstance(
   const at = sheet.nodes.findIndex(n => n.id === instanceId);
   const out = sheet.nodes.filter(n => n.id !== instanceId);
   out.splice(at, 0, ...nodes);
-  return { sheet: { nodes: out, edges }, added, ids };
+  let { frames } = sheet;
+  for (const frame of inner.frames)
+    frames = [...frames, { ...frame, id: nextFrameId(frames), x: frame.x + dx, y: frame.y + dy }];
+  return { sheet: { nodes: out, edges, frames }, added, ids };
 }

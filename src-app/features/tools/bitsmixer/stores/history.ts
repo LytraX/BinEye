@@ -21,6 +21,7 @@ import { isElement } from '@ui/owner-window';
 import { withTemplateRule } from '@shared/tools/bitsmixer/edit/template-edits';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
 import { selectionAfterStep } from '@features/node-canvas/canvas/selection';
+import { isFrameEdit } from '@features/node-canvas/frames/frame-store';
 import { catalogueOf, useChainsStore, type ChainsState } from './chains';
 import { setHistoryHint } from './history-hint';
 import {
@@ -48,7 +49,7 @@ export const HISTORY_LIMIT = 200;
 /** Entries only the history refers to are kept up to this many bytes; older steps go past it */
 export const HISTORY_BYTES = 1024 ** 3;
 
-type Content = Pick<HeldSheet, 'nodes' | 'edges' | 'hideSpeedNotes'>;
+type Content = Pick<HeldSheet, 'nodes' | 'edges' | 'hideSpeedNotes' | 'frames'>;
 type Chains = Pick<
   ChainsState,
   'versions' | 'bases' | 'unreadable' | 'superseded' | 'remembered' | 'edited'
@@ -158,8 +159,8 @@ export const applyHistory = core.apply;
 export const applyHistoryStep = core.applyStep;
 
 function contentOf(sheet: Content): Content {
-  const { nodes, edges, hideSpeedNotes } = sheet;
-  return { nodes, edges, hideSpeedNotes };
+  const { nodes, edges, hideSpeedNotes, frames } = sheet;
+  return { nodes, edges, hideSpeedNotes, frames };
 }
 
 function capture(): Observed {
@@ -243,7 +244,8 @@ export function sameHistoryContent(a: HistorySnapshot, b: HistorySnapshot): bool
         second &&
         first.hideSpeedNotes === second.hideSpeedNotes &&
         sameList(first.nodes, second.nodes, sameNode) &&
-        sameList(first.edges, second.edges)
+        sameList(first.edges, second.edges) &&
+        sameList(first.frames, second.frames)
       );
     }) &&
     sameList(
@@ -377,6 +379,7 @@ export function historyEntries(): Set<string> {
 function nameWithSubject(name: EditName | undefined, nodes: BmUiNode[]): EditName {
   if (!name)
     return { action: 'edit', subject: nodes.length === 1 ? nodeTitle(nodes[0]) : undefined };
+  if (isFrameEdit(name.action)) return name;
   const addressed = nodes.find(node => node.id === name.subject);
   return {
     ...name,
@@ -589,7 +592,9 @@ function describe(
     from,
     to,
     nodes: [...affected],
-    selects: oneGraph ? selectionAfterStep(own) : NO_SELECTION,
+    // The nodes a frame took along weren't what was moved
+    selects:
+      oneGraph && !(hint && isFrameEdit(hint.action)) ? selectionAfterStep(own) : NO_SELECTION,
   };
 }
 
@@ -757,6 +762,7 @@ useSheetStore.subscribe((state, previous) => {
     state.nodes !== previous.nodes ||
     state.edges !== previous.edges ||
     state.hideSpeedNotes !== previous.hideSpeedNotes ||
+    state.frames !== previous.frames ||
     state.loads !== previous.loads
   )
     core.watch();

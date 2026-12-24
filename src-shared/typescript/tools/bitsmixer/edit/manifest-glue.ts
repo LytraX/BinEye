@@ -19,6 +19,7 @@ import type {
   TwinSocketsDoc,
 } from '@shared/format/bitsmixer/schema';
 import { manifestReader } from '@shared/tools/bitsmixer/projection/read-manifest';
+import { framesToDoc, type SheetFrame } from '@shared/format/common/frames';
 import { DEFAULT_JUNCTION_DIRECTIONS } from '@shared/format/common/junction';
 import { DIFF_PATCH, ENTROPY_BLOCK_DEFAULT } from '@shared/tools/bitsmixer/projection/sheet';
 import type { BmEdge, BmSheet, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
@@ -42,6 +43,7 @@ export interface Viewport {
 export interface LoadedSheet extends BmSheet {
   viewport: Viewport;
   hideSpeedNotes: boolean;
+  frames: readonly SheetFrame[];
 }
 
 /** A sheet as the manifest has it: with its tab's id and name */
@@ -392,17 +394,19 @@ function nodesToDoc(sheet: Pick<DocSheet, 'nodes' | 'edges'>): NodeDoc[] {
 
 /** The app's sheet as the manifest's, on top of the sheet read (its unknown fields stay) */
 export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDoc {
-  // The wires and the nodes are the sheet's: the converted ones, the twin sockets and the exact
-  // heights read are written again from it
+  // The wires, the nodes and the frames are the sheet's: what was read of them is written again
+  // from it
   const {
     convertedEdges: _read,
     twinSockets: _twins,
     exactHeights: _heights,
+    frames: _frames,
     ...kept
   } = base ?? ({} as Partial<SheetDoc>);
   void _read;
   void _twins;
   void _heights;
+  void _frames;
   const twinSockets = twinSocketsToDoc(sheet.edges);
   const exactHeights = sheet.nodes.flatMap(n => (hasExactHeight(n) ? [n.id] : []));
   return {
@@ -415,6 +419,7 @@ export function sheetToDoc(sheet: DocSheet, base: SheetDoc | undefined): SheetDo
     ...edgesToDoc(sheet),
     ...(twinSockets.length ? { twinSockets } : {}),
     ...(exactHeights.length ? { exactHeights } : {}),
+    ...framesToDoc(sheet.frames),
     ...(sheet.hideSpeedNotes || base?.hideSpeedNotes !== undefined
       ? { hideSpeedNotes: sheet.hideSpeedNotes }
       : {}),

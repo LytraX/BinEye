@@ -4,6 +4,7 @@
  */
 import { intToHex } from '../common/int-value';
 import { edgeSockets } from '../common/edge-sockets';
+import { framesToDoc } from '../common/frames';
 import {
   CalculatorSheetV2,
   DocumentV2,
@@ -139,6 +140,7 @@ function calculatorSheetToJson(sheet: CalculatorSheetV2): SheetV2Json {
       ...edgeSockets(edge),
       ...edge.extra,
     })),
+    ...framesToDoc(sheet.frames),
     ...sheet.extra,
   };
 }
