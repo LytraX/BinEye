@@ -163,7 +163,7 @@ export function useWorkedOut(
   current: BmParam | undefined
 ): (value: string) => Record<string, BmParam> | null {
   const kept = OP_WORKED_OUT[opId]?.[param];
-  const image = useImageFacts(nodeId, undefined, !!kept && current !== kept.value);
+  const image = useImageFacts(nodeId, undefined, !!kept && current !== kept.value, true);
   return value => {
     if (!kept || value === current) return null;
     const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
