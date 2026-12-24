@@ -146,6 +146,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: an output that fails while the node's others don't says why on the node, as JWT Decode's
   *Payload* does when it isn't JSON. It showed "working…" for good. The views, the Checks and Save to
   file go by the output they are wired to, no longer by the node's first one.
+- BitsMixer: an input behind a Reroute says what the label on its wire makes of the value, such as the text of a
+  record's JSON, as it does without the Reroute.
+- BitsMixer: the list that opens when a wire is dropped on the sheet draws a record's port with its own mark. It
+  looked like a text's.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22
