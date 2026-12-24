@@ -88,6 +88,12 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   one.
 - BitsMixer: **Pixels to bytes** gives a picture's pixels back as bytes, to hash or compare them. A wire
   from a picture to a node that takes bytes does it by itself.
+- BitsMixer: **Decode image** gives the pixels of a PNG as the file has them: greys, 16 bits, a palette and
+  the colours under transparent pixels. A PNG wired into a node that takes a picture is decoded by itself.
+- BitsMixer: Decode image picks any frame of an animated PNG, as it's drawn or as it's stored, and gives
+  how many there are, how long each is shown and the palette.
+- BitsMixer: Decode image says where a damaged PNG is damaged, and can keep the rows before it. It also says
+  how many bytes come after the picture.
 - The command line and agents say the size and the format of such a picture, and write it into a file as a
   PNG. Agents can look at it too.
 

@@ -59,7 +59,7 @@ src-shared/
       text/            the text encodings' table and streaming codecs, Detect encoding, Fix
                        mojibake, Unicode, regex (RE2), the line index ("Text encodings" below)
       compress/        the compression formats on zlib-ng, bzip2, liblzma and zstd
-      image/           the `image` value's layout and its reader of rows, its PNG writer ("Images"
+      image/           the `image` value's layout and its reader of rows, its PNG writer and reader ("Images"
                        below), and the bilevel PNG writer of Generate QR's image, all on zlib-ng
       record/          the `record` value's layout and reader, the parsers (JSON and its dialects,
                        YAML on rapidyaml, TOML, XML, HTML), the writers (Format JSON, YAML, TOML,
@@ -334,6 +334,10 @@ BM_OP(encode_base64_decode, Base64Decode)
     for each (`spec::errors::badPadding`), so any other name doesn't compile. Its key is
     `<op id>.errors.<name>`.
   - The engine's own errors (limits, parameters, constraints, cancel) are `engine.errors.<name>`.
+- **`ctx.kept`** holds values an op keeps for its later runs on the same main input, whatever its
+  parameters: `put(name, value)`, `get(name, out)`. They lie in the cache under the op's id and
+  version, the input's key and the name, so anything may be gone, and a run gives the same without
+  them. Null outside a graph and in a run per item. Decode image keeps the canvas after a frame there.
 - **`ctx.progress`** takes bytes done and the total. **`ctx.checkCancel()`** throws `Cancelled`.
   Check it once per chunk (1 MiB).
 - **An op never allocates its output itself, never opens a file, never reads the clock and never
@@ -2676,6 +2680,7 @@ and a record are, so any part of it is read through an ordinary window:
   values (a palette and 1 bit: none); zlib-ng's level is 4, which is about 3 % larger than level 6 at less
   than half its time. The same image gives the same bytes on every platform. It goes a few rows at a time, with
   progress.
+- **Decode image** (`image.file.decode`) reads a PNG ("Reading a PNG", below).
 - **`image.view.fit`** and **`image.view.tiles`** (internal) are what the Image view draws: the whole
   picture as RGBA 8 with no side over 2,048 (each pixel the average of those it stands for, weighted
   by their alpha), and the picture at its own size in tiles of 256 × 256, each made when a window
@@ -2688,6 +2693,43 @@ its SHA-256, which the script writes only once it has read the right pixels out 
 `src-shared/ops/graphs/image.json` runs the ops together, under a small memory budget too. The fuzz
 target is `image` (`tests/fuzz_image.cpp`), and `--bench-image <out.json>` in the runner times 12 and
 50 megapixels (`tests/image_bench.cpp`), never in CI.
+
+### Reading a PNG (`bineye/image/png_reader.h`)
+
+Decode image finds the file's kind by its signature and refuses one it has no reader for by its name
+(`otherKind`). `PngFile` goes over the chunks (their reader is Parse media's, `media/png_chunks.h`) and
+says which pictures there are; `PngRows` inflates one picture's data some rows at a time and undoes its
+filters; `PngPixels` makes an image's pixels of them.
+
+| The file has | The image has |
+| --- | --- |
+| grey, 1 to 8 bits | Grey 8, 1, 2 and 4 bits scaled to 0 to 255; with a transparent grey (`tRNS`) RGBA 8 |
+| grey, 16 bits | Grey 16, or RGBA 16 with a transparent grey |
+| grey and alpha, RGB, RGBA | RGBA 8 or 16; RGB's alpha is full, but its transparent colour's is 0 |
+| a palette | Index 8 and the palette, its alphas from `tRNS` |
+
+- **Nothing is applied and nothing guessed.** The alpha is the file's, never multiplied in. A colour
+  profile, a gamma, HDR's transfer and an Exif orientation are said in the internal output `facts`,
+  which the node shows; so are a palette or a `tRNS` in a picture that has no use for them.
+- **The limits come first:** 100 megapixels is checked before anything is allocated. An interlaced
+  picture and a drawn frame need the whole picture at once, taken from the store.
+- **A damaged file is refused** with the row and the offset, a wrong CRC with its chunk's name.
+  *Keep damaged* (`keepRows`) gives the whole rows before the damage as a shorter picture: no row is
+  filled in. The header, the palette and `tRNS` have to be right all the same. Bytes after the last row
+  and after the file's end are counted in the trailer.
+- **An animation (APNG).** *Frame* counts from 1; 0 is the file's own picture when no frame is it.
+  *As drawn* is the canvas at that frame by each frame's disposal and blending, RGBA 8 or 16; *As
+  stored* is the frame's own rectangle in the file's format. A file with one picture gives its own
+  format, whatever *Take* says. Sequence numbers out of order, a wrong count of frames and a frame
+  outside the picture are refused.
+- **A step to the next frame** starts from the canvas the last one left (`ctx.kept`), and a jump from
+  the nearest canvas that is still kept, else from the first frame.
+
+**Proofs.** `scripts/bitsmixer/png-oracle.py` makes PNGs with Python's zlib from the standard's text,
+reads them back with a reader of its own, composes the animations by a model of its own, and works out
+where each damaged file is damaged; `--pillow` compares its pixels with Pillow's. `pngsuite.json` has
+the files of PngSuite as they are. `src-shared/ops/graphs/image-frames.json` steps through the frames
+of an animation, forward, back and by a wire.
 
 ## The text ops
 

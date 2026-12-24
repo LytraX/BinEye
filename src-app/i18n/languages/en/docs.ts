@@ -182,6 +182,7 @@ const page: DocsPageTexts = {
     refSize: 'reference size',
     remaining: 'how many',
     rest: 'how many',
+    row: 'row number',
     rp: 'their product',
     said: 'declared number',
     seen: 'detected format',
@@ -201,6 +202,8 @@ const page: DocsPageTexts = {
     which: 'A or B',
     why: 'reason',
     window: 'window size',
+    x: 'left edge',
+    y: 'top edge',
   },
   opSlots: {
     'analyse.bytes.distance': { a: 'size of A', b: 'size of B' },
