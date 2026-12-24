@@ -427,7 +427,9 @@ nodes that read it.
 - **`diffGraphs(prev, next)`**: the edits from one graph to the next, in an order the engine
   accepts: wires out, nodes out, nodes in (another op in the same node is a removal and an
   addition, with its wires again), parameters (`setParam`, `resetParam`) and inputs (`setInput`),
-  wires in.
+  wires in. A node that stays while its own inputs change has its wires out taken away and put
+  back too, and so has every node after it: the engine checks the types after each edit, and an op
+  with one of two inputs back can give a single value where a list goes.
 
 `graph-sync.ts` sends them: `client.load` once (the first graph, often empty), then every change
 as edits, one at a time, in order. Another sheet shown (a tab, an Open) is a `load` again
