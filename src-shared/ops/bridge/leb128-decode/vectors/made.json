@@ -16716,11 +16716,8 @@
         }
       },
       "error": {
-        "key": "bridge.leb128.decode.errors.tooFew",
-        "values": {
-          "found": "0",
-          "count": "1"
-        }
+        "key": "bridge.leb128.decode.errors.noNumbers",
+        "values": {}
       }
     },
     {
@@ -21471,8 +21468,8 @@
           "error": {
             "key": "bridge.leb128.decode.errors.tooFew",
             "values": {
-              "found": "3",
-              "count": "4"
+              "count": "3",
+              "expected": "4"
             }
           }
         },
@@ -21480,8 +21477,42 @@
           "error": {
             "key": "bridge.leb128.decode.errors.tooFew",
             "values": {
-              "found": "3",
-              "count": "4"
+              "count": "3",
+              "expected": "4"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "one, and two asked for",
+      "params": {
+        "count": 2
+      },
+      "in": {
+        "in": {
+          "hex": "05"
+        }
+      },
+      "out": {
+        "first": {
+          "hex": "000240000500000000000000"
+        },
+        "out": {
+          "error": {
+            "key": "bridge.leb128.decode.errors.tooFew",
+            "values": {
+              "count": "1",
+              "expected": "2"
+            }
+          }
+        },
+        "rest": {
+          "error": {
+            "key": "bridge.leb128.decode.errors.tooFew",
+            "values": {
+              "count": "1",
+              "expected": "2"
             }
           }
         }

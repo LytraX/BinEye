@@ -749,9 +749,9 @@ def leb128_decode(p, ins):
             break
         found.append(n)
     if not fault and len(found) < p["count"]:
-        fault = Refused("tooFew", found=len(found), count=p["count"])
         if not found:
-            raise fault
+            raise Refused("noNumbers")
+        fault = Refused("tooFew", count=len(found), expected=p["count"])
     width = {"w32": 32, "w64": 64, "w128": 128, "any": None}[p["width"]]
     signed = p["form"] != "unsigned"
     op = "bridge.leb128.decode"
@@ -892,6 +892,7 @@ def leb128_decode_made():
                     add(f"{form}, {width}: {v}, then 1", leb128(v, form) + leb128(1, form), form=form, width=width)
     add("a cut number after the ones asked for is Rest", bytes.fromhex("0196018080"), count=2)
     add("fewer than asked for", bytes.fromhex("010203"), count=4)
+    add("one, and two asked for", b"\x05", count=2)
     add("as many as asked for", bytes.fromhex("010203"), count=3)
     add("one, and the text after it", b"\x05Hello", count=1)
     add("zero written in two bytes", bytes.fromhex("8000"))

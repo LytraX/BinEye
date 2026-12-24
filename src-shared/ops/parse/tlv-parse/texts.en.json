@@ -44,7 +44,7 @@
     "lengthShort": "The element at byte {{offset}} has a length of {{length}}, less than the {{header}} bytes of its own tag and length",
     "tagLong": "The element at byte {{offset}} has a tag longer than 4 bytes",
     "lengthForm": "The element at byte {{offset}} has a length that starts with {{byte}}: EMV has 00 to 7F, and 81 to 84",
-    "lengthIndefinite": "The element at byte {{offset}} has an indefinite length (80), which EMV doesn't have: Parse ASN.1 reads those",
+    "lengthIndefinite": "Indefinite length at byte {{offset}}: use Parse ASN.1",
     "depth": "The element at byte {{offset}} is nested deeper than 64 levels",
     "limitElements": "More than 1,000,000 elements: the limit is passed at byte {{offset}}"
   },

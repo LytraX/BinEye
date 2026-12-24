@@ -124,7 +124,7 @@ describe('the strip of one output of several', () => {
     const s = strips(LEB, failed('bridge.leb128.decode.errors.noNumbers'), {
       rest: utf8('ab'),
     });
-    expect(s.text('first')).toMatch(/no first number/);
+    expect(s.text('first')).toMatch(/There are no bytes/);
     await waitFor(() => expect(s.text('rest')).toContain('61 62'));
   });
 

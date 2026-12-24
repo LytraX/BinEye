@@ -38,8 +38,9 @@
     "tooLongLater": "The number at offset {{offset}} goes on past {{bytes}} bytes, the most for {{bits}} bits. Set Count to {{before}} to stop before it",
     "tooWide": "The number at offset {{offset}} doesn't fit {{bits}} bits",
     "tooWideLater": "The number at offset {{offset}} doesn't fit {{bits}} bits. Set Count to {{before}} to stop before it",
-    "tooFew": "The bytes hold {{found}} of the {{count}} numbers",
-    "noNumbers": "There are no bytes, so there is no first number"
+    "tooFew": "Count is {{expected}}, but there are only {{count}} numbers",
+    "tooFew_one": "Count is {{expected}}, but there is only {{count}} number",
+    "noNumbers": "There are no bytes"
   },
   "examples": {
     "length-prefix": "One number read from the front, here the length of the text after it, which is in Rest.",

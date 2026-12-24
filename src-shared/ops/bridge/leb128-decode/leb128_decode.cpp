@@ -78,10 +78,10 @@ public:
         const uint64_t found = builder_->count();
         if (at_ < size && !(count_ && found == count_)) return false;
         if (found < count_) {
-            const InputError e(spec::errors::tooFew, {{"found", std::to_string(found)},
-                                                      {"count", std::to_string(count_)}});
-            if (!found) throw e;
-            failLater(ctx, e);
+            if (!found) throw InputError(spec::errors::noNumbers);
+            failLater(ctx,
+                      InputError(spec::errors::tooFew, {{"count", std::to_string(found)},
+                                                        {"expected", std::to_string(count_)}}));
             return true;
         }
         if (!found) ctx.failOutput(spec::outputs::first, InputError(spec::errors::noNumbers));
