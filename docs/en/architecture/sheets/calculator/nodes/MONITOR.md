@@ -69,6 +69,15 @@ on the device by sheet, never in the document
 document opened starts from its pins; until it's closed a sheet keeps its tabs. The keys pressed in the
 sidebar are its own: Delete on a tab closes the tab, and none reaches the sheet's nodes.
 
+**In a window of its own:** as BitsMixer's, by the same rules
+([The sidebar's window](../../../node-canvas/README.md#the-sidebars-window)), and apart from it: both can be
+open at once. Its button is before the sidebar's in the toolbar, and its item is in the more menu of
+every monitor and in a tab's menu. Its title is "‹document name› · Words sidebar". It shows the
+calculator shown last in the page, also while the page shows a number sheet, another tool or the
+settings, and says so when there is none, as after a start on a number sheet. *Reveal* brings that
+calculator back. Its tabs are `windowTabs` (`monitor-sidebar/monitor-tabs.ts`), with their pins in the
+sheet's own entry, and its place in a browser is `sheets.calculator.sidebar.windowPlace`.
+
 **What draws again:** the sidebar takes no props and reads its tabs' titles and wires, a view its
 monitor's settings and its value. So a node dragged, a pan and another node's value draw nothing there.
 

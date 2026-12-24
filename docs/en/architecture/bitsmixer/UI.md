@@ -1528,81 +1528,34 @@ BitsMixer's:
 
 ### The sidebar's window
 
-On the web, in the installed PWA and in the desktop app the sidebar can also be in a window of its
-own, for a second screen. VS Code doesn't have it (`hasSidebarWindow`). The window holds the strip and
-the active tab's view at its full size, titled "‹document name› · Sidebar"; the panel stays as it is,
-open or closed. What differs on the desktop is at the end of the list.
+The sidebar can also be in a window of its own, for a second screen, on every host but VS Code. Its
+rules are the node canvas's, the same for every tool:
+[The sidebar's window](../node-canvas/README.md#the-sidebars-window). What is BitsMixer's:
 
-- **Opening.** An icon button in the canvas toolbar, before the sidebar's toggle (`SidebarControls`),
-  there whether the panel is open or closed: **Open the monitor sidebar in a window**, or **Show the
-  sidebar’s window** while it's open, which brings it to the front and never closes it. Every monitor's
-  header menu (but Save to file's) and a tab's menu have **Open in a window**, or **Show in the
-  window**, which shows that monitor there. A browser opens a window only in a click's own
-  handler, so it's opened there, before anything else; one the browser blocks is said in a notice. A
-  window with no tab of its own yet starts on the panel's active monitor.
-- **Its page** is `src-app/public/sidebar-window.html`, a static page with no script of the app: the
-  main page draws into it ("Drawn in another window"). It says it's ready at each load, and the
-  sidebar is drawn then. So F5 in the window draws it again, its tabs as they were. With no main page
-  to answer, it closes itself, or goes to the app when it can't. A window whose page hasn't come in
-  10 seconds is closed. It's precached with the app, so the window opens offline.
-- **Its own tabs.** The window's tabs are a second `SidebarTabs` (`windowTabs`) over the same sheet:
-  its pins, its temporary tab, its active tab and its Reports' modes are its own. The monitors are the
-  same nodes, so an edit in one place shows in the other. Its pins are kept beside the panel's on this
-  device, under their own key ([DOCUMENT.md](DOCUMENT.md), "The per-device map"), and come back when it
-  opens again. Both follow the sheet, the chain level and the document shown.
-- **What follows the canvas.** A selection goes to each place that isn't locked (`followingTabs`,
-  `sidebar/sidebar.ts`): the panel, and the window while it's open. So a monitor locked in one stays
-  there while the other shows each monitor selected. *Show in sidebar* goes to the same places, and
-  with both locked to the window while it's open. The panel opens for it when the window doesn't show
-  it. The window isn't brought to the front for either. Each place has its own lock.
-- **Keys.** Undo and redo in the window are the sheet's, as in the page: a field keeps its own undo,
-  and typing in one is one step. They're the window's own (`installWindowHistory`,
-  `document/history-controls.ts`, on the controls both tools share, `src-app/features/history/`),
-  there while it's open, so they work whatever the page shows; the
-  page's are there only while it shows BitsMixer. On the desktop Ctrl+S saves from it too, while the
-  page shows BitsMixer (`use-save-key.ts`). The app's other shortcuts aren't the window's.
-- **What the tool's effects do.** While the page shows the settings or another tool, BitsMixer is
-  hidden and its effects are off (React's `Activity`). What the window needs from one belongs to the
-  window or to the app, never to the tool's view.
-- ***Reveal monitor on canvas*** goes to BitsMixer first when the page shows something else, and pans
-  once the canvas is drawn at its size.
+- **Its title** is "‹document name› · BitsMixer sidebar". The browser's name of it is `bineye-sidebar`,
+  and its address has no tool in it.
+- **What opens it.** The canvas toolbar's button (`SidebarControls`), every monitor's header menu but
+  Save to file's, and a tab's menu.
+- **Its own tabs** are `windowTabs`; its Reports' modes are its own too. Its pins are kept beside the
+  panel's on this device, under their own key ([DOCUMENT.md](DOCUMENT.md), "The per-device map"). Both
+  places follow the sheet, the chain level and the document shown.
+- ***Show in sidebar*** goes where a selection goes, and with both places locked to the window while
+  it's open. The panel opens for it when the window doesn't show it. The window isn't brought to the
+  front for it.
+- **Undo's keys** are there while the window is open (`installWindowHistory`,
+  `document/history-controls.ts`).
 - **Saves.** A save asked in the window opens the window's own picker: a browser allows one only
   after a click in the same window. Its notice (progress, "Ready to save", a failure) shows in the
   window, along its bottom, and one asked in the page shows there (`save/save-notice-store.ts`, a
-  notice per window). A window that closes hands its saves to the page's notice, and they go on.
-- **Closing.** By its own close button, or with the main page (closed or reloaded). It stays open, and
-  live, while the page shows the settings or another tool: it's drawn above the routes
-  (`AppWindows`, `ui/window-portal/app-windows.tsx`).
-- **Its place** is this device's (`bm-settings.ts`, `sidebar.windowPlace`), kept when the reader moves
-  or resizes it: the whole window, its frame included, on the screens' pixels. A page's own zoom
-  changes its content's size and never these. The first time it opens beside the main window, 536 by
-  833 px (a content of 520 by 760 at 100 %). A saved place is checked by the desktop's rules
-  (`ui/window-portal/window-place.ts`): it fits its screen, and one whose title bar can't be reached
-  is centred.
-  - A page knows only its own screen. For a place on another one the browser asks for the Window
-    Management permission, in the click that opens the window; allowed, the window moves there. Refused,
-    unsupported or failed, it opens beside the main window, the saved place is kept, and the browser
-    isn't asked again while the page is open. Nothing is asked for any other place.
-  - The page places the window in about a tenth of a second, and for at most one: it asks again for
-    a size or a place the browser got wrong, and stops once the window stands there. Nothing until
-    then is kept as the reader's move; any change after it is the reader's.
-  - On a screen scaled by a fraction (175 %) a size comes out a pixel or two off the one asked for.
-    What the reader didn't change is kept as it was asked for, so the window never drifts.
-- **In the desktop app** the host makes the window ([HOST.md](../HOST.md), "The sidebar's window"), a
-  native one. Its place is the host's: the page doesn't place it, look where it is or ask for a
-  permission, and `sidebar.windowPlace` isn't used. *Show the sidebar's window* also restores it when
-  it's minimized (`raiseSidebarWindow`). A window open at the quit, or when the page loads again, opens
-  again once BitsMixer is shown, with its pinned tabs and without taking the focus
-  (`prepareSidebarWindow`). A save's dialog is the host's, over the window that asked. On macOS the Edit
-  menu's Undo and Redo follow the window in front (`keepHistoryMenu`, `src-app/features/history/history-menu.ts`):
-  the field's own in a field, else the sheet's.
+  notice per window). A window that closes hands its saves to the page's notice, and they go on. On
+  the desktop a save's dialog is the host's, over the window that asked.
+- **Its place** in a browser is `sidebar.windowPlace` in `bm-settings.ts`.
 
 Jest: `sidebar/sidebar-window.test.tsx` (the button and the menu, its tabs, pins and modes, following,
 reloads and closing, its place, the lock, *Reveal* and undo with the tool hidden, its saves' notice),
 `sidebar/view-lock.model.test.ts` (the lock's rules in both places, against a plain model over seeded
 runs of events), `sidebar/sidebar-window-desktop.test.tsx` (the desktop's: not placed by the page,
 opened again at a start), `sidebar/sidebar-window-vscode.test.tsx` (VS Code hasn't it),
-`ui/window-portal/window-place.test.ts`, `ui/window-portal/window-screens.test.ts`,
 `links/save-bindings.test.ts` (the pins' key and its entries' forms).
 
 ### Show in sidebar

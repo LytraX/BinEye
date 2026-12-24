@@ -45,6 +45,9 @@ the key is left as it is until the next change.
 | `bineye.agents.setup` | not kept | storage file: the program in the agent's setup that was copied last | not kept |
 | `bineye.persistentStorageAsked` | `localStorage`, the installed app only: when it asked for persistent storage (an ISO time), so it asks once ever | not kept | not kept |
 
+On the desktop the places of the app's window and of the sidebars' windows are in a file of their own,
+`window.json` ([HOST.md, The window](../HOST.md#the-window)).
+
 **In VS Code** ([SETTINGS.md, VS Code](../SETTINGS.md#vs-code)) the leaves that are settings live
 in VS Code's configuration (scope `application`, the user's `settings.json`), the rest of a key in
 the extension's `globalState`:
@@ -136,7 +139,7 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
       "dragLock": true,
       "exportPngScale": 2,
       "picker": { "width": 232, "open": true, "folded": [], "pinned": [] },
-      "sidebar": { "width": 480, "open": false }
+      "sidebar": { "width": 480, "open": false, "windowPlace": [] }
     }
   }
 }
@@ -155,8 +158,9 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
   `<kind>.<variant>`: `monitor.led`, `operation.add`). A key this version doesn't know is kept. A
   stored value without `picker` (4.2.x and older) reads the defaults; an older version ignores it.
 - `sheets.calculator.sidebar`: the calculator's monitor sidebar, app state: `width` 280 to 1200
-  (`480`, clamped, rounded) and `open` (`false`). A stored value without it (4.3.x and older) reads the
-  defaults. Its pinned tabs are [below](#pinned-monitors-tool-words-pins).
+  (`480`, clamped, rounded), `open` (`false`) and `windowPlace`, where its own window was last, as
+  BitsMixer's below. A stored value without any of it (4.3.x and older) reads the defaults. Its pinned
+  tabs are [below](#pinned-monitors-tool-words-pins).
 - Before 2.0, an unreadable value made valtio-persist's `persist()` reject, so the module's
   top-level `await` threw and the app didn't start. Before the settings layer, the stored object
   was merged over the defaults with a **shallow** spread: a stored `sheets` without a setting lost
@@ -165,13 +169,17 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
 ### Pinned monitors: `tool-words-pins`
 
 `src-app/features/tools/words/stores/monitor-pins.ts` (`MONITOR_PINS`): the pinned tabs of the
-calculator's monitor sidebar, on this device.
+calculator's monitor sidebar, the panel's and those of its own window, on this device.
 
 ```json
 {
   "version": 1,
   "sheets": {
-    "V1StGXR8_Z5jdHi6B-myT": { "at": 1797000000000, "pins": ["a1", "b2..lock"] }
+    "V1StGXR8_Z5jdHi6B-myT": {
+      "at": 1797000000000,
+      "pins": ["a1", "b2..lock"],
+      "windowPins": ["c3"]
+    }
   }
 }
 ```
@@ -179,8 +187,11 @@ calculator's monitor sidebar, on this device.
 - `sheets`: an entry for each sheet with pins, by the sheet's id
   ([entries by id](../SETTINGS.md#entries-by-id)). A sheet that has none has no entry.
 - `at`: when its pins last changed, in milliseconds since 1970. The 100 sheets last changed are kept.
-- `pins`: the pinned monitors' ids in their order, as `pinEntry` writes them
-  (`src-shared/typescript/domain/pin-entry.ts`): `..lock` after the one that the view is locked on.
+- `pins` and `windowPins`: the pinned monitors' ids in their order, the panel's and the window's, as
+  `pinEntry` writes them (`src-shared/typescript/domain/pin-entry.ts`): `..lock` after the one that the
+  view is locked on. An entry has at least one of the two, and a list is left out when it has no pin.
+- An entry is written whole. When two BinEyes change the pins of the same sheet at nearly the same
+  moment, the last one's are kept.
 - A Words document has no id of its own, but its sheets' ids stay the same from the first save on. So
   the pins of an unsaved document are kept too, and **two copies of a file share their pins**.
 - An entry that isn't of this form is left out; other fields in one are kept. A pin whose monitor
@@ -225,7 +236,7 @@ calculator's monitor sidebar, on this device.
   - `pinned`: the entries pinned, by key (an op's id, a node's kind), in pin order, `[]` by default.
 - `sidebar`: the monitor sidebar after the sheet, app state: `width` 280 to 1200 (`480`), `open`
   (`false`), and `windowPlace`, where the sidebar's own window was last
-  ([BitsMixer UI](../bitsmixer/UI.md#the-sidebars-window)): `[x, y, width, height]`, the window's
+  ([node canvas](../node-canvas/README.md#the-sidebars-window)): `[x, y, width, height]`, the window's
   corner and its whole size, frame included, in the screens' pixels (the page's zoom aside). `[]` (the default) until the window
   is moved or resized; anything else than four numbers with a size is read as that. The web's and the
   PWA's only. The tabs aren't here: their pins, a Report's mode and the lock on the view shown are in

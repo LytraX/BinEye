@@ -28,7 +28,7 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | `nodes/` | The node chrome: `NodeShell`, `NodeHeader`, `BaseNode`, the frame's styles (`nodes.module.scss`), `NodeProps`, `CanvasNode`, `UnknownNode` (the frame of a kind the tool doesn't know), the mark before a header's title (`header-mark.tsx`), the words of a port's hover (`port-hover.ts`), and the junction dot (`junction-node.tsx`, `junction-menu.tsx`, [below](#junctions-and-drop-to-add)), whose ports are `domain/junction-ports.ts` in `src-shared/typescript/` |
 | `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`, with `CanvasDragToggle` in them), the Export menu (`ExportMenu`) with its settings row (`png-scale-setting.tsx`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
 | `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add)) |
-| `monitor-sidebar/` | The monitor sidebar ([below](#the-monitor-sidebar)): its panel, its tabs and their store, the measured box of a view, *Reveal*, the toolbar's toggle and its settings |
+| `monitor-sidebar/` | The monitor sidebar ([below](#the-monitor-sidebar)): its panel, its tabs and their store, the measured box of a view, *Reveal*, the toolbar's toggle, its settings, and its own window ([below](#the-sidebars-window)) |
 | `minimap/` | `NodeCanvasMinimap` and `useNodeCanvasMinimap` |
 | `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`, over the models' in `src-shared/typescript/domain/node-models.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
 | `export/` | The export pipeline: the scene, the DOM walker, SVG rendering, rasterising, fonts, canvas drawers, the watermark, the metadata and saving per host ([Export](../sheets/calculator/EXPORT.md#architecture)) |
@@ -637,11 +637,98 @@ would take them passes `useSidebarKeys(dataName)` as `before` of `useSelectionKe
 focus is in the panel, and when a press in the panel left it nowhere.
 
 A tool can have several places over one sheet, each a `SidebarTabs` of its own;
-`MonitorSidebarColumn` is the sidebar without the panel, for a window. What draws in it uses the
-window its element is in (`ui/owner-window.ts`), never the global one: a lint rule checks this folder.
+`MonitorSidebarColumn` is the sidebar without the panel, for its window (below). What draws in it uses
+the window its element is in (`ui/owner-window/`), never the global one: a lint rule checks this folder.
 
-Tests: `monitor-sidebar.test.tsx` (a made-up tool), `tab-descriptions.test.ts`, BitsMixer's model tests
-of the tabs and the lock, and the Words calculator's sidebar on its own page.
+Tests: `monitor-sidebar.test.tsx` (a made-up tool), `tab-descriptions.test.ts`, BitsMixer's model test
+of the tabs, both tools' of the lock (`view-lock-model-test-utils.ts`), and the Words calculator's
+sidebar on its own page.
+
+#### The sidebar's window
+
+On the web, in the installed PWA and in the desktop app a tool's sidebar can also be in a window of
+its own, for a second screen. VS Code doesn't have it (`hasSidebarWindow`). **Each tool has its own**,
+and both can be open at once: each has its place, tabs, pins and lock, and nothing done with one
+reaches the other. Its title names the tool, "‹document name› · BitsMixer sidebar" or "‹document
+name› · Words sidebar", so the two aren't taken for each other. The window holds the strip and the
+active tab's view at its full size. The panel stays as it is, open or closed.
+
+- **Opening.** An icon button in the sheet's toolbar, before the sidebar's toggle
+  (`SidebarWindowControls`), there whether the panel is open or closed: **Open the monitor sidebar in a
+  window**, or **Show the sidebar’s window** while it's open, which brings it to the front and never
+  closes it. A monitor's menu and its tab's have **Open in a window**, or **Show in the window**, which
+  shows that monitor there (`useSidebarWindowItem`). A browser opens a window only in a click's own
+  handler, so it's opened there, before anything else; one the browser blocks is said in a notice. A
+  window with no tab of its own yet starts on the panel's active monitor.
+- **Its page** is `src-app/public/sidebar-window.html`, for every tool, a static page with no script of
+  the app: the main page draws into it ([Drawn in another window](../bitsmixer/UI.md#drawn-in-another-window)).
+  It says it's ready at each load, and the sidebar is drawn then. So F5 in the window draws it again,
+  its tabs as they were. With no main page to answer, it closes itself, or goes to the app when it
+  can't. A window whose page hasn't come in 10 seconds is closed. It's precached with the app, so the
+  window opens offline.
+- **Which tool's** is in the address's fragment, for the desktop host, which allows one window a tool:
+  none is BitsMixer's, `#words` is Words'. The browser tells them apart by the window's name (`name`):
+  with one name the second `window.open` would take the first one's window.
+- **Its own tabs.** The window's tabs are a second `SidebarTabs` over the same sheet: its pins, its
+  temporary tab and its active tab are its own. The monitors are the same nodes, so an edit in one
+  place shows in the other. Its pins are kept on this device beside the panel's, and come back when it
+  opens again. Both follow the sheet and the document shown.
+- **What follows the canvas.** A selection goes to each place that isn't locked (`followingTabs`): the
+  panel, and the window while it's open. So a monitor locked in one stays there while the other shows
+  each monitor selected. The window isn't brought to the front for it.
+- **Keys.** Undo and redo in the window are the sheet's, as in the page: a field keeps its own undo,
+  and typing in one is one step. They're the window's own (`installWindow`,
+  `src-app/features/history/history-controls.ts`), there while it's open, so they work whatever the page
+  shows; the page's are there only while it shows the tool. On the desktop Ctrl+S saves from it too,
+  while the page shows its tool (`use-save-key.ts`). The app's other shortcuts aren't the window's.
+- **What the tool's effects do.** While the page shows the settings or another tool, a tool is hidden
+  and its effects are off (React's `Activity`). What the window needs from one belongs to the window
+  (`needs`) or to the app, never to the tool's view.
+- ***Reveal monitor on canvas*** goes to the tool first when the page shows something else, and pans
+  once the canvas is drawn at its size (`reveal.fromWindow`).
+- **Closing.** By its own close button, or with the main page (closed or reloaded). It stays open, and
+  live, while the page shows the settings or another tool: it's drawn above the routes
+  (`AppWindows`, `ui/window-portal/app-windows.tsx`).
+- **Its place** is this device's, in the tool's settings (`MonitorSidebarSettings.windowPlace`), kept
+  when the reader moves or resizes it: the whole window, its frame included, on the screens' pixels. A
+  page's own zoom changes its content's size and never these. The first time it opens beside the main
+  window, 536 by 833 px (a content of 520 by 760 at 100 %). A saved place is checked by the desktop's
+  rules (`ui/window-portal/window-place.ts`): it fits its screen, and one whose title bar can't be
+  reached is centred.
+  - A page knows only its own screen. For a place on another one the browser asks for the Window
+    Management permission, in the click that opens the window; allowed, the window moves there. Refused,
+    unsupported or failed, it opens beside the main window, the saved place is kept, and the browser
+    isn't asked again while the page is open. Nothing is asked for any other place.
+  - The page places the window in about a tenth of a second, and for at most one: it asks again for
+    a size or a place the browser got wrong, and stops once the window stands there. Nothing until
+    then is kept as the reader's move; any change after it is the reader's.
+  - On a screen scaled by a fraction (175 %) a size comes out a pixel or two off the one asked for.
+    What the reader didn't change is kept as it was asked for, so the window never drifts.
+- **In the desktop app** the host makes the window ([The sidebar's window](../HOST.md#the-sidebars-window)),
+  a native one. Its place is the host's: the page doesn't place it, look where it is or ask for a
+  permission, and `windowPlace` isn't used. *Show the sidebar's window* also restores it when it's
+  minimized (`raiseSidebarWindow`). A window open at the quit, or when the page loads again, opens
+  again once its own tool is shown, with its pinned tabs and without taking the focus (`prepare`). On
+  macOS the Edit menu's Undo and Redo follow the window in front (`keepHistoryMenu`,
+  `src-app/features/history/history-menu.ts`): the field's own in a field, else those of the window's
+  tool.
+
+**What a tool gives it:**
+
+| Where | What |
+| --- | --- |
+| `createSidebarWindow` | The tool, a state of its own (`createSidebarWindowState`), the browser's name of the window, the panel's tabs and the window's, where its place is kept, and optionally what happens when it closes (`onClosed`) |
+| `useSidebarWindowHost` | Called in the sheet: the name of its content among the app's windows, and what draws it with the sheet's canvas |
+| `SidebarWindowView` | The title, and `needs`: what has to run while the window is open, whatever the page shows (the tabs in step, undo) |
+| `SidebarWindowControls`, `useSidebarWindowItem` | The toolbar's button around the sidebar's toggle, and the item of the menus |
+| `isWindowOf(state)` | The file toolbar's question whether a window is the tool's, for Ctrl+S |
+
+The open window itself is never a React prop: a development build reads through the props that
+changed, and throws at a window that is closed.
+
+Tests: `sidebar-window.test.tsx` and `sidebar-window-desktop.test.tsx` (two made-up tools at once),
+`ui/window-portal/window-place.test.ts` and `window-screens.test.ts`; each tool's own, with VS Code
+without it: BitsMixer's `sidebar/sidebar-window*.test.tsx`, Words' `monitor-sidebar/sidebar-window*.test.tsx`.
 
 ### The ports' legend
 

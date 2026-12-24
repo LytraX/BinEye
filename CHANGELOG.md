@@ -53,6 +53,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - Words: a calculator sheet has the monitor sidebar that BitsMixer has. The button at the right end of the
   toolbar opens it: the monitor you select shows there at a large size, in a tab that you can pin or
   lock. A Number's formats, its sign and the LED's colour can be changed there too.
+- Words: the calculator's monitor sidebar opens in a window of its own, for a second screen, with the
+  button before the sidebar's or from a monitor's menu. It keeps showing the calculator while you work
+  on a number sheet. BitsMixer's window can be open at the same time. BinEye in VS Code has the sidebar
+  without the window.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 
@@ -70,6 +74,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   its corner, or on a List's, lets it follow its value again.
 - BitsMixer: an undo or a redo selects only the nodes that it brings back, moves or changes, no longer
   the ones wired to them.
+- BitsMixer: the title of the sidebar's own window says *BitsMixer sidebar*, to tell it from the one of
+  Words.
 
 ### Changes for scripts
 
