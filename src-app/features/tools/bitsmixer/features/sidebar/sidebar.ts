@@ -13,7 +13,8 @@
  *   in step as the panel's are, the window open or not. A selection goes to each of the two whose
  *   view isn't locked: so one follows the canvas while the other, locked, keeps its monitor.
  *   *Show in sidebar* goes there too; with both locked, to the window while it's open.
- * - Nothing changes while a document opens; the tabs follow its sheet once it's open.
+ * - While a document opens there are no tabs, from when its nodes are on the sheet: the tabs follow
+ *   its sheet once it's open.
  * - The document's identity is looked at again on each change of the toolbar's document state,
  *   once the document isn't busy: a save's (a first save, a Save As) takes the session's pins
  *   there; an open's or a start's comes with the document's load, which reads them instead.
@@ -77,14 +78,23 @@ function levelNow(): string {
     .join('/');
 }
 
+/** The document load whose tabs are shown */
+let shownLoad: number | null = null;
+
 /**
  * The tabs brought in step with the sheet shown. Not while a document opens: the sheets there are
- * not yet the document's, and its pins would be read against another sheet's monitors
+ * not yet the document's, and its pins would be read against another sheet's monitors. Once its
+ * nodes are on the sheet the tabs of the document before go, though: an id is another node there
  */
 export function syncSidebar(): void {
-  if (useDocStore.getState().busy === 'opening') return;
+  const { documentLoad } = useSheetsStore.getState();
+  if (useDocStore.getState().busy === 'opening') {
+    if (documentLoad !== shownLoad) for (const tabs of BOTH) tabs.leave();
+    return;
+  }
+  shownLoad = documentLoad;
   const shown = {
-    doc: `${documents.docId}#${useSheetsStore.getState().documentLoad}`,
+    doc: `${documents.docId}#${documentLoad}`,
     sheet: useSheetsStore.getState().activeId,
     level: levelNow(),
   };
@@ -158,6 +168,7 @@ export function startSidebarSync(): () => void {
         const node = useSheetStore.getState().nodes.find(n => n.id === selected[0]);
         if (!isSidebarMonitor(node)) return;
         syncSidebar();
+        if (useDocStore.getState().busy === 'opening') return;
         for (const tabs of following()) tabs.follow(selected[0]);
       }),
     ];

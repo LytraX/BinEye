@@ -31,19 +31,23 @@ jest.mock('./pins-host', () => {
   const { usePanePlaces: kept } = jest.requireActual<
     typeof import('@/bitsmixer/stores/pane-places')
   >('@/bitsmixer/stores/pane-places');
+  const { useDocStore: open } = jest.requireActual<typeof import('@/bitsmixer/stores/doc-store')>(
+    '@/bitsmixer/stores/doc-store'
+  );
   const device = new Map<string, readonly string[]>();
   const backend = (prefix: string) => ({
-    scope: () => 'file',
-    read: (_file: string, sheet: string) => Promise.resolve(device.get(prefix + sheet) ?? null),
-    write: (_file: string, sheet: string, pins: readonly string[]) => {
-      device.set(prefix + sheet, [...pins]);
+    scope: () => open.getState().path,
+    read: (file: string, sheet: string) =>
+      Promise.resolve(device.get(`${prefix}${file} ${sheet}`) ?? null),
+    write: (file: string, sheet: string, pins: readonly string[]) => {
+      device.set(`${prefix}${file} ${sheet}`, [...pins]);
       return Promise.resolve();
     },
   });
   const windowPins: PinsBackend = {
     ...backend('window '),
-    placesOf: (_file, sheet) => kept.getState().sheets[sheet]?.panes ?? {},
-    writePlaces: (_file, sheet, places) => kept.getState().setPlaces(sheet, places),
+    placesOf: (file, sheet) => kept.getState().sheets[`${file} ${sheet}`]?.panes ?? {},
+    writePlaces: (file, sheet, places) => kept.getState().setPlaces(`${file} ${sheet}`, places),
   };
   return { device, hostPins: backend('panel '), windowPins };
 });
@@ -51,8 +55,15 @@ const { device } = jest.requireMock<{ device: Map<string, readonly string[]> }>(
 
 const SHEETS = ['sheet-1', 'sheet-2'] as const;
 
+const KINDS = [
+  ...(['report', 'hex', 'text', 'tree', 'check', 'save'] as const).map(
+    k => `monitor.${k}` as const
+  ),
+  ...(['input', 'input.list'] as const),
+];
+
 /** Two sheets of five monitors, a Save to file, an Input and a List each: their ids are the same */
-function loadSheets(): void {
+function loadSheets(kinds = KINDS): void {
   const viewport = { x: 0, y: 0, zoom: 1 };
   const empty = (id: string): DocSheet => ({
     ...{ id, displayName: id, nodes: [], edges: [], viewport, hideSpeedNotes: false, frames: [] },
@@ -60,10 +71,7 @@ function loadSheets(): void {
   useSheetsStore.getState().loadAll([empty(SHEETS[0])], SHEETS[0]);
   const sheet = useSheetStore.getState();
   const at = { x: 0, y: 0 };
-  for (const kind of ['report', 'hex', 'text', 'tree', 'check', 'save'] as const)
-    sheet.addNode({ kind: `monitor.${kind}` }, at);
-  sheet.addNode({ kind: 'input' }, at);
-  sheet.addNode({ kind: 'input.list' }, at);
+  for (const kind of kinds) sheet.addNode({ kind }, at);
   const { nodes, edges } = useSheetStore.getState();
   useSheetsStore.getState().loadAll(
     SHEETS.map(id => ({ ...empty(id), nodes, edges })),
@@ -73,6 +81,21 @@ function loadSheets(): void {
 }
 
 const nodes = () => useSheetStore.getState().nodes;
+
+/** As `documents` opens one: the nodes are on the sheet while it's still opening */
+async function openAs(path: string, kinds: typeof KINDS, look: (step: string) => void) {
+  const doc = useDocStore.getState();
+  doc.set({ busy: 'opening' });
+  look(`${path} asked for`);
+  doc.set({ path });
+  loadSheets(kinds);
+  look(`${path} loaded`);
+  await Promise.resolve();
+  doc.set({ busy: null });
+  look(`${path} open`);
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+  look(`${path} shown`);
+}
 
 it('holds over random events', async () => {
   await holdsOverRandomEvents({
@@ -89,6 +112,10 @@ it('holds over random events', async () => {
       useBmSettings.getState().setSidebarSetting('open', false);
       useBmSettings.getState().setSidebarSetting('windowPanes', []);
       usePanePlaces.setState({ sheets: {} });
+    },
+    async openAnother(look) {
+      await openAs('b', [...KINDS.slice(4), ...KINDS.slice(0, 4)], look);
+      await openAs('a', KINDS, look);
     },
     start() {
       Object.assign(sidebarTabs, new ReportTabs(hostPins));
