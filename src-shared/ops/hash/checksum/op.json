@@ -32,7 +32,8 @@
     "lrc",
     "longitudinal redundancy check",
     "intel hex",
-    "modbus ascii"
+    "modbus ascii",
+    "nmea"
   ],
   "since": "4.4.0",
   "inputs": [{ "id": "in", "type": "bytes" }],

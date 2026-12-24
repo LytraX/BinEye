@@ -17,7 +17,8 @@
     "cbc-mac",
     "rfc 4493",
     "sp 800-38b",
-    "message authentication"
+    "message authentication",
+    "message authentication code"
   ],
   "since": "4.4.0",
   "inputs": [

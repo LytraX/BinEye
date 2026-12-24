@@ -1,6 +1,6 @@
 {
   "title": "CMAC",
-  "description": "CMAC (NIST SP 800-38B, RFC 4493) of the message with a key, on AES or Triple DES: a MAC made with a block cipher instead of a hash. It's one block: 16 bytes with AES, 8 with Triple DES. For a shorter one take its first bytes with Slice.",
+  "description": "CMAC (NIST SP 800-38B, RFC 4493) of the message with a key, on AES or Triple DES: a MAC made with a block cipher instead of a hash. The MAC is 16 bytes with AES, 8 with Triple DES. For a shorter one, take its first bytes with Slice.",
   "ports": {
     "in": {
       "label": "Message",

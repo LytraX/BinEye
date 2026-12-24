@@ -107,6 +107,8 @@ public:
     ~Cmac() override {
         OPENSSL_cleanse(whole_, sizeof whole_);
         OPENSSL_cleanse(cut_, sizeof cut_);
+        // The last block masked: with a known message it gives the subkey away
+        OPENSSL_cleanse(last_, sizeof last_);
     }
 
 private:
