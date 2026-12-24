@@ -73,8 +73,8 @@ class MakeImage : public WholeOp {
         // Under 2^59: at most 2^27 rows of 2^32 bytes
         const uint64_t needed = (height - 1) * info.rowBytes + packed;
         if (size < needed)
-            throw InputError(spec::errors::tooFew, {{"needed", std::to_string(needed)},
-                                                    {"size", std::to_string(size)}});
+            throw InputError(spec::errors::tooFew,
+                             {{"needed", std::to_string(needed)}, {"size", std::to_string(size)}});
         info.height = static_cast<uint32_t>(height);
         const uint64_t used = std::min(size, height * info.rowBytes);
         info.leftOut = size - used;

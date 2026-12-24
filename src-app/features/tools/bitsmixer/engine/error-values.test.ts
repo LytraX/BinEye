@@ -38,7 +38,7 @@ it("groups the digits of an image's sizes", () => {
       },
       'image.raw.make'
     )
-  ).toBe('640 × 480 needs 1,228,800 bytes; there are 1,000,000');
+  ).toBe('Needs 1,228,800 bytes, has 1,000,000');
 });
 
 describe("an error's counts", () => {
