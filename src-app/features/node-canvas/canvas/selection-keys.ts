@@ -1,5 +1,6 @@
 /**
- * The keys of a sheet's selection, for every tool on the node canvas: Delete, Escape, F2 and Alt+R.
+ * The keys of a sheet's selection, for every tool on the node canvas: Ctrl+A, Delete, Escape, F2 and
+ * Alt+R.
  * A tool adds its own around them (BitsMixer's bypass and chains).
  *
  * Delete takes nodes away, so it asks for more than the others do: the keys must be the canvas's
@@ -12,6 +13,7 @@ import { shownOnMac } from '@ui/menu/utils';
 import { modalOpen } from '@ui/modal-open';
 import { isElement } from '@ui/owner-window';
 import { popoverOpen } from '@ui/popover/popover';
+import { isVSCode } from '@utils/system';
 import { isTyping } from '@utils/typing-target';
 import { CANVAS_NODE, isSurface, SELECTION_BAR } from './node-surface';
 
@@ -88,6 +90,16 @@ function keysAreCanvas(target: EventTarget | null, canvas: HTMLElement, last: La
   return last.onCanvas && isSurface(target, canvas);
 }
 
+/**
+ * VS Code acts on Ctrl+A too, whatever the page did with it: a moment later it tells the page to
+ * select all its text
+ */
+function refuseTextSelection(): void {
+  const refuse = (e: Event) => e.preventDefault();
+  window.addEventListener('selectstart', refuse, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('selectstart', refuse, true), 500);
+}
+
 export interface SheetSelection {
   selected: readonly string[];
   clear(): void;
@@ -101,6 +113,8 @@ export interface SheetSelection {
 interface SelectionKeysOptions {
   canvas: RefObject<HTMLElement | null>;
   selection: () => SheetSelection;
+  /** Selects every node of the sheet */
+  selectAll: () => void;
   /** What is open takes Escape and F2 for itself */
   covered?: () => boolean;
   /** The tool's own keys, asked first and last; true when they took the press */
@@ -111,7 +125,7 @@ interface SelectionKeysOptions {
 /** `options`: a stable object */
 export function useSelectionKeys(options: SelectionKeysOptions): void {
   useEffect(() => {
-    const { canvas, selection, covered = sheetCovered, before, after } = options;
+    const { canvas, selection, selectAll, covered = sheetCovered, before, after } = options;
     const last: LastPlace = { onCanvas: false, pressed: false, onControl: false };
 
     // A menu or a dialog is drawn outside the page: a press there says nothing of the place, nor
@@ -145,6 +159,14 @@ export function useSelectionKeys(options: SelectionKeysOptions): void {
       const element = canvas.current;
       if (!element || !isShown(element)) return;
       if (before?.(e)) return;
+      if (isShortcut(e, 'selection.all')) {
+        if (sheetCovered()) return;
+        // The browser would select the text of the whole page
+        e.preventDefault();
+        if (isVSCode) refuseTextSelection();
+        if (!last.pressed) selectAll();
+        return;
+      }
       const nodes = selection();
       if (isShortcut(e, 'selection.delete', shownOnMac)) {
         if (nodes.selected.length === 0 || e.repeat || last.pressed) return;

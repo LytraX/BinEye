@@ -289,7 +289,15 @@ function CalculatorSheetInner({ ref }: SheetProps) {
   useKeptCentre(engine, containerRef);
   const inMonitors = useSidebarKeys(MONITOR_PANEL);
   useSelectionKeys(
-    useMemo(() => ({ canvas: containerRef, selection, before: inMonitors }), [inMonitors])
+    useMemo(
+      () => ({
+        canvas: containerRef,
+        selection,
+        selectAll: () => sheetFrames.selectNodes(getCalculatorNodes().map(node => node.id)),
+        before: inMonitors,
+      }),
+      [inMonitors]
+    )
   );
 
   // An undone or redone step that shows nothing on the screen pans to its nodes, once they're drawn

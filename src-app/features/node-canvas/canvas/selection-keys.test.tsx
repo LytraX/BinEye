@@ -14,12 +14,21 @@ jest.mock('@ui/menu/utils', () => ({
   },
 }));
 
+let mockVSCode = false;
+jest.mock('@utils/system', () => ({
+  ...jest.requireActual<object>('@utils/system'),
+  get isVSCode() {
+    return mockVSCode;
+  },
+}));
+
 const does = {
   clear: jest.fn(),
   remove: jest.fn(),
   rename: jest.fn(() => true),
   turn: jest.fn(() => true),
 };
+const selectAll = jest.fn();
 const closeTab = jest.fn();
 let selected: string[];
 let show: (more: { popover?: boolean; behind?: boolean }) => void;
@@ -29,7 +38,9 @@ function Page() {
   const [{ popover = false, behind = false }, setMore] = useState<Parameters<typeof show>[0]>({});
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   show = more => act(() => setMore(more));
-  useSelectionKeys(useMemo(() => ({ canvas, selection: () => ({ selected, ...does }) }), []));
+  useSelectionKeys(
+    useMemo(() => ({ canvas, selection: () => ({ selected, ...does }), selectAll }), [])
+  );
   return (
     <main>
       <TabStrip
@@ -93,6 +104,7 @@ beforeAll(() => {
 afterAll(() => jest.restoreAllMocks());
 beforeEach(() => {
   mockOnMac = false;
+  mockVSCode = false;
   selected = ['a', 'b'];
   jest.clearAllMocks();
 });
@@ -302,6 +314,54 @@ describe('Delete', () => {
     expect(does.remove).toHaveBeenCalledTimes(1);
     key('Backspace', { metaKey: true });
     expect(does.remove).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Ctrl+A', () => {
+  beforeEach(() => void render(<Page />));
+  const press = (options = { ctrlKey: true }) => key('a', options);
+
+  it('selects the sheet’s nodes, wherever the focus is, and never the page’s text', () => {
+    expect(press()).toBe(false);
+    for (const at of [canvas(), screen.getByText('In the node'), screen.getByText('Beside')]) {
+      click(at);
+      expect(press()).toBe(false);
+    }
+    expect(key('a', { metaKey: true })).toBe(false);
+    expect(selectAll).toHaveBeenCalledTimes(5);
+  });
+
+  it.each(['Text', 'Lines'])('stays with a field: %s', name => {
+    click(screen.getByLabelText(name));
+    expect(press()).toBe(true);
+    expect(selectAll).not.toHaveBeenCalled();
+  });
+
+  it('stays with what is open over the sheet, and with another sheet shown', () => {
+    click(canvas());
+    show({ popover: true });
+    expect(press()).toBe(true);
+    show({ behind: true });
+    expect(press()).toBe(true);
+    expect(selectAll).not.toHaveBeenCalled();
+  });
+
+  it('refuses the text selection that VS Code asks for after it, and no later one', () => {
+    const starts = () => fireEvent(document.body, new Event('selectstart', SELECT));
+    const SELECT = { bubbles: true, cancelable: true };
+    press();
+    expect(starts()).toBe(true);
+    mockVSCode = true;
+    press();
+    expect(starts()).toBe(false);
+    expect(starts()).toBe(true);
+  });
+
+  it('changes no selection while a mouse button is held', () => {
+    fireEvent.pointerDown(canvas());
+    expect(press()).toBe(false);
+    fireEvent.pointerUp(canvas());
+    expect(selectAll).not.toHaveBeenCalled();
   });
 });
 

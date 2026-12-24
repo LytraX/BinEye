@@ -1032,7 +1032,7 @@ never an edit). What a press and a key do to it is here, for every tool:
 | --- | --- |
 | `canvas/selection.ts` | `selectOnPress(event, store)` for the sheet's `onPointerDownCapture` (a header's drag stops the mouse's event, and a control can cancel the pointer's); `takeFocus(target)`, before it; `selectionWith` and `selectionLeft`, what the store keeps after a click and after nodes went; `selectionAfterStep`, what an undo and a redo select |
 | `canvas/node-surface.ts` | `isSurface(element, canvas)`: the canvas's or a node's own, not a control |
-| `canvas/selection-keys.ts` | `useSelectionKeys({ canvas, selection })`: Delete, Escape, F2 and Alt+R. `before` and `after` are for the tool's own keys, `covered` for what is open over its sheet |
+| `canvas/selection-keys.ts` | `useSelectionKeys({ canvas, selection, selectAll })`: Ctrl+A (never a field's, nor under a popover), Delete, Escape, F2 and Alt+R. `before` and `after` are for the tool's own keys, `covered` for what is open over its sheet |
 | `nodes/selected-outline.ts` | `selectedOutline(color)`: the outline of a selected node. An outline, not a border: it changes no size |
 | `canvas/use-node-drag.ts`, `canvas/use-selection-box.ts` | The drag of the selected nodes, and the box |
 | `nodes/selection-actions.tsx` | `SelectionAction`, one thing to do with the selected nodes: its words, its keys, and why it can't. The tool makes the list (`features/nodes/selection-actions.ts` in BitsMixer, `nodes/base/selection-actions.ts` in Words); `nodeSelectionItems` makes the menus' block of it |

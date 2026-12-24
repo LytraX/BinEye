@@ -86,6 +86,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 
 - *Move* and *Select* replace *Drag Lock* in the toolbar. Your choice is kept: on is *Move*, off is
   *Select*. In the settings it is *Drag moves the sheet*.
+- Ctrl+A, or Cmd+A on a Mac, selects all the nodes of a sheet. It selected the text of the whole window.
 - BitsMixer: a chain made from nodes that work on a list takes a single value too, when each of the
   nodes takes the list an item at a time. Chains you already have stay as they are.
 - BitsMixer: a Diff that stopped at its limit of changed lines has no patch to copy or save, as it
