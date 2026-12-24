@@ -57,6 +57,7 @@ function emptySheet(): void {
         edges: [],
         viewport,
         hideSpeedNotes: false,
+        frames: [],
       },
     ],
     'sheet-1'
@@ -71,7 +72,15 @@ function sheetWithMonitors(): { sheet: DocSheet; ids: string[] } {
   );
   const { nodes, edges } = useSheetStore.getState();
   return {
-    sheet: { id: 'sheet-1', displayName: 'Sheet 1', nodes, edges, viewport, hideSpeedNotes: false },
+    sheet: {
+      id: 'sheet-1',
+      displayName: 'Sheet 1',
+      nodes,
+      edges,
+      viewport,
+      hideSpeedNotes: false,
+      frames: [],
+    },
     ids,
   };
 }

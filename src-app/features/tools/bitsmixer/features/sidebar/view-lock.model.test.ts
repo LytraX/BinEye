@@ -42,7 +42,7 @@ const SHEETS = ['sheet-1', 'sheet-2'] as const;
 function loadSheets(): void {
   const viewport = { x: 0, y: 0, zoom: 1 };
   const empty = (id: string): DocSheet => ({
-    ...{ id, displayName: id, nodes: [], edges: [], viewport, hideSpeedNotes: false },
+    ...{ id, displayName: id, nodes: [], edges: [], viewport, hideSpeedNotes: false, frames: [] },
   });
   useSheetsStore.getState().loadAll([empty(SHEETS[0])], SHEETS[0]);
   const sheet = useSheetStore.getState();

@@ -1,11 +1,14 @@
 /** What an agent's step is called in the undo and redo of the document it changed */
 import i18n from 'i18next';
+import type { SheetFrame } from '@shared/format/common/frames';
+import { sameData } from '@shared/utils/same-data';
 
 /** A sheet as both tools hold it: what an agent's change leaves alone is the same object */
 export interface CountedSheet {
   displayName?: string;
   nodes?: readonly { id: string; x: number; y: number }[];
   edges?: readonly unknown[];
+  frames?: readonly SheetFrame[];
 }
 
 const COUNTED = [
@@ -18,6 +21,9 @@ const COUNTED = [
   'nodesChanged',
   'wiresAdded',
   'wiresRemoved',
+  'framesAdded',
+  'framesRemoved',
+  'framesChanged',
 ] as const;
 
 type Counts = Record<(typeof COUNTED)[number], number>;
@@ -35,6 +41,14 @@ function countIn(counts: Counts, before: CountedSheet, after: CountedSheet): voi
   const [had, has] = [new Set(before.edges ?? []), new Set(after.edges ?? [])];
   for (const edge of has) if (!had.has(edge)) counts.wiresAdded++;
   for (const edge of had) if (!has.has(edge)) counts.wiresRemoved++;
+  const frames = new Map((before.frames ?? []).map(frame => [frame.id, frame]));
+  for (const frame of after.frames ?? []) {
+    const old = frames.get(frame.id);
+    frames.delete(frame.id);
+    if (!old) counts.framesAdded++;
+    else if (!sameData(old, frame)) counts.framesChanged++;
+  }
+  counts.framesRemoved += frames.size;
 }
 
 /** "Claude Code: 4 nodes added": the first thing it did, of those a reader looks for */

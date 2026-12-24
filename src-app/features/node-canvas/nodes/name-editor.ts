@@ -5,7 +5,7 @@
  */
 import i18n from 'i18next';
 import { nameRefusalOf } from '@shared/utils/names';
-import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
+import { useEditPopperStore, type AnyPopperProps } from '@ui/edit-popper/edit-popper-store';
 
 /** Why a cleaned name can't be given, in words, or null; `taken` is what the names in use are of */
 export function nameRefusal(
@@ -23,18 +23,30 @@ export interface NameEditor {
   /** Shown while the field is empty: the title without a name */
   placeholder?: string;
   onName: (text: string) => string | null;
+  popperProps?: AnyPopperProps;
+  /** A press elsewhere gives the text to `onName` too; without it, the text is dropped */
+  takesOnLeave?: boolean;
 }
 
 export function openNameEditor(nodeId: string, { value, placeholder, onName }: NameEditor): void {
   const title = document
     .getElementById(`calc-node-${nodeId}`)
     ?.querySelector<HTMLElement>('[data-node-canvas-title]');
-  if (!title) return;
+  if (title) openTitleEditor(title, { value, placeholder, onName });
+}
+
+/** The same editor over any title on the canvas: a frame's */
+export function openTitleEditor(
+  title: HTMLElement,
+  { value, placeholder, onName, popperProps, takesOnLeave }: NameEditor
+): void {
   const { openPopper, closePopper } = useEditPopperStore.getState();
   openPopper({
     anchorEl: title,
     defaultValue: value,
     placeholder,
+    popperProps,
+    takesOnLeave,
     onConfirm: text => {
       // Confirmed as it was opened: the name may be another by now
       if (text === value) return;

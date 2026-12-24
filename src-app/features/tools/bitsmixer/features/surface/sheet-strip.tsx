@@ -1,7 +1,7 @@
 /**
  * BitsMixer's sheet tabs (UI.md, "Sheets") use the shared strip over the document's sheets.
  * A click shows a sheet, a double-click renames it, the
- * `+` adds one ("Sheet 2", ...), the `×` closes one, asking first when it has nodes. The strip
+ * `+` adds one ("Sheet 2", ...), the `×` closes one, asking first when it has nodes or frames. The strip
  * always keeps one sheet: the last has no `×`. While a chain's definition is open, the breadcrumb
  * takes the active sheet's place. A right-click on a tab opens its menu: *Collapse
  * all into a chain* (every node of the sheet but its File nodes into one chain, bitsmixer-chains.md
@@ -13,7 +13,7 @@ import { collapseAll } from '@/bitsmixer/stores/chain-actions';
 import { useTranslation } from 'react-i18next';
 import { themeCssColor } from '@shared/theme/theme';
 import { TabStrip, type TabMenuAnchor, useSheetClosePrompt } from '@ui/tab-strip';
-import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { useSheetStore, type SheetState } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { nameTaken } from '@shared/utils/names';
@@ -23,18 +23,14 @@ import { BreadcrumbBar, BreadcrumbParts } from './breadcrumb';
 
 const ACCENT = themeCssColor('tools.bitsmixer.sheet.accent');
 
-/** How many nodes a sheet has (the one shown: its store's) */
-function nodeCount(id: string): number {
+/** What a sheet has (the one shown: its store's) */
+function contentOf(id: string): Partial<Pick<SheetState, 'nodes' | 'frames'>> {
   const { activeId, held } = useSheetsStore.getState();
-  return id === activeId ? useSheetStore.getState().nodes.length : (held[id]?.nodes.length ?? 0);
+  return id === activeId ? useSheetStore.getState() : (held[id] ?? {});
 }
 
 /** How many nodes Collapse all would take: every node but the File nodes */
-function nodeCountOf(id: string): number {
-  const { activeId, held } = useSheetsStore.getState();
-  const nodes = id === activeId ? useSheetStore.getState().nodes : (held[id]?.nodes ?? []);
-  return nodes.filter(n => n.kind !== 'file').length;
-}
+const nodeCountOf = (id: string) => contentOf(id).nodes?.filter(n => n.kind !== 'file').length ?? 0;
 
 export function SheetStrip() {
   const { t } = useTranslation();
@@ -48,13 +44,13 @@ export function SheetStrip() {
   const shown = open ? tabs.filter(tab => tab.id !== activeId) : tabs;
 
   const confirmClose = (id: string, proceed: () => void) => {
-    const count = nodeCount(id);
-    if (count === 0) {
-      proceed();
-      return;
-    }
+    const { nodes = [], frames = [] } = contentOf(id);
     const name = tabs.find(tab => tab.id === id)?.displayName ?? '';
-    promptClose(t('tools.bitsmixer.sheets.close', { name, count }), proceed);
+    if (nodes.length)
+      promptClose(t('tools.bitsmixer.sheets.close', { name, count: nodes.length }), proceed);
+    else if (frames.length)
+      promptClose(t('tools.bitsmixer.sheets.closeFrames', { name, count: frames.length }), proceed);
+    else proceed();
   };
 
   const at = menu?.at;

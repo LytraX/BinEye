@@ -5,7 +5,6 @@
  */
 import '@i18n';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import { chainReadOf } from '@shared/tools/bitsmixer/chain-edit';
 import { definitionSheet } from '@shared/tools/bitsmixer/edit/chain-sheet';
@@ -27,15 +26,14 @@ const SHEETS = 3000;
 let nextChain = 0;
 function collapsedOf(sheet: Sheet, ids: string[], instanceId: string): Collapsed | null {
   const id = `ch-${(++nextChain).toString(16).padStart(32, '0')}`;
-  const r = collapseSelection(sheet, ids, {
+  const r = collapseSelection({ ...sheet, frames: [] }, ids, {
     outputTypeOf: knownTypeOf,
     portTypeOf,
     typeWords: type => type,
     portLabel: nodeTitle,
     nodeTitle,
     instanceId,
-    define: (inner: { nodes: BmUiNode[]; edges: BmEdge[] }) =>
-      newDefinition(inner, 'Chain', () => undefined, new Map(), id),
+    define: inner => newDefinition(inner, 'Chain', () => undefined, new Map(), id),
   });
   return 'refusal' in r ? null : r;
 }
@@ -46,7 +44,7 @@ function expandedOf(sheet: Sheet, id: string, versions: ChainDoc[], prefix: stri
   const inner = definitionSheet(node.definition, chainReadOf([node.definition, ...versions]));
   let next = 0;
   const r = expandInstance(
-    sheet,
+    { ...sheet, frames: [] },
     id,
     inner,
     expandEnvOf(

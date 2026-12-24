@@ -8,6 +8,8 @@ import type { SheetId } from '@shared/tools/words/domain/sheet';
 import type { Edge } from '@shared/domain/edges';
 import { changedFields } from '@shared/utils/same-data';
 import type { DocumentData } from '@shared/tools/words/edit/sheets';
+import type { FrameEdit } from '@features/node-canvas/frames/frame-store';
+import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
 import type { NodesChanged } from '@features/node-canvas/canvas/selection';
 
 /** The names a step has, each with its text in `tools.words.history` */
@@ -24,6 +26,7 @@ export type ChangeAction =
   | 'addNode'
   | 'removeNode'
   | 'moveNode'
+  | FrameEdit
   | 'renameNode'
   | 'connect'
   | 'disconnect'
@@ -150,6 +153,27 @@ function calculatorChange(
   };
 }
 
+function frameChange(
+  before: readonly SheetFrame[],
+  after: readonly SheetFrame[]
+): Pick<DocumentChange, 'action' | 'subject'> {
+  const previous = new Map(before.map(frame => [frame.id, frame]));
+  const next = new Map(after.map(frame => [frame.id, frame]));
+  const about = (action: FrameEdit, frames: readonly SheetFrame[]) => ({
+    action,
+    subject: frames.length === 1 ? frames[0].title : undefined,
+  });
+  const added = after.filter(({ id }) => !previous.has(id));
+  if (added.length) return about('addFrame', added);
+  const removed = before.filter(({ id }) => !next.has(id));
+  if (removed.length) return about('removeFrame', removed);
+  const edited = before.filter(frame => changesOf(frame, next.get(frame.id) ?? {}).length);
+  const fields = new Set(edited.flatMap(frame => changesOf(frame, next.get(frame.id) ?? {})));
+  if (fields.has('title')) return about('renameFrame', edited);
+  if (fields.has('colour')) return about('colourFrame', edited);
+  return about(fields.has('width') || fields.has('height') ? 'resizeFrame' : 'moveFrame', edited);
+}
+
 /** The nodes of the calculator `shown` a change is about */
 function changedNodes(
   before: DocumentData,
@@ -225,6 +249,16 @@ export function describeChange(
     of.length === 1 ? { node: of[0], document } : undefined;
   if (added.length) return { action: 'addNode', subject: about(after, added), ...where };
   if (removed.length) return { action: 'removeNode', subject: about(before, removed), ...where };
+  if (fields.includes('frames'))
+    return {
+      ...frameChange(
+        (was.type === 'calculator' && was.frames) || NO_FRAMES,
+        sheet.frames ?? NO_FRAMES
+      ),
+      nodes: where.nodes,
+      // The nodes a frame took along weren't what was moved
+      own: NONE,
+    };
   if (edited.length)
     return {
       action: edited

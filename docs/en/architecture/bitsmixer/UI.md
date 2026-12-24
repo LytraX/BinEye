@@ -363,7 +363,8 @@ canvas toolbar. Each sheet tab starts with a short vertical mark in BitsMixer's 
 - New names are "Sheet N": N counts from the number of sheets there are plus one, skipping a name
   taken (a document of "AES" and "Greek" adds "Sheet 3").
 - The `×` (on the active tab, and on a tab under the pointer) closes a sheet. A sheet with nodes
-  asks first, in the app's dialog ("Close Sheet 2? Its 3 nodes go with it."). Words uses the same
+  asks first, in the app's dialog ("Close Sheet 2? Its 3 nodes go with it."), and so does one that has only
+  frames ("Its 2 frames go with it."). Words uses the same
   dialog for sheets with content. An empty sheet closes at once. Closing the sheet shown shows
   the one before it (after it, when it was the first).
 - The last sheet can't be closed: it has no `×`. The tabs aren't reordered by drag (Words' aren't).
@@ -552,6 +553,10 @@ definition as it edits a tab.
     flashes its line once when it comes (one flash per refused action), whatever the render's
     timing; the bar drawn again (a level left and opened again) never flashes.
 
+**Frames** ([node canvas](../node-canvas/README.md#frames)) are the level's own: a definition's are in its
+sheet, seen wherever the chain is opened and nowhere on its instances. A change of one alone keeps the
+chain's hash. A built-in chain's are shown and can't be changed.
+
 **Keys** (`useSelectionKeys`, `node-canvas/canvas/selection-keys.ts`, the Words calculator's too; the
 sheet adds Alt+B, Ctrl+G and Enter around it):
 
@@ -726,8 +731,11 @@ the key on the web: nothing collapses while typing):
   several), else after the port;
 - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each end
   keeps its socket;
+- a frame goes along when all the nodes in it do, and an empty one that lies in such a frame. The others
+  stay outside;
 - when nothing crosses the selection, each bytes, Number or List input becomes a Chain input of
-  its type with its value as both default and test. An operation that feeds only monitors or
+  its type with its value as both default and test. One in a frame that goes along stays where it was, in that
+  frame; the other Chain inputs and outputs stand outside every frame. An operation that feeds only monitors or
   has no receivers exposes its first output. If its type cannot be a Chain port, the chain
   opens with a note naming the omitted output. Monitors stay in the definition;
 - port nodes use the existing nodes' bounds and the canvas gap. An input goes left of its
@@ -754,7 +762,8 @@ collapse was inside a definition.
 
 **Save as a chain in the library…** is in the tab's menu. It takes a copy through the same
 boundary inference, opens the card for naming and writing details, and passes the result to
-`addVersions`. The tab, its data and the document's chain catalogue stay as they were.
+`addVersions`. The tab, its data and the document's chain catalogue stay as they were. As it is the whole
+sheet, a frame goes when at least one of its nodes does: one around a File node and an op is kept.
 **Save selection as a chain in the library…** is the same copy of the selected nodes alone
 (`saveSelectionChain`), named as a new chain. It works inside a definition too, a built-in one's
 included, as it changes nothing there.
@@ -776,6 +785,8 @@ same places). It never changes a value:
   is the path's only conversion, the chip carries the path's parameters; otherwise each conversion
   is an ordinary Decode text or Encode text node on the path, with the same parameters (the
   instance's own chip one node for all its receivers);
+- the definition's frames come out with its nodes, under new ids. The node that holds a Chain input's default
+  is in the frames the Chain input was in;
 - the definition's Inputs keep their sources whole (form, a text's encoding, view, name);
 - the definition's nodes keep their names, numbered when the sheet has them ("Key 2"), and the node
   that holds a Chain input's default takes the port's name, unless the app gave the port that name

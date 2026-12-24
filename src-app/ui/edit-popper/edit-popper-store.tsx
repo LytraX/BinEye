@@ -25,6 +25,8 @@ interface EditPopperState {
   initial: string;
   placeholder?: string;
   popperProps?: AnyPopperProps;
+  /** What is typed is confirmed when it's left by a press elsewhere, not dropped */
+  takesOnLeave?: boolean;
   error?: string;
   onConfirm?: ConfirmationCallback;
   onClose?: () => void;
@@ -37,6 +39,7 @@ interface EditPopperState {
     /** Shown while the field is empty: what an empty value stands for */
     placeholder?: string;
     popperProps?: AnyPopperProps;
+    takesOnLeave?: boolean;
     onConfirm: ConfirmationCallback;
     onClose: () => void;
   }) => void;
@@ -61,7 +64,15 @@ export const useEditPopperStore = create<EditPopperState>(set => ({
   resetError: () => {
     set({ error: undefined });
   },
-  openPopper: ({ anchorEl, defaultValue, placeholder, popperProps, onConfirm, onClose }) => {
+  openPopper: ({
+    anchorEl,
+    defaultValue,
+    placeholder,
+    popperProps,
+    takesOnLeave,
+    onConfirm,
+    onClose,
+  }) => {
     set({
       open: true,
       anchorEl,
@@ -69,6 +80,7 @@ export const useEditPopperStore = create<EditPopperState>(set => ({
       initial: defaultValue ?? '',
       placeholder,
       popperProps,
+      takesOnLeave,
       error: undefined,
       onConfirm,
       onClose,
@@ -82,6 +94,7 @@ export const useEditPopperStore = create<EditPopperState>(set => ({
       initial: '',
       placeholder: undefined,
       popperProps: {},
+      takesOnLeave: undefined,
       error: undefined,
       onConfirm: undefined,
       onClose: undefined,

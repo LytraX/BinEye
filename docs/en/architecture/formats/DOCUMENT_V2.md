@@ -130,6 +130,7 @@ is none. Other rows (for example `float`, or sizes above the resolution) are dro
 | `pan` | `{x: number, y: number}` | |
 | `nodes` | array of nodes | |
 | `edges` | array of edges | each connection stored once |
+| `frames` | array of frames | optional; written only when the sheet has one ([Frames](#frames)) |
 
 ### Nodes
 
@@ -305,6 +306,16 @@ port of a known node has more than one edge, the first one is kept. An
 [unknown node](#unknown-node-kinds-d7) keeps them all: how many its ports take is for the build that
 knows it. Port ids are not checked against the node kind
 (unknown nodes have unknown ports).
+
+### Frames
+
+`frames: {id, title?, colour, x, y, width, height}[]` (new in 4.4): the titled frames around nodes. They
+only mark places on the sheet, and no value depends on one. BitsMixer's documents have the same list, with
+the same rules: [its description](../bitsmixer/DOCUMENT.md#the-manifest) says what each field holds, what is
+left out when it is read, and the limits. Nothing in it refuses the document.
+
+The version stays 2. 4.3 keeps the list as an unknown field of the sheet and shows nothing; 4.2.0 and older
+drop it at their first save.
 
 ## Integers
 

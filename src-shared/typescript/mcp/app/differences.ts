@@ -19,6 +19,7 @@ const LOOKS = new Set([
   'convertedEdges',
   'twinSockets',
   'exactHeights',
+  'frames',
 ]);
 
 interface Part {
@@ -85,6 +86,15 @@ export function partsOf(text: string): Parts {
           text: canonicalJson(row),
           called: () => say('mcp.edits.changed.rule', { rule: said(row.id), node: words }),
         });
+    }
+    for (const frame of objects(sheet.frames)) {
+      const title = said(frame.title);
+      const ref = `${on}/${said(frame.id)}`;
+      parts.set(`frame ${ref}`, {
+        text: canonicalJson(frame),
+        called: () =>
+          say('mcp.edits.changed.frame', { frame: title ? `“${title}” (${ref})` : ref }),
+      });
     }
     const wires = new Map<string, { all: unknown[]; ends: Set<string>; to: string }>();
     for (const { fromTwin: _out, toTwin: _in, ...wire } of [

@@ -13,6 +13,13 @@ import { nameHistoryEdit } from './history-hint';
  */
 import { create, type StateCreator } from 'zustand';
 import type { LoadedSheet, Viewport } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
+import { withFrame, withFrameChanged, withFramesMoved, withoutFrame } from '@shared/domain/frames';
+import {
+  frameStaysSelected,
+  type FrameActions,
+  type FrameEdit,
+} from '@features/node-canvas/frames/frame-store';
 import { nanoid } from 'nanoid';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
@@ -120,6 +127,19 @@ export function movedPositionsOnly(nodes: BmUiNode[], previous: BmUiNode[]): boo
   return group !== undefined && positionGroup.get(nodes) === group;
 }
 
+function movedNodes(before: BmUiNode[], moves: readonly NodeMove[]): BmUiNode[] {
+  const nodes = moves.reduce(
+    (all, { id, x, y }) => mapNode(all, id, n => ({ ...n, x, y })),
+    before
+  );
+  if (nodes !== before) {
+    const group = positionGroup.get(before) ?? Symbol();
+    positionGroup.set(before, group);
+    positionGroup.set(nodes, group);
+  }
+  return nodes;
+}
+
 /**
  * A sheet shown again as it was left (sheets-store.ts): its order of nodes, back to front, and its
  * next node id, which a document's sheet doesn't keep
@@ -129,7 +149,7 @@ export interface ShownSheet extends LoadedSheet {
   nextId?: number;
 }
 
-export interface SheetState extends BmSheet {
+export interface SheetState extends BmSheet, FrameActions {
   viewport: Viewport;
   /** Node ids, back to front (a node dragged or clicked comes to the front) */
   zStack: string[];
@@ -139,6 +159,9 @@ export interface SheetState extends BmSheet {
    * an edit
    */
   selected: string[];
+  frames: readonly SheetFrame[];
+  /** The selected frame: never with a node selected, and not the document's */
+  selectedFrame: string | null;
   connectionState: ConnectionState | null;
   hoveredPortKey: string | null;
   /** The dragged wire hovers the twin socket of `hoveredPortKey`'s port */
@@ -310,6 +333,8 @@ const EMPTY = {
   viewport: { x: 0, y: 0, zoom: 1 },
   zStack: [] as string[],
   selected: [] as string[],
+  frames: NO_FRAMES,
+  selectedFrame: null,
   connectionState: null,
   hoveredPortKey: null,
   hoveredTwin: false,
@@ -328,6 +353,8 @@ function withTreeWires(createSheet: StateCreator<SheetState>): StateCreator<Shee
       const patch = typeof update === 'function' ? update(previous) : update;
       if (patch === previous) return;
       const next = replace ? (patch as SheetState) : { ...previous, ...patch };
+      if (next.selectedFrame !== null && !frameStaysSelected(next, previous))
+        next.selectedFrame = null;
       const nodes =
         next.nodes !== previous.nodes || next.edges !== previous.edges
           ? tidyTreeWires(next.nodes, next.edges)
@@ -389,24 +416,45 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     for (const source of new Set(gone.flatMap(nodeSources))) dropUnread(source);
   },
 
+  addFrame(place, others) {
+    const made = withFrame(get().frames, place, {}, others);
+    if (!made || !frameEditable('addFrame')) return null;
+    set({ frames: made.frames, selected: [], selectedFrame: made.frame.id });
+    return made.frame.id;
+  },
+
+  changeFrame(id, action, change) {
+    const frames = withFrameChanged(get().frames, id, change);
+    if (frames !== get().frames && frameEditable(action, id)) set({ frames });
+  },
+
+  moveFrames(places, moves) {
+    const frames = withFramesMoved(get().frames, places);
+    if (
+      frames === get().frames ||
+      !frameEditable('moveFrame', places.length === 1 ? places[0].id : undefined)
+    )
+      return;
+    set(s => ({ frames, nodes: movedNodes(s.nodes, moves) }));
+  },
+
+  removeFrame(id) {
+    const frames = withoutFrame(get().frames, id);
+    if (frames !== get().frames && frameEditable('removeFrame', id)) set({ frames });
+  },
+
+  selectFrame(id) {
+    if (id !== get().selectedFrame)
+      set(id === null ? { selectedFrame: null } : { selected: [], selectedFrame: id });
+  },
+
   moveNode(id, x, y) {
     get().moveNodes([{ id, x, y }]);
   },
 
   moveNodes(moves) {
     if (!editable('moveNode', moves.length === 1 ? moves[0].id : undefined)) return;
-    set(s => {
-      const nodes = moves.reduce(
-        (all, { id, x, y }) => mapNode(all, id, n => ({ ...n, x, y })),
-        s.nodes
-      );
-      if (nodes !== s.nodes) {
-        const group = positionGroup.get(s.nodes) ?? Symbol();
-        positionGroup.set(s.nodes, group);
-        positionGroup.set(nodes, group);
-      }
-      return { nodes };
-    });
+    set(s => ({ nodes: movedNodes(s.nodes, moves) }));
   },
 
   resizeNode(id, width, height) {
@@ -895,6 +943,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
 
   clearSelection() {
     if (get().selected.length > 0) set({ selected: [] });
+    get().selectFrame(null);
   },
 
   setSource(id, source) {
@@ -927,6 +976,7 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
       edges: sheet.edges,
       viewport: sheet.viewport,
       hideSpeedNotes: sheet.hideSpeedNotes,
+      frames: sheet.frames,
       zStack: sheet.zStack ?? sheet.nodes.map(n => n.id),
       nextId: sheet.nextId ?? nextNodeId(sheet.nodes),
       loads: get().loads + 1,
@@ -1072,9 +1122,16 @@ function editable(action: SheetAction, id?: string, param?: string): boolean {
   return true;
 }
 
+function frameEditable(action: FrameEdit, id?: string): boolean {
+  if (!editGuard(action)) return false;
+  nameHistoryEdit(action, useSheetStore.getState().frames.find(f => f.id === id)?.title);
+  return true;
+}
+
 /** The sheet store's actions that change the sheet, by name (the edit guard tells them apart) */
 export type SheetAction =
   | TreeEdit['action']
+  | FrameEdit
   | 'addCheckRow'
   | 'addNode'
   | 'addPin'

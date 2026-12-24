@@ -24,6 +24,8 @@ const OFF_CANVAS = [
 /** The surface itself, how many elements a file has: a press selects a node, moves it, pans */
 const SURFACE: Record<string, number> = {
   'features/node-canvas/canvas/node-canvas.tsx': 1,
+  // A frame's title and its edges
+  'features/node-canvas/frames/frame-layer.tsx': 2,
   'features/node-canvas/nodes/junction-node.tsx': 1,
   'features/node-canvas/nodes/node-header.tsx': 1,
   'features/node-canvas/nodes/node-shell.tsx': 1,

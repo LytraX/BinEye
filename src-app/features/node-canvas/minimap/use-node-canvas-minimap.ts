@@ -1,11 +1,18 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { parseRgb } from '@utils/color/parse';
+import type { Rect } from '@shared/domain/placement';
 import { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import type { CanvasNode } from '../nodes/types';
+import { frameColour } from '@shared/domain/frames';
+import type { SheetFrame } from '@shared/format/common/frames';
+import { themeColor } from '@shared/theme/theme';
+import { drawnFrames, type CanvasFrames } from '../frames/canvas-frames';
 
 const MINIMAP_PADDING = 80;
 const NODE_CORNER_RADIUS = 2;
 const NODE_ALPHA = 0.6;
+/** Fainter than any node */
+const FRAME_ALPHA = 0.18;
 
 interface MinimapBounds {
   minX: number;
@@ -22,9 +29,9 @@ interface MinimapTransform {
 }
 
 /** A colour at the minimap's strength; one that can't be read is drawn as it is */
-function nodeFill(color: string): string {
+function fill(color: string, alpha: number): string {
   const rgb = parseRgb(color);
-  return rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${NODE_ALPHA})` : color;
+  return rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})` : color;
 }
 
 /** What the minimap draws: the tool's nodes, their estimated sizes and their colours */
@@ -37,6 +44,8 @@ export interface MinimapNodes<N extends CanvasNode = CanvasNode> {
   nodeSize: (node: N) => { width: number; height: number };
   /** A node's colour: a plain one, as `#rrggbb` */
   nodeColor: (node: N) => string;
+  /** The sheet's frames, a faint area each */
+  frames?: CanvasFrames;
 }
 
 /** Node rectangle in world coordinates: live engine geometry, or estimated before measurement */
@@ -55,17 +64,18 @@ function getNodeRect<N extends CanvasNode>(
 function computeBounds<N extends CanvasNode>(
   engine: NodeCanvasEngine,
   nodes: readonly N[],
-  nodeSize: (node: N) => { width: number; height: number }
+  nodeSize: (node: N) => { width: number; height: number },
+  frames: readonly SheetFrame[]
 ): MinimapBounds | null {
-  if (nodes.length === 0) return null;
+  if (nodes.length === 0 && frames.length === 0) return null;
 
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
 
-  for (const node of nodes) {
-    const rect = getNodeRect(engine, node, nodeSize);
+  const rects = nodes.map(node => getNodeRect(engine, node, nodeSize));
+  for (const rect of [...frames, ...rects]) {
     minX = Math.min(minX, rect.x);
     minY = Math.min(minY, rect.y);
     maxX = Math.max(maxX, rect.x + rect.width);
@@ -118,9 +128,10 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const { getNodes, nodeSize, nodeColor } = nodesRef.current;
+    const { getNodes, nodeSize, nodeColor, frames: canvasFrames } = nodesRef.current;
     const nodes = getNodes();
-    const bounds = computeBounds(engine, nodes, nodeSize);
+    const frames = canvasFrames ? drawnFrames(engine, canvasFrames) : [];
+    const bounds = computeBounds(engine, nodes, nodeSize, frames);
 
     // Set canvas resolution for crisp rendering
     const dpr = window.devicePixelRatio || 1;
@@ -141,24 +152,27 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
       return;
     }
 
-    // Fit all nodes in the minimap, centered
+    // Fit all nodes and frames in the minimap, centered
     const scale = Math.min(cw / bounds.worldWidth, ch / bounds.worldHeight);
     const offsetX = (cw - bounds.worldWidth * scale) / 2;
     const offsetY = (ch - bounds.worldHeight * scale) / 2;
     transformRef.current = { bounds, scale, offsetX, offsetY };
 
-    for (const node of nodes) {
-      const rect = getNodeRect(engine, node, nodeSize);
+    const paint = (rect: Rect, color: string) => {
       const x = (rect.x - bounds.minX) * scale + offsetX;
       const y = (rect.y - bounds.minY) * scale + offsetY;
       const w = rect.width * scale;
       const h = rect.height * scale;
 
-      ctx.fillStyle = nodeFill(nodeColor(node));
+      ctx.fillStyle = color;
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, Math.min(NODE_CORNER_RADIUS, w / 2, h / 2));
       ctx.fill();
-    }
+    };
+    for (const frame of frames)
+      paint(frame, fill(themeColor(`nodeCanvas.colours.${frameColour(frame)}`), FRAME_ALPHA));
+    for (const node of nodes)
+      paint(getNodeRect(engine, node, nodeSize), fill(nodeColor(node), NODE_ALPHA));
 
     // Visible area rectangle
     if (container) {
@@ -185,6 +199,15 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
   useEffect(() => {
     // Redraw when the shown sheet's nodes change, or another sheet is shown
     const unsubscribeNodes = nodesRef.current.subscribeNodes(scheduleDraw);
+    // The frames' tool tells of a selection too, which changes nothing here
+    const { frames } = nodesRef.current;
+    let shown = frames?.list();
+    const unsubscribeFrames = frames?.subscribe(() => {
+      const now = frames.list();
+      if (now === shown) return;
+      shown = now;
+      scheduleDraw();
+    });
     const unsubscribeViewport = engine.subscribeViewport(scheduleDraw);
     const unsubscribeLayout = engine.subscribeLayout(scheduleDraw);
 
@@ -198,6 +221,7 @@ export function useNodeCanvasMinimap<N extends CanvasNode>({
 
     return () => {
       unsubscribeNodes();
+      unsubscribeFrames?.();
       unsubscribeViewport();
       unsubscribeLayout();
       observer?.disconnect();

@@ -13,6 +13,8 @@
  *   so is what comes out (per-item.ts);
  * - each selected port wired out of the selection is one Chain output, named after a named view that
  *   shows its value, else after the port;
+ * - a frame whose nodes all move goes with them, the others stay; an Input that becomes a Chain
+ *   input is still in its frame;
  * - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each
  *   end keeps its socket (side or twin);
  * - refused in words, with nothing changed: a wire that leaves the selection and comes back through
@@ -24,8 +26,8 @@
  * reaches every inner receiver), each Chain output the other way; promoted values go into their
  * targets, a wire into a promoted parameter into each target's port; an unwired Chain input with a
  * default becomes the node that holds it (an Input, a Number input, a List input), under the port's
- * name when someone gave it one. A name the sheet has gets a number. One level: nested instances
- * stay instances.
+ * name when someone gave it one, in the frames the port was in. A name the sheet has gets a number.
+ * The definition's frames come with its nodes. One level: nested instances stay instances.
  */
 import type { ChainDoc, ChainInputNodeDoc } from '@shared/format/bitsmixer/schema';
 import { numberConstantText, numberConstantValue } from '@shared/format/bitsmixer/chain-constants';
@@ -53,6 +55,8 @@ import type {
 import { givenName, storedName } from '@shared/tools/bitsmixer/projection/node-names';
 import { cleanName, nameProblem, namesOf, numberedName } from '@shared/utils/names';
 import { DEFAULT_MARGIN, findFreeNear, type Rect } from '@shared/domain/placement';
+import { framesOfNodes, inPlaceOf, nextFrameId, nodesInFrame } from '@shared/domain/frames';
+import type { SheetFrame } from '@shared/format/common/frames';
 import { wiredInto, type Wired } from '@shared/tools/bitsmixer/param-rows';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { itemPorts } from '@shared/tools/bitsmixer/edit/per-item';
@@ -66,6 +70,7 @@ export interface PortRef {
 export interface CollapseSheet {
   nodes: BmUiNode[];
   edges: BmEdge[];
+  frames: readonly SheetFrame[];
 }
 
 /** Why a Collapse or an Expand is refused: an i18n key and its values */
@@ -90,7 +95,7 @@ export interface CollapseEnv {
   /** A node's title, in words */
   nodeTitle(node: BmUiNode): string;
   /** The new chain's definition from its sheet (pure: its hash, its card) */
-  define(inner: { nodes: BmUiNode[]; edges: BmEdge[] }): ChainDoc;
+  define(inner: CollapseSheet): ChainDoc;
   /** The instance's id on the sheet */
   instanceId: string;
   /**
@@ -99,6 +104,8 @@ export interface CollapseEnv {
    */
   promoted?: ReadonlyMap<string, string>;
   sizeOf?: (node: BmUiNode, wired: Wired) => Pick<Rect, 'width' | 'height'>;
+  /** The whole sheet is copied: a frame goes too when any of its nodes does */
+  wholeSheet?: boolean;
   infer?: {
     /** Null leaves a source in place for the definition's usual validation. */
     inputValue: (
@@ -111,10 +118,10 @@ export interface CollapseEnv {
 export interface Collapsed {
   /** The new chain's definition */
   definition: ChainDoc;
-  /** Its sheet: the moved nodes, its Chain inputs and outputs, its wires */
-  inner: { nodes: BmUiNode[]; edges: BmEdge[] };
+  /** Its sheet: the moved nodes, its Chain inputs and outputs, its wires, the frames that moved */
+  inner: CollapseSheet;
   /** The sheet after: the instance in the selection's place, its wires the crossing ones */
-  outer: { nodes: BmUiNode[]; edges: BmEdge[] };
+  outer: CollapseSheet;
   /** The instance */
   instance: ChainNode;
   /** The moved nodes' ids */
@@ -522,14 +529,30 @@ export function collapseSelection(
   const minY = Math.min(...chosen.map(n => n.y));
   const anchor = { x: minX, y: minY };
   const estimated = (node: BmUiNode, wired: Wired) => estimatedSize(node, { wired });
+  const sizeOf = env.sizeOf ?? estimated;
   const rects = new Map(
-    innerNodes.map(n => [
-      n.id,
-      { x: n.x, y: n.y, ...(env.sizeOf ?? estimated)(n, wiredInto(innerEdges, n.id)) },
-    ])
+    innerNodes.map(n => [n.id, { x: n.x, y: n.y, ...sizeOf(n, wiredInto(innerEdges, n.id)) }])
   );
-  const occupied = [...rects.values()];
+  const onSheet = sheet.frames.length ? sheet.nodes : [];
+  const places = new Map(
+    onSheet.map(n => [n.id, { x: n.x, y: n.y, ...sizeOf(n, wiredInto(sheet.edges, n.id)) }])
+  );
+  const frames = framesOfNodes(sheet.frames, places, inside, env.wholeSheet);
+  const occupied: Rect[] = [...rects.values(), ...frames];
+  /** The ports made from Inputs that are in a frame: there, in the Inputs' places */
+  const framed = new Map<string, ChainBoundaryNode>();
+  for (const port of portNodes) {
+    const was = inside.has(port.id) ? places.get(port.id) : undefined;
+    const own = new Map(was && [['', was]]);
+    if (!was || !frames.some(frame => nodesInFrame(frame, own).length)) continue;
+    const size = estimatedSize(port);
+    const at = inPlaceOf(was, size, frames);
+    framed.set(port.id, { ...port, ...at, raw: { ...port.raw, ...at } } as ChainBoundaryNode);
+    occupied.push({ ...at, ...size });
+  }
   const placed = portNodes.map(port => {
+    const kept = framed.get(port.id);
+    if (kept) return kept;
     const neighbors = innerEdges.flatMap(({ from, to }) => {
       const id =
         port.kind === 'chainInput'
@@ -540,7 +563,9 @@ export function collapseSelection(
             ? from.node
             : null;
       const rect = id ? rects.get(id) : undefined;
-      return rect ? [rect] : [];
+      // The port stands outside the frames its neighbour is in
+      const own = new Map(rect && [['', rect]]);
+      return rect ? [rect, ...frames.filter(frame => nodesInFrame(frame, own).length)] : [];
     });
     return placePort(port, neighbors, occupied, byId.get(port.id) ?? anchor);
   });
@@ -551,6 +576,7 @@ export function collapseSelection(
       ...placed.filter(n => n.kind === 'chainOutput'),
     ],
     edges: innerEdges,
+    frames,
   };
   const definition = env.define(inner);
   const instance: ChainNode = {
@@ -577,7 +603,7 @@ export function collapseSelection(
   return {
     definition,
     inner,
-    outer: { nodes, edges: outerEdges },
+    outer: { nodes, edges: outerEdges, frames: sheet.frames.filter(f => !frames.includes(f)) },
     instance,
     moved: chosen.map(n => n.id),
     omitted,
@@ -632,16 +658,19 @@ export interface ExpandEnv {
   encodes(text: string, encoding: string): boolean;
   /**
    * Places new nodes among these: each at the free place nearest its own, the ones placed before
-   * it taken too. A wire can show a row, so a node's size needs the sheet's wires as they will be
+   * it taken too; with `port`, one that is in the same of `frames` as the port it's made from. A wire
+   * can show a row, so a node's size needs the sheet's wires as they will be
    */
   placer(
     among: readonly BmUiNode[],
     edges: readonly BmEdge[]
-  ): { place(node: BmUiNode): { x: number; y: number } };
+  ): {
+    place(node: BmUiNode, port?: Rect, frames?: readonly Rect[]): { x: number; y: number };
+  };
 }
 
 export interface Expanded {
-  sheet: { nodes: BmUiNode[]; edges: BmEdge[] };
+  sheet: CollapseSheet;
   /** The new nodes' ids (the inner nodes, the default holders, the conversion nodes) */
   added: string[];
   /** Each definition node's new id */
@@ -765,7 +794,11 @@ const CONVERSION_STEP = 240;
 export function expandInstance(
   sheet: CollapseSheet,
   instanceId: string,
-  inner: { nodes: readonly BmUiNode[]; edges: readonly BmEdge[] },
+  inner: {
+    nodes: readonly BmUiNode[];
+    edges: readonly BmEdge[];
+    frames: readonly SheetFrame[];
+  },
   env: ExpandEnv
 ): Expanded | { refusal: CollapseRefusal } {
   const instance = sheet.nodes.find(n => n.id === instanceId);
@@ -789,13 +822,24 @@ export function expandInstance(
   }
 
   const body = inner.nodes.filter(n => !isBoundary(n));
-  const placed = body.length ? body : inner.nodes;
+  // A framed port's place counts like a node's: its Input goes there, and wired, the frame reaches it
+  const framed = inner.nodes.filter(
+    n =>
+      n.kind === 'chainInput' &&
+      inner.frames.some(
+        frame =>
+          nodesInFrame(frame, new Map([[n.id, { x: n.x, y: n.y, ...estimatedSize(n) }]])).length
+      )
+  );
+  const placed = body.length ? [...body, ...framed] : inner.nodes;
   const dx = instance.x - Math.min(...placed.map(n => n.x));
   const dy = instance.y - Math.min(...placed.map(n => n.y));
   const ids = new Map<string, string>();
   const added: string[] = [];
   /** The nodes Expand makes besides the definition's: default holders, conversion nodes */
   const made = new Set<string>();
+  /** Where the Chain input of each default holder is */
+  const portOf = new Map<string, Rect>();
   const promotedValues = new Map<string, Map<string, unknown>>();
   for (const p of definition.params) {
     const value = instance.params[p.id];
@@ -1041,6 +1085,7 @@ export function expandInstance(
       nodes.push({ ...holder, ...portName(n) } as BmUiNode);
       added.push(holder.id);
       made.add(holder.id);
+      portOf.set(holder.id, { ...at, ...estimatedSize(n) });
       points.set(n.id, {
         from: { node: holder.id, port: 'out' },
         type: env.outputTypeOf({ nodes: [holder], edges: [] }, { node: holder.id, port: 'out' }),
@@ -1092,6 +1137,7 @@ export function expandInstance(
     });
     added.push(id);
     made.add(id);
+    portOf.set(id, { ...at, ...estimatedSize(n) });
     const point: Point = {
       from: { node: id, port: 'out' },
       type: 'bytes',
@@ -1230,12 +1276,16 @@ export function expandInstance(
     [...sheet.nodes.filter(n => n.id !== instanceId), ...nodes.filter(n => !made.has(n.id))],
     edges
   );
+  const brought = inner.frames.map(frame => ({ ...frame, x: frame.x + dx, y: frame.y + dy }));
   for (let k = 0; k < nodes.length; k++) {
     const n = nodes[k];
-    if (made.has(n.id)) nodes[k] = { ...n, ...placer.place(n) } as BmUiNode;
+    if (made.has(n.id))
+      nodes[k] = { ...n, ...placer.place(n, portOf.get(n.id), brought) } as BmUiNode;
   }
   const at = sheet.nodes.findIndex(n => n.id === instanceId);
   const out = sheet.nodes.filter(n => n.id !== instanceId);
   out.splice(at, 0, ...nodes);
-  return { sheet: { nodes: out, edges }, added, ids };
+  let { frames } = sheet;
+  for (const frame of brought) frames = [...frames, { ...frame, id: nextFrameId(frames) }];
+  return { sheet: { nodes: out, edges, frames }, added, ids };
 }

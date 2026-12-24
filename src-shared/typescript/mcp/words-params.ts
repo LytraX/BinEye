@@ -15,7 +15,7 @@ import {
   type NumberSheets,
 } from '@shared/tools/words/edit/node-settings';
 import { ValueProblem } from '../headless/document';
-import { EditFailure, fail } from './bitsmixer-edits';
+import { EditFailure, fail } from './edit-values';
 import { kindName } from '@shared/tools/words/node-types/models';
 import { typeIdOf } from '@shared/tools/words/node-types/type-ids';
 import { takesText } from './words-nodes';

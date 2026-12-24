@@ -72,3 +72,15 @@ it('leaves a view that shows them', () => {
   engine.fitToNodes(['gone'], 40);
   expect(engine.getViewport()).toEqual(now);
 });
+
+it('has the frames in the whole of the content, and none among some nodes', () => {
+  const engine = canvas({ a: [0, 0] });
+  const root = document.createElement('div');
+  const detach = engine.attachFrame('f1', root);
+  engine.setFramePlaces([{ id: 'f1', x: -500, y: -40, width: 700, height: 900 }]);
+  expect(root.style.transform).toBe('translate(-500px, -40px)');
+  expect(engine.getContentBounds()).toEqual({ minX: -500, minY: -40, maxX: 200, maxY: 860 });
+  expect(engine.getContentBounds(['a'])).toEqual({ minX: 0, minY: 0, maxX: 100, maxY: 100 });
+  detach();
+  expect(engine.getContentBounds()).toEqual({ minX: 0, minY: 0, maxX: 100, maxY: 100 });
+});

@@ -16,6 +16,7 @@ import {
 } from '@shared/tools/bitsmixer/edit/converters';
 import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
 import { newSheetNode } from './sheet-store';
+import { freeInPlaceOf } from '@shared/domain/frames';
 import { findFreeNear } from '@shared/domain/placement';
 import { sheetNodeRect, sheetNodeSize } from './node-size';
 
@@ -55,9 +56,12 @@ export function expandEnvOf(
       // The rectangles once; each placed node joins them
       const rects = among.map(node => sheetNodeRect(node, edges));
       return {
-        place: node => {
+        place: (node, port, frames = []) => {
           const size = sheetNodeSize(node, edges);
-          const at = findFreeNear(size, rects, { x: node.x, y: node.y });
+          const at =
+            port && frames.length
+              ? freeInPlaceOf(port, size, frames, rects)
+              : findFreeNear(size, rects, { x: node.x, y: node.y });
           rects.push({ ...at, ...size });
           return at;
         },

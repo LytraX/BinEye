@@ -29,6 +29,7 @@ What a tool needs to tell the library goes in through props, callbacks and type 
 | `ui/` | `ConnectionDot`, `ConnectionEdge`, `DynamicConnectionSpinner` (an input count's − / +); a sheet's toolbar: its row (`ViewBar`), its view controls (`ViewControls`, with `CanvasDragToggle` in them), the Export menu (`ExportMenu`) with its settings row (`png-scale-setting.tsx`) and an icon button (`ToolbarIcon`); the ports' legend (`port-legend.tsx`, [below](#the-ports-legend)) |
 | `picker/` | The operations sidebar (`ops-sidebar*.tsx`, [below](#the-operations-sidebar)), a row's ports (`port-marks.tsx`), the drop-to-add popover's frame (`drop-add-popover.tsx`) and the shared search (`search.ts`) ([below](#junctions-and-drop-to-add)) |
 | `monitor-sidebar/` | The monitor sidebar ([below](#the-monitor-sidebar)): its panel, its tabs and their store, the measured box of a view, *Reveal*, the toolbar's toggle, its settings, and its own window ([below](#the-sidebars-window)) |
+| `frames/` | The titled frames around nodes ([below](#frames)): their layer, their drags, their menu, and what a tool's store does for them |
 | `minimap/` | `NodeCanvasMinimap` and `useNodeCanvasMinimap` |
 | `kinds/` | The kind registry's types, generic over the tool's kinds (`types.ts`, over the models' in `src-shared/typescript/domain/node-models.ts`), and the builder of the sidebar's entries (`palette.ts`) ([below](#kinds)) |
 | `export/` | The export pipeline: the scene, the DOM walker, SVG rendering, rasterising, fonts, canvas drawers, the watermark, the metadata and saving per host ([Export](../sheets/calculator/EXPORT.md#architecture)) |
@@ -69,14 +70,15 @@ settles).
 ```
 container (.container, overflow hidden, pointer handlers, wheel listener)   ← NodeCanvas
 └── world (.world, transform-origin 0 0)           ← engine: translate(pan) scale(zoom)
+    ├── frames (FrameLayer)                        ← engine: translate(x, y), width and height
     ├── svg (.edges, 1px, overflow visible)        ← line paths in world coordinates
     └── node roots (position absolute, left/top 0) ← engine: translate(x, y)
 overlays (the minimap: NodeCanvas's children, outside the world layer)
 ```
 
-Lines and nodes share one transform, so they can't drift apart. The export walker and the e2e
-scripts find the layers by their attributes: `data-node-canvas-container`, `data-node-canvas-edges`
-and `data-node-canvas-node` (the node's id).
+Lines, nodes and frames share one transform, so they can't drift apart. The export walker and the e2e
+scripts find the layers by their attributes: `data-node-canvas-container`, `data-node-canvas-edges`,
+`data-node-canvas-node` (the node's id) and `data-node-canvas-frame` (the frame's).
 
 ### Who writes what
 
@@ -84,6 +86,7 @@ and `data-node-canvas-node` (the node's id).
 | --- | --- | --- |
 | World layer `transform` | `engine.setViewport` | React style |
 | Node root `transform` | `engine.setNodePosition` (via `NodeShell`), `setNodePositions` in a drag | React `left/top/transform` on the node root |
+| A frame's place and size | `engine.setFramePlaces`, `attachFrame` | React style |
 | Line `d` attribute | engine (`attachEdge`, node move/re-measure) | React props |
 | Connection preview `d` | `NodeCanvas`'s pointer handlers | React state per mouse move |
 | Which nodes/lines exist, colours, validity, z-order | React (the tool's store) | engine |
@@ -209,6 +212,8 @@ leave a session stuck.
   rectangles. With Shift they join those selected before it; without, they alone are selected. The
   frame's place and size are written to the DOM, and a cover over the page keeps the cursor, so no node
   reacts to the pointer meanwhile.
+- **A frame's title bar and edges** ([Frames](#frames), `frames/use-frame-gestures.ts`): the bar moves it
+  with what is in it, an edge or a corner resizes it.
 - **Pan**: `engine.setViewport`.
 - **The cursor** says what a drag would do: a hand where it pans, a crosshair where it draws a box.
   The canvas has it from two attributes, `data-node-canvas-drag` and `data-shift-held`; the second is
@@ -321,6 +326,7 @@ A tool's sheet mounts one engine per sheet and the canvas inside it:
 | `spacePressed`, `dragLock` | Space is held (dragging anywhere pans); dragging the empty canvas pans, or draws a selection box when it's false |
 | `connectionState` | The connection being dragged; the line it was picked up from is hidden meanwhile |
 | `selection` | The tool's selection (`CanvasSelection`: `selected`, `set`, and `settled`, once at a box's end) |
+| `frames` | The tool's frames (`CanvasFrames`, [Frames](#frames)), a stable object. Absent: a canvas without frames |
 | `sheetKey` | Another value when another sheet is shown: node ids can repeat from sheet to sheet |
 | `containerRef` | The container element for the tool (its minimap) |
 | `children` | Overlays inside the container, outside the world layer |
@@ -349,7 +355,8 @@ document. It adopts stored changes (a sheet switch, a load) with
 leaves (`takePendingViewportCommit`) and flushes one on unmount (`flushViewportCommit`). Words' way
 is in [Rendering and Performance](../sheets/calculator/RENDERING_AND_PERFORMANCE.md#viewport-persistence).
 
-The engine also gives `resetViewport()`, `fitToContent()`, `getContentBounds()`, `getNodeRect(id)`,
+The engine also gives `resetViewport()`, `fitToContent()`, `getContentBounds()` (the nodes and the
+frames, or some of the nodes), `getNodeRect(id)`, `getNodeRects()`, `getFrameRects()`,
 `getContainer()` (the export's walker reads the shown sheet's DOM from it), and the subscriptions
 `subscribeViewport`, `subscribeLayout` and `subscribeNode`.
 
@@ -593,6 +600,9 @@ use it. It takes data and callbacks and reads no tool's store.
     through its controls as in the page and close the menu from the last (Shift+Tab: the first);
     from the menu itself, or a panel of it holding the focus, Tab enters its first control. The
     tree builder's row menu moves through its buttons with Up and Down too;
+  - a row of choices in a menu with items (`role="menuitemradio"`, a frame's colours): one stop of Up and
+    Down, at the chosen one; Left and Right move in it, wrapping, and Enter or Space picks. Disabled, it is
+    passed over;
   - submenus: one open at each level. Opened by the pointer, one closes when the pointer leaves its
     item; opened by the keys, it stays until Left, Escape or a press elsewhere in the menu. One
     item looks chosen at a time, the latest input's: under the keys the focused one, under the
@@ -766,12 +776,12 @@ is free, any spot.
 
 ### The minimap
 
-`NodeCanvasMinimap` (200 × 150 px, the canvas's bottom-right corner) draws every node and the
+`NodeCanvasMinimap` (200 × 150 px, the canvas's bottom-right corner) draws every frame and node and the
 visible area; a click centres the view there, dragging the area pans. It takes
 `nodes: MinimapNodes<N>` (keep it stable: module level or memoized): `getNodes()`,
 `subscribeNodes(listener)` (call it when the shown nodes change), `nodeSize(node)` (before it is
-measured) and `nodeColor(node)` (`#rrggbb`). It redraws once per frame at most, on node, viewport,
-layout and container size changes.
+measured), `nodeColor(node)` (`#rrggbb`) and, for a tool with frames, `frames`. It redraws once per frame at most, on node, frame list, viewport,
+layout and container size changes; a selection alone isn't one.
 
 ### Export
 
@@ -786,7 +796,7 @@ says in the snackbar what failed or came out smaller; the tool keeps the PNG sca
 `exportSheet` makes the same without a file. With `part`, `nodeIds` are some of the sheet's nodes, and
 only the wires between them are drawn. A `PngFit` in the scale's place gives the largest PNG within a side
 and a number of bytes. `ShownCanvas` is a tool's canvas for what exports from outside of React, an
-agent's server ([MCP.md](../MCP.md#a-picture-of-a-sheet)). In a window that draws no frames the nodes
+agent's server ([MCP.md](../MCP.md#a-picture-of-a-sheet)). A part has the frames whose nodes are all in it. In a window that draws no frames the nodes
 are measured at once (`measureAll`).
 
 What a node's component does for it:
@@ -1005,6 +1015,56 @@ never an edit). What a press and a key do to it is here, for every tool:
   above it stays where it is.
 - The export draws no outline, box or bar: neither tool's picture shows what is selected.
 
+## Frames
+
+A frame is a titled, coloured rectangle behind the nodes that says what they are for. It is no node: it
+has no ports, does nothing to a value, and is in a list of its own in the document
+([DOCUMENT.md](../bitsmixer/DOCUMENT.md#the-manifest), [Document v2](../formats/DOCUMENT_V2.md#frames)). Both
+tools have them from the same code:
+
+| Where | What |
+| --- | --- |
+| `domain/frames.ts` (`src-shared/typescript/`) | What a frame does on a sheet, pure: what is in it, the place it takes around nodes, *Fit*, a resize, the next id and colour, the changes of the list. The canvas, an agent's edits and `arrange_sheet` use it |
+| `format/common/frames.ts` (the same) | Reading and writing them, and the limits |
+| `frames/frame-layer.tsx` | The layer, the first in the world: under the wires and the nodes. Larger frames come first, so a smaller one lies over the one it is in |
+| `frames/use-frame-gestures.ts` | Moving and resizing. The engine writes every move, the tool hears of it once, at the release |
+| `frames/frame-store.ts` | `FrameActions`, what the tool's store does: each is one change of the sheet and one step of undo |
+| `frames/canvas-frames.ts` | `CanvasFrames`, what the tool gives the canvas, its minimap and the menus; *Frame* (`frameAction`), the title's editor, and a selected frame as the sheet's keys take it |
+| `frames/frame-menu.tsx` | The menu |
+
+- **What is in a frame is never stored.** It is told from the places when it's needed: a node whose centre
+  is in the frame, and a frame wholly in it. So a node dragged into one is in it, with nothing to keep
+  right.
+- **Only the title's bar and the edges take the pointer.** The rest has `pointer-events: none`: a press
+  inside a frame is one on the empty canvas (a pan, a box, quick add, a dropped wire).
+- **A drag of the bar** takes what is in the frame along, as it was at the drag's start. With Alt the frame
+  goes alone; the key is read at every move, so it can be pressed or let go of on the way. Escape puts
+  everything back, and so does the release of a frame that an undo took away meanwhile.
+- **An edge or a corner** resizes the frame and never moves a node. The other edges stay, and the least is
+  120 × 80.
+- **A frame is selected alone**, never with nodes: selecting a node lets go of it, and the other way
+  round. Delete takes the frame and leaves what is in it; F2 or a double click on the bar renames it.
+- **Its title** is typed in the nodes' name editor, but a press elsewhere takes the text, as Enter does, where a
+  node's name is dropped (`takesOnLeave`). Escape leaves the title as it was. One over 200 characters is refused.
+- **Zoomed out**, the title's bar stays at least 14 px high on the screen and its text 11 px. It grows
+  upward, out of the frame, so it covers no node. The bar and the edges can be taken hold of at every zoom.
+- **The place it takes** has 24 px around the nodes, and the title's bar above them (28 px). When a frame is
+  made or fitted and would cover the title's bar or an edge of a frame that holds all its nodes, that one
+  grows to go around it with the same room, and so on outwards, in the same change (`grownFrames`). A drag or a
+  resize by hand makes no other frame larger.
+- **In its menu** the colours are one stop of Up and Down, and Left and Right move among them
+  ([keys](#the-monitor-sidebar)).
+- **On a sheet that can't be changed** (a built-in chain's) a drag, a double click and F2 are refused as a
+  node's are, and the menu's items are greyed with the reason. *Select its nodes* works.
+- **Colours** are names in the document (`c1` to `c8`), and `nodeCanvas.colours` in
+  `src-shared/config/theme/colors.json` here. A name this build doesn't know is drawn as the first one.
+- **A frame counts as content** for *Center & Fit*, the minimap and the export. A node placed by the tool
+  (`domain/placement.ts`) doesn't avoid one.
+- Tests: `domain/frames.test.ts`; `frames/frames-test-utils.ts`, the same proof on both tools' sheets; and a
+  seeded model (`frames/frames-model-test-utils.ts`) that compares each tool's store, its undo, its saved
+  documents and what a drag does with a plain list. `FRAMES_MODEL_FIRST` and `FRAMES_MODEL_SEEDS` run
+  others of its seeds.
+
 ## Controls
 
 `src-app/ui/controls/` holds the crafted controls node bodies share (BitsMixer's parameter
@@ -1014,6 +1074,7 @@ rule keeps them free of Words' code.
 | Folder | Control |
 | --- | --- |
 | `amount-stepper/` | `AmountStepper`: − and + around an amount, disabled while an input decides it |
+| `colour-swatches/` | `ColourSwatches`: a row of colours to pick one from, the current one marked (a frame's menu, a chain's card) |
 | `borderless-select/` | the `.select` style that blends a Joy `Select` into a node body |
 | `compact-number/` | `CompactNumberInput` / `CompactNumberView`: bases, width and sign chips, the bit strip, float lines (`shared/float-text.ts`, which Words' bits sheet shares). The input's `spin` prop (off by default; the Bit Range Selector's fields): Up/Down while typed, Shift by `bigStep`, and the wheel while it has the focus, clamped and taken at once; nothing drawn |
 | `bits-mapper/` | `BitsMapper`: a grid of bits to pick or show |

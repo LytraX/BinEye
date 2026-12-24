@@ -408,6 +408,7 @@ class World {
             edges: file.sheets[tab.id].edges,
             viewport,
             hideSpeedNotes: false,
+            frames: [],
           })),
           'a'
         );
@@ -438,6 +439,7 @@ class World {
             edges: content.sheets[tab.id].edges,
             viewport,
             hideSpeedNotes: false,
+            frames: [],
           },
         ],
         'a'
@@ -475,6 +477,7 @@ function makeWorld(seed: number): World {
         edges: [],
         viewport,
         hideSpeedNotes: false,
+        frames: [],
       },
     ],
     'a'

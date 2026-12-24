@@ -262,6 +262,20 @@ describe('renderSvg', () => {
     expect(renderSvg(SCENE, { fonts: '', watermark: false })).not.toContain('<defs>');
   });
 
+  it('draws the frames under the wires, and a sheet without any as it was', () => {
+    const [node] = SCENE.nodes;
+    const svg = renderSvg({ ...SCENE, frames: [{ ...node, id: 'f1' }] }, { fonts: '' });
+    const [frame, line, first] = ['data-frame="f1"', '<path d="M 10.12', 'data-node="n1"'].map(
+      part => svg.indexOf(part)
+    );
+    expect(frame).toBeGreaterThan(0);
+    expect(line).toBeGreaterThan(frame);
+    expect(first).toBeGreaterThan(line);
+    expect(renderSvg({ ...SCENE, frames: [] }, { fonts: '' })).toBe(
+      renderSvg(SCENE, { fonts: '' })
+    );
+  });
+
   it('keeps the primitives in scene order and the nodes in scene order', () => {
     const svg = renderSvg(
       {

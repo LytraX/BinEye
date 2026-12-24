@@ -16,10 +16,9 @@ import type {
 } from '@shared/format/bitsmixer/schema';
 import { chainSourcesNamed, type ChainRead } from '@shared/format/bitsmixer/chains';
 import { withLastPorts } from '@shared/tools/bitsmixer/chain-edit';
-import type { BmEdge, BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { mapNodeSources, nodeSources } from '@shared/tools/bitsmixer/projection/node-sources';
 import { sheetFromDoc, sheetToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
-import type { LoadedSheet, Viewport } from '@shared/tools/bitsmixer/edit/manifest-glue';
+import type { LoadedSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 
 /** The definition's sheet as the canvas's, its sources under the store's ids */
 export function definitionSheet(
@@ -41,6 +40,7 @@ export function definitionSheet(
     edges: sheet.edges,
     viewport: sheet.viewport,
     hideSpeedNotes: false,
+    frames: sheet.frames,
   };
 }
 
@@ -53,7 +53,7 @@ const SHEET_FIELDS = ['id', 'displayName', 'zoom', 'pan', 'hideSpeedNotes'];
  */
 export function definitionBody(
   definition: ChainDoc,
-  sheet: { nodes: BmUiNode[]; edges: BmEdge[]; viewport: Viewport },
+  sheet: Pick<LoadedSheet, 'nodes' | 'edges' | 'viewport' | 'frames'>,
   sources: readonly SourceDoc[],
   localIds: ReadonlyMap<string, string> = new Map()
 ): ChainDoc {
@@ -67,6 +67,7 @@ export function definitionBody(
       edges: sheet.edges,
       viewport: sheet.viewport,
       hideSpeedNotes: false,
+      frames: sheet.frames,
     },
     {
       ...definition.sheet,

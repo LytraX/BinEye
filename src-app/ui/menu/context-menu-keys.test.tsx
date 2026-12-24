@@ -7,6 +7,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
+import { ColourSwatches } from '@ui/controls/colour-swatches/colour-swatches';
 import { ContextMenu } from './index';
 
 function Harness({ onA, onC, onSub }: { onA: () => void; onC: () => void; onSub: () => void }) {
@@ -223,6 +224,62 @@ it('enters its content with Tab from the menu itself, when it has no item', () =
   key('Tab', { shiftKey: true });
   expect(document.activeElement).toBe(screen.getByText('Two'));
   key('Escape');
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it('stops once at a row of choices, at the chosen one, and moves in it with the side arrows', () => {
+  const [onPick, onEnd] = [jest.fn(), jest.fn()];
+  const swatches = ['a', 'b', 'c'].map(value => ({ value, colour: '#123456', hint: value }));
+  function WithRow({ disabled = false }) {
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    return (
+      <>
+        <button onClick={e => setAnchor(e.currentTarget)}>Open</button>
+        <ContextMenu open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}>
+          <ContextMenu.Item label="Alpha" onAction={jest.fn()} />
+          <ContextMenu.Surface>
+            <ColourSwatches
+              {...{ swatches, disabled }}
+              current="b"
+              inMenu
+              onPick={value => {
+                setAnchor(null);
+                onPick(value);
+              }}
+            />
+          </ContextMenu.Surface>
+          <ContextMenu.Item label="Omega" onAction={onEnd} />
+        </ContextMenu>
+      </>
+    );
+  }
+  const { rerender } = render(<WithRow />);
+  openByKeys();
+  const at = () => document.activeElement?.getAttribute('aria-label') ?? null;
+  key('ArrowDown');
+  expect([at(), document.activeElement?.getAttribute('aria-checked')]).toEqual(['b', 'true']);
+  key('ArrowRight');
+  expect(at()).toBe('c');
+  key('ArrowRight');
+  expect(at()).toBe('a');
+  key('ArrowDown');
+  expect(document.activeElement).toBe(item('Omega'));
+  key('ArrowUp');
+  key('ArrowLeft');
+  expect(at()).toBe('a');
+  key('ArrowUp');
+  expect(document.activeElement).toBe(item('Alpha'));
+  key('ArrowDown');
+  key('ArrowRight');
+  key('Enter');
+  expect(onPick.mock.calls).toEqual([['c']]);
+  expect(screen.queryByRole('menu')).toBeNull();
+  // Disabled, the row is passed over
+  rerender(<WithRow disabled />);
+  openByKeys();
+  key('ArrowDown');
+  expect(document.activeElement).toBe(item('Omega'));
+  key('Tab');
   expect(screen.queryByRole('menu')).toBeNull();
 });
 

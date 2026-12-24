@@ -14,4 +14,4 @@ export function categoryColor(category: (typeof CATEGORIES)[number] | 'input' | 
 export type { NodeCategory };
 
 export const nodeCategoryColor = (category: NodeCategory): string =>
-  category === 'chain' ? themeColor('tools.bitsmixer.chain.c1') : categoryColor(category);
+  category === 'chain' ? themeColor('nodeCanvas.colours.c1') : categoryColor(category);

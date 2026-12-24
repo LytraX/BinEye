@@ -15,6 +15,8 @@
  * - a Reroute's `angleIn`/`angleOut` (always present; the defaults when absent);
  * - `edges`: edges to missing nodes are dropped, and a receiver port of a known node keeps its first
  *   edge only; `fromTwin` and `toTwin` are kept when they are `true`, absent otherwise;
+ * - a calculator sheet's `frames`: what isn't a frame is dropped, and an empty list is left out
+ *   (`readFrames`);
  * - the fields this reader doesn't know, on the document, a sheet, a known node or an edge, go into
  *   that object's `extra`. A field it knows and leaves out above isn't one of them.
  *
@@ -55,6 +57,7 @@ import {
 import type { $strip, $ZodShape, $ZodType } from 'zod/v4/core';
 import { edgeSockets, type EdgeSockets } from '../common/edge-sockets';
 import { extraOf, type ExtraFields } from '../common/extra-fields';
+import { readFrames } from '../common/frames';
 import { maskInt } from '../common/int-value';
 import { IntSchema } from '../common/int-schema';
 import { readJunctionDirections } from '../common/junction';
@@ -713,8 +716,16 @@ export const CalculatorSheetV2Schema = pipe(
     pan: object({ x: number(), y: number() }),
     nodes: array(union([KnownNodeV2Schema, OpaqueNodeV2Schema])),
     edges: array(EdgeSchema),
+    frames: optional(unknown()),
   }),
-  transform(sheet => ({ ...sheet, edges: normalizeEdges(sheet.nodes, sheet.edges) }))
+  transform(({ frames: read, ...sheet }) => {
+    const frames = readFrames(read);
+    return {
+      ...sheet,
+      edges: normalizeEdges(sheet.nodes, sheet.edges),
+      ...(frames.length ? { frames } : {}),
+    };
+  })
 );
 
 export const DocumentV2Schema = extensible({

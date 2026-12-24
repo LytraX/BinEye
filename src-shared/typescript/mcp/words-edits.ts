@@ -12,6 +12,7 @@ import {
   type Resolution,
   type SheetV2,
 } from '../format/words';
+import { NO_FRAMES } from '../format/common/frames';
 import { say } from '../headless/texts';
 import { createNumberSheet } from '../format/words';
 import * as sheets from '../tools/words/edit/sheets';
@@ -25,6 +26,7 @@ import { isNameable } from '../tools/words/domain/node-names';
 import { naming } from '../tools/words/edit/node-name';
 import { nameTaken, sameName } from '../utils/names';
 import { arrangedAmong, arrangedPlaces } from '../domain/arrange';
+import { refittedFrames } from '../domain/frames';
 import { edgeTo, samePort, type Edge, type PortRef } from '../domain/edges';
 import { sidedEdges, WirePaths, type GivenEnds, type NodeDrawing } from '../domain/wire-paths';
 import { sameData } from '@shared/utils/same-data';
@@ -69,16 +71,14 @@ import {
 import { numbersIn, withParam, withParams, wiresGone } from './words-params';
 import {
   addedName,
-  EditFailure,
   EditsRefused,
   endsGiven,
-  fail,
-  number,
   placeGiven,
   socketsGiven,
   strayField,
-  text,
 } from './bitsmixer-edits';
+import { EditFailure, fail, number, text } from './edit-values';
+import { FRAME_FIELDS, FrameEdits, rectsOf, type FramesAdded } from './frame-edits';
 
 const NODE = ['sheet', 'node'];
 
@@ -98,6 +98,7 @@ const WORDS_FIELDS: Readonly<Record<string, readonly string[]>> = {
   set_sign: [...NODE, 'signed'],
   connect: ['sheet', 'from', 'to', 'fromSide', 'toSide'],
   disconnect: ['sheet', 'to'],
+  ...FRAME_FIELDS,
 };
 
 export const WORDS_EDITS = Object.keys(WORDS_FIELDS);
@@ -149,6 +150,7 @@ export interface WordsApplied {
     /** The nodes put where the edits say that lie over others */
     over?: NodeOver[];
     behind?: BehindWire[];
+    frames?: FramesAdded;
     /** The wires a setting took away with the ports it removed, by the edit's place */
     unwired?: { edit: number; from: string; to: string }[];
   };
@@ -161,6 +163,26 @@ class Calls {
   readonly temp = new Map<string, Found>();
   readonly reply: WordsApplied['reply'] = {};
   readonly placing = new Placing();
+  readonly frames = new FrameEdits({
+    sheets: () =>
+      sheets
+        .sheetList(this.data)
+        .flatMap(({ type, id, displayName }) =>
+          type === 'calculator' ? [{ id, name: displayName }] : []
+        ),
+    sheetCalled: given => this.calculatorOf(given).id,
+    nodeCalled: (given, sheet) => {
+      const on = this.calculatorOf(sheet);
+      return { sheet: on.id, id: this.nodeCalled(on, given).id };
+    },
+    nodes: sheet => this.calculatorOf(sheet).nodes as CalculatorNode[],
+    frames: sheet => {
+      const on = this.data.sheets[sheet] as SheetV2 | undefined;
+      return (on?.type === 'calculator' && on.frames) || NO_FRAMES;
+    },
+    setFrames: (sheet, frames) =>
+      this.set(calculator.changeFrames(this.calculatorOf(sheet), () => frames)),
+  });
 
   constructor(public data: sheets.DocumentData) {}
 
@@ -525,6 +547,12 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
       calls.set(calculator.disconnectReceiver(sheet, to));
       return;
     }
+    case 'add_frame':
+      return calls.frames.add(edit, addedName(edit, at, calls.frames.added));
+    case 'set_frame':
+      return calls.frames.set(edit);
+    case 'remove_frame':
+      return calls.frames.remove(edit);
     default:
       fail('mcp.edits.unknownEdit', { given: String(edit.do), edits: WORDS_EDITS.join(', ') });
   }
@@ -607,6 +635,11 @@ function settlePlaces(calls: Calls, before: sheets.DocumentData, drawn: DrawnSiz
   const placed = new PlacedSheets(calls.data, before, drawn);
   const { over, behind } = settle(calls.placing, placed);
   calls.data = placed.data;
+  calls.frames.settle(id => {
+    const on = placed.sheet(id);
+    return on ? rectsOf(on) : new Map();
+  });
+  if (Object.keys(calls.frames.added).length) calls.reply.frames = calls.frames.added;
   const { nodes } = calls.reply;
   if (nodes) calls.reply.places = placesOf(placed, nodes);
   const called = new Map(Object.entries(nodes ?? {}).map(([as, ref]) => [ref, as]));
@@ -628,6 +661,7 @@ export function arrangeWords(
   const ids = given.nodes?.map(node => calls.nodeCalled(on, node).id);
   const placed = new PlacedSheets(data, data, drawn);
   const shown = placed.sheet(on.id) as NonNullable<ReturnType<PlacedSheets['sheet']>>;
+  const before = rectsOf(shown);
   const places = ids
     ? arrangedAmong(shown, ids, shown.drawing)
     : arrangedPlaces(shown, shown.drawing);
@@ -641,6 +675,11 @@ export function arrangeWords(
   }
   placed.side(on.id, ({ from, to }) => (places.has(from.node) || places.has(to.node) ? {} : null));
   const now = placed.sheet(on.id) as typeof shown;
+  const sheet = placed.data.sheets[on.id] as CalculatorSheetV2;
+  const framed = calculator.changeFrames(sheet, frames =>
+    refittedFrames(frames, before, rectsOf(now))
+  );
+  if (framed !== sheet) placed.data = sheets.addSheet(placed.data, framed);
   return { data: placed.data, moved, behind: behindOn(on.id, now, new Set(places.keys())) };
 }
 

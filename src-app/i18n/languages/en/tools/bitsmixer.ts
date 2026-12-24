@@ -1959,6 +1959,12 @@ export default {
       addNode: 'Add',
       removeNode: 'Delete',
       moveNode: 'Move',
+      addFrame: 'Add frame',
+      renameFrame: 'Rename frame',
+      colourFrame: 'Change colour of frame',
+      resizeFrame: 'Resize frame',
+      moveFrame: 'Move frame',
+      removeFrame: 'Remove frame',
       resizeNode: 'Resize',
       setParam: 'Set',
       setConverterParam: 'Set',
@@ -2412,7 +2418,6 @@ export default {
     colour: 'Colour',
     colourCategory: 'The category’s',
     colourChains: 'The chains’ own',
-    colourN: 'Colour {{n}}',
     order: 'Interface order',
     orderHint: 'Drag to reorder: the instance’s rows follow this order',
     inputs: 'Inputs',
@@ -2434,6 +2439,8 @@ export default {
   sheets: {
     close_other: 'Close {{name}}? Its {{count}} nodes go with it.',
     close_one: 'Close {{name}}? Its node goes with it.',
+    closeFrames_other: 'Close {{name}}? Its {{count}} frames go with it.',
+    closeFrames_one: 'Close {{name}}? Its frame goes with it.',
   },
   // The chain library's files (bitsmixer-chains.md 2.6): why one can't be used. A file that
   // can't be read is listed with these words and never written over

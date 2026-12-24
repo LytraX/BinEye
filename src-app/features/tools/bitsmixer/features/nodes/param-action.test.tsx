@@ -211,6 +211,7 @@ beforeEach(() => {
         edges: [],
         viewport: { ...position, zoom: 1 },
         hideSpeedNotes: false,
+        frames: [],
       },
     ],
     'a'

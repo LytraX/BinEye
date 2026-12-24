@@ -196,6 +196,7 @@ const EDITS: Record<keyof typeof actions, string | null> = {
   addNode: 'add_node',
   addWiredNode: 'add_node',
   addBitRange: 'ranges',
+  changeFrames: 'set_frame',
   connect: 'connect',
   disconnectPort: 'disconnect',
   disconnectReceiver: 'disconnect',

@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+import type { Rect } from '@shared/domain/placement';
 import { clamp, spreadAroundTitle } from '@shared/domain/twin-places';
 import {
   defaultPortAngle,
@@ -114,6 +115,14 @@ interface EdgeEntry {
   hit?: SVGPathElement;
 }
 
+/** A frame's place, by its id: apart from the nodes' ids */
+export type FrameRect = Rect & { id: string };
+
+interface FrameEntry {
+  root: HTMLElement;
+  place: FrameRect;
+}
+
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 5;
 /** A node's texts can be read from here on */
@@ -138,6 +147,7 @@ export class NodeCanvasEngine {
 
   private nodes = new Map<string, NodeEntry>();
   private edges = new Map<string, EdgeEntry>();
+  private frames = new Map<string, FrameEntry>();
   /** Elements placed at an edge's middle (a wire's chip), by the edge's key */
   private edgeLabels = new Map<string, HTMLElement>();
 
@@ -209,7 +219,7 @@ export class NodeCanvasEngine {
     this.setViewport({ x: 0, y: 0, zoom: 1 });
   }
 
-  /** Fit all nodes inside the container, or those of `nodes` */
+  /** Fit all nodes and frames inside the container, or the nodes of `nodes` */
   fitToContent({
     padding = 60,
     maxZoom = 2,
@@ -460,6 +470,16 @@ export class NodeCanvasEngine {
     return { x: entry.x, y: entry.y, width: entry.layout.width, height: entry.layout.height };
   }
 
+  /** The places of the nodes measured, by id */
+  getNodeRects(): Map<string, Rect> {
+    const rects = new Map<string, Rect>();
+    for (const id of this.nodes.keys()) {
+      const rect = this.getNodeRect(id);
+      if (rect) rects.set(id, rect);
+    }
+    return rects;
+  }
+
   subscribeNode(id: string, listener: () => void): () => void {
     const entry = this.ensureNode(id);
     entry.listeners.add(listener);
@@ -469,10 +489,51 @@ export class NodeCanvasEngine {
     };
   }
 
-  /** Notified whenever any node moves or re-measures (minimap) */
+  /** Notified whenever any node or frame moves, or a node re-measures (minimap) */
   subscribeLayout(listener: () => void): () => void {
     this.layoutListeners.add(listener);
     return () => this.layoutListeners.delete(listener);
+  }
+
+  // --- Frames ---
+
+  /** Attach a frame's element. The engine owns its `transform` and its size: `setFramePlaces` */
+  attachFrame(id: string, root: HTMLElement): () => void {
+    const entry: FrameEntry = { root, place: { id, x: 0, y: 0, width: 0, height: 0 } };
+    this.frames.set(id, entry);
+
+    return () => {
+      if (this.frames.get(id) !== entry) return;
+      this.frames.delete(id);
+      this.layoutListeners.forEach(listener => listener());
+    };
+  }
+
+  /** Places the frames that are drawn; the others of `places` are left out */
+  setFramePlaces(places: readonly FrameRect[]): void {
+    let changed = false;
+    for (const place of places) {
+      const entry = this.frames.get(place.id);
+      if (!entry) continue;
+      const { x, y, width, height } = entry.place;
+      if (x === place.x && y === place.y && width === place.width && height === place.height)
+        continue;
+      changed = true;
+      entry.place = place;
+      this.applyFramePlace(entry);
+    }
+    if (changed) this.layoutListeners.forEach(listener => listener());
+  }
+
+  /** The frames drawn, where they are now */
+  getFrameRects(): FrameRect[] {
+    return [...this.frames.values()].map(entry => entry.place);
+  }
+
+  private applyFramePlace({ root, place }: FrameEntry) {
+    root.style.transform = `translate(${place.x}px, ${place.y}px)`;
+    root.style.width = `${place.width}px`;
+    root.style.height = `${place.height}px`;
   }
 
   getPortWorld(nodeId: string, portId: string): WorldPort | null {
@@ -541,6 +602,7 @@ export class NodeCanvasEngine {
     else root.setAttribute(name, value);
   }
 
+  /** The bounds of the nodes and frames, or of `nodes` alone */
   getContentBounds(
     nodes?: readonly string[]
   ): { minX: number; minY: number; maxX: number; maxY: number } | null {
@@ -548,16 +610,20 @@ export class NodeCanvasEngine {
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
+    const take = (x: number, y: number, width: number, height: number) => {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x + width);
+      maxY = Math.max(maxY, y + height);
+    };
 
     this.nodes.forEach(entry => {
       if (!entry.root || (nodes && !nodes.includes(entry.id))) return;
-      const width = entry.layout?.width ?? 0;
-      const height = entry.layout?.height ?? 0;
-      minX = Math.min(minX, entry.x);
-      minY = Math.min(minY, entry.y);
-      maxX = Math.max(maxX, entry.x + width);
-      maxY = Math.max(maxY, entry.y + height);
+      take(entry.x, entry.y, entry.layout?.width ?? 0, entry.layout?.height ?? 0);
     });
+    if (!nodes) {
+      for (const { x, y, width, height } of this.getFrameRects()) take(x, y, width, height);
+    }
 
     return minX === Infinity ? null : { minX, minY, maxX, maxY };
   }

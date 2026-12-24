@@ -72,6 +72,17 @@ it.each([
   expect(screen.queryByRole('tab', { name })).toBeNull();
 });
 
+it('asks before closing a calculator that has only a frame', () => {
+  openSheets();
+  const place = { x: 0, y: 0, width: 300, height: 200 };
+  useDocumentStore.getState().changeFrames('canvas', () => [{ id: 'f1', colour: 'c1', ...place }]);
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Empty calculator' }), { key: 'Delete' });
+  expect(screen.getByRole('dialog', { name: 'Close the sheet' })).toHaveTextContent(
+    'Close Empty calculator? Its contents go with it.'
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+});
+
 it.each(['Empty number', 'Empty calculator'])(
   'asks before closing %s with what a later build wrote in it',
   name => {

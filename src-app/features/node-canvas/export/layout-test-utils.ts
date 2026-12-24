@@ -293,6 +293,7 @@ export function walked(
   const engine = {
     getContainer: () => container,
     getNodeRect: () => ({ x: 0, y: 0, width: 400, height: 300 }),
+    getFrameRects: () => [],
     getViewport: () => at,
   } as unknown as NodeCanvasEngine;
   return measureScene(engine, ['n']).nodes[0].primitives;

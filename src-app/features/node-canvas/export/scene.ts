@@ -212,9 +212,11 @@ export interface SceneLine {
 }
 
 export interface ExportScene {
-  /** The exported area: the node rects plus the margin */
+  /** The exported area: the nodes' and the frames' rects plus the margin */
   bounds: SceneRect;
   background: Paint;
+  /** Under everything else, back to front */
+  frames?: SceneNode[];
   lines: SceneLine[];
   /** What sits on the lines (a wire's chip): over them, under the nodes. `id` is the line's */
   labels?: SceneNode[];

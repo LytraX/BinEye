@@ -7,6 +7,8 @@
 import { parseCssColor } from '@utils/graphics/css-color';
 import { isSvgPicture } from '@utils/graphics/picture-url';
 import { SvgContext2D } from '@utils/graphics/svg-context-2d';
+import { framesOfNodes } from '@shared/domain/frames';
+import { CANVAS_FRAME } from '../canvas/node-surface';
 import type { NodeCanvasEngine } from '../engine/node-canvas-engine';
 import { canvasExport } from './canvas-export';
 import type { FontFaceSource } from './fonts';
@@ -859,10 +861,34 @@ function outerRect({ x, y, width, height }: SceneRect): SceneRect {
   };
 }
 
+/** The frames as they are at 100 %, whatever the zoom; of a part of the sheet, those of its nodes */
+function measureFrames(
+  engine: NodeCanvasEngine,
+  container: HTMLElement,
+  part: ReadonlySet<string> | undefined,
+  ctx: WalkContext
+): SceneNode[] {
+  const all = engine.getFrameRects();
+  const taken = part ? framesOfNodes(all, engine.getNodeRects(), part) : all;
+  const places = new Map(taken.map(({ id, ...rect }) => [id, rect]));
+  const roots = [...container.querySelectorAll<HTMLElement>(CANVAS_FRAME)];
+  return roots.flatMap(root => {
+    const id = root.dataset.nodeCanvasFrame ?? '';
+    const place = places.get(id);
+    if (!place) return [];
+    root.style.setProperty('--node-canvas-zoom', '1');
+    try {
+      return [measureNode(id, root, place, ctx)];
+    } finally {
+      root.style.removeProperty('--node-canvas-zoom');
+    }
+  });
+}
+
 /**
  * The shown sheet as a scene. `nodeIds` are the sheet's nodes; each must be mounted and measured
  * (else the "not measured" error). `part`: they are some of the sheet's, and only the wires between
- * them are taken.
+ * them are taken, and the frames whose nodes are all among them.
  */
 export function measureScene(
   engine: NodeCanvasEngine,
@@ -892,7 +918,9 @@ export function measureScene(
   measured.sort((a, b) => a.z - b.z || domOrder.indexOf(a.root) - domOrder.indexOf(b.root));
 
   const ctx = walkContext();
-  const among = part ? engine.edgesAmong(new Set(nodeIds)) : undefined;
+  const chosen = part ? new Set(nodeIds) : undefined;
+  const among = chosen && engine.edgesAmong(chosen);
+  const frames = measureFrames(engine, container, chosen, ctx);
   const labels = measureLabels(engine, container, ctx, among);
   const nodes = measured.map(({ id, root, world }) => measureNode(id, root, world, ctx));
 
@@ -903,7 +931,10 @@ export function measureScene(
   }
 
   // A label sits at a fraction of a px: whole edges keep the picture on the nodes' own px
-  const bounds = sceneBounds([...nodes.map(n => n.rect), ...labels.map(l => outerRect(l.rect))]);
+  const bounds = sceneBounds([
+    ...[...frames, ...nodes].map(n => n.rect),
+    ...labels.map(l => outerRect(l.rect)),
+  ]);
   if (!bounds) throw new Error('No nodes to export');
 
   return {
@@ -912,6 +943,7 @@ export function measureScene(
       color: '#000000',
       opacity: 1,
     },
+    ...(frames.length > 0 ? { frames } : {}),
     lines: measureLines(container, among),
     ...(labels.length > 0 ? { labels } : {}),
     nodes,
@@ -932,7 +964,8 @@ function sceneFamilies(scene: ExportScene): Set<string> {
       }
     }
   };
-  for (const { primitives } of [...(scene.labels ?? []), ...scene.nodes]) add(primitives);
+  for (const { primitives } of [...(scene.frames ?? []), ...(scene.labels ?? []), ...scene.nodes])
+    add(primitives);
   return families;
 }
 

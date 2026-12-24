@@ -1,6 +1,7 @@
 /** A manifest as its sheets, each with the chains it uses projected, for any host that has the ops */
 import { chainsOf, type ChainRead } from '../../../format/bitsmixer/chains';
 import type { ManifestDoc, SourceDoc } from '../../../format/bitsmixer/schema';
+import { NO_FRAMES, type SheetFrame } from '../../../format/common/frames';
 import type { BmChain } from '../client/types';
 import { documentSheetReader } from './document-sheet';
 import { projectDefinition } from './index';
@@ -13,6 +14,7 @@ export interface ReadSheet extends BmSheet {
   displayName: string;
   viewport: { x: number; y: number; zoom: number };
   hideSpeedNotes: boolean;
+  frames: readonly SheetFrame[];
 }
 
 export interface ReadDocument {
@@ -51,6 +53,7 @@ export function manifestReader(specOf: OpLookup) {
         edges: [],
         viewport: { x: 0, y: 0, zoom: 1 },
         hideSpeedNotes: false,
+        frames: NO_FRAMES,
       });
     }
     const named = typeof m.activeSheet === 'string' ? m.activeSheet : null;

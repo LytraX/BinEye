@@ -32,6 +32,7 @@ import {
   type DocumentOutput,
   type OpenDocument,
 } from '../document';
+import { framesOf } from '../frames';
 import { probePrefix } from '../../tools/bitsmixer/projection/hidden-ids';
 import { bytesToHex } from '../../utils/hex';
 import { EngineRefusal, engineCommand, runError, type EngineError } from '../host';
@@ -182,18 +183,22 @@ class BitsMixerDocument implements OpenDocument {
 
   graph(): DocumentGraph {
     this.drawn ??= {
-      sheets: this.own.map(sheet => ({
-        id: sheet.id,
-        name: sheet.displayName,
-        nodes: sheet.nodes.map(node => {
+      sheets: this.own.map(sheet => {
+        const nodes = sheet.nodes.map(node => {
           const { width, height } = estimatedSize(node, {
             sourceOf: this.refOf,
             wired: wiredInto(sheet.edges, node.id),
           });
           return { ...this.graphNode(node), x: node.x, y: node.y, width, height };
-        }),
-        wires: wiresOf(sheet.edges),
-      })),
+        });
+        return {
+          id: sheet.id,
+          name: sheet.displayName,
+          nodes,
+          wires: wiresOf(sheet.edges),
+          ...framesOf(sheet.frames, nodes),
+        };
+      }),
       chains: this.chains.entries.flatMap(entry =>
         'definition' in entry ? [this.graphChain(entry.definition)] : []
       ),

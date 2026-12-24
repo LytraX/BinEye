@@ -3,11 +3,14 @@
  * - ArrowDown and ArrowUp move to the next and previous item, wrapping; Home and End to the first
  *   and last. Disabled items are passed over;
  * - Enter and Space activate the focused item (a click on it);
- * - ArrowRight and ArrowLeft open and close a submenu (handled by its item, `MenuItem`).
+ * - ArrowRight and ArrowLeft open and close a submenu (handled by its item, `MenuItem`);
+ * - a row of choices in a menu's own content (`role="menuitemradio"`: a frame's colours) is one stop
+ *   of ArrowDown and ArrowUp, its chosen one; ArrowRight and ArrowLeft move in it, wrapping.
  */
 import { isElement, isHTMLElement } from '@ui/owner-window';
 
 const ITEM = '[role="menuitem"], [role="menuitemcheckbox"]';
+const CHOICE = '[role="menuitemradio"]';
 
 /** Joins the labels of an open submenu's path (`MenuContextType.hoveredItem`) */
 export const SUBMENU_PATH_SEPARATOR = '\u001f';
@@ -36,41 +39,51 @@ export function tabbablesIn(menu: HTMLElement): HTMLElement[] {
   );
 }
 
-/** The items of the list an item is in: its siblings that are items, disabled ones left out */
-export function listOf(item: HTMLElement): HTMLElement[] {
-  const parent = item.parentElement;
-  if (!parent) return [item];
-  return [...parent.children].filter(
-    (e): e is HTMLElement =>
-      isHTMLElement(e) && e.matches(ITEM) && e.getAttribute('aria-disabled') !== 'true'
-  );
+const choicesIn = (part: Element) => [
+  ...part.querySelectorAll<HTMLElement>(`${CHOICE}:not([disabled])`),
+];
+
+/** Where ArrowDown and ArrowUp stop in a list: its items and rows of choices, not disabled ones */
+export function stopsIn(list: Element): HTMLElement[] {
+  return [...list.children].flatMap(part => {
+    if (!isHTMLElement(part)) return [];
+    if (part.matches(ITEM)) return part.getAttribute('aria-disabled') === 'true' ? [] : part;
+    const choices = choicesIn(part);
+    return choices.find(e => e.getAttribute('aria-checked') === 'true') ?? choices[0] ?? [];
+  });
 }
 
 /** A list's first enabled item */
-export function firstItemIn(list: HTMLElement): HTMLElement | null {
-  for (const e of list.children)
-    if (isHTMLElement(e) && e.matches(ITEM) && e.getAttribute('aria-disabled') !== 'true') return e;
-  return null;
-}
+export const firstItemIn = (list: HTMLElement): HTMLElement | null => stopsIn(list)[0] ?? null;
 
 export function itemOf(target: EventTarget | null): HTMLElement | null {
-  return isElement(target) ? target.closest<HTMLElement>(ITEM) : null;
+  return isElement(target) ? target.closest<HTMLElement>(`${ITEM}, ${CHOICE}`) : null;
 }
 
 /** The item a navigation key moves to from `item`; null for a key that doesn't move */
 export function moveTo(item: HTMLElement, key: string): HTMLElement | null {
-  const list = listOf(item);
-  if (!list.length) return null;
-  const at = list.indexOf(item);
+  const isChoice = item.matches(CHOICE);
+  const list = isChoice ? item.closest('[role="menu"]') : item.parentElement;
+  const part = list && [...list.children].find(e => e.contains(item));
+  if (!part) return null;
+  const next = (among: HTMLElement[], at: number, by: 1 | -1) =>
+    among[(at + by + among.length) % among.length];
+  const stops = stopsIn(list);
+  const at = stops.findIndex(e => part.contains(e));
+  const choices = isChoice ? choicesIn(part) : [];
   switch (key) {
     case 'ArrowDown':
-      return list[(at + 1) % list.length];
+      return next(stops, at, 1);
     case 'ArrowUp':
-      return list[(at - 1 + list.length) % list.length];
+      return next(stops, at, -1);
+    case 'ArrowRight':
+      return isChoice ? next(choices, choices.indexOf(item), 1) : null;
+    case 'ArrowLeft':
+      return isChoice ? next(choices, choices.indexOf(item), -1) : null;
     case 'Home':
-      return list[0];
+      return stops[0];
     case 'End':
-      return list[list.length - 1];
+      return stops[stops.length - 1];
     default:
       return null;
   }

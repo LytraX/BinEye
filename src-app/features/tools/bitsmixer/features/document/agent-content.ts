@@ -98,7 +98,7 @@ function hasSameParam(was: BmUiNode | undefined, is: BmUiNode | undefined, param
 
 /** A sheet of the content, held as the one there now is, where there is one */
 function sheetIn(
-  sheet: Pick<ReadSheet, 'nodes' | 'edges' | 'hideSpeedNotes'> & {
+  sheet: Pick<ReadSheet, 'nodes' | 'edges' | 'hideSpeedNotes' | 'frames'> & {
     viewport?: HeldSheet['viewport'];
   },
   now: HeldSheet | undefined,
@@ -139,6 +139,7 @@ function sheetIn(
     edges: whole(now?.edges, edges),
     viewport: now?.viewport ?? sheet.viewport ?? { x: 0, y: 0, zoom: 1 },
     hideSpeedNotes: sheet.hideSpeedNotes,
+    frames: now && sameValue(now.frames, sheet.frames) ? now.frames : sheet.frames,
     zStack: [...order, ...nodes.map(node => node.id).filter(id => !ordered.has(id))],
     nextId: Math.max(now?.nextId ?? 1, nextNodeId(nodes)),
     drafts: { drafts: keptDrafts(drafts.drafts), texts: keptDrafts(drafts.texts) },

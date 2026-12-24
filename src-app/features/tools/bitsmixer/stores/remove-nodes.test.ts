@@ -26,12 +26,20 @@ const wires = () => sheet().edges.map(({ from, to }) => `${from.node}>${to.node}
 beforeEach(() => {
   useSourceStore.getState().reset();
   const viewport = { x: 0, y: 0, zoom: 1 };
-  useSheetsStore
-    .getState()
-    .loadAll(
-      [{ id: 'a', displayName: 'First', nodes: [], edges: [], viewport, hideSpeedNotes: false }],
-      'a'
-    );
+  useSheetsStore.getState().loadAll(
+    [
+      {
+        id: 'a',
+        displayName: 'First',
+        nodes: [],
+        edges: [],
+        viewport,
+        hideSpeedNotes: false,
+        frames: [],
+      },
+    ],
+    'a'
+  );
 });
 
 function chain() {

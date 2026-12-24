@@ -267,6 +267,21 @@ describe('an agent’s change of the open document', () => {
     expect(useChainsStore.getState().versions.some(one => one.id === made.chain)).toBe(false);
   });
 
+  it('makes a frame, a step with its own name, and an undo takes it away', async () => {
+    const { edit } = await reader();
+    const { nodes, edges } = sheet();
+    const made = await edit([
+      { do: 'add_frame', sheet: 'sheet-1', nodes: ['view'], title: 'The end', as: 'f' },
+    ]);
+    expect(made.error).toBeUndefined();
+    expect(made.frames).toMatchObject({ f: { id: 'sheet-1/f1' } });
+    expect(sheet().frames).toMatchObject([{ id: 'f1', title: 'The end' }]);
+    expect([sheet().nodes, sheet().edges]).toEqual([nodes, edges]);
+    expect(label()).toBe('Claude Code: 1 frame added');
+    applyHistory('undo');
+    expect(sheet().frames).toEqual([]);
+  });
+
   it('removes a chain nothing uses, and an undo brings it back', async () => {
     const [chain] = useChainsStore.getState().versions;
     const { edit } = await reader();
@@ -307,8 +322,9 @@ describe('an agent’s change of the open document', () => {
     expect(useHistoryStore.getState().undo).toBeUndefined();
   });
 
-  it('lays a sheet out by the sizes its nodes are drawn with', async () => {
-    const drawn = sheet().nodes.map(node => {
+  /** Draws each node 1000 × 50 */
+  const drawWide = () =>
+    sheet().nodes.map(node => {
       const element = document.createElement('div');
       element.id = `calc-node-${node.id}`;
       Object.defineProperty(element, 'offsetWidth', { value: 1000 });
@@ -316,6 +332,22 @@ describe('an agent’s change of the open document', () => {
       document.body.append(element);
       return element;
     });
+
+  it('tells which frames go into a chain by the sizes the nodes are drawn with', async () => {
+    sheet().moveNode('hex', 5000, 5000);
+    sheet().addFrame({ x: 5450, y: 4950, width: 120, height: 100 });
+    const drawn = drawWide();
+    const { one, id, revision } = await reader();
+    const made = await one.call('save_chain', {
+      ...{ document: id, revision, sheet: 'sheet-1', nodes: ['hex'], name: 'Hexed' },
+    });
+    expect(made.error).toBeUndefined();
+    expect(sheet().frames).toEqual([]);
+    for (const element of drawn) element.remove();
+  });
+
+  it('lays a sheet out by the sizes its nodes are drawn with', async () => {
+    const drawn = drawWide();
     const { one, id, revision } = await reader();
     await one.call('arrange_sheet', { document: id, revision, sheet: 'sheet-1' });
     const at = (node: string) => sheet().nodes.find(one => one.id === node)?.x ?? 0;
@@ -497,6 +529,17 @@ describe('a call that ends early, or comes too late', () => {
     expect(reply.error?.text).toContain('This BinEye app is older than this page.');
   });
 
+  it('names a frame that the user changed too', async () => {
+    const frame = sheet().addFrame({ x: 0, y: 0, width: 400, height: 300 }) ?? '';
+    const { edit } = await reader();
+    sheet().changeFrame(frame, 'renameFrame', { title: 'Mine' });
+    const moved = await edit([{ do: 'move_node', sheet: 'sheet-1', node: 'view', x: 4, y: 4 }]);
+    expect(moved.error).toBeUndefined();
+    const reply = await edit([{ do: 'set_frame', frame, colour: 'c3' }]);
+    expect(reply.error?.text).toContain('since you read it: frame “Mine” (sheet-1/f1). Your');
+    expect(sheet().frames).toMatchObject([{ title: 'Mine', colour: 'c1' }]);
+  });
+
   it('names what collides, once each', async () => {
     const { edit } = await reader();
     sheet().setNodeName('view', 'Shown');
@@ -644,6 +687,7 @@ describe('the same edits on a file and on the open document', () => {
       { do: 'add_sheet', name: 'More', as: 'more' },
       { do: 'add_node', type: 'input.number', as: 'n', sheet: 'more' },
       { do: 'rename_sheet', sheet: 'sheet-1', name: 'Main' },
+      { do: 'add_frame', sheet: 'sheet-1', nodes: ['in', 'sum'], title: 'Hash' },
     ];
     const here = await one.call('edit_document', { document: id, revision, edits });
     const read = await one.call('describe_document', { document: file });
@@ -688,6 +732,7 @@ describe('the same edits on a file and on the open document', () => {
       { do: 'connect', sheet: 'calc', from: 'n', to: 't' },
       { do: 'add_node', sheet: 'calc', type: 'operation.add', as: 'waits', at: { x: 0, y: 900 } },
       { do: 'connect', sheet: 'calc', from: 's', to: 'waits.A' },
+      { do: 'add_frame', nodes: ['n', 'm'], title: 'Shown' },
     ];
     const replies = [];
     const texts = [];

@@ -27,6 +27,7 @@ import {
   Selection,
   SheetV2,
 } from '@shared/format/words';
+import type { SheetFrame } from '@shared/format/common/frames';
 import type { Point } from '@shared/domain/geometry';
 import { SheetId } from '@shared/tools/words/domain/sheet';
 import { ColorRGBAByteIndexBE, RGB, RGBA } from '@shared/domain/colors';
@@ -91,6 +92,12 @@ interface DocumentActions {
   addWiredNode: (sheetId: SheetId, node: NodeV2, wire: NewWire) => void;
   moveNode: (sheetId: SheetId, nodeId: string, x: number, y: number) => void;
   moveNodes: (sheetId: SheetId, moves: readonly calculatorModel.NodePlace[]) => void;
+  /** Change the sheet's frames, and move nodes with them, in one change */
+  changeFrames: (
+    sheetId: SheetId,
+    change: (frames: readonly SheetFrame[]) => readonly SheetFrame[],
+    moves?: readonly calculatorModel.NodePlace[]
+  ) => void;
   /** Remove a node and its edges; a Reroute's wires carry on without it */
   removeNode: (sheetId: SheetId, nodeId: string) => void;
   removeNodes: (sheetId: SheetId, ids: readonly string[]) => void;
@@ -269,6 +276,8 @@ export const useDocumentStore = create<DocumentStore>()(
         calculator(sheetId, sheet => calculatorModel.moveNode(sheet, nodeId, x, y)),
       moveNodes: (sheetId, moves) =>
         calculator(sheetId, sheet => calculatorModel.moveNodes(sheet, moves)),
+      changeFrames: (sheetId, change, moves) =>
+        calculator(sheetId, sheet => calculatorModel.changeFrames(sheet, change, moves)),
       removeNode: (sheetId, nodeId) =>
         calculator(sheetId, sheet => calculatorModel.removeNode(sheet, nodeId)),
       removeNodes: (sheetId, ids) =>

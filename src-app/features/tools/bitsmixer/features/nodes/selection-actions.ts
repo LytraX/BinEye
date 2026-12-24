@@ -7,8 +7,10 @@ import {
   nodeSelectionItems,
   type SelectionAction,
 } from '@features/node-canvas/nodes/selection-actions';
+import { frameAction } from '@features/node-canvas/frames/canvas-frames';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { bypassToggle } from '@shared/tools/bitsmixer/edit/bypass';
+import { sheetFrames } from '@/bitsmixer/features/sheets/bitsmixer-sheet/shown-sheet';
 import { saveSelectionChain } from '@/bitsmixer/features/surface/save-sheet-chain';
 import { collapse, collapseRefused } from '@/bitsmixer/stores/chain-actions';
 import { shownReadOnly } from '@/bitsmixer/stores/open-chain';
@@ -84,6 +86,7 @@ export function selectionActions(ids: readonly string[]): SelectionAction[] {
       run: () => toggleBypassOf(ids),
     },
     connect(ids),
+    frameAction(ids, sheetFrames),
     deleteAction(ids, gone => store.removeNodes(gone), readOnly),
   ];
 }
@@ -91,5 +94,5 @@ export function selectionActions(ids: readonly string[]): SelectionAction[] {
 export const selectionItems = nodeSelectionItems({
   selected: () => useSheetStore.getState().selected,
   actions: selectionActions,
-  alone: connect,
+  alone: ids => [connect(ids), frameAction(ids, sheetFrames)],
 });

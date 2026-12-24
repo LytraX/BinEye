@@ -19,19 +19,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import cc from 'classcat';
-import { LuGripVertical, LuCheck } from 'react-icons/lu';
+import { LuGripVertical } from 'react-icons/lu';
 import { ContextMenu } from '@ui/menu';
 import { TextField } from '@ui/controls/text-field/text-field';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { ColourSwatches, type ColourSwatch } from '@ui/controls/colour-swatches/colour-swatches';
 import {
-  CHAIN_COLOURS,
   CHAIN_NAME_MAX,
   cardCategory,
   cardColour,
   isBuiltInChainId,
-  type ChainColour,
   type ChainDoc,
 } from '@shared/format/bitsmixer/schema';
+import { COLOUR_NAMES, type ColourName } from '@shared/format/common/colour-names';
 import { CATEGORIES } from '@shared/tools/bitsmixer/op-spec';
 import { chainPorts } from '@shared/tools/bitsmixer/projection/chain-interface';
 import { SectionHeading } from '@ui/section-heading';
@@ -159,55 +159,40 @@ function OrderList({
   );
 }
 
-function ColourSwatches({
+function CardColour({
   card,
   readOnly,
   onPick,
 }: {
   card: Card;
   readOnly: boolean;
-  onPick: (colour: ChainColour | null) => void;
+  onPick: (colour: ColourName | null) => void;
 }) {
   const { t } = useTranslation();
   const category = cardCategory(card);
-  const options: { value: ChainColour | null; colour: string; hint: string }[] = [
-    category
-      ? {
-          value: null,
-          colour: categoryColor(category),
-          hint: t('tools.bitsmixer.properties.colourCategory'),
-        }
-      : null,
-    ...CHAIN_COLOURS.map((c, k) => ({
-      value: c,
-      colour: chainColor({ colour: c }),
-      hint:
-        k === 0 && !category
-          ? t('tools.bitsmixer.properties.colourChains')
-          : t('tools.bitsmixer.properties.colourN', { n: k + 1 }),
-    })),
-  ].filter((o): o is NonNullable<typeof o> => !!o);
-  // No category and no colour: the chains' own, the first
-  const current = cardColour(card) ?? (category ? null : 'c1');
+  const swatches: ColourSwatch<ColourName | null>[] = COLOUR_NAMES.map((c, k) => ({
+    value: c,
+    colour: chainColor({ colour: c }),
+    hint:
+      k === 0 && !category
+        ? t('tools.bitsmixer.properties.colourChains')
+        : t('ui.colourN', { n: k + 1 }),
+  }));
+  if (category)
+    swatches.unshift({
+      value: null,
+      colour: categoryColor(category),
+      hint: t('tools.bitsmixer.properties.colourCategory'),
+    });
   return (
-    <span className={styles.swatches} data-bm-colours>
-      {options.map(o => (
-        <button
-          key={o.value ?? 'category'}
-          type="button"
-          className={cc([styles.swatch, current === o.value && styles.swatchOn])}
-          style={{ '--swatch': o.colour } as React.CSSProperties}
-          disabled={readOnly}
-          aria-label={o.hint}
-          aria-pressed={current === o.value}
-          data-bm-colour={o.value ?? 'category'}
-          onClick={() => onPick(o.value)}
-        >
-          {current === o.value && <LuCheck aria-hidden />}
-          <HoverHint hint={() => o.hint} placement="top" />
-        </button>
-      ))}
-    </span>
+    <ColourSwatches
+      data-bm-colours=""
+      swatches={swatches}
+      // No category and no colour: the chains' own, the first
+      current={cardColour(card) ?? (category ? null : 'c1')}
+      disabled={readOnly}
+      onPick={onPick}
+    />
   );
 }
 
@@ -342,7 +327,7 @@ export function CardFields({
       <div className={styles.row} data-bm-prop="colour">
         <span className={styles.label}>{t('tools.bitsmixer.properties.colour')}</span>
         <span className={styles.control}>
-          <ColourSwatches
+          <CardColour
             card={card}
             readOnly={readOnly}
             onPick={colour => put({ colour: colour ?? undefined })}

@@ -69,6 +69,7 @@ export function saveChain(
       },
       typeWords: type => typeWords(tr, type),
       nodeTitle,
+      measured: sourceOf.drawn,
     })
   );
   if ('refusal' in result) return { refused: words(result.refusal) };
@@ -78,9 +79,7 @@ export function saveChain(
   if (own) return { refused: words(own) };
   const commit = commitDefinition({ versions, bases: {} }, null, definition);
   const moved = on.nodes.filter(n => result.moved.includes(n.id));
-  doc.sheets = doc.sheets.map(s =>
-    s.id === sheet ? { ...s, nodes: result.outer.nodes, edges: result.outer.edges } : s
-  );
+  doc.sheets = doc.sheets.map(s => (s.id === sheet ? { ...s, ...result.outer } : s));
   doc.touched.add(sheet);
   doc.nextIds.set(sheet, Number(instanceId.slice(1)) + 1);
   const read = new Set(doc.sheets.flatMap(s => s.nodes.flatMap(nodeSources)));

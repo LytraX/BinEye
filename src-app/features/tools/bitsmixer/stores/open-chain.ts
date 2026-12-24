@@ -129,6 +129,7 @@ export const useOpenChain = create<OpenChainState>()(() => ({
 let committed: {
   nodes: BmUiNode[];
   edges: BmSheet['edges'];
+  frames: SheetState['frames'];
   sources: Record<string, SourceRuntime | undefined>;
 } | null = null;
 
@@ -136,13 +137,16 @@ let committed: {
  * The sheet store as it was before the first change not yet committed: a refused edit puts its
  * nodes, wires, selection, z order and id counter back, so nothing names a node that isn't there
  */
-let before: Pick<SheetState, 'nodes' | 'edges' | 'selected' | 'zStack' | 'nextId'> | null = null;
+let before: Pick<
+  SheetState,
+  'nodes' | 'edges' | 'frames' | 'selected' | 'zStack' | 'nextId'
+> | null = null;
 
 /** Takes the sheet store's state before a change, unless an earlier uncommitted one did */
 function holdBefore(state: SheetState): void {
   if (before) return;
-  const { nodes, edges, selected, zStack, nextId } = state;
-  before = { nodes, edges, selected, zStack, nextId };
+  const { nodes, edges, frames, selected, zStack, nextId } = state;
+  before = { nodes, edges, frames, selected, zStack, nextId };
 }
 
 /** The shown definition is committed as the stores hold it now */
@@ -153,11 +157,11 @@ function markCommitted(): void {
 
 /** The shown definition as it is now, for a refused edit to go back to */
 function snapshot(): NonNullable<typeof committed> {
-  const { nodes, edges } = useSheetStore.getState();
+  const { nodes, edges, frames } = useSheetStore.getState();
   const all = useSourceStore.getState().sources;
   const sources: Record<string, SourceRuntime | undefined> = {};
   for (const id of nodes.flatMap(nodeSources)) sources[id] = all[id];
-  return { nodes, edges, sources };
+  return { nodes, edges, frames, sources };
 }
 
 /** Set while this module changes the stores itself: no commit of its own changes */
@@ -609,7 +613,7 @@ export function onChainViewChanged(fn: () => void): () => void {
 function revert(): void {
   if (!committed) return;
   const back = committed;
-  const state = before ?? { nodes: back.nodes, edges: back.edges };
+  const state = before ?? { nodes: back.nodes, edges: back.edges, frames: back.frames };
   before = null;
   quietly(() => {
     const refused = useSheetStore.getState().nodes;
@@ -638,6 +642,7 @@ function onlyViewChanged(): boolean {
   return (
     now.nodes === committed.nodes &&
     now.edges === committed.edges &&
+    now.frames === committed.frames &&
     ids.length === Object.keys(committed.sources).length &&
     ids.every(id => now.sources[id]?.ref === committed?.sources[id]?.ref)
   );
@@ -942,9 +947,16 @@ useSheetStore.subscribe((s, prev) => {
     if (s.nodes !== prev.nodes) queueSettle();
     return;
   }
-  if (s.nodes === prev.nodes && s.edges === prev.edges && s.viewport === prev.viewport) return;
+  if (
+    s.nodes === prev.nodes &&
+    s.edges === prev.edges &&
+    s.frames === prev.frames &&
+    s.viewport === prev.viewport
+  )
+    return;
   const reportTyping =
     s.edges === prev.edges &&
+    s.frames === prev.frames &&
     s.viewport === prev.viewport &&
     s.nodes.length === prev.nodes.length &&
     s.nodes.every((node, at) => {
@@ -977,10 +989,14 @@ useSheetStore.subscribe((s, prev) => {
   if (typingTimer) {
     // What was typed commits on its own first, on the sheet as it was before this change: a
     // refusal of the change then puts back the sheet, never the typing
-    const now = { nodes: s.nodes, edges: s.edges, viewport: s.viewport };
-    quietly(() =>
-      useSheetStore.setState({ nodes: prev.nodes, edges: prev.edges, viewport: prev.viewport })
-    );
+    const sheetOf = ({ nodes, edges, frames, viewport }: SheetState) => ({
+      nodes,
+      edges,
+      frames,
+      viewport,
+    });
+    const now = sheetOf(s);
+    quietly(() => useSheetStore.setState(sheetOf(prev)));
     commitPendingTyping();
     quietly(() => useSheetStore.setState(now));
   }
@@ -1538,6 +1554,7 @@ export interface DocumentTab {
   place: string;
   nodes: readonly BmUiNode[];
   edges: readonly BmEdge[];
+  frames: HeldSheet['frames'];
 }
 
 /** Every tab of the document, in its order */
@@ -1546,13 +1563,10 @@ export function documentTabs(): DocumentTab[] {
   const open = useOpenChain.getState();
   const shown = useSheetStore.getState();
   return sheets.tabs.flatMap(tab => {
-    const sheet =
-      tab.id === sheets.activeId
-        ? (open.above[0] ?? { nodes: shown.nodes, edges: shown.edges })
-        : sheets.held[tab.id];
-    return sheet
-      ? [{ id: tab.id, place: tab.displayName, nodes: sheet.nodes, edges: sheet.edges }]
-      : [];
+    const sheet = tab.id === sheets.activeId ? (open.above[0] ?? shown) : sheets.held[tab.id];
+    if (!sheet) return [];
+    const { nodes, edges, frames } = sheet;
+    return [{ id: tab.id, place: tab.displayName, nodes, edges, frames }];
   });
 }
 

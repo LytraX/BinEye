@@ -825,7 +825,13 @@ describe('the Diff monitor in a document', () => {
     const reroute = { id: 'r', kind: 'reroute', x: 0, y: 0 } as BmUiNode;
     const saved = (port: string) => {
       const sheet = {
-        ...{ id: 's', displayName: 'S', viewport: { x: 0, y: 0, zoom: 1 }, hideSpeedNotes: false },
+        ...{
+          id: 's',
+          displayName: 'S',
+          viewport: { x: 0, y: 0, zoom: 1 },
+          hideSpeedNotes: false,
+          frames: [],
+        },
         nodes: [node(), reroute],
         edges: [{ id: 'e', from: { node: 'd', port }, to: { node: 'r', port: 'in' } }],
       };

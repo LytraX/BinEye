@@ -28,6 +28,8 @@ export default {
     outputTaken: 'Another output of this chain is named “{{name}}”.',
     sheetTaken: 'Another sheet is named “{{name}}”.',
   },
+  // One of the eight colours of a chain's card or a frame, by its place
+  colourN: 'Colour {{n}}',
   copyValue: 'Copy Value',
   copyAllValues: 'Copy All Values',
   attach: 'Attach',
@@ -235,6 +237,18 @@ export default {
     deleteShort: 'Delete',
     clear: 'Clear the selection',
   },
+  // A frame around nodes (features/node-canvas/frames)
+  frames: {
+    frame: 'Frame',
+    full: 'A sheet has at most {{max}} frames',
+    titleHere: 'Title',
+    titleLong: 'A title has at most {{max}} characters.',
+    rename: 'Rename…',
+    fit: 'Fit to its nodes',
+    selectNodes: 'Select its nodes',
+    noNodes: 'No nodes in it',
+    remove: 'Remove frame',
+  },
   // A junction node's menu (features/node-canvas/nodes/junction-node.tsx)
   junction: {
     turn: 'Turn a quarter',
@@ -359,6 +373,12 @@ export default {
       wiresAdded_other: '{{count}} wires added',
       wiresRemoved_one: '{{count}} wire removed',
       wiresRemoved_other: '{{count}} wires removed',
+      framesAdded_one: '{{count}} frame added',
+      framesAdded_other: '{{count}} frames added',
+      framesRemoved_one: '{{count}} frame removed',
+      framesRemoved_other: '{{count}} frames removed',
+      framesChanged_one: '{{count}} frame changed',
+      framesChanged_other: '{{count}} frames changed',
       edited: 'edited',
     },
     connected_one: 'An agent is connected',

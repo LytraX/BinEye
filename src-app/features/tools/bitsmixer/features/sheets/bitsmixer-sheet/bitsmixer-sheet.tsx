@@ -41,6 +41,7 @@ import {
   useSelectionKeys,
   type SheetSelection,
 } from '@features/node-canvas/canvas/selection-keys';
+import { frameSelection } from '@features/node-canvas/frames/canvas-frames';
 import { DropAddPopover, type DropEntry } from '@features/node-canvas/picker/drop-add-popover';
 import { NodeCanvasMinimap } from '@features/node-canvas/minimap/node-canvas-minimap';
 import { useShownCanvas } from '@features/node-canvas/export/shown-canvas';
@@ -49,7 +50,7 @@ import { ViewBar } from '@features/node-canvas/ui/view-bar';
 import { ViewControls, ZoomChip } from '@features/node-canvas/ui/view-controls';
 import { PortLegend } from './port-legend';
 import { saveShownSheet } from './export-sheet';
-import { shownCanvas } from './shown-sheet';
+import { sheetFrames, shownCanvas } from './shown-sheet';
 import type { MinimapNodes } from '@features/node-canvas/minimap/use-node-canvas-minimap';
 import { onBeforeLoad, selectionSettled, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
@@ -165,6 +166,7 @@ const MINIMAP_NODES: MinimapNodes<BmUiNode> = {
   },
   nodeSize: sheetNodeSize,
   nodeColor: nodeAccent,
+  frames: sheetFrames,
 };
 
 /** Ctrl+G: the selection into one chain (the node menu's *Collapse selection into a chain*) */
@@ -177,6 +179,8 @@ function collapseByKey(target: EventTarget | null): boolean {
 
 /** The sheet's selection, for the keys that every node canvas has */
 function selection(): SheetSelection {
+  const frame = frameSelection(sheetFrames, refuse);
+  if (frame) return frame;
   const store = useSheetStore.getState();
   return {
     selected: store.selected,
@@ -736,6 +740,7 @@ export function BitsMixerSheet() {
         nodes={nodes}
         edges={edges}
         renderNode={renderNode}
+        frames={sheetFrames}
         edgeColor={() => LINE}
         edgeLabel={edgeLabel}
         background={BACKGROUND}

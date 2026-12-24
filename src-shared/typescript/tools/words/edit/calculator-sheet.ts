@@ -20,6 +20,7 @@ import {
   StoredFloatFormat,
   StoredFloatRounding,
 } from '@shared/format/words';
+import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
 import { maskInt } from '@shared/format/common/int-value';
 import { normalizeAngle, type JunctionDirections } from '@shared/format/common/junction';
 import { BitOperations } from '@shared/domain/blocks';
@@ -165,6 +166,20 @@ export function moveNode(
 /** Where a node goes */
 export interface NodePlace extends Point {
   id: string;
+}
+
+/** The sheet with its frames changed, and nodes moved with them; its list goes with the last one */
+export function changeFrames(
+  sheet: CalculatorSheetV2,
+  change: (frames: readonly SheetFrame[]) => readonly SheetFrame[],
+  moves: readonly NodePlace[] = []
+): CalculatorSheetV2 {
+  const before = sheet.frames ?? NO_FRAMES;
+  const next = change(before);
+  if (next === before) return sheet;
+  const { frames: _was, ...rest } = moveNodes(sheet, moves);
+  void _was;
+  return next.length ? { ...rest, frames: next } : rest;
 }
 
 /** Move several nodes, as `moveNode` does each */

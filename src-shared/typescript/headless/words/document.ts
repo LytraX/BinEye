@@ -21,6 +21,7 @@ import { unnamedTitle } from '@shared/tools/words/node-titles';
 import { isValueNumberNode } from '@shared/tools/words/node-types/number/model';
 import { FLOAT_FORMATS } from '@shared/utils/float/formats';
 import { floatText } from '@shared/utils/float/text';
+import { framesOf } from '../frames';
 import type { DocumentGraph, DocumentInput, DocumentOutput, OpenDocument } from '../document';
 import {
   DocumentError,
@@ -126,30 +127,32 @@ class WordsDocument implements OpenDocument {
           return { id: sheet.id, name: sheet.displayName, kind: 'number', nodes: [], wires: [] };
         const all = this.nodesOf(sheet);
         const drawing = wordsDrawing(all, sheet.edges, this.numbers);
+        const nodes = all.map(node => {
+          const name = givenName(node);
+          const { id, x, y, ...value } = node;
+          const type = typeIdOf(node);
+          // A Number's own value is among the inputs, where the document's values are asked for
+          const params = settingValues(nodeSettings(node, undefined, this.numbers));
+          const linked = this.numbers.get(String(params.link));
+          if (linked) params.link = linked.displayName;
+          return {
+            id,
+            kind: type ?? kindName(node),
+            title: unnamedTitle(node),
+            ...(name === undefined ? {} : { name }),
+            ...(type === undefined ? { value } : {}),
+            ...(Object.keys(params).length ? { params } : {}),
+            x,
+            y,
+            ...drawing.size(node),
+          };
+        });
         return {
           id: sheet.id,
           name: sheet.displayName,
           kind: 'calculator',
-          nodes: all.map(node => {
-            const name = givenName(node);
-            const { id, x, y, ...value } = node;
-            const type = typeIdOf(node);
-            // A Number's own value is among the inputs, where the document's values are asked for
-            const params = settingValues(nodeSettings(node, undefined, this.numbers));
-            const linked = this.numbers.get(String(params.link));
-            if (linked) params.link = linked.displayName;
-            return {
-              id,
-              kind: type ?? kindName(node),
-              title: unnamedTitle(node),
-              ...(name === undefined ? {} : { name }),
-              ...(type === undefined ? { value } : {}),
-              ...(Object.keys(params).length ? { params } : {}),
-              x,
-              y,
-              ...drawing.size(node),
-            };
-          }),
+          nodes,
+          ...framesOf(sheet.frames, nodes),
           wires: sheet.edges.map(edge => ({
             from: { node: edge.from.node, port: edge.from.port },
             to: { node: edge.to.node, port: edge.to.port },

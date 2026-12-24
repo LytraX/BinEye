@@ -105,6 +105,14 @@ const CHANGES: Record<
         { id: 'shl', x: 90, y: 60 },
       ]),
   ],
+  changeFrames: [
+    s =>
+      actions.changeFrames(
+        s,
+        () => [{ id: 'f1', colour: 'c1', x: 0, y: 0, width: 200, height: 100 }],
+        [{ id: 'and', x: 50, y: 60 }]
+      ),
+  ],
   removeNode: [s => actions.removeNode(s, 'shl'), ['shl input-a', 'trunc input-a']],
   removeNodes: [
     s => actions.removeNodes(s, ['shl', 'trunc']),

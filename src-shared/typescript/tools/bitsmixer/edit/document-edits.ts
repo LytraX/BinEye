@@ -18,6 +18,7 @@ import {
 } from '@shared/format/bitsmixer/schema';
 import { type EdgeSockets, type PortRef } from '@shared/domain/edges';
 import { nameTaken } from '@shared/utils/names';
+import { NO_FRAMES, type SheetFrame } from '@shared/format/common/frames';
 import { canonicalJson, chainsForWrite, chainsOf } from '@shared/format/bitsmixer/chains';
 import { repeatReason, bypassReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { chainUses, promotedParams } from '@shared/tools/bitsmixer/chain-texts';
@@ -273,6 +274,12 @@ export function addNode(
   doc.nextIds.set(sheet, Number(id.slice(1)) + 1);
   change(doc, sheet, { nodes: [...on.nodes, created] });
   return id;
+}
+
+export function setFrames(doc: EditedDocument, id: string, frames: readonly SheetFrame[]): void {
+  if (sheetOf(doc, id).frames === frames) return;
+  doc.sheets = doc.sheets.map(s => (s.id === id ? { ...s, frames } : s));
+  doc.touched.add(id);
 }
 
 export function removeNode(doc: EditedDocument, sheet: string, id: string): void {
@@ -575,6 +582,7 @@ export function addSheet(doc: EditedDocument, name?: string): string {
       edges: [],
       viewport: { x: 0, y: 0, zoom: 1 },
       hideSpeedNotes: false,
+      frames: NO_FRAMES,
     } as DocSheet,
   ];
   doc.nextIds.set(id, 1);

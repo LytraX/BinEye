@@ -455,11 +455,7 @@ export function renderSvg(
       `${paintAttrs('fill', scene.background)}/>`,
   ];
 
-  for (const line of scene.lines) {
-    body.push(renderLine(line));
-  }
-
-  const pushGroup = (kind: 'edge' | 'node', { id, primitives }: SceneNode) => {
+  const pushGroup = (kind: 'frame' | 'edge' | 'node', { id, primitives }: SceneNode) => {
     body.push(`<g data-${kind}="${escapeXml(id)}">`);
     for (const primitive of primitives) {
       const svg = renderPrimitive(primitive, defs);
@@ -467,6 +463,8 @@ export function renderSvg(
     }
     body.push('</g>');
   };
+  for (const frame of scene.frames ?? []) pushGroup('frame', frame);
+  for (const line of scene.lines) body.push(renderLine(line));
   for (const label of scene.labels ?? []) pushGroup('edge', label);
   for (const node of scene.nodes) pushGroup('node', node);
 

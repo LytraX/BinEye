@@ -62,12 +62,20 @@ afterAll(() => jest.restoreAllMocks());
 beforeEach(() => {
   useSourceStore.getState().reset();
   const viewport = { x: 0, y: 0, zoom: 1 };
-  useSheetsStore
-    .getState()
-    .loadAll(
-      [{ id: 'a', displayName: 'First', nodes: [], edges: [], viewport, hideSpeedNotes: false }],
-      'a'
-    );
+  useSheetsStore.getState().loadAll(
+    [
+      {
+        id: 'a',
+        displayName: 'First',
+        nodes: [],
+        edges: [],
+        viewport,
+        hideSpeedNotes: false,
+        frames: [],
+      },
+    ],
+    'a'
+  );
   hex = add({ kind: 'input', mode: 'hex' });
   op = add({ kind: 'op', op: 'encode.base64.encode' });
   dot = add({ kind: 'reroute' });

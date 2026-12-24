@@ -603,8 +603,16 @@ it('keeps a cancelled tab node cancelled when an instance is opened and left', a
 
 it('clears cancellations on a document load with the same sheet and node IDs', async () => {
   goTo(0);
-  const { nodes, edges, viewport, hideSpeedNotes } = useSheetStore.getState();
-  const sheet = { id: 'sheet-1', displayName: 'Sheet 1', nodes, edges, viewport, hideSpeedNotes };
+  const { nodes, edges, viewport, hideSpeedNotes, frames } = useSheetStore.getState();
+  const sheet = {
+    id: 'sheet-1',
+    displayName: 'Sheet 1',
+    nodes,
+    edges,
+    viewport,
+    hideSpeedNotes,
+    frames,
+  };
   runtime.cancel('n5');
   openInstance('n5');
   await ticks();
@@ -615,7 +623,7 @@ it('clears cancellations on a document load with the same sheet and node IDs', a
 });
 
 it('refreshes an unchanged graph when the document is reopened', async () => {
-  const { nodes, edges, viewport, hideSpeedNotes } = useSheetStore.getState();
+  const { nodes, edges, viewport, hideSpeedNotes, frames } = useSheetStore.getState();
   const original = {
     id: 'sheet-1',
     displayName: 'Sheet 1',
@@ -623,6 +631,7 @@ it('refreshes an unchanged graph when the document is reopened', async () => {
     edges,
     viewport,
     hideSpeedNotes,
+    frames,
   };
   const identical = { ...original, nodes: nodes.filter(n => n.id === 'rev'), edges: [] };
   useSheetsStore.getState().loadAll([identical], identical.id);
