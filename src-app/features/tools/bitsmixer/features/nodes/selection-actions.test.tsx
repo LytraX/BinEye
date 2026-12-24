@@ -21,13 +21,14 @@ it('in a built-in chain’s definition the selection can only be copied', () => 
   });
   const reasons = screen
     .getAllByRole('menuitem')
-    .slice(0, 5)
+    .slice(0, 6)
     .map(item => [item.dataset.selectionAction, item.textContent.includes('Built in: read-only')]);
   expect(Object.fromEntries(reasons)).toEqual({
     collapse: true,
     save: false,
     bypass: true,
     connected: false,
+    frame: true,
     delete: true,
   });
   act(() => useOpenChain.setState({ levels: [] }));
