@@ -680,7 +680,8 @@ active tab's view at its full size. The panel stays as it is, open or closed.
   and typing in one is one step. They're the window's own (`installWindow`,
   `src-app/features/history/history-controls.ts`), there while it's open, so they work whatever the page
   shows; the page's are there only while it shows the tool. On the desktop Ctrl+S saves from it too,
-  while the page shows its tool (`use-save-key.ts`). The app's other shortcuts aren't the window's.
+  while the page shows its tool (`use-save-key.ts`); elsewhere the key does nothing, so no browser saves
+  the window's page. The app's other shortcuts aren't the window's.
 - **What the tool's effects do.** While the page shows the settings or another tool, a tool is hidden
   and its effects are off (React's `Activity`). What the window needs from one belongs to the window
   (`needs`) or to the app, never to the tool's view.
@@ -692,7 +693,8 @@ active tab's view at its full size. The panel stays as it is, open or closed.
 - **Its place** is this device's, in the tool's settings (`MonitorSidebarSettings.windowPlace`), kept
   when the reader moves or resizes it: the whole window, its frame included, on the screens' pixels. A
   page's own zoom changes its content's size and never these. The first time it opens beside the main
-  window, 536 by 833 px (a content of 520 by 760 at 100 %). A saved place is checked by the desktop's
+  window, 536 by 833 px (a content of 520 by 760 at 100 %), and 32 px aside from that place while
+  another tool's window is open (`stepAside`). A saved place is checked by the desktop's
   rules (`ui/window-portal/window-place.ts`): it fits its screen, and one whose title bar can't be
   reached is centred.
   - A page knows only its own screen. For a place on another one the browser asks for the Window

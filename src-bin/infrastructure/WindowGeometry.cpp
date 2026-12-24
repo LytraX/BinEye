@@ -90,6 +90,7 @@ struct SidebarState {
     // The user's request to close it, kept after it has gone
     std::optional<SidebarRules::Time> closeAsked;
     bool recorded = false; // what the record's `open` says: false while the app runs
+    bool there = false;
 };
 static SidebarState sidebars[SidebarRules::TOOL_COUNT];
 static std::optional<SidebarRules::Time> mainAskedAt;
@@ -129,10 +130,12 @@ void sidebarCloseAsked(Tool tool) {
 
 static void sidebarInstalled(Tool tool) {
     stateOf(tool).reopen = true;
+    stateOf(tool).there = true;
     stateOf(tool).closeAsked.reset();
 }
 
 static void sidebarLeft(Tool tool, bool closedByUser) {
+    stateOf(tool).there = false;
     if (closedByUser) {
         stateOf(tool).reopen = false;
     }
@@ -182,16 +185,21 @@ static void logPlacement(const char* role, const std::optional<Saved>& saved,
 }
 
 // Where a sidebar's window opens: its record checked against the monitors, or beside the main
-// window (`mainFrame`), `size` large with its frame
+// window (`mainFrame`), `size` large with its frame. Another tool's window that is open began at
+// the same place beside it
 static WindowPlacement::Placement placeSidebar(Tool tool, const std::vector<Monitor>& monitors,
                                                int primary, const Rect& mainFrame,
                                                const Rect& size) {
     constexpr Rect minimum{0, 0, WindowPlacement::kSidebarMinWidth,
                            WindowPlacement::kSidebarMinHeight};
     const auto saved = readSaved(sidebarRole(tool));
-    const auto placement =
+    auto placement =
         saved ? WindowPlacement::placeWindow(saved, monitors, primary, size, minimum)
               : WindowPlacement::placeBeside(mainFrame, monitors, primary, size, minimum);
+    if (!saved && std::any_of(std::begin(sidebars), std::end(sidebars),
+                              [](const SidebarState& sidebar) { return sidebar.there; })) {
+        placement = WindowPlacement::stepAside(placement, monitors);
+    }
     logPlacement(sidebarRole(tool), saved, placement);
     return placement;
 }

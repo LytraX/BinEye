@@ -9,7 +9,8 @@
  *   closed nor came back is closed here, so none stays blank.
  * - **Its place** is kept in this device's settings when the reader moves or resizes it. A place on
  *   another screen needs the browser's permission, asked in the same click; meanwhile, and without
- *   it, the window is beside the page's.
+ *   it, the window is beside the page's. Without a place yet it opens there too, a step aside when
+ *   another tool's window is open, which opened at the same place.
  * - **On the desktop** the host makes the window, a native one (HOST.md, "The sidebar's window"),
  *   and its place is the host's: the page neither places it, nor looks where it is, nor asks for
  *   the screens. The window that was open when the app quit, or when the page loaded again, is
@@ -145,6 +146,9 @@ export interface SidebarWindow {
   /** As a page just loaded, for the tests */
   forgetReopened: () => void;
 }
+
+/** Every tool's that is open */
+const openWindows = new Set<Window>();
 
 export function createSidebarWindow<Mode extends string = never>({
   tool,
@@ -293,7 +297,9 @@ export function createSidebarWindow<Mode extends string = never>({
     stop = null;
     endPlacing();
     state.setState({ win: null, page: 0 });
-    if (win) onClosed?.(win);
+    if (!win) return;
+    openWindows.delete(win);
+    onClosed?.(win);
   }
 
   function close(): void {
@@ -321,6 +327,7 @@ export function createSidebarWindow<Mode extends string = never>({
       here: pageScreen(window),
       screens: knownScreens(),
       onlyScreen: isOnlyScreen(window),
+      another: openWindows.size > 0,
     });
     // Asked before the window opens: opening one uses the click up, and the browser asks only in one
     const screens = elsewhere ? askScreens(window) : null;
@@ -338,6 +345,7 @@ export function createSidebarWindow<Mode extends string = never>({
   }
 
   function opened(win: Window): void {
+    openWindows.add(win);
     stop = follow(win);
     state.setState({ win, page: 0 });
   }

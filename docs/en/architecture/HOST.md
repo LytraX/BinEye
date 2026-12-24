@@ -619,7 +619,8 @@ webview fork's `new_window_hook`).
 - **Its place** is kept by the rules of [the window](#the-window), with the same code
   (`WindowGeometry`, a `Kept` for each window), under `"sidebar"` or `"words-sidebar"`. Its smallest size is 296 × 313. With no
   record yet its content is 520 × 760, and it opens beside the main window (`placeBeside`): after it,
-  else before it, else over it at the work area's right edge. The page's own rules for its place
+  else before it, else over it at the work area's right edge. While the other tool's window is open it
+  opens 32 px aside from that place, so neither covers the other (`stepAside`). The page's own rules for its place
   (`planOpening`, the Window Management permission, `sidebar.windowPlace`) aren't used on the desktop.
 - **Open at quit, open at the next start,** each window by itself. The record's `open` says whether it
   was open at the last quit.

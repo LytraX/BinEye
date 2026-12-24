@@ -361,6 +361,22 @@ int main() {
         check(beside({10, 20, 900, 700}, {}).monitor == -1, "no monitors: no monitor is named");
     }
     {
+        const auto aside = [&](const Rect& main, const std::vector<Monitor>& monitors) {
+            return stepAside(beside(main, monitors), monitors).bounds;
+        };
+        check(same(aside({300, 100, 1000, 800}, desk), {1332, 132, 536, 799}),
+              "aside from another tool's window: down and right");
+        check(same(aside({0, 0, 2560, 1032}, desk), {2560 - 536 - 32, 32, 536, 799}),
+              "aside at the right edge: down and left");
+        check(same(aside({300, 600, 1000, 800}, desk), {1332, 1032 - 799 - 32, 536, 799}),
+              "aside at the bottom: up and right");
+        const Monitor small{{0, 40, 500, 600}, 1};
+        check(same(aside({0, 40, 500, 600}, {small}), {0, 40, 500, 600}),
+              "aside on a monitor smaller than it: its work area");
+        check(same(aside({10, 20, 900, 700}, {}), {910, 20, 536, 799}),
+              "aside without monitors: where it was");
+    }
+    {
         const auto p = placeWindow(at(100, 100, 400, 350), desk, 0, sidebarSize, sidebarMinimum);
         check(p.restored && same(p.bounds, {100, 100, 400, 350}),
               "its own minimum: a size below the main window's is kept");

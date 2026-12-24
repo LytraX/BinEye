@@ -187,6 +187,16 @@ it('draws only the one that loaded again anew', async () => {
   expect([first.win.closed, second.win.closed]).toEqual([true, false]);
 });
 
+it('opens the second aside from the first, and where the first was once that is closed', async () => {
+  const [first, second] = await openBoth();
+  const placeOf = ({ at }: OpenedWindow) => [at.screenX, at.screenY];
+  const [x, y] = placeOf(first);
+  expect(placeOf(second)).toEqual([x + 32, y + 32]);
+  for (const { sidebarWindow } of [one, two]) act(() => sidebarWindow.close());
+  act(() => two.sidebarWindow.open());
+  expect(placeOf(opened[2])).toEqual([x, y]);
+});
+
 it('keeps each one’s place', async () => {
   const [first, second] = await openBoth();
   Object.assign(second.at, { screenX: 700, screenY: 60 });
