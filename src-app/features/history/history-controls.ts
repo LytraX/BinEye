@@ -65,8 +65,8 @@ export interface HistoryControlsOptions {
   continuesTyping?: (pressed: EventTarget | null, field: EventTarget) => boolean;
   /**
    * The history's `hold` and `changes`, for a tool whose controls write as they move: every press,
-   * held key and run of wheel ticks in the tool's windows is then one step, and nothing is undone under a
-   * press
+   * held key and run of wheel ticks in the tool's windows is then one step, and nothing is undone
+   * under a press
    */
   gestures?: Pick<GestureHistory, 'hold' | 'changes'>;
 }
