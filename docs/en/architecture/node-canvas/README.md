@@ -758,28 +758,38 @@ one, and so has a window that nobody split.
   says why, at four panes or where one more wouldn't have its least size (220 px wide, 160 px high).
 - **Moving.** *Move to the next pane* and *Move to the previous pane*, in the menu where there is one. The
   tab is pinned and shown there, and what its view kept (how far down it is, a Report's mode) goes along.
-- **The pane in use** is the last one clicked or focused; the tabs of the others are quieter. A selected
+- **The lock goes with its tab**, split off or moved, and the pane it leaves isn't locked any more. A lock
+  in the pane that the tab goes to stays, and holds that tab.
+- **The pane in use** is the last one clicked or focused; the texts of the others are quieter. A selected
   monitor is shown in the pane that has its tab, else in the pane in use, or the next one that isn't
   locked. A monitor never has a tab in two panes. With every pane locked nothing changes in the window,
   and a monitor asked for by name goes to the pane in use.
-- **Closing.** A pane goes with its last tab, closed or moved away; with *Close pane*, in a tab's menu and
-  in the one of the strip's free space; or with the × an empty pane has. Its tabs go to the pane before
-  it, or after it for the first, and that pane keeps the view it shows and its lock. A monitor deleted
-  from the sheet takes its tab and never a pane.
+- **Closing.** A pane goes with *Close pane*, in a tab's menu and in the one of the strip's free space, or
+  with the × an empty pane has. Its tabs go to the pane before it, or after it for the first, and that
+  pane keeps the view it shows and its lock. It also goes with its last tab, closed or moved away, when no
+  other sheet or chain level of the document has a tab in it; else it stays, empty. The ones shown since
+  the document was opened count, and a sheet that has stored pins there. (BitsMixer can't tell pins that
+  were stored before the window was ever split.) A monitor deleted from the sheet takes its tab and never
+  a pane.
 - **Sizes.** A `Splitter` between two panes: a drag, the arrows, and a double click that makes all the
   same. They are kept as shares of the window. The style sheet lays them out, so they follow a window
   being resized: none below its least size, and in a window too small for that all the same size.
 - **What's kept.** The layout is the window's, the same for every sheet, in the tool's settings beside
   its place (`windowPanes`, `windowStacked`), and it's read once, at the start. Which pane a pinned tab is
-  in is the sheet's (`PinsBackend.placesOf`), apart from the pins: they stay one list, the panes one after
-  another, which a version without panes reads as before. A pin without a pane, or in one that is gone,
-  is in the first. Each pane's lock is with the pin it holds, so the list can have several.
-- A pane has a number from 1 to 4 that stays its own while it's there: one that comes or goes changes
-  nothing of what the other sheets keep.
+  in is the sheet's, in a key of its own for each tool (`pane-places.ts`), apart from the pins: they stay
+  one list, the panes one after another, which a version without panes reads as before. A pin without a
+  pane is in the first. Each pane's lock is with the pin it holds, so the list can have several.
+- **A pane's number** is its own for good: a new pane takes the next one, and the pane that gets a closed
+  one's tabs keeps its number (`had`, the last 50). So a closed pane changes nothing of what the other sheets and
+  documents have stored: `paneAt` finds the pane that a stored number is now.
+- **Two BinEyes** can have the same sheets. Pins and panes are written apart, each only when it changed. A
+  change of the panes makes only its own change (a tab pinned, a lock that went) in the pins stored at that
+  moment, so what the other BinEye pinned since stays, and so does a pin whose monitor isn't on the sheet.
 - **The focus** of a tab or a pane that went goes to the pane in use.
 
-Tests: `panes.test.ts` (the rules, what is stored and read), `sidebar-panes.test.tsx` (the menus, the
-splitter, the focus), and the model test of both tools.
+Tests: `panes.test.ts` (the rules, what is stored and read), `pane-pins.test.ts` (what they do to the pins
+of the other sheets and of another BinEye), `sidebar-panes.test.tsx` (the menus, the splitter, the focus),
+and the model test of both tools.
 
 ### The ports' legend
 

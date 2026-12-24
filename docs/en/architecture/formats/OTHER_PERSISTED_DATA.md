@@ -35,7 +35,7 @@ the key is left as it is until the next change.
 | `tool-words-settings` | `localStorage` | storage file | settings `bineye.words.*`; the sidebars' state in `globalState` |
 | `tool-words-pins` | `localStorage` | storage file | `globalState` ([below](#pinned-monitors-tool-words-pins)) |
 | `tool-bitsmixer-settings` | `localStorage` | storage file | settings `bineye.bitsmixer.*`; the panels' state in `globalState` |
-| `tool-bitsmixer-panes` | `localStorage` | storage file | not written ([below](#panes-of-pinned-monitors-tool-bitsmixer-panes)) |
+| `tool-words-panes`, `tool-bitsmixer-panes` | `localStorage` | storage file | not written ([below](#panes-of-pinned-monitors-tool-words-panes-and-tool-bitsmixer-panes)) |
 | `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
 | `app-settings` | not kept | storage file, in a copy that checks for updates | not kept |
 | `bineye.updates` | not kept | storage file, in a copy that checks for updates | not kept |
@@ -179,8 +179,7 @@ calculator's monitor sidebar, the panel's and those of its own window, on this d
     "V1StGXR8_Z5jdHi6B-myT": {
       "at": 1797000000000,
       "pins": ["a1", "b2..lock"],
-      "windowPins": ["c3", "d4"],
-      "windowPanes": { "d4": 2 }
+      "windowPins": ["c3", "d4"]
     }
   }
 }
@@ -192,10 +191,8 @@ calculator's monitor sidebar, the panel's and those of its own window, on this d
 - `pins` and `windowPins`: the pinned monitors' ids in their order, the panel's and the window's, as
   `pinEntry` writes them (`src-shared/typescript/domain/pin-entry.ts`): `..lock` after the one that the
   view is locked on. An entry has at least one of the two, and a list is left out when it has no pin.
-- `windowPanes`: the number of the pane each of `windowPins` is in, without those in the first; left out
-  when there are none. `windowPins` has the pins of every pane, one pane after another, and may have a
-  `..lock` for each. A version without panes reads that list alone. A pin with no pane here, or with one the
-  window hasn't, is in the first.
+- `windowPins` has the pins of every pane of the window, one pane after another, and may have a `..lock` for
+  each. Which pane each is in is [below](#panes-of-pinned-monitors-tool-words-panes-and-tool-bitsmixer-panes).
 - An entry is written whole. When two BinEyes change the pins of the same sheet at nearly the same
   moment, the last one's are kept.
 - A Words document has no id of its own, but its sheets' ids stay the same from the first save on. So
@@ -248,31 +245,34 @@ calculator's monitor sidebar, the panel's and those of its own window, on this d
   PWA's only. The tabs aren't here: their pins, a Report's mode and the lock on the view shown are in
   the per-device map ([BitsMixer documents](../bitsmixer/DOCUMENT.md)).
   - `windowPanes`: the window's [panes](../node-canvas/README.md#panes) in their order, `[]` (the default)
-    for one: `[{ "id": 1, "share": 0.5 }, { "id": 2, "share": 0.5 }]`, each a number from 1 to 4 that stays
-    its own and its part of the window. Anything else than two to four of these, no two of one number, is
+    until it's split: `[{ "id": 1, "share": 0.5, "had": [2] }, { "id": 3, "share": 0.5 }]`. Each has its
+    number, from 1 up and never used again, and its part of the window. `had` are the numbers of the closed
+    panes whose tabs it got, the last 50. Anything else than one to four of these, no two of one number, is
     read as `[]`.
   - `windowStacked`: the panes are one above the other (`true`) or side by side (`false`, the default).
 
-### Panes of pinned monitors: `tool-bitsmixer-panes`
+### Panes of pinned monitors: `tool-words-panes` and `tool-bitsmixer-panes`
 
-`src-app/features/tools/bitsmixer/stores/pane-places.ts` (`PANE_PLACES`): which pane of the sidebar's own
-window each pinned monitor is in. The pins are in the per-device map
+`src-app/features/node-canvas/monitor-sidebar/pane-places.ts`: which pane of the sidebar's own window each
+pinned monitor is in, a key for each tool. The pins are elsewhere, so that a change of the panes never writes
+them: Words' in `tool-words-pins`, and BitsMixer's in the per-device map
 ([BitsMixer documents](../bitsmixer/DOCUMENT.md)), whose form stays the one that older versions read.
 
 ```json
 {
   "version": 1,
   "sheets": {
-    "6f1c1f5e-2f5b-4a51-9d6e-0d3f7f0f2a11 sheet-1": { "at": 1797000000000, "panes": { "n4": 2 } }
+    "6f1c1f5e-2f5b-4a51-9d6e-0d3f7f0f2a11 sheet-1": { "at": 1797000000000, "panes": { "n3": 1, "n4": 2 } }
   }
 }
 ```
 
-- `sheets`: an entry for each sheet with a pin outside the first pane, by the document's id and the
-  sheet's. Two copies of a file have the same ids, so they share it.
+- `sheets`: an entry for each sheet whose pins were in more than one pane, by the sheet's id in Words, and by
+  the document's id and the sheet's in BitsMixer. Two copies of a file have the same ids, so they share it.
 - `at`: when it last changed, in milliseconds since 1970. The 100 last changed are kept.
-- `panes`: the pane's number of each pinned monitor that isn't in the first one, as in Words'
-  `windowPanes` above.
+- `panes`: the number of the pane each pinned monitor was put in. It's read by the layout there is
+  (`windowPanes` above): a pane that was closed is the one that got its tabs, and a pin without a number, or
+  with one that no pane has had, is in the first.
 
 ## Theme
 

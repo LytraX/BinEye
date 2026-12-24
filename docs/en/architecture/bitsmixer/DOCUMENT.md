@@ -1297,7 +1297,7 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   The sidebar's own window (every host's but VS Code's) has pins of its own, keyed
   `window-pins:<sheet id>` in the same map and under the same rules. They are those of all its panes, one
   pane after another; which pane each is in is kept in the settings
-  ([other persisted data](../formats/OTHER_PERSISTED_DATA.md#panes-of-pinned-monitors-tool-bitsmixer-panes)).
+  ([other persisted data](../formats/OTHER_PERSISTED_DATA.md#panes-of-pinned-monitors-tool-words-panes-and-tool-bitsmixer-panes)).
   A pinned Report whose tab has a mode is `<id>..edit`, `<id>..split` or `<id>..preview` there:
   an id's letters, so no host reads it differently (the bare id when that would pass 64).
   The tab a locked sidebar or window holds has `..lock` last: `<id>..lock`, or with a mode
