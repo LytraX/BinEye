@@ -2,11 +2,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ListInputNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { SourceDoc } from '@shared/format/bitsmixer/schema';
+import { runtime } from '@/bitsmixer/engine/runtime';
 import { useSourceReason } from '@/bitsmixer/features/nodes/status/use-source-reason';
 import { setTyped } from '@/bitsmixer/features/input-editor/set-typed';
+import { readWords } from '@/bitsmixer/features/input-editor/use-input-bytes';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { rewrittenRef } from '@/bitsmixer/stores/history';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { emptyInlineSource, useSourceStore } from '@/bitsmixer/stores/source-store';
+import {
+  captureSource,
+  emptyInlineSource,
+  useSourceStore,
+  type SourceRuntime,
+} from '@/bitsmixer/stores/source-store';
 import type { ListLinesFieldProps } from './list-lines-field';
 
 function hexOfText(text: string): string {
@@ -19,10 +28,55 @@ function textOfHex(hex: string): string {
   return new TextDecoder().decode(bytes);
 }
 
+/**
+ * The text a source holds, null while it's read: the document moves a long one into an entry, whose
+ * bytes only the engine has. `failure`: why it couldn't be read
+ */
+function useStoredText(src: SourceRuntime | undefined): {
+  text: string | null;
+  failure: string | null;
+} {
+  const last = useRef<{ ref: SourceDoc; text: string } | null>(null);
+  const [read, setRead] = useState<{ ref: SourceDoc; text?: string; failure?: string }>();
+  const value = src?.value ?? null;
+  const known = (() => {
+    if (!src || !value) return '';
+    if (last.current?.ref === src.ref) return last.current.text;
+    if ('hex' in value) return textOfHex(value.hex);
+    // The document's own move of the text into an entry
+    if (last.current && rewrittenRef(last.current.ref) === src.ref) return last.current.text;
+    return read?.ref === src.ref ? (read.text ?? null) : null;
+  })();
+  if (src && value && known !== null) last.current = { ref: src.ref, text: known };
+  const failure = (read && read.ref === src?.ref && read.failure) || null;
+  const wanted = known === null && failure === null ? src : undefined;
+  useEffect(() => {
+    if (!wanted) return;
+    const { ref, size } = wanted;
+    const stop = new AbortController();
+    const done = (result: { text: string } | { failure: string }) => {
+      if (!stop.signal.aborted) setRead({ ref, ...result });
+    };
+    runtime
+      .ensureClient()
+      .then(client => captureSource(client, wanted, size ?? 0, stop.signal))
+      .then(
+        bytes =>
+          done(
+            bytes ? { text: new TextDecoder().decode(bytes) } : { failure: readWords('no bytes') }
+          ),
+        (error: unknown) => done({ failure: readWords(error) })
+      );
+    return () => stop.abort();
+  }, [wanted]);
+  return { text: known, failure };
+}
+
 export interface ListLines {
+  /** `readOnly`: its lines aren't here yet, and typing would replace them unseen */
   field: Pick<
     ListLinesFieldProps,
-    'value' | 'badLine' | 'label' | 'onChange' | 'onFocus' | 'onBlur' | 'data'
+    'value' | 'badLine' | 'label' | 'onChange' | 'onBlur' | 'readOnly' | 'data'
   >;
   /** Why its lines aren't there, said under the field */
   problem: string | null;
@@ -34,12 +88,14 @@ export function useListLines(node: ListInputNode): ListLines {
   // Its source isn't in the document: said, and typing gives it a new one
   const absent = !src;
   const reason = useSourceReason(src && !src.value ? node.source : null);
-  const stored = src?.value && 'hex' in src.value ? textOfHex(src.value.hex) : '';
+  const { text: known, failure } = useStoredText(src);
+  // While another text is read, the one shown stays
+  const stored = known ?? (failure ? '' : undefined);
   // The field's own text while typing; the source follows it
-  const [text, setText] = useState(stored);
+  const [text, setText] = useState(stored ?? '');
   const typing = useRef(false);
   useEffect(() => {
-    if (!typing.current) setText(stored);
+    if (!typing.current && stored !== undefined) setText(stored);
   }, [stored]);
   const status = useEngineStore(s => s.status[node.id]);
   const result = useEngineStore(s => s.results[node.id]);
@@ -50,14 +106,15 @@ export function useListLines(node: ListInputNode): ListLines {
       // The line the engine refused: its error names it
       badLine: Number(error?.values?.line ?? 0) || null,
       label: t('tools.bitsmixer.nodes.listInput.title'),
+      readOnly: known === null,
       data: { 'data-bm-list-field': node.id },
-      onFocus: () => (typing.current = true),
       onBlur: () => {
         typing.current = false;
         // Another may have written it meanwhile
-        setText(stored);
+        if (stored !== undefined) setText(stored);
       },
       onChange: value => {
+        typing.current = true;
         setText(value);
         let source = node.source;
         if (!useSourceStore.getState().sources[source]) {
@@ -67,6 +124,6 @@ export function useListLines(node: ListInputNode): ListLines {
         setTyped(source, hexOfText(value), 'text');
       },
     },
-    problem: absent ? t('tools.bitsmixer.nodes.listInput.absent') : reason,
+    problem: absent ? t('tools.bitsmixer.nodes.listInput.absent') : (reason ?? failure),
   };
 }

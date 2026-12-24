@@ -209,7 +209,7 @@ function refusedWords(why: { key: string; values: Record<string, string> }): str
 }
 
 /** A read's failure, in words: the engine's when it said why */
-function readWords(error: unknown): string {
+export function readWords(error: unknown): string {
   const message =
     error instanceof BmError && error.key
       ? errorText({ key: error.key, values: error.values ?? {} })

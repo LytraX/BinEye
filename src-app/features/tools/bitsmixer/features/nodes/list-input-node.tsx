@@ -208,7 +208,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
           )}
           <ListLinesField
             {...field}
-            readOnly={editedIn !== undefined}
+            readOnly={field.readOnly || editedIn !== undefined}
             height={Math.min(corner.height, room)}
             // A row under the field (why its value is missing): a line between them, as the
             // strip's would be
