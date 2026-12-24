@@ -36,6 +36,8 @@
   font-weight: 600;
   line-height: 1.2;
   user-select: none;
+  // WebKit knows only this one, and selects the word under a right-click without it
+  -webkit-user-select: none;
   cursor: move;
   pointer-events: auto;
 }
