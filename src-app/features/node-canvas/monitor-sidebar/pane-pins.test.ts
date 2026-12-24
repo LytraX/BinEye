@@ -407,3 +407,36 @@ it('a pane’s number isn’t used again, so another sheet’s pins are where th
   expect(ids(tabs).length).toBeLessThanOrEqual(PANES_MAX);
   expect(layout.panes[0].had?.length).toBe(50);
 });
+
+it.each(['read', 'write'] as const)(
+  'a pin whose %s failed is stored with the next change',
+  async step => {
+    pins = { s1: ['a', 'b'] };
+    let fails = false;
+    tells = {
+      read: (_scope, name) =>
+        fails && step === 'read'
+          ? Promise.reject(new Error('busy'))
+          : Promise.resolve(pins[name] ?? null),
+      write(_scope, name, next) {
+        if (fails && step === 'write') return Promise.reject(new Error('busy'));
+        pins[name] = [...next];
+        return Promise.resolve();
+      },
+    };
+    const warn = jest.spyOn(console, 'warn').mockImplementation();
+    const tabs = start();
+    await show(tabs, 's1');
+    tabs.follow('c');
+    fails = true;
+    tabs.split('c', false);
+    await settle();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+    expect(pins.s1).toEqual(['a', 'b']);
+    fails = false;
+    tabs.move('a', 1);
+    await settle();
+    expect([...pins.s1].sort()).toEqual(['a', 'b', 'c']);
+  }
+);

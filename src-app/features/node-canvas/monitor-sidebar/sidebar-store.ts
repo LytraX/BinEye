@@ -186,6 +186,8 @@ export class SidebarTabs<Mode extends string = never> {
   private picked = new Set<string>();
   /** What was last written per scope and sheet, so a write happens only on a change */
   private written = new Map<string, Omit<KeptPins, 'ids'>>();
+  /** The pins the device has of these: a write that failed isn't among them */
+  private onDevice = new Map<string, readonly string[]>();
   /** The writes, one after the other per scope and sheet */
   private queue = new Map<string, Promise<void>>();
   /**
@@ -593,20 +595,20 @@ export class SidebarTabs<Mode extends string = never> {
     const key = keyOf({ doc, sheet, level: '' });
     if (!moved) {
       this.waiting.delete(key);
-      this.enqueue(wkey, () => this.backend.write(scope, sheet, pins));
+      this.enqueue(wkey, pins, () => this.backend.write(scope, sheet, pins));
       return;
     }
     const idOf = this.idIn(kept);
     const waiting = this.waiting.get(key);
     if (waiting) waiting.stored = withMissing(pins, waiting.stored, idOf);
-    const before = was.pins.map(idOf);
-    this.enqueue(wkey, async () => {
+    this.enqueue(wkey, pins, async before => {
       const now = (await this.backend.read(scope, sheet)) ?? [];
+      const had = before.map(idOf);
       const known = pins.flatMap(pin => {
         const there = now.find(entry => idOf(entry) === idOf(pin));
         // Not there any more: another BinEye unpinned it
-        if (there === undefined) return before.includes(idOf(pin)) ? [] : [pin];
-        return [was.pins.includes(pin) ? there : pin];
+        if (there === undefined) return had.includes(idOf(pin)) ? [] : [pin];
+        return [before.includes(pin) ? there : pin];
       });
       await this.backend.write(scope, sheet, withMissing(known, now, idOf));
     });
@@ -632,10 +634,21 @@ export class SidebarTabs<Mode extends string = never> {
     return entry => readPinEntry(entry, id => ids.includes(id), this.modes).id;
   }
 
-  private enqueue(wkey: string, write: () => Promise<void>): void {
+  /** `write` gets what the device has of the pins by then. One that failed is made up for by the next */
+  private enqueue(
+    wkey: string,
+    pins: readonly string[],
+    write: (before: readonly string[]) => Promise<void>
+  ): void {
     const next = (this.queue.get(wkey) ?? Promise.resolve())
-      .then(write)
-      .catch(error => console.warn('The monitor sidebar’s pins could not be stored', error));
+      .then(() => write(this.onDevice.get(wkey) ?? []))
+      .then(() => void this.onDevice.set(wkey, pins))
+      .catch(error => {
+        console.warn('The monitor sidebar’s pins could not be stored', error);
+        const written = this.written.get(wkey);
+        if (written)
+          this.written.set(wkey, { ...written, pins: [...(this.onDevice.get(wkey) ?? [])] });
+      });
     this.queue.set(wkey, next);
   }
 
@@ -697,6 +710,7 @@ export class SidebarTabs<Mode extends string = never> {
     // looked at (a diff's left side) leaves the pins of the newer one
     const found = panes.flatMap(pane => pane.there.map(pin => pin.entry));
     const foundIn = panes.flatMap(pane => pane.there.map(pin => pin.id));
+    this.onDevice.set(`${scope}\n${sheet.sheet}`, found);
     this.written.set(`${scope}\n${sheet.sheet}`, {
       pins: found,
       places: Object.fromEntries(foundIn.flatMap(id => (id in places ? [[id, places[id]]] : []))),
