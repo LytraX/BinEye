@@ -243,7 +243,7 @@ export default {
       lists: 'A list: its item’s shape, outlined',
       converter: 'A wire’s converter',
       converterHint:
-        'Decode text or Encode text, on a wire between bytes and text: click it for its settings',
+        'On a wire between two types: UTF-8 and other encodings for bytes and text, JSON for a record, Pixels for an image. Click it for its settings',
     },
   },
   // A number or a bool shown as a value, never as its bytes ( UI.md, "Numbers
@@ -729,6 +729,9 @@ export default {
       loading: 'Reading…',
       emptyValue: 'The value is empty: no picture',
       notImage: 'Not an image this view shows. Its first bytes: {{bytes}}',
+      rawPixels: 'Raw pixels? Put Make image before it.',
+      clear: 'Every pixel is transparent',
+      clearAlpha: 'Turn Alpha off in Make image',
       tooManyBytes: 'The value is {{size}}: the Image view shows images of at most {{max}}',
       tooManyPixels:
         'The picture is {{width}} × {{height}}, {{megapixels}} megapixels: the Image view decodes at most {{max}} megapixels',

@@ -42,7 +42,8 @@ it('refuses what this BinEye doesn’t know', () => {
   expect(changed(4, 2)).toBeNull();
   expect(changed(6, 0)).toBeNull();
   expect(changed(6, 13)).toBeNull();
-  expect(changed(7, 4)).toBeNull();
+  expect(changed(7, 4)).toMatchObject({ clear: true });
+  expect(changed(7, 8)).toBeNull();
   expect(readImageTrailer(good.slice(1))).toBeNull();
 });
 

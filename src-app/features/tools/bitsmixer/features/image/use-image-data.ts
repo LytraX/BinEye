@@ -10,8 +10,10 @@
  *
  * An `image` value has no file to decode: the engine makes the picture drawn whole (at most 2,048
  * pixels a side: the picture itself up to that size), and gives a larger one's own pixels in tiles.
+ *
+ * While a changed value is read, its last picture stays: trying one width after another doesn't blink.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { blobToBase64 } from '@utils/filesystem';
@@ -24,7 +26,7 @@ import {
   readImageTrailer,
   type ImageInfo,
 } from '@shared/tools/bitsmixer/image-value';
-import { ImageTiles, pixelBitmap } from './image-tiles';
+import { ImageTiles, pixelBitmap, type TileRange } from './image-tiles';
 import {
   detectImageType,
   drawnSize,
@@ -85,9 +87,13 @@ export interface PixelPicture {
   picture: CanvasImageSource;
   /** Its own pixels, when `picture` is a smaller one */
   tiles?: ImageTiles;
+  /** Every pixel's alpha is 0, by the exact pixels */
+  clear: boolean;
   /** The PNG the engine writes of it */
   png: () => Promise<Blob>;
 }
+
+const IDLE: ImageData = { state: 'idle' };
 
 /** An SVG drawn with no size of its own: the size an `<img>` takes for one */
 const SVG_DEFAULT: Dimensions = { width: 300, height: 150 };
@@ -153,12 +159,21 @@ export function decodeMessage(e: unknown): string | null {
 /** One read of a value's picture, shared by the views that show it */
 interface SharedRead {
   data: ImageData;
+  /** The views of the value as it is now */
   views: Set<(data: ImageData) => void>;
+  /** These, and the views that still show it while its next value is read */
+  users: number;
   stop: () => void;
 }
 
+/** The longest that a large picture waits for the tiles in sight, in ms */
+const TILES_WAIT = 300;
+
 /** The reads under way or done, by the decoder (tests give their own) and the value */
 const shared = new WeakMap<Decoder, Map<string, SharedRead>>();
+
+const tilesOf = (read: SharedRead | undefined) =>
+  read?.data.state === 'ready' && read.data.info ? read.data.tiles : undefined;
 
 type Decoder = (type: ImageType, blob: Blob, size: Dimensions | null) => Promise<Decoded>;
 
@@ -290,7 +305,13 @@ function readImage(
 }
 
 /** Reads the picture of an `image` value: its facts, then the picture drawn whole */
-function readPixels(node: string, port: string, set: (data: ImageData) => void): () => void {
+function readPixels(
+  node: string,
+  port: string,
+  /** The parts of the last picture in sight */
+  inSight: readonly TileRange[],
+  set: (data: ImageData) => void
+): () => void {
   const stop = new AbortController();
   let bitmap: ImageBitmap | null = null;
   let tiles: ImageTiles | undefined;
@@ -315,14 +336,19 @@ function readPixels(node: string, port: string, set: (data: ImageData) => void):
         bitmap.close();
         return;
       }
-      if (Math.max(info.width, info.height) > FIT_SIDE)
+      if (Math.max(info.width, info.height) > FIT_SIDE) {
         tiles = new ImageTiles(client, imageOpId('tiles', node, port), info);
+        // At 1:1 the last picture is sharp: this one's exact pixels come with it
+        if (inSight.length) await tiles.load(inSight, TILES_WAIT);
+        if (stop.signal.aborted) return;
+      }
       set({
         state: 'ready',
         info,
         dims: { width: info.width, height: info.height },
         picture: bitmap,
         tiles,
+        clear: drawn.clear,
         png: async () => {
           const png = await readParts(client, imageOpId('png', node, port), 'out');
           return new Blob(png as BlobPart[], { type: 'image/png' });
@@ -360,6 +386,8 @@ function readPixels(node: string, port: string, set: (data: ImageData) => void):
  * @param decode the page's decoder (a stub in tests)
  * @param range a list item's range: only those bytes are read, as the value
  * @param pixels the value is an `image`: the port that gives it (its first output's, too)
+ * @param place what the view shows, whatever its value: while that changes, the picture it had
+ *   stays until the next one is ready, or there's something to say. Null: nothing stays
  *
  * The views of one value (a node and its sidebar tab) share its read and its decoded picture:
  * the first starts them, the last to go stops them and lets the picture go.
@@ -370,17 +398,30 @@ export function useImageData(
   valueKey: string | undefined,
   decode: Decoder = decodeImage,
   range: ImageRange | null = null,
-  pixels: string | null = null
+  pixels: string | null = null,
+  place: string | null = null
 ): ImageData {
-  const [data, setData] = useState<ImageData>({ state: 'idle' });
+  const [shown, setShown] = useState<{ place: string | null; data: ImageData }>({
+    place,
+    data: IDLE,
+  });
+  /** The last value's picture, shown while the next one is read */
+  const last = useRef<{ place: string; read: SharedRead; letGo: () => void } | null>(null);
   // The range by its numbers: a new object for the same item reads nothing again
   const offset = range?.offset ?? null;
   const length = range?.length ?? null;
 
   useEffect(() => {
     const item = offset !== null && length !== null ? { offset, length } : null;
+    const show = (data: ImageData) => {
+      if (last.current?.place === place && (data.state === 'idle' || data.state === 'reading'))
+        return;
+      setShown({ place, data });
+      last.current?.letGo();
+      last.current = null;
+    };
     if (!node || valueKey === undefined) {
-      setData({ state: 'idle' });
+      show(IDLE);
       return;
     }
     let reads = shared.get(decode);
@@ -391,6 +432,7 @@ export function useImageData(
       const created: SharedRead = {
         data: { state: 'reading', read: 0 },
         views: new Set(),
+        users: 0,
         stop: () => undefined,
       };
       const set = (d: ImageData) => {
@@ -398,25 +440,42 @@ export function useImageData(
         for (const view of created.views) view(d);
       };
       created.stop = pixels
-        ? readPixels(node, pixels, set)
+        ? readPixels(node, pixels, tilesOf(last.current?.read)?.ranges ?? [], set)
         : readImage(node, port, item, decode, set);
       reads.set(key, created);
       read = created;
     }
     const mine = read;
-    mine.views.add(setData);
-    setData(mine.data);
+    mine.views.add(show);
+    mine.users++;
+    tilesOf(mine)?.pause(false);
+    show(mine.data);
     return () => {
-      mine.views.delete(setData);
-      // A view hidden with its page keeps its state, and is drawn again before it reads again: it
-      // mustn't hold a picture let go
-      setData({ state: 'idle' });
-      if (mine.views.size === 0) {
+      mine.views.delete(show);
+      const letGo = () => {
+        if (--mine.users > 0) return;
         mine.stop();
         if (reads.get(key) === mine) reads.delete(key);
+      };
+      if (mine.data.state !== 'ready' || place === null) {
+        letGo();
+        return;
       }
+      if (mine.views.size === 0) tilesOf(mine)?.pause(true);
+      last.current = { place, read: mine, letGo };
     };
-  }, [node, port, valueKey, decode, offset, length, pixels]);
+  }, [node, port, valueKey, decode, offset, length, pixels, place]);
 
-  return data;
+  // After the effect above, whose picture it lets go. A view hidden with its page keeps its state,
+  // and is drawn again before it reads again: it mustn't hold a picture let go
+  useEffect(
+    () => () => {
+      last.current?.letGo();
+      last.current = null;
+      setShown({ place: null, data: IDLE });
+    },
+    []
+  );
+
+  return shown.place === place ? shown.data : IDLE;
 }

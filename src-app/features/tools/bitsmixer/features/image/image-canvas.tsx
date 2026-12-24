@@ -9,14 +9,7 @@
  * from them on a canvas of its own, a pixel each, and drawn as one picture, so a zoom between whole
  * screen pixels leaves no seams. A tile that isn't here yet shows from the smaller picture.
  */
-import React, {
-  memo,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import React, { memo, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
@@ -38,8 +31,14 @@ export interface ImageCanvasProps {
   tiles?: ImageTiles;
   /** CSS px per image pixel */
   scale: number;
-  /** A new picture, or another zoom: the pan goes back to the middle */
-  resetKey: string;
+  /** The image pixel in the view's middle, where the picture is larger than the view */
+  pan: Point;
+  onPan: (pan: Point) => void;
+}
+
+export interface Point {
+  x: number;
+  y: number;
 }
 
 /** The checkerboard over a rectangle, its squares fixed to the rectangle's corner */
@@ -149,12 +148,11 @@ function ImageCanvasComponent({
   dims,
   tiles,
   scale,
-  resetKey,
+  pan,
+  onPan,
 }: ImageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const deviceScale = useCanvasScale();
-  const [pan, setPan] = useState<{ x: number; y: number } | null>(null);
-  useEffect(() => setPan(null), [resetKey]);
   const view = { width, height };
   const place = placement(dims, view, scale, pan);
   const pannable = place.width > width || place.height > height;
@@ -199,7 +197,7 @@ function ImageCanvasComponent({
     const move = (m: MouseEvent) => {
       const d = drag.current;
       if (!d) return;
-      setPan({ x: d.pan.x - (m.clientX - d.x) / scale, y: d.pan.y - (m.clientY - d.y) / scale });
+      onPan({ x: d.pan.x - (m.clientX - d.x) / scale, y: d.pan.y - (m.clientY - d.y) / scale });
     };
     const up = () => {
       drag.current = null;
@@ -211,8 +209,8 @@ function ImageCanvasComponent({
   };
 
   // The wheel pans a picture larger than the view (a native listener, not passive)
-  const latest = useRef({ pannable, scale, pan: place.pan });
-  latest.current = { pannable, scale, pan: place.pan };
+  const latest = useRef({ pannable, scale, pan: place.pan, onPan });
+  latest.current = { pannable, scale, pan: place.pan, onPan };
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -224,7 +222,7 @@ function ImageCanvasComponent({
       const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
       const dx = (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * unit;
       const dy = (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * unit;
-      setPan({ x: l.pan.x + dx / l.scale, y: l.pan.y + dy / l.scale });
+      l.onPan({ x: l.pan.x + dx / l.scale, y: l.pan.y + dy / l.scale });
     };
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', onWheel);

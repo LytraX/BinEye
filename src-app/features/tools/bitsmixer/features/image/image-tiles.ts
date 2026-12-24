@@ -54,12 +54,15 @@ export function pixelBitmap(bytes: Uint8Array, width: number, height: number) {
 export class ImageTiles {
   /** By number, the one shown longest ago first */
   private readonly held = new Map<number, ImageBitmap>();
-  private readonly reading = new Map<number, BmRequest | null>();
+  private readonly reading = new Map<number, BmRequest>();
+  /** Not asked again while they're shown: the picture under them stays */
+  private readonly failed = new Set<number>();
   private readonly shown = new Map<object, TileRange>();
   private readonly listeners = new Set<() => void>();
   private readonly columns: number;
   private changes = 0;
   private stopped = false;
+  private paused = false;
 
   constructor(
     private readonly client: Pick<BmClient, 'request'>,
@@ -87,11 +90,59 @@ export class ImageTiles {
     this.next();
   }
 
+  /** The parts the views show */
+  get ranges(): TileRange[] {
+    return [...this.shown.values()];
+  }
+
+  /**
+   * Reads nothing until it's over: the node gives another picture now, and a tile of that one
+   * mustn't come into this
+   */
+  pause(paused: boolean) {
+    this.paused = paused;
+    if (paused) this.drop();
+    else this.next();
+  }
+
+  /** The tiles of these parts, before a view shows the picture; at most `most` ms are waited */
+  async load(ranges: readonly TileRange[], most: number): Promise<void> {
+    const columns = this.columns;
+    const rows = Math.ceil(this.image.height / TILE_SIDE);
+    const parts = ranges.map(r => ({
+      left: r.left,
+      top: r.top,
+      right: Math.min(r.right, columns),
+      bottom: Math.min(r.bottom, rows),
+    }));
+    await new Promise<void>(resolve => {
+      const done = () => {
+        clearTimeout(timer);
+        leave();
+        resolve();
+      };
+      const timer = setTimeout(done, most);
+      const look = () => {
+        if ([...this.wanted()].every(tile => this.held.has(tile))) done();
+      };
+      const leave = this.subscribe(look);
+      for (const part of parts) this.shown.set(part, part);
+      this.next();
+      look();
+    });
+    for (const part of parts) this.shown.delete(part);
+  }
+
   stop() {
     this.stopped = true;
-    for (const request of this.reading.values()) request?.cancel();
+    this.drop();
     for (const bitmap of this.held.values()) bitmap.close();
     this.held.clear();
+  }
+
+  private drop() {
+    for (const request of this.reading.values()) request.cancel();
+    this.reading.clear();
   }
 
   private wanted(): Set<number> {
@@ -104,19 +155,21 @@ export class ImageTiles {
   }
 
   private next() {
-    if (this.stopped) return;
+    if (this.stopped || this.paused) return;
     const wanted = this.wanted();
     for (const [tile, request] of this.reading) {
       if (wanted.has(tile)) continue;
-      request?.cancel();
+      request.cancel();
       this.reading.delete(tile);
     }
+    for (const tile of this.failed) if (!wanted.has(tile)) this.failed.delete(tile);
     for (const tile of wanted) {
       const bitmap = this.held.get(tile);
       if (bitmap) {
         this.held.delete(tile);
         this.held.set(tile, bitmap);
-      } else if (!this.reading.has(tile) && this.reading.size < AT_ONCE) void this.read(tile);
+      } else if (!this.reading.has(tile) && !this.failed.has(tile) && this.reading.size < AT_ONCE)
+        void this.read(tile);
     }
     for (const [tile, bitmap] of this.held) {
       if (this.held.size <= Math.max(KEPT, wanted.size)) break;
@@ -142,11 +195,12 @@ export class ImageTiles {
       for (const changed of this.listeners) changed();
     } catch (error) {
       if (this.stopped || this.reading.get(tile) !== request) return;
-      // Kept as read, so it isn't asked again at once: the picture under it stays
-      this.reading.set(tile, null);
-      if (!isRetryable(error)) return;
-      await new Promise(done => setTimeout(done, 50));
-      if (this.reading.get(tile) === null) this.reading.delete(tile);
+      this.reading.delete(tile);
+      this.failed.add(tile);
+      if (isRetryable(error))
+        setTimeout(() => {
+          if (this.failed.delete(tile)) this.next();
+        }, 50);
     }
     this.next();
   }

@@ -6,6 +6,7 @@ const image = { width: 256 * 40, height: 256 * 40 };
 interface Asked {
   offset: number;
   answer: () => void;
+  fail: (error: Error) => void;
   cancel: jest.Mock;
 }
 
@@ -14,11 +15,13 @@ let closed: number;
 const client = {
   request: (_node: string, _port: string | undefined, offset: number) => {
     let answer: () => void = () => undefined;
-    const result = new Promise(resolve => {
+    let fail: Asked['fail'] = () => undefined;
+    const result = new Promise((resolve, reject) => {
       answer = () => resolve({ bytes: new Uint8Array(TILE_BYTES) });
+      fail = reject;
     });
     const cancel = jest.fn();
-    asked.push({ offset, answer, cancel });
+    asked.push({ offset, answer, fail, cancel });
     return { result, cancel };
   },
 } as unknown as ConstructorParameters<typeof ImageTiles>[0];
@@ -107,5 +110,53 @@ it('keeps the tiles shown last', async () => {
   expect(closed).toBeGreaterThanOrEqual(400 - 256);
   expect(tiles.tile(0, 0)).toBeUndefined();
   expect(tiles.tile(9, 39)).toBeDefined();
+  tiles.stop();
+});
+
+it('goes on with the others when some fail for good, and asks for those again once shown again', async () => {
+  const tiles = new ImageTiles(client, 'node', image);
+  const view = {};
+  tiles.show(view, { left: 0, top: 0, right: 8, bottom: 1 });
+  expect(asked.map(tileOf)).toEqual([0, 1, 2, 3, 4, 5]);
+  for (const tile of asked.slice(0, 6)) tile.fail(new Error('broken'));
+  await settled();
+  expect(asked.map(tileOf)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  tiles.show(view, { left: 6, top: 0, right: 8, bottom: 1 });
+  tiles.show(view, { left: 5, top: 0, right: 8, bottom: 1 });
+  expect(asked.map(tileOf)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 5]);
+  tiles.stop();
+});
+
+it('has the tiles that will be in sight before it’s shown, and waits for them no longer than said', async () => {
+  const tiles = new ImageTiles(client, 'node', image);
+  let there = false;
+  // A part past the picture's edge: the last one's place in a larger picture
+  const loaded = tiles.load([{ left: 38, top: 0, right: 42, bottom: 1 }], 10_000).then(() => {
+    there = true;
+  });
+  expect(asked.map(tileOf)).toEqual([38, 39]);
+  asked[0].answer();
+  await settled();
+  expect(there).toBe(false);
+  asked[1].answer();
+  await loaded;
+  expect(tiles.tile(39, 0)).toBeDefined();
+  await tiles.load([{ left: 0, top: 0, right: 1, bottom: 1 }], 1);
+  expect(tiles.tile(0, 0)).toBeUndefined();
+  tiles.stop();
+});
+
+it('reads nothing while it’s paused', async () => {
+  const tiles = new ImageTiles(client, 'node', image);
+  tiles.show({}, { left: 0, top: 0, right: 2, bottom: 1 });
+  tiles.pause(true);
+  expect(asked.map(a => a.cancel.mock.calls.length)).toEqual([1, 1]);
+  asked[0].answer();
+  await settled();
+  expect(tiles.tile(0, 0)).toBeUndefined();
+  tiles.show({}, { left: 2, top: 0, right: 3, bottom: 1 });
+  expect(asked).toHaveLength(2);
+  tiles.pause(false);
+  expect(asked.map(tileOf)).toEqual([0, 1, 0, 1, 2]);
   tiles.stop();
 });

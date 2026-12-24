@@ -49,7 +49,7 @@ import {
 } from '@/bitsmixer/features/nodes/monitor-view';
 import type { ImageCopyActions } from '@/bitsmixer/features/nodes/node-menu';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
-import { ImageCanvas } from './image-canvas';
+import { ImageCanvas, type Point } from './image-canvas';
 import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy';
 import { canWriteClipboard, clipboardStatus, useClipboardRefusal } from '@ui/clipboard';
 import { CopyIndicator, useCopyFeedback, useCopyText } from '@ui/copy-feedback';
@@ -107,6 +107,9 @@ function ImageMonitorViewImpl({
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
+  const made = useSheetStore(s =>
+    s.nodes.some(n => n.id === engineSource && n.kind === 'op' && n.op === 'image.raw.make')
+  );
   const valueKey = useValueKey(engineSource, sourcePort);
   const active = !!engineSource && !noInput && !sourceCancelled && !wired?.error;
   // A list: one item at a time, read from its range. The views of this monitor (its node, its
@@ -119,13 +122,24 @@ function ImageMonitorViewImpl({
     sharedListKey(node.id, input)
   );
   const item = isListValue ? listView.slice : null;
+  // A list whose value changed has no facts for a moment, and then says item 0
+  const itemShown = useRef(0);
+  if (listView.info) itemShown.current = listView.index;
+  const noItems = isListValue && (listView.list.state === 'error' || listView.info?.count === 0);
+  const place = JSON.stringify([
+    engineSource,
+    sourcePort,
+    wiredType,
+    isListValue ? itemShown.current : null,
+  ]);
   const data = useImageData(
     active && (!isListValue || item) ? engineSource : null,
     item?.port ?? sourcePort,
     valueKey,
     undefined,
     item,
-    wiredType === 'image' ? (endPort ?? null) : null
+    wiredType === 'image' ? (endPort ?? null) : null,
+    active && !noItems ? place : null
   );
   const clipboardRefused = useClipboardRefusal(s => s.image);
   const textRefused = useClipboardRefusal(s => s.text);
@@ -140,6 +154,12 @@ function ImageMonitorViewImpl({
     data.state === 'ready' ? fitScale(data.dims, { width: viewWidth, height: viewHeight }) : 1;
   const zoom = settings?.value.zoom ?? node.zoom;
   const scale = scaleOf(zoom, fit);
+  // Where the view is stays when the picture changes, also through a value that failed, and is
+  // kept as it was asked for: the canvas moves it inside a smaller picture's edges
+  const view = `${place}|${String(zoom)}`;
+  const [at, setAt] = useState<{ view: string; pan: Point } | null>(null);
+  if (data.state === 'ready' && at?.view !== view)
+    setAt({ view, pan: { x: data.dims.width / 2, y: data.dims.height / 2 } });
 
   const empty = ((): string | null => {
     if (!source) return t('tools.bitsmixer.nodes.image.noInput');
@@ -387,20 +407,44 @@ function ImageMonitorViewImpl({
           />
         </ContextMenu>
       )}
-      {empty !== null || data.state !== 'ready' ? (
+      {empty !== null || data.state !== 'ready' || !at ? (
         <div className={styles.monitorEmpty} style={{ height: viewHeight }} data-bm-image-empty>
-          {empty}
+          <span>
+            {empty}
+            {data.state === 'notImage' && (
+              <>
+                <br />
+                {t('tools.bitsmixer.nodes.image.rawPixels')}
+              </>
+            )}
+          </span>
         </div>
       ) : (
-        <ImageCanvas
-          width={viewWidth}
-          height={viewHeight}
-          picture={data.picture}
-          dims={data.dims}
-          tiles={data.info && data.tiles}
-          scale={scale}
-          resetKey={`${valueKey ?? ''}|${item?.key ?? ''}|${String(zoom)}`}
-        />
+        <div className={styles.imagePlace}>
+          <ImageCanvas
+            width={viewWidth}
+            height={viewHeight}
+            picture={data.picture}
+            dims={data.dims}
+            tiles={data.info && data.tiles}
+            scale={scale}
+            pan={at.pan}
+            onPan={pan => setAt({ view, pan })}
+          />
+          {data.info && data.clear && (
+            <div className={styles.imageNote} data-bm-image-note>
+              <span>
+                {t('tools.bitsmixer.nodes.image.clear')}
+                {made && (
+                  <>
+                    <br />
+                    {t('tools.bitsmixer.nodes.image.clearAlpha')}
+                  </>
+                )}
+              </span>
+            </div>
+          )}
+        </div>
       )}
       {cornerHandle}
     </div>

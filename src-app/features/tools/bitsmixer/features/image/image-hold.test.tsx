@@ -1,0 +1,226 @@
+/**
+ * What an Image view keeps while the value wired into it changes: the picture and its facts until
+ * the next picture is there, the zoom, and the place in it. A failure is said at once
+ */
+import '@i18n';
+import { act, render, waitFor } from '@testing-library/react';
+import type { ComponentType, ReactNode } from 'react';
+import { IMAGE_TRAILER } from '@shared/tools/bitsmixer/image-value';
+import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import type { ImageCanvasProps } from './image-canvas';
+import { ImageMonitorNode } from './image-monitor-node';
+
+const mockRequest = jest.fn();
+let mockDrawn: ImageCanvasProps | null = null;
+
+jest.mock('./image-canvas', () => ({
+  ImageCanvas: (props: ImageCanvasProps) => {
+    mockDrawn = props;
+    return <i data-drawn />;
+  },
+}));
+jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
+  BmNodeFrame: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
+jest.mock('@features/node-canvas/engine/engine-context', () => ({
+  useNodeCanvasEngine: () => new Proxy({}, { get: () => () => undefined }),
+  useNodeLayout: () => null,
+}));
+jest.mock('@/bitsmixer/features/document/links', () => ({}));
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  runtime: new Proxy(
+    {},
+    {
+      get: (_target, key) =>
+        key === 'onSyncChange'
+          ? () => () => undefined
+          : () =>
+              key === 'ensureClient'
+                ? Promise.resolve({ request: mockRequest })
+                : new Promise(() => undefined),
+    }
+  ),
+}));
+
+/** An image value of no pixels but its facts, as BGRA 8 */
+function image(width: number, height: number, flags = 0): Uint8Array {
+  const t = new Uint8Array(IMAGE_TRAILER);
+  t.set(new TextEncoder().encode('BMI1'));
+  const v = new DataView(t.buffer);
+  v.setUint16(4, 1, true);
+  t[6] = 7;
+  t[7] = flags;
+  v.setUint32(8, width, true);
+  v.setUint32(12, height, true);
+  v.setBigUint64(16, BigInt(width * 4), true);
+  return t;
+}
+
+let make = '';
+let other = '';
+let view = '';
+/** What each engine node gives, and the reads that wait for `open` */
+let values: Record<string, Uint8Array>;
+let held: (() => void)[] | null;
+
+/** The value of a node's image output changed; `flags` are its Fit's */
+function give(node: string, width: number, height: number, flags = 0) {
+  values[node] = image(width, height);
+  const fit = new Uint8Array(4 + IMAGE_TRAILER);
+  fit.set(image(1, 1, flags), 4);
+  values[imageOpId('fit', node, 'image')] = fit;
+  const store = useEngineStore.getState();
+  act(() => store.setKeys({ ...store.keys, [node]: `${node} ${width} ${height} ${flags}` }));
+}
+
+const open = () =>
+  act(async () => {
+    held?.forEach(go => go());
+    held = null;
+    await new Promise(resolve => setTimeout(resolve));
+  });
+
+beforeEach(() => {
+  mockDrawn = null;
+  values = {};
+  held = null;
+  Object.assign(Blob.prototype, {
+    arrayBuffer(this: Blob) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsArrayBuffer(this);
+      });
+    },
+  });
+  Object.assign(globalThis, {
+    ImageData: jest.fn(),
+    createImageBitmap: () => Promise.resolve({ close: jest.fn() }),
+  });
+  mockRequest.mockImplementation((node: string, _port: string, at: number, length: number) => {
+    const value = values[node];
+    const answer = { bytes: value.subarray(at, at + length), size: value.length };
+    return {
+      result: held
+        ? new Promise(resolve => held?.push(() => resolve(answer)))
+        : Promise.resolve(answer),
+      cancel: jest.fn(),
+    };
+  });
+  const sheet = useSheetStore.getState();
+  sheet.reset();
+  useEngineStore.getState().reset();
+  make = sheet.addNode({ kind: 'op', op: 'image.raw.make' }, { x: 0, y: 0 });
+  other = sheet.addNode({ kind: 'op', op: 'image.raw.make' }, { x: 0, y: 0 });
+  view = sheet.addNode({ kind: 'monitor.image' }, { x: 0, y: 0 });
+  const source = sheet.addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
+  for (const node of [make, other])
+    sheet.connect({ node: source, port: 'out' }, { node, port: 'in' });
+  sheet.connect({ node: make, port: 'image' }, { node: view, port: 'in' });
+});
+
+function View() {
+  const node = useSheetStore(s => s.nodes.find(n => n.id === view));
+  const Node = ImageMonitorNode as unknown as ComponentType<{ node: typeof node }>;
+  return <Node node={node} />;
+}
+const header = () => document.querySelector('[data-bm-image-header]')?.textContent ?? '';
+const words = () => document.querySelector('[data-bm-image-empty]')?.textContent ?? '';
+const note = () => document.querySelector('[data-bm-image-note]')?.textContent ?? '';
+const drawn = () => {
+  if (!document.querySelector('[data-drawn]') || !mockDrawn) throw new Error('nothing drawn');
+  return mockDrawn;
+};
+
+it('keeps the picture and its facts until the next one is there, and the place in it', async () => {
+  give(make, 640, 480);
+  render(<View />);
+  await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+  act(() => useSheetStore.getState().setImageZoom(view, 3));
+  expect(drawn().pan).toEqual({ x: 320, y: 240 });
+  act(() => drawn().onPan({ x: 500, y: 100 }));
+  const first = drawn().picture;
+
+  held = [];
+  give(make, 641, 480);
+  await act(() => Promise.resolve());
+  expect(words()).toBe('');
+  expect(header()).toBe('640 × 480 · BGRA 8');
+  expect(drawn().picture).toBe(first);
+  await open();
+  await waitFor(() => expect(header()).toBe('641 × 480 · BGRA 8'));
+  expect(drawn()).toMatchObject({ scale: 3, pan: { x: 500, y: 100 } });
+  expect(drawn().picture).not.toBe(first);
+
+  // A picture that ends before the place: it's back with one that has it
+  give(make, 64, 480);
+  await waitFor(() => expect(header()).toBe('64 × 480 · BGRA 8'));
+  give(make, 640, 480);
+  await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+  expect(drawn().pan).toEqual({ x: 500, y: 100 });
+
+  act(() => useSheetStore.getState().setImageZoom(view, 4));
+  expect(drawn().pan).toEqual({ x: 320, y: 240 });
+});
+
+it('says a failure at once, and is at the same place after it', async () => {
+  give(make, 640, 480);
+  render(<View />);
+  await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+  act(() => useSheetStore.getState().setImageZoom(view, 3));
+  act(() => drawn().onPan({ x: 500, y: 100 }));
+
+  const error = { key: 'image.raw.make.errors.tooFew', values: { needed: '4', size: '2' } };
+  act(() => {
+    useEngineStore.setState({
+      status: { [make]: { state: 'error', error } },
+      results: { [make]: { error } },
+    } as never);
+  });
+  await waitFor(() => expect(words()).not.toBe(''));
+  expect(document.querySelector('[data-drawn]')).toBeNull();
+
+  act(() => useEngineStore.setState({ status: {}, results: {} }));
+  give(make, 642, 480);
+  await waitFor(() => expect(header()).toBe('642 × 480 · BGRA 8'));
+  expect(drawn()).toMatchObject({ scale: 3, pan: { x: 500, y: 100 } });
+});
+
+it('starts in the middle of another node’s picture, with nothing of the last one', async () => {
+  give(make, 640, 480);
+  give(other, 100, 100);
+  render(<View />);
+  await waitFor(() => expect(header()).toBe('640 × 480 · BGRA 8'));
+  act(() => drawn().onPan({ x: 500, y: 100 }));
+  held = [];
+  act(() => {
+    const sheet = useSheetStore.getState();
+    sheet.connect({ node: other, port: 'image' }, { node: view, port: 'in' });
+  });
+  expect(words()).toBe('Reading…');
+  await open();
+  await waitFor(() => expect(header()).toBe('100 × 100 · BGRA 8'));
+  expect(drawn().pan).toEqual({ x: 50, y: 50 });
+});
+
+it('says it when no pixel shows, with what to do about it after Make image alone', async () => {
+  give(make, 640, 480, 4);
+  render(<View />);
+  await waitFor(() => expect(note()).toContain('Every pixel is transparent'));
+  expect(note()).toContain('Turn Alpha off in Make image');
+  expect(drawn()).not.toBeNull();
+  give(make, 640, 480);
+  await waitFor(() => expect(note()).toBe(''));
+
+  // Behind a Reroute it's still that Make image's
+  act(() => {
+    const sheet = useSheetStore.getState();
+    const dot = sheet.addNode({ kind: 'reroute' }, { x: 0, y: 0 });
+    sheet.connect({ node: other, port: 'image' }, { node: dot, port: 'in' });
+    sheet.connect({ node: dot, port: 'out' }, { node: view, port: 'in' });
+  });
+  give(other, 640, 480, 4);
+  await waitFor(() => expect(note()).toContain('Turn Alpha off in Make image'));
+});

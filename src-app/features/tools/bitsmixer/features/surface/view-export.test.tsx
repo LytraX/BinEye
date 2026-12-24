@@ -323,7 +323,8 @@ it.each([0.5, 8])('Image at %s×: the picture where it is, over its checkerboard
       picture={picture}
       dims={{ width: 100, height: 80 }}
       scale={scale}
-      resetKey="one"
+      pan={{ x: 50, y: 40 }}
+      onPan={() => undefined}
     />
   );
   const calls = draw();

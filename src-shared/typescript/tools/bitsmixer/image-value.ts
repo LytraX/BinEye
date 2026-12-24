@@ -2,7 +2,8 @@
  * The image value's layout (the engine's bineye/image/pixels.h), read in the page through ordinary
  * windows: the pixels, row after row, a palette when it has one, then a 64-byte trailer:
  *
- *   0..3 "BMI1"   4..5 version (1)   6 pixel format   7 flags (1 the bottom row first, 2 opaque)
+ *   0..3 "BMI1"   4..5 version (1)   6 pixel format   7 flags (1 the bottom row first, 2 opaque,
+ *   4 no pixel shows)
  *   8..11 width   12..15 height   16..23 bytes a row   24..31 the first stored row's offset
  *   32..39 the palette's offset   40..43 its colours   48..55 bytes left out after the last row
  *
@@ -35,6 +36,8 @@ export interface ImageInfo extends Dimensions {
   /** The fourth channel says how opaque a pixel is */
   alpha: boolean;
   bottomUp: boolean;
+  /** Every pixel's alpha is 0: said of the picture that image.view.fit makes, by no other op */
+  clear: boolean;
   rowBytes: number;
   /** The palette's colours, 0 without one */
   colours: number;
@@ -50,13 +53,14 @@ export function readImageTrailer(t: Uint8Array): ImageInfo | null {
   if (t[0] !== 0x42 || t[1] !== 0x4d || t[2] !== 0x49 || t[3] !== 0x31) return null;
   const v = new DataView(t.buffer, t.byteOffset, IMAGE_TRAILER);
   const format = PIXEL_FORMATS[t[6] - 1];
-  if (v.getUint16(4, true) !== 1 || !format || t[7] > 3) return null;
+  if (v.getUint16(4, true) !== 1 || !format || t[7] > 7) return null;
   return {
     width: v.getUint32(8, true),
     height: v.getUint32(12, true),
     format,
     alpha: HAS_ALPHA.has(format) && (t[7] & 2) === 0,
     bottomUp: (t[7] & 1) !== 0,
+    clear: (t[7] & 4) !== 0,
     rowBytes: Number(v.getBigUint64(16, true)),
     colours: v.getUint32(40, true),
     leftOut: Number(v.getBigUint64(48, true)),
