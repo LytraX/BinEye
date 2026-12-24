@@ -14,6 +14,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
 import { watchBar } from '@features/node-canvas/monitor-sidebar/bar-fit';
@@ -345,6 +346,28 @@ describe('*Edit here*', () => {
       expect(cover.isConnected).toBe(true);
       act(() => jest.advanceTimersByTime(200));
       expect(cover.isConnected).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows no hover text under a pointer that rests', () => {
+    jest.useFakeTimers();
+    try {
+      open();
+      act(() => jest.advanceTimersByTime(600));
+      const load = within(document.querySelector('[data-at=node]') as HTMLElement).getByRole(
+        'button',
+        { name: 'Load file…' }
+      );
+      const enter = (clientX: number) => {
+        load.dispatchEvent(new MouseEvent('mouseenter', { clientX, clientY: 5 }));
+        act(() => jest.advanceTimersByTime(500));
+      };
+      enter(50);
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      enter(60);
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Load file…');
     } finally {
       jest.useRealTimers();
     }
