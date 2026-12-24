@@ -21,8 +21,8 @@
   "since": "4.4.0",
   "inputs": [{ "id": "in", "type": "text" }],
   "outputs": [
-    { "id": "out", "type": "number" },
-    { "id": "valid", "type": "bool" }
+    { "id": "valid", "type": "bool" },
+    { "id": "out", "type": "number" }
   ],
   "params": [],
   "shape": "streaming",

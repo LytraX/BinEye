@@ -5,6 +5,7 @@
 #include "bm_ops_gen.h"
 #include "core/number.h"
 #include "engine/op.h"
+#include "text/char_name.h"
 #include "text/utf8_reader.h"
 
 #include <string>
@@ -20,14 +21,14 @@ public:
 
     void push(OpContext&, ByteSpan piece) override {
         for (size_t i = 0; i < piece.size; ++i) {
-            if (reader_.push(piece.data[i], 0) != text::Utf8Reader::Step::Char) continue;
+            if (!reader_.pending()) lead_ = piece.data[i];
+            const auto step = reader_.push(piece.data[i], 0);
+            if (step == text::Utf8Reader::Step::More) continue;
             ++position_;
+            if (step == text::Utf8Reader::Step::Bad) refuse(text::byteName(lead_));
             uint32_t c = reader_.cp();
             if (c == ' ' || c == '-') continue;
-            if (c < '0' || c > '9') {
-                throw InputError(spec::errors::notDigit, {{"found", number::charText(c)},
-                                                          {"position", std::to_string(position_)}});
-            }
+            if (c < '0' || c > '9') refuse(text::charName(c));
             unsigned digit = c - '0';
             unsigned twice = digit * 2 > 9 ? digit * 2 - 9 : digit * 2;
             std::swap(lastDoubled_, lastPlain_);
@@ -38,6 +39,10 @@ public:
     }
 
     void end(OpContext& ctx) override {
+        if (reader_.pending()) {
+            ++position_;
+            refuse(text::byteName(lead_));
+        }
         if (!any_) throw InputError(spec::errors::noDigits);
         const uint8_t digit = static_cast<uint8_t>((10 - lastDoubled_) % 10);
         auto v = number::integerAt(&digit, 8, false);
@@ -46,7 +51,13 @@ public:
     }
 
 private:
+    [[noreturn]] void refuse(std::string found) const {
+        throw InputError(spec::errors::notDigit,
+                         {{"found", std::move(found)}, {"position", std::to_string(position_)}});
+    }
+
     text::Utf8Reader reader_;
+    uint8_t lead_ = 0; // the first byte of the character being read
     uint64_t position_ = 0;
     // The sums modulo 10 with the last digit doubled (a check digit follows it) and with it as it
     // is (it's the check digit itself)

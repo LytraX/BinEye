@@ -117,8 +117,6 @@ struct TextResult {
 };
 TextResult fromText(std::string_view text, const Options& o);
 
-// A character as a message shows it: itself, or U+000A for a control character
-std::string charText(uint32_t c);
 // The text cut for a message: at most 40 characters, with "…" when cut
 std::string quoteForMessage(std::string_view text);
 

@@ -38,7 +38,7 @@ public:
             SpanPin span = in.span(at_);
             const uint8_t* p = span.data() + (at_ - span.start());
             const uint64_t end = std::min(stop, span.start() + span.size());
-            for (; at_ < end; ++at_, ++p) read(w, *p, size);
+            for (; at_ < end; ++at_, ++p) read(in, w, *p);
             ctx.progress.set(at_, size);
         }
         w.flush();
@@ -46,16 +46,34 @@ public:
     }
 
 private:
-    void read(SinkWriter& w, uint8_t b, uint64_t size) {
+    void read(const Value& in, SinkWriter& w, uint8_t b) {
         if (p_.format == spec::Format::unpacked) {
             if (b > 9) refuse(spec::errors::notUnpacked, b, -1);
             w.put(static_cast<uint8_t>('0' + b));
             return;
         }
         const bool high = p_.order == spec::Order::high;
-        digit(w, high ? b >> 4 : b & 15, b);
-        if (p_.format == spec::Format::packed || at_ + 1 < size)
-            digit(w, high ? b & 15 : b >> 4, b);
+        const int first = high ? b >> 4 : b & 15, second = high ? b & 15 : b >> 4;
+        const bool packed = p_.format == spec::Format::packed;
+        // What isn't a digit, but would be with another choice, is said with that choice
+        if (packed && !p_.filler && second == 15 && (b == 0xFF || first < 10) && endsInF(in))
+            refuse(spec::errors::endF, b, -1);
+        digit(w, first, b);
+        const bool last = at_ + 1 == in.size();
+        if (packed && last && (second == 0xC || second == 0xD) && !filled_)
+            refuse(spec::errors::signAtEnd, b, second);
+        if (packed || !last) digit(w, second, b);
+    }
+
+    // Whether the bytes after this one are F to the end
+    bool endsInF(const Value& in) const {
+        for (uint64_t i = at_ + 1; i < in.size();) {
+            SpanPin span = in.span(i);
+            for (size_t k = static_cast<size_t>(i - span.start()); k < span.size(); ++k)
+                if (span.data()[k] != 0xFF) return false;
+            i = span.start() + span.size();
+        }
+        return true;
     }
 
     void digit(SinkWriter& w, int v, uint8_t b) {

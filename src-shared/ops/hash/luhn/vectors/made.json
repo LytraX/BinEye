@@ -12,11 +12,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080000"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080000"
         }
       }
     },
@@ -29,11 +29,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080008"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080008"
         }
       }
     },
@@ -46,11 +46,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080006"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080006"
         }
       }
     },
@@ -63,11 +63,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080004"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080004"
         }
       }
     },
@@ -80,11 +80,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080002"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080002"
         }
       }
     },
@@ -97,11 +97,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080009"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080009"
         }
       }
     },
@@ -114,11 +114,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080007"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080007"
         }
       }
     },
@@ -131,11 +131,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080005"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080005"
         }
       }
     },
@@ -148,11 +148,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080003"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080003"
         }
       }
     },
@@ -165,11 +165,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080001"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080001"
         }
       }
     },
@@ -182,11 +182,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080000"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080000"
         }
       }
     },
@@ -199,11 +199,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080002"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080002"
         }
       }
     },
@@ -216,11 +216,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080006"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080006"
         }
       }
     },
@@ -233,11 +233,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080007"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080007"
         }
       }
     },
@@ -250,11 +250,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080003"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080003"
         }
       }
     },
@@ -267,11 +267,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080006"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080006"
         }
       }
     },
@@ -284,11 +284,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080000"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080000"
         }
       }
     },
@@ -301,11 +301,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080005"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080005"
         }
       }
     },
@@ -318,11 +318,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080001"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080001"
         }
       }
     },
@@ -335,11 +335,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080003"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080003"
         }
       }
     },
@@ -352,11 +352,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080002"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080002"
         }
       }
     },
@@ -369,11 +369,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080004"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080004"
         }
       }
     },
@@ -386,11 +386,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080004"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080004"
         }
       }
     },
@@ -403,11 +403,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080005"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080005"
         }
       }
     },
@@ -420,11 +420,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080001"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080001"
         }
       }
     },
@@ -437,11 +437,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080006"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080006"
         }
       }
     },
@@ -454,11 +454,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080000"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080000"
         }
       }
     },
@@ -471,11 +471,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080003"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080003"
         }
       }
     },
@@ -488,11 +488,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080003"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080003"
         }
       }
     },
@@ -505,11 +505,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080001"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080001"
         }
       }
     },
@@ -522,11 +522,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080003"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080003"
         }
       }
     },
@@ -539,11 +539,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080003"
-        },
         "valid": {
           "hex": "01"
+        },
+        "out": {
+          "hex": "0000080003"
         }
       }
     },
@@ -556,11 +556,11 @@
         }
       },
       "out": {
-        "out": {
-          "hex": "0000080001"
-        },
         "valid": {
           "hex": "00"
+        },
+        "out": {
+          "hex": "0000080001"
         }
       }
     },
@@ -575,7 +575,7 @@
       "error": {
         "key": "hash.luhn.check-digit.errors.notDigit",
         "values": {
-          "found": "l",
+          "found": "\"l\"",
           "position": "12"
         }
       }
@@ -591,7 +591,7 @@
       "error": {
         "key": "hash.luhn.check-digit.errors.notDigit",
         "values": {
-          "found": "U+000A",
+          "found": "a line break",
           "position": "5"
         }
       }
@@ -607,7 +607,7 @@
       "error": {
         "key": "hash.luhn.check-digit.errors.notDigit",
         "values": {
-          "found": "U+0009",
+          "found": "a tab",
           "position": "1"
         }
       }
@@ -623,7 +623,7 @@
       "error": {
         "key": "hash.luhn.check-digit.errors.notDigit",
         "values": {
-          "found": ".",
+          "found": "\".\"",
           "position": "5"
         }
       }
@@ -639,7 +639,7 @@
       "error": {
         "key": "hash.luhn.check-digit.errors.notDigit",
         "values": {
-          "found": "π",
+          "found": "\"π\"",
           "position": "3"
         }
       }
@@ -655,7 +655,7 @@
       "error": {
         "key": "hash.luhn.check-digit.errors.notDigit",
         "values": {
-          "found": "٣",
+          "found": "\"٣\"",
           "position": "3"
         }
       }
@@ -671,8 +671,72 @@
       "error": {
         "key": "hash.luhn.check-digit.errors.notDigit",
         "values": {
-          "found": " ",
+          "found": "a no-break space",
           "position": "3"
+        }
+      }
+    },
+    {
+      "name": "a zero width space is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "41​11"
+        }
+      },
+      "error": {
+        "key": "hash.luhn.check-digit.errors.notDigit",
+        "values": {
+          "found": "U+200B",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "a byte order mark is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "﻿41"
+        }
+      },
+      "error": {
+        "key": "hash.luhn.check-digit.errors.notDigit",
+        "values": {
+          "found": "U+FEFF",
+          "position": "1"
+        }
+      }
+    },
+    {
+      "name": "an ideographic space is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "4　"
+        }
+      },
+      "error": {
+        "key": "hash.luhn.check-digit.errors.notDigit",
+        "values": {
+          "found": "U+3000",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "a zero byte is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "4\u0000"
+        }
+      },
+      "error": {
+        "key": "hash.luhn.check-digit.errors.notDigit",
+        "values": {
+          "found": "U+0000",
+          "position": "2"
         }
       }
     },
@@ -687,7 +751,103 @@
       "error": {
         "key": "hash.luhn.check-digit.errors.notDigit",
         "values": {
-          "found": "😀",
+          "found": "\"😀\"",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "a byte of Latin-1 is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "34312031e931"
+        }
+      },
+      "error": {
+        "key": "hash.luhn.check-digit.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "a lone continuation byte is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "343120313280"
+        }
+      },
+      "error": {
+        "key": "hash.luhn.check-digit.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "6"
+        }
+      }
+    },
+    {
+      "name": "half a character at the end is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "34312031e282"
+        }
+      },
+      "error": {
+        "key": "hash.luhn.check-digit.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "a byte no character has is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "34312031ff"
+        }
+      },
+      "error": {
+        "key": "hash.luhn.check-digit.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "a surrogate is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "34312031eda080"
+        }
+      },
+      "error": {
+        "key": "hash.luhn.check-digit.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "an overlong zero is refused",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "34312031c080"
+        }
+      },
+      "error": {
+        "key": "hash.luhn.check-digit.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
           "position": "5"
         }
       }

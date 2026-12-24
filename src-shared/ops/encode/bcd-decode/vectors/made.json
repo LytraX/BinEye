@@ -49,7 +49,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "6C",
           "offset": "0",
@@ -69,7 +69,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "6D",
           "offset": "0",
@@ -89,11 +89,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "6F",
-          "offset": "0",
-          "nibble": "F"
+          "offset": "0"
         }
       }
     },
@@ -126,7 +125,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "5C",
           "offset": "1",
@@ -146,7 +145,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "5D",
           "offset": "1",
@@ -166,11 +165,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "5F",
-          "offset": "1",
-          "nibble": "F"
+          "offset": "1"
         }
       }
     },
@@ -203,7 +201,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "3C",
           "offset": "2",
@@ -223,7 +221,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "3D",
           "offset": "2",
@@ -243,11 +241,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "3F",
-          "offset": "2",
-          "nibble": "F"
+          "offset": "2"
         }
       }
     },
@@ -280,7 +277,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "1C",
           "offset": "7",
@@ -300,7 +297,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "1D",
           "offset": "7",
@@ -320,11 +317,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "1F",
-          "offset": "7",
-          "nibble": "F"
+          "offset": "7"
         }
       }
     },
@@ -357,7 +353,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "6C",
           "offset": "8",
@@ -377,7 +373,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "6D",
           "offset": "8",
@@ -397,11 +393,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "6F",
-          "offset": "8",
-          "nibble": "F"
+          "offset": "8"
         }
       }
     },
@@ -417,11 +412,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "8F",
-          "offset": "254",
-          "nibble": "F"
+          "offset": "254"
         }
       }
     },
@@ -437,11 +431,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "FF",
-          "offset": "0",
-          "nibble": "F"
+          "offset": "0"
         }
       }
     },
@@ -457,11 +450,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "FF",
-          "offset": "1",
-          "nibble": "F"
+          "offset": "1"
         }
       }
     },
@@ -497,11 +489,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "3F",
-          "offset": "1",
-          "nibble": "F"
+          "offset": "1"
         }
       }
     },
@@ -557,11 +548,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "1F",
-          "offset": "0",
-          "nibble": "F"
+          "offset": "0"
         }
       }
     },
@@ -637,7 +627,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "0D",
           "offset": "0",
@@ -777,6 +767,223 @@
       }
     },
     {
+      "name": "packed, filler false: FF FF",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {
+          "byte": "FF",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 12 FF FF",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {
+          "byte": "FF",
+          "offset": "1"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: F2 FF",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F2",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 12 FC",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 2C",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "byte": "2C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: C2",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "C2",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: D2",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "D2",
+          "offset": "0",
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 12 0C",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "byte": "0C",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 1F FC",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 12 F0",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F0",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 12 0F",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {
+          "byte": "0F",
+          "offset": "1"
+        }
+      }
+    },
+    {
       "name": "packed, filler false, low: no bytes",
       "params": {
         "format": "packed",
@@ -825,7 +1032,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "C2",
           "offset": "0",
@@ -846,7 +1053,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "D2",
           "offset": "0",
@@ -867,11 +1074,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "F2",
-          "offset": "0",
-          "nibble": "F"
+          "offset": "0"
         }
       }
     },
@@ -906,7 +1112,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "C3",
           "offset": "1",
@@ -927,7 +1133,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "D3",
           "offset": "1",
@@ -948,11 +1154,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "F3",
-          "offset": "1",
-          "nibble": "F"
+          "offset": "1"
         }
       }
     },
@@ -987,7 +1192,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "C1",
           "offset": "2",
@@ -1008,7 +1213,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "D1",
           "offset": "2",
@@ -1029,11 +1234,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "F1",
-          "offset": "2",
-          "nibble": "F"
+          "offset": "2"
         }
       }
     },
@@ -1068,7 +1272,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "C4",
           "offset": "7",
@@ -1089,7 +1293,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "D4",
           "offset": "7",
@@ -1110,11 +1314,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "F4",
-          "offset": "7",
-          "nibble": "F"
+          "offset": "7"
         }
       }
     },
@@ -1149,7 +1352,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "C2",
           "offset": "8",
@@ -1170,7 +1373,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "D2",
           "offset": "8",
@@ -1191,11 +1394,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "F2",
-          "offset": "8",
-          "nibble": "F"
+          "offset": "8"
         }
       }
     },
@@ -1212,11 +1414,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "F2",
-          "offset": "254",
-          "nibble": "F"
+          "offset": "254"
         }
       }
     },
@@ -1233,11 +1434,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "FF",
-          "offset": "0",
-          "nibble": "F"
+          "offset": "0"
         }
       }
     },
@@ -1254,11 +1454,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "FF",
-          "offset": "1",
-          "nibble": "F"
+          "offset": "1"
         }
       }
     },
@@ -1275,11 +1474,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "F3",
-          "offset": "1",
-          "nibble": "F"
+          "offset": "1"
         }
       }
     },
@@ -1338,11 +1536,10 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.endF",
         "values": {
           "byte": "F1",
-          "offset": "0",
-          "nibble": "F"
+          "offset": "0"
         }
       }
     },
@@ -1590,6 +1787,191 @@
       }
     },
     {
+      "name": "packed, filler false, low: FF FF",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {
+          "byte": "FF",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 FF FF",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {
+          "byte": "FF",
+          "offset": "1"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: F2 FF",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {
+          "byte": "F2",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 FC",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 2C",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "2C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 0C",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0C",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 1F FC",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 F0",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {
+          "byte": "F0",
+          "offset": "1"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 0F",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0F",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
       "name": "packed, filler true: no bytes",
       "params": {
         "format": "packed",
@@ -1635,7 +2017,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "7C",
           "offset": "0",
@@ -1655,7 +2037,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "7D",
           "offset": "0",
@@ -1709,7 +2091,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "1C",
           "offset": "1",
@@ -1729,7 +2111,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "1D",
           "offset": "1",
@@ -1783,7 +2165,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "7C",
           "offset": "2",
@@ -1803,7 +2185,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "7D",
           "offset": "2",
@@ -1857,7 +2239,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "0C",
           "offset": "7",
@@ -1877,7 +2259,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "0D",
           "offset": "7",
@@ -1931,7 +2313,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "0C",
           "offset": "8",
@@ -1951,7 +2333,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "0D",
           "offset": "8",
@@ -2193,7 +2575,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "0D",
           "offset": "0",
@@ -2333,6 +2715,217 @@
       }
     },
     {
+      "name": "packed, filler true: FF FF",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 FF FF",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3132"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: F2 FF",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "F2",
+          "offset": "0",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 FC",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 2C",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "byte": "2C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: C2",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "C2",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: D2",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "D2",
+          "offset": "0",
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 0C",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "byte": "0C",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 1F FC",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 F0",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "F0",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 0F",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313230"
+        }
+      }
+    },
+    {
       "name": "packed, filler true, low: no bytes",
       "params": {
         "format": "packed",
@@ -2381,7 +2974,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "C8",
           "offset": "0",
@@ -2402,7 +2995,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "D8",
           "offset": "0",
@@ -2459,7 +3052,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "C6",
           "offset": "1",
@@ -2480,7 +3073,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "D6",
           "offset": "1",
@@ -2537,7 +3130,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "C8",
           "offset": "2",
@@ -2558,7 +3151,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "D8",
           "offset": "2",
@@ -2615,7 +3208,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "C3",
           "offset": "7",
@@ -2636,7 +3229,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "D3",
           "offset": "7",
@@ -2693,7 +3286,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "C7",
           "offset": "8",
@@ -2714,7 +3307,7 @@
         }
       },
       "error": {
-        "key": "encode.bcd.decode.errors.notDigit",
+        "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
           "byte": "D7",
           "offset": "8",
@@ -3112,6 +3705,225 @@
       "out": {
         "out": {
           "hex": "3031"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: FF FF",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 FF FF",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3231"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: F2 FF",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "32"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 FC",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 2C",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "2C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: C2",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "byte": "C2",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: D2",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "byte": "D2",
+          "offset": "0",
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 0C",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0C",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 1F FC",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "1"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 F0",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "323130"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 0F",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "0F",
+          "offset": "1",
+          "nibble": "0"
         }
       }
     },
@@ -3814,6 +4626,206 @@
           "byte": "10",
           "offset": "0",
           "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed: FF FF",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 FF FF",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: F2 FF",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F2",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 FC",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 2C",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "32"
+        }
+      }
+    },
+    {
+      "name": "signed: C2",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "C2",
+          "offset": "0",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "signed: D2",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "D2",
+          "offset": "0",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 0C",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313230"
+        }
+      }
+    },
+    {
+      "name": "signed: 1F FC",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 F0",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "F0",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 0F",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313230"
         }
       }
     },
@@ -4563,6 +5575,217 @@
       }
     },
     {
+      "name": "signed, low: FF FF",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 FF FF",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: F2 FF",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F2",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 FC",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 2C",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "2C",
+          "offset": "0",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, low: C2",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "32"
+        }
+      }
+    },
+    {
+      "name": "signed, low: D2",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d32"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 0C",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "0C",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 1F FC",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 F0",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "323130"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 0F",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "0F",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
       "name": "unpacked: no bytes",
       "params": {
         "format": "unpacked"
@@ -4992,6 +6215,204 @@
         "key": "encode.bcd.decode.errors.notUnpacked",
         "values": {
           "byte": "10",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: FF FF",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "FF",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 FF FF",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: F2 FF",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "F2",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 FC",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 2C",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "2C",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: C2",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "C2",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: D2",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "D2",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 0C",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 1F FC",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "1F",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 F0",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 0F",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
           "offset": "0"
         }
       }

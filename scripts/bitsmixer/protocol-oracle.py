@@ -33,6 +33,7 @@ import os
 import re
 import struct
 import sys
+import unicodedata
 
 sys.dont_write_bytecode = True
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -236,8 +237,18 @@ def checksum_made():
 
 
 def shown(c):
-    """A character as a message shows it"""
-    return f"U+{ord(c):04X}" if ord(c) < 32 or ord(c) == 127 else c
+    """A character as a message shows it: quoted, or by its name when it can't be seen"""
+    named = {" ": "a space", "\t": "a tab", "\n": "a line break", "\r": "a line break", "\u00a0": "a no-break space"}
+    if c in named:
+        return named[c]
+    if 0xDC80 <= ord(c) <= 0xDCFF:
+        return f"the byte 0x{ord(c) - 0xDC00:02X}"
+    return f"U+{ord(c):04X}" if unicodedata.category(c) in ("Cc", "Cf", "Zs", "Zl", "Zp") else f'"{c}"'
+
+
+def characters(data):
+    """UTF-8's characters, a byte that is none of one as a lone surrogate"""
+    return data.decode("utf-8", errors="surrogateescape")
 
 
 def luhn_sum(digits):
@@ -248,7 +259,7 @@ def luhn_sum(digits):
 
 
 def luhn(p, ins):
-    text = ins["in"].decode("utf-8")
+    text = characters(ins["in"])
     for i, c in enumerate(text, 1):
         if c not in "0123456789 -":
             raise Refused("notDigit", found=shown(c), position=i)
@@ -256,7 +267,7 @@ def luhn(p, ins):
     if not digits:
         raise Refused("noDigits")
     check = next(d for d in "0123456789" if luhn_sum(digits + d) == 0)
-    return {"out": number(int(check)), "valid": bytes([luhn_sum(digits) == 0])}
+    return {"valid": bytes([luhn_sum(digits) == 0]), "out": number(int(check))}
 
 
 def luhn_standard():
@@ -270,6 +281,12 @@ def luhn_standard():
                       one("the same IMEI with its check digit", "260531793113837", 7, True),
                       one("1789372997", "1789372997", 4, False),
                       one("17893729974, whole", "17893729974", 5, True)]}
+
+
+# Bytes that aren't UTF-8 after a digit: (what they are, the bytes, the first wrong one, its place)
+NOT_UTF8 = [("a byte of Latin-1", b"\xe91", "E9", 1), ("a lone continuation byte", b"2\x80", "80", 2),
+            ("half a character at the end", b"\xe2\x82", "E2", 1), ("a byte no character has", b"\xff", "FF", 1),
+            ("a surrogate", b"\xed\xa0\x80", "ED", 1), ("an overlong zero", b"\xc0\x80", "C0", 1)]
 
 
 def luhn_made():
@@ -292,13 +309,18 @@ def luhn_made():
     add("09 for 90, the change of places it can't find", "4111 1109 1111")
     add("90, the same", "4111 1190 1111")
     add("spaces and hyphens at both ends", " - 7 9-9  2 - ")
-    for name, text, found, at in (("a letter", "4111 1111 1l11", "l", 12), ("a line break", "4111\n", "U+000A", 5),
-                                  ("a tab", "\t4111", "U+0009", 1), ("a dot", "4111.1111", ".", 5),
-                                  ("a letter after two of several bytes", "1-π", "π", 3),
-                                  ("a digit of another script", "12٣", "٣", 3),
-                                  ("a no-break space", "41\u00a011", "\u00a0", 3),
-                                  ("a character of four bytes", "7992😀", "😀", 5)):
+    for name, text, found, at in (("a letter", "4111 1111 1l11", '"l"', 12), ("a line break", "4111\n", "a line break", 5),
+                                  ("a tab", "\t4111", "a tab", 1), ("a dot", "4111.1111", '"."', 5),
+                                  ("a letter after two of several bytes", "1-π", '"π"', 3),
+                                  ("a digit of another script", "12٣", '"٣"', 3),
+                                  ("a no-break space", "41\u00a011", "a no-break space", 3),
+                                  ("a zero width space", "41\u200b11", "U+200B", 3), ("a byte order mark", "\ufeff41", "U+FEFF", 1),
+                                  ("an ideographic space", "4\u3000", "U+3000", 2), ("a zero byte", "4\0", "U+0000", 2),
+                                  ("a character of four bytes", "7992😀", '"😀"', 5)):
         cases.append(refuses(op, f"{name} is refused", {}, {"in": textv(text)}, "notDigit", found=found, position=at))
+    for name, data, byte, at in NOT_UTF8:
+        cases.append(refuses(op, f"{name} is refused", {}, {"in": hexv(b"41 1" + data)}, "notDigit",
+                             found=f"the byte 0x{byte}", position=4 + at))
     for name, text in (("an empty text", ""), ("only spaces and hyphens", " - ")):
         cases.append(refuses(op, f"{name} is refused", {}, {"in": textv(text)}, "noDigits"))
     return cases
@@ -473,17 +495,22 @@ def swapped(p, text):
 
 
 def bcd_encode(p, ins):
-    text, sign = ins["in"].decode("utf-8"), ""
-    digits = text
+    digits, sign, written = "", "", ""
+    for i, c in enumerate(characters(ins["in"]), 1):
+        if c == " ":
+            continue
+        if c in "+-" and not digits and not written:
+            if p["format"] != "signed":
+                raise Refused("sign", found=shown(c))
+            written = {"+": "C", "-": "D"}[c]
+        elif c in "0123456789":
+            digits += c
+        else:
+            raise Refused("notDigit", found=shown(c), position=i)
     if p["format"] == "signed":
-        sign = p["plain"].upper()
-        if text[:1] in ("+", "-"):
-            sign, digits = {"+": "C", "-": "D"}[text[0]], text[1:]
+        sign = written or p["plain"].upper()
         if not digits:
             raise Refused("noDigits")
-    for i, c in enumerate(digits, 1 + len(text) - len(digits)):
-        if c not in "0123456789":
-            raise Refused("notDigit", found=shown(c), position=i)
     if p["format"] == "unpacked":
         return {"out": bytes(int(d) for d in digits)}
     halves = digits + sign
@@ -517,6 +544,10 @@ def bcd_decode(p, ins):
         if i >= end and h != "F":
             refuse("afterFiller", i)
         if i < end and h not in "0123456789":
+            if p["format"] == "packed" and not halves[i:].strip("F"):
+                raise Refused("endF", byte=f"{data[i // 2]:02X}", offset=i // 2)
+            if p["format"] == "packed" and halves[i:] in ("C", "D"):
+                refuse("signAtEnd", i)
             refuse("notDigit", i)
     return {"out": (minus + halves[:end]).encode()}
 
@@ -578,18 +609,27 @@ def bcd_encode_made():
         for t in texts:
             name = t if len(t) < 20 else f"{len(t)} digits"
             cases.append(answer(op, f"{said(params)}: {name or 'an empty text'}", params, {"in": textv(t)}))
-        for t, found, at in (("12.5", ".", 3), ("1 2", " ", 2), ("12\n", "U+000A", 3), ("1٣", "٣", 2), ("4x", "x", 2),
-                             ("7😀", "😀", 2), ("1-2", "-", 2), ("1é2", "é", 2)):
+        for t in ("1 2", " 12 34 5 ", "9  0"):
+            cases.append(answer(op, f"{said(params)}: {t!r}, its spaces skipped", params, {"in": textv(t)}))
+        for t, found, at in (("12.5", '"."', 3), ("12\n", "a line break", 3), ("1٣", '"٣"', 2), ("4x", '"x"', 2),
+                             ("7😀", '"😀"', 2), ("1-2", '"-"', 2), ("1é2", '"é"', 2), ("1\t2", "a tab", 2),
+                             ("12 a", '"a"', 4), ("1\u00a02", "a no-break space", 2), ("1\u202f2", "U+202F", 2)):
             cases.append(refuses(op, f"{said(params)}: {t!r} is refused", params, {"in": textv(t)}, "notDigit",
                                  found=found, position=at))
+        for name, data, byte, at in NOT_UTF8:
+            cases.append(refuses(op, f"{said(params)}: {name} is refused", params, {"in": hexv(b"4 1" + data)}, "notDigit",
+                                 found=f"the byte 0x{byte}", position=3 + at))
         if params["format"] == "signed":
-            for t in ("", "+", "-"):
+            for t in (" -12", "- 1 2", "+ 123"):
+                cases.append(answer(op, f"{said(params)}: {t!r}, its spaces skipped", params, {"in": textv(t)}))
+            for t in ("", "+", "-", "  ", "- "):
                 cases.append(refuses(op, f"{said(params)}: {t!r} has no digits", params, {"in": textv(t)}, "noDigits"))
             cases.append(refuses(op, f"{said(params)}: two signs", params, {"in": textv("+-1")}, "notDigit",
-                                 found="-", position=2))
+                                 found='"-"', position=2))
         else:
-            cases.append(refuses(op, f"{said(params)}: a sign is refused", params, {"in": textv("-1")}, "notDigit",
-                                 found="-", position=1))
+            for t, found in (("-1", '"-"'), (" +12", '"+"'), ("-", '"-"')):
+                cases.append(refuses(op, f"{said(params)}: {t!r}, a sign, is refused", params, {"in": textv(t)}, "sign",
+                                     found=found))
         cases.append(answer(op, f"{said(params)}: {BIG} digits (past 1 MiB)", params, {"in": repeated(BIG, "1234567")}))
     return cases
 
@@ -610,7 +650,7 @@ def bcd_decode_made():
                 for end in "CDF":
                     add(params, bytes.fromhex(swapped(params | {"order": params.get("order")}, d[:-1] + end)) if n else b"")
         for b in ("FF", "12FF", "12F3FF", "123FFF", "1F23", "F1", "1F", "12A4", "4B", "0C0C", "0D", "1E", "AA", "00A0",
-                  "0A", "09", "99", "10"):
+                  "0A", "09", "99", "10", "FFFF", "12FFFF", "F2FF", "12FC", "2C", "C2", "D2", "120C", "1FFC", "12F0", "120F"):
             add(params, bytes.fromhex(b))
         # Bytes that are digits in every format but the signed one, whose sign is refused after them
         text = "\x01\x05\x09" if params["format"] == "unpacked" else "\x12\x34\x56\x78\x09"
@@ -623,6 +663,9 @@ def bcd_decode_made():
 
 
 def leb128(n, form):
+    if form == "int64":  # Protobuf's: the 64 bits as an unsigned number
+        assert -(1 << 63) <= n < 1 << 63
+        n, form = n % (1 << 64), "unsigned"
     if form == "zigzag":
         n = 2 * n if n >= 0 else 2 * -n - 1
     groups = 1
@@ -648,6 +691,8 @@ def leb128_encode(p, ins):
         n = integer(b)
         if n < 0 and p["form"] == "unsigned":
             raise Refused("negativeItem" if is_list else "negative", value=n, **at)
+        if p["form"] == "int64" and not -(1 << 63) <= n < 1 << 63:
+            raise Refused("notInt64Item" if is_list else "notInt64", value=n, **at)
         out += leb128(n, p["form"])
     return {"out": out}
 
@@ -655,6 +700,7 @@ def leb128_encode(p, ins):
 def leb128_numbers(p, data):
     """The numbers one by one: (the number, the offset after it)"""
     bits = {"w32": 32, "w64": 64, "w128": 128, "any": 1024}[p["width"]]
+    chosen, bits = bits, 64 if p["form"] == "int64" else bits
     most, at = -(-bits // 7), 0
     while at < len(data):
         end = next((i for i in range(at, len(data)) if data[i] < 128), len(data))
@@ -675,26 +721,44 @@ def leb128_numbers(p, data):
             raise Refused("tooWide", offset=at, bits=bits)
         if p["form"] == "zigzag":
             n = -(n + 1) // 2 if n % 2 else n // 2
+        if p["form"] == "int64":
+            n -= 1 << 64 if n >> 63 else 0
+            if not -(1 << chosen - 1) <= n < 1 << chosen - 1:
+                raise Refused("tooWide", offset=at, bits=chosen)
         at = end + 1
         yield n, at
 
 
+def failed(op, refused):
+    """An output that fails while others don't"""
+    return {"error": {"key": f"{op}.errors.{refused.key}", "values": refused.values}}
+
+
 def leb128_decode(p, ins):
-    data, found, at = ins["in"], [], 0
+    data, found, at, fault = ins["in"], [], 0, None
     reader = leb128_numbers(p, data)
     while not p["count"] or len(found) < p["count"]:
         try:
             n, at = next(reader)
         except StopIteration:
             break
+        except Refused as e:
+            if not found:
+                raise
+            fault = Refused(e.key + "Later", **e.values, before=len(found))
+            break
         found.append(n)
-    if len(found) < p["count"]:
-        raise Refused("tooFew", found=len(found), count=p["count"])
+    if not fault and len(found) < p["count"]:
+        fault = Refused("tooFew", found=len(found), count=p["count"])
+        if not found:
+            raise fault
     width = {"w32": 32, "w64": 64, "w128": 128, "any": None}[p["width"]]
     signed = p["form"] != "unsigned"
-    out = {"out": numbers(found, width, signed), "rest": data[at:]}
-    if found:
-        out["first"] = number(found[0], width, signed)
+    op = "bridge.leb128.decode"
+    if fault:  # the first number is right whatever comes after it
+        return {"first": number(found[0], width, signed), "out": failed(op, fault), "rest": failed(op, fault)}
+    out = {"first": number(found[0], width, signed) if found else failed(op, Refused("noNumbers")),
+           "out": numbers(found, width, signed), "rest": data[at:]}
     if len(found) > 1000:  # too many to write one by one: the list value itself (engine/list.h)
         items = [number(n, width, signed) for n in found]
         ends = list(itertools.accumulate(map(len, items)))
@@ -716,9 +780,10 @@ LEB128_TABLES = [
     ("Protobuf's Encoding page", "unsigned", [(1, "01"), (150, "9601")]),
     ("Protobuf's Encoding page", "zigzag",
      [(0, "00"), (-1, "01"), (1, "02"), (-2, "03"), (0x7FFFFFFF, "feffffff0f"), (-0x80000000, "ffffffff0f"), (-500, "e707")]),
+    ("Protobuf's Encoding page, an int64", "int64", [(-2, "feffffffffffffffff01")]),
 ]
 LEB128_SOURCE = ("DWARF Debugging Information Format 5, tables 7.7 and 7.8; the Encoding page of Protobuf's "
-                 "documentation (150, and ZigZag's table with its varints, 0xfffffffe, 0xffffffff and 999, "
+                 "documentation (150, -2 as an int64, and ZigZag's table with its varints, 0xfffffffe, 0xffffffff and 999, "
                  "in groups by hand); the Wikipedia article on LEB128 (624485, -123456); read 2026-12-24")
 
 
@@ -747,8 +812,8 @@ def edges(bits):
 
 def leb128_encode_made():
     op, cases = "bridge.leb128.encode", []
-    for form in ("unsigned", "signed", "zigzag"):
-        ns = [n for n in edges(70) if n >= 0 or form != "unsigned"]
+    for form in ("unsigned", "signed", "zigzag", "int64"):
+        ns = [n for n in edges(70) if (n >= 0 or form != "unsigned") and (form != "int64" or -(1 << 63) <= n < 1 << 63)]
         cases.append(answer(op, f"{form}: the edges of every length to 70 bits", {"form": form}, {"in": numbers(ns)}))
         for n in (0, 1, 63, 64, 127, 128, 300, (1 << 64) - 1, 1 << 64, (1 << 128) - 1, (1 << 1024) - 1):
             cases.append(answer(op, f"{form}: {n if n < 1 << 65 else f'a number of {n.bit_length()} bits'}",
@@ -767,6 +832,10 @@ def leb128_encode_made():
                              "itemType", position=1, type="text"))
     cases.append(refuses(op, "unsigned: the third item is below zero", {}, {"in": numbers([1, 2, -3])}, "negativeItem",
                          position=3, value=-3))
+    for n in (1 << 63, -(1 << 63) - 1):
+        cases.append(refuses(op, f"int64: {n}", {"form": "int64"}, {"in": hexv(number(n))}, "notInt64", value=n))
+        cases.append(refuses(op, f"int64: a list with {n}", {"form": "int64"}, {"in": numbers([1, n])}, "notInt64Item",
+                             position=2, value=n))
     cases.append(refuses(op, "unsigned: -1", {}, {"in": hexv(number(-1))}, "negative", value=-1))
     return cases
 
@@ -779,16 +848,25 @@ def leb128_decode_made():
 
     def add(name, data, **params):
         cases.append(answer(op, name, params, {"in": hexv(data) if isinstance(data, bytes) else data}))
-    for form in ("unsigned", "signed", "zigzag"):
+    for form in ("unsigned", "signed", "zigzag", "int64"):
         for width, bits in (("w32", 32), ("w64", 64), ("w128", 128), ("any", 1024)):
             unsigned = form == "unsigned"
             most = -(-bits // 7)
+            if form == "int64":
+                most, bits = 10, min(bits, 64)
             top, low = (1 << bits) - 1 if unsigned else (1 << bits - 1) - 1, 0 if unsigned else -(1 << bits - 1)
             ns = [n for n in edges(min(bits, 140)) if low <= n <= top] + [top, low]
             both = dict(form=form, width=width)
             add(f"{form}, {width}: every length to the width", b"".join(leb128(n, form) for n in ns), **both)
-            add(f"{form}, {width}: one past the highest", leb128(top + 1, form), **both)
-            if not unsigned:
+            if form == "int64":  # past them its 64 bits come round to the other sign
+                add(f"{form}, {width}: 2^64", leb128(1 << 64, "unsigned"), **both)
+                add(f"{form}, {width}: -2 cut to 32 bits, 4294967294", bytes.fromhex("feffffff0f"), **both)
+                for n in (1 << 31, -(1 << 31) - 1):
+                    add(f"{form}, {width}: {n}, an int32's bounds passed by one", leb128(n, form), **both)
+                    add(f"{form}, {width}: the same after a number", b"\x07" + leb128(n, form), **both)
+            else:
+                add(f"{form}, {width}: one past the highest", leb128(top + 1, form), **both)
+            if not unsigned and form != "int64":
                 add(f"{form}, {width}: one past the lowest", leb128(low - 1, form), **both)
             for pad, name in ((b"\x80", "zeros"), (b"\xff", "ones")):
                 for n in (most - 1, most, most + 1):
@@ -802,6 +880,16 @@ def leb128_decode_made():
     add("no bytes: an empty list, and no first number", b"")
     add("no bytes, one number asked for", b"", count=1)
     add("cut after two whole numbers", bytes.fromhex("0196018080"))
+    add("a text read as numbers: the first is right", bytes.fromhex("03e4bda0"))
+    add("the same, one number", bytes.fromhex("03e4bda0"), count=1)
+    add("cut before the number Count asks for", bytes.fromhex("0196018080"), count=3)
+    add("a number too long after a whole one", b"\x05" + b"\x80" * 11 + b"\x01")
+    add("a number too wide after two whole ones", b"\x05\x06" + leb128(1 << 64, "unsigned") + b"\x07")
+    for n in (62, 63, 64, 69, 70):  # where 64 bits stop being enough to read a number
+        for form in ("unsigned", "signed", "zigzag"):
+            for v in ((1 << n) - 1, 1 << n) + ((-(1 << n), -(1 << n) - 1) if form != "unsigned" else ()):
+                for width in ("w64", "w128", "any"):
+                    add(f"{form}, {width}: {v}, then 1", leb128(v, form) + leb128(1, form), form=form, width=width)
     add("a cut number after the ones asked for is Rest", bytes.fromhex("0196018080"), count=2)
     add("fewer than asked for", bytes.fromhex("010203"), count=4)
     add("as many as asked for", bytes.fromhex("010203"), count=3)
@@ -864,6 +952,8 @@ def emv_header(p, rest, offset):
     if tag_size == len(rest):
         raise Cut
     first = rest[tag_size]
+    if first == 128:
+        raise Refused("lengthIndefinite", offset=offset)
     more = 0 if first < 128 else first - 128
     if first >= 128 and not 1 <= more <= 4:
         raise Refused("lengthForm", offset=offset, byte=f"{first:02X}")
@@ -888,6 +978,9 @@ def tlv_elements(p, data, start, depth):
             out.append({"padding": True, "offset": offset, "length": zeros})
             at += zeros
             continue
+        if p["form"] == "emv" and set(rest) == {255}:
+            out.append({"padding": True, "offset": offset, "length": len(rest)})
+            break
         try:
             said_tag, header, length, written_length, nested = (
                 emv_header if p["form"] == "emv" else fixed_header)(p, rest, offset)
@@ -1003,6 +1096,14 @@ def tlv_made():
         ("zeros before, between and after the elements", b"\0" + tlv("50", b"A") + b"\0\0\0" + tlv("87", b"\1") + b"\0\0"),
         ("zeros inside a constructed one", tlv("A5", b"\0\0" + tlv("50", b"A") + b"\0")),
         ("only zeros", bytes(5)),
+        ("FF to the end", tlv("50", b"A") + b"\xff" * 9),
+        ("one FF at the end", tlv("50", b"A") + b"\xff"),
+        ("only FF", b"\xff" * 6),
+        ("zeros, then FF to the end", tlv("50", b"A") + b"\0\0\xff\xff\xff"),
+        ("FF to its parent's end", tlv("70", tlv("50", b"A") + b"\xff" * 5) + tlv("87", b"\1")),
+        ("FF between two elements: a tag too long", tlv("50", b"A") + b"\xff" * 5 + tlv("87", b"\1")),
+        ("a tag of FF 21", bytes.fromhex("FF2103500141")),
+        ("two FF and a byte that is none", tlv("50", b"A") + b"\xff\xff\1"),
         ("an empty constructed one", tlv("A5", b"")),
         ("a constructed one inside two", tlv("6F", tlv("84", b"\1") + tlv("A5", tlv("BF0C", tlv("9F5A", b"\2"))))),
         ("a child past its parent", tlv("6F", bytes.fromhex("8405A0")) + tlv("50", b"after")),

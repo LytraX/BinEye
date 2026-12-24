@@ -4,7 +4,7 @@
   "ports": {
     "in": {
       "label": "Digits",
-      "tooltip": "A text of the digits 0 to 9, or a list of them. Signed packed also takes a + or - before them"
+      "tooltip": "The digits 0 to 9 as text, with spaces anywhere between them, or a list of such texts. Signed packed also takes a + or - before the digits"
     },
     "out": { "label": "BCD", "tooltip": "The digits' bytes" }
   },
@@ -25,18 +25,19 @@
       "values": { "zeroFirst": "Zero first", "zeroLast": "Zero last", "fLast": "F last" }
     },
     "plain": {
-      "label": "No sign",
+      "label": "Without a sign",
       "tooltip": "The sign written for a number without one: C, a plus, or F, unsigned",
       "values": { "c": "C", "f": "F" }
     }
   },
   "errors": {
-    "notDigit": "{{found}} at character {{position}} isn't a digit",
+    "notDigit": "Character {{position}} is {{found}}, not a digit",
+    "sign": "The number starts with {{found}}: choose Signed packed to keep its sign, or take it out",
     "noDigits": "There are no digits to give a sign to"
   },
   "examples": {
     "price": "A signed number: its digits, then C for plus or D for minus.",
     "phone": "A phone number as GSM stores it: the low half of each byte first, and F after an odd number of digits.",
-    "point-refused": "A decimal point isn't a digit: take it out of the text first."
+    "point-refused": "A decimal point is refused: take it out of the text first."
   }
 }

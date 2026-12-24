@@ -154,7 +154,7 @@
             "outcome": "error",
             "error": "encode.bcd.encode.errors.notDigit",
             "errorValues": {
-              "found": ".",
+              "found": "\".\"",
               "position": "3"
             }
           }

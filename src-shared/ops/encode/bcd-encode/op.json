@@ -11,6 +11,9 @@
     "comp-3",
     "tbcd",
     "nibbles",
+    "phone number",
+    "gsm",
+    "cobol",
     "digits to bytes"
   ],
   "since": "4.4.0",

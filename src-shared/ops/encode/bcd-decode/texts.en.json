@@ -26,6 +26,8 @@
   },
   "errors": {
     "notDigit": "{{nibble}} in the byte 0x{{byte}} at offset {{offset}} isn't a digit",
+    "signAtEnd": "The last half byte is {{nibble}}, a sign: choose Signed packed to read it",
+    "endF": "The digits end with F in the byte 0x{{byte}} at offset {{offset}}: turn on F fills the end",
     "notUnpacked": "The byte 0x{{byte}} at offset {{offset}} isn't one digit: unpacked BCD has 00 to 09",
     "notSign": "The last half byte is {{nibble}}, in the byte 0x{{byte}} at offset {{offset}}: a sign is C, D or F",
     "afterFiller": "{{nibble}} in the byte 0x{{byte}} at offset {{offset}} comes after the F that ends the digits",

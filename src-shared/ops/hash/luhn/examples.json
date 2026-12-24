@@ -28,9 +28,10 @@
       },
       "steps": [
         {
-          "name": "Check digit",
+          "name": "Digit to add",
           "request": {
-            "node": "luhn"
+            "node": "luhn",
+            "port": "out"
           },
           "expect": {
             "outcome": "value",
@@ -146,7 +147,7 @@
             "outcome": "error",
             "error": "hash.luhn.check-digit.errors.notDigit",
             "errorValues": {
-              "found": "O",
+              "found": "\"O\"",
               "position": "6"
             }
           }
