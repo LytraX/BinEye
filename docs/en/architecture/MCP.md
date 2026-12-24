@@ -74,7 +74,7 @@ them by the entries of the BinEyes that run, and by their pipes or sockets
 `tools.ts`, `document-tools.ts`, `recent-tools.ts` and `picture-tool.ts` (the tools), `live.ts` (a document open in a window), `messages.ts`
 (what the server asks a window, and what its page answers).
 
-**The switch.** _Let agents use BinEye_, in Settings, Agents, is off at first. While it's off the
+**The switch.** *Let agents use BinEye*, in Settings, Agents, is off at first. While it's off the
 server starts, lists its tools, and answers `find_ops`, `describe_op` and `read_guide`; every other
 call gets the sentence that says where to turn it on (`mcp.app.off`). It's read at each call, so
 nothing is restarted.
@@ -82,23 +82,23 @@ nothing is restarted.
 **The question.** Work on files needs none: the folders allow it. The first call that needs the app's
 windows, or a document open in them, makes BinEye ask, in the window used last, whether the agent may:
 
-| Answer                    | Counts for                                                                                                                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| _Allow once_              | this server process, in every window, also those opened later                                                                                                                   |
-| _Always allow_            | every server of that name. The names are in Settings, Agents, where one can be removed                                                                                          |
-| _Don't allow_             | this server process: it isn't asked about again                                                                                                                                 |
-| none, the question closed | nothing: the next call asks anew                                                                                                                                                |
-| none within 55 seconds    | the call says that BinEye waits for the user; the question stays, and its answer counts for the next call. It's under a minute because a client may give up on a call after one |
+| Answer | Counts for |
+| --- | --- |
+| *Allow once* | this server process, in every window, also those opened later |
+| *Always allow* | every server of that name. The names are in Settings, Agents, where one can be removed |
+| *Don't allow* | this server process: it isn't asked about again |
+| none, the question closed | nothing: the next call asks anew |
+| none within 55 seconds | the call says that BinEye waits for the user; the question stays, and its answer counts for the next call. It's under a minute because a client may give up on a call after one |
 
 The name is what the client says of itself (`clientInfo` in `initialize`, or in a request's `_meta`
 in the current generation). **It proves nothing:** any program of the user's can give any name, so
-_Always allow_ spares a question and keeps nobody out. What keeps others out is that only the same
+*Always allow* spares a question and keeps nobody out. What keeps others out is that only the same
 user can open the pipe or the socket. The first name a process gives stays its name, bounded to 120
 bytes, on one line, without characters that aren't seen.
 
-**Connected.** From then on every window shows the agent, with _Stop_ (HOST.md). _Stop_ ends the
+**Connected.** From then on every window shows the agent, with *Stop* (HOST.md). *Stop* ends the
 session in all windows, and the call under way; the server goes on running, and each later call says
-that the user stopped it. A call that was ended, by _Stop_ or by its time, says which file it had
+that the user stopped it. A call that was ended, by *Stop* or by its time, says which file it had
 written by then, and a document's new revision (`headless/written.ts`). A new server process is a new session.
 
 **The tools** only this server has (`tools/index.ts` leaves them out of `bineye-cli`'s):
@@ -209,7 +209,7 @@ only the user's own undo goes to where the step was.
   looks again once the window has left the tool: what the user did meanwhile keeps the document open.
 
 **Stopped in the middle.** An edit, a save or a close is one message to the window, so it is made whole or not
-at all. The reply says which when the window said so, also after _Stop_. When it didn't (it closed, or took too
+at all. The reply says which when the window said so, also after *Stop*. When it didn't (it closed, or took too
 long), the reply says that this isn't known and what to look at. A change that was made is always told, with
 the revision that is known, also when the window is gone before it gave its new copy.
 
