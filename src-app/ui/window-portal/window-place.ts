@@ -1,6 +1,6 @@
 /**
- * Where a window the page opens goes (UI.md, "The sidebar's window"): pure functions over
- * rectangles in the browser's screen coordinates, y downwards. A window's rectangle is the whole
+ * Where a window the page opens goes (node-canvas/README.md, "The sidebar's window"): pure functions
+ * over rectangles in the browser's screen coordinates, y downwards. A window's rectangle is the whole
  * window's, its frame in it (`outerWidth`, `resizeTo`): the browser's zoom of the page changes
  * neither that nor the screens, while the content's own size (`innerWidth`) is in zoomed pixels.
  * The rules for a saved place are the desktop's (src-bin/infrastructure/WindowPlacement.cpp,

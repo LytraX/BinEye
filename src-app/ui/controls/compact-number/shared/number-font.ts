@@ -27,7 +27,8 @@ const pageBody = (): HTMLElement | null => document.body;
 /**
  * The advance width of one glyph of a monospace font, in em, measured once per font in the page's
  * document, whose fonts every window's are (a hidden span at 100px, laid out by the same CSS font
- * matching as the rows), and cached; `undefined` where nothing can be measured (jsdom: no layout, so a width of 0).
+ * matching as the rows), and cached; `undefined` where nothing can be measured (jsdom: no layout, so a
+ * width of 0).
  */
 export function measureCharWidthRatio(
   family: string = COMPACT_NUMBER_FONT.family,

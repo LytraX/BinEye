@@ -12,7 +12,6 @@ import {
 import { CalculatorNode } from '@shared/tools/words/domain/nodes';
 import { isKind } from '@shared/tools/words/node-types/models';
 import { useSidebarWindowItem } from '@features/node-canvas/monitor-sidebar/sidebar-window-controls';
-import { monitorKindOf } from '../../monitor-sidebar/monitor-tabs';
 import { sidebarWindow } from '../../monitor-sidebar/sidebar-window';
 import { useIdentityItems } from '../base/identity-items';
 import { MonitorFormats } from './monitor-formats';
@@ -59,7 +58,7 @@ export function MonitorNodeMoreMenu({ active, copyText }: MoreMenuProps) {
   return (
     <ContextMenu anchorEl={place} open={isOpened} onClose={hideMoreMenu}>
       {block}
-      {node && monitorKindOf(node) && windowItem(node.id, hideMoreMenu)}
+      {node && windowItem(node.id, hideMoreMenu)}
       <ContextMenu.Item
         label={t('ui.copyAllValues')}
         show={copyText !== undefined}

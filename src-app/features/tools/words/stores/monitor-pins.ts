@@ -1,8 +1,9 @@
 /**
  * The pinned tabs of the calculator's monitor sidebar, on this device
  * (docs/en/architecture/formats/OTHER_PERSISTED_DATA.md): a key of the settings layer with an entry
- * for each sheet, by its id, which holds the panel's pins and those of the sidebar's own window. A sheet's id is its own in every document, so a document needs no
- * identity: an unsaved one's pins are kept too, and two copies of a file have the same.
+ * for each sheet, by its id, which holds the panel's pins and those of the sidebar's own window. A
+ * sheet's id is its own in every document, so a document needs no identity: an unsaved one's pins are
+ * kept too, and two copies of a file have the same.
  * Nothing of it is in the document or its session, so pinning is never an edit.
  */
 import type { PinsBackend } from '@features/node-canvas/monitor-sidebar/sidebar-store';
