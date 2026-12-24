@@ -295,3 +295,17 @@ it('says "no value" for a wire that brings none, never the root', () => {
   rerender(field(false));
   expect(words()).toBe('');
 });
+
+it('keeps the error of the node that gives the expression out of its own line', () => {
+  mockTrailer = { format: FORMAT.json };
+  mockCount = { state: 'error', error: { key: 'engine.errors.base64Char', values: {} } };
+  const q = sheet('json');
+  const field = (wiredEmpty: boolean) => (
+    <QueryField nodeId={q} value="" wiredText="" wiredEmpty={wiredEmpty} active />
+  );
+  const { container, rerender } = render(field(false));
+  const error = () => container.querySelector('[data-bm-query-count="error"]');
+  expect(error()).not.toBeNull();
+  rerender(field(true));
+  expect(error()).toBeNull();
+});

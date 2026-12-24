@@ -177,6 +177,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: the list that opens when a wire is dropped on the sheet draws a record's port with its own mark. It
   looked like a text's.
 - BitsMixer: an Image view and an Entropy view name the node that failed, not the one wired to them.
+- BitsMixer: a Query whose expression comes from a node that failed no longer shows that node's error as if
+  the expression were wrong.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22

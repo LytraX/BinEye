@@ -355,6 +355,8 @@ export function QueryField({
   let countLine: React.ReactNode = null;
   if (storedJsonRoot) {
     // Said under the field, with the button (below)
+  } else if (wiredEmpty && count.state === 'error') {
+    // The expression's own node failed, and its error isn't the Query's to show
   } else if (active && count.state === 'error' && !invalid) {
     countLine = (
       <span className={styles.countError} data-bm-query-count="error">
