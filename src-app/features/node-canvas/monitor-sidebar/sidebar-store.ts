@@ -413,6 +413,7 @@ export class SidebarTabs<Mode extends string = never> {
 
   /** The panes' sizes changed */
   resize(layout: PaneLayout): void {
+    if (layout === this.state.layout) return;
     this.put({ layout });
     this.layouts?.write(layout);
   }

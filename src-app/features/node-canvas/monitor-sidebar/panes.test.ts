@@ -72,6 +72,10 @@ describe('the sizes', () => {
     const layout = row(0.25, 0.25, 0.5);
     const next = resizedLayout(layout, paneSizes(layout, 2000), 1, 700);
     expect(paneSizes(next, 2000)).toEqual([500, 700, 800]);
+    // Where it is already: what the shares would give in a larger window stays
+    const small = paneSizes(row(0.75, 0.25), 401);
+    expect(resizedLayout(layout, small, 0, small[0])).toBe(layout);
+    expect(resizedLayout(layout, small, 0, Math.round(small[0]))).toBe(layout);
     // Not drawn yet
     expect(resizedLayout(layout, [0, 0, 0], 0, 5)).toBe(layout);
   });

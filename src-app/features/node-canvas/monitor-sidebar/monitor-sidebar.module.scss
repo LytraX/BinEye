@@ -123,14 +123,25 @@
   min-width: 0;
 }
 
-// The tabs of a pane that isn't the one in use, the one it shows still ahead of the others
-.pane:not([data-in-use]) .columnHeader {
-  [role='tab']:not(:hover) {
-    color: color-mix(in srgb, var(--joy-palette-text-secondary) 55%, transparent);
+// The tabs of a pane that isn't the one in use, the one it shows still ahead of the others, and its line
+// without one
+.pane:not([data-in-use]) {
+  .columnHeader {
+    [role='tab']:not(:hover) {
+      color: color-mix(in srgb, var(--joy-palette-text-secondary) 55%, transparent);
+    }
+
+    [role='tab'][aria-selected='true'] {
+      color: color-mix(in srgb, var(--tab-surface-text) 55%, var(--tab-surface));
+    }
+
+    [role='tab']:is(:not(:hover), [aria-selected='true']) [data-tab-description] {
+      color: color-mix(in srgb, currentColor 80%, transparent);
+    }
   }
 
-  [role='tab'][aria-selected='true'] {
-    color: color-mix(in srgb, var(--tab-surface-text) 55%, var(--tab-surface));
+  .empty {
+    color: color-mix(in srgb, var(--joy-palette-text-tertiary) 55%, transparent);
   }
 }
 

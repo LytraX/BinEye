@@ -63,6 +63,7 @@ const drawnPanes = () => {
     return ids.join('');
   });
 };
+const shares = (...of: number[]) => of.map((share, i) => ({ id: i + 1, share }));
 const inUse = () => paneEls().findIndex(el => el.dataset.inUse === 'true');
 const change = (what: () => unknown) =>
   act(async () => {
@@ -255,6 +256,44 @@ test('the splitter by the keys and by a double click, the sizes kept as shares',
   expect(value()).toBe(220);
   await change(() => fireEvent.doubleClick(splitter));
   expect(stored.panes.map(pane => pane.share)).toEqual([0.5, 0.5]);
+});
+
+test('the splitter changes nothing where it can’t move', async () => {
+  draw();
+  await take(0, 1, 'Split right');
+  await change(() => tabs.resize({ ...stored, panes: shares(0.75, 0.25) }));
+  cleanup();
+  // Too narrow for two, and no whole number of pixels for each
+  size = { width: 401, height: 600 };
+  draw();
+  const splitter = screen.getByRole('separator');
+  const at = ['min', 'now', 'max'].map(name => Number(splitter.getAttribute(`aria-value${name}`)));
+  expect(new Set(at).size).toBe(1);
+  for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End'])
+    await change(() => fireEvent.keyDown(splitter, { key }));
+  await change(() => fireEvent.mouseDown(splitter, { button: 0, clientX: 200 }));
+  for (const clientX of [260, 90, 200])
+    await change(() => fireEvent.mouseMove(window, { buttons: 1, clientX }));
+  await change(() => fireEvent.mouseUp(window));
+  expect(stored.panes).toEqual(shares(0.75, 0.25));
+});
+
+test('Escape in the menu of the strip’s free space leaves the focus in the pane', async () => {
+  draw();
+  await take(0, 1, 'Split right');
+  await take(1, 0, 'Split right');
+  // With a tab, and without
+  for (const [pane, focused] of [
+    [2, () => tabEls(2)[0]],
+    [1, () => within(paneEls()[1]).getByText('Select a gauge.')],
+  ] as const) {
+    (document.activeElement as HTMLElement | null)?.blur();
+    await menuOf(strip(pane));
+    await change(() => fireEvent.keyDown(document.activeElement ?? document, { key: 'Escape' }));
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(focused()));
+    expect(inUse()).toBe(pane);
+  }
 });
 
 test('monitors of one title in two panes say where their inputs come from', async () => {

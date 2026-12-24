@@ -279,13 +279,18 @@ export function paneSizes({ stacked, panes }: PaneLayout, total: number): number
   }
 }
 
-/** The pane at `at` given `size` of the two it and the next one have: the others stay as they are */
+/**
+ * The pane at `at` given `size` of the two it and the next one have: the others stay as they are, and
+ * so do the shares when that is the size it has, which can be another one than its share in a small
+ * window
+ */
 export function resizedLayout(
   layout: PaneLayout,
   sizes: readonly number[],
   at: number,
   size: number
 ): PaneLayout {
+  if (Math.round(size) === Math.round(sizes[at])) return layout;
   const next = [...sizes];
   next[at] = size;
   next[at + 1] = sizes[at] + sizes[at + 1] - size;

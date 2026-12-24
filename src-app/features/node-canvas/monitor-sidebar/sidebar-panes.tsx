@@ -202,6 +202,8 @@ const SidebarPane = memo(function SidebarPane<Mode extends string>({
           // A tab has its own
           if (alone || e.defaultPrevented) return;
           e.preventDefault();
+          // The press took the focus out of the pane: the menu gives it back to what has it here
+          focusIn(e.currentTarget.parentElement);
           setMenuAt({ x: e.clientX, y: e.clientY });
         }}
       >
@@ -221,8 +223,9 @@ const SidebarPane = memo(function SidebarPane<Mode extends string>({
 /** What the splitter after a pane can give it: the pane and the next one keep their least size */
 function limitsOf({ stacked }: PaneLayout, sizes: readonly number[], at: number) {
   const both = sizes[at] + sizes[at + 1];
-  const min = Math.min(PANE_LEAST[stacked ? 'height' : 'width'], both / 2);
-  return { min, max: both - min };
+  const least = Math.min(PANE_LEAST[stacked ? 'height' : 'width'], both / 2);
+  const [min, value, max] = [least, sizes[at], both - least].map(Math.round);
+  return { min: Math.min(min, value), max: Math.max(max, value) };
 }
 
 /** The size of the panes' box, in its own window */
@@ -264,8 +267,11 @@ function useFocusOfGone(box: RefObject<HTMLElement | null>, layout: PaneLayout, 
     const doc = el.ownerDocument;
     if (doc.activeElement !== doc.body) return;
     last.current = null;
-    el.querySelector<HTMLElement>(
-      `[data-monitor-sidebar-pane="${inUse}"] [data-side-panel-focus]`
-    )?.focus();
+    focusIn(el.querySelector(`[data-monitor-sidebar-pane="${inUse}"]`));
   });
+}
+
+/** The focus put in a pane: on its active tab, or on its line without one */
+function focusIn(pane: Element | null) {
+  pane?.querySelector<HTMLElement>('[data-side-panel-focus]')?.focus();
 }
