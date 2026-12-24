@@ -64,6 +64,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - The monitor sidebar's own window shows up to four monitors at once, in BitsMixer and in Words:
   *Split right* or *Split down* in a tab's menu gives the tab a pane of its own, with its own lock. Drag the
   line between two panes to resize them. The panes are there again the next time.
+- BitsMixer: *Edit in sidebar* and *Edit in window*, in the menu of an Input and of a List, open it in a tab of
+  the monitor sidebar or of its window, with room for a long text. The node shows what you type there.
+  BinEye in VS Code has *Edit in sidebar*.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 
@@ -106,6 +109,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: an option folded under *More options* no longer leaves its port on the node with nothing
   beside it (AES encrypt's *Tag length*, ChaCha20's *Counter*, RC4's *Drop*, Split's *Most items*). An
   option with a wire keeps its row while the others are folded.
+- BitsMixer: a List with more than 4 KiB of lines keeps showing them. Its field could turn empty, and typing in it
+  then replaced all the lines.
+- BitsMixer in VS Code: Ctrl+S saves while the caret is in an Input's text.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22

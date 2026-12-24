@@ -49,7 +49,8 @@ src-app/features/tools/bitsmixer/
     surface/             the document's toolbar, the sheet tabs (sheet-strip.tsx), the picker and the sheet
     sidebar/             the monitor sidebar: the shared one with BitsMixer's monitors, a Report
                          tab's mode (report-tabs.ts), the pins on the device (pins-host.ts), Show in sidebar and the output's menu; its own
-                         window (sidebar-window.ts, sidebar-window-state.ts, sidebar-window-view.tsx)
+                         window (sidebar-window.ts, sidebar-window-state.ts, sidebar-window-view.tsx);
+                         the tab that edits an Input or a List (edit-input.ts, input-tab.tsx)
     document/
       document.ts        the document: the working copy, Open, Save, Save As, New, the session
       manifest-parts.ts  a file's manifest read, and its parts
@@ -72,7 +73,7 @@ src-app/features/tools/bitsmixer/
                          icon and the source status (status/)
     input-editor/        the Input node's editor: the field, the hex editor, the text
                          area, the encoding chip (the encoding control), the line ends (their
-                         kinds kept through an edit, the chip); the bytes it holds (a piece table),
+                         kinds kept through an edit, the chip), where it is edited (editor-place.ts); the bytes it holds (a piece table),
                          its editing model, paste and copy, the value's manifest form (all four
                          pure and tested)
     encoding-picker/     the encoding control: the trigger, the panel, its search (pure)
@@ -1518,6 +1519,7 @@ BitsMixer's:
   open both are at their minimum.
 - **The monitors:** every kind but Save to file, which the sidebar never shows. A tab has the
   header's status icon (the same `NodeStatus`, live, with its popover) when the monitor has one.
+- **An Input and a List** have a tab only while they are edited there: "Editing in the sidebar".
 - **The menu's own item:** on the web, in the PWA and on the desktop, **Open in a window** ("The
   sidebar's window"). *Show in sidebar* and the window's items ask for a tab by name, so a locked
   place shows it.
@@ -1586,6 +1588,36 @@ it (Image and Entropy for bytes). Save to file and the Check monitor are never o
   the sheet refuses leaves no node. A built-in chain's definition refuses it as any add.
 - It works before the value is ready: the view shows its waiting state. It shows the value
   where a selection goes ("The sidebar's window"), the panel opened when the window doesn't show it.
+
+### Editing in the sidebar
+
+An Input's and a List's header menu has **Edit in sidebar**, and **Edit in window** where there is a window
+(not in VS Code). It opens a tab with the node's own field at the size of the pane (`sidebar/input-tab.tsx`,
+over the same `InputField` and `ListLinesField`): everything the node's bar has, _Load file…_, a drop and
+_Clear_ too. A Number, a File and a node of a built-in chain haven't the items, and a selection never
+opens an editor. What such a tab is, for every tool: "An editor's tab" in
+[The monitor sidebar](../node-canvas/README.md#the-monitor-sidebar).
+
+- **One editor at a time.** While the tab's editor is drawn (`useEditorHere`, `input-editor/editor-place.ts`),
+  the node's field is read-only: it shows the value as it's typed, with a note, _Editing in sidebar_ or
+  _Editing in window_, and **Edit here**, which closes the tab and gives the node the caret. Behind another tab, in
+  a closed panel or on another sheet nothing is drawn, so the node takes typing again. An item chosen
+  while the other place has the tab moves it.
+- **What was typed** is committed before the editor goes anywhere (`flushInputs`, and each field's own as it's
+  taken away): another tab, another sheet, a closed window, a save or a quit in the middle of a word.
+- **Undo** is the sheet's, one list of steps wherever the text was typed. The steps of the Text field's own
+  undo stay in the field that made them, so they end with it. In the read-only field undo's keys are the
+  sheet's.
+- **What both places share** is what the source keeps: the value, Hex or Text, the encoding, what Enter types.
+  A List's _Items_ stay in the node, where they can be changed meanwhile.
+- **A drop** of several files on the tab loads the first and makes File nodes of the others, as on the node.
+  A file dropped on a node that is edited elsewhere makes a File node.
+- **The session's only.** The tab isn't kept with the pins. A deleted node takes it, and undo brings back the node
+  without it.
+
+Jest: `sidebar/edit-input.model.test.tsx` (typing in each place, the tabs, other sheets, undo, deletes and an
+agent's edits, against a plain model over seeded runs), `sidebar/edit-input.test.tsx` (the menus, the
+read-only node, drops), `lists/use-list-lines.test.tsx`.
 
 ### One monitor in two places
 
@@ -2053,7 +2085,7 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   past 1 MiB is decided from its first 64 KiB (a character cut at their end forgiven) and saved in
   Text, but its field is windowed, which edits in Hex only (above).
 - **A file dropped on an Input** (the web) loads into it as _Load file…_ does: the Input's own
-  `load` (`inputDrops`, `input-node.tsx`), so the same Text or Hex rule, "from ‹name›", failure
+  `load` (`inputDrops`, `input-node.tsx`; in the sidebar, the tab's own), so the same Text or Hex rule, "from ‹name›", failure
   messages and one undo step. While a drag of files is over an Input, the sheet's drop frame is
   drawn around that node instead of the sheet, in amber, with its words under it on their own
   ground ("Drop to load it into this Input"). Several files dropped on an Input: the first loads
@@ -3531,7 +3563,9 @@ says what each does. Their hovers say a character is a code point and that no lo
 - **The List input** (`features/nodes/list-input-node.tsx`, kind `input.list`): _Items_ (a select:
   Text, Numbers, Bools, Bytes (hex)); for numbers the reader's _Decimal mark_, _Group separator_ and
   _As_; then a field of lines, one item a line. The lines are a `data` source's text, written as an
-  Input's bytes are (`setTyped`), so a large paste becomes an embedded entry on save. In the
+  Input's bytes are (`setTyped`), so a large paste becomes an embedded entry on save. Lines that are in
+  an entry are read back from the engine (`use-list-lines.ts`), and the field takes no typing until they are there: a
+  key in an empty field would replace them all. In the
   engine's graph the node is the internal op `list.make.lines`, its text a hidden input
   `<id>~text` (`engine/graph-glue.ts`), so its strip and its errors are an op's. A line the engine
   refuses is underlined in the field (a copy of the lines under the transparent field, only that
