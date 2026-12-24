@@ -21,9 +21,9 @@
  *   The layout is the window's, the same for every sheet; which pane a tab is in is the sheet's. The
  *   pins of all the panes are one list in the panes' order, as if there were one: which pane each is
  *   in is kept apart from it (`placesOf`), so what reads the list alone has every pin. Each of the two
- *   is written only when it changed. A change of the panes writes nothing of the other sheets, whose
- *   pins another BinEye can have changed since: what they have stored is right with the new layout
- *   (`paneAt`).
+ *   is written only when it changed, and a change of the panes makes only its own change in the pins
+ *   stored: another BinEye can have changed the rest since. A pane that closes needs none in the other
+ *   sheets' panes, which are right with the new layout (`paneAt`).
  * Apart from a locked place's, the active tab is never stored; the temporary one never is.
  */
 import { useStore } from 'zustand';
