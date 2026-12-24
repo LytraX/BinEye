@@ -15,7 +15,7 @@ import {
   type SheetFrame,
 } from '@shared/format/common/frames';
 import { sameData } from '@shared/utils/same-data';
-import { findFreeNear, type Rect } from './placement';
+import { findFreeNear, rectsOverlap, type Bounds, type Rect } from './placement';
 
 /** The room between a frame's edges and what it's put around */
 export const FRAME_PADDING = 24;
@@ -147,41 +147,133 @@ const leavesFree = (outer: Rect, inner: Rect) =>
   inner.x + inner.width < outer.x + outer.width &&
   inner.y + inner.height < outer.y + outer.height;
 
-const hull = (a: Rect, b: Rect): Rect => {
-  const x = Math.min(a.x, b.x);
-  const y = Math.min(a.y, b.y);
-  return {
-    x,
-    y,
-    width: Math.max(a.x + a.width, b.x + b.width) - x,
-    height: Math.max(a.y + a.height, b.y + b.height) - y,
-  };
-};
+const edgesOf = ({ x, y, width, height }: Rect): Bounds => ({
+  left: x,
+  top: y,
+  right: x + width,
+  bottom: y + height,
+});
+const rectOf = ({ left, top, right, bottom }: Bounds): Rect => ({
+  x: left,
+  y: top,
+  width: right - left,
+  height: bottom - top,
+});
+
+/** The rect around all of them */
+const hull = (first: Rect, ...more: readonly Rect[]): Rect =>
+  rectOf(
+    more.map(edgesOf).reduce(
+      (all, one) => ({
+        left: Math.min(all.left, one.left),
+        top: Math.min(all.top, one.top),
+        right: Math.max(all.right, one.right),
+        bottom: Math.max(all.bottom, one.bottom),
+      }),
+      edgesOf(first)
+    )
+  );
+
+/** Whether a frame may take a larger place: one that takes in no node it didn't */
+type Free = (place: Rect) => boolean;
+
+const barOf = (rect: Rect): Rect => ({ ...rect, height: FRAME_BAR_HEIGHT });
+
+/**
+ * `others`: the nodes that aren't the frame's own. It grows over none, and one that it lies over at
+ * `was` already comes neither into it nor under its title by its growing
+ */
+const freeOf =
+  (was: Rect, others: readonly Rect[]): Free =>
+  place =>
+    others.every(
+      node =>
+        !rectsOverlap(place, node) ||
+        (rectsOverlap(was, node) &&
+          (isInFrame(was, node) || !isInFrame(place, node)) &&
+          (rectsOverlap(barOf(was), node) || !rectsOverlap(barOf(place), node)))
+    );
+
+const othersThan = (own: ReadonlySet<string>, rects: NodeRects): Rect[] =>
+  [...rects].flatMap(([id, node]) => (own.has(id) ? [] : node));
+
+/** A rect with a title's bar above it, and no more room */
+const underBar = (rect: Rect): Rect => ({
+  ...rect,
+  y: rect.y - FRAME_BAR_HEIGHT,
+  height: rect.height + FRAME_BAR_HEIGHT,
+});
+
+/** `at` around `least`, each edge as far as `full` where that is free; null without room for `least` */
+function grownTo(at: Rect, full: Rect, least: Rect, free: Free): Rect | null {
+  let place = hull(at, least);
+  if (!free(place)) return null;
+  const most = edgesOf(hull(at, full));
+  for (const edge of ['top', 'left', 'right', 'bottom'] as const) {
+    const next = rectOf({ ...edgesOf(place), [edge]: most[edge] });
+    if (free(next)) place = next;
+  }
+  return place;
+}
+
+/** `at` around the frames in it, their titles under its own; `at` where there is no room */
+function aroundFrames(at: Rect, inner: readonly Rect[], free: Free): Rect {
+  const full = around(inner);
+  if (!full) return at;
+  const [first, ...more] = inner.map(underBar);
+  return grownTo(at, full, hull(first, ...more), free) ?? at;
+}
 
 const titlesMeet = (a: Rect, b: Rect) =>
   Math.abs(a.y - b.y) < FRAME_BAR_HEIGHT && a.x < b.x + b.width && b.x < a.x + a.width;
 
 /**
- * `place`, larger where its title would lie over that of a frame with some of the same nodes: around
- * a frame wholly in it, else with its top above it and without a side in common
+ * `close`, larger where its title would lie over that of a frame with some of the same nodes: around
+ * a frame wholly in it, else with its top above it and without a side in common. With less room only
+ * its title's bar goes above that frame, and with none it stays as close as it is
  */
-function clearOf(close: Rect, frames: readonly Rect[]): Rect {
-  let place = close;
+function clearOf(close: Rect, frames: readonly Rect[], free: Free): Rect {
   const right = (rect: Rect) => rect.x + rect.width;
   const meets = (at: Rect, f: Rect) => {
     if (holds(at, f)) return !leavesFree(at, f);
     const alongside = at.x === f.x || right(at) === right(f);
     return titlesMeet(at, f) || (alongside && titlesMeet(close, f));
   };
-  for (;;) {
-    const at = place;
-    const met = frames.find(f => meets(at, f));
-    const room = met && around([met]);
-    if (!room) return at;
-    const x = holds(at, met) || at.x === met.x ? room.x : at.x;
-    const end = holds(at, met) || right(at) === right(met) ? right(room) : right(at);
-    place = hull(at, { ...room, x, width: end - x, height: holds(at, met) ? room.height : 0 });
-  }
+  const cleared = (roomy: boolean): Rect | null => {
+    /** The frames with no more than their title free */
+    const near = new Set<Rect>();
+    for (let place = close; ; ) {
+      const at = place;
+      const met = frames.find(f => (near.has(f) ? titlesMeet(at, f) : meets(at, f)));
+      const room = met && around([met]);
+      if (!room) return at;
+      const x = holds(at, met) || at.x === met.x ? room.x : at.x;
+      const end = holds(at, met) || right(at) === right(met) ? right(room) : right(at);
+      const full = { ...room, x, width: end - x, height: holds(at, met) ? room.height : 0 };
+      const least = { ...at, y: met.y - FRAME_BAR_HEIGHT, height: 0 };
+      const next = grownTo(at, roomy ? full : least, least, free);
+      if (!next) return null;
+      if (!sameData(next, hull(at, full))) near.add(met);
+      place = next;
+    }
+  };
+  return cleared(true) ?? cleared(false) ?? close;
+}
+
+/**
+ * Where a frame goes: around its nodes, then around the frames in it, then clear of the titles of
+ * those that share some of its nodes, each as far as it takes in none of the other nodes
+ */
+function placeOf(
+  own: readonly Rect[],
+  inner: readonly Rect[],
+  shares: readonly Rect[],
+  others: readonly Rect[]
+): Rect | null {
+  const nodes = around(own);
+  if (!nodes) return null;
+  const free = freeOf(nodes, others);
+  return clearOf(aroundFrames(nodes, inner, free), shares, free);
 }
 
 /** The frames with some of the nodes in them, neither all of `nodes` nor only them */
@@ -197,7 +289,8 @@ const sharing = <F extends Rect>(
 
 /**
  * The frames that grow for one put at `place` around `nodes`, at their new places: those of `others`
- * that hold all its nodes and whose title or edge it would cover, and so on outwards
+ * that hold all its nodes and whose title or edge it would cover, and so on outwards. One without
+ * room for it stays as it is
  */
 export function grownFrames(
   place: Rect,
@@ -213,16 +306,15 @@ export function grownFrames(
     // One that lies in the new place is an inner frame, though it holds the same nodes
     if (!isSubset(chosen, own) || leavesFree(place, frame)) continue;
     const covering = put.filter(p => isSubset(p.own, own) && !leavesFree(frame, p.place));
-    const room = around(covering.map(p => p.place));
-    if (!room) continue;
-    const x = Math.min(frame.x, room.x);
-    const y = Math.min(frame.y, room.y);
-    const next = {
-      x,
-      y,
-      width: Math.max(frame.x + frame.width, room.x + room.width) - x,
-      height: Math.max(frame.y + frame.height, room.y + room.height) - y,
-    };
+    if (!covering.length) continue;
+    const was = rectOf(edgesOf(frame));
+    const free = freeOf(was, othersThan(own, rects));
+    const next = aroundFrames(
+      was,
+      covering.map(p => p.place),
+      free
+    );
+    if (sameData(next, was)) continue;
     put.push({ place: next, own });
     grown.push({ id: frame.id, ...next });
   }
@@ -243,10 +335,13 @@ export function frameAround(
 ): FrameRoom | null {
   const chosen = new Set([...nodes].filter(id => rects.has(id)));
   const own = [...chosen].flatMap(id => rects.get(id) ?? []);
-  const close = around([...own, ...(own.length ? framesOfNodes(frames, rects, chosen) : [])]);
-  if (!close) return null;
-  const place = clearOf(close, sharing(chosen, outwards(frames, rects)));
-  return { place, others: grownFrames(place, chosen, rects, frames) };
+  const place = placeOf(
+    own,
+    own.length ? framesOfNodes(frames, rects, chosen) : [],
+    sharing(chosen, outwards(frames, rects)),
+    othersThan(chosen, rects)
+  );
+  return place && { place, others: grownFrames(place, chosen, rects, frames) };
 }
 
 /** *Fit to its nodes*: the frame around what is in it; null when no node is */
@@ -255,13 +350,15 @@ export function fittedFrame(
   rects: NodeRects,
   frames: readonly SheetFrame[]
 ): FrameRoom | null {
-  const nodes = nodesInFrame(frame, rects);
-  const own = nodes.flatMap(id => rects.get(id) ?? []);
-  const close = around([...own, ...(own.length ? framesInFrame(frame, frames) : [])]);
-  if (!close) return null;
+  const nodes = new Set(nodesInFrame(frame, rects));
   const others = frames.filter(f => f.id !== frame.id);
-  const place = clearOf(close, sharing(new Set(nodes), outwards(others, rects)));
-  return { place, others: grownFrames(place, nodes, rects, others) };
+  const place = placeOf(
+    [...nodes].flatMap(id => rects.get(id) ?? []),
+    framesInFrame(frame, frames),
+    sharing(nodes, outwards(others, rects)),
+    othersThan(nodes, rects)
+  );
+  return place && { place, others: grownFrames(place, nodes, rects, others) };
 }
 
 /**
@@ -284,9 +381,9 @@ export function refittedFrames(
     if (!nodes.length) continue;
     if (![...own].every(stayed)) {
       const within = inner.filter(f => isSubset(f.own, own)).flatMap(f => placed.get(f.id) ?? []);
-      const place = around([...nodes, ...within]);
       const near = inner.flatMap(f => ({ frame: placed.get(f.id) ?? frame, own: f.own }));
-      if (place) placed.set(frame.id, { ...frame, ...clearOf(place, sharing(own, near)) });
+      const place = placeOf(nodes, within, sharing(own, near), othersThan(own, after));
+      if (place) placed.set(frame.id, { ...frame, ...place });
     }
     inner.push({ id: frame.id, own });
   }

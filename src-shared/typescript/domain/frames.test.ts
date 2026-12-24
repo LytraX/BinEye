@@ -1,5 +1,6 @@
 import type { SheetFrame } from '@shared/format/common/frames';
 import {
+  FRAME_BAR_HEIGHT,
   fittedFrame,
   frameAround,
   framesInDrawOrder,
@@ -14,7 +15,7 @@ import {
   withFramesMoved,
   withoutFrame,
 } from './frames';
-import type { Rect } from './placement';
+import { rectsOverlap, type Rect } from './placement';
 
 const rect = (x: number, y: number, width = 100, height = 60): Rect => ({ x, y, width, height });
 const frame = (id: string, at: Rect, more: Partial<SheetFrame> = {}): SheetFrame => ({
@@ -209,6 +210,117 @@ describe('a frame around some of the nodes of another', () => {
       { ...column, x: column.x + 10 },
       { ...row, x: row.x + 10 },
     ]);
+  });
+});
+
+describe('a frame beside nodes that are not in it', () => {
+  // Three rows of three, 220 apart
+  const grid = new Map(
+    Array.from({ length: 9 }, (_, k) => [
+      `n${k + 1}`,
+      rect((k % 3) * 380, Math.floor(k / 3) * 220, 300, 133),
+    ])
+  );
+  const made = (frames: readonly SheetFrame[], id: string, chosen: string[]) => {
+    const room = frameAround(chosen, grid, frames);
+    return withFrame(frames, room?.place as Rect, { title: id }, room?.others)?.frames ?? [];
+  };
+
+  it('takes in none of them, and has its title over none, for a title it leaves free', () => {
+    const chosen = [
+      ['n5', 'n6'],
+      ['n5', 'n8'],
+      ['n4', 'n5'],
+    ];
+    const frames = chosen.reduce<readonly SheetFrame[]>(
+      (list, nodes) => made(list, nodes.join(), nodes),
+      []
+    );
+    expect(frames.map(f => nodesInFrame(f, grid))).toEqual(chosen);
+    for (const f of frames)
+      for (const node of grid.values())
+        expect(rectsOverlap({ ...f, height: FRAME_BAR_HEIGHT }, node)).toBe(false);
+    const [row, column, left] = frames;
+    // The row above ends 87 over this one. The second frame's title is just above the first's; the
+    // third has no room above that, and stays close to its nodes
+    expect(row.y).toBe(168);
+    expect(column.y).toBe(row.y - FRAME_BAR_HEIGHT);
+    expect(left.y).toBe(row.y);
+  });
+
+  it('grows around no other either, when one in it is fitted or made', () => {
+    const [outer] = made([], 'row', ['n4', 'n5', 'n6']);
+    const frames = made([outer], 'two', ['n5', 'n6']);
+    // Its title goes just above the one in it, and it grows to no side with a node in reach
+    expect(frames[0]).toMatchObject({ y: outer.y - FRAME_BAR_HEIGHT });
+    expect(nodesInFrame(frames[0], grid)).toEqual(['n4', 'n5', 'n6']);
+    const more = made(frames, 'one', ['n5', 'n6']);
+    expect(more.map(f => nodesInFrame(f, grid))).toEqual([
+      ['n4', 'n5', 'n6'],
+      ['n5', 'n6'],
+      ['n5', 'n6'],
+    ]);
+  });
+
+  it('never holds a node beyond the chosen ones for a title, on 500 random sheets', () => {
+    let state = 1;
+    const random = (n: number) => {
+      state = (Math.imul(state, 1103515245) + 12345) >>> 0;
+      return (state >>> 16) % n;
+    };
+    const pick = <T>(list: readonly T[]) => list.filter(() => random(3) === 0);
+    const inBar = (f: Rect, node: Rect) => rectsOverlap({ ...f, height: FRAME_BAR_HEIGHT }, node);
+    let clear = 0;
+    for (let round = 0; round < 500; round++) {
+      const size = 4 + random(9);
+      const sheet = new Map(
+        Array.from({ length: size }, (_, k) => [
+          `n${k}`,
+          rect(
+            (k % 4) * (200 + random(150)),
+            Math.floor(k / 4) * (120 + random(200)),
+            120 + random(200),
+            60 + random(90)
+          ),
+        ])
+      );
+      let frames: readonly SheetFrame[] = [];
+      /** What a place around the nodes alone holds or has its title over is as it was */
+      const holdsNoMore = (f: Rect, own: readonly string[], was: Rect) => {
+        const others = [...sheet].filter(([id]) => !own.includes(id));
+        for (const [id, node] of others) {
+          const wrong =
+            (nodesInFrame(f, new Map([[id, node]])).length > 0 &&
+              !nodesInFrame(was, new Map([[id, node]])).length) ||
+            (inBar(f, node) && !inBar(was, node));
+          expect({ round, id, wrong }).toEqual({ round, id, wrong: false });
+        }
+      };
+      for (let k = 0; k < 4; k++) {
+        const own = pick([...sheet.keys()]);
+        const room = frameAround(own, sheet, frames);
+        if (!room) continue;
+        holdsNoMore(room.place, own, placed(own, sheet, []));
+        for (const other of room.others) {
+          const was = frames.find(f => f.id === other.id) as SheetFrame;
+          holdsNoMore({ ...was, ...other }, nodesInFrame(was, sheet), was);
+        }
+        frames = withFrame(frames, room.place, {}, room.others)?.frames ?? frames;
+        if (room.place.y < placed(own, sheet, []).y) clear++;
+      }
+      const inside = frames.map(f => nodesInFrame(f, sheet));
+      frames.forEach((f, k) => {
+        const room = fittedFrame(f, sheet, frames);
+        if (room) holdsNoMore(room.place, inside[k], placed(inside[k], sheet, []));
+      });
+      const moved = new Map([...sheet].map(([id, at]) => [id, { ...at, x: at.x + 10 }]));
+      refittedFrames(frames, sheet, moved).forEach((f, k) => {
+        if (inside[k].length)
+          holdsNoMore({ ...f, x: f.x - 10 }, inside[k], placed(inside[k], sheet, []));
+      });
+    }
+    // Titles were left free too, or the test would pass without any
+    expect(clear).toBeGreaterThan(200);
   });
 });
 

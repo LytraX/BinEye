@@ -1114,6 +1114,10 @@ tools have them from the same code:
   resize by hand makes no other frame larger.
 - **Around some of another frame's nodes**, the new one leaves that frame's title free (`clearOf`): it goes
   around the frame when it would hold it whole, else it starts above it and has no side in common with it.
+- **It grows over no node that isn't in it** for a title or a frame inside: neither into the frame nor under
+  its title (`freeOf`). Where the whole room would, an edge stays, and only a title's bar goes above the other
+  frame's; where that would too, the titles lie over each other. A node that a frame around the chosen nodes
+  alone touches already is left as it lies. The same goes for *Fit to its nodes*, *Arrange* and `grownFrames`.
 - **In its menu** the colours are one stop of Up and Down, and Left and Right move among them
   ([keys](#the-monitor-sidebar)).
 - **On a sheet that can't be changed** (a built-in chain's) a drag, a double click and F2 are refused as a
