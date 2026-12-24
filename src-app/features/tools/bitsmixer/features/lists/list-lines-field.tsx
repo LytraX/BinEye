@@ -12,6 +12,9 @@ import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { FlexyScrollbar, type FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
 import { listFieldRows, splitLines } from '@shared/tools/bitsmixer/edit/node-sizes';
+import { defaultEnter, joinLineEnds, splitLineEnds } from '@shared/tools/bitsmixer/line-ends';
+import { EditorTextArea } from '@/bitsmixer/features/input-editor/text-area';
+import { useLineEndsEdit } from '@/bitsmixer/features/input-editor/use-line-ends-edit';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 
 export interface ListLinesFieldProps {
@@ -53,6 +56,8 @@ export function ListLinesField({
   // Typed in the sidebar with this one on screen too: the key is drawn there first
   const deferred = useDeferredValue(latest);
   const value = readOnly ? deferred : latest;
+  const { text, ends } = useMemo(() => splitLineEnds(value), [value]);
+  const editEnds = useLineEndsEdit(textRef, text, ends);
   const lines = useMemo(() => splitLines(value), [value]);
   const marks = useMemo(
     () =>
@@ -89,22 +94,24 @@ export function ListLinesField({
       <div ref={marksRef} className={styles.listFieldMarks} aria-hidden>
         {marks}
       </div>
-      <textarea
-        ref={textRef}
+      <EditorTextArea
+        areaRef={textRef}
         className={cc([styles.listFieldText, readOnly && styles.listFieldReadOnly])}
         readOnly={readOnly}
-        value={value}
+        text={text}
         rows={sized ? undefined : listFieldRows(lines.length, maxRows)}
-        spellCheck={false}
         placeholder={readOnly ? undefined : t('tools.bitsmixer.nodes.listInput.placeholder')}
-        aria-label={label}
+        ariaLabel={label}
         onFocus={onFocus}
         onBlur={onBlur}
-        onChange={e => onChange(e.target.value)}
-        onScroll={e => {
-          if (marksRef.current) marksRef.current.scrollTop = e.currentTarget.scrollTop;
+        onChange={e => {
+          const enter = defaultEnter(ends);
+          onChange(joinLineEnds(e.target.value, editEnds(text, ends, e, enter), enter));
         }}
-        {...data}
+        onScroll={area => {
+          if (marksRef.current) marksRef.current.scrollTop = area.scrollTop;
+        }}
+        data={data}
       />
       {sized && (
         <FlexyScrollbar

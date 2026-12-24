@@ -13,6 +13,7 @@ import type { SlotSyntax } from '@shared/tools/bitsmixer/projection/text-slots';
 import type { OpNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { opText } from '@shared/tools/bitsmixer/ops';
+import { EditPopper } from '@ui/edit-popper/edit-popper';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/history';
 import { useParamDrafts } from '@/bitsmixer/stores/param-drafts';
@@ -20,6 +21,7 @@ import { goTo, openInstance } from '@/bitsmixer/stores/open-chain';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { templateRemovedWires } from '@shared/tools/bitsmixer/edit/template-edits';
 import { TemplateField } from './template-editor';
+import { TemplateSlotRow } from './template-slots';
 
 const store = useSheetStore.getState;
 const node = (id: string) => store().nodes.find(n => n.id === id) as OpNode;
@@ -377,7 +379,7 @@ it('gives a deleted CR LF back as it was on the field’s own undo and redo', ()
     fireEvent.change(a);
     act(() => jest.advanceTimersByTime(600));
   };
-  fireEvent.focus(a);
+  act(() => a.focus());
   // The CR LF selected and deleted, then Ctrl+Z in the field: CR LF again, not Enter's kind
   input('deleteContentBackward', 'ab\nc', 1, 2);
   expect(node(id).params.template).toBe('ab\nc');
@@ -464,4 +466,30 @@ it('drops a composition over a text changed from elsewhere meanwhile, and writes
   act(() => jest.advanceTimersByTime(600));
   expect(node(id).params.template).toBe('two');
   view.unmount();
+});
+
+it('a slot’s name typed is kept by a press elsewhere', async () => {
+  const id = store().addNode({ kind: 'op', op: TEMPLATE_OP }, { x: 0, y: 0 });
+  store().editTemplate(id, 'Hi ${name}');
+  render(
+    <>
+      <TemplateSlotRow
+        nodeId={id}
+        rule={{ name: 'name' }}
+        syntax="dollar"
+        wiredType={undefined}
+        typeView={null}
+        labelRef={null}
+      />
+      <EditPopper />
+    </>
+  );
+  fireEvent.click(screen.getByRole('button', { name: /name/ }));
+  fireEvent.click(screen.getByRole('option'));
+  // The next frame
+  await act(() => jest.advanceTimersByTimeAsync(20));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'other' } });
+  fireEvent.pointerDown(document.body);
+  fireEvent.mouseUp(document.body);
+  expect(node(id).params.template).toBe('Hi ${other}');
 });

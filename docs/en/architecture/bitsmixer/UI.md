@@ -1612,9 +1612,9 @@ opens an editor. What such a tab is, for every tool: "An editor's tab" in
   browser lays it out whole for each change.
 - **What was typed** is committed before the editor goes anywhere (`flushInputs`, and each field's own as it's
   taken away): another tab, another sheet, a closed window, a save or a quit in the middle of a word.
-- **Undo** is the sheet's, one list of steps wherever the text was typed. The steps of the Text field's own
-  undo stay in the field that made them, so they end with it. In the read-only field undo's keys are the
-  sheet's.
+- **Undo** is the sheet's, one list of steps wherever the text was typed. The steps of the own undo of a Text
+  field or a List's stay in the field that made them, so they end with it. In the read-only field undo's
+  keys are the sheet's.
 - **What both places share** is what the source keeps: the value, Hex or Text, the encoding, what Enter types.
   A List's _Items_ stay in the node, where they can be changed meanwhile.
 - **A drop** of several files on the tab loads the first and makes File nodes of the others, as on the node.
@@ -2222,7 +2222,11 @@ it too (`encoding-chip.test.tsx`).
   value is saved: closing the document or reloading the page drops the text.
 - **Ctrl+Z** is the field's own undo (below, "Line ends in Text mode"): one edit a step, each step
   it takes back committed as an edit (the value follows the text). While the field has no step of its
-  own to undo or redo, and always in Hex, which has none, the keys are the sheet's.
+  own to undo or redo, and always in Hex, which has none, the keys are the sheet's. A List's lines and
+  the Template's text are the same.
+- **_Load file…_ and _Clear_ give the node another source**, and the field is made afresh, as by the undo of
+  either. When the focus was in it, it goes on in the new one (`keepEditorFocus`): the caret at the value's
+  end, at a loaded file's start, and the node isn't selected by an undo asked in its text.
 - **A value changed elsewhere** while the caret is in the field (undo, an agent's edit) takes the typed
   text's place, in a List too.
 - Text takes values up to 1 MiB (in memory); a larger one is edited in Hex, and the TEXT chip,
@@ -2277,7 +2281,9 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
     back to; one step an edit, done by the field, gives the bytes back exactly.
   - **An area whose undo keys are the sheet's** (`data-bm-input-keys`, the Report's) records no
     steps and keeps no keys: they go on to the sheet.
-- **The text area keeps its own value** (`text-area.tsx`, shared with the Template and the
+  - **The browser's undo is the page's,** one list for all of its fields: asked in a field with nothing of its
+    own to undo, it goes to the one typed in last. An area that hasn't the focus cancels it.
+- **The text area keeps its own value** (`text-area.tsx`, shared with a List, the Template and the
   Report): React writes a textarea's `defaultValue` on every render of it, and its change event's
   restore writes it again after each input, so a 1 MiB text was written into the area at every
   key. The area is uncontrolled: the editor's text is written into it only when it differs from

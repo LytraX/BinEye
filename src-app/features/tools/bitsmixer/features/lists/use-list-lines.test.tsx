@@ -163,3 +163,55 @@ it.each(['Try again', 'the engine’s sync'])(
     expect(mockSyncs.size).toBe(0);
   }
 );
+
+describe('undo in a List’s field', () => {
+  /** Whether the key goes on to the sheet */
+  const key = (area: Element, letter: 'z' | 'y') => {
+    const seen = jest.fn();
+    window.addEventListener('keydown', seen);
+    fireEvent.keyDown(area, { key: letter, code: `Key${letter.toUpperCase()}`, ctrlKey: true });
+    window.removeEventListener('keydown', seen);
+    return seen.mock.calls.length > 0;
+  };
+  const text = () => textOfHex((source().value as { hex: string }).hex);
+  const lines = (value: string) => {
+    const hex = Buffer.from(value).toString('hex');
+    const ref = { id: 'src-l', kind: 'data', kindVersion: 1, mode: 'inline', form: 'text' };
+    return { ref, state: 'ready', value: { hex }, size: value.length } as unknown as SourceRuntime;
+  };
+  const textOfHex = (hex: string) => Buffer.from(hex, 'hex').toString();
+
+  it('is its own typing, a step an edit, then the sheet’s', () => {
+    const { area } = field(lines('one\r\ntwo'));
+    act(() => area.focus());
+    expect(key(area, 'z')).toBe(true);
+    for (const value of ['one\ntwo\n3', 'one\ntwo\n34'])
+      fireEvent.input(area, { target: { value } });
+    expect(text()).toBe('one\r\ntwo\r\n34');
+    expect(key(area, 'z')).toBe(false);
+    expect([area.value, text()]).toEqual(['one\ntwo\n3', 'one\r\ntwo\r\n3']);
+    key(area, 'z');
+    expect([area.value, text()]).toEqual(['one\ntwo', 'one\r\ntwo']);
+    key(area, 'y');
+    expect([area.value, text()]).toEqual(['one\ntwo\n3', 'one\r\ntwo\r\n3']);
+    // Another value from elsewhere: the field's steps were over the old one
+    act(() => put(lines('other')));
+    expect(key(area, 'z')).toBe(true);
+    expect(area.value).toBe('other');
+  });
+
+  it('isn’t touched by the browser’s undo asked in another field', () => {
+    const { area } = field(lines('one'));
+    act(() => area.focus());
+    fireEvent.input(area, { target: { value: 'one2' } });
+    const undone = () => {
+      const event = new InputEvent('beforeinput', { inputType: 'historyUndo', cancelable: true });
+      act(() => void area.dispatchEvent(event));
+      return [event.defaultPrevented, area.value];
+    };
+    act(() => area.blur());
+    expect(undone()).toEqual([true, 'one2']);
+    act(() => area.focus());
+    expect(undone()).toEqual([true, 'one']);
+  });
+});

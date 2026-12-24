@@ -1,7 +1,7 @@
 /**
  * An editor's text area and its line ends' kinds (line-ends.ts): the selection each edit types
  * over, read at the browser's beforeinput, and the kinds after the edit from it, the caret and
- * the text before. Shared by the Input's Text mode, the Template node's editor and the Report's.
+ * the text before. Shared by the Input's Text mode, a list's lines, the Template node's editor and the Report's.
  *
  * The field's own undo and redo are the editor's, not the browser's. The area isn't written on
  * every key (text-area.tsx), so the browser would join a run of typing into one undo step, cut
@@ -189,7 +189,13 @@ export function useLineEndsEdit(
     };
     const before = (e: Event) => {
       const type = (e as InputEvent).inputType ?? '';
-      if ((type === 'historyUndo' || type === 'historyRedo') && !keepsNoSteps(a) && !a.readOnly) {
+      const isHistory = type === 'historyUndo' || type === 'historyRedo';
+      // The browser's undo is the page's: asked in another field, it comes to the one typed in last
+      if (isHistory && a.ownerDocument.activeElement !== a) {
+        e.preventDefault();
+        return;
+      }
+      if (isHistory && !keepsNoSteps(a) && !a.readOnly) {
         e.preventDefault();
         restore(type === 'historyUndo' ? 'undo' : 'redo');
         return;
