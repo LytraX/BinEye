@@ -1,0 +1,206 @@
+{
+  "source": "PNGs made from the text of ISO/IEC 15948 and the PNG specification's third edition with Python's zlib, read back and composed by the independent model in scripts/bitsmixer/png-oracle.py",
+  "made": "python -I -B scripts/bitsmixer/png-oracle.py --write",
+  "cases": [
+    {
+      "name": "says: nothing",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c60000001049444154789c63c8ce36626ca83b060009b702cebe65e50d0000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "says: a gamma",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c60000000467414d410000b18f0bfc61050000001049444154789c63c8ce36626ca83b060009b702cebe65e50d0000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"gamma\":\"0.45455\"}"
+        }
+      }
+    },
+    {
+      "name": "says: a gamma with sRGB",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c60000000467414d410000b18f0bfc6105000000017352474200aece1ce90000001049444154789c63c8ce36626ca83b060009b702cebe65e50d0000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1}"
+        }
+      }
+    },
+    {
+      "name": "says: a profile, and its gamma",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c60000000467414d410000b18f0bfc61050000001d69434350446973706c61792050330000789c4b542828ca4fcbcc49050010690373422b99d80000001049444154789c63c8ce36626ca83b060009b702cebe65e50d0000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"profile\":\"Display P3\"}"
+        }
+      }
+    },
+    {
+      "name": "says: a profile's name in Latin-1",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c60000000869434350e920227822000078025a84930000001049444154789c63c8ce36626ca83b060009b702cebe65e50d0000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"profile\":\"é \\\"x\\\"\"}"
+        }
+      }
+    },
+    {
+      "name": "says: HDR",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c60000000463494350091000014d2323fe0000001049444154789c63c8ce36626ca83b060009b702cebe65e50d0000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"profile\":\"cICP 9/16/0\",\"hdr\":\"PQ\"}"
+        }
+      }
+    },
+    {
+      "name": "says: HLG",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c60000000463494350091200014ea7f7900000001049444154789c63c8ce36626ca83b060009b702cebe65e50d0000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"profile\":\"cICP 9/18/0\",\"hdr\":\"HLG\"}"
+        }
+      }
+    },
+    {
+      "name": "says: a rotation, little-endian",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c60000001a6558496649492a0008000000010012010300010000000600000000000000b74811290000001049444154789c63c8ce36626ca83b060009b702cebe65e50d0000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"orientation\":6}"
+        }
+      }
+    },
+    {
+      "name": "says: a rotation, big-endian",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c60000001a655849664d4d002a00000008000101120003000000010006000000000000d6674b690000001049444154789c63c8ce36626ca83b060009b702cebe65e50d0000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"orientation\":6}"
+        }
+      }
+    },
+    {
+      "name": "says: a chunk that isn't used",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d494844520000000200000002080600000072b60d240000000674524e530000000000006ea607910000001b49444154789c63c89e63d4f0ef88081b635597c8fed58cd7d6010042e4079e0268bf340000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"unused\":\"tRNS\"}"
+        }
+      }
+    },
+    {
+      "name": "says: a palette",
+      "params": {},
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000004000000030803000000832a5ef40000000f504c5445f169c3f2a8d052bffa08e37eae79b2135e5a720000001749444154789c636061616264646460606062606464060000c30015b9fd7f5a0000000049454e44ae426082"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"colours\":5}"
+        }
+      }
+    },
+    {
+      "name": "says: a damaged picture",
+      "params": {
+        "keepRows": true
+      },
+      "in": {
+        "in": {
+          "hex": "89504e470d0a1a0a0000000d4948445200000003000000020800000000b81f39c600000013494441547801010800f7ff006b6b320180"
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":1,\"first\":1,\"rows\":1,\"of\":2,\"damage\":{\"key\":\"image.file.decode.errors.endsInRow\",\"values\":{\"row\":\"2\",\"rows\":\"2\",\"offset\":\"0x36\"}}}"
+        }
+      }
+    },
+    {
+      "name": "says: a frame",
+      "params": {},
+      "in": {
+        "in": {
+          "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAECAIAAAAiZtkUAAAACGFjVEwAAAACAAAAA2qEwsoAAABKSURBVHicY7D4GgJBWSbR+5RZgIgRiC/uWsrAwHB/hRwDGDB9/9pW9+LOSinlU0WsQBRiXchcuer1dS2vrL05mwQOf/26w/NiGwBV6h/WaVW/gQAAABpmY1RMAAAAAAAAAAIAAAACAAAABAAAAAIAAQAAAADChTt9AAAACWZkQVQAAAABeJxjmJDbYTTzAAAACWZkQVQAAAAC5whEjBdc8RHcAAAACWZkQVQAAAAD5a4zMDA5qf3KAAAACWZkQVQAAAAEAAAjtgQ5Z4PjAAAABWZkQVQAAAAFRgp6Zg0AAAAaZmNUTAAAAAYAAAAGAAAAAQAAAAAAAAABAAAAAAABHAxepQAAAAlmZEFUAAAAB3icY2j9KocrtgAAAAlmZEFUAAAACHoIjsROYtPu0AAAAAlmZEFUAAAACdzddkkGCp8TJAAAAAlmZEFUAAAACgB6mQxQvQoKcgAAAABJRU5ErkJggg=="
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":2,\"first\":0,\"frame\":1,\"x\":4,\"y\":2,\"width\":2,\"height\":2,\"delay\":1,\"delayOf\":0}"
+        }
+      }
+    },
+    {
+      "name": "says: the picture that isn't in the animation",
+      "params": {
+        "frame": 0
+      },
+      "in": {
+        "in": {
+          "base64": "iVBORw0KGgoAAAANSUhEUgAAAAYAAAAECAIAAAAiZtkUAAAACGFjVEwAAAACAAAAA2qEwsoAAABKSURBVHicY7D4GgJBWSbR+5RZgIgRiC/uWsrAwHB/hRwDGDB9/9pW9+LOSinlU0WsQBRiXchcuer1dS2vrL05mwQOf/26w/NiGwBV6h/WaVW/gQAAABpmY1RMAAAAAAAAAAIAAAACAAAABAAAAAIAAQAAAADChTt9AAAACWZkQVQAAAABeJxjmJDbYTTzAAAACWZkQVQAAAAC5whEjBdc8RHcAAAACWZkQVQAAAAD5a4zMDA5qf3KAAAACWZkQVQAAAAEAAAjtgQ5Z4PjAAAABWZkQVQAAAAFRgp6Zg0AAAAaZmNUTAAAAAYAAAAGAAAAAQAAAAAAAAABAAAAAAABHAxepQAAAAlmZEFUAAAAB3icY2j9KocrtgAAAAlmZEFUAAAACHoIjsROYtPu0AAAAAlmZEFUAAAACdzddkkGCp8TJAAAAAlmZEFUAAAACgB6mQxQvQoKcgAAAABJRU5ErkJggg=="
+        }
+      },
+      "out": {
+        "facts": {
+          "text": "{\"frames\":2,\"first\":0,\"frame\":0,\"x\":0,\"y\":0,\"width\":6,\"height\":4}"
+        }
+      }
+    }
+  ]
+}

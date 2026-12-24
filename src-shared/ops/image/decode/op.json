@@ -1,0 +1,63 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "image.file.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "image",
+  "aliases": [
+    "png",
+    "apng",
+    "pixels",
+    "frame",
+    "frames",
+    "animation",
+    "png to pixels",
+    "read png",
+    "open image",
+    "load image",
+    "palette",
+    "delay",
+    "picture"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [
+    { "id": "image", "type": "image" },
+    { "id": "palette", "type": "image" },
+    { "id": "frames", "type": "number" },
+    { "id": "delay", "type": "number" },
+    { "id": "facts", "type": "text", "internal": true }
+  ],
+  "params": [
+    {
+      "id": "frame",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 2147483647,
+      "control": "stepper",
+      "port": { "type": "number" }
+    },
+    {
+      "id": "take",
+      "type": "enum",
+      "values": ["drawn", "stored"],
+      "default": "drawn",
+      "control": "segmented"
+    },
+    { "id": "keepRows", "type": "bool", "default": false, "control": "toggle" }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "zlib-ng",
+    "version": "2.3.3",
+    "license": "Zlib"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "title": "Decode image",
+  "description": "Get the pixels of a picture file: a PNG, still or animated. Every kind of PNG gives its own values: grey stays grey, an indexed picture keeps its palette, 16 bits stay 16. 1, 2 and 4 bits become a byte a pixel. The alpha is as the file has it. A colour profile, a gamma or a rotation in the file is said and never applied. A damaged file is refused with the place, or keeps the rows before it. A picture has at most 100 megapixels.",
+  "ports": {
+    "in": {
+      "label": "File",
+      "tooltip": "A PNG's bytes"
+    },
+    "image": {
+      "label": "Image",
+      "tooltip": "The picture, or the frame of an animation. It says how many bytes after its last row weren't used"
+    },
+    "palette": {
+      "label": "Palette",
+      "tooltip": "The palette of an indexed picture, as a picture of one row: a pixel for each colour"
+    },
+    "frames": {
+      "label": "Frames",
+      "tooltip": "How many frames the animation has; 1 for a still picture"
+    },
+    "delay": {
+      "label": "Delay",
+      "tooltip": "How long this frame is shown, in milliseconds"
+    },
+    "facts": {
+      "label": "Facts",
+      "tooltip": "What the file says of the picture, for the node"
+    }
+  },
+  "params": {
+    "frame": {
+      "label": "Frame",
+      "tooltip": "The animation's frame, from 1. Frame 0 is the file's own picture when the animation doesn't show it"
+    },
+    "take": {
+      "label": "Take",
+      "tooltip": "As drawn: the whole canvas as it looks at this frame, with what the frames before left. As stored: only the part this frame has in the file",
+      "values": {
+        "drawn": "As drawn",
+        "stored": "As stored"
+      }
+    },
+    "keepRows": {
+      "label": "Keep damaged",
+      "tooltip": "Off: a damaged file is refused. On: the whole rows before the damage make a shorter picture"
+    }
+  },
+  "errors": {
+    "otherKind": "Decode image reads PNG, not {{kind}}",
+    "notPicture": "This isn't a PNG",
+    "tooLarge": "{{width}} × {{height}} is over {{max}} megapixels",
+    "endsInRow": "The data ends in row {{row}} of {{rows}}, at offset {{offset}}",
+    "damagedRow": "The data is damaged in row {{row}} of {{rows}}, at offset {{offset}}",
+    "badIndex": "Row {{row}} of {{rows}} uses colour {{index}}, which the palette doesn't have, at offset {{offset}}",
+    "checksum": "{{chunk}} at offset {{offset}} has a wrong checksum",
+    "dataSum": "The picture's data has a wrong checksum, at offset {{offset}}",
+    "noSum": "The data ends after the last row without its checksum, at offset {{offset}}",
+    "fileEnds": "The file ends too early, at offset {{offset}}",
+    "notChunk": "The file is damaged at offset {{offset}}",
+    "misplaced": "{{chunk}} at offset {{offset}} is out of order",
+    "badLength": "{{chunk}} at offset {{offset}} has a wrong length, {{length}}",
+    "unknownChunk": "The picture needs {{chunk}} at offset {{offset}}, which Decode image doesn't know",
+    "badSize": "The file says {{width}} × {{height}}, which no PNG can be",
+    "badColour": "The file says colour type {{colour}} at {{depth}} bits, which no PNG has",
+    "badMethod": "The file says compression {{compression}}, filter {{filter}}, interlace {{interlace}}, which no PNG has",
+    "noColours": "The picture has no palette for its colours",
+    "noData": "The file has no picture data",
+    "noFrame": "There is no frame {{frame}}: the last is {{count}}",
+    "noFrameData": "Frame {{frame}} has no picture data",
+    "frameOrder": "Frame {{frame}} is out of order, at offset {{offset}}",
+    "frameOutside": "Frame {{frame}}, {{width}} × {{height}} at {{x}}, {{y}}, isn't inside the picture",
+    "frameRules": "Frame {{frame}} says to be drawn in a way no PNG has, at offset {{offset}}",
+    "frameCount": "The file says {{said}} frames and has {{count}}",
+    "noPalette": "This picture has no palette",
+    "noDelay": "Only a frame of an animation has a delay"
+  },
+  "examples": {
+    "icon": "An icon of 8 × 8 pixels and two colours",
+    "animation-frame": "The third frame of a small animation, as it's drawn",
+    "palette": "An icon's palette: a pixel for each of its two colours"
+  }
+}
