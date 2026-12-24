@@ -218,7 +218,9 @@ leave a session stuck.
 - **The cursor** says what a drag would do: a hand where it pans, a crosshair where it draws a box.
   The canvas has it from two attributes, `data-node-canvas-drag` and `data-shift-held`; the second is
   written at the key (`canvas/use-shift-mark.ts`), so Shift draws no node again. Nodes, wires and what
-  floats over the canvas keep their own.
+  floats over the canvas keep their own. A rule for a state names what it styles by a class or an
+  attribute, never by `*`: with `*`, each press restyled everything in the nodes, and in Chrome a textarea of
+  880 lines took a quarter of a second, more at each press (the old styles stay until its garbage is collected).
 - **Wheel zoom**: native non-passive listener (so it can `preventDefault`), factor proportional to
   `deltaY` (~10% per mouse wheel notch, smooth on trackpads), `engine.zoomAt` keeps the point
   under the cursor fixed and stops at 100% when crossing it.

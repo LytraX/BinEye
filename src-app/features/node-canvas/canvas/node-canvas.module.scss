@@ -11,7 +11,7 @@
     cursor: grab;
   }
 
-  &[data-node-canvas-drag='panning'] {
+  &[data-node-canvas-drag^='panning'] {
     cursor: grabbing;
   }
 
@@ -21,15 +21,27 @@
   }
 }
 
-// The crosshair is the empty canvas's alone. Each child has a cursor of its own, so Shift restyles
-// none of the nodes; `:where` leaves every other rule for a cursor the stronger one
-:where(.container[data-node-canvas-drag='pans'] > *) {
+// The crosshair is the empty canvas's alone: its children and the nodes have a cursor of their own.
+// `:where` leaves every other rule for a cursor the stronger one.
+// Every rule here ends in a class or an attribute, never in `*`: a state changed then restyles only
+// what it names. With `*` the browser restyles all that is in the nodes, and each line of a long
+// textarea costs more than the one before it
+:where(.container[data-node-canvas-drag='pans'] > .child) {
   cursor: grab;
 }
 
-:where(.container[data-node-canvas-drag='selects'] > *),
-:where(.container[data-node-canvas-drag='pans'] [data-node-canvas-node]) {
+:where(.container[data-node-canvas-drag='selects'] > .child),
+:where(.container [data-node-canvas-node]) {
   cursor: default;
+}
+
+:where(.container[data-node-canvas-drag$='-all'] [data-node-canvas-node]) {
+  cursor: inherit;
+}
+
+// The tool's overlays, for the cursor alone
+.overlays {
+  display: contents;
 }
 
 // Pan/zoom layer holding both lines and nodes; the engine writes its transform.

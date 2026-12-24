@@ -9,6 +9,7 @@
  * docs/en/architecture/node-canvas/README.md.
  */
 import React, { useRef, useEffect, useMemo, useState, useCallback, useLayoutEffect } from 'react';
+import cc from 'classcat';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { CanvasRenderScaleContext } from '@ui/canvas/canvas-scale';
 import { HintLayer, layers } from '@ui/layers';
@@ -212,7 +213,8 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     window.addEventListener('mouseup', remember, { capture: true });
     return () => window.removeEventListener('mouseup', remember, { capture: true });
   }, []);
-  const [isPanning, setIsPanning] = useState(false);
+  // Begun on the empty canvas, or anywhere with Space held
+  const [panning, setPanning] = useState<'panning' | 'panning-all' | null>(null);
 
   // The latest props, for the stable handlers (they read them when the event happens)
   const propsRef = useRef(props);
@@ -507,7 +509,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
     const start = engine.getViewport();
     const startX = e.clientX;
     const startY = e.clientY;
-    setIsPanning(true);
+    setPanning(spacePressed ? 'panning-all' : 'panning');
 
     startPointerSession({
       onMove: ev =>
@@ -516,7 +518,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
           y: start.y + ev.clientY - startY,
           zoom: start.zoom,
         }),
-      onEnd: () => setIsPanning(false),
+      onEnd: () => setPanning(null),
     });
   };
 
@@ -525,9 +527,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       ref={containerRef}
       data-node-canvas-container="true"
       className={styles.container}
-      data-node-canvas-drag={
-        isPanning ? 'panning' : spacePressed ? 'pans-all' : dragLock ? 'pans' : 'selects'
-      }
+      data-node-canvas-drag={panning ?? (spacePressed ? 'pans-all' : dragLock ? 'pans' : 'selects')}
       style={{ '--node-canvas-background': background } as React.CSSProperties}
       onMouseDown={handleContainerMouseDown}
       onContextMenu={e => {
@@ -536,7 +536,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
       }}
     >
       {/* World layer: the engine writes its pan/zoom transform */}
-      <div ref={worldRef} className={styles.world} data-node-canvas-world="">
+      <div ref={worldRef} className={cc([styles.world, styles.child])} data-node-canvas-world="">
         {props.frames && (
           <FrameLayer
             frames={props.frames}
@@ -626,7 +626,7 @@ export function NodeCanvas<N extends CanvasNode>(props: NodeCanvasProps<N>) {
         data-node-canvas-box
       />
       <div className={styles.boxCover} />
-      {children}
+      <div className={cc([styles.overlays, styles.child])}>{children}</div>
     </div>
   );
 }
