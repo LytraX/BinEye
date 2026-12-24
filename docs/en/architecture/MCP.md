@@ -347,7 +347,7 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   are, `offset` and `length` are in items, and an item over 12 KiB comes as its start, its size and
   `cut`. A number, a bool and a record come as `run_document` gives them, read as that text: only
   bytes and text are read by their bytes, since a number's, a record's or a list's are the engine's
-  own way of keeping them. An input saved as
+  own way of keeping them. An `image` has no text: its reply is `picture`, as in a run. An input saved as
   text gives that text, as `describe_document` shows it, counted in its characters; bytes whose type
   is text come as text unless `as` asks for hex. An Entropy view, a Diff, a Check and a Report are
   read as the JSON (or the Markdown) of their result. A piece of text ends on a whole character, so
@@ -367,6 +367,10 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
   picture (`image`: its type and where it is in the content, or why it isn't) is counted in the
   budget with the result. An SVG is text, and comes as text, with `image.left` saying why: the
   server has no renderer. `export_sheet` pictures a sheet with nodes that show one.
+- **An `image` value** (Make image's result) comes as `picture`: its `width`, `height`, pixel `format`
+  and `alpha`, and `leftOver` when bytes were left over. Its pixels are never printed. With
+  `images: true` it's also given as a picture, the PNG that Encode image writes, within the same 768
+  KiB, and `into` writes that PNG into the file.
 
 A value's type comes from what BinEye already detects: the Image view's signatures
 (`image-model.ts`, `detectImageType`), then the engine's format detection, the same as the Detect

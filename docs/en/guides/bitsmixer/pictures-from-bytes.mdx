@@ -1,0 +1,59 @@
+---
+title: Pictures from raw bytes
+description: See a frame buffer or a bitmap from memory as a picture, and save it as a PNG.
+order: 14
+words: frame buffer, framebuffer, bitmap, raw pixels, memory dump, screen, display, RGB565, BGRA, stride, pitch, PNG, image, picture
+---
+
+A picture in memory is only numbers: there's no name, no size and no format in it. When you know those, or can guess
+them, BitsMixer shows it.
+
+## See a small screen
+
+1. Paste these 128 bytes, a picture for a small colour screen, into an <Node id="bitsmixer/input" /> in **Hex**:
+
+```
+e31800900090e318e31800900090e318
+009086f986f90090009059fe59fe0090
+009086f986f986f986f986f986f90090
+009086f986f986f986f986f986f90090
+e318009086f986f986f986f90090e318
+e318e318009086f986f90090e318e318
+e318e318e31800900090e318e318e318
+e318e318e318e318e318e318e318e318
+```
+
+2. Wire it to <Op id="image.raw.make" />. It says *A row of 256 pixels needs 1,024 bytes; there are 128*: its settings
+   aren't this picture's yet.
+3. Set **Format** to `RGB565` and **Width** to `8`. Now it says *8 × 8 · RGB565*. It found the height by itself.
+4. Wire a <Node id="bitsmixer/monitor.image" /> after it: a heart.
+
+<Picture src="pictures-from-bytes.png" caption="The bytes, how their pixels lie, and the picture" />
+
+The save button in the Image view's bar writes a PNG that loses nothing. To go on with the PNG in the sheet, use
+<Op id="image.file.encode" />.
+
+## When the width isn't known
+
+Set **Width** to `7`. Each row starts one pixel too early, so the heart leans and breaks, and Make image says that 2
+bytes are left over. A picture that leans has the wrong width: change it by one until its edges stand upright.
+
+## When the picture looks wrong
+
+| What you see | Try |
+| --- | --- |
+| The picture leans or is torn into stripes | another **Width**, or **Bytes a row**: many screens and Windows' bitmaps pad each row |
+| Red and blue have changed places | **BGRA** for **RGBA**, or the other way round |
+| Nothing but the checkerboard | turn **Alpha** off: many frame buffers leave 0 there |
+| It's upside down | **Bottom row first** |
+| Noise in the first rows, or everything moved to one side | a header before the pixels: take it off with <Op id="bytes.range.slice" /> |
+
+## From the picture to its bytes
+
+Wire the picture into any operation that takes bytes, such as <Op id="hash.sha2.digest" />. The wire gets a label,
+**Pixels**: what goes on are the rows as they lie. <Op id="image.raw.to-bytes" /> does the same as a node.
+
+## Where to go next
+
+- [Views](/help/en/guides/bitsmixer/views): the other ways to look at a value.
+- [Settings from a wire](/help/en/guides/bitsmixer/settings-from-wires): take the width from a header instead of typing it.

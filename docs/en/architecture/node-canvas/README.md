@@ -163,8 +163,9 @@ places an invisible marker element where the dot goes and anchors to it
 doesn't exist when the node is measured, the dot falls back to the relative `x`/`y`.
 
 `glyph` is the dot's shape, for a tool whose ports say their value's type by it (`'circle'`,
-`'square'`, `'hollowSquare'`, `'framedSquare'`, `'diamond'`; a circle when absent). Both tools set
-it: BitsMixer's `bytes` is a square, `text` a hollow one, `record` a framed one; Words' numbers are
+`'square'`, `'hollowSquare'`, `'framedSquare'`, `'halfSquare'`, `'diamond'`; a circle when absent). Both tools set
+it: BitsMixer's `bytes` is a square, `text` a hollow one, `record` a framed one, `image` one with
+its lower half filled; Words' numbers are
 circles, its one-bit ports diamonds and its mapper links squares
 ([Port shapes](../sheets/calculator/NODE_KINDS.md#port-shapes)). `subType: 'mapper'` only gives the
 dot the mapper's colour, not a shape.
