@@ -3,6 +3,8 @@
  * held key, or a run of wheel ticks is kept in one step, whatever changes the document meanwhile and
  * however long it rests. For a tool whose controls write as they move; it needs no word from them.
  */
+import { holdsUncommitted } from '@ui/controls/uncommitted';
+
 export interface GestureHistory {
   flush: () => void;
   hold: () => () => void;
@@ -85,6 +87,19 @@ export function followGestures(
     if (gesture?.kind === 'press' && history.changes() !== beforeBlur) history.flush();
   };
 
+  /**
+   * A name typed is taken as a press elsewhere is let go (edit-popper.tsx), at the window, before
+   * the page: a step of its own, between what the press did and what its release does
+   */
+  let beforeRelease = 0;
+  const releases = () => {
+    if (gesture?.kind === 'press' && holdsUncommitted()) history.flush();
+    beforeRelease = history.changes();
+  };
+  const released = () => {
+    if (gesture?.kind === 'press' && history.changes() !== beforeRelease) history.flush();
+  };
+
   const keyDown = (event: KeyboardEvent) => {
     if (pressed !== undefined || MODIFIERS.has(event.key)) return;
     if (event.ctrlKey || event.metaKey || event.altKey) {
@@ -121,6 +136,8 @@ export function followGestures(
   doc.addEventListener('pointermove', move, capture);
   doc.addEventListener('focusout', focusLeaves, capture);
   doc.addEventListener('focusout', focusLeft);
+  win?.addEventListener('mouseup', releases, capture);
+  doc.addEventListener('mouseup', released, capture);
   doc.addEventListener('keydown', keyDown, capture);
   doc.addEventListener('keyup', keyUp, capture);
   doc.addEventListener('wheel', wheel, capture);
@@ -136,6 +153,8 @@ export function followGestures(
       doc.removeEventListener('pointermove', move, capture);
       doc.removeEventListener('focusout', focusLeaves, capture);
       doc.removeEventListener('focusout', focusLeft);
+      win?.removeEventListener('mouseup', releases, capture);
+      doc.removeEventListener('mouseup', released, capture);
       doc.removeEventListener('keydown', keyDown, capture);
       doc.removeEventListener('keyup', keyUp, capture);
       doc.removeEventListener('wheel', wheel, capture);

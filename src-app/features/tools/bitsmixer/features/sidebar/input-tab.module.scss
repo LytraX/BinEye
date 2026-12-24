@@ -1,0 +1,41 @@
+.editor {
+  position: relative;
+}
+
+// A file dragged over it: the sheet's frame round an Input that takes the file, inside the pane
+.dropping {
+  position: absolute;
+  inset: 4px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px;
+  border: 2px dashed rgba(245, 158, 11, 0.75);
+  border-radius: 10px;
+  pointer-events: none;
+
+  > span {
+    padding: 5px 9px;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 6px;
+    background-color: var(--joy-palette-neutral-900);
+    color: var(--joy-palette-neutral-100);
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+}
+
+// In the colour the text has in the node; the strip's edge is the line over it
+.list {
+  color: var(--joy-palette-text-secondary);
+
+  > :first-child {
+    border-top: 0;
+  }
+}
+
+.problem {
+  padding: 4px 16px;
+  color: #f87171;
+  font-size: 0.75rem;
+}

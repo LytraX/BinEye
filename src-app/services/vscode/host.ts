@@ -23,6 +23,7 @@ import { vscodeTool } from '@utils/system';
 import pkg from '@root/package.json';
 import { postToExtension, setLoadedRevision } from '@features/tools/words/vscode/channel';
 import { closeRequests, handleExtensionResponse } from '@features/tools/words/vscode/requests';
+import { letSaveKeyThrough } from './save-key';
 
 export type VscodeHostState =
   /** Before the first `loadDocument` */
@@ -126,5 +127,6 @@ const STARTS: Record<Tool, () => void> = {
 export function startVscodeHost(): void {
   if (!vscodeTool || started) return;
   started = true;
+  letSaveKeyThrough();
   STARTS[vscodeTool]();
 }

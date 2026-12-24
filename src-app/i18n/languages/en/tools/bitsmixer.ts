@@ -144,6 +144,13 @@ export default {
     },
     // An output's menu (its port, its result strip)
     show: 'Show in sidebar',
+    // An Input's and a List's menu, and its tab's
+    edit: 'Edit in sidebar',
+    editInWindow: 'Edit in window',
+    // On the node meanwhile, with the button that brings the editing back
+    editing: 'Editing in sidebar',
+    editingInWindow: 'Editing in window',
+    editHere: 'Edit here',
     showHint: 'Show this output in the monitor sidebar, in its {{view}} view',
     showAs: 'Show in sidebar as…',
     views: {
@@ -408,6 +415,7 @@ export default {
       output: 'The list of the items',
       placeholder: 'One item a line',
       absent: 'This List’s items aren’t in the document: type new ones',
+      unread: 'The items couldn’t be read',
       newlineHint:
         'Each line is an item, so a text with a line break in it can’t be typed here: type it as one text in an Input and Split it',
     },

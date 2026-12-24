@@ -78,7 +78,7 @@ describe('Words NodeHeader', () => {
     }
 
     doubleClick('plain');
-    expect(editor()).toMatchObject({ open: true, value: '', placeholder: 'Switch' });
+    expect(editor()).toMatchObject({ value: '', placeholder: 'Switch', takesOnLeave: true });
     let answer: unknown;
     act(() => void (answer = editor().onConfirm?.('Result')));
     expect(answer).toEqual({

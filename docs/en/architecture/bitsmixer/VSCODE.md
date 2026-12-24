@@ -53,7 +53,9 @@ src-app/features/tools/bitsmixer/features/document/
 - **Document history:** Edit › Undo and Edit › Redo act on the document history.
   Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes. On macOS use Cmd+Z and Cmd+Shift+Z. A focused
   text field continues to handle its own typing history; the Input's hex editor has none of its
-  own, so its undo keys are the sheet's. VS Code's list of steps and the page's history are the
+  own, so its undo keys are the sheet's. The same holds for an Input edited in the sidebar, which is there
+  without *Edit in window*. A field keeps its keys from VS Code but Ctrl+S (Cmd+S), which commits what is typed
+  in it first (`services/vscode/save-key.ts`). VS Code's list of steps and the page's history are the
   same list (see "Document history" below).
 
 ## The messages (protocol 4)

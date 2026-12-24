@@ -1,6 +1,6 @@
 /**
- * The text area of the Input node's Text mode, shared with the Template node's editor and the
- * Report's: a real textarea (an IME, the clipboard and the context menu work) drawn as the hex
+ * The text area of the Input node's Text mode, shared with the Template node's editor, the Report's
+ * and a list's lines (in their own look): a real textarea (an IME, the clipboard and the context menu work) drawn as the hex
  * editor is (its font, its row height, its padding).
  *
  * - **Not controlled by React.** React writes a textarea's `defaultValue` at every render it
@@ -27,15 +27,21 @@ import React, {
   type ReactNode,
 } from 'react';
 import cc from 'classcat';
+import { isHistoryKey } from '@features/history/history-controls';
+import { undoIsSheets } from './use-line-ends-edit';
 import styles from './input-editor.module.scss';
 
 export interface EditorTextAreaProps {
   text: string;
-  placeholder: string;
+  placeholder?: string;
   ariaLabel: string;
   readOnly?: boolean;
   /** -1 after Escape: Tab then goes on to the next control, not back into the text */
   keysTabIndex?: number;
+  /** Its look, when it isn't the editors' own */
+  className?: string;
+  /** Its height in rows, when `style` gives none */
+  rows?: number;
   style?: CSSProperties;
   areaRef?: React.RefObject<HTMLTextAreaElement | null>;
   /** The text drawn under the area (its spans for `text`), the area's own text then transparent */
@@ -45,7 +51,8 @@ export interface EditorTextAreaProps {
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   onScroll?: (area: HTMLTextAreaElement) => void;
-  onEscape: () => void;
+  /** Without it, the field's keys go on to the page as any field's */
+  onEscape?: () => void;
   onFocus?: () => void;
   onBlur?: () => void;
   onContextMenu?: (e: React.MouseEvent<HTMLTextAreaElement>) => void;
@@ -68,9 +75,10 @@ type Handlers = Pick<
 interface AreaProps {
   areaRef: React.RefObject<HTMLTextAreaElement | null>;
   className: string;
+  rows?: number;
   tabIndex: number;
   style?: CSSProperties;
-  placeholder: string;
+  placeholder?: string;
   readOnly: boolean;
   ariaLabel: string;
   data?: Record<`data-${string}`, string | boolean>;
@@ -101,6 +109,7 @@ function sameRecord(a: object | undefined, b: object | undefined): boolean {
 const sameArea = (a: AreaProps, b: AreaProps) =>
   a.areaRef === b.areaRef &&
   a.className === b.className &&
+  a.rows === b.rows &&
   a.tabIndex === b.tabIndex &&
   a.placeholder === b.placeholder &&
   a.readOnly === b.readOnly &&
@@ -114,6 +123,7 @@ const sameArea = (a: AreaProps, b: AreaProps) =>
 const Area = memo(function Area({
   areaRef,
   className,
+  rows,
   tabIndex,
   style,
   placeholder,
@@ -127,6 +137,7 @@ const Area = memo(function Area({
     <textarea
       ref={areaRef}
       className={className}
+      rows={rows}
       tabIndex={tabIndex}
       style={style}
       placeholder={placeholder}
@@ -154,6 +165,8 @@ export function EditorTextArea({
   ariaLabel,
   readOnly = false,
   keysTabIndex = 0,
+  className = styles.textArea,
+  rows,
   style,
   areaRef,
   layer,
@@ -170,13 +183,15 @@ export function EditorTextArea({
     () => ({
       keyDown: e => {
         latest.current.onKeyDown?.(e);
-        if (e.defaultPrevented) return;
+        const { onEscape } = latest.current;
+        if (e.defaultPrevented || !onEscape) return;
         if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
-          latest.current.onEscape();
+          onEscape();
           return;
         }
+        if (undoIsSheets(e.currentTarget) && isHistoryKey(e)) return;
         e.stopPropagation();
       },
       scroll: e => {
@@ -278,7 +293,8 @@ export function EditorTextArea({
   const area = (
     <Area
       areaRef={ref}
-      className={cc([styles.textArea, layer !== undefined && styles.overLayer])}
+      className={cc([className, layer !== undefined && styles.overLayer])}
+      rows={rows}
       tabIndex={keysTabIndex}
       style={style}
       placeholder={placeholder}

@@ -52,7 +52,7 @@ It replaces the title in the header, in the ports' hovers and in an export, and 
 stands before it: the monitors' own, `#` for a Number, a toggle for a Switch (its hover says the kind).
 
 - Renamed by a double-click on the title, the menu's _Rename…_, or F2 with the node selected, in the
-  edit popper of the sheet tabs; an empty name removes it. The title still drags the node, and a name is one undo step. The
+  edit popper of the sheet tabs (Enter or a press elsewhere takes the name); an empty name removes it. The title still drags the node, and a name is one undo step. The
   editor and the rules are both tools' (BitsMixer's [UI.md](../../bitsmixer/UI.md#names)).
 - A Number Link shows its sheet's name and can't have one. Linking a Number drops its name; undo
   brings it back. A `name` a document has on a link is kept, not shown, and counts as taken.

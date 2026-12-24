@@ -17,6 +17,15 @@ const look = (bar: HTMLElement) =>
   [...bar.children].map(e => (e.hasAttribute('data-bar-hidden') ? '-' : '+')).join('') +
   (bar.hasAttribute('data-bar-tight') ? ' tight' : '');
 
+it('hides a name that opens something, as the other information, and no other control', () => {
+  const bar = barOf(110);
+  bar.children[0].innerHTML = '<button></button>';
+  bar.children[1].innerHTML = '<button></button>';
+  bar.children[1].toggleAttribute('data-bar-info');
+  fitBar(bar);
+  expect(look(bar)).toBe('+-+ tight');
+});
+
 it.each([
   [300, '+++'],
   [200, '+-+'],

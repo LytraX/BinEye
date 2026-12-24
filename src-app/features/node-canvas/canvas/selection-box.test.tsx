@@ -1,4 +1,6 @@
 /** Which nodes the selection box takes, and what the canvas's cursor goes by, on a canvas of its own */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { act, fireEvent, render } from '@testing-library/react';
 import { NodeCanvasEngineProvider } from '../engine/engine-context';
 import { NodeCanvasEngine } from '../engine/node-canvas-engine';
@@ -247,6 +249,26 @@ describe('the cursor says what a drag would do', () => {
     expect(drag()).toBe('panning');
     release();
     expect(drag()).toBe('pans');
+  });
+
+  it('with Space held, also over the nodes', () => {
+    show(PLAIN, { dragLock: true, spacePressed: true });
+    press(canvas());
+    expect(drag()).toBe('panning-all');
+    release();
+    expect(drag()).toBe('pans-all');
+  });
+
+  // Any `*` after a state: the browser then restyles all that is in the nodes at each press, a long
+  // text of theirs for seconds
+  it('by rules that name what they style', () => {
+    const file = path.join(__dirname, 'node-canvas.module.scss');
+    const rules = readFileSync(file, 'utf8')
+      .replace(/\/\/.*/g, '')
+      .split('{');
+    const states = rules.filter(rule => /\[data-(node-canvas-drag|shift-held)/.test(rule));
+    expect(states.length).toBeGreaterThan(3);
+    expect(states.filter(rule => /\*/.test(rule))).toEqual([]);
   });
 
   it('follows Shift at the key, and draws no node for it', () => {

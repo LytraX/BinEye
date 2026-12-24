@@ -13,6 +13,7 @@ import { applyHistory, flushHistory, resetHistory } from '@/bitsmixer/stores/his
 import { usePanePlaces } from '@/bitsmixer/stores/pane-places';
 import { ReportTabs } from './report-tabs';
 import {
+  isSidebarInput,
   isSidebarMonitor,
   newWindowTabs,
   showInSidebar,
@@ -20,6 +21,7 @@ import {
   startSidebarSync,
   windowTabs,
 } from './sidebar';
+import { editInNode, editInSidebar, editInWindow } from './edit-input';
 import { sidebarWindow } from './sidebar-window';
 import { hostPins, windowPins } from './pins-host';
 
@@ -49,7 +51,7 @@ const { device } = jest.requireMock<{ device: Map<string, readonly string[]> }>(
 
 const SHEETS = ['sheet-1', 'sheet-2'] as const;
 
-/** Two sheets of five monitors, a Save to file and an operation each: their ids are the same */
+/** Two sheets of five monitors, a Save to file, an Input and a List each: their ids are the same */
 function loadSheets(): void {
   const viewport = { x: 0, y: 0, zoom: 1 };
   const empty = (id: string): DocSheet => ({
@@ -61,6 +63,7 @@ function loadSheets(): void {
   for (const kind of ['report', 'hex', 'text', 'tree', 'check', 'save'] as const)
     sheet.addNode({ kind: `monitor.${kind}` }, at);
   sheet.addNode({ kind: 'input' }, at);
+  sheet.addNode({ kind: 'input.list' }, at);
   const { nodes, edges } = useSheetStore.getState();
   useSheetsStore.getState().loadAll(
     SHEETS.map(id => ({ ...empty(id), nodes, edges })),
@@ -112,6 +115,14 @@ it('holds over random events', async () => {
     showInSidebar: {
       show: showInSidebar,
       panelOpen: () => useBmSettings.getState().sidebar.open,
+    },
+    edits: {
+      nodes: () =>
+        nodes()
+          .filter(isSidebarInput)
+          .map(n => n.id),
+      open: { panel: editInSidebar, window: editInWindow },
+      here: editInNode,
     },
   });
 }, 60_000);

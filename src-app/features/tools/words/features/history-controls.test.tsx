@@ -5,6 +5,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { WHEEL_REST } from '@features/history/history-gestures';
 import { shortcutManager } from '@services/shortcut-manager';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
+import { EditPopper } from '@ui/edit-popper/edit-popper';
+import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
 import type { NumberSheetV2 } from '@shared/format/words';
 import { MainToolbar } from '@/words/features/main-toolbar';
 import { openDocument, setActiveSheet, useDocumentStore } from '@/words/stores';
@@ -130,6 +132,26 @@ describe('one gesture, one step', () => {
       await tick();
     }
     expect(undoAll()).toBe(2);
+  });
+
+  it('a press that a typed name is taken after: what it did, the name, then its click', () => {
+    render(<EditPopper />);
+    const onConfirm = () => set(2);
+    const anchorEl = screen.getByTestId('elsewhere');
+    const { openPopper } = useEditPopperStore.getState();
+    act(() => openPopper({ anchorEl, takesOnLeave: true, onConfirm, onClose: jest.fn() }));
+    fireEvent.change(document.activeElement as Element, { target: { value: 'typed' } });
+    pointer('pointerdown', anchorEl);
+    set(1);
+    pointer('pointerup', anchorEl);
+    fireEvent.mouseUp(anchorEl);
+    set(3);
+    act(() => jest.advanceTimersByTime(0));
+    const undone = [3, 2, 1].map(() => {
+      act(() => void applyHistory('undo'));
+      return Number(number());
+    });
+    expect(undone).toEqual([2, 1, 0xff00]);
   });
 
   it('a press that ends a field’s edit: the edit, then what the press does', () => {

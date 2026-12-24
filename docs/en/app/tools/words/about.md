@@ -12,7 +12,7 @@ Words takes numbers apart and computes with them. For files, texts and bytes (de
 
 Each tab starts with a short vertical mark in its sheet type's colour. The active tab also has a
 rounded top accent. Use **+** to add a Number or Calculator sheet, or double-click a title to
-rename it.
+rename it: Enter or a click elsewhere keeps the new name, and Escape keeps the old one.
 Hover or focus a truncated title to read it in full. Left and Right, Home and End move focus.
 Enter or Space switches to the focused sheet, and Delete closes it when a close button is
 available. Closing a sheet with content or incoming Number Links asks for confirmation. Use the

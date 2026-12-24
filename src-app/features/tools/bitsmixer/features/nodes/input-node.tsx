@@ -24,22 +24,14 @@ import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context
 import type { ConnectionPointDefinition } from '@shared/domain/ports';
 import type { Rect } from '@shared/domain/placement';
 import type { TranslationKey } from '@i18n';
-import { hasDesktopHost } from '@shared/tools/bitsmixer/client/desktop';
-import { isVSCode } from '@utils/system';
-import { pickVscodeFile } from '@/bitsmixer/features/document/vscode-pick';
-import type { DesktopBindings } from '@shared/host/bindings';
-import { openFileInto, type PickedFile } from '@/bitsmixer/engine/files';
-import { documents } from '@/bitsmixer/features/document/document';
+import type { PickedFile } from '@/bitsmixer/engine/files';
+import { useEditorPlace } from '@/bitsmixer/features/input-editor/editor-place';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
-import { adoptedSources } from '@/bitsmixer/features/input-editor/use-input-bytes';
-import { hexToBytes } from '@shared/utils/hex';
-import { lookOf } from '@shared/tools/bitsmixer/input-look';
-import { inlineRef } from '@shared/tools/bitsmixer/edit/input-value';
+import { useInputFile } from '@/bitsmixer/features/input-editor/use-input-file';
+import { editInNode } from '@/bitsmixer/features/sidebar/edit-input';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import {
   FILE_OUT,
-  type BytesForm,
   type InputNode as InputNodeModel,
 } from '@shared/tools/bitsmixer/projection/sheet';
 import { FIELD_LEAST } from '@shared/tools/bitsmixer/input-field-layout';
@@ -56,37 +48,14 @@ import { glyphOf } from './port-glyph';
 import { ResultStrip } from './result-strip';
 import { useCornerResize } from './use-corner-resize';
 import styles from './bm-node.module.scss';
-import { baseName } from '@shared/utils/path';
 
 export const INPUT_NODE_MIN_WIDTH = INPUT_MIN_SIZE.width;
-
-/**
- * Typed bytes as the source's reference (inline) and the engine's value; `form` is the editor's
- * mode (the e2e checks' way in)
- */
-export function setTyped(sourceId: string, hex: string, form: BytesForm): void {
-  const store = useSourceStore.getState();
-  const s = store.sources[sourceId];
-  if (!s) return;
-  const look = { ...lookOf(s.ref), mode: form };
-  const ref = inlineRef(sourceId, hexToBytes(hex), look);
-  documents.forget(sourceId);
-  store.put(sourceId, { ref, state: 'ready', value: { hex }, size: hex.length / 2 });
-}
 
 /**
  * Each Input on the sheet's way of loading a file dropped on it, by node id: the same load as its
  * Load file… (its failure said on the node), so the sheet's drop reaches it as the button would
  */
 export const inputDrops = new Map<string, (picked: PickedFile) => void>();
-
-async function pickDesktopFile(): Promise<PickedFile | null> {
-  const w = window as unknown as Partial<DesktopBindings>;
-  if (!w.showOpenDialog) return null;
-  const r = await w.showOpenDialog('All Files', '*.*');
-  if (!r.success || !r.path) return null;
-  return { source: r.path, name: baseName(r.path) };
-}
 
 /**
  * The greatest height the field may take without the node coming near a node below it: the
@@ -128,15 +97,11 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
   const { node } = props;
   const { t } = useTranslation();
   const outRef = useRef<HTMLDivElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  // Set by Clear: the new field takes the focus
-  const refocus = useRef(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const src = useSourceStore(s => s.sources[node.source]);
-  const loads = useSheetStore(s => s.loads);
-  const name = (src?.ref as { name?: string | null } | undefined)?.name ?? null;
-  const loaded = (src?.ref as { mode?: string } | undefined)?.mode === 'embedded' || name !== null;
+  const file = useInputFile(node, bodyRef, 'node');
+  // Edited in the sidebar: the field shows the value
+  const editedIn = useEditorPlace(node.id);
+  const onEditHere = useCallback(() => editInNode(node.id), [node.id]);
   const width = node.width ?? INPUT_DEFAULT_SIZE.width;
   const exact = hasExactHeight(node);
   // Exact, or the most the field grows to
@@ -186,58 +151,13 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
     []
   );
 
-  const load = async (picked: PickedFile) => {
-    setFailure(null);
-    setFailure(await openFileInto(node.id, picked));
-  };
-  const chooseFile = async () => {
-    if (hasDesktopHost(globalThis)) {
-      const picked = await pickDesktopFile();
-      if (picked) await load(picked);
-    } else if (isVSCode) {
-      try {
-        const picked = await pickVscodeFile(t('tools.bitsmixer.nodes.input.load'));
-        if (picked) await load(picked);
-      } catch (error) {
-        setFailure(error instanceof Error ? error.message : String(error));
-      }
-    } else {
-      fileRef.current?.click();
-    }
-  };
-  const clear = () => {
-    const sources = useSourceStore.getState();
-    const id = sources.newId();
-    const look = lookOf(src?.ref);
-    sources.put(id, {
-      ref: inlineRef(id, new Uint8Array(0), look),
-      state: 'ready',
-      value: { hex: '' },
-      size: 0,
-    });
-    useSheetStore.getState().setSource(node.id, id);
-    refocus.current = true;
-  };
-  // Clear gives the node a new source, and the field is made afresh: the focus goes into its
-  // typing area, ready for the new value, rather than to the page (the button pressed is gone)
-  useLayoutEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    bodyRef.current?.querySelector<HTMLElement>('[data-bm-input-field] textarea')?.focus();
-  }, [node.source]);
-
-  // The bar's actions, stable for the memoised field, reading this render's state
-  const actions = useRef({ chooseFile, clear, load });
-  actions.current = { chooseFile, clear, load };
+  const { load } = file;
   useEffect(() => {
-    const drop = (picked: PickedFile) => void actions.current.load(picked);
-    inputDrops.set(node.id, drop);
+    inputDrops.set(node.id, load);
     return () => {
-      if (inputDrops.get(node.id) === drop) inputDrops.delete(node.id);
+      if (inputDrops.get(node.id) === load) inputDrops.delete(node.id);
     };
-  }, [node.id]);
-  const onLoad = useCallback(() => void actions.current.chooseFile(), []);
-  const onClear = useCallback(() => actions.current.clear(), []);
+  }, [node.id, load]);
 
   return (
     <BmNodeFrame
@@ -251,32 +171,16 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
       <div className={styles.inputWrap}>
         <div ref={bodyRef} className={styles.inputBody} onMouseDown={e => e.stopPropagation()}>
           <InputField
-            // Afresh (caret, selection, insert, its line) for another source or another sheet: a
-            // document's node ids are reused, and React would keep the old node's field. A source
-            // taken by typing into a missing one keeps the field
-            key={`${adoptedSources.get(node.source) ?? node.source}:${loads}`}
-            nodeId={node.id}
-            sourceId={node.source}
+            key={file.fieldKey}
+            {...file.field}
             width={shownWidth - 2}
             maxHeight={shownHeight}
             fill={exact || corner.heightDragged}
-            from={loaded ? name : null}
-            loaded={loaded}
-            onLoad={onLoad}
-            onClear={onClear}
+            editedIn={editedIn}
+            onEditHere={onEditHere}
           />
-          <input
-            ref={fileRef}
-            type="file"
-            hidden
-            data-bm-input-file={node.id}
-            onChange={e => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void load({ source: file, name: file.name });
-            }}
-          />
-          {failure && <div className={styles.fileFailure}>{failure}</div>}
+          {file.fileInput}
+          {file.failure && <div className={styles.fileFailure}>{file.failure}</div>}
         </div>
         <ResultStrip ref={outRef} nodeId={node.id} />
         <span

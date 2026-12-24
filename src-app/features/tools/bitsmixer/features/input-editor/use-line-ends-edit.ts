@@ -1,7 +1,7 @@
 /**
  * An editor's text area and its line ends' kinds (line-ends.ts): the selection each edit types
  * over, read at the browser's beforeinput, and the kinds after the edit from it, the caret and
- * the text before. Shared by the Input's Text mode, the Template node's editor and the Report's.
+ * the text before. Shared by the Input's Text mode, a list's lines, the Template node's editor and the Report's.
  *
  * The field's own undo and redo are the editor's, not the browser's. The area isn't written on
  * every key (text-area.tsx), so the browser would join a run of typing into one undo step, cut
@@ -10,8 +10,9 @@
  * Ctrl+Shift+Z (Cmd on a Mac) and the context menu's Undo are taken from the browser and put a
  * step back through the area's own input path, so the editor takes it as it takes typing. A text
  * copied or cut from the field keeps its kinds when it is pasted back whole. A change from
- * elsewhere (new bytes, Convert, the sheet's undo) starts the steps again. The steps kept are
- * bounded by their size, the oldest dropped first.
+ * elsewhere (new bytes, Convert, the sheet's undo) starts the steps again. With no step to undo or
+ * redo, the keys are the sheet's (`undoIsSheets`). The steps kept are bounded by their size, the oldest
+ * dropped first.
  */
 import type React from 'react';
 import { useCallback, useEffect, useRef } from 'react';
@@ -76,6 +77,16 @@ export const ownCopy = (s: string): string => (s.length < 13 ? s : (' ' + s).sli
 const setAreaValue = (area: HTMLTextAreaElement, value: string) =>
   Reflect.set(HTMLTextAreaElement.prototype, 'value', value, area);
 
+/** The areas whose undo keys go on to the sheet; `none`: only while there's no step of their own */
+const SHEET_KEYS = 'data-bm-input-keys';
+const NONE = 'none';
+const keepsNoSteps = (area: HTMLTextAreaElement | null) =>
+  !!area?.hasAttribute(SHEET_KEYS) && area.getAttribute(SHEET_KEYS) !== NONE;
+
+/** Undo's and redo's keys in the area are the sheet's: it's only shown, or has no step of its own */
+export const undoIsSheets = (area: HTMLTextAreaElement): boolean =>
+  area.readOnly || area.getAttribute(SHEET_KEYS) === NONE;
+
 export function useLineEndsEdit(
   areaRef: React.RefObject<HTMLTextAreaElement | null>,
   text: string,
@@ -98,11 +109,18 @@ export function useLineEndsEdit(
   const latest = useRef<{ text: string; ends: readonly LineEnd[] }>({ text, ends });
   latest.current = { text, ends };
 
-  const forget = () => {
+  const markKeys = useCallback(() => {
+    const area = areaRef.current;
+    if (!area || keepsNoSteps(area)) return;
+    area.toggleAttribute(SHEET_KEYS, false);
+    if (!undos.current.length && !redos.current.length) area.setAttribute(SHEET_KEYS, NONE);
+  }, [areaRef]);
+  const forget = useCallback(() => {
     undos.current = [];
     redos.current = [];
     size.current = 0;
-  };
+    markKeys();
+  }, [markKeys]);
 
   useEffect(() => {
     const m = made.current;
@@ -116,7 +134,7 @@ export function useLineEndsEdit(
     }
     made.current = null;
     forget();
-  }, [text, ends]);
+  }, [text, ends, forget]);
 
   useEffect(() => {
     const a = areaRef.current;
@@ -160,9 +178,8 @@ export function useLineEndsEdit(
       a.dispatchEvent(new Event('input', { bubbles: true }));
       restoring.current = null;
     };
-    // An area whose undo keys are the sheet's (`data-bm-input-keys`, the Report's) keeps none of
-    // its own: the keys go on to the sheet
-    const sheetKeys = () => a.hasAttribute('data-bm-input-keys');
+    markKeys();
+    const sheetKeys = () => keepsNoSteps(a) || undoIsSheets(a);
     const keys = (e: KeyboardEvent) => {
       const dir = historyKey(e);
       if (!dir || sheetKeys()) return;
@@ -172,7 +189,13 @@ export function useLineEndsEdit(
     };
     const before = (e: Event) => {
       const type = (e as InputEvent).inputType ?? '';
-      if ((type === 'historyUndo' || type === 'historyRedo') && !sheetKeys()) {
+      const isHistory = type === 'historyUndo' || type === 'historyRedo';
+      // The browser's undo is the page's: asked in another field, it comes to the one typed in last
+      if (isHistory && a.ownerDocument.activeElement !== a) {
+        e.preventDefault();
+        return;
+      }
+      if (isHistory && !keepsNoSteps(a) && !a.readOnly) {
         e.preventDefault();
         restore(type === 'historyUndo' ? 'undo' : 'redo');
         return;
@@ -210,7 +233,7 @@ export function useLineEndsEdit(
       a.removeEventListener('copy', copied);
       a.removeEventListener('cut', copied);
     };
-  }, [areaRef]);
+  }, [areaRef, forget, markKeys]);
 
   /** The kinds after a change of the area from `before` (with these kinds); new ones `enter` */
   return useCallback(
@@ -242,7 +265,7 @@ export function useLineEndsEdit(
       );
       const next = edit.ends;
       // An area whose undo is the sheet's records no steps: they would never be used
-      if (before !== after && !areaRef.current?.hasAttribute('data-bm-input-keys')) {
+      if (before !== after && !keepsNoSteps(areaRef.current)) {
         const step: EditStep = {
           at: edit.prefix,
           removed: ownCopy(before.slice(edit.prefix, before.length - edit.suffix)),
@@ -258,10 +281,11 @@ export function useLineEndsEdit(
         while (size.current > STEPS_SIZE && drop < undos.current.length - 1)
           size.current -= sizeOf(undos.current[drop++]);
         if (drop) undos.current.splice(0, drop);
+        markKeys();
       }
       made.current = { text: after, ends: next };
       return next;
     },
-    [areaRef]
+    [areaRef, markKeys]
   );
 }

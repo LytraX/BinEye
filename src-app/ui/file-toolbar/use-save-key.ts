@@ -1,7 +1,7 @@
 /** Save's key: what the row's Save button does, with what is being typed */
 import { useEffect, useRef } from 'react';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
-import { commitTyped } from '@ui/controls/uncommitted';
+import { commitTypedInPlace } from '@ui/controls/uncommitted';
 import { modalOpen } from '@ui/modal-open';
 import { everyWindow, isHTMLElement } from '@ui/owner-window';
 import { isCppBackend } from '@utils/system';
@@ -34,13 +34,10 @@ export function useSaveKey(save: SaveKey): void {
       // page's
       if (win !== window && !(isCppBackend && latest.current.isItsWindow?.(win))) return;
       if (event.repeat || modalOpen()) return;
-      const field = isHTMLElement(event.target) ? event.target : null;
-      commitTyped(field);
+      commitTypedInPlace(isHTMLElement(event.target) ? event.target : null);
       latest.current.settle?.();
       // What was typed can be the first change, which the row knows of once it's drawn again
       setTimeout(() => {
-        if (field?.isConnected && field.ownerDocument.activeElement === field.ownerDocument.body)
-          field.focus({ preventScroll: true });
         if (!latest.current.disabled && !modalOpen()) latest.current.onClick();
       });
     };

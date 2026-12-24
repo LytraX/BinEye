@@ -163,6 +163,8 @@ export default {
     pinHint: 'Keep this tab: the next monitor chosen opens in a tab of its own',
     unpinHint: 'Make this the tab the next monitor chosen replaces',
     reveal: 'Reveal monitor on canvas',
+    // Of a tab that edits a node which isn't a monitor
+    revealNode: 'Reveal on canvas',
     // The strip's lock on the view shown
     lock: {
       name: 'Lock this view',

@@ -33,3 +33,12 @@ export function commitTyped(focused: HTMLElement | null): void {
   }
   if (leave) focused?.blur();
 }
+
+/** The same, with the focus given back once what was committed is drawn */
+export function commitTypedInPlace(focused: HTMLElement | null): void {
+  commitTyped(focused);
+  setTimeout(() => {
+    if (focused?.isConnected && focused.ownerDocument.activeElement === focused.ownerDocument.body)
+      focused.focus({ preventScroll: true });
+  });
+}

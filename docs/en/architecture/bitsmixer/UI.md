@@ -49,7 +49,8 @@ src-app/features/tools/bitsmixer/
     surface/             the document's toolbar, the sheet tabs (sheet-strip.tsx), the picker and the sheet
     sidebar/             the monitor sidebar: the shared one with BitsMixer's monitors, a Report
                          tab's mode (report-tabs.ts), the pins on the device (pins-host.ts), Show in sidebar and the output's menu; its own
-                         window (sidebar-window.ts, sidebar-window-state.ts, sidebar-window-view.tsx)
+                         window (sidebar-window.ts, sidebar-window-state.ts, sidebar-window-view.tsx);
+                         the tab that edits an Input or a List (edit-input.ts, input-tab.tsx)
     document/
       document.ts        the document: the working copy, Open, Save, Save As, New, the session
       manifest-parts.ts  a file's manifest read, and its parts
@@ -72,7 +73,7 @@ src-app/features/tools/bitsmixer/
                          icon and the source status (status/)
     input-editor/        the Input node's editor: the field, the hex editor, the text
                          area, the encoding chip (the encoding control), the line ends (their
-                         kinds kept through an edit, the chip); the bytes it holds (a piece table),
+                         kinds kept through an edit, the chip), where it is edited (editor-place.ts); the bytes it holds (a piece table),
                          its editing model, paste and copy, the value's manifest form (all four
                          pure and tested)
     encoding-picker/     the encoding control: the trigger, the panel, its search (pure)
@@ -357,12 +358,14 @@ A document holds several sheets, each a tab, as Words' documents do (DOCUMENT.md
 canvas toolbar. Each sheet tab starts with a short vertical mark in BitsMixer's sheet colour
 (`tools.bitsmixer.sheet.accent`). The active tab also has a rounded top accent in that colour.
 
-- A click shows a sheet; a double-click renames it in the edit popper. An empty name is refused, and
+- A click shows a sheet; a double-click renames it in the edit popper: Enter or a press elsewhere takes
+  the name, and Escape drops it. An empty name is refused, and
   so is another sheet's (the popper stays open and says whose it is); a file that has two sheets of
   one name opens and saves as it is. The `+` adds an empty sheet after the others and shows it.
 - New names are "Sheet N": N counts from the number of sheets there are plus one, skipping a name
   taken (a document of "AES" and "Greek" adds "Sheet 3").
-- The `×` (on the active tab, and on a tab under the pointer) closes a sheet. A sheet with nodes
+- The `×` (on the active tab, and on a tab under the pointer) closes a sheet, and so does a middle click,
+  pressed and let go on the same tab. A sheet with nodes
   asks first, in the app's dialog ("Close Sheet 2? Its 3 nodes go with it."), and so does one that has only
   frames ("Its 2 frames go with it."). Words uses the same
   dialog for sheets with content. An empty sheet closes at once. Closing the sheet shown shows
@@ -1518,6 +1521,7 @@ BitsMixer's:
   open both are at their minimum.
 - **The monitors:** every kind but Save to file, which the sidebar never shows. A tab has the
   header's status icon (the same `NodeStatus`, live, with its popover) when the monitor has one.
+- **An Input and a List** have a tab only while they are edited there: "Editing in the sidebar".
 - **The menu's own item:** on the web, in the PWA and on the desktop, **Open in a window** ("The
   sidebar's window"). *Show in sidebar* and the window's items ask for a tab by name, so a locked
   place shows it.
@@ -1586,6 +1590,42 @@ it (Image and Entropy for bytes). Save to file and the Check monitor are never o
   the sheet refuses leaves no node. A built-in chain's definition refuses it as any add.
 - It works before the value is ready: the view shows its waiting state. It shows the value
   where a selection goes ("The sidebar's window"), the panel opened when the window doesn't show it.
+
+### Editing in the sidebar
+
+An Input's and a List's header menu has **Edit in sidebar**, and **Edit in window** where there is a window
+(not in VS Code). It opens a tab with the node's own field at the size of the pane (`sidebar/input-tab.tsx`,
+over the same `InputField` and `ListLinesField`): everything the node's bar has, _Load file…_, a drop and
+_Clear_ too. A Number, a File and a node of a built-in chain haven't the items, and a selection never
+opens an editor. What such a tab is, for every tool: "An editor's tab" in
+[The monitor sidebar](../node-canvas/README.md#the-monitor-sidebar).
+
+- **One editor at a time.** While the tab's editor is drawn (`useEditorHere`, `input-editor/editor-place.ts`),
+  the node's field is read-only: it shows the value as it's typed, with a note, _Editing in sidebar_ or
+  _Editing in window_, and **Edit here**, which closes the tab and gives the node the caret. Behind another tab, in
+  a closed panel or on another sheet nothing is drawn, so the node takes typing again. An item chosen
+  while the other place has the tab moves it.
+- **The caret** comes along to the place that opens, in view; a field that had none starts at its end.
+- **_Edit here_** brings the bar's buttons back under the pointer, so they are covered until it moves
+  or half a second is over (`useEditHere`): the second press of a double click reaches none of them. A finger's
+  tap has no cover.
+- **A long text** (past 64 K characters) follows in the node once the typing pauses for a second, as the
+  browser lays it out whole for each change.
+- **What was typed** is committed before the editor goes anywhere (`flushInputs`, and each field's own as it's
+  taken away): another tab, another sheet, a closed window, a save or a quit in the middle of a word.
+- **Undo** is the sheet's, one list of steps wherever the text was typed. The steps of the own undo of a Text
+  field or a List's stay in the field that made them, so they end with it. In the read-only field undo's
+  keys are the sheet's.
+- **What both places share** is what the source keeps: the value, Hex or Text, the encoding, what Enter types.
+  A List's _Items_ stay in the node, where they can be changed meanwhile.
+- **A drop** of several files on the tab loads the first and makes File nodes of the others, as on the node.
+  A file dropped on an Input that is edited elsewhere loads into it too.
+- **The session's only.** The tab isn't kept with the pins. A deleted node takes it, and undo brings back the node
+  without it.
+
+Jest: `sidebar/edit-input.model.test.tsx` (typing in each place, the tabs, other sheets, undo, deletes and an
+agent's edits, against a plain model over seeded runs), `sidebar/edit-input.test.tsx` (the menus, the
+read-only node, drops), `lists/use-list-lines.test.tsx`.
 
 ### One monitor in two places
 
@@ -1703,8 +1743,8 @@ monitor's data").
 - **Renamed in place** (`features/node-canvas/nodes/name-editor.ts`, both tools'): a double-click on
   the title, _Rename…_ in the node's menu, or F2 with the node selected. It opens the edit popper
   the sheet tabs use, with the name, or empty with the kind's title as its placeholder. An empty
-  name removes it. The title still drags the node, and a name is one undo step. Enter and Escape are
-  the input method's while it composes a word. A double-click or a right-click in a popover of the
+  name removes it. The title still drags the node, and a name is one undo step. A press elsewhere
+  takes the name as Enter does, and Escape drops it. Both keys are the input method's while it composes a word. A double-click or a right-click in a popover of the
   header is the popover's: its text has the browser's own menu.
 - **In a chain nobody can change** (a built-in one), the menu has no _Rename…_, and F2 and the
   double-click open nothing: the bar's line flashes, as for every refused edit.
@@ -2053,7 +2093,7 @@ The field looks like the views it feeds: a Hex view or a Text view whose bytes c
   past 1 MiB is decided from its first 64 KiB (a character cut at their end forgiven) and saved in
   Text, but its field is windowed, which edits in Hex only (above).
 - **A file dropped on an Input** (the web) loads into it as _Load file…_ does: the Input's own
-  `load` (`inputDrops`, `input-node.tsx`), so the same Text or Hex rule, "from ‹name›", failure
+  `load` (`inputDrops`, `input-node.tsx`; in the sidebar, the tab's own), so the same Text or Hex rule, "from ‹name›", failure
   messages and one undo step. While a drag of files is over an Input, the sheet's drop frame is
   drawn around that node instead of the sheet, in amber, with its words under it on their own
   ground ("Drop to load it into this Input"). Several files dropped on an Input: the first loads
@@ -2177,9 +2217,20 @@ it too (`encoding-chip.test.tsx`).
   red), the line under it says how many, and the value doesn't change until the user types (a
   click puts the caret where it was, in the text with each bad stretch as U+FFFD).
 - **A character the encoding can't hold** (Greek in Latin-1): the line names it, in red, and the
-  value keeps its last good bytes until the text is one the encoding holds.
+  value keeps its last good bytes until the text is one the encoding holds. The text typed stays
+  (`unheld-text.ts`) when the field is left, in the node as in the sidebar, until it's corrected, the
+  value is changed elsewhere, or the encoding picked holds it: then it's written in that one. An undo that
+  brings back the value and the encoding shows the text again. Only the
+  value is saved: closing the document or reloading the page drops the text.
 - **Ctrl+Z** is the field's own undo (below, "Line ends in Text mode"): one edit a step, each step
-  it takes back committed as an edit (the value follows the text). There is no undo in Hex.
+  it takes back committed as an edit (the value follows the text). While the field has no step of its
+  own to undo or redo, and always in Hex, which has none, the keys are the sheet's. A List's lines and
+  the Template's text are the same.
+- **_Load file…_ and _Clear_ give the node another source**, and the field is made afresh, as by the undo of
+  either. When the focus was in it, it goes on in the new one (`keepEditorFocus`): the caret at the value's
+  end, at a loaded file's start, and the node isn't selected by an undo asked in its text.
+- **A value changed elsewhere** while the caret is in the field (undo, an agent's edit) takes the typed
+  text's place, in a List too.
 - Text takes values up to 1 MiB (in memory); a larger one is edited in Hex, and the TEXT chip,
   dimmed, says so on hover.
 
@@ -2232,7 +2283,9 @@ kind (LF, CR LF or CR) in order, the n-th LF of the area being the n-th kind.
     back to; one step an edit, done by the field, gives the bytes back exactly.
   - **An area whose undo keys are the sheet's** (`data-bm-input-keys`, the Report's) records no
     steps and keeps no keys: they go on to the sheet.
-- **The text area keeps its own value** (`text-area.tsx`, shared with the Template and the
+  - **The browser's undo is the page's,** one list for all of its fields: asked in a field with nothing of its
+    own to undo, it goes to the one typed in last. An area that hasn't the focus cancels it.
+- **The text area keeps its own value** (`text-area.tsx`, shared with a List, the Template and the
   Report): React writes a textarea's `defaultValue` on every render of it, and its change event's
   restore writes it again after each input, so a 1 MiB text was written into the area at every
   key. The area is uncontrolled: the editor's text is written into it only when it differs from
@@ -3531,7 +3584,9 @@ says what each does. Their hovers say a character is a code point and that no lo
 - **The List input** (`features/nodes/list-input-node.tsx`, kind `input.list`): _Items_ (a select:
   Text, Numbers, Bools, Bytes (hex)); for numbers the reader's _Decimal mark_, _Group separator_ and
   _As_; then a field of lines, one item a line. The lines are a `data` source's text, written as an
-  Input's bytes are (`setTyped`), so a large paste becomes an embedded entry on save. In the
+  Input's bytes are (`setTyped`), so a large paste becomes an embedded entry on save. Lines that are in
+  an entry are read back from the engine (`use-list-lines.ts`), and the field takes no typing until they are there: a
+  key in an empty field would replace them all. In the
   engine's graph the node is the internal op `list.make.lines`, its text a hidden input
   `<id>~text` (`engine/graph-glue.ts`), so its strip and its errors are an op's. A line the engine
   refuses is underlined in the field (a copy of the lines under the transparent field, only that
@@ -3688,7 +3743,8 @@ the new syntax takes, dropping no wire, is sent.
   (_1 wire removed: Ctrl+Z brings it back_) until the next edit; Ctrl+Z brings back the text, the
   wires and the rules.
 - **Rename slot…** in the slot name's chip menu (_Renames every ${name}, keeps the wire_) asks for
-  the new name in the edit popper, refuses one that isn't a name or is already a slot, and renames
+  the new name in the edit popper (a press elsewhere takes it too), refuses one that isn't a name or is
+  already a slot, and renames
   every occurrence in the form it's written in (`$a` stays without braces, `{{ a }}` keeps its
   spaces): one undo step, the wire and the rules kept. Retyping a slot used twice one occurrence
   at a time still drops its wire when the last one goes, with the note.

@@ -17,6 +17,9 @@
  * the sidebar's window; and *Save the data as a file…*: the value wired into it, greyed with the
  * reason when there's no value or it failed (save-monitor.ts).
  *
+ * An Input's and a List's has *Edit in sidebar*, and *Edit in window* where the host has it, but in a
+ * built-in chain's definition.
+ *
  * On a node of a selection of several, every kind's menu begins with what is offered for all of them
  * (selection-actions.ts), and a node's own *Bypass* gives its place to theirs.
  *
@@ -27,6 +30,7 @@
 import { useTranslation } from 'react-i18next';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
+import { hasSidebarWindow } from '@features/node-canvas/monitor-sidebar/sidebar-window';
 import { useSidebarWindowItem } from '@features/node-canvas/monitor-sidebar/sidebar-window-controls';
 import { bypassReason, repeatReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -50,7 +54,8 @@ import { asTr } from '@shared/tools/bitsmixer/tr';
 import { saveMonitorDataFromMenu } from '@/bitsmixer/features/save/save-monitor';
 import { sharedListItem, sharedListKey } from '@/bitsmixer/features/lists/list-stepper';
 import { useMonitorSaveBlocked } from '@/bitsmixer/features/save/monitor-save-button';
-import { showInSidebar } from '@/bitsmixer/features/sidebar/sidebar';
+import { editInSidebar, editInWindow } from '@/bitsmixer/features/sidebar/edit-input';
+import { isSidebarInput, showInSidebar } from '@/bitsmixer/features/sidebar/sidebar';
 import { sidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window';
 import { isMonitorNode } from './node-look';
 import { nodePage } from './node-page';
@@ -264,6 +269,7 @@ export function NodeMenu({
     );
   }
   if (node.kind !== 'op' && node.kind !== 'chain') {
+    const edits = isSidebarInput(node) && !readOnly;
     return (
       <ContextMenu open anchorEl={anchorEl} placement="bottom-start" onClose={onClose}>
         {block}
@@ -277,7 +283,26 @@ export function NodeMenu({
             }}
           />
         ))}
-        <ContextMenu.Divider show={ownItems.length > 0} />
+        {edits && (
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.sidebar.edit')}
+            onAction={() => {
+              onClose();
+              editInSidebar(nodeId);
+            }}
+          />
+        )}
+        {edits && hasSidebarWindow && (
+          <ContextMenu.Item
+            label={t('tools.bitsmixer.sidebar.editInWindow')}
+            onAction={() => {
+              onClose();
+              // In the click itself: a browser opens a window only there
+              editInWindow(nodeId);
+            }}
+          />
+        )}
+        <ContextMenu.Divider show={ownItems.length > 0 || edits} />
         {identity}
       </ContextMenu>
     );

@@ -1,8 +1,9 @@
 /**
  * A monitor's bar in the sidebar keeps its actions at any width the panel can have: when the bar
  * doesn't fit, its information gives way first. The information is every item before the actions
- * that has no control in it (the size chip, a count, the offset under the pointer); the actions
- * (`data-monitor-tools`, Save last) and the controls (a list's stepper) stay.
+ * that has no control in it (the size chip, a count, the offset under the pointer), or says that
+ * it's information all the same (`data-bar-info`: a file's name that opens where it was); the
+ * actions (`data-monitor-tools`, Save last) and the controls (a list's stepper) stay.
  * - An item of information may shrink, cut with "…" (with its hover text), down to a readable
  *   width; past that it hides whole, never cut to a letter.
  * - The last items hide first: each bar puts its most useful information first (the size).
@@ -24,12 +25,12 @@ export function barInfo(bar: HTMLElement): HTMLElement[] {
     (e): e is HTMLElement =>
       isHTMLElement(e) &&
       !e.hasAttribute('data-monitor-tools') &&
-      !e.matches(CONTROL) &&
-      !e.querySelector(CONTROL)
+      (e.hasAttribute('data-bar-info') || (!e.matches(CONTROL) && !e.querySelector(CONTROL)))
   );
 }
 
-const cut = (e: HTMLElement) => e.scrollWidth > e.clientWidth + 1;
+const cut = (e: HTMLElement) =>
+  [e, ...e.children].some(part => part.scrollWidth > part.clientWidth + 1);
 
 /** Shows all of a bar's information, then hides from the last until the bar fits */
 export function fitBar(bar: HTMLElement): void {
