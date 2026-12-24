@@ -436,6 +436,9 @@ export function graphProjection(specOf: OpLookup) {
     };
     const reportViews: (ReportViewSettings & { id: string; from: string; type: string })[] = [];
     const treeWires = new Map<string, Map<string, BmEdge>>();
+    // A chain's outputs wait each on its own ports, but where the chain repeats or runs per item, an
+    // op before one port that fails for want of an input would fail them all
+    const asked = { ...facts, known: new Map<string, string | null>() };
     for (const e of sheet.edges) {
       if (treeSlots.has(e.to.node)) {
         const inputs = treeWires.get(e.to.node) ?? new Map<string, BmEdge>();
@@ -446,7 +449,7 @@ export function graphProjection(specOf: OpLookup) {
       if (!nodes[e.to.node]) continue;
       const target = nodeIn(sheet.nodes, e.to.node);
       const template = target?.kind === 'op' && target.op === TEMPLATE_OP ? target : null;
-      if (!startOf(e)) {
+      if (!startOf(e) || (target?.kind === 'chain' && wireEmpty(sheet, e, asked))) {
         // Template's slots have their own rule for no value
         if (!template) stop(e);
         continue;

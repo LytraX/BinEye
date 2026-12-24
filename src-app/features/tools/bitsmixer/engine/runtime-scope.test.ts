@@ -702,7 +702,13 @@ it('drops parked inner cancellations after an upstream edit', async () => {
   goTo(0);
   const sheet = useSheetStore.getState();
   const input = { node: 'n5', port: 'i1' };
-  expect(sheet.connect({ node: 'rev', port: 'out' }, input)).toBe(true);
+  const number = sheet.addNode({ kind: 'input.number' }, xy());
+  const bytes = sheet.addNode({ kind: 'op', op: 'bridge.number.write' }, xy());
+  const wire = (from: string, to: typeof input) =>
+    expect(sheet.connect({ node: from, port: 'out' }, to)).toBe(true);
+  wire(number, { node: bytes, port: 'in' });
+  wire(bytes, { node: 'rev', port: 'in' });
+  wire('rev', input);
   openInstance('n5');
   openInstance('part');
   runtime.cancel('rev');
@@ -714,6 +720,7 @@ it('drops parked inner cancellations after an upstream edit', async () => {
   expect(useEngineStore.getState().cancelled.rev).toBeUndefined();
   goTo(0);
   useSheetStore.getState().disconnect(input);
+  for (const id of [number, bytes]) useSheetStore.getState().removeNode(id);
 });
 
 it('keeps an inner cancellation through text detection and clears it when its own input changes', async () => {

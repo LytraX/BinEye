@@ -296,6 +296,17 @@ it('gives no value from a wire that has none, on 3000 random sheets', () => {
         expect({ seed, end, value: engineGives(graph, node, port) }).toEqual({ seed, end, value });
       if (!value) without++;
     }
+    // A chain may read its ports' values first: a wire without one isn't the engine's
+    const instances = Object.keys(graph.nodes).filter(id => graph.nodes[id].type === 'chain');
+    for (const { from, to } of graph.wires ?? []) {
+      if (!instances.includes(to.split('.')[0])) continue;
+      const [node, port] = from.split('.');
+      expect({ seed, to, value: engineGives(graph, node, port) }).toEqual({
+        seed,
+        to,
+        value: true,
+      });
+    }
     for (const [end, value] of read) {
       const [node, port] = end.split('.');
       const given = missingInput(sheet, node, facts, { port }) === null;
