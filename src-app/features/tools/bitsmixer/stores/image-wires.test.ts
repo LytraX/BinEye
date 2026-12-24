@@ -1,0 +1,127 @@
+/**
+ * An image on the sheet: what its wire goes into, the Pixels to bytes chip, what refuses it and in
+ * which words, a list that would give pictures, a chain's port, and the hidden ops its views read.
+ */
+import '@i18n';
+import i18n from 'i18next';
+import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
+import { constantFits } from '@shared/format/bitsmixer/schema';
+import { converterOf, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
+import { dropHintText, type Say } from '@shared/tools/bitsmixer/edit/wire-words';
+import { converterId, PIXELS_TO_BYTES } from '@shared/tools/bitsmixer/projection/converters';
+import { IMAGE_OPS, imageOpId, type ImageOp } from '@shared/tools/bitsmixer/projection/hidden-ids';
+import { projectGraph } from '@/bitsmixer/engine/graph-glue';
+import { sidebarViews } from '@/bitsmixer/features/sidebar/show-in-sidebar';
+import { useBmSettings } from './bm-settings';
+import { useEngineStore } from './engine-store';
+import { dropRefusal } from './ports';
+import { useSheetStore } from './sheet-store';
+import { useSourceStore } from './source-store';
+
+const VALUE: BmInputValue = { hex: '00' };
+const sheet = () => useSheetStore.getState();
+const graph = () => projectGraph(sheet(), id => (id ? VALUE : null), {}, {}, {}, {}, {});
+const add = (node: Parameters<ReturnType<typeof useSheetStore.getState>['addNode']>[0]) =>
+  sheet().addNode(node, { x: 0, y: 0 });
+const op = (id: string) => add({ kind: 'op', op: id });
+const to = (node: string, port = 'in') => ({ node, port });
+const image = (node: string) => ({ node, port: 'image' });
+const words = (from: { node: string; port: string }, into: { node: string; port: string }) => {
+  const refusal = dropRefusal(sheet(), from, into);
+  return refusal && dropHintText(i18n.t.bind(i18n) as Say, refusal, '');
+};
+
+let make: string;
+beforeEach(() => {
+  useBmSettings.getState().setSheetSetting('insertConverters', true);
+  sheet().reset();
+  useEngineStore.getState().reset();
+  useSourceStore.getState().reset();
+  make = op('image.raw.make');
+});
+
+it('goes into an Image view, a Save to file and a Hex view as it is', () => {
+  for (const kind of ['monitor.image', 'monitor.save', 'monitor.hex'] as const) {
+    const view = add({ kind });
+    expect(sheet().connect(image(make), to(view))).toBe(true);
+    const wire = sheet().edges.find(e => e.to.node === view);
+    expect(wire && converterOf(sheet(), wire)).toBeNull();
+    expect(wiredSource(sheet(), to(view))?.type).toBe('image');
+  }
+  expect(sidebarViews('image')).toEqual({
+    view: 'monitor.image',
+    others: ['monitor.hex', 'monitor.entropy'],
+  });
+});
+
+it('gets a Pixels to bytes chip into a port that takes bytes', () => {
+  const digest = op('hash.sha2.digest');
+  expect(sheet().connect(image(make), to(digest))).toBe(true);
+  const [wire] = sheet().edges;
+  expect(converterOf(sheet(), wire)).toMatchObject({ op: PIXELS_TO_BYTES, isDefault: true });
+  const { nodes, wires } = graph();
+  const chip = converterId(to(digest));
+  expect(nodes[chip]).toMatchObject({ type: 'op', op: PIXELS_TO_BYTES, params: {} });
+  expect(wires).toContainEqual({ from: `${make}.image`, to: `${chip}.in` });
+  expect(wires).toContainEqual({ from: `${chip}.out`, to: `${digest}.in` });
+});
+
+it('says what takes a picture where one is refused', () => {
+  const refused = { kind: 'pixels' };
+  const text = add({ kind: 'monitor.text' });
+  const tree = add({ kind: 'monitor.tree' });
+  const diff = add({ kind: 'monitor.diff' });
+  const lines = op('text.lines.sort');
+  for (const [node, port] of [
+    [text, 'in'],
+    [tree, 'in'],
+    [diff, 'a'],
+  ]) {
+    expect(sheet().connect(image(make), to(node, port))).toBe(false);
+    expect(dropRefusal(sheet(), image(make), to(node, port))).toEqual(refused);
+  }
+  expect(words(image(make), to(text))).toContain('Image view');
+  expect(sheet().connect(image(make), to(lines))).toBe(false);
+  // Bytes into an image port: what makes one of them is named by the types
+  const encode = op('image.file.encode');
+  expect(words({ node: op('image.raw.to-bytes'), port: 'out' }, to(encode))).toBe(
+    'This takes an image; this wire carries bytes'
+  );
+});
+
+it('says so where the converters on wires are off', () => {
+  useBmSettings.getState().setSheetSetting('insertConverters', false);
+  const digest = op('hash.sha2.digest');
+  expect(sheet().connect(image(make), to(digest))).toBe(false);
+  expect(dropRefusal(sheet(), image(make), to(digest))).toEqual({ kind: 'pixels' });
+});
+
+it('refuses a list that would give a picture for each item', () => {
+  const lines = add({ kind: 'input.list' });
+  const split = op('list.split.chunk');
+  expect(sheet().connect({ node: lines, port: 'out' }, to(make))).toBe(false);
+  expect(dropRefusal(sheet(), { node: split, port: 'out' }, to(make))).toMatchObject({
+    kind: 'listOfImages',
+  });
+  expect(words({ node: split, port: 'out' }, to(make))).toContain('a list of pictures');
+});
+
+it('puts the hidden ops its views read on each image, once', () => {
+  const view = add({ kind: 'monitor.image' });
+  sheet().connect(image(make), to(view));
+  const { nodes, wires } = graph();
+  for (const [kind, id] of Object.entries(IMAGE_OPS)) {
+    const node = imageOpId(kind as ImageOp, make, 'image');
+    expect(nodes[node]).toMatchObject({ type: 'op', op: id });
+    expect(wires?.filter(w => w.to === `${node}.in`)).toEqual([
+      { from: `${make}.image`, to: `${node}.in` },
+    ]);
+  }
+  expect(Object.keys(nodes)).toHaveLength(1 + Object.keys(IMAGE_OPS).length);
+});
+
+it('is a chain’s port, with no value typed in', () => {
+  const value = { form: 'hex', value: '00' } as never;
+  expect(constantFits('image', value)).toBe(false);
+  expect(constantFits('bytes', value)).toBe(true);
+});

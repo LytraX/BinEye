@@ -14,7 +14,7 @@ import { say } from '../headless/texts';
 import { bytesToBase64 } from '../utils/base64';
 import { hexToBytes } from '../utils/hex';
 import { wholeCharacters } from '../utils/utf8';
-import { isTextMedia, mediaOf, PICTURE_TYPES, type Media } from './media';
+import { isTextMedia, mediaOf, PICTURE_TYPES, PNG_MEDIA, type Media } from './media';
 import type { ToolContent } from './tool';
 
 /**
@@ -137,6 +137,10 @@ export class ValueFacts {
       const bytes = this.read(size);
       if (bytes) facts.bytes = bytes;
     }
+    if (fresh && type === 'image' && this.images) {
+      const bytes = this.png();
+      if (bytes) facts.bytes = bytes;
+    }
     if (fresh) this.bySource.set(source, facts);
     const key = written ? null : sameKey(value, source);
     const first = key === null ? undefined : this.given.get(key);
@@ -159,6 +163,12 @@ export class ValueFacts {
       if (error instanceof EngineRefusal) return null;
       throw error;
     }
+  }
+
+  /** An image as its PNG, where a reply can carry that */
+  private png(): Uint8Array | null {
+    const start = this.opened.readWindow(0, 1);
+    return start && 'size' in start && start.size <= IMAGES_MOST ? this.read(start.size) : null;
   }
 
   private read(size: number): Uint8Array | null {
@@ -275,6 +285,8 @@ export function fitValue(
     if (media && images && media.type.startsWith('image/'))
       picture = { media, ...(facts.bytes ? { bytes: facts.bytes } : {}) };
   }
+  if (entry.picture && images)
+    picture = { media: PNG_MEDIA, ...(facts.bytes ? { bytes: facts.bytes } : {}) };
   if (typeof value.text === 'string' && (value.text.length > preview.textWhole || entry.cut)) {
     value.text = textStart(value.text, preview.textStart);
     cut();

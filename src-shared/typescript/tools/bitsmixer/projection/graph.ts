@@ -448,6 +448,11 @@ export function graphProjection(specOf: OpLookup) {
         const from = intoEnd(e);
         if (!from) continue;
         const type = wireType(sheet, e);
+        const dot = from.lastIndexOf('.');
+        const viewed =
+          type === 'image'
+            ? { from: `${imageOpId('pixels', from.slice(0, dot), from.slice(dot + 1))}.out`, type: 'bytes' }
+            : { from, type };
         for (const slot of reportMarkdown(target).occurrences) {
           if (reportPortId(slot.name) !== e.to.port) continue;
           const settings = readReportView(slot.options, type);
@@ -455,8 +460,7 @@ export function graphProjection(specOf: OpLookup) {
             reportViews.push({
               ...settings,
               id: reportViewId(target.id, slot.name, slot.occurrence ?? 0),
-              from,
-              type,
+              ...viewed,
             });
         }
         if (type === 'bytes') {
@@ -737,7 +741,7 @@ export function graphProjection(specOf: OpLookup) {
     for (const n of sheet.nodes) {
       if (n.kind !== 'monitor.entropy') continue;
       const e = edgeTo(sheet.edges, { node: n.id, port: MONITOR_IN });
-      const from = e ? endOf(e.from) : null;
+      const from = e ? intoEnd(e) : null;
       if (!e || !from) continue;
       entropyInputs.push({
         ...n,

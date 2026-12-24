@@ -3,6 +3,7 @@ import { formatSize } from '../utils/format-size';
 import {
   printJson,
   type CheckRowOutcome,
+  type PictureFacts,
   type RecordSummary,
   type RunError,
   type RunOutput,
@@ -19,6 +20,17 @@ function summaryText({ format, textSize, items, matches }: RecordSummary): strin
   return facts.filter(Boolean).join(', ');
 }
 
+/** An image's size and pixel format, as its views' bars say them */
+function pictureText({ width, height, format, leftOver }: PictureFacts): string {
+  const number = (n: number) => n.toLocaleString('en');
+  const said = [`${number(width)} × ${number(height)}`, say(`tools.bitsmixer.image.formats.${format}`)];
+  if (leftOver)
+    said.push(
+      say('tools.bitsmixer.image.leftOut', { count: leftOver, formatted: number(leftOver) })
+    );
+  return said.join(' · ');
+}
+
 function itemText(item: unknown): string {
   return typeof item === 'string' ? item : String(item);
 }
@@ -31,11 +43,12 @@ export function checkRowText({ name, text, reason }: CheckRowOutcome): string {
 
 /** A result's value as text; null for one that has none */
 export function valueText(output: RunOutput): string | null {
-  const { text, hex, number, bool, record, items, type, shown } = output;
+  const { text, hex, number, bool, record, items, type, shown, picture } = output;
   if (shown !== undefined) return shown;
   if (items) return items.map(itemText).join('\n');
   if (record) return printJson(record);
   if (text !== undefined) return text;
+  if (picture) return pictureText(picture);
   if (number !== undefined) return String(number);
   if (bool !== undefined) return String(bool);
   // A number this build can't read has its bytes

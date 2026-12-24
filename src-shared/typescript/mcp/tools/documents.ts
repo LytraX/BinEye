@@ -37,7 +37,7 @@ import type { CalledDocument } from '../called';
 import { fullPath } from '../documents';
 import { askedFile, mayReplace, namedFile, resultMade } from '../into-files';
 import { listPiece } from '../lists';
-import { isTextMedia, mediaOf } from '../media';
+import { isTextMedia, mediaOf, PNG_MEDIA } from '../media';
 import { chainOf, describeNode, nodeCalled, nodeOutputs, nodesNear, sheetsCalled } from '../nodes';
 import {
   fitValue,
@@ -197,6 +197,8 @@ function fileIn(
   const extension =
     answer.type === 'bytes'
       ? mediaOf(head, !answer.cut, answer.formats).extension
+      : answer.type === 'image'
+        ? PNG_MEDIA.extension
       : answer.type === 'record'
         ? '.json'
         : answer.type === 'report'

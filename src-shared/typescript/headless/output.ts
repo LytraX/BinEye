@@ -1,5 +1,6 @@
 /** What a run prints (one JSON shape for both tools) */
 import type { FormatDetection } from '../format/detection/types';
+import type { PixelFormat } from '../tools/bitsmixer/image-value';
 
 /** An error as the app names it: its key, the values its sentence takes, the node it's on */
 export interface RunError {
@@ -28,9 +29,20 @@ export interface RecordSummary {
   matches?: number;
 }
 
+/** What an image is */
+export interface PictureFacts {
+  width: number;
+  height: number;
+  /** As `image-value.ts` names it: `rgba8`, `grey16`, ... */
+  format: PixelFormat;
+  alpha: boolean;
+  /** Bytes after its last row that the picture doesn't have */
+  leftOver?: number;
+}
+
 /** A value's fields: what it is, and the value itself in the field for its type */
 export interface OutputValue {
-  /** `bytes`, `text`, `number`, `bool`, `record`, or a list's `list<...>` */
+  /** `bytes`, `text`, `number`, `bool`, `record`, `image`, or a list's `list<...>` */
   type: string;
   /** Of the engine's value, in bytes */
   size?: number;
@@ -51,6 +63,8 @@ export interface OutputValue {
   record?: JsonText;
   /** In place of `record`: the engine's own bytes say nothing */
   summary?: RecordSummary;
+  /** An image's size and pixel format: its pixels aren't printed */
+  picture?: PictureFacts;
   items?: unknown[];
 }
 

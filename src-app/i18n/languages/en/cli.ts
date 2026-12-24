@@ -178,7 +178,7 @@ export default {
         checks:
           'A Check is a result too: one that --out, --sheet or --all asks for, or that --checks runs, ends with 1 when it fails.',
         write:
-          'A result written into a file is all of it: the bytes that --format raw gives, the text of a Check, a Diff, an Entropy view or a Report, with every line the text form leaves out. Each file gets its name only once the write is complete. A folder that isn’t there isn’t made. A result can’t go into the document, or into a file the run reads.',
+          'A result written into a file is all of it: the bytes that --format raw gives, a picture as a PNG, the text of a Check, a Diff, an Entropy view or a Report, with every line the text form leaves out. Each file gets its name only once the write is complete. A folder that isn’t there isn’t made. A result can’t go into the document, or into a file the run reads.',
         save: 'A Save to file node writes only where --out NAME=FILE says, and only with --allow-writes: the document never says where. Without them it gives its value like any output.',
         patch:
           'A Diff in Lines gives a patch of the lines it shows removed and added, whole with --out NAME=FILE (in json it is cut at 64 KB), with its own options: when it ignores line endings, white space or case, applying the patch may not give B byte for byte, and the program says why. A side in another encoding than UTF-8 (UTF-16, Latin-1…) is in the patch as its text, in UTF-8: that patch is of the text, not of the file.',
@@ -319,6 +319,8 @@ export default {
       'The Checks write nothing to stdout, so --format raw has nothing to give. Leave it out, or name an output with --out.',
     rawType:
       '“{{name}}” has the type {{type}}, which has no bytes of its own. Ask for it as text or json.',
+    rawImage:
+      '“{{name}}” is a picture, which has no bytes of its own. In the sheet, put Encode image after it for a PNG, or Pixels to bytes for its pixels.',
     rawRecord: '“{{name}}” is a tree that has no JSON, so there are no bytes to give.',
   },
   // A Check's answer, and those of every Check with --checks
@@ -384,6 +386,8 @@ export default {
     noSpace: 'There isn’t enough room for {{file}}, so none of it was kept.',
     done: '“{{name}}” is written to {{file}} ({{size}}).',
     type: '“{{name}}” has the type {{type}}, which has no bytes of its own to go into a file. Leave out =FILE to see it as text or json.',
+    image:
+      '“{{name}}” is a picture, which has no bytes of its own to go into a file. In the sheet, put Encode image after it for a PNG, or Pixels to bytes for its pixels.',
     twice: '“{{name}}” is given two files. Give it one.',
     sameFile: '{{file}} is given to two results. Give each its own file.',
     // The file was checked before the run; something changed it while it ran
