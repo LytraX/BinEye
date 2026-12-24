@@ -3185,10 +3185,14 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st.ctx = std::make_unique<OpContext>(*st.spec, st.pr->params, st.pr->inputs, st.sinks,
                                              st.progress, token, st.pr->limits, &store, st.outTypes,
                                              st.inTypes);
-        if (st.main) {
+        // A whole op's main input is among the sides
+        RunPtr main = st.main;
+        if (!main && !streamedMain && st.mainIndex >= 0)
+            if (auto it = st.sides.find(st.spec->inputs[st.mainIndex].id); it != st.sides.end())
+                main = it->second;
+        if (main && !main->failed) {
             std::lock_guard<std::mutex> l(mu);
-            st.kept =
-                std::make_unique<StageKept>(cache, *st.spec, st.main->key, sourcesOf(st.node));
+            st.kept = std::make_unique<StageKept>(cache, *st.spec, main->key, sourcesOf(st.node));
             st.ctx->kept = st.kept.get();
         }
         st.begun = true;

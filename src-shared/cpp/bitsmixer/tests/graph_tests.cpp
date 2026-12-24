@@ -901,6 +901,17 @@ OpSpec readLinkedSideSpec() {
     return spec;
 }
 
+// Says whether a run before it on the same first input left something
+class KeepsValue : public WholeOp {
+public:
+    void run(OpContext& ctx) override {
+        Rope left;
+        const uint8_t found = ctx.kept && ctx.kept->get("left", left);
+        ctx.out(0).write(&found, 1);
+        if (ctx.kept) ctx.kept->put("left", ctx.input(0).rope());
+    }
+};
+
 class FailLinkedOutput : public WholeOp {
 public:
     void run(OpContext& ctx) override {
@@ -1207,6 +1218,42 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
                     source->reads, source->checks);
         t.check(source->reads <= 6, "three hot chunks need at most six source reads");
         t.check(source->checks == 1, "the lift checks its side source once at the end");
+    });
+
+    item("evaluator/kept-values", [&] {
+        auto spec = *findOp("bytes.join.concat");
+        spec.make = []() -> std::unique_ptr<Op> { return std::make_unique<KeepsValue>(); };
+        Store store(unitStore(16u << 20, kSideChunk, spillRoot));
+        {
+            SlicedExecutor exec(1);
+            Evaluator ev(store, exec);
+            // Whether a run with these inputs found what one before it left
+            auto found = [&](uint8_t a, uint8_t b) {
+                Graph graph;
+                addInput(graph, "a", InputValue::bytes(store, &a, 1, ValueType::Bytes));
+                addInput(graph, "b", InputValue::bytes(store, &b, 1, ValueType::Bytes));
+                addOp(graph, "keeps", spec.id.c_str());
+                const_cast<Node*>(graph.node("keeps"))->spec = &spec;
+                graph.connect({{"a", "out"}, {"keeps", "a"}});
+                graph.connect({{"b", "out"}, {"keeps", "b"}});
+                ev.load(graph);
+                Request rq;
+                rq.node = "keeps";
+                rq.length = 1;
+                const auto ticket = ev.request(rq);
+                while (!ticket->done() && exec.pump(1)) {
+                }
+                uint8_t got = 0;
+                if (ticket->outcome() != Ticket::Outcome::Value ||
+                    ticket->window().read(0, 1, &got) != 1)
+                    return -1;
+                return int{got};
+            };
+            t.check(found(1, 1) == 0, "a whole op's first run finds nothing kept");
+            t.check(found(1, 2) == 1, "one with another second input finds what it left");
+            t.check(found(2, 2) == 0, "one on another main input doesn't");
+        }
+        t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     });
 
     item("evaluator/linked-source-error-precedence", [&] {

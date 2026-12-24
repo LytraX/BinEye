@@ -50,6 +50,9 @@ void over(uint8_t* under, const uint8_t* pixel) {
     std::memcpy(under, b, sizeof b);
 }
 
+// What beginning a frame costs besides its pixels, in bytes of them
+constexpr uint64_t kFrameCost = 4096;
+
 class DecodeImage : public WholeOp {
 public:
     void run(OpContext& ctx) override {
@@ -58,33 +61,10 @@ public:
     }
 
     bool step(OpContext& ctx, uint64_t bytes) override {
-        ctx.checkCancel();
         try {
-            switch (phase_) {
-            case Phase::Start:
-                start(ctx);
-                break;
-            case Phase::Walk:
-                if (file_->walk(bytes == UINT64_MAX ? SIZE_MAX : bytes / 256 + 1)) plan(ctx);
-                break;
-            case Phase::Base:
-                loadBase(bytes);
-                break;
-            case Phase::Rows:
-                rows(ctx, bytes);
-                break;
-            case Phase::Keep:
-                if (writeBoard(ctx, bytes)) {
-                    before_ = sink_->finish();
-                    sink_.reset();
-                    beginRows();
-                }
-                break;
-            case Phase::Write:
-                if (writeBoard(ctx, bytes)) finish(ctx);
-                break;
-            case Phase::Done:
-                break;
+            for (uint64_t left = std::max<uint64_t>(bytes, 1); left && phase_ != Phase::Done;) {
+                ctx.checkCancel();
+                left -= std::min(left, part(ctx, left));
             }
         } catch (const PngFault& f) {
             refuse(f);
@@ -94,6 +74,36 @@ public:
 
 private:
     enum class Phase : uint8_t { Start, Walk, Base, Rows, Keep, Write, Done };
+
+    // A part of the work, at most about `bytes` of it: how much it was. The small frames of an
+    // animation share a step, so that a late one doesn't take a step for each before it
+    uint64_t part(OpContext& ctx, uint64_t bytes) {
+        switch (phase_) {
+        case Phase::Start:
+            start(ctx);
+            return 1;
+        case Phase::Walk:
+            if (file_->walk(bytes == UINT64_MAX ? SIZE_MAX : bytes / 256 + 1)) plan(ctx);
+            return bytes;
+        case Phase::Base:
+            return loadBase(bytes);
+        case Phase::Rows:
+            return rows(ctx, bytes);
+        case Phase::Keep:
+            if (writeBoard(ctx, bytes)) {
+                before_ = sink_->finish();
+                sink_.reset();
+                beginRows();
+            }
+            return bytes;
+        case Phase::Write:
+            if (writeBoard(ctx, bytes)) finish(ctx);
+            return bytes;
+        case Phase::Done:
+            break;
+        }
+        return bytes;
+    }
 
     void start(OpContext& ctx) {
         p_ = spec::readParams(ctx.params);
@@ -208,11 +218,11 @@ private:
     // ---- the frames
     // --------------------------------------------------------------------------------
 
-    void loadBase(uint64_t bytes) {
+    uint64_t loadBase(uint64_t bytes) {
         const auto n = static_cast<size_t>(std::min<uint64_t>(bytes, board_.size() - y_));
         base_->read(y_, n, board_.data() + y_);
         y_ += n;
-        if (y_ < board_.size()) return;
+        if (y_ < board_.size()) return n;
         y_ = 0;
         if (clears(first_ - 1))
             clear(first_ - 1);
@@ -221,6 +231,7 @@ private:
         base_.reset();
         step_ = true;
         phase_ = Phase::Rows;
+        return n;
     }
 
     void clear(size_t j) {
@@ -255,10 +266,10 @@ private:
         line_.resize(frame_->width * pixels_->bytes());
     }
 
-    void rows(OpContext& ctx, uint64_t bytes) {
+    uint64_t rows(OpContext& ctx, uint64_t bytes) {
         if (step_) {
             nextFrame(ctx);
-            return;
+            return 1;
         }
         if (direct_ && !sink_) sink_.emplace(ctx.store(), ctx.limits.outputBudget);
         const bool overIt = drawn_ && frame_->blend == image::kBlendOver && !opaque_;
@@ -274,7 +285,7 @@ private:
             return -1;
         });
         ctx.progress.set(read_ + rows_->at() - std::min(rows_->at(), frame_->from), work_);
-        if (!ended) return;
+        if (!ended) return bytes;
         const bool lastOne = next_ == last_;
         if (const auto& fault = rows_->fault()) {
             if (!p_.keepRows) throw *fault;
@@ -288,6 +299,7 @@ private:
         if (lastOne) extra_ = rows_->extra();
         rows_.reset();
         read_ += frame_->to - frame_->from;
+        const uint64_t spent = uint64_t{frame_->height} * line_.size() + kFrameCost;
         if (lastOne) {
             if (direct_) {
                 finish(ctx);
@@ -296,11 +308,12 @@ private:
                 y_ = 0;
                 phase_ = Phase::Write;
             }
-            return;
+            return spent;
         }
         before_.reset();
         ++next_;
         step_ = true;
+        return spent;
     }
 
     // Under nothing, a pixel that doesn't show leaves nothing
