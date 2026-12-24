@@ -28,6 +28,7 @@ import React, {
 } from 'react';
 import cc from 'classcat';
 import { isHistoryKey } from '@features/history/history-controls';
+import { isShortcut } from '@shared/shortcuts/shortcuts';
 import styles from './input-editor.module.scss';
 
 export interface EditorTextAreaProps {
@@ -180,6 +181,8 @@ export function EditorTextArea({
         }
         // Of a text only shown, undo's and redo's keys are the sheet's
         if (e.currentTarget.readOnly && isHistoryKey(e)) return;
+        // VS Code saves by the keys that reach the window; elsewhere Save took this one before
+        if (isShortcut(e, 'document.save')) return;
         e.stopPropagation();
       },
       scroll: e => {

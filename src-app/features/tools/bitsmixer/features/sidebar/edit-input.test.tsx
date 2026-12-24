@@ -261,4 +261,15 @@ describe('the tab', () => {
     expect(hexOf(id)).toBe('4142');
     expect(useHistoryStore.getState().undo?.name.subject).toBe('Key');
   });
+
+  it('lets Save’s key go on to the host, and keeps the canvas’s', () => {
+    const { container } = tab(add('input', '41'));
+    const area = container.querySelector('textarea') as HTMLTextAreaElement;
+    const heard = jest.fn((e: KeyboardEvent) => e.key);
+    window.addEventListener('keydown', heard);
+    fireEvent.keyDown(area, { key: 's', code: 'KeyS', ctrlKey: true });
+    fireEvent.keyDown(area, { key: 'Delete', code: 'Delete' });
+    window.removeEventListener('keydown', heard);
+    expect(heard.mock.results.map(r => r.value)).toEqual(['s']);
+  });
 });
