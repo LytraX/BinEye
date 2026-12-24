@@ -535,7 +535,9 @@ the last one to write wins.
     after an unzoom the normal frame).
   - **Linux:** the read waits until the events at hand are handled (an idle callback), so a
     maximize's configure and its state change are read together, and it reads the window only
-    while it's mapped.
+    while it's mapped. On X11 also only once the window manager has told the frame's extents
+    (`_NET_FRAME_EXTENTS`), which comes a moment after the window; a window manager that hasn't
+    after 2 s never tells them, and GTK's own place is taken.
 
 **Checked against the monitors there are now** (`placeWindow`, the same on every platform, with
 unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
