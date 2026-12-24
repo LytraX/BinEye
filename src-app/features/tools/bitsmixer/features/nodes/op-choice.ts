@@ -139,6 +139,9 @@ const OP_WORKED_OUT: Readonly<
   },
 };
 
+/** The numbers set by such a choice, by node and parameter: nobody typed them */
+const taken = new Map<string, number>();
+
 /**
  * What choosing `value` also sets, so that it starts from the picture on the screen: the number the
  * op worked out. Null: nothing, as when a number was typed there before
@@ -155,7 +158,11 @@ export function useWorkedOut(
     if (!kept || !image || value !== kept.value) return null;
     const node = useSheetStore.getState().nodes.find(n => n.id === nodeId);
     const own = specOf(opId)?.params.find(p => p.id === kept.param)?.default;
-    if (node?.kind !== 'op' || (node.params[kept.param] ?? own) !== own) return null;
+    if (node?.kind !== 'op') return null;
+    const key = `${node.id} ${kept.param}`;
+    const number = node.params[kept.param] ?? own;
+    if (number !== own && number !== taken.get(key)) return null;
+    taken.set(key, kept.number(image));
     return { [param]: value, [kept.param]: kept.number(image) };
   };
 }

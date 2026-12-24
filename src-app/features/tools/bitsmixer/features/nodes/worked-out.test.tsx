@@ -58,6 +58,14 @@ it('leaves a number that was typed there, and the default when nothing is known'
   expect(params()).toMatchObject({ height: 'fixed', rows: 256 });
 });
 
+it('takes the number again after Auto and another width', () => {
+  choose('stride', 'fixed');
+  choose('stride', 'auto');
+  mockFacts = { width: 500, height: 384, rowBytes: 2000 };
+  choose('stride', 'fixed');
+  expect(params()).toMatchObject({ stride: 'fixed', rowBytes: 2000 });
+});
+
 it('sets nothing with another choice, nor over a wired number', () => {
   choose('stride', 'four');
   expect(params()).toMatchObject({ stride: 'four', rowBytes: 1024 });
