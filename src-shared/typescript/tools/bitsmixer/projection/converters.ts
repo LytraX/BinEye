@@ -33,6 +33,10 @@ export const ENCODE_TEXT = 'text.encoding.encode';
 export const FORMAT_JSON = 'format.json.format';
 export const PIXELS_TO_BYTES = 'image.raw.to-bytes';
 export const DECODE_IMAGE = 'image.file.decode';
+/** What an output of it says when a sound file just doesn't have that: no fault of the node */
+export const DECODE_LACKS: ReadonlySet<string> = new Set(
+  ['noPalette', 'noDelay'].map(id => `${DECODE_IMAGE}.errors.${id}`)
+);
 
 /** The converter's own defaults over its op's: Decode text's invalid bytes are an error (1.2) */
 const OWN_DEFAULTS: Record<ConverterOp, Record<string, BmParam>> = {

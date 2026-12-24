@@ -23,6 +23,7 @@ import {
   portsOf,
 } from '../tools/bitsmixer/edit/wires';
 import { opTitle, specOf } from '../tools/bitsmixer/ops';
+import { DECODE_LACKS } from '../tools/bitsmixer/projection/converters';
 import { givenName } from '../tools/bitsmixer/projection/node-names';
 import type { CheckRow } from '../tools/bitsmixer/projection/check';
 import type {
@@ -724,6 +725,7 @@ export async function runErrors(
       whole = false;
       continue;
     }
+    if (error.key && DECODE_LACKS.has(error.key)) continue;
     const { nodes } = edits.sheetOf(doc, answer.sheetId);
     const id = nodes.some(n => n.id === error.node) ? String(error.node) : answer.id;
     const node = `${answer.sheetId}/${id}`;
