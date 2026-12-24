@@ -65,8 +65,8 @@ export interface HistoryControlsOptions {
   continuesTyping?: (pressed: EventTarget | null, field: EventTarget) => boolean;
   /**
    * The history's `hold` and `changes`, for a tool whose controls write as they move: every press,
-   * held key and run of wheel ticks in the page is then one step, and nothing is undone under a
-   * press
+   * held key and run of wheel ticks in the tool's windows is then one step, and nothing is undone
+   * under a press
    */
   gestures?: Pick<GestureHistory, 'hold' | 'changes'>;
 }
@@ -78,11 +78,20 @@ export function createHistoryControls({
   continuesTyping,
   gestures,
 }: HistoryControlsOptions) {
-  /** Whether a press is down in the page; nothing is undone then */
-  let pressing = () => false;
+  /** The windows whose gestures make steps (`gestures`); nothing is undone while a press is down in one */
+  const followed = new Set<ReturnType<typeof followGestures>>();
   const run = (direction: HistoryDirection) => {
-    if (!pressing()) runStep(direction);
+    if (![...followed].some(gesture => gesture.pressing())) runStep(direction);
   };
+  function stepGestures(doc: Document): () => void {
+    if (!gestures) return () => undefined;
+    const one = followGestures(doc, { ...history, ...gestures });
+    followed.add(one);
+    return () => {
+      followed.delete(one);
+      one.stop();
+    };
+  }
 
   /** Fields with an undo of their own */
   function textField(target: EventTarget | null): target is HTMLElement {
@@ -168,22 +177,25 @@ export function createHistoryControls({
   }
 
   /**
-   * Undo, redo and the typing's steps in the windows drawn into besides the page's, whatever the
-   * page shows: a hidden tool's effects are stopped, so the window's own content keeps these. The
-   * page's are `useControls`, each window's here: no window has the listeners twice. Undo and redo
-   * are the only shortcuts of the app's in another window
+   * Undo, redo and the typing's steps in `own`, a window the tool draws into besides the page's,
+   * whatever the page shows: a hidden tool's effects are stopped, so the window's own content keeps
+   * these. The page's are `useControls`, the window's here: no window has the listeners twice, and
+   * none has those of another tool. Undo and redo are the only shortcuts of the app's in another
+   * window
    */
-  function installWindow(): () => void {
+  function installWindow(own: Window): () => void {
     const keys = new ShortcutManager();
     if (!isVSCode) registerKeys(keys);
     const chord = (event: KeyboardEvent) => void keys.handleKeyDown(event);
-    const offMenu = keepHistoryMenu(menu, 'window');
+    const offMenu = keepHistoryMenu(menu, own);
     const offWindows = everyWindow(win => {
-      if (win === window) return;
+      if (win !== own) return;
       const stopTyping = followTyping(win.document);
+      const stopGestures = stepGestures(win.document);
       win.addEventListener('keydown', chord);
       return () => {
         stopTyping();
+        stopGestures();
         win.removeEventListener('keydown', chord);
       };
     });
@@ -199,12 +211,7 @@ export function createHistoryControls({
    */
   function useControls(): void {
     useEffect(() => {
-      const off: (() => void)[] = [followTyping(document)];
-      if (gestures) {
-        const followed = followGestures(document, { ...history, ...gestures });
-        pressing = followed.pressing;
-        off.push(followed.stop);
-      }
+      const off: (() => void)[] = [followTyping(document), stepGestures(document)];
       if (!isVSCode) off.push(registerKeys(shortcutManager));
 
       // VS Code forwards window keydowns to the workbench. Let the browser apply a
@@ -218,7 +225,7 @@ export function createHistoryControls({
           return () => doc.removeEventListener('keydown', fieldKey);
         })
       );
-      off.push(keepHistoryMenu(menu, 'page'));
+      off.push(keepHistoryMenu(menu, window));
       return () => {
         for (const stop of off) stop();
       };

@@ -174,6 +174,20 @@ Placement placeBeside(const Rect& beside, const std::vector<Monitor>& monitors, 
     return result;
 }
 
+Placement stepAside(Placement placement, const std::vector<Monitor>& monitors) {
+    if (placement.monitor < 0) {
+        return placement;
+    }
+    const Rect& work = monitors[placement.monitor].work;
+    const auto step = [](double at, double end, double from, double to) {
+        return end + kStepAside <= to ? at + kStepAside : std::max(from, at - kStepAside);
+    };
+    Rect& bounds = placement.bounds;
+    bounds.x = step(bounds.x, bounds.right(), work.x, work.right());
+    bounds.y = step(bounds.y, bounds.bottom(), work.y, work.bottom());
+    return placement;
+}
+
 // ---- the record kept from the window's notifications
 
 void Tracker::start(const Rect& normal, bool hasPosition) {

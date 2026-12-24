@@ -31,15 +31,28 @@ static Address parseAddress(const std::string& url) {
     return result;
 }
 
-Answer answerTo(const std::string& url, const std::string& appUrl, bool isOpen) {
+std::optional<Tool> toolNamed(const std::string& name) {
+    if (name == "bitsmixer") return Tool::BitsMixer;
+    if (name == "words") return Tool::Words;
+    return std::nullopt;
+}
+
+static std::optional<Request> requestOf(const std::string& fragment) {
+    if (fragment.empty()) return Request{Answer::Open, Tool::BitsMixer};
+    if (fragment == "quiet") return Request{Answer::OpenQuietly, Tool::BitsMixer};
+    if (fragment == "words") return Request{Answer::Open, Tool::Words};
+    if (fragment == "words&quiet") return Request{Answer::OpenQuietly, Tool::Words};
+    return std::nullopt;
+}
+
+Request answerTo(const std::string& url, const std::string& appUrl,
+                 const std::function<bool(Tool)>& isOpen) {
     const Address asked = parseAddress(url);
     if (asked.origin != parseAddress(appUrl).origin || asked.path != PAGE_PATH) {
-        return Answer::Platform;
+        return {Answer::Platform};
     }
-    if (isOpen) {
-        return Answer::Refuse;
-    }
-    return asked.fragment == QUIET_FRAGMENT ? Answer::OpenQuietly : Answer::Open;
+    const auto request = requestOf(asked.fragment);
+    return request && !isOpen(request->tool) ? *request : Request{Answer::Refuse};
 }
 
 bool openAtQuit(bool isOpen, std::optional<Time> sidebarAsked, Time mainAsked) {

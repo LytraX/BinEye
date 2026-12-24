@@ -13,7 +13,8 @@ import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import { MonitorSidebar } from './monitor-sidebar';
 import { sidebarTabs } from './sidebar';
 import { windowPins } from './pins-host';
-import { hasSidebarWindow, prepareSidebarWindow } from './sidebar-window';
+import { hasSidebarWindow } from '@features/node-canvas/monitor-sidebar/sidebar-window';
+import { sidebarWindow } from './sidebar-window';
 
 jest.mock('@utils/system', () => ({
   ...jest.requireActual<object>('@utils/system'),
@@ -61,6 +62,6 @@ it('has the sidebar without its window', () => {
   fireEvent.contextMenu(document.querySelector(`[data-tab-id="${id}"]`) as Element);
   expect(screen.getByText('Unpin tab')).toBeTruthy();
   expect(items().some(t => /window/i.test(t ?? ''))).toBe(false);
-  prepareSidebarWindow();
+  sidebarWindow.prepare();
   expect(open).not.toHaveBeenCalled();
 });

@@ -10,7 +10,7 @@ const UNREADABLE = /^tool-words-settings\.unreadable\.\d{4}-\d\d-\d\dT\d\d:\d\d:
 /** The operations sidebar as it is at first */
 const picker = { width: 232, open: true, folded: [], pinned: [] };
 /** The monitor sidebar as it is at first */
-const sidebar = { width: 480, open: false };
+const sidebar = { width: 480, open: false, windowPlace: [] };
 const defaults = () => ({
   sheets: { calculator: { dragLock: true, exportPngScale: 2, picker, sidebar } },
 });
@@ -207,16 +207,28 @@ describe('words settings: the monitor sidebar', () => {
   });
 
   it('reads what is stored, its width within the limits', async () => {
-    expect((await stored({ width: 700, open: true })).sidebar).toEqual({ width: 700, open: true });
-    expect((await stored({ width: 9000, open: 'yes' })).sidebar).toEqual({
-      width: 1200,
-      open: false,
-    });
-    expect((await stored({ width: 10 })).sidebar).toEqual({ width: 280, open: false });
-    expect((await stored({ width: '700', open: true })).sidebar).toEqual({
-      width: 480,
+    expect((await stored({ width: 700, open: true })).sidebar).toEqual({
+      ...sidebar,
+      width: 700,
       open: true,
     });
+    expect((await stored({ width: 9000, open: 'yes' })).sidebar).toEqual({
+      ...sidebar,
+      width: 1200,
+    });
+    expect((await stored({ width: 10 })).sidebar).toEqual({ ...sidebar, width: 280 });
+    expect((await stored({ width: '700', open: true })).sidebar).toEqual({
+      ...sidebar,
+      open: true,
+    });
+  });
+
+  it('keeps its window’s place, and reads one that isn’t a place as none', async () => {
+    const placeOf = async (windowPlace: unknown) =>
+      (await stored({ windowPlace })).sidebar.windowPlace;
+    expect(await placeOf([-1200, 40, 600, 700])).toEqual([-1200, 40, 600, 700]);
+    for (const bad of [[1, 2, 3], [1, 2, 0, 4], ['a', 2, 3, 4], 'x', null])
+      expect(await placeOf(bad)).toEqual([]);
   });
 
   it('a change survives a reload, beside the operations sidebar', async () => {
@@ -227,7 +239,10 @@ describe('words settings: the monitor sidebar', () => {
     jest.advanceTimersByTime(100);
     expect(read(await load())).toEqual({
       sheets: {
-        calculator: { ...defaults().sheets.calculator, sidebar: { width: 640, open: true } },
+        calculator: {
+          ...defaults().sheets.calculator,
+          sidebar: { ...sidebar, width: 640, open: true },
+        },
       },
     });
   });
@@ -261,7 +276,7 @@ describe('words settings: writing', () => {
 
     expect(localStorage.getItem(KEY)).toBe(
       '{"version":1,"sheets":{"calculator":{"dragLock":true,"exportPngScale":3,' +
-        '"picker":{"width":232,"open":true,"folded":[],"pinned":[]},"sidebar":{"width":480,"open":false}}}}'
+        '"picker":{"width":232,"open":true,"folded":[],"pinned":[]},"sidebar":{"width":480,"open":false,"windowPlace":[]}}}}'
     );
   });
 

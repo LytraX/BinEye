@@ -1,4 +1,11 @@
-import { MIN_SIZE, placeBeside, placeWindow, planOpening, type Rect } from './window-place';
+import {
+  MIN_SIZE,
+  placeBeside,
+  placeWindow,
+  planOpening,
+  stepAside,
+  type Rect,
+} from './window-place';
 
 const rect = (x: number, y: number, width: number, height: number): Rect => ({
   x,
@@ -55,6 +62,12 @@ describe('beside the page', () => {
   });
 });
 
+it('aside from a window at the same place is down and right, or back where there’s no room', () => {
+  expect(stepAside(rect(1200, 20, 500, 700), MAIN)).toEqual(rect(1232, 52, 500, 700));
+  expect(stepAside(rect(1420, 340, 500, 700), MAIN)).toEqual(rect(1388, 308, 500, 700));
+  expect(stepAside(MAIN, MAIN)).toEqual(MAIN);
+});
+
 describe('an opening', () => {
   const given = {
     saved: null,
@@ -63,14 +76,21 @@ describe('an opening', () => {
     here: MAIN,
     screens: null,
     onlyScreen: false,
+    another: false,
   };
   it('without a saved place is beside the page, and asks for nothing', () => {
     expect(planOpening(given)).toEqual({ bounds: rect(1200, 0, 500, 700), elsewhere: false });
   });
 
+  it('without a saved place is aside from another tool’s window that is open', () => {
+    const { bounds } = planOpening({ ...given, another: true });
+    expect(bounds).toEqual(rect(1232, 32, 500, 700));
+  });
+
   it('with a place on the page’s screen goes there, and asks for nothing', () => {
     const saved = rect(300, 200, 600, 500);
     expect(planOpening({ ...given, saved })).toEqual({ bounds: saved, elsewhere: false });
+    expect(planOpening({ ...given, saved, another: true }).bounds).toEqual(saved);
   });
 
   it('with a place elsewhere is beside the page in its own size, the other screens needed', () => {

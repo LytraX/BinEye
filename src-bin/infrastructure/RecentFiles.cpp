@@ -77,19 +77,6 @@ std::string lookResult(const std::string& utf8) {
     return createPathResponse(true, utf8);
 }
 
-std::optional<std::string> firstText(const std::string& args) {
-    json_object* list = json_tokener_parse(args.c_str());
-    std::optional<std::string> text;
-    if (list && json_object_get_type(list) == json_type_array &&
-        json_object_array_length(list) > 0) {
-        json_object* first = json_object_array_get_idx(list, 0);
-        if (first && json_object_get_type(first) == json_type_string)
-            text = json_object_get_string(first);
-    }
-    if (list) json_object_put(list);
-    return text;
-}
-
 } // namespace
 
 void registerBindings(webview::webview& w) {
@@ -100,7 +87,7 @@ void registerBindings(webview::webview& w) {
     // A thread for each: one folder that sleeps holds up no other file's answer
     BindingGuard::bindGuardedAsync(
         w, "lookForFile", [](const std::string& args, BindingGuard::Done done) {
-            std::optional<std::string> path = firstText(args);
+            std::optional<std::string> path = BindingGuard::firstText(args);
             if (!path) {
                 done(createPathResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS));
                 return;
@@ -121,7 +108,7 @@ void registerBindings(webview::webview& w) {
     // The engine's host opens only paths the user chose in this session (EngineHost.h): a recent
     // one was chosen in an earlier one
     BindingGuard::bindGuarded(w, "approveRecent", [](const std::string& args) -> std::string {
-        const std::optional<std::string> path = firstText(args);
+        const std::optional<std::string> path = BindingGuard::firstText(args);
         if (!path) return createJsonResponse(false, "", FSB_ERROR_INVALID_ARGUMENTS);
 #ifdef BINEYE_HAS_ENGINE
         BitsMixerBindings::approveHandedFile(*path);

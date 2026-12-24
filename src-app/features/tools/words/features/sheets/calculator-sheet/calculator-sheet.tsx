@@ -39,6 +39,7 @@ import {
   CalculatorMonitorSidebar,
   MONITOR_PANEL,
 } from '@/words/features/calculator/monitor-sidebar/monitor-sidebar';
+import { SidebarWindowHost } from '@/words/features/calculator/monitor-sidebar/sidebar-window-view';
 import { selectionActions } from '@/words/features/calculator/nodes/base/selection-actions';
 import { SelectionBar } from '@features/node-canvas/ui/selection-bar';
 import { SELECTED } from '@/words/features/calculator/nodes/base/node-frame';
@@ -417,6 +418,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         {popover}
       </div>
       <CalculatorMonitorSidebar />
+      <SidebarWindowHost />
     </div>
   );
 }

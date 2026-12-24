@@ -95,6 +95,13 @@ Placement placeWindow(const std::optional<Saved>& saved, const std::vector<Monit
 Placement placeBeside(const Rect& beside, const std::vector<Monitor>& monitors, int primary,
                       Rect size, Rect minimum);
 
+// How far a window opens from another that has its place: the other's title stays in sight
+constexpr double kStepAside = 32;
+
+// Aside from a window at the same place, on its monitor: down and right, or back where there's no
+// room. The page's `stepAside`
+Placement stepAside(Placement placement, const std::vector<Monitor>& monitors);
+
 // The window's state as a platform reads it once a move or resize has settled
 enum class WindowState { Normal, Maximized, Tiled, Minimized, FullScreen };
 

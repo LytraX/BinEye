@@ -108,7 +108,7 @@ describe('desktop persistence', () => {
           dragLock: false,
           exportPngScale: 3,
           picker: { width: 232, open: true, folded: [], pinned: [] },
-          sidebar: { width: 480, open: false },
+          sidebar: { width: 480, open: false, windowPlace: [] },
         },
       },
     });

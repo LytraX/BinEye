@@ -11,7 +11,6 @@ import { TOOL_ROUTES } from '@shared/domain/tools';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { themeColor } from '@shared/theme/theme';
-import { ContextMenu } from '@ui/menu';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import {
   MonitorSidebarColumn as SidebarColumn,
@@ -25,6 +24,7 @@ import {
 } from '@features/node-canvas/monitor-sidebar/monitor-view-box';
 import { createReveal } from '@features/node-canvas/monitor-sidebar/reveal';
 import { useSidebar } from '@features/node-canvas/monitor-sidebar/sidebar-store';
+import { useSidebarWindowItem } from '@features/node-canvas/monitor-sidebar/sidebar-window-controls';
 import type { BmUiNode, ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -44,8 +44,7 @@ import { SaveNotice } from '@/bitsmixer/features/sheets/bitsmixer-sheet/save-not
 import { usePanelAsks } from '@/bitsmixer/features/surface/panel-toggles';
 import type { ReportTabs } from './report-tabs';
 import { startSidebarSync, sidebarTabs, windowTabs } from './sidebar';
-import { hasSidebarWindow, openSidebarWindow } from './sidebar-window';
-import { useInWindowLabel } from './sidebar-window-state';
+import { sidebarWindow } from './sidebar-window';
 import styles from './sidebar-window.module.scss';
 
 const COLORS = {
@@ -98,7 +97,7 @@ export function MonitorSidebar() {
   const beside = useBmSettings(s => (s.picker.open ? s.picker.width : 0));
   const setSidebar = useBmSettings(s => s.setSidebarSetting);
   const focusAsk = usePanelAsks(s => s.sidebarFocus);
-  const windowLabel = useInWindowLabel();
+  const windowItem = useSidebarWindowItem(sidebarWindow);
   const parts = useParts(sidebarTabs);
   useEffect(() => startSidebarSync(), []);
 
@@ -108,18 +107,7 @@ export function MonitorSidebar() {
       place="panel"
       empty={t('ui.monitorSidebar.empty')}
       onReveal={id => reveal.onCanvas(engine, id)}
-      menuItems={(id, close) =>
-        hasSidebarWindow && (
-          <ContextMenu.Item
-            label={windowLabel}
-            onAction={() => {
-              // In the click itself: a browser opens a window only there
-              openSidebarWindow(id);
-              close();
-            }}
-          />
-        )
-      }
+      menuItems={windowItem}
       settings={settings}
       onWidthChange={w => setSidebar('width', w)}
       beside={beside}

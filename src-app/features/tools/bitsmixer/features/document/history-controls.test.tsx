@@ -100,10 +100,10 @@ describe('in another window the app draws into', () => {
   let unlist: () => void;
   let stop: () => void;
   beforeEach(() => {
-    stop = installWindowHistory();
     const frame = document.createElement('iframe');
     document.body.append(frame);
     win = frame.contentWindow as OwnerWindow;
+    stop = installWindowHistory(win);
     win.document.body.innerHTML =
       '<div data-node-canvas-node="x"><input type="text" data-bm-param="key" aria-label="Key" /></div><p>x</p>';
     unlist = addOwnerWindow(win);
@@ -261,7 +261,7 @@ describe('the desktop’s Edit menu', () => {
     win.document.hasFocus = () => focused;
     win.document.body.innerHTML = '<input type="text" /><button>b</button>';
     const unlist = addOwnerWindow(win);
-    const off = installWindowHistory();
+    const off = installWindowHistory(win);
     closeWindow = () => {
       off();
       unlist();

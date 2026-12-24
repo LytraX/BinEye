@@ -13,7 +13,7 @@ import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { SidebarControls } from '@/bitsmixer/features/surface/panel-toggles';
-import { closeSidebarWindow, forgetReopened } from './sidebar-window';
+import { sidebarWindow } from './sidebar-window';
 import { SidebarWindowHost } from './sidebar-window-view';
 import { MonitorSidebar } from './monitor-sidebar';
 import { sidebarTabs, windowTabs } from './sidebar';
@@ -140,7 +140,7 @@ beforeEach(() => {
   snacks.length = 0;
   map.clear();
   looked.mockClear();
-  forgetReopened();
+  sidebarWindow.forgetReopened();
   controls = { moveTo: jest.fn(), resizeTo: jest.fn(), focus: jest.fn() };
   window.matchMedia = () =>
     ({
@@ -160,7 +160,7 @@ beforeEach(() => {
   jest.spyOn(window, 'open').mockImplementation(openWindow as typeof window.open);
 });
 afterEach(() => {
-  act(() => closeSidebarWindow());
+  act(() => sidebarWindow.close());
   jest.useRealTimers();
   cleanup();
   jest.restoreAllMocks();
@@ -178,6 +178,7 @@ it('opens by the button with no place of the page’s, and is shown by the host 
   fireEvent.click(button());
   expect(opened).toHaveLength(1);
   expect(host.raiseSidebarWindow).toHaveBeenCalledTimes(1);
+  expect(host.raiseSidebarWindow).toHaveBeenCalledWith('bitsmixer');
   expect(controls.focus).not.toHaveBeenCalled();
 });
 
@@ -200,7 +201,7 @@ it('is neither placed nor looked at nor kept by the page, which asks for no scre
   fireEvent.click(button());
   ready(opened[0].win);
   await act(() => jest.advanceTimersByTimeAsync(5000));
-  act(() => closeSidebarWindow());
+  act(() => sidebarWindow.close());
   expect(looked).not.toHaveBeenCalled();
   expect(controls.moveTo).not.toHaveBeenCalled();
   expect(controls.resizeTo).not.toHaveBeenCalled();
@@ -230,7 +231,7 @@ describe('at the start', () => {
     expect(controls.focus).not.toHaveBeenCalled();
     expect(host.raiseSidebarWindow).not.toHaveBeenCalled();
     // Closed by the reader, and the tool shown again: it stays closed
-    act(() => closeSidebarWindow());
+    act(() => sidebarWindow.close());
     shown.unmount();
     render(
       <NodeCanvasEngineProvider>
@@ -245,9 +246,10 @@ describe('at the start', () => {
   it('stays closed when it was closed, and when the reader opened it meanwhile isn’t opened twice', async () => {
     await start();
     expect(host.sidebarWindowWasOpen).toHaveBeenCalledTimes(1);
+    expect(host.sidebarWindowWasOpen).toHaveBeenCalledWith('bitsmixer');
     expect(opened).toHaveLength(0);
     cleanup();
-    forgetReopened();
+    sidebarWindow.forgetReopened();
     wasOpen = true;
     render(
       <NodeCanvasEngineProvider>
@@ -275,7 +277,7 @@ describe('a reload of the page', () => {
   const reload = async () => {
     act(() => void window.dispatchEvent(new Event('pagehide')));
     shown.unmount();
-    forgetReopened();
+    sidebarWindow.forgetReopened();
     Object.assign(windowTabs, new SidebarTabs(windowPins));
     await start();
   };
@@ -306,7 +308,7 @@ describe('a reload of the page', () => {
   it('opens none when the reader had closed it', async () => {
     wasOpen = true;
     await start();
-    act(() => closeSidebarWindow());
+    act(() => sidebarWindow.close());
     wasOpen = false;
     await reload();
     expect(opened).toHaveLength(1);

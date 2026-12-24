@@ -6,8 +6,9 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-/** The code the monitor sidebar draws or calls while it runs */
+/** The code the tools' monitor sidebars draw or call while they run */
 const BM = 'src-app/features/tools/bitsmixer';
+const WORDS = 'src-app/features/tools/words';
 const SIDEBAR_REACH = [
   `${BM}/features/sidebar/**/*.{ts,tsx}`,
   'src-app/features/node-canvas/monitor-sidebar/**/*.{ts,tsx}',
@@ -34,6 +35,14 @@ const SIDEBAR_REACH = [
   `${BM}/stores/history.ts`,
   `${BM}/stores/row-selection.ts`,
   ...[
+    'features/calculator/monitor-sidebar',
+    'features/calculator/nodes/monitor',
+    'ui/monitors',
+    'ui/num-converter-picker',
+  ].map(dir => `${WORDS}/${dir}/**/*.{ts,tsx}`),
+  `${WORDS}/features/history-controls.ts`,
+  `${WORDS}/stores/history.ts`,
+  ...[
     'side-panel',
     'tab-strip',
     'menu',
@@ -51,10 +60,16 @@ const SIDEBAR_REACH = [
     'controls/bytes-field',
     'controls/number-field',
     'controls/segmented',
+    'controls/bits-mapper',
+    'controls/borderless-select',
+    'controls/color-controls',
+    'controls/compact-number/compact-number-view',
+    'controls/compact-number/shared',
   ].map(dir => `src-app/ui/${dir}/**/*.{ts,tsx}`),
   'src-app/ui/copy-feedback.tsx',
   'src-app/ui/clipboard.ts',
   'src-app/features/node-canvas/geometry/use-row-drag.ts',
+  'src-app/features/history/**/*.{ts,tsx}',
 ];
 /**
  * A path into the app from the shared code, but for the texts (`@i18n`, `src-app/i18n/`): by any of
@@ -239,7 +254,7 @@ export default tseslint.config(
     // (`useOwnerWindow()`, `ownerWindowOf(el)` from ui/owner-window), never the global one. A use
     // that is the main page's on purpose says why in an eslint-disable-next-line comment
     files: SIDEBAR_REACH,
-    ignores: ['**/*.test.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*-test-utils.{ts,tsx}'],
     rules: {
       'no-restricted-properties': [
         'error',

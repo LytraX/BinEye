@@ -8,6 +8,7 @@
  * (`FileSystemBindings.h`); a test checks that the two lists match.
  */
 
+import type { Tool } from '../domain/tools';
 import type { AppRequest } from '../mcp/app/messages';
 
 /** Error codes of the desktop bindings: the only values of a result's `error` */
@@ -259,16 +260,16 @@ export interface DesktopBindings {
    */
   closeAsks?(): Promise<null>;
   /**
-   * Brings the sidebar's own window to the front, restored if it's minimized, with the focus;
+   * Brings the window of a tool's sidebar to the front, restored if it's minimized, with the focus;
    * `success` is false while there's none. On Wayland the compositor decides
    */
-  raiseSidebarWindow(): Promise<{ success: boolean }>;
+  raiseSidebarWindow(tool: Tool): Promise<{ success: boolean }>;
   /**
-   * Whether the page is to open the sidebar's own window: it was open at the app's last quit, or
-   * before this page was loaded again. The host reads the first once, at its start, so only one of
-   * several running BinEyes opens it (HOST.md, "The sidebar's window")
+   * Whether the page is to open the window of a tool's sidebar: it was open at the app's last quit,
+   * or before this page was loaded again. The host reads the first once, at its start, so only one
+   * of several running BinEyes opens it (HOST.md, "The sidebar's window")
    */
-  sidebarWindowWasOpen(): Promise<{ success: boolean; open: boolean }>;
+  sidebarWindowWasOpen(tool: Tool): Promise<{ success: boolean; open: boolean }>;
   /**
    * Asks BinEye's server for the newest version (UPDATES.md). Only in a copy with no updater of
    * its own: there's no such function in the Store's and the snap's

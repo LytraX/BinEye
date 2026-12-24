@@ -57,13 +57,7 @@ export interface BmSettings {
    */
   picker: OpsSidebarSettings;
   /** The monitor sidebar after the sheet */
-  sidebar: MonitorSidebarSettings & {
-    /**
-     * Where its own window was left: `[x, y, width, height]`, the whole window with its frame, in
-     * the screens' pixels (the page's zoom aside); empty until it's been moved or resized
-     */
-    windowPlace: number[];
-  };
+  sidebar: MonitorSidebarSettings;
 }
 
 export function defaultBmSettings(): BmSettings {
@@ -71,21 +65,8 @@ export function defaultBmSettings(): BmSettings {
     embedAddedMaxBytes: EMBED_ADDED_BYTES.default,
     sheet: { dragLock: true, insertConverters: true, exportPngScale: DEFAULT_PNG_SCALE },
     picker: defaultOpsSidebarSettings(),
-    sidebar: { ...defaultMonitorSidebarSettings(), windowPlace: [] },
+    sidebar: defaultMonitorSidebarSettings(),
   };
-}
-
-/** A desktop's coordinates and sizes are within this */
-const PLACE_LIMIT = 1e6;
-
-/** The stored place of the sidebar's window: four whole numbers with a size, or none */
-function readPlace(value: unknown): number[] {
-  if (!Array.isArray(value) || value.length !== 4) return [];
-  const usable = value.every(
-    n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= PLACE_LIMIT
-  );
-  const place = usable ? (value as number[]).map(Math.round) : [];
-  return place[2] > 0 && place[3] > 0 ? place : [];
 }
 
 export const BM_SETTINGS: SettingsDefinition<BmSettings> = {
@@ -96,10 +77,7 @@ export const BM_SETTINGS: SettingsDefinition<BmSettings> = {
     embedAddedMaxBytes: readBounded(value.embedAddedMaxBytes, EMBED_ADDED_BYTES),
     sheet: { ...value.sheet, exportPngScale: pngScaleOf(value.sheet.exportPngScale) },
     picker: readOpsSidebarSettings(value.picker),
-    sidebar: {
-      ...readMonitorSidebarSettings(value.sidebar),
-      windowPlace: readPlace(value.sidebar.windowPlace),
-    },
+    sidebar: readMonitorSidebarSettings(value.sidebar),
   }),
   vscode: {
     'bitsmixer.sheet.dragLock': { path: ['sheet', 'dragLock'] },

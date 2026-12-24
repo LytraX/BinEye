@@ -1,6 +1,6 @@
 /**
- * Where a window the page opens goes (UI.md, "The sidebar's window"): pure functions over
- * rectangles in the browser's screen coordinates, y downwards. A window's rectangle is the whole
+ * Where a window the page opens goes (node-canvas/README.md, "The sidebar's window"): pure functions
+ * over rectangles in the browser's screen coordinates, y downwards. A window's rectangle is the whole
  * window's, its frame in it (`outerWidth`, `resizeTo`): the browser's zoom of the page changes
  * neither that nor the screens, while the content's own size (`innerWidth`) is in zoomed pixels.
  * The rules for a saved place are the desktop's (src-bin/infrastructure/WindowPlacement.cpp,
@@ -105,6 +105,20 @@ export function placeBeside(page: Rect, size: Pick<Rect, 'width' | 'height'>, wo
   return { x, y: clamp(page.y, work.y, bottom(work) - height), width, height };
 }
 
+/** How far a window opens from another that has its place: the other's title stays in sight */
+export const STEP_ASIDE = 32;
+
+/** Aside from a window at the same place: down and right, or back where the screen has no room */
+export function stepAside(bounds: Rect, work: Rect): Rect {
+  const step = (at: number, end: number, from: number, to: number) =>
+    end + STEP_ASIDE <= to ? at + STEP_ASIDE : Math.max(from, at - STEP_ASIDE);
+  return {
+    ...bounds,
+    x: step(bounds.x, right(bounds), work.x, right(work)),
+    y: step(bounds.y, bottom(bounds), work.y, bottom(work)),
+  };
+}
+
 export interface Opening {
   /** Where to open it now */
   bounds: Rect;
@@ -114,7 +128,8 @@ export interface Opening {
 
 /**
  * Where to open a window now. `screens`: every work area, when the page may know them;
- * `onlyScreen`: the browser says there's no other, so a place that isn't here is nowhere
+ * `onlyScreen`: the browser says there's no other, so a place that isn't here is nowhere;
+ * `another`: another tool's window is open, whose first place is the same
  */
 export function planOpening(given: {
   saved: Rect | null;
@@ -123,9 +138,13 @@ export function planOpening(given: {
   here: Rect;
   screens: readonly Rect[] | null;
   onlyScreen: boolean;
+  another: boolean;
 }): Opening {
   const { saved, page, here } = given;
-  if (!saved) return { bounds: placeBeside(page, given.size, here), elsewhere: false };
+  if (!saved) {
+    const first = placeBeside(page, given.size, here);
+    return { bounds: given.another ? stepAside(first, here) : first, elsewhere: false };
+  }
   const { screens } = given;
   if (screens?.length) {
     const home = Math.max(0, mostOverlapping(here, screens));

@@ -21,10 +21,14 @@ export const FALLBACK_CHAR_WIDTH_RATIO = 0.6;
 
 const charWidthRatios = new Map<string, number>();
 
+// eslint-disable-next-line no-restricted-properties -- measured in the page, the same in each window
+const pageBody = (): HTMLElement | null => document.body;
+
 /**
- * The advance width of one glyph of a monospace font, in em, measured once per font in the
- * document (a hidden span at 100px, laid out by the same CSS font matching as the rows) and
- * cached; `undefined` where nothing can be measured (jsdom: no layout, so a width of 0).
+ * The advance width of one glyph of a monospace font, in em, measured once per font in the page's
+ * document, whose fonts every window's are (a hidden span at 100px, laid out by the same CSS font
+ * matching as the rows), and cached; `undefined` where nothing can be measured (jsdom: no layout, so a
+ * width of 0).
  */
 export function measureCharWidthRatio(
   family: string = COMPACT_NUMBER_FONT.family,
@@ -33,7 +37,8 @@ export function measureCharWidthRatio(
   const key = `${weight} ${family}`;
   const cached = charWidthRatios.get(key);
   if (cached !== undefined) return cached;
-  if (typeof document === 'undefined' || !document.body) return undefined;
+  const body = typeof document === 'undefined' ? null : pageBody();
+  if (!body) return undefined;
 
   const sample = '0123456789ABCDEF-.'.repeat(4);
   const span = document.createElement('span');
@@ -43,7 +48,7 @@ export function measureCharWidthRatio(
     'letter-spacing:normal;font-size:100px;line-height:normal;';
   span.style.fontFamily = family;
   span.style.fontWeight = weight;
-  document.body.appendChild(span);
+  body.appendChild(span);
   const width = span.offsetWidth;
   span.remove();
   if (!(width > 0)) return undefined;
@@ -78,6 +83,7 @@ export function getFontSize(
   // The row's horizontal padding (8px on each side) and border (1px on each side)
   const padding = 16;
   const border = 2;
+  // eslint-disable-next-line no-restricted-globals -- the page's root size is every window's
   const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
 
   // The 4.1.0 size: availableWidth = str.length * fontSize(rem) * rootFontSize * 0.6

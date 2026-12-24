@@ -27,6 +27,7 @@
 import { useTranslation } from 'react-i18next';
 import { shortcutKeys } from '@shared/shortcuts/shortcuts';
 import { ContextMenu } from '@ui/menu';
+import { useSidebarWindowItem } from '@features/node-canvas/monitor-sidebar/sidebar-window-controls';
 import { bypassReason, repeatReason, specOf } from '@shared/tools/bitsmixer/ops';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { canBypass, isBypassed } from '@shared/tools/bitsmixer/edit/bypass';
@@ -50,8 +51,7 @@ import { saveMonitorDataFromMenu } from '@/bitsmixer/features/save/save-monitor'
 import { sharedListItem, sharedListKey } from '@/bitsmixer/features/lists/list-stepper';
 import { useMonitorSaveBlocked } from '@/bitsmixer/features/save/monitor-save-button';
 import { showInSidebar } from '@/bitsmixer/features/sidebar/sidebar';
-import { hasSidebarWindow, openSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window';
-import { useInWindowLabel } from '@/bitsmixer/features/sidebar/sidebar-window-state';
+import { sidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window';
 import { isMonitorNode } from './node-look';
 import { nodePage } from './node-page';
 import { selectionItems } from './selection-actions';
@@ -142,7 +142,7 @@ export function NodeMenu({
   const selected = useSheetStore(s => (at ? s.selected : NONE));
   const lineage = useLineage(node?.kind === 'chain' ? node.definition : undefined);
   const readOnly = useOpenChain(shownReadOnly);
-  const windowLabel = useInWindowLabel();
+  const windowItem = useSidebarWindowItem(sidebarWindow);
   const copyId = useCopyIdItem(nodeId, () => nodeAddress(nodeId), onClose);
   if (!at || !node) return null;
   const anchorEl = isHTMLElement(at.anchor) ? at.anchor : virtualAnchor(at.anchor);
@@ -220,16 +220,7 @@ export function NodeMenu({
             }}
           />
         )}
-        {hasSidebarWindow && (
-          <ContextMenu.Item
-            label={windowLabel}
-            onAction={() => {
-              // In the click itself: a browser opens a window only there
-              openSidebarWindow(nodeId);
-              onClose();
-            }}
-          />
-        )}
+        {windowItem(nodeId, onClose)}
         <ContextMenu.Item
           label={t('tools.bitsmixer.sources.actions.saveDataAs')}
           disabled={saveBlocked !== null}

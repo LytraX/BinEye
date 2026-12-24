@@ -167,6 +167,18 @@ export default {
       lockHint: 'Lock this view: selecting monitors won’t change it',
       unlockHint: 'Unlock: follow the selected monitor',
     },
+    // The sidebar's own window
+    window: {
+      // The toolbar's button
+      openSidebar: 'Open the monitor sidebar in a window',
+      showSidebar: 'Show the sidebar’s window',
+      // A monitor's own menu and its tab's
+      open: 'Open in a window',
+      show: 'Show in the window',
+      blocked:
+        'The browser blocked the sidebar’s window. Allow pop-ups for this site, then open it again.',
+      failed: 'The sidebar’s window could not be loaded.',
+    },
   },
   // The drop-to-add popover (features/node-canvas/picker/drop-add-popover.tsx): a wire
   // let go on empty canvas, and the tool's list of what can go there

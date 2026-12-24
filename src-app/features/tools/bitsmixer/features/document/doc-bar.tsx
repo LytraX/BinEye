@@ -23,6 +23,8 @@ import { closeDocument } from './close-document';
 import { docErrorText } from './document-errors';
 import { documents } from './document';
 import { useLibraryStore } from '@/bitsmixer/stores/library-store';
+import { isWindowOf } from '@features/node-canvas/monitor-sidebar/sidebar-window-state';
+import { useSidebarWindow } from '@/bitsmixer/features/sidebar/sidebar-window-state';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { isScopedSource } from '@/bitsmixer/stores/open-chain';
@@ -31,6 +33,8 @@ import { EMBED_CONFIRM_BYTES } from './embed-limits';
 import { openDocumentDialog } from './open';
 import { formatSize } from '@shared/utils/format-size';
 import styles from './doc-bar.module.scss';
+
+const isItsWindow = isWindowOf(useSidebarWindow);
 
 /** Asks before a change that leaves the open document's changes behind; true to go on */
 export function useConfirmLeave(): () => Promise<boolean> {
@@ -229,7 +233,7 @@ function DocRow() {
         data: { 'data-bm-doc': 'save' },
         onClick: run(() => documents.save()),
         settle: () => void documents.unsavedChanges(),
-        inItsWindows: true,
+        isItsWindow,
       }}
       saveAs={{
         disabled: busy !== null || reopen || hostOff,

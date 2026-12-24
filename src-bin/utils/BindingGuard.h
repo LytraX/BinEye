@@ -20,6 +20,7 @@
 
 #include <functional>
 #include <json-c/json.h>
+#include <optional>
 #include <string>
 #include <utility>
 #include <webview.h>
@@ -34,6 +35,20 @@ inline std::string errorJson(const std::string& message) {
     std::string result(json_object_to_json_string(obj));
     json_object_put(obj);
     return result;
+}
+
+/// The first argument of a binding's call (`args`, a JSON list), when it's a text
+inline std::optional<std::string> firstText(const std::string& args) {
+    json_object* list = json_tokener_parse(args.c_str());
+    std::optional<std::string> text;
+    if (list && json_object_get_type(list) == json_type_array &&
+        json_object_array_length(list) > 0) {
+        json_object* first = json_object_array_get_idx(list, 0);
+        if (first && json_object_get_type(first) == json_type_string)
+            text = json_object_get_string(first);
+    }
+    if (list) json_object_put(list);
+    return text;
 }
 
 /**

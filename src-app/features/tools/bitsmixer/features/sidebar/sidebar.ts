@@ -25,7 +25,11 @@ import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { hostPins, windowPins } from './pins-host';
-import { isSidebarWindowOpen } from './sidebar-window-state';
+import {
+  followingTabs,
+  isWindowOpen,
+} from '@features/node-canvas/monitor-sidebar/sidebar-window-state';
+import { useSidebarWindow } from './sidebar-window-state';
 import { ReportTabs } from './report-tabs';
 
 /** A node the sidebar shows: a monitor with a value to read (Save to file has none) */
@@ -38,14 +42,9 @@ export const sidebarTabs = new ReportTabs(hostPins);
 /** The tabs of the sidebar's own window */
 export const windowTabs = new ReportTabs(windowPins);
 const BOTH = [sidebarTabs, windowTabs];
+const following = () => followingTabs(useSidebarWindow, { panel: sidebarTabs, window: windowTabs });
 // VS Code's Save As carries them to the saved file's editor
 documents.sessionPins = () => sidebarTabs.sessionPins();
-
-/** Whose tabs a selection on the canvas goes to: each place's whose view isn't locked */
-function followingTabs(): ReportTabs[] {
-  const places = isSidebarWindowOpen() ? [windowTabs, sidebarTabs] : [sidebarTabs];
-  return places.filter(tabs => !tabs.state.tabs.locked);
-}
 
 function liveNow(): (id: string) => boolean {
   const ids = new Set(
@@ -86,7 +85,8 @@ function sync(): void {
  */
 export function showInSidebar(id: string): void {
   sync();
-  const [asked = isSidebarWindowOpen() ? windowTabs : sidebarTabs, ...others] = followingTabs();
+  const [asked = isWindowOpen(useSidebarWindow) ? windowTabs : sidebarTabs, ...others] =
+    following();
   asked.choose(id);
   for (const tabs of others) tabs.follow(id);
   if (asked === sidebarTabs && !useBmSettings.getState().sidebar.open)
@@ -140,7 +140,7 @@ export function startSidebarSync(): () => void {
         const node = useSheetStore.getState().nodes.find(n => n.id === selected[0]);
         if (!isSidebarMonitor(node)) return;
         sync();
-        for (const tabs of followingTabs()) tabs.follow(selected[0]);
+        for (const tabs of following()) tabs.follow(selected[0]);
       }),
     ];
     stop = () => {

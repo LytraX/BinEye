@@ -195,8 +195,8 @@ a failed `openExternalUrl` shows one snack (`src-app/ui/markdown-links.tsx`).
 | `writeStorage` | `json`: the whole storage object as a string, `since?`: the change stamp the file must still have | `{ success, data }`: the new stamp; see [The storage file](#the-storage-file) | `invalid-arguments` (not a JSON object of string values), `file-write-failed`, `file-changed` (another stamp than `since`: nothing is written) |
 | `lookForFile` | `path` | `{ success, path? }`: the file is there, and where its path leads in the file system's own spelling. On a thread of its own: a network folder that sleeps holds up nothing | `file-not-found` (the system says that nothing is there), `file-read-failed` (it can't tell), `invalid-arguments` |
 | `approveRecent` | `path` | `{ success }`: BitsMixer may open this file, which the user chose in an earlier session (one of the [recent documents](START_SCREEN.md#recent-documents)) | `invalid-arguments` |
-| `raiseSidebarWindow` | – | `{ success }`: the sidebar's window brought to the front; `false` while there's none; see [The sidebar's window](#the-sidebars-window) | – |
-| `sidebarWindowWasOpen` | – | `{ success, open }`: whether the page is to open the sidebar's window: it was open at the last quit, or before the page was loaded again | – |
+| `raiseSidebarWindow` | `tool` (`'bitsmixer'`, `'words'`) | `{ success }`: that tool's sidebar's window brought to the front; `false` while there's none; see [The sidebar's window](#the-sidebars-window) | – |
+| `sidebarWindowWasOpen` | `tool` | `{ success, open }`: whether the page is to open that tool's sidebar's window: it was open at the last quit, or before the page was loaded again | – |
 | `checkForUpdate` | – | `{ success, version?, status? }`: the newest released version. Only in a copy that checks for updates; see [Updates](UPDATES.md#the-request) | `offline`, `timeout`, `http` (with `status`), `invalid` |
 | `agentsReady` | – | `{ success, agents, questions }`: the page answers agents from now on: those connected, and the questions that wait. This and the other `agents…` bindings are there only in a build with the engine; see [Agents](#agents) | – |
 | `agentsFiles` | `paths` | `{ success }`: the files open in the window, after each open, save and close | – |
@@ -464,8 +464,10 @@ The window opens where and as large as it was left (`WindowGeometry.cpp`, the ru
 
 **The file.** `window.json`, beside [the storage file](#the-storage-file). Only the host writes it,
 whole (`AtomicFile`), so it never races the page's writes to `storage.json`. It's an object of
-records by window role; `"main"` is the app's window, `"sidebar"` [the sidebar's](#the-sidebars-window).
-Writing one record reads the file again and keeps the other:
+records by window role: `"main"` is the app's window, `"sidebar"` the window of
+[BitsMixer's sidebar](#the-sidebars-window), and `"words-sidebar"` that of Words' (since 4.4.0). Writing
+one record reads the file again and keeps the others, also those of a role that this version doesn't
+know, so an older BinEye leaves them as they are:
 
 ```json
 {
@@ -482,7 +484,7 @@ Writing one record reads the file again and keeps the other:
 - `maximized`: shown maximized (zoomed on macOS). Minimized and full screen are never stored.
 - `monitor`: the work area and the scale of the monitor the window was on, as it was then; for a
   maximized window, the monitor it's maximized on.
-- `open` (`"sidebar"` only): whether that window was open at the last quit. It's `false` while a BinEye
+- `open` (the sidebars' only): whether that window was open at the last quit. It's `false` while a BinEye
   runs: see [The sidebar's window](#the-sidebars-window).
 - **Logical units** are the platform's own. **macOS:** points, with the origin moved to the
   primary screen's top-left and y downwards. **Linux:** GTK's logical pixels (the position the
@@ -586,15 +588,18 @@ unit tests in `src-bin/infrastructure/tests/window_placement_tests.cpp`):
 
 ### The sidebar's window
 
-BitsMixer's monitor sidebar can be in a window of its own
-([bitsmixer/UI.md](bitsmixer/UI.md), "The sidebar's window"). The page opens it with `window.open`
-and draws into it, as on the web, so the app's code runs only in the main page. The host turns the
+A tool's monitor sidebar can be in a window of its own
+([node-canvas/README.md](node-canvas/README.md#the-sidebars-window)): BitsMixer's and Words', each its
+own (`SidebarRules::Tool`), at most two beside the main one. The page opens it with `window.open` and
+draws into it, as on the web, so the app's code runs only in the main page. The host turns the
 call into a native window that keeps the link between the two documents (`SidebarWindow.cpp`, over the
 webview fork's `new_window_hook`).
 
 - **What may open one.** Only an address of the app's own origin with the path
-  `/sidebar-window.html`, and one such window at a time: a second call is refused
-  (`SidebarRules::answerTo`). Any other address
+  `/sidebar-window.html`, whose fragment says which tool's it is: none or `#quiet` is BitsMixer's,
+  `#words` or `#words&quiet` Words'. Any other fragment is refused, and so is a second window of the
+  same tool (`SidebarRules::answerTo`). The fragment says it and not a query, since the address that is
+  asked for then stays the same, for the page's cache and for the block list below. Any other address
   gets what the platform does by itself: on Windows WebView2's own popup window, on macOS and Linux
   nothing (`window.open` gives null). The app's links go through
   [the external URL binding](#opening-an-external-url), never here.
@@ -607,30 +612,32 @@ webview fork's `new_window_hook`).
   opener's manager whatever it's given: the fork adds the scripts with a block list for this address,
   so none runs there, and only the raw `webkit.messageHandlers.__webview__` object is left, which
   nothing in the document calls.
-- **Its own window.** It has no owner or parent: minimizing, restoring or raising either window leaves
-  the other as it is. It has the app's icon and is in the main window's group in the taskbar or the Dock,
+- **Its own window.** It has no owner or parent: minimizing, restoring or raising one of the app's
+  windows leaves the others as they are. It has the app's icon and is in the main window's group in the taskbar or the Dock,
   and its title is its document's. It has the app's background until the document paints, the
   developer tools only in a Debug build, and the scale of the screen it's on.
 - **Its place** is kept by the rules of [the window](#the-window), with the same code
-  (`WindowGeometry`, a `Kept` for each window), under `"sidebar"`. Its smallest size is 296 × 313. With no
+  (`WindowGeometry`, a `Kept` for each window), under `"sidebar"` or `"words-sidebar"`. Its smallest size is 296 × 313. With no
   record yet its content is 520 × 760, and it opens beside the main window (`placeBeside`): after it,
-  else before it, else over it at the work area's right edge. The page's own rules for its place
+  else before it, else over it at the work area's right edge. While the other tool's window is open it
+  opens 32 px aside from that place, so neither covers the other (`stepAside`). The page's own rules for its place
   (`planOpening`, the Window Management permission, `sidebar.windowPlace`) aren't used on the desktop.
-- **Open at quit, open at the next start.** The record's `open` says what was open at the last quit.
+- **Open at quit, open at the next start,** each window by itself. The record's `open` says whether it
+  was open at the last quit.
   - **Read once,** as the app starts, and cleared in the file then. So a second BinEye started while
     the first one runs opens only its main window.
   - **Written as the app quits:** when the main window's close goes through, at a quit, and when the
     session ends. It's true when the window is open at that moment, and when it was open at the quit
-    before but BitsMixer hasn't been shown since, so it's still to be opened. The window's own close
+    before but its tool hasn't been shown since, so it's still to be opened. The window's own close
     button, used on its own, leaves it closed.
-  - **Both asked to close at once.** The taskbar's *Close all windows* and *Quit* in GNOME's dash send
-    each window its own request, in either order. Requests within half a second of each other are one
-    (`SidebarRules::openAtQuit`), and the window counts as open. Closed by its own button and the app
-    later than that, it stays closed.
-  - **The page** asks once (`sidebarWindowWasOpen`), when BitsMixer is first shown, and opens the
-    window again with `#quiet` in its address: such a window comes without the focus, behind the main
-    one. A Wayland compositor gives a new window the focus and the front, so there the main window asks
-    for them back at once. One that was minimized comes back shown.
+  - **All asked to close at once.** The taskbar's *Close all windows* and *Quit* in GNOME's dash send
+    each window its own request, in any order. A sidebar's request within half a second of the main
+    window's is one with it (`SidebarRules::openAtQuit`), and that window counts as open. Closed by its
+    own button and the app later than that, it stays closed.
+  - **The page** asks once for each tool (`sidebarWindowWasOpen`), when it's first shown, and opens its
+    window again with `quiet` in the address's fragment: such a window comes without the focus, behind
+    the main one. A Wayland compositor gives a new window the focus and the front, so there the main
+    window asks for them back at once. One that was minimized comes back shown.
   - **A reload of the page** opens it again if it was open, from the app's memory, not the file.
   - After a crash it isn't opened.
 - **Show** (`raiseSidebarWindow`): restored when it's minimized, raised, and given the focus. The
@@ -639,14 +646,14 @@ webview fork's `new_window_hook`).
   restores and raises the window; another compositor may only mark it.
 - **Closing.** Its close button asks its document to close itself (`window.close()`), so its unload
   events run and what waits in a field is written; a document that doesn't answer within a second is
-  closed anyway. The main window's close keeps its [handshake](#closing), then takes this window with
-  it. Closing this one never ends the app.
-- **Dialogs.** Open and Save dialogs belong to the window that asked, the one of the two in front: it's
+  closed anyway. The main window's close keeps its [handshake](#closing), then takes the sidebars' windows
+  with it. Closing this one never ends the app.
+- **Dialogs.** Open and Save dialogs belong to the window that asked, the one of the app's in front: it's
   their owner on Windows and their parent on Linux, and it has the focus again afterwards. On Windows
-  the app's other window takes no clicks meanwhile either. On macOS the panels are the app's, with no
+  the app's other windows take no clicks meanwhile either. On macOS the panels are the app's, with no
   parent, and the window that asked is the key window again afterwards.
-- **macOS.** ⌘Q quits through the same handshake from either window. The Edit menu acts for the key
-  window. The app's menu has no Close, so ⌘W does nothing in either. A first click on the
+- **macOS.** ⌘Q quits through the same handshake from any window. The Edit menu acts for the key
+  window. The app's menu has no Close, so ⌘W does nothing in any. A first click on the
   window without the focus only gives it the focus, as in any app there.
 - **The main window minimized or covered.** The app's code goes on in a page that can't be seen. A
   minimized main window's page is hidden on Windows, macOS and X11, and on macOS a fully covered one too:

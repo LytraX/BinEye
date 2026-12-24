@@ -1,0 +1,10 @@
+// What a sheet's content has from Words' surface (surface.module.css), which isn't in this window
+.column {
+  --control-border-color: #3f3f3f;
+  --Icon-color: var(--joy-palette-text-icon);
+
+  font-family: var(--joy-fontFamily-body);
+  font-size: var(--joy-fontSize-md);
+  line-height: var(--joy-lineHeight-md);
+  color: var(--joy-palette-neutral-plainColor);
+}

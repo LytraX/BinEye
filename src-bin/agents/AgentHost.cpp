@@ -18,6 +18,7 @@
 
 #include <json-c/json.h>
 
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <cstdlib>
@@ -170,8 +171,9 @@ void asksUser() {
     onUi([] {
         auto window = state().view->window();
         void* native = window.ok() ? window.value() : nullptr;
+        const auto others = SidebarWindow::otherWindows(native);
         if (!WindowFront::isFront(native) &&
-            !WindowFront::isFront(SidebarWindow::otherWindow(native)))
+            std::none_of(others.begin(), others.end(), WindowFront::isFront))
             WindowFront::askAttention(native);
     });
 }

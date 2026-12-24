@@ -3,6 +3,7 @@ import { useTranslation } from '@i18n';
 import { BitIntResolution } from '@shared/domain/blocks';
 import type { DrawingContext } from '@utils/graphics/draw-context';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { ownerWindowOf } from '@ui/owner-window';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import styles from './bits-mapper.module.scss';
 
@@ -205,7 +206,8 @@ function BitsMapperComponent({
     });
     if (!ctx) return;
 
-    const rootStyles = getComputedStyle(document.documentElement);
+    const win = ownerWindowOf(canvas);
+    const rootStyles = win.getComputedStyle(win.document.documentElement);
     const colors: BitsMapperColors = {
       fillColor: rootStyles.getPropertyValue('--bitnum-selected-bit-color')?.trim() || '#f9e65c',
       emptyColor: rootStyles.getPropertyValue('--control-border-color')?.trim() || '#555',
@@ -231,11 +233,12 @@ function BitsMapperComponent({
       frame = requestAnimationFrame(redraw);
     };
 
-    window.addEventListener('resize', handleResize);
+    const win = ownerWindowOf(containerRef.current);
+    win.addEventListener('resize', handleResize);
     let ro: ResizeObserver | undefined;
 
-    if (containerRef.current && 'ResizeObserver' in window) {
-      ro = new ResizeObserver(handleResize);
+    if (containerRef.current && 'ResizeObserver' in win) {
+      ro = new win.ResizeObserver(handleResize);
       ro.observe(containerRef.current);
     }
 
@@ -243,7 +246,7 @@ function BitsMapperComponent({
       if (frame) {
         cancelAnimationFrame(frame);
       }
-      window.removeEventListener('resize', handleResize);
+      win.removeEventListener('resize', handleResize);
       if (ro) {
         ro.disconnect();
       }
