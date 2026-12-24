@@ -8,7 +8,12 @@ import type { BmInputValue } from '@shared/tools/bitsmixer/client/types';
 import { constantFits } from '@shared/format/bitsmixer/schema';
 import { converterOf, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { dropHintText, type Say } from '@shared/tools/bitsmixer/edit/wire-words';
-import { converterId, PIXELS_TO_BYTES } from '@shared/tools/bitsmixer/projection/converters';
+import {
+  converterId,
+  DECODE_TEXT,
+  FORMAT_JSON,
+  PIXELS_TO_BYTES,
+} from '@shared/tools/bitsmixer/projection/converters';
 import { IMAGE_OPS, imageOpId, type ImageOp } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { projectGraph } from '@/bitsmixer/engine/graph-glue';
 import { sidebarViews } from '@/bitsmixer/features/sidebar/show-in-sidebar';
@@ -125,3 +130,25 @@ it('is a chain’s port, with no value typed in', () => {
   expect(constantFits('image', value)).toBe(false);
   expect(constantFits('bytes', value)).toBe(true);
 });
+
+it.each([
+  ['an image', 'image.raw.make', 'image', 'hash.sha2.digest', 'in', PIXELS_TO_BYTES, 'bytes'],
+  ['a record', 'parse.json.parse', 'out', 'encode.hex.encode', 'in', FORMAT_JSON, 'text'],
+  ['bytes', 'encode.hex.decode', 'out', 'text.case.change', 'in', DECODE_TEXT, 'text'],
+] as const)(
+  'reads the converter’s value of %s, behind a Reroute too',
+  (_what, from, out, into, port, chip, type) => {
+    const source = op(from);
+    const dot = add({ kind: 'reroute' });
+    const node = op(into);
+    const direct = op(into);
+    expect(sheet().connect({ node: source, port: out }, to(dot))).toBe(true);
+    expect(sheet().connect({ node: dot, port: 'out' }, to(node, port))).toBe(true);
+    expect(sheet().connect({ node: source, port: out }, to(direct, port))).toBe(true);
+    const wire = sheet().edges.find(e => e.to.node === node);
+    expect(wire && converterOf(sheet(), wire)).toMatchObject({ op: chip });
+    const read = wiredSource(sheet(), to(node, port));
+    expect(read).toMatchObject({ resultId: converterId(to(node, port)), port: 'out', type });
+    expect(read?.type).toBe(wiredSource(sheet(), to(direct, port))?.type);
+  }
+);

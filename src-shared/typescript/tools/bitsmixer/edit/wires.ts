@@ -361,11 +361,22 @@ export function wiredSource(
   const edge = edgeTo(sheet.edges, to);
   if (!edge) return null;
   const from = sheet.nodes.find(n => n.id === edge.from.node);
+  const type = from ? outputTypeOf(sheet, edge.from) : 'bytes';
+  // A wire's converter that runs: what's wired in is its value, whatever the wire comes from
+  const conv = from ? converterOf(sheet, edge) : null;
+  if (conv && !passesThrough(conv)) {
+    return {
+      resultId: converterId(to),
+      port: 'out',
+      first: true,
+      type: convertedType(type, conv.op),
+      pin: null,
+    };
+  }
   // A wire out of a Reroute reads from whatever feeds the reroute
   if (from?.kind === 'reroute') {
     return wiredSource(sheet, { node: from.id, port: 'in' });
   }
-  const type = from ? outputTypeOf(sheet, edge.from) : 'bytes';
   if (from?.kind === 'monitor.check') {
     // The Check monitor's outputs are its summary's
     return {
@@ -391,17 +402,6 @@ export function wiredSource(
       first: true,
       type,
       pin: { tree: from.id, pin: edge.from.port },
-    };
-  }
-  // A wire's converter that runs: what's wired in is its value
-  const conv = from ? converterOf(sheet, edge) : null;
-  if (conv && !passesThrough(conv)) {
-    return {
-      resultId: converterId(to),
-      port: 'out',
-      first: true,
-      type: convertedType(type, conv.op),
-      pin: null,
     };
   }
   const first = firstOutputPort(from);
