@@ -1,0 +1,293 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "intel-hex",
+      "source": "the record :0300300002337A1E of the Intel HEX format's description",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "0300300002337a"
+            }
+          },
+          "sum": {
+            "type": "op",
+            "op": "hash.simple.checksum",
+            "opVersion": 1,
+            "params": {
+              "complement": "twos"
+            }
+          },
+          "hex": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1,
+            "params": {
+              "base": "hex",
+              "prefix": false
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "sum.in"
+          },
+          {
+            "from": "sum.out",
+            "to": "hex.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The record's last byte",
+          "request": {
+            "node": "hex"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "1E"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ip-header",
+      "source": "RFC 1071's sum by hand: the words add up to 2479C, 479E with the carry added",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "450000730000400040110000c0a80001c0a800c7"
+            }
+          },
+          "sum": {
+            "type": "op",
+            "op": "hash.simple.checksum",
+            "opVersion": 1,
+            "params": {
+              "kind": "internet"
+            }
+          },
+          "hex": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1,
+            "params": {
+              "base": "hex",
+              "prefix": false
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "sum.in"
+          },
+          {
+            "from": "sum.out",
+            "to": "hex.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The header's checksum",
+          "request": {
+            "node": "hex"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "B861"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "nmea-sentence",
+      "source": "the sentence's own checksum, after its star",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "text": "GPGGA,092750.000,5321.6802,N,00630.3372,W,1,8,1.03,61.7,M,55.2,M,,",
+              "valueType": "text"
+            }
+          },
+          "sum": {
+            "type": "op",
+            "op": "hash.simple.checksum",
+            "opVersion": 1,
+            "params": {
+              "kind": "xor8"
+            }
+          },
+          "hex": {
+            "type": "op",
+            "op": "bridge.number.to-text",
+            "opVersion": 1,
+            "params": {
+              "base": "hex",
+              "prefix": false
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "sum.in"
+          },
+          {
+            "from": "sum.out",
+            "to": "hex.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The two digits after *",
+          "request": {
+            "node": "hex"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "76"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "order-of-bytes",
+      "source": "by hand: s, t, o, p add up to 454, 1C6 in hex and 199 modulo 255 (C7); the sums on the way add up to 115 + 231 + 342 + 454 = 1142, 122 modulo 255 (7A), and 115 + 227 + 338 + 454 = 1134, 114 (72)",
+      "graph": {
+        "nodes": {
+          "stop": {
+            "type": "input",
+            "value": {
+              "text": "stop",
+              "valueType": "text"
+            }
+          },
+          "spot": {
+            "type": "input",
+            "value": {
+              "text": "spot",
+              "valueType": "text"
+            }
+          },
+          "sumA": {
+            "type": "op",
+            "op": "hash.simple.checksum",
+            "opVersion": 1,
+            "params": {
+              "kind": "sum16"
+            }
+          },
+          "sumB": {
+            "type": "op",
+            "op": "hash.simple.checksum",
+            "opVersion": 1,
+            "params": {
+              "kind": "sum16"
+            }
+          },
+          "fletcherA": {
+            "type": "op",
+            "op": "hash.simple.checksum",
+            "opVersion": 1,
+            "params": {
+              "kind": "fletcher16"
+            }
+          },
+          "fletcherB": {
+            "type": "op",
+            "op": "hash.simple.checksum",
+            "opVersion": 1,
+            "params": {
+              "kind": "fletcher16"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "stop.out",
+            "to": "sumA.in"
+          },
+          {
+            "from": "spot.out",
+            "to": "sumB.in"
+          },
+          {
+            "from": "stop.out",
+            "to": "fletcherA.in"
+          },
+          {
+            "from": "spot.out",
+            "to": "fletcherB.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Sum of stop",
+          "request": {
+            "node": "sumA"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00021000c601"
+            }
+          }
+        },
+        {
+          "name": "Sum of spot",
+          "request": {
+            "node": "sumB"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00021000c601"
+            }
+          }
+        },
+        {
+          "name": "Fletcher-16 of stop",
+          "request": {
+            "node": "fletcherA"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00021000c77a"
+            }
+          }
+        },
+        {
+          "name": "Fletcher-16 of spot",
+          "request": {
+            "node": "fletcherB"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00021000c772"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

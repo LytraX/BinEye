@@ -1,0 +1,54 @@
+{
+  "title": "Checksum",
+  "description": "The small checksums of protocols and firmware: the sum of all bytes in 8, 16 or 32 bits, the XOR of all bytes, the Internet checksum (RFC 1071), and Fletcher-16, -32 and -64. The value is a number, so it compares in a Check and writes with Write number. CRC and Adler-32 are ops of their own. A checksum finds accidental changes only: anyone can make data with any of these.",
+  "ports": {
+    "in": {
+      "label": "Bytes",
+      "tooltip": "The bytes to check (a text as its UTF-8 bytes), or a list of them, each checked"
+    },
+    "out": {
+      "label": "Checksum",
+      "tooltip": "An unsigned integer with a chosen width of 8, 16, 32 or 64 bits, as the kind says"
+    }
+  },
+  "params": {
+    "kind": {
+      "label": "Kind",
+      "tooltip": "What is added up. A sum keeps its low 8, 16 or 32 bits",
+      "values": {
+        "sum8": "Sum, 8 bits (Intel HEX, Modbus ASCII)",
+        "sum16": "Sum, 16 bits",
+        "sum32": "Sum, 32 bits",
+        "xor8": "XOR of all bytes (BCC, LRC, NMEA 0183)",
+        "internet": "Internet checksum (RFC 1071: IP, TCP, UDP, ICMP)",
+        "fletcher16": "Fletcher-16",
+        "fletcher32": "Fletcher-32",
+        "fletcher64": "Fletcher-64"
+      }
+    },
+    "complement": {
+      "label": "Complement",
+      "tooltip": "None: the sum as it is. One's: its bits inverted. Two's: 0 minus the sum, so that the bytes and their checksum add up to 0 (Intel HEX, Modbus ASCII)",
+      "values": {
+        "none": "None",
+        "ones": "One's",
+        "twos": "Two's"
+      }
+    },
+    "order": {
+      "label": "Word order",
+      "tooltip": "How the bytes make the words that are added up, 2 bytes in Fletcher-32 and 4 in Fletcher-64. A last word that is cut is filled with zero bytes",
+      "values": {
+        "little": "Little-endian",
+        "big": "Big-endian"
+      }
+    }
+  },
+  "errors": {},
+  "examples": {
+    "intel-hex": "A record of an Intel HEX file without its colon and checksum: the two's complement of the sum is the record's last byte, 1E.",
+    "ip-header": "An IPv4 header with its checksum field set to zero gives the checksum that goes there, B861.",
+    "nmea-sentence": "The XOR of the characters between $ and * is the two hex digits after the star, 76.",
+    "order-of-bytes": "A sum is the same when two bytes change places, and Fletcher-16 isn't."
+  }
+}

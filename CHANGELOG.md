@@ -66,6 +66,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   line between two panes to resize them. The panes are there again the next time.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
+- BitsMixer: **Checksum** gives the small checksums of protocols and firmware: the sum of all bytes, with
+  its one's or two's complement, their XOR, the Internet checksum (RFC 1071) and Fletcher's three.
 
 ### Changed
 

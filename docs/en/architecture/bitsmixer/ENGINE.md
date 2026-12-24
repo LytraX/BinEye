@@ -4060,7 +4060,7 @@ own PBKDF2 does). A key longer than the block is hashed first (RFC 2104 section 
 its rate, as OpenSSL gives it (FIPS 202's HMAC). BLAKE2 and BLAKE3 aren't offered: their keyed
 modes are MACs of their own.
 
-### The checksums (`hash.crc.checksum`, `hash.adler32.checksum`)
+### The checksums (`hash.crc.checksum`, `hash.adler32.checksum`, `hash.simple.checksum`)
 
 - **CRC** is the CRC RevEng catalogue's model (Williams's "A Painless Guide to CRC Error
   Detection Algorithms", section 15): *width* 1 to 64, *poly*, *init*, *refin*, *refout*, *xorout*,
@@ -4077,9 +4077,17 @@ modes are MACs of their own.
     `crc32` would serve CRC-32C alone): 1.4 GB/s natively for every model.
 - **Adler-32** (RFC 1950 section 8.2), own code: the two sums modulo 65521, taken once per 5552
   bytes (zlib's NMAX).
+- **Checksum**, own code, one op with a *Kind*: the sum of the bytes in 8, 16 or 32 bits, as it is or
+  as its one's or two's complement; their XOR; RFC 1071's Internet checksum; Fletcher-16, -32 and -64.
+  - Fletcher's sums are modulo 2^k − 1 for words of k bits and are given reduced (0, never all
+    ones). The words of Fletcher-32 and -64 are read little- or big-endian, and a last word that is
+    cut is filled with zero bytes.
+  - One's complement has two zeros: the Internet checksum of bytes that are all zero is `FFFF`, and
+    one whose words add up to `FFFF` is `0000`.
+  - The vectors: `protocol-oracle.py` ("The checks").
 - **Out** is a chosen unsigned integer. CRC uses the smallest supported number width that holds
-  its register (8, 16, 32 or 64 bits), so CRC-24 uses 32 bits. Adler-32 uses 32 bits. The numeric
-  value compares in a Check and can be written with Write number.
+  its register (8, 16, 32 or 64 bits), so CRC-24 uses 32 bits. Adler-32 uses 32 bits, and Checksum
+  what its kind has. The numeric value compares in a Check and can be written with Write number.
 
 ### The KDFs (`kdf.*`)
 
@@ -9565,6 +9573,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Fields records against the page's reader | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
+| Checksum's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
 | The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |

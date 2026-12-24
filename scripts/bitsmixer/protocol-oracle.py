@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""The vectors and examples of the protocol ops: Checksum.
+
+    python -I -B scripts/bitsmixer/protocol-oracle.py                     # checks every case
+    python -I -B scripts/bitsmixer/protocol-oracle.py --write             # writes them
+
+Each op's answer is worked out here from its standard's text, in Python's integers and never the
+engine's way, and held to the standard's own examples first (`selftest`), so an oracle that is
+wrong stops before it writes or checks anything. SOURCES.md says where each example is.
+
+- **Checksum:** the sums and the XOR by definition; RFC 1071's sum as Python's sum of the words with
+  its carries folded in; Fletcher's second sum as each word times the number of words from it to the
+  end, not as a running sum.
+"""
+import functools
+import hashlib
+import json
+import operator
+import os
+import sys
+
+sys.dont_write_bytecode = True
+REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+OPS = os.path.join(REPO, "src-shared", "ops")
+
+
+class Refused(Exception):
+    """An op's own error: its name in texts.en.json and its values"""
+
+    def __init__(self, key, **values):
+        super().__init__(key, values)
+        self.key = key
+        self.values = {k: str(v) for k, v in values.items()}
+
+
+# ---- values as the vectors write them ------------------------------------------------------------
+
+
+def hexv(b):
+    return {"hex": b.hex()}
+
+
+def textv(s):
+    return {"text": s}
+
+
+def number(n, width=None, signed=False):
+    """A number value (ENGINE.md, "The number value"): at a chosen width, or the narrowest"""
+    flags = 2 | signed if width else n < 0
+    if not width:
+        width = 8
+        while not (-(1 << (width - 1)) <= n if n < 0 else n < 1 << width):
+            width *= 2
+    return bytes([0, flags, width & 255, width >> 8]) + (n % (1 << width)).to_bytes(width // 8, "little")
+
+
+def random_bytes(size, seed):
+    """op-oracle.py's (scripts/bitsmixer/lib/generate.mjs's `random`)"""
+    mask = (1 << 64) - 1
+    out = bytearray(size)
+    x = (seed * 0x9E3779B97F4A7C15 + 1) & mask
+    for i in range(0, size, 8):
+        x ^= x >> 12
+        x ^= (x << 25) & mask
+        x ^= x >> 27
+        v = (x * 0x2545F4914F6CDD1D) & mask
+        out[i:i + 8] = v.to_bytes(8, "little")[: min(8, size - i)]
+    return bytes(out)
+
+
+def gen(size, seed):
+    return {"generate": {"pattern": "random", "size": size, "seed": seed}}
+
+
+BIG = 1048576 + 4099  # past 1 MiB: the store's chunks
+
+
+def value(v):
+    """A vector's value: bytes, or a list of them"""
+    if "text" in v:
+        return v["text"].encode("utf-8")
+    if "hex" in v:
+        return bytes.fromhex(v["hex"])
+    if "generate" in v:
+        g = v["generate"]
+        assert g["pattern"] == "random", v
+        return random_bytes(g["size"], g["seed"])
+    raise ValueError(v)
+
+
+# ---- Checksum ------------------------------------------------------------------------------------
+
+
+def words_of(data, size, order):
+    data = data + bytes(-len(data) % size)
+    return [int.from_bytes(data[i:i + size], order) for i in range(0, len(data), size)]
+
+
+def fletcher(data, bits, order):
+    half = bits // 2
+    words = words_of(data, half // 8, order)
+    m = (1 << half) - 1
+    first = sum(words) % m
+    second = sum(w * (len(words) - i) for i, w in enumerate(words)) % m
+    return second << half | first
+
+
+def internet_sum(data):
+    s = sum(words_of(data, 2, "big"))
+    while s >> 16:
+        s = (s & 0xFFFF) + (s >> 16)
+    return s
+
+
+def checksum(p, ins):
+    data, kind = ins["in"], p["kind"]
+    if kind.startswith("sum"):
+        bits = int(kind[3:])
+        s = sum(data)
+        s = {"none": s, "ones": (1 << bits) - 1 - s % (1 << bits), "twos": -s}[p["complement"]]
+        return {"out": number(s % (1 << bits), bits)}
+    if kind == "xor8":
+        return {"out": number(functools.reduce(operator.xor, data, 0), 8)}
+    if kind == "internet":
+        return {"out": number(0xFFFF - internet_sum(data), 16)}
+    bits = int(kind[len("fletcher"):])
+    return {"out": number(fletcher(data, bits, p["order"]), bits)}
+
+
+# Known answers: (parameters, input, the checksum)
+FLETCHER = [
+    ("abcde", 0xC8F0, 0xF04FC729, 0xC8C6C527646362C6),
+    ("abcdef", 0x2057, 0x56502D2A, 0xC8C72B276463C8C6),
+    ("abcdefgh", 0x0627, 0xEBE19591, 0x312E2B28CCCAC8C6),
+]
+RFC1071 = bytes.fromhex("0001f203f4f5f6f7")
+IP_HEADER = bytes.fromhex("450000730000400040110000c0a80001c0a800c7")
+HEX_RECORDS = ["10010000214601360121470136007EFE09D2190140", "100110002146017E17C20001FF5F16002148011928",
+               "10012000194E79234623965778239EDA3F01B2CAA7", "100130003F0156702B5E712B722B732146013421C7",
+               "00000001FF", "0300300002337A1E", "0B0010006164647265737320676170A7"]
+NMEA = [("GPGGA,092750.000,5321.6802,N,00630.3372,W,1,8,1.03,61.7,M,55.2,M,,", 0x76),
+        ("GPGSA,A,3,10,07,05,02,29,04,08,13,,,,,1.72,1.03,1.38", 0x0A),
+        ("GPRMC,092750.000,A,5321.6802,N,00630.3372,W,0.02,31.66,280511,,,A", 0x43)]
+
+
+def checksum_standard():
+    cases = [case("RFC 1071 section 3's eight bytes: the sum ddf2, its complement", {"kind": "internet"},
+                  {"in": hexv(RFC1071)}, {"out": number(0x220D, 16)}),
+             case("an IPv4 header, its checksum field zero", {"kind": "internet"},
+                  {"in": hexv(IP_HEADER)}, {"out": number(0xB861, 16)}),
+             case("the same header with its checksum in it: 0", {"kind": "internet"},
+                  {"in": hexv(IP_HEADER.replace(b"\x40\x11\0\0", b"\x40\x11\xb8\x61"))}, {"out": number(0, 16)})]
+    for text, want in NMEA:
+        cases.append(case(f"the NMEA 0183 sentence ${text}*{want:02X}", {"kind": "xor8"}, {"in": textv(text)},
+                          {"out": number(want, 8)}))
+    for text, *sums in FLETCHER:
+        for bits, want in zip((16, 32, 64), sums):
+            cases.append(case(f"Fletcher-{bits} of {text}", {"kind": f"fletcher{bits}"}, {"in": textv(text)},
+                              {"out": number(want, bits)}))
+    for record in HEX_RECORDS:
+        b = bytes.fromhex(record)
+        cases.append(case(f"the Intel HEX record :{record}", {"kind": "sum8", "complement": "twos"},
+                          {"in": hexv(b[:-1])}, {"out": number(b[-1], 8)}))
+    return {"source": "RFC 1071 section 3's worked sum (ddf2) and its complement; Fletcher's three "
+                      "texts, the IPv4 header, the Intel HEX records and the NMEA 0183 sentences as "
+                      "their Wikipedia articles give them (read 2026-12-24)",
+            "cases": cases}
+
+
+def checksum_made():
+    op, cases = "hash.simple.checksum", []
+    kinds = [{"kind": f"sum{b}", "complement": c} for b in (8, 16, 32) for c in ("none", "ones", "twos")]
+    kinds += [{"kind": "xor8"}, {"kind": "internet"}, {"kind": "fletcher16"}]
+    kinds += [{"kind": f"fletcher{b}", "order": o} for b in (32, 64) for o in ("little", "big")]
+    for i, params in enumerate(kinds):
+        name = ", ".join(params.values())
+        for n in (0, 1, 2, 3, 4, 5, 7, 8, 17, 255, 4099):
+            seed = 2990 + 20 * i + n
+            data = gen(n, seed) if n > 255 else hexv(random_bytes(n, seed))
+            cases.append(answer(op, f"{name}, {n} bytes", params, {"in": data}))
+        cases.append(answer(op, f"{name}, {BIG} bytes (past 1 MiB)", params, {"in": gen(BIG, 2990 + i)}))
+        for byte, n in ((0, 8), (0xFF, 8), (0xFF, 7)):
+            v = hexv(bytes([byte]) * n)
+            cases.append(answer(op, f"{name}, {n} bytes of {byte:02X}", params, {"in": v}))
+    # The largest second sum there is between two reductions, 4096 words of 32 bits
+    cases.append(answer(op, "fletcher64, 16,400 bytes of FF", {"kind": "fletcher64"}, {"in": hexv(b"\xff" * 16400)}))
+    return cases
+
+
+# ---- the ops -------------------------------------------------------------------------------------
+
+# id: (folder, the oracle, the made cases, the standards' files)
+OPS_HERE = {
+    "hash.simple.checksum": ("hash/checksum", checksum, checksum_made, {"standard.json": checksum_standard}),
+}
+
+
+def spec_of(op):
+    with open(os.path.join(OPS, *OPS_HERE[op][0].split("/"), "op.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+@functools.cache
+def defaults_of(op):
+    return {q["id"]: value(q["default"]) if isinstance(q["default"], dict) else q["default"]
+            for q in spec_of(op)["params"]}
+
+
+def compute(op, params, ins):
+    """(the outputs, None) or (None, the refusal)"""
+    p = dict(defaults_of(op))
+    p.update({k: value(v) if isinstance(v, dict) else v for k, v in params.items()})
+    ins = {k: value(v) for k, v in ins.items()}
+    p.update({k: ins.pop(k) for k in list(ins) if k in p})
+    try:
+        return OPS_HERE[op][1](p, ins), None
+    except Refused as e:
+        return None, e
+
+
+def written(v):
+    """An output as a vector writes it"""
+    if isinstance(v, bytes):
+        return {"sha256": hashlib.sha256(v).hexdigest()} if len(v) > 4096 else hexv(v)
+    return v
+
+
+def case(name, params, ins, out):
+    return {"name": name, "params": params, "in": ins, "out": {k: written(v) for k, v in out.items()}}
+
+
+def answer(op, name, params, ins):
+    """A made case: the oracle's outputs, or its refusal"""
+    out, refused = compute(op, params, ins)
+    if refused:
+        return {"name": name, "params": params, "in": ins,
+                "error": {"key": f"{op}.errors.{refused.key}", "values": refused.values}}
+    return case(name, params, ins, out)
+
+
+def refuses(op, name, params, ins, key, **values):
+    """A made case that must be refused, its words said here and not only by the oracle"""
+    got = answer(op, name, params, ins)
+    want = {"key": f"{op}.errors.{key}", "values": {k: str(v) for k, v in values.items()}}
+    assert got.get("error") == want, (name, got, want)
+    return got
+
+
+def same(got, want):
+    """Whether an output is the one a vector writes"""
+    if isinstance(got, bytes):
+        if "sha256" in want:
+            return hashlib.sha256(got).hexdigest() == want["sha256"]
+        return got == value(want)
+    return got == want
+
+
+def problem_of(op, c):
+    out, refused = compute(op, c.get("params", {}), c["in"])
+    if "error" in c:
+        want = c["error"]
+        if want["key"].startswith("engine."):
+            return None
+        got = refused and {"key": f"{op}.errors.{refused.key}", "values": refused.values}
+        return None if got == want else f"{got}, not {want}"
+    if refused:
+        return f"refused: {refused}"
+    wrong = [k for k, want in c["out"].items() if not same(out[k], want)]
+    return f"different: {', '.join(wrong)}" if wrong else None
+
+
+def selftest():
+    """The oracle against the standards' own examples, before anything else"""
+    for op, (folder, _, _, files) in OPS_HERE.items():
+        for name, make in files.items():
+            for c in make()["cases"]:
+                problem = problem_of(op, c)
+                assert problem is None, f"{op}, {name}, {c['name']}: {problem}"
+    assert internet_sum(RFC1071) == 0xDDF2
+
+
+def write():
+    source = ("scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's "
+              "text in Python's integers, by an oracle held to the standard's own examples first")
+    for op, (folder, _, made, files) in OPS_HERE.items():
+        docs = {name: make() for name, make in files.items()}
+        cases = made()
+        large = [c for c in cases if any("generate" in v and v["generate"]["size"] >= BIG for v in c["in"].values())]
+        docs["made.json"] = {"source": source, "made": True, "finePieces": True,
+                             "cases": [c for c in cases if c not in large]}
+        if large:
+            docs["large.json"] = {"source": source, "made": True, "cases": large}
+        for name, doc in docs.items():
+            path = os.path.join(OPS, *folder.split("/"), "vectors", name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            text = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            print(f"wrote {folder}/vectors/{name}: {len(doc['cases'])} cases, {len(text)} bytes")
+
+
+def check():
+    checked = failures = 0
+    for op, (folder, *_) in OPS_HERE.items():
+        vectors = os.path.join(OPS, *folder.split("/"), "vectors")
+        for name in sorted(os.listdir(vectors)):
+            if not name.endswith(".json"):
+                continue
+            with open(os.path.join(vectors, name), encoding="utf-8") as f:
+                cases = json.load(f)["cases"]
+            for c in cases:
+                checked += 1
+                problem = problem_of(op, c)
+                if problem:
+                    failures += 1
+                    print(f"DIFFERENT {op} / {name} / {c['name']}: {problem}")
+    print(f"protocol-oracle.py: {checked} cases checked, {failures} different")
+    return failures
+
+
+def main():
+    selftest()
+    if "--write" in sys.argv[1:]:
+        write()
+    sys.exit(1 if check() else 0)
+
+
+if __name__ == "__main__":
+    main()

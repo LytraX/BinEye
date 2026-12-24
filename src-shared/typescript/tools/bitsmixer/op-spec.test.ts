@@ -462,6 +462,7 @@ describe('BitsMixer ops', () => {
       // The checksums, a number out of bytes
       'hash.adler32.checksum': 'bytes in, number out',
       'hash.crc.checksum': 'bytes in, number out',
+      'hash.simple.checksum': 'bytes in, number out',
       // AES encrypt's and ChaCha20-Poly1305 encrypt's Tag; the post-quantum ops' keys,
       // two inputs or none
       'cipher.aes.encrypt': 'several ports, no passThrough',

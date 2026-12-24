@@ -1,0 +1,364 @@
+{
+  "source": "RFC 1071 section 3's worked sum (ddf2) and its complement; Fletcher's three texts, the IPv4 header, the Intel HEX records and the NMEA 0183 sentences as their Wikipedia articles give them (read 2026-12-24)",
+  "cases": [
+    {
+      "name": "RFC 1071 section 3's eight bytes: the sum ddf2, its complement",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "0001f203f4f5f6f7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000d22"
+        }
+      }
+    },
+    {
+      "name": "an IPv4 header, its checksum field zero",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "450000730000400040110000c0a80001c0a800c7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100061b8"
+        }
+      }
+    },
+    {
+      "name": "the same header with its checksum in it: 0",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "45000073000040004011b861c0a80001c0a800c7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "the NMEA 0183 sentence $GPGGA,092750.000,5321.6802,N,00630.3372,W,1,8,1.03,61.7,M,55.2,M,,*76",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "text": "GPGGA,092750.000,5321.6802,N,00630.3372,W,1,8,1.03,61.7,M,55.2,M,,"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080076"
+        }
+      }
+    },
+    {
+      "name": "the NMEA 0183 sentence $GPGSA,A,3,10,07,05,02,29,04,08,13,,,,,1.72,1.03,1.38*0A",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "text": "GPGSA,A,3,10,07,05,02,29,04,08,13,,,,,1.72,1.03,1.38"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208000a"
+        }
+      }
+    },
+    {
+      "name": "the NMEA 0183 sentence $GPRMC,092750.000,A,5321.6802,N,00630.3372,W,0.02,31.66,280511,,,A*43",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "text": "GPRMC,092750.000,A,5321.6802,N,00630.3372,W,0.02,31.66,280511,,,A"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080043"
+        }
+      }
+    },
+    {
+      "name": "Fletcher-16 of abcde",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "text": "abcde"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000f0c8"
+        }
+      }
+    },
+    {
+      "name": "Fletcher-32 of abcde",
+      "params": {
+        "kind": "fletcher32"
+      },
+      "in": {
+        "in": {
+          "text": "abcde"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200029c74ff0"
+        }
+      }
+    },
+    {
+      "name": "Fletcher-64 of abcde",
+      "params": {
+        "kind": "fletcher64"
+      },
+      "in": {
+        "in": {
+          "text": "abcde"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000c662636427c5c6c8"
+        }
+      }
+    },
+    {
+      "name": "Fletcher-16 of abcdef",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "text": "abcdef"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210005720"
+        }
+      }
+    },
+    {
+      "name": "Fletcher-32 of abcdef",
+      "params": {
+        "kind": "fletcher32"
+      },
+      "in": {
+        "in": {
+          "text": "abcdef"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220002a2d5056"
+        }
+      }
+    },
+    {
+      "name": "Fletcher-64 of abcdef",
+      "params": {
+        "kind": "fletcher64"
+      },
+      "in": {
+        "in": {
+          "text": "abcdef"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000c6c86364272bc7c8"
+        }
+      }
+    },
+    {
+      "name": "Fletcher-16 of abcdefgh",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210002706"
+        }
+      }
+    },
+    {
+      "name": "Fletcher-32 of abcdefgh",
+      "params": {
+        "kind": "fletcher32"
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220009195e1eb"
+        }
+      }
+    },
+    {
+      "name": "Fletcher-64 of abcdefgh",
+      "params": {
+        "kind": "fletcher64"
+      },
+      "in": {
+        "in": {
+          "text": "abcdefgh"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000c6c8cacc282b2e31"
+        }
+      }
+    },
+    {
+      "name": "the Intel HEX record :10010000214601360121470136007EFE09D2190140",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "10010000214601360121470136007efe09d21901"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080040"
+        }
+      }
+    },
+    {
+      "name": "the Intel HEX record :100110002146017E17C20001FF5F16002148011928",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "100110002146017e17c20001ff5f160021480119"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080028"
+        }
+      }
+    },
+    {
+      "name": "the Intel HEX record :10012000194E79234623965778239EDA3F01B2CAA7",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "10012000194e79234623965778239eda3f01b2ca"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800a7"
+        }
+      }
+    },
+    {
+      "name": "the Intel HEX record :100130003F0156702B5E712B722B732146013421C7",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "100130003f0156702b5e712b722b732146013421"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800c7"
+        }
+      }
+    },
+    {
+      "name": "the Intel HEX record :00000001FF",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "00000001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800ff"
+        }
+      }
+    },
+    {
+      "name": "the Intel HEX record :0300300002337A1E",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "0300300002337a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208001e"
+        }
+      }
+    },
+    {
+      "name": "the Intel HEX record :0B0010006164647265737320676170A7",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "0b0010006164647265737320676170"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800a7"
+        }
+      }
+    }
+  ]
+}

@@ -36,6 +36,16 @@ Downloaded on **2026-11-24**. The SHA-256 of each download, its first 16 hex dig
 - **Adler-32** has no standard's vectors (RFC 1950 gives none): its cases are made, Python's
   `zlib.adler32` their oracle.
 
+## The protocol ops
+
+Read on **2026-12-24**. The examples are few and short, so `scripts/bitsmixer/protocol-oracle.py` has
+them in its own text, and `--write` writes each op's `vectors/standard.json` from there. The oracle
+is held to them before it writes or checks anything.
+
+| Op | Its examples |
+| --- | --- |
+| Checksum (22) | RFC 1071 section 3's worked sum, `ddf2`, and its complement; the Wikipedia articles on Fletcher's checksum (three texts, each in 16, 32 and 64 bits), the Internet checksum (an IPv4 header, `b861`), Intel HEX (its seven records) and NMEA 0183 (three sentences) |
+
 ## AES, ChaCha20, ChaCha20-Poly1305, ML-KEM and ML-DSA
 
 Downloaded on **2026-11-24**; read by `scripts/bitsmixer/cipher-oracle.py --standards <dir>` (the
