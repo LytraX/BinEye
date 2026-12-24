@@ -97,6 +97,30 @@ struct Run {
 };
 using RunPtr = std::shared_ptr<Run>;
 
+// What a stage's op keeps in the cache (KeptValues), under its main input's key
+class StageKept : public KeptValues {
+public:
+    StageKept(Cache& cache, const OpSpec& spec, const ValueKey& input,
+              std::vector<std::string> sources)
+        : cache_(cache), spec_(spec), input_(input), sources_(std::move(sources)) {}
+    bool get(const std::string& name, Rope& out) override { return cache_.get(key(name), out); }
+    void put(const std::string& name, const Rope& value) override {
+        cache_.put(key(name), value);
+        cache_.tag(key(name), sources_);
+    }
+
+private:
+    ValueKey key(const std::string& name) const {
+        KeyHasher h;
+        h.add(std::string("kept")).add(spec_.id).add(static_cast<uint64_t>(spec_.version));
+        return h.add(input_).add(name).finish();
+    }
+    Cache& cache_;
+    const OpSpec& spec_;
+    ValueKey input_;
+    std::vector<std::string> sources_;
+};
+
 // One node of a job: an op, its inputs and outputs, and, once begun, the op itself
 struct Stage {
     NodeId node;
@@ -115,6 +139,7 @@ struct Stage {
     std::unique_ptr<Op> op;
     std::unique_ptr<PreparedRun> pr;
     std::vector<ChunkSink> sinks;
+    std::unique_ptr<StageKept> kept;
     std::unique_ptr<OpContext> ctx;
     Progress progress;
     // Written by the slice that runs the stage, outside the lock; read under it by the debug
@@ -3160,6 +3185,12 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         st.ctx = std::make_unique<OpContext>(*st.spec, st.pr->params, st.pr->inputs, st.sinks,
                                              st.progress, token, st.pr->limits, &store, st.outTypes,
                                              st.inTypes);
+        if (st.main) {
+            std::lock_guard<std::mutex> l(mu);
+            st.kept =
+                std::make_unique<StageKept>(cache, *st.spec, st.main->key, sourcesOf(st.node));
+            st.ctx->kept = st.kept.get();
+        }
         st.begun = true;
     }
 
