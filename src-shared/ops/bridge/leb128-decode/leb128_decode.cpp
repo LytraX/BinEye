@@ -96,8 +96,7 @@ private:
         ctx.failOutput(spec::outputs::rest, e);
     }
 
-    // A fault of the number at `start`; for one after the first, with the Count that stops before
-    // it
+    // A fault of the number at `start`: after the first number, with the Count that stops before it
     [[noreturn]] void refuse(ErrorId first, ErrorId later, uint64_t start,
                              std::vector<ErrorValue> more = {}) const {
         std::vector<ErrorValue> values{{"offset", std::to_string(start)}};
