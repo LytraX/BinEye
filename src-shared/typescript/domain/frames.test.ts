@@ -157,6 +157,61 @@ describe('the frames around one that is made or fitted', () => {
   });
 });
 
+describe('a frame around some of the nodes of another', () => {
+  // a and b in a row, c under a, d under b
+  const grid = new Map(
+    Object.entries({ a: rect(0, 0), b: rect(200, 0), c: rect(0, 200), d: rect(200, 200) })
+  );
+  const column = frame('column', placed(['a', 'c'], grid, []));
+
+  it('goes around it when it holds it whole, its title over none', () => {
+    // As close as its nodes alone would have it, it starts at the other's corner
+    expect(placed(['a', 'b', 'd'], grid, [])).toMatchObject({ x: column.x, y: column.y });
+    expect(placed(['a', 'b', 'd'], grid, [column])).toEqual({
+      x: -48,
+      y: -104,
+      width: 372,
+      height: 412,
+    });
+  });
+
+  it('starts above it when the other reaches further', () => {
+    expect(placed(['a', 'b'], grid, [column])).toEqual({
+      x: -48,
+      y: -104,
+      width: 372,
+      height: 188,
+    });
+    const right = frame('right', placed(['b', 'd'], grid, []));
+    expect(placed(['a', 'b'], grid, [right])).toEqual({ x: -24, y: -104, width: 372, height: 188 });
+    expect(placed(['a', 'b'], grid, [column, right])).toEqual({
+      x: -48,
+      y: -104,
+      width: 396,
+      height: 188,
+    });
+  });
+
+  it('stays close to its nodes where the titles don’t meet', () => {
+    expect(placed(['c', 'd'], grid, [column])).toEqual(placed(['c', 'd'], grid, []));
+    const elsewhere = frame('elsewhere', { ...column, y: 2000 });
+    expect(placed(['a', 'b'], grid, [elsewhere])).toEqual(placed(['a', 'b'], grid, []));
+  });
+
+  it('is so when it’s fitted, and when the sheet is arranged', () => {
+    const row = frame('row', placed(['a', 'b'], grid, [column]));
+    expect(fittedFrame({ ...row, width: 420 }, grid, [column, row])?.place).toEqual(
+      placed(['a', 'b'], grid, [column])
+    );
+    const moved = new Map([...grid].map(([id, at]) => [id, { ...at, x: at.x + 10 }]));
+    const frames = refittedFrames([column, row], grid, moved);
+    expect(frames).toEqual([
+      { ...column, x: column.x + 10 },
+      { ...row, x: row.x + 10 },
+    ]);
+  });
+});
+
 describe('the list', () => {
   it('adds with a free id, the next colour and whole numbers', () => {
     const first = withFrame([], rect(0.4, 0.6, 10, 10), { title: ' In ' })?.frames ?? [];

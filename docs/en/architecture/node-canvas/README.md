@@ -1111,6 +1111,8 @@ tools have them from the same code:
   made or fitted and would cover the title's bar or an edge of a frame that holds all its nodes, that one
   grows to go around it with the same room, and so on outwards, in the same change (`grownFrames`). A drag or a
   resize by hand makes no other frame larger.
+- **Around some of another frame's nodes**, the new one leaves that frame's title free (`clearOf`): it goes
+  around the frame when it would hold it whole, else it starts above it and has no side in common with it.
 - **In its menu** the colours are one stop of Up and Down, and Left and Right move among them
   ([keys](#the-monitor-sidebar)).
 - **On a sheet that can't be changed** (a built-in chain's) a drag, a double click and F2 are refused as a

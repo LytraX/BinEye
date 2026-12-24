@@ -147,6 +147,54 @@ const leavesFree = (outer: Rect, inner: Rect) =>
   inner.x + inner.width < outer.x + outer.width &&
   inner.y + inner.height < outer.y + outer.height;
 
+const hull = (a: Rect, b: Rect): Rect => {
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return {
+    x,
+    y,
+    width: Math.max(a.x + a.width, b.x + b.width) - x,
+    height: Math.max(a.y + a.height, b.y + b.height) - y,
+  };
+};
+
+const titlesMeet = (a: Rect, b: Rect) =>
+  Math.abs(a.y - b.y) < FRAME_BAR_HEIGHT && a.x < b.x + b.width && b.x < a.x + a.width;
+
+/**
+ * `place`, larger where its title would lie over that of a frame with some of the same nodes: around
+ * a frame wholly in it, else with its top above it and without a side in common
+ */
+function clearOf(close: Rect, frames: readonly Rect[]): Rect {
+  let place = close;
+  const right = (rect: Rect) => rect.x + rect.width;
+  const meets = (at: Rect, f: Rect) => {
+    if (holds(at, f)) return !leavesFree(at, f);
+    const alongside = at.x === f.x || right(at) === right(f);
+    return titlesMeet(at, f) || (alongside && titlesMeet(close, f));
+  };
+  for (;;) {
+    const at = place;
+    const met = frames.find(f => meets(at, f));
+    const room = met && around([met]);
+    if (!room) return at;
+    const x = holds(at, met) || at.x === met.x ? room.x : at.x;
+    const end = holds(at, met) || right(at) === right(met) ? right(room) : right(at);
+    place = hull(at, { ...room, x, width: end - x, height: holds(at, met) ? room.height : 0 });
+  }
+}
+
+/** The frames with some of the nodes in them, neither all of `nodes` nor only them */
+const sharing = <F extends Rect>(
+  nodes: ReadonlySet<string>,
+  frames: readonly { frame: F; own: ReadonlySet<string> }[]
+): F[] =>
+  frames.flatMap(({ frame, own }) =>
+    [...own].some(id => nodes.has(id)) && !isSubset(own, nodes) && !isSubset(nodes, own)
+      ? frame
+      : []
+  );
+
 /**
  * The frames that grow for one put at `place` around `nodes`, at their new places: those of `others`
  * that hold all its nodes and whose title or edge it would cover, and so on outwards
@@ -195,8 +243,10 @@ export function frameAround(
 ): FrameRoom | null {
   const chosen = new Set([...nodes].filter(id => rects.has(id)));
   const own = [...chosen].flatMap(id => rects.get(id) ?? []);
-  const place = own.length ? around([...own, ...framesOfNodes(frames, rects, chosen)]) : null;
-  return place && { place, others: grownFrames(place, chosen, rects, frames) };
+  const close = around([...own, ...(own.length ? framesOfNodes(frames, rects, chosen) : [])]);
+  if (!close) return null;
+  const place = clearOf(close, sharing(chosen, outwards(frames, rects)));
+  return { place, others: grownFrames(place, chosen, rects, frames) };
 }
 
 /** *Fit to its nodes*: the frame around what is in it; null when no node is */
@@ -207,9 +257,11 @@ export function fittedFrame(
 ): FrameRoom | null {
   const nodes = nodesInFrame(frame, rects);
   const own = nodes.flatMap(id => rects.get(id) ?? []);
-  const place = own.length ? around([...own, ...framesInFrame(frame, frames)]) : null;
+  const close = around([...own, ...(own.length ? framesInFrame(frame, frames) : [])]);
+  if (!close) return null;
   const others = frames.filter(f => f.id !== frame.id);
-  return place && { place, others: grownFrames(place, nodes, rects, others) };
+  const place = clearOf(close, sharing(new Set(nodes), outwards(others, rects)));
+  return { place, others: grownFrames(place, nodes, rects, others) };
 }
 
 /**
@@ -233,7 +285,8 @@ export function refittedFrames(
     if (![...own].every(stayed)) {
       const within = inner.filter(f => isSubset(f.own, own)).flatMap(f => placed.get(f.id) ?? []);
       const place = around([...nodes, ...within]);
-      if (place) placed.set(frame.id, { ...frame, ...place });
+      const near = inner.flatMap(f => ({ frame: placed.get(f.id) ?? frame, own: f.own }));
+      if (place) placed.set(frame.id, { ...frame, ...clearOf(place, sharing(own, near)) });
     }
     inner.push({ id: frame.id, own });
   }
