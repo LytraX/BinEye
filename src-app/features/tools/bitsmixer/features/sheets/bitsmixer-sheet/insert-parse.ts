@@ -34,6 +34,7 @@ import { MONITOR_IN, type BmEdge, type BmSheet } from '@shared/tools/bitsmixer/p
 import { specOf } from '@shared/tools/bitsmixer/ops';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { converterOf, liftedPorts, wiredInputType } from '@shared/tools/bitsmixer/edit/wires';
+import { converterOutput } from '@shared/tools/bitsmixer/projection/converters';
 import { itemOf } from '@shared/tools/bitsmixer/list-types';
 import { estimatedSize } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { sheetNodeRect } from '@/bitsmixer/stores/node-size';
@@ -316,7 +317,7 @@ export function turnIntoNode(engine: Canvas, edge: BmEdge): string | null {
   s.disconnect(live.to);
   if (
     !s.connect(live.from, { node: id, port: 'in' }, socketsOf({ fromTwin: live.fromTwin })) ||
-    !s.connect({ node: id, port: 'out' }, live.to, socketsOf({ toTwin: live.toTwin }))
+    !s.connect({ node: id, port: converterOutput(op) }, live.to, socketsOf({ toTwin: live.toTwin }))
   ) {
     // Put the wire back as it was, its converter with it
     s.removeNode(id);

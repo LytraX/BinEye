@@ -470,7 +470,8 @@ export type ConverterOp =
   | 'text.encoding.decode'
   | 'text.encoding.encode'
   | 'format.json.format'
-  | 'image.raw.to-bytes';
+  | 'image.raw.to-bytes'
+  | 'image.file.decode';
 
 /** A wire's converter as the sheet keeps it: its op and the parameters set on it */
 export interface WireConverter {

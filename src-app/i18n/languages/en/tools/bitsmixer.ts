@@ -2244,6 +2244,8 @@ export default {
       jsonHint: 'Format JSON writes the record as JSON text. Click to choose the formatting.',
       pixels: 'Pixels',
       pixelsHint: 'Pixels to bytes: the picture’s rows, without its size and format',
+      image: 'Image',
+      imageHint: 'Decode image: the bytes read as a picture file. Click for its options',
       utf8Hint: 'The text’s UTF-8 bytes, as they are. Click to choose another encoding',
       keptHint:
         '{{op}} ({{label}}), kept as it is: it needs a newer BinEye, and this one doesn’t run it',

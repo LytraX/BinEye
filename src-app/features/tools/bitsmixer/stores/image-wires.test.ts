@@ -1,6 +1,7 @@
 /**
- * An image on the sheet: what its wire goes into, the Pixels to bytes chip, what refuses it and in
- * which words, a list that would give pictures, a chain's port, and the hidden ops its views read.
+ * An image on the sheet: what its wire goes into, the Pixels to bytes and Decode image chips, what
+ * refuses it and in which words, a list that would give pictures, a chain's port, and the hidden
+ * ops its views read.
  */
 import '@i18n';
 import i18n from 'i18next';
@@ -10,6 +11,7 @@ import { converterOf, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { dropHintText, type Say } from '@shared/tools/bitsmixer/edit/wire-words';
 import {
   converterId,
+  DECODE_IMAGE,
   DECODE_TEXT,
   FORMAT_JSON,
   PIXELS_TO_BYTES,
@@ -71,6 +73,28 @@ it('gets a Pixels to bytes chip into a port that takes bytes', () => {
   expect(wires).toContainEqual({ from: `${chip}.out`, to: `${digest}.in` });
 });
 
+it('is decoded on the wire from the bytes of a file into a port that takes an image', () => {
+  const file = op('encode.hex.decode');
+  const encode = op('image.file.encode');
+  expect(sheet().connect({ node: file, port: 'out' }, to(encode))).toBe(true);
+  const [wire] = sheet().edges;
+  expect(converterOf(sheet(), wire)).toMatchObject({ op: DECODE_IMAGE, isDefault: true });
+  const chip = converterId(to(encode));
+  const { nodes, wires } = graph();
+  expect(nodes[chip]).toMatchObject({ type: 'op', op: DECODE_IMAGE, params: {} });
+  expect(wires).toContainEqual({ from: `${file}.out`, to: `${chip}.in` });
+  expect(wires).toContainEqual({ from: `${chip}.image`, to: `${encode}.in` });
+  sheet().setConverterParam(to(encode), 'frame', 3);
+  expect(graph().nodes[chip]).toMatchObject({ params: { frame: 3 } });
+});
+
+it('leaves a file wired into an Image view as it is', () => {
+  const file = op('encode.hex.decode');
+  const view = add({ kind: 'monitor.image' });
+  expect(sheet().connect({ node: file, port: 'out' }, to(view))).toBe(true);
+  expect(converterOf(sheet(), sheet().edges[0])).toBeNull();
+});
+
 it('says what takes a picture where one is refused', () => {
   const refused = { kind: 'pixels' };
   const text = add({ kind: 'monitor.text' });
@@ -87,10 +111,10 @@ it('says what takes a picture where one is refused', () => {
   }
   expect(words(image(make), to(text))).toContain('Image view');
   expect(sheet().connect(image(make), to(lines))).toBe(false);
-  // Bytes into an image port: what makes one of them is named by the types
+  // Text isn't a picture file: the types say so
   const encode = op('image.file.encode');
-  expect(words({ node: op('image.raw.to-bytes'), port: 'out' }, to(encode))).toBe(
-    'This takes an image; this wire carries bytes'
+  expect(words({ node: op(DECODE_TEXT), port: 'out' }, to(encode))).toBe(
+    'This takes an image; this wire carries text'
   );
 });
 
@@ -135,9 +159,11 @@ it.each([
   ['an image', 'image.raw.make', 'image', 'hash.sha2.digest', 'in', PIXELS_TO_BYTES, 'bytes'],
   ['a record', 'parse.json.parse', 'out', 'encode.hex.encode', 'in', FORMAT_JSON, 'text'],
   ['bytes', 'encode.hex.decode', 'out', 'text.case.change', 'in', DECODE_TEXT, 'text'],
+  ['a file', 'encode.hex.decode', 'out', 'image.file.encode', 'in', DECODE_IMAGE, 'image'],
 ] as const)(
   'reads the converter’s value of %s, behind a Reroute too',
   (_what, from, out, into, port, chip, type) => {
+    const value = type === 'image' ? 'image' : 'out';
     const source = op(from);
     const dot = add({ kind: 'reroute' });
     const node = op(into);
@@ -148,7 +174,7 @@ it.each([
     const wire = sheet().edges.find(e => e.to.node === node);
     expect(wire && converterOf(sheet(), wire)).toMatchObject({ op: chip });
     const read = wiredSource(sheet(), to(node, port));
-    expect(read).toMatchObject({ resultId: converterId(to(node, port)), port: 'out', type });
+    expect(read).toMatchObject({ resultId: converterId(to(node, port)), port: value, type });
     expect(read?.type).toBe(wiredSource(sheet(), to(direct, port))?.type);
   }
 );
