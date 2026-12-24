@@ -587,6 +587,51 @@ describe('two views of one port', () => {
   });
 });
 
+describe('an image', () => {
+  /** 2 × 1 pixels of RGBA 8 with 3 bytes left over, as Make image gives them (image-value.ts) */
+  const image = new Uint8Array(8 + 64);
+  image.set(utf8('BMI1'), 8);
+  const trailer = new DataView(image.buffer, 8);
+  trailer.setUint16(4, 1, true);
+  trailer.setUint8(6, 4);
+  trailer.setUint32(8, 2, true);
+  trailer.setUint32(12, 1, true);
+  trailer.setBigUint64(16, 8n, true);
+  trailer.setBigUint64(48, 3n, true);
+  const picture = { width: 2, height: 1, format: 'rgba8', alpha: true, leftOver: 3 };
+  const given = () => {
+    const sheet = sheetOf(
+      [['In', 'Hex', noise(11)]],
+      [opNode('Op', 'image.raw.make'), { ...viewNode('Pic', 'image', 'Pic'), kindVersion: 1 }]
+    );
+    sheet.manifest.sheets[0].edges.push(
+      wire('In', 'Op'),
+      { ...wire('Op', 'Pic'), from: { node: 'Op', port: 'image' } }
+    );
+    const values = { ...sheet.values, 'Op:image': image, 'Op~png~image:out': PNG };
+    return { ...sheet, values };
+  };
+
+  it('gives its size and format, and no bytes', async () => {
+    const { structuredContent, content } = await ask('run_document', { outputs: ['Pic'] }, given());
+    const [output] = structuredContent.outputs ?? [];
+    expect(output).toMatchObject({ type: 'image', picture });
+    expect(output).not.toHaveProperty('size');
+    expect(output).not.toHaveProperty('hex');
+    expect(content).toHaveLength(1);
+  });
+
+  it('comes as a PNG with images', async () => {
+    const asked = { outputs: ['Pic'], images: true };
+    const { structuredContent, content } = await ask('run_document', asked, given());
+    expect(structuredContent.outputs?.[0]).toMatchObject({
+      picture,
+      image: { mimeType: 'image/png', content: 1 },
+    });
+    expect(content[1]).toMatchObject({ type: 'image', data: Buffer.from(PNG).toString('base64') });
+  });
+});
+
 describe('pictures once', () => {
   it('give one picture where a port and a view of it show it', async () => {
     const picture = new Uint8Array([...PNG, ...noise(500)]);

@@ -168,7 +168,7 @@ function recordJson(type: string, port: Port): OutputValue | null {
     : { type, size, record: new JsonText(text) };
 }
 
-/** An image's size and pixel format, from its trailer */
+/** An image's size and pixel format, from its trailer. No `size`: it would count the trailer too */
 function imageFacts(type: string, port: Port): OutputValue {
   const value = openValue(port, 1);
   const { size } = value;
@@ -177,7 +177,7 @@ function imageFacts(type: string, port: Port): OutputValue {
   if (!info) throw new ValueError({ key: 'engine.errors.ioError', values: {} });
   const { width, height, format, alpha, leftOut } = info;
   const picture = { width, height, format, alpha, ...(leftOut ? { leftOver: leftOut } : {}) };
-  return { type, size, picture };
+  return { type, picture };
 }
 
 /** What the app's views say of a record they can't show as text */
