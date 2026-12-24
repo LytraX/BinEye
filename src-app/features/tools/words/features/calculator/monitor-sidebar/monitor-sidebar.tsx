@@ -19,19 +19,19 @@ import { nodeTitle } from '@shared/tools/words/node-titles';
 import { getNodeConnectionDefinitions } from '@shared/tools/words/edit/connection-helpers';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import {
-  MonitorSidebarColumn,
   MonitorSidebarPanel,
   type MonitorSidebarParts,
 } from '@features/node-canvas/monitor-sidebar/monitor-sidebar';
 import { MonitorSidebarToggle } from '@features/node-canvas/monitor-sidebar/monitor-sidebar-toggle';
 import { MonitorViewBox } from '@features/node-canvas/monitor-sidebar/monitor-view-box';
 import { createReveal } from '@features/node-canvas/monitor-sidebar/reveal';
+import { allTabs } from '@features/node-canvas/monitor-sidebar/panes';
+import { MonitorSidebarColumn } from '@features/node-canvas/monitor-sidebar/sidebar-panes';
 import { useSidebar, type SidebarTabs } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 import {
   SidebarWindowControls,
   useSidebarWindowItem,
 } from '@features/node-canvas/monitor-sidebar/sidebar-window-controls';
-import { tabOrder } from '@features/node-canvas/monitor-sidebar/tab-model';
 import { useCalculatorStore } from '@/words/stores/calculator-store';
 import { useViewStateStore } from '@/words/stores/view-state-store';
 import {
@@ -109,7 +109,7 @@ function useParts(
   /** How far down each open tab's view is, by its key */
   const [scrolled] = useState(() => new Map<string, number>());
   const sheetId = useSidebar(tabs, s => s.shown?.sheet ?? '');
-  const ids = tabOrder(useSidebar(tabs, s => s.tabs));
+  const ids = allTabs(useSidebar(tabs, s => s.panes));
   const facts = useDocumentStore(
     useShallow(state => ids.flatMap(id => factsOf(state, sheetId, id)))
   );

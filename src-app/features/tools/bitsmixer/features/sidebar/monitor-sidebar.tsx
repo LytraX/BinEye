@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next';
 import { themeColor } from '@shared/theme/theme';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import {
-  MonitorSidebarColumn as SidebarColumn,
   MonitorSidebarPanel,
   type MonitorSidebarParts,
   type ViewKeys,
@@ -23,6 +22,7 @@ import {
   type ViewBox,
 } from '@features/node-canvas/monitor-sidebar/monitor-view-box';
 import { createReveal } from '@features/node-canvas/monitor-sidebar/reveal';
+import { MonitorSidebarColumn as SidebarColumn } from '@features/node-canvas/monitor-sidebar/sidebar-panes';
 import { useSidebar } from '@features/node-canvas/monitor-sidebar/sidebar-store';
 import { useSidebarWindowItem } from '@features/node-canvas/monitor-sidebar/sidebar-window-controls';
 import type { BmUiNode, ReportMode, ReportNode } from '@shared/tools/bitsmixer/projection/sheet';

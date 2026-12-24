@@ -10,9 +10,9 @@
  *   items.
  * - **The lock,** at the strip's end while there's a tab: the view shown stays whatever is selected.
  * - **The body:** only the active tab's view is drawn; the tool's words when there's no tab.
+ * The sidebar's own window draws these for each of its panes (sidebar-panes.tsx).
  */
 import React, { type ReactNode, useEffect, useId, useState } from 'react';
-import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@mui/joy';
 import { LuLock, LuLockOpen } from 'react-icons/lu';
@@ -22,7 +22,8 @@ import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
 import { HoverHint } from '@ui/controls/hint-tooltip';
 import { type MonitorSidebarSettings, SIDEBAR_WIDTH } from './monitor-sidebar-settings';
-import { tabKey, useSidebar, type SidebarTabs } from './sidebar-store';
+import { allTabs, tabsIn } from './panes';
+import { tabKey, useSidebar, type ShownSheet, type SidebarTabs } from './sidebar-store';
 import { tabDescriptions, type TabSource } from './tab-descriptions';
 import { tabOrder } from './tab-model';
 import styles from './monitor-sidebar.module.scss';
@@ -86,7 +87,10 @@ export function MonitorSidebarPanel<Mode extends string>({
   dataName: string;
 }) {
   const { t } = useTranslation();
-  const { header, body, menu } = useSidebarParts(parts);
+  // The panel has one pane
+  const pane = useSidebar(parts.tabs, s => s.inUse);
+  const { header, body, menu } = useSidebarParts(parts, { pane });
+  useOpenTabs(parts);
   return (
     <SidePanel
       open={settings.open}
@@ -109,21 +113,25 @@ export function MonitorSidebarPanel<Mode extends string>({
   );
 }
 
-/** The sidebar in a column that fills its box, as a window of its own shows it */
-export function MonitorSidebarColumn<Mode extends string>({
-  className,
-  children,
-  ...parts
-}: MonitorSidebarParts<Mode> & { className?: string; children?: ReactNode }) {
-  const { header, body, menu } = useSidebarParts(parts);
-  return (
-    <div className={cc([styles.column, className])} data-monitor-sidebar-column="">
-      <div className={styles.columnHeader}>{header}</div>
-      {body}
-      {menu}
-      {children}
-    </div>
+/** The keys of a place's views on the sheet shown start with this */
+const sheetViews = (place: string, shown: ShownSheet | null) =>
+  shown ? `${place}\n${shown.doc}\n${shown.sheet}\n${shown.level}` : '';
+
+/** Tells the tool which tabs a place has open, in all its panes */
+export function useOpenTabs<Mode extends string>({
+  tabs: store,
+  place,
+  onOpenTabs,
+}: Pick<MonitorSidebarParts<Mode>, 'tabs' | 'place' | 'onOpenTabs'>): void {
+  const views = sheetViews(
+    place,
+    useSidebar(store, s => s.shown)
   );
+  const panes = useSidebar(store, s => s.panes);
+  useEffect(() => {
+    const open = new Set(allTabs(panes).map(id => `${views}\n${id}`));
+    onOpenTabs?.(key => !key.startsWith(`${views}\n`) || open.has(key));
+  }, [panes, views, onOpenTabs]);
 }
 
 /** The strip's last control: the view shown locked, or following the selected monitor */
@@ -146,37 +154,49 @@ function LockButton({ locked, onChange }: { locked: boolean; onChange: (on: bool
   );
 }
 
-/** The sidebar's strip, its active tab's view and the tab menu */
-function useSidebarParts<Mode extends string>({
-  tabs: store,
-  place,
-  tabOf,
-  sourceOf,
-  view,
-  colors,
-  empty,
-  onReveal,
-  menuItems,
-  onOpenTabs,
-}: MonitorSidebarParts<Mode>): { header: ReactNode; body: ReactNode; menu: ReactNode } {
+/** What a window with panes adds to one */
+export interface PaneParts {
+  pane: number;
+  /** Another pane is in use: this one's active tab is quieter */
+  quiet?: boolean;
+  /** The tab menu's items for the panes */
+  paneItems?: (id: string, close: () => void) => ReactNode;
+  /** The strip's last control while the pane has no tab */
+  emptyTrail?: ReactNode;
+}
+
+/** A pane's strip, its active tab's view and the tab menu */
+export function useSidebarParts<Mode extends string>(
+  {
+    tabs: store,
+    place,
+    tabOf,
+    sourceOf,
+    view,
+    colors,
+    empty,
+    onReveal,
+    menuItems,
+  }: MonitorSidebarParts<Mode>,
+  { pane, quiet = false, paneItems, emptyTrail }: PaneParts
+): { header: ReactNode; body: ReactNode; menu: ReactNode } {
   const { t } = useTranslation();
   const bodyId = useId();
-  const tabs = useSidebar(store, s => s.tabs);
+  const tabs = useSidebar(store, s => tabsIn(s.panes, pane));
   const shown = useSidebar(store, s => s.shown);
   const order = tabOrder(tabs);
   const [menu, setMenu] = useState<{ id: string; at: TabMenuAnchor } | null>(null);
   const closeMenu = () => setMenu(null);
-  const shownKey = shown ? `${place}\n${shown.doc}\n${shown.sheet}\n${shown.level}` : '';
-  const viewKey = (id: string) => `${shownKey}\n${id}`;
-
-  const openKeys = order.map(viewKey).join('\t');
-  useEffect(() => {
-    const open = new Set(openKeys.split('\t'));
-    onOpenTabs?.(key => !key.startsWith(`${shownKey}\n`) || open.has(key));
-  }, [openKeys, shownKey, onOpenTabs]);
+  const views = sheetViews(place, shown);
+  const viewKey = (id: string) => `${views}\n${id}`;
 
   const shownTabs = order.map(id => ({ id, ...tabOf(id) }));
-  const descriptions = tabDescriptions(shownTabs, sourceOf);
+  // Two panes side by side can show monitors of one title too
+  const everyTab = allTabs(useSidebar(store, s => s.panes));
+  const descriptions = tabDescriptions(
+    everyTab.map(id => ({ id, title: tabOf(id).title })),
+    sourceOf
+  );
   const { active } = tabs;
   const activeView =
     active !== null && shown
@@ -204,10 +224,15 @@ function useSidebarParts<Mode extends string>({
       pinLabel={`${t('ui.monitorSidebar.pin')}: ${t('ui.monitorSidebar.pinHint')}`}
       unpinLabel={`${t('ui.monitorSidebar.unpin')}: ${t('ui.monitorSidebar.unpinHint')}`}
       controls={bodyId}
+      className={quiet ? styles.quiet : undefined}
       surfaceColor={colors.background}
       surfaceTextColor={colors.title}
       trail={
-        order.length > 0 && <LockButton locked={tabs.locked} onChange={on => store.setLocked(on)} />
+        order.length > 0 ? (
+          <LockButton locked={tabs.locked} onChange={on => store.setLocked(on, pane)} />
+        ) : (
+          emptyTrail
+        )
       }
     />
   );
@@ -264,6 +289,7 @@ function useSidebarParts<Mode extends string>({
         }}
       />
       <ContextMenu.Divider />
+      {paneItems?.(menu.id, closeMenu)}
       <ContextMenu.Item
         label={t('ui.monitorSidebar.reveal')}
         onAction={() => {
