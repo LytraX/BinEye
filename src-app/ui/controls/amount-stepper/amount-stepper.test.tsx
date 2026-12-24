@@ -66,6 +66,18 @@ describe('AmountStepper', () => {
     expect(onAmount).toHaveBeenLastCalledWith(2);
   });
 
+  it('of so many: the count after it, and the range is still its own', () => {
+    const onAmount = jest.fn();
+    const { container } = render(
+      <AmountStepper control={control(1, 48)} min={1} of={48} typeable onAmount={onAmount} />
+    );
+    expect(container.textContent).toBe('/ 48');
+    const [back, on] = screen.getAllByRole('button');
+    expect(back).toBeDisabled();
+    fireEvent.click(on);
+    expect(onAmount).toHaveBeenCalledWith(2);
+  });
+
   it('the Words calculator’s stepper (not typeable) is a plain number, never red', () => {
     render(<AmountStepper control={control(4, 8)} onAmount={jest.fn()} />);
     expect(screen.queryByRole('textbox')).toBeNull();

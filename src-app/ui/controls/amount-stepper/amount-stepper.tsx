@@ -141,14 +141,18 @@ export const AmountStepper: React.FC<{
   // it, not on the group, so it stays readable while the buttons are disabled
   const number = typeable ? (
     <input
-      className={cc([numberClass, styles.amountField])}
+      className={cc([
+        numberClass,
+        styles.amountField,
+        typeof of === 'number' && styles.amountPicked,
+      ])}
       data-amount-field
       data-amount-outside={redValue !== null || undefined}
       aria-label={label}
       aria-invalid={redValue !== null || undefined}
       inputMode="numeric"
       disabled={control.disabled}
-      size={Math.max(2, fieldText.length)}
+      size={Math.max(typeof of === 'number' ? String(of).length : 2, fieldText.length)}
       value={fieldText}
       onFocus={e => {
         cancelled.current = false;

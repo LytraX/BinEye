@@ -4,15 +4,16 @@
  * next frame is made, or one is refused, the file's last facts stay: its rows don't come and go.
  */
 import { useEffect, useState } from 'react';
-import { isRetryable } from '@shared/tools/bitsmixer/client/errors';
+import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import { runtime } from '@/bitsmixer/engine/runtime';
-import { converterReceiver } from '@shared/tools/bitsmixer/projection/converters';
+import { converterReceiver, DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { useWiredSource } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useEngineStore, useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 
 const PORT = 'facts';
 const MAX_FACTS = 16 * 1024;
+const NO_FRAME = `${DECODE_IMAGE}.errors.noFrame`;
 
 /** The op's own JSON (decode_image.cpp, factsText) */
 export interface DecodeFacts {
@@ -46,7 +47,7 @@ export interface DecodeFacts {
 export interface DecodeState {
   /** The value's, or the last ones while the next are read; null when it was refused */
   facts: DecodeFacts | null;
-  /** The numbers to pick a frame by; null in a file with one picture, and while it isn't known */
+  /** The numbers to pick a frame by; null in a file with one picture, and while they aren't known */
   pick: FramePick | null;
 }
 
@@ -54,6 +55,10 @@ export interface FramePick {
   first: number;
   last: number;
 }
+
+/** More than one picture: a frame past the only one is refused with that count */
+export const hasFrames = (pick: FramePick | null): pick is FramePick =>
+  pick !== null && pick.last > pick.first;
 
 const NONE: DecodeState = { facts: null, pick: null };
 
@@ -85,12 +90,20 @@ export function useDecodeFacts(nodeId: string | null): DecodeState {
         },
         (error: unknown) => {
           if (gone) return;
-          if (isRetryable(error)) timer = setTimeout(() => setRetry(n => n + 1), 50);
-          // The same file still has its frames; of another one nothing is known
-          else
-            setHeld(last =>
-              last?.place === place && last.file === file ? { ...last, facts: null } : undefined
-            );
+          if (isRetryable(error)) {
+            timer = setTimeout(() => setRetry(n => n + 1), 50);
+            return;
+          }
+          const why = errorInfoOf(error);
+          const count = why?.key === NO_FRAME ? Number(why.values.count) : NaN;
+          setHeld(last => {
+            // The same file still has its frames; of another one only what the refusal says is known
+            if (last?.place === place && last.file === file && last.pick)
+              return { ...last, facts: null };
+            return count > 0
+              ? { place, file, facts: null, pick: { first: 1, last: count } }
+              : undefined;
+          });
         }
       );
     return () => {

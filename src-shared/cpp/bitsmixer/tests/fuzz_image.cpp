@@ -7,12 +7,17 @@
 // - the ops run in steps, and on a rope cut at places, give the same bytes or the same error;
 // - the tiles hold the pixels RowReader gives, whole or by a window;
 // - Pixels to bytes gives a part of the value;
-// - Make image's value is one this reads, over the bytes it was given.
+// - Make image's value is one this reads, over the bytes it was given;
+// - Decode image gives an image, or an error, the same in steps and pieces, and what it keeps of a
+//   sound file is all of it. Its files are the fuzzer's own with the right CRCs,
+//   or made of the choices: a header, a palette, frames, and the body as their data.
 #include "core/errors.h"
 #include "core/store.h"
 #include "engine/op_spec.h"
 #include "engine/run.h"
+#include "core/crc32.h"
 #include "image/pixels.h"
+#include "media/png_chunks.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -146,6 +151,125 @@ void checkMake(const uint8_t* c, const Bytes& body, size_t cut) {
         fail("the image isn't the bytes it was given");
 }
 
+void put32(Bytes& out, uint64_t v) {
+    for (int shift = 24; shift >= 0; shift -= 8) out.push_back(static_cast<uint8_t>(v >> shift));
+}
+
+void putChunk(Bytes& out, const char* type, const Bytes& data) {
+    put32(out, data.size());
+    const size_t from = out.size();
+    out.insert(out.end(), type, type + 4);
+    out.insert(out.end(), data.begin(), data.end());
+    put32(out, crc32Update(0, &out[from], out.size() - from));
+}
+
+// Every chunk of the file gets the CRC of its bytes: only its reader's own checks are left to pass
+void fixSums(Bytes& file) {
+    for (size_t at = 8; at + 12 <= file.size();) {
+        const uint64_t n = media::be32(&file[at]);
+        if (n > file.size() - at - 12) return;
+        const size_t end = at + 8 + static_cast<size_t>(n);
+        const uint32_t crc = crc32Update(0, &file[at + 4], end - at - 4);
+        for (size_t i = 0; i < 4; ++i) file[end + i] = static_cast<uint8_t>(crc >> (24 - 8 * i));
+        at = end + 4;
+    }
+}
+
+// The body as a zlib stream of stored blocks, or as it is
+Bytes stream(const uint8_t* from, size_t n, bool stored) {
+    if (!stored) return Bytes(from, from + n);
+    Bytes out{0x78, 0x01};
+    n = std::min<size_t>(n, 0xFFFF);
+    const auto len = static_cast<uint16_t>(n);
+    for (int v : {1, len & 255, len >> 8, ~len & 255, ~len >> 8 & 255})
+        out.push_back(static_cast<uint8_t>(v));
+    uint32_t a = 1, b = 0;
+    for (size_t i = 0; i < n; ++i) {
+        out.push_back(from[i]);
+        a = (a + from[i]) % 65521;
+        b = (b + a) % 65521;
+    }
+    put32(out, uint64_t{b} << 16 | a);
+    return out;
+}
+
+Bytes madeFile(const uint8_t* c, const Bytes& body) {
+    static const uint8_t kKinds[][2] = {{0, 1},  {0, 2}, {0, 4},  {0, 8}, {0, 16}, {2, 8},
+                                        {2, 16}, {3, 1}, {3, 2},  {3, 4}, {3, 8},  {4, 8},
+                                        {4, 16}, {6, 8}, {6, 16}, {5, 3}};
+    const uint8_t* kind = kKinds[c[8] % 16];
+    // A side now and then far past what the data can hold
+    const uint32_t w = c[9] & 1 ? 1u << (c[10] & 31) : 1 + c[10] % 40;
+    const uint32_t h = c[9] & 2 ? 1u << (c[11] & 31) : 1 + c[11] % 40;
+    Bytes out(media::kPngSignature, media::kPngSignature + 8), head;
+    put32(head, w);
+    put32(head, h);
+    for (int v : {kind[1] + 0, kind[0] + 0, 0, 0, c[9] >> 2 & 1})
+        head.push_back(static_cast<uint8_t>(v));
+    putChunk(out, "IHDR", head);
+    const size_t frames = c[12] % 5;
+    if (frames) {
+        Bytes control;
+        put32(control, frames + (c[9] & 8 ? 1 : 0));
+        put32(control, c[13] & 3);
+        putChunk(out, "acTL", control);
+    }
+    if (kind[0] == 3 || c[9] & 16) putChunk(out, "PLTE", Bytes(size_t{3} * (1 + c[14] % 20), 90));
+    if (c[9] & 32) putChunk(out, "tRNS", Bytes(kind[0] == 2 ? 6 : 2, static_cast<uint8_t>(c[15])));
+    uint32_t sequence = 0;
+    const size_t pictures = std::max<size_t>(1, frames + (c[9] & 64 ? 1 : 0));
+    for (size_t i = 0; i < pictures; ++i) {
+        const uint8_t* own = c + 16 + i % 5;
+        const bool first = i == 0;
+        if (frames && !(first && c[9] & 64)) {
+            Bytes control;
+            put32(control, sequence++ + (own[0] == 255));
+            const bool whole = first || own[0] & 1;
+            put32(control, whole ? w : 1 + own[0] % std::max(1u, w));
+            put32(control, whole ? h : 1 + own[1] % std::max(1u, h));
+            put32(control, whole ? 0 : own[0] % 3);
+            put32(control, whole ? 0 : own[1] % 3);
+            for (int v : {0, 1, 0, own[1] & 7, own[0] >> 1 & 3, own[1] >> 3 & 1})
+                control.push_back(static_cast<uint8_t>(v));
+            putChunk(out, "fcTL", control);
+        }
+        const size_t share = body.size() / pictures;
+        const Bytes data = stream(body.data() + i * share, share, !(c[9] & 128));
+        const size_t piece = 1 + size_t{c[13]};
+        for (size_t at = 0; at < data.size(); at += piece) {
+            Bytes part;
+            if (!first) put32(part, sequence++);
+            part.insert(
+                part.end(), data.begin() + static_cast<std::ptrdiff_t>(at),
+                data.begin() + static_cast<std::ptrdiff_t>(std::min(data.size(), at + piece)));
+            putChunk(out, first ? "IDAT" : "fdAT", part);
+        }
+    }
+    putChunk(out, "IEND", {});
+    return out;
+}
+
+void checkDecode(const uint8_t* c, const Bytes& file, size_t cut) {
+    const auto params = [&](bool keep) {
+        return RawParams{{"frame", RawParam::ofInt(c[0] % 6)},
+                         {"take", RawParam::ofString(c[1] & 1 ? "stored" : "drawn")},
+                         {"keepRows", RawParam::ofBool(keep)}};
+    };
+    const Rope whole = ropeOf(file, 0), pieces = ropeOf(file, cut);
+    const Out sound = run("image.file.decode", params(false), whole, 0);
+    const Out kept = run("image.file.decode", params(true), whole, 0);
+    if (!(sound == run("image.file.decode", params(false), pieces, 1 + cut * 7)) ||
+        !(kept == run("image.file.decode", params(true), pieces, 1 + cut * 7)))
+        fail("decoded in steps and pieces, another result");
+    if (sound.error.empty() && !(sound == kept)) fail("a sound file gave less when asked to keep");
+    for (const Out& out : {sound, kept}) {
+        if (!out.error.empty()) continue;
+        const auto info = image::readInfo(ropeOf(out.value, 0));
+        if (!info) fail("Decode image made something else");
+        if (uint64_t{info->width} * info->height > 100'000'000) fail("over the limit");
+    }
+}
+
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
@@ -154,6 +278,12 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     const uint8_t* c = data;
     Bytes body(data + kChoices, data + size);
     const size_t cut = c[6] | size_t{c[7]} << 8;
+    if (c[22] & 1) {
+        Bytes file = c[22] & 2 ? madeFile(c, body) : body;
+        if (!(c[22] & 2) && !(c[22] & 4)) fixSums(file);
+        checkDecode(c, file, cut);
+        return 0;
+    }
     checkMake(c, body, cut);
 
     image::Info info;

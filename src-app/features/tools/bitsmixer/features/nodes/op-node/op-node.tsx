@@ -29,7 +29,7 @@ import { useItemErrorHighlight } from '@/bitsmixer/features/lists/list-sources';
 import { COMMENTS_PORT, CommentsStrip } from '../comments-strip';
 import { DetectedNote } from '../detected-note';
 import { ArchiveNote } from '../archive-note';
-import { useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
+import { hasFrames, useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
 import { DecodeView } from '@/bitsmixer/features/image/decode-view';
 import { DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { TemplateField } from '../template-editor';
@@ -87,7 +87,7 @@ function OpBody({
   // file yet, where they are wired and shown on the chain
   const isDecode = spec.id === DECODE_IMAGE;
   const decoded = useDecodeFacts(isDecode ? node.id : null);
-  const many = isDecode && (decoded.pick !== null || (definition !== null && !decoded.facts));
+  const many = isDecode && (hasFrames(decoded.pick) || (definition !== null && !decoded.facts));
   const outputsShown = useMemo(
     () => outputsShownOf(spec, shownParams, wiredOuts, many),
     [spec, shownParams, wiredOuts, many]

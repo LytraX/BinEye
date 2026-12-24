@@ -1126,7 +1126,8 @@ async function fuzzOne(id, seconds) {
     seeds = k;
   } else if (id === IMAGE_TARGET) {
     // 24 bytes of choices and a body (tests/fuzz_image.cpp): every pixel format once as it should
-    // be, once with a byte of its trailer broken
+    // be, once with a byte of its trailer broken. Then PNGs: the vectors' own, and those the choices
+    // make of each kind, still and animated
     fs.mkdirSync(fresh, { recursive: true });
     let k = 0;
     for (let format = 0; format < 12; format++) {
@@ -1138,6 +1139,32 @@ async function fuzzOne(id, seconds) {
         fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([choices, body]));
       }
     }
+    const decode = (mode, own, body) => {
+      const choices = Buffer.alloc(24);
+      choices.set([1 + (k % 4), k & 1, 0, 0, 0, 0, 20 + (k % 200), 0, ...own]);
+      choices[22] = mode;
+      fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([choices, body]));
+    };
+    const vectors = path.join(REPO, 'src-shared', 'ops', 'image', 'decode', 'vectors');
+    for (const name of ['made.json', 'damaged.json', 'animation.json', 'facts.json']) {
+      const { cases } = JSON.parse(fs.readFileSync(path.join(vectors, name), 'utf8'));
+      for (const c of cases) {
+        const file = Buffer.from(c.in.in.hex ?? '', 'hex');
+        if (file.length && file.length + 24 <= maxLen) decode(1, [], file);
+      }
+    }
+    for (let kind = 0; kind < 16; kind++)
+      for (const [flags, frames] of [
+        [0, 0],
+        [4, 0],
+        [32, 3],
+        [64, 2],
+      ])
+        decode(
+          3,
+          [kind, flags, 7, 5, frames, 30, 19, 40, 3, 9, 17, 6, 12],
+          Buffer.from(Array.from({ length: 900 }, (_, i) => (i % 3 ? i & 1 : 0)))
+        );
     seeds = k;
   } else if (id === LIST_TARGET) {
     // A mode byte (lines or a separator, keep empty, a limit), a separator, Join's, an op's index

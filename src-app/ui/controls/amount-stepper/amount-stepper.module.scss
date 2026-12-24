@@ -58,3 +58,9 @@
     cursor: default;
   }
 }
+
+/* Beside how many there are, the number stands against it */
+.amountPicked {
+  min-width: 1ch;
+  text-align: right;
+}

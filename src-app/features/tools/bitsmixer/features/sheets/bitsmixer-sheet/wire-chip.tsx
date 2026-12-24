@@ -21,7 +21,7 @@ import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { errorText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
-import { useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
+import { hasFrames, useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
 import { DecodeNotes } from '@/bitsmixer/features/image/decode-view';
 import { rowsShown } from '@shared/tools/bitsmixer/param-rows';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
@@ -134,7 +134,7 @@ export function WireChip({ edge }: { edge: BmEdge }) {
   if (!conv) return null;
   const spec = specOf(conv.op);
   const json = conv.op === FORMAT_JSON;
-  const shown = new Set(spec && rowsShown(spec, conv.params, NO_WIRES, decoded.pick !== null));
+  const shown = new Set(spec && rowsShown(spec, conv.params, NO_WIRES, hasFrames(decoded.pick)));
   const params = spec?.params.filter(p => shown.has(p.id)) ?? [];
   const errorWords = error ? errorText({ ...error, node: id }, conv.op) : null;
   const hint = () =>

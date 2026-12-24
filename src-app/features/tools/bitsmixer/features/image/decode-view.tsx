@@ -9,7 +9,7 @@ import { errorText } from '@shared/tools/bitsmixer/ops';
 import { fitScale } from '@shared/tools/bitsmixer/image-model';
 import { useValueKey } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
-import type { DecodeFacts, DecodeState } from './decode-facts';
+import { hasFrames, type DecodeFacts, type DecodeState } from './decode-facts';
 import { ImageCanvas } from './image-canvas';
 import { useImageData } from './use-image-data';
 import styles from './decode-view.module.scss';
@@ -47,7 +47,7 @@ function FramePicture({ nodeId }: { nodeId: string }) {
   );
 }
 
-/** "80 ms · 1/12 s · 120 × 90 at 12, 8 · 64 colours" */
+/** "83.33 ms · 1/12 s · 120 × 90 at 12, 8 · 64 colours" */
 function useFrameLine(facts: DecodeFacts): string {
   const { t, i18n } = useTranslation();
   const number = (n = 0) => n.toLocaleString(i18n.language);
@@ -61,7 +61,8 @@ function useFrameLine(facts: DecodeFacts): string {
         ms: ms.toLocaleString(i18n.language, { maximumFractionDigits: 2 }),
       })
     );
-    if (facts.delay > 0)
+    // Thousandths are the milliseconds again
+    if (facts.delay > 0 && of !== 1000)
       said.push(t('tools.bitsmixer.nodes.decode.delayOf', { delay: facts.delay, of }));
     said.push(
       t('tools.bitsmixer.nodes.decode.place', {
@@ -99,8 +100,8 @@ export function DecodeNotes({ opId, facts }: { opId: string; facts: DecodeFacts 
       {facts.damage && (
         <div className={cc([styles.line, styles.kept])} data-bm-decode-kept>
           {t(`${K}.kept`, {
+            count: facts.rows ?? 0,
             rows: (facts.rows ?? 0).toLocaleString(i18n.language),
-            of: (facts.of ?? 0).toLocaleString(i18n.language),
             why: errorText(facts.damage, opId),
           })}
         </div>
@@ -130,8 +131,8 @@ export function DecodeView({
 }) {
   return (
     <>
-      {pick && <FramePicture nodeId={nodeId} />}
-      {pick && facts && <FrameLine facts={facts} />}
+      {hasFrames(pick) && <FramePicture nodeId={nodeId} />}
+      {hasFrames(pick) && facts && <FrameLine facts={facts} />}
       {facts && <DecodeNotes opId={opId} facts={facts} />}
     </>
   );
