@@ -679,8 +679,13 @@
   [data-bar-tight] & {
     flex: 0 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+
+    // WebKit cuts a button's own text without the "…"
+    > span:first-child {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 }
 

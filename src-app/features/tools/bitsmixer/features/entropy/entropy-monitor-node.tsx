@@ -339,7 +339,9 @@ function EntropyMonitorViewImpl({
               onMouseDown={e => e.stopPropagation()}
               onClick={openBlockSize}
             >
-              {t('tools.bitsmixer.nodes.entropy.blockSize')} {formatSize(blockSize)}
+              <span>
+                {t('tools.bitsmixer.nodes.entropy.blockSize')} {formatSize(blockSize)}
+              </span>
               <HoverHint hint={() => t('tools.bitsmixer.nodes.entropy.blockSizeHint')} />
             </button>
           )}
