@@ -4563,7 +4563,9 @@ value wired into it as a picture.
   time, as the Hex view: the stepper in the bar after the picture's words, built from
   `useListView`, and the item's range read as the value (`useImageData`'s `range`), never the
   list's whole value. A list over its source (Pictures) has the whole file as its payload, so a
-  read from 0 would be the file's main picture. The bar's words are the item's; an empty list says
+  read from 0 would be the file's main picture. After a step or a change of the list, nothing is read
+  until that item's range in that value is there (`useListView`'s `current`): a step says "Reading…", and a
+  changed list keeps the picture. The bar's words are the item's; an empty list says
   the list's "The list has no items"; an item that isn't a picture says "Not an image this view
   shows" with its own first bytes. The node and its sidebar tab show the same item
   (`useListView`'s `shared` key: the monitor, and a Report slot's input), kept while either is

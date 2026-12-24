@@ -13,7 +13,8 @@ import type { ListInfo } from '@shared/tools/bitsmixer/list-value';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import type { WindowSlice } from '@/bitsmixer/features/hex/use-hex-windows';
 import { readListItem } from '@shared/tools/bitsmixer/list-read';
-import { useListFacts, type ListState } from './use-list';
+import { useValueKey } from '@/bitsmixer/stores/engine-store';
+import { listValue, useListFacts, type ListState } from './use-list';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
 
 export interface ListView {
@@ -24,6 +25,11 @@ export interface ListView {
   setIndex(i: number): void;
   /** Its range, as the view's value; null until it's read (or for an empty list) */
   slice: WindowSlice | null;
+  /**
+   * `slice` is the range of the item at `index`, in the list as it is now. False for a moment after
+   * a step or a change of the list, while `slice` is still the last one's
+   */
+  current: boolean;
 }
 
 /**
@@ -63,6 +69,8 @@ export function useListView(
 ): ListView {
   const list = useListFacts(node ?? '', port, active && node !== null);
   const info = list.state === 'value' ? list.facts.info : null;
+  const infoOf = list.state === 'value' ? list.facts.of : null;
+  const value = listValue(node ?? '', port, useValueKey(node));
   const [own, setOwn] = useState(0);
   const sharedIndex = sharedItems(s => (shared === undefined ? undefined : s[shared]));
   const index = shared === undefined ? own : (sharedIndex ?? 0);
@@ -95,7 +103,9 @@ export function useListView(
   useEffect(() => {
     if (index >= count && count > 0) setIndex(count - 1);
   }, [count, index, setIndex]);
-  const [slice, setSlice] = useState<WindowSlice | null>(null);
+  const [slice, setSlice] = useState<(WindowSlice & { of: string | null; index: number }) | null>(
+    null
+  );
   useEffect(() => {
     if (!node || !info || index >= info.count) {
       setSlice(null);
@@ -111,6 +121,8 @@ export function useListView(
             offset: it.offset,
             length: it.length,
             key: `${info.size}:${index}:${it.offset}:${it.length}`,
+            of: infoOf,
+            index,
           });
         }
       } catch {
@@ -120,7 +132,7 @@ export function useListView(
     return () => {
       gone = true;
     };
-  }, [node, port, info, index]);
+  }, [node, port, info, infoOf, index]);
   const listShown = active && node !== null;
   useEffect(() => {
     if (shared === undefined || !listShown) return;
@@ -130,7 +142,9 @@ export function useListView(
       if (shownItems.get(shared) === item) shownItems.delete(shared);
     };
   }, [shared, listShown, slice]);
-  return { list, info, index: Math.min(index, Math.max(0, count - 1)), setIndex, slice };
+  const shown = Math.min(index, Math.max(0, count - 1));
+  const current = slice !== null && slice.of === value && slice.index === shown;
+  return { list, info, index: shown, setIndex, slice, current };
 }
 
 /** "‹ 7 / 12 ›" in a view's bar */

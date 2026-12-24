@@ -121,7 +121,8 @@ function ImageMonitorViewImpl({
     isListValue && active,
     sharedListKey(node.id, input)
   );
-  const item = isListValue ? listView.slice : null;
+  // Nothing is read by the last item's range: `place` below is already the new one's
+  const item = isListValue && listView.current ? listView.slice : null;
   // A list whose value changed has no facts for a moment, and then says item 0
   const itemShown = useRef(0);
   if (listView.info) itemShown.current = listView.index;
@@ -259,7 +260,9 @@ function ImageMonitorViewImpl({
     settings ? settings.set({ zoom }) : useSheetStore.getState().setImageZoom(node.id, zoom);
 
   // A list's item saved in place of the list; none while it has no item shown
-  const saveItem = isListValue ? item && { offset: item.offset, length: item.length } : undefined;
+  const saveItem = isListValue
+    ? listView.slice && { offset: listView.slice.offset, length: listView.slice.length }
+    : undefined;
 
   if (copyActions) copyActions.current = { reason: copyReason, copy, copyText };
 

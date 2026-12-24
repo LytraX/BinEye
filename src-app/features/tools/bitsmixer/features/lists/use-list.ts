@@ -19,7 +19,13 @@ export interface ListFacts {
   info: ListInfo;
   /** The first item's range and first bytes, when there's one */
   first: ListItem | null;
+  /** The value they're of (`listValue`): while a changed one is read, the last one's stay */
+  of: string;
 }
+
+/** Names a list value: its node and port, and the node's value key */
+export const listValue = (node: string, port: string | undefined, key: string | undefined) =>
+  JSON.stringify([node, port ?? null, key ?? null]);
 
 export type ListState =
   | { state: 'idle' }
@@ -57,7 +63,11 @@ export function useListFacts(
           return;
         }
         const first = info.count > 0 ? await readListItem(client, nodeId, port, info, 0) : null;
-        if (!gone) setState({ state: 'value', facts: { info, first } });
+        if (!gone)
+          setState({
+            state: 'value',
+            facts: { info, first, of: listValue(nodeId, port, valueKey) },
+          });
       } catch (e) {
         if (gone || !(e instanceof BmError)) return;
         if (e.code === 'engine-gone') {
