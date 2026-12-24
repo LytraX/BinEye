@@ -22,7 +22,7 @@ import {
 } from './types';
 import { MenuDivider } from './menu-divider';
 import { lastInputWasKey } from './input-modality';
-import { firstItemIn, itemOf, moveTo, tabbablesIn } from './menu-keys';
+import { firstItemIn, itemOf, moveTo, stopsIn, tabbablesIn } from './menu-keys';
 import { useMenuTrigger } from './use-menu-trigger';
 import styles from './menu.module.scss';
 
@@ -112,11 +112,7 @@ export function ContextMenu({
       if (e.defaultPrevented || !menu) return;
       if (isNode(e.target) && menu.contains(e.target)) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const items = menu.querySelectorAll<HTMLElement>(
-          ':scope > [role="menuitem"]:not([aria-disabled="true"]), ' +
-            ':scope > [role="menuitemcheckbox"]:not([aria-disabled="true"])'
-        );
-        const to = e.key === 'ArrowDown' ? items[0] : items[items.length - 1];
+        const to = stopsIn(menu).at(e.key === 'ArrowDown' ? 0 : -1);
         if (!to) return;
         e.preventDefault();
         e.stopPropagation();

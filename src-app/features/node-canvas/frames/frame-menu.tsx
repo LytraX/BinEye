@@ -49,6 +49,7 @@ export function FrameMenu({ frame, frames, at, onClose }: FrameMenuProps) {
           }))}
           current={frameColour(frame)}
           disabled={readOnly !== undefined}
+          inMenu
           onPick={colour => {
             onClose();
             changeFrame(frame.id, 'colourFrame', { colour });
