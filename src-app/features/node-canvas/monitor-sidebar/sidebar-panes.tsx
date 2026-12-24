@@ -3,8 +3,8 @@
  * four in a row or a column, each a strip with its active tab's view and its lock.
  * - **The sizes** are the style sheet's, from the panes' shares and their least size, so a window
  *   being resized is laid out with it. The splitter between two panes changes the shares.
- * - **The pane in use** is the last one clicked or focused. While there's another, the active tabs of
- *   the rest are quieter.
+ * - **The pane in use** is the last one clicked or focused. While there's another, the tabs of the
+ *   rest are quieter.
  */
 import {
   memo,
