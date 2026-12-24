@@ -66,29 +66,41 @@ function useBox(ref: RefObject<HTMLElement | null>): ViewBox | null {
 }
 
 /**
+ * A view's bar, the element around its `data-monitor-tools`, keeps its actions at any width: its
+ * information gives way (bar-fit.ts). `bar`: another value when the view draws it
+ * afresh, false: none
+ */
+export function useFittedBar(view: RefObject<HTMLElement | null>, bar: unknown): void {
+  useLayoutEffect(() => {
+    if (bar === false) return;
+    const drawn = view.current?.querySelector('[data-monitor-tools]')?.parentElement;
+    return drawn ? watchBar(drawn) : undefined;
+  }, [view, bar]);
+}
+
+/**
  * A monitor's place in the sidebar's body: its view (`children`, given the box once it has a size),
- * or "Connect an input." while nothing is wired into it. The view's bar, the element around its
- * `data-monitor-tools`, keeps its actions at any width: its information gives way (bar-fit.ts)
+ * or "Connect an input." while nothing is wired into it, with its bar fitted. `fitsBar` is false
+ * for a view that fits its own, as it draws it afresh by itself
  */
 export function MonitorViewBox({
   id,
   kind,
   wired,
+  fitsBar = true,
   children,
 }: {
   id: string;
   kind: string;
   wired: boolean;
+  fitsBar?: boolean;
   children: (box: ViewBox) => ReactNode;
 }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const box = useBox(ref);
   const drawn = !!box && box.width > 0 && box.height > 0;
-  useLayoutEffect(() => {
-    const bar = ref.current?.querySelector('[data-monitor-tools]')?.parentElement;
-    return bar ? watchBar(bar) : undefined;
-  }, [drawn, wired]);
+  useFittedBar(ref, fitsBar && drawn && wired);
   return (
     <div
       ref={ref}

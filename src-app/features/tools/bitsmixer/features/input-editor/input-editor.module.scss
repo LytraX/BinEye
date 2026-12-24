@@ -44,6 +44,17 @@
       min-width: 0;
     }
   }
+
+  // In the narrowest pane of the sidebar's window (bar-fit.ts) the encoding's name still fits
+  &[data-bar-tight] {
+    [data-monitor-tools] > :first-child {
+      margin-right: 0;
+    }
+
+    [data-bm-input-encoding] {
+      padding-inline: 1px;
+    }
+  }
 }
 
 // The face: the views' ground under the bytes or the text. Hovered, a faint frame says it can be

@@ -372,7 +372,11 @@ function InputFieldComponent({
         {from && (
           // A quiet mark that opens the source's popover: where the file was, Copy path, Show in
           // folder; the first to give way when the bar is short of room
-          <span className={cc([nodeStyles.monitorAt, styles.from])} data-bm-input-from>
+          <span
+            className={cc([nodeStyles.monitorAt, styles.from])}
+            data-bm-input-from
+            data-bar-info
+          >
             <SourceStatus sourceId={sourceId} variant="mode">
               {t('tools.bitsmixer.nodes.input.loaded', { name: from })}
             </SourceStatus>

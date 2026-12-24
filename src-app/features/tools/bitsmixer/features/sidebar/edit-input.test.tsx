@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
+import { watchBar } from '@features/node-canvas/monitor-sidebar/bar-fit';
 import type { BmUiNode, InputNode, ListInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { inlineRef } from '@shared/tools/bitsmixer/edit/input-value';
 import { hexToBytes } from '@shared/utils/hex';
@@ -33,6 +34,9 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: { docId: 'doc-1', forget: () => undefined },
+}));
+jest.mock('@features/node-canvas/monitor-sidebar/bar-fit', () => ({
+  watchBar: jest.fn(() => () => undefined),
 }));
 const mockOpened: { node: string; name: string }[] = [];
 jest.mock('@/bitsmixer/engine/files', () => ({
@@ -192,6 +196,23 @@ describe('the tab', () => {
       { node: id, name: 'a.bin' },
       { node: other, name: 'b.bin' },
     ]);
+  });
+
+  it('fits the bar it draws afresh for a loaded file', () => {
+    const id = add('input', '41');
+    const { container, rerender } = tab(id);
+    const fitted = () => jest.mocked(watchBar).mock.lastCall?.[0];
+    const bar = () => container.querySelector('[data-bm-input-bar]');
+    const first = bar();
+    expect(fitted()).toBe(first);
+    act(() => {
+      const source = useSourceStore.getState().sources['src-x'];
+      useSourceStore.getState().put('src-y', { ...source, ref: { ...source.ref, id: 'src-y' } });
+      sheet().setSource(id, 'src-y');
+    });
+    rerender(<InputTab node={nodeOf(id)} place="panel" />);
+    expect(bar()).not.toBe(first);
+    expect(fitted()).toBe(bar());
   });
 
   it.each(['input', 'input.list'] as const)('types into %s, a step named after it', kind => {

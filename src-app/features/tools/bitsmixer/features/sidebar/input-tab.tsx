@@ -9,6 +9,7 @@ import { INPUT_DEFAULT_SIZE } from '@shared/tools/bitsmixer/edit/node-sizes';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import {
   MonitorViewBox,
+  useFittedBar,
   type ViewBox,
 } from '@features/node-canvas/monitor-sidebar/monitor-view-box';
 import {
@@ -42,6 +43,7 @@ function InputEditor({ node, place, box }: EditorProps<InputNode>) {
   const [dropping, setDropping] = useState(0);
   const { fieldKey, field, fileInput, failure, load } = useInputFile(node, ref);
   useEditorHere(node.id, place);
+  useFittedBar(ref, fieldKey);
 
   return (
     <div
@@ -113,7 +115,7 @@ function ListEditor({ node, place, box }: EditorProps<ListInputNode>) {
 
 export function InputTab({ node, place }: { node: InputNode | ListInputNode; place: EditorPlace }) {
   return (
-    <MonitorViewBox id={node.id} kind={node.kind} wired>
+    <MonitorViewBox id={node.id} kind={node.kind} wired fitsBar={false}>
       {box =>
         node.kind === 'input' ? (
           <InputEditor node={node} place={place} box={box} />
