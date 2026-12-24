@@ -70,6 +70,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   its one's or two's complement, their XOR, the Internet checksum (RFC 1071) and Fletcher's three.
 - BitsMixer: **Luhn** gives the check digit of a card number or an IMEI, and says whether a number that
   already has one is right.
+- BitsMixer: **CMAC** gives the MAC of a message made with AES or Triple DES (NIST SP 800-38B, RFC 4493).
 
 ### Changed
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The vectors and examples of the protocol ops: Checksum, Luhn.
+"""The vectors and examples of the protocol ops: Checksum, Luhn, CMAC.
 
     python -I -B scripts/bitsmixer/protocol-oracle.py                     # checks every case
     python -I -B scripts/bitsmixer/protocol-oracle.py --write             # writes them
+    python -I -B scripts/bitsmixer/protocol-oracle.py --cavp <folder>     # writes CMAC's cavp.json
 
 Each op's answer is worked out here from its standard's text, in Python's integers and never the
 engine's way, and held to the standard's own examples first (`selftest`), so an oracle that is
@@ -13,12 +14,17 @@ wrong stops before it writes or checks anything. SOURCES.md says where each exam
   end, not as a running sum.
 - **Luhn:** the check digit is the one of the ten that makes the whole number's sum a multiple of 10,
   counted from the right.
+- **CMAC:** SP 800-38B section 6 with the block ciphers of cipher-oracle.py and legacy-oracle.py, the
+  subkeys as polynomials over GF(2). `--cavp` takes the folder with NIST's CMACGen*.rsp and
+  CMACVer*.rsp, holds the oracle to all of them, the cut MACs too, and writes those that are whole.
 """
 import functools
 import hashlib
+import importlib.util
 import json
 import operator
 import os
+import re
 import sys
 
 sys.dont_write_bytecode = True
@@ -261,12 +267,170 @@ def luhn_made():
     return cases
 
 
+# ---- CMAC ----------------------------------------------------------------------------------------
+
+
+@functools.cache
+def module(name):
+    """Another oracle here, for its block ciphers"""
+    path = os.path.join(REPO, "scripts", "bitsmixer", name + ".py")
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+# id: (the key's bytes, the name a message gives it)
+CMAC_KEYS = {"aes128": (16, "AES-128"), "aes192": (24, "AES-192"), "aes256": (32, "AES-256"),
+             "tdes2key": (16, "3DES with two keys"), "tdes3key": (24, "3DES with three keys")}
+
+
+def cmac_of(encrypt, size, data):
+    bits, poly = 8 * size, {16: 0x87, 8: 0x1B}[size]
+
+    def times_x(v):
+        return v * 2 ^ ((1 << bits) | poly if v >> (bits - 1) else 0)
+    k1 = times_x(int.from_bytes(encrypt(bytes(size)), "big"))
+    blocks = [data[i:i + size] for i in range(0, len(data), size)] or [b""]
+    last = blocks.pop()
+    if len(last) == size:
+        last = int.from_bytes(last, "big") ^ k1
+    else:
+        last = int.from_bytes((last + b"\x80").ljust(size, b"\0"), "big") ^ times_x(k1)
+    c = 0
+    for b in [int.from_bytes(b, "big") for b in blocks] + [last]:
+        c = int.from_bytes(encrypt((c ^ b).to_bytes(size, "big")), "big")
+    return c.to_bytes(size, "big")
+
+
+def cmac(p, ins):
+    need, name = CMAC_KEYS[p["cipher"]]
+    if len(p["key"]) != need:
+        raise Refused("keyLength", cipher=name, need=need, size=len(p["key"]))
+    if p["cipher"].startswith("aes"):
+        return {"out": cmac_of(module("cipher-oracle").Aes(p["key"]).encrypt, 16, ins["in"])}
+    return {"out": cmac_of(module("legacy-oracle").Des3(p["key"]).encrypt, 8, ins["in"])}
+
+
+CMAC_TEXT = ("6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51"
+             "30c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710")
+# SP 800-38B's examples: (the cipher, its key, the MAC of the first 0, 16, ... bytes of CMAC_TEXT)
+CMAC_STANDARD = [
+    ("aes128", "2b7e151628aed2a6abf7158809cf4f3c", {
+        0: "bb1d6929e95937287fa37d129b756746",
+        16: "070a16b46b4d4144f79bdd9dd04a287c",
+        20: "7d85449ea6ea19c823a7bf78837dfade",
+        64: "51f0bebf7e3b9d92fc49741779363cfe",
+    }),
+    ("aes192", "8e73b0f7da0e6452c810f32b809079e562f8ead2522c6b7b", {
+        0: "d17ddf46adaacde531cac483de7a9367",
+        16: "9e99a7bf31e710900662f65e617c5184",
+        20: "3d75c194ed96070444a9fa7ec740ecf8",
+        64: "a1d5df0eed790f794d77589659f39a11",
+    }),
+    ("aes256", "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4", {
+        0: "028962f61b7bf89efc6b551f4667d983",
+        16: "28a7023f452e8f82bd4bf28d8c37c35c",
+        20: "156727dc0878944a023c1fe03bad6d93",
+        64: "e1992190549f6ed5696a2c056c315410",
+    }),
+    ("tdes3key", "0123456789abcdef23456789abcdef01456789abcdef0123", {
+        0: "7db0d37df936c550",
+        16: "30239cf1f52e6609",
+        20: "6c9f3ee4923f6be2",
+        32: "99429bd0bf7904e5",
+    }),
+    ("tdes2key", "0123456789abcdef23456789abcdef01", {
+        0: "79ce52a7f786a960",
+        16: "cc18a0b79af2413b",
+        20: "c06d377ecd101969",
+        32: "9cd33580f9b64dfb",
+    }),
+]
+
+
+def cmac_standard():
+    cases = []
+    for cipher, key, macs in CMAC_STANDARD:
+        for n, mac in macs.items():
+            cases.append(case(f"SP 800-38B, {CMAC_KEYS[cipher][1]}, {n} bytes", {"cipher": cipher, "key": {"hex": key}},
+                              {"in": {"hex": CMAC_TEXT[:2 * n]}}, {"out": bytes.fromhex(mac)}))
+    cases.append(case("RFC 4493 section 4, example 3: 40 bytes",
+                      {"cipher": "aes128", "key": {"hex": CMAC_STANDARD[0][1]}}, {"in": {"hex": CMAC_TEXT[:80]}},
+                      {"out": bytes.fromhex("dfa66747de9ae63030ca32611497c827")}))
+    return {"source": "NIST's examples with intermediate values for SP 800-38B (AES_CMAC.pdf and "
+                      "TDES_CMAC.pdf) and RFC 4493 section 4, whose other three are NIST's too",
+            "cases": cases}
+
+
+def cmac_made():
+    op, cases = "hash.cmac.digest", []
+    for i, (cipher, (size, _)) in enumerate(CMAC_KEYS.items()):
+        block = 16 if cipher.startswith("aes") else 8
+        key = {"hex": random_bytes(size, 3200 + i).hex()}
+        for n in (0, 1, block - 1, block, block + 1, 2 * block, 2 * block + 1, 3 * block - 1, 255, 256, 4096, 16400, 16401):
+            seed = 3210 + 20 * i + n
+            data = gen(n, seed) if n > 256 else hexv(random_bytes(n, seed))
+            cases.append(answer(op, f"{cipher}, {n} bytes", {"cipher": cipher, "key": key}, {"in": data}))
+        cases.append(answer(op, f"{cipher}, {BIG} bytes (past 1 MiB)", {"cipher": cipher, "key": key},
+                            {"in": gen(BIG, 3205 + i)}))
+        for n in (16, 24, 32):  # any other length the engine refuses
+            if n != size:
+                name = f"{cipher}: a key of {n} bytes is refused"
+                cases.append(refuses(op, name, {"cipher": cipher, "key": {"hex": "5a" * n}}, {"in": textv("a")},
+                                     "keyLength", cipher=CMAC_KEYS[cipher][1], need=size, size=n))
+    k = random_bytes(8, 3290).hex()
+    k2 = random_bytes(8, 3291).hex()
+    for name, cipher, key in (("two equal halves: single DES", "tdes2key", k + k),
+                              ("three keys with K3 = K1, as 2-key gives it", "tdes3key", k + k2 + k),
+                              ("the same two keys", "tdes2key", k + k2)):
+        cases.append(answer(op, f"3DES, {name}", {"cipher": cipher, "key": {"hex": key}}, {"in": textv("BinEye's CMAC")}))
+    # The two values of the subkey's top bit, for each block size
+    for cipher, (size, _) in CMAC_KEYS.items():
+        for b in range(4):
+            key = {"hex": bytes([b * 2] * size).hex()}
+            for n in (8, 16, 17):
+                cases.append(answer(op, f"{cipher}, the key all {b * 2:02X}, {n} bytes", {"cipher": cipher, "key": key},
+                                    {"in": {"hex": "00" * n}}))
+    return cases
+
+
+def cavp(folder):
+    """CMAC's cavp.json from the .rsp files"""
+    held, cases = 0, []
+    for name in sorted(os.listdir(folder)):
+        m = re.fullmatch(r"CMAC(Gen|Ver)(AES|TDES)(\d+)\.rsp", name)
+        if not m:
+            continue
+        cipher = f"aes{m[3]}" if m[2] == "AES" else f"tdes{m[3]}key"
+        with open(os.path.join(folder, name), encoding="ascii") as f:
+            blocks = re.split(r"\n(?=Count = )", f.read())[1:]
+        for block in blocks:
+            v = dict(re.findall(r"^(\w+) = (\w+)", block, re.M))
+            key = v["Key"] if "Key" in v else v["Key1"] + v["Key2"] + (v["Key3"] if m[3] == "3" else "")
+            data = v["Msg"] if int(v["Mlen"]) else ""
+            out, refused = compute("hash.cmac.digest", {"cipher": cipher, "key": {"hex": key}}, {"in": {"hex": data}})
+            assert not refused, (name, v["Count"])
+            right = out["out"].hex().startswith(v["Mac"])
+            assert right == (not v.get("Result", "P").startswith("F")), (name, v["Count"])
+            held += 1
+            if m[1] == "Gen" and len(v["Mac"]) == 2 * len(out["out"]):
+                cases.append(case(f"{name[:-4]}, count {v['Count']}, {v['Mlen']} bytes",
+                                  {"cipher": cipher, "key": {"hex": key}}, {"in": {"hex": data}}, out))
+    assert cases, f"no CMACGen*.rsp in {folder}"
+    store(OPS_HERE["hash.cmac.digest"][0], "cavp.json", {
+        "source": "NIST's CAVP response files for CMAC (cmactestvectors.zip, CAVS 11.0): the generated "
+                  "MACs that aren't cut", "cases": cases})
+    print(f"the CAVP files: the oracle holds to {held} cases")
+
+
 # ---- the ops -------------------------------------------------------------------------------------
 
 # id: (folder, the oracle, the made cases, the standards' files)
 OPS_HERE = {
     "hash.simple.checksum": ("hash/checksum", checksum, checksum_made, {"standard.json": checksum_standard}),
     "hash.luhn.check-digit": ("hash/luhn", luhn, luhn_made, {"standard.json": luhn_standard}),
+    "hash.cmac.digest": ("hash/cmac", cmac, cmac_made, {"standard.json": cmac_standard}),
 }
 
 
@@ -354,6 +518,15 @@ def selftest():
     assert internet_sum(RFC1071) == 0xDDF2
 
 
+def store(folder, name, doc):
+    path = os.path.join(OPS, *folder.split("/"), "vectors", name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    text = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    print(f"wrote {folder}/vectors/{name}: {len(doc['cases'])} cases, {len(text)} bytes")
+
+
 def write():
     source = ("scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's "
               "text in Python's integers, by an oracle held to the standard's own examples first")
@@ -366,12 +539,7 @@ def write():
         if large:
             docs["large.json"] = {"source": source, "made": True, "cases": large}
         for name, doc in docs.items():
-            path = os.path.join(OPS, *folder.split("/"), "vectors", name)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            text = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
-            with open(path, "w", encoding="utf-8", newline="\n") as f:
-                f.write(text)
-            print(f"wrote {folder}/vectors/{name}: {len(doc['cases'])} cases, {len(text)} bytes")
+            store(folder, name, doc)
 
 
 def check():
@@ -397,6 +565,8 @@ def main():
     selftest()
     if "--write" in sys.argv[1:]:
         write()
+    if "--cavp" in sys.argv[1:]:
+        cavp(sys.argv[sys.argv.index("--cavp") + 1])
     sys.exit(1 if check() else 0)
 
 

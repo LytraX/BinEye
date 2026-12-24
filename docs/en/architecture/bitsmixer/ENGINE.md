@@ -4060,6 +4060,14 @@ own PBKDF2 does). A key longer than the block is hashed first (RFC 2104 section 
 its rate, as OpenSSL gives it (FIPS 202's HMAC). BLAKE2 and BLAKE3 aren't offered: their keyed
 modes are MACs of their own.
 
+### CMAC (`hash.cmac.digest`)
+
+SP 800-38B on AES with its three key sizes, or on Triple DES with two or three keys; streaming, the
+MAC one whole block. The trimmed OpenSSL has no CMAC ("vcpkg-ports/README.md"), so it's built on
+OpenSSL's CBC, as HMAC is on its digests: the message but for its last block through CBC with a zero
+IV, then the last block masked with one of the two subkeys. *Cipher* says the key's length, which
+*Generate* follows; another one is refused. The vectors: `protocol-oracle.py` ("The checks").
+
 ### The checksums (`hash.crc.checksum`, `hash.adler32.checksum`, `hash.simple.checksum`)
 
 - **CRC** is the CRC RevEng catalogue's model (Williams's "A Painless Guide to CRC Error
@@ -4154,7 +4162,7 @@ oracle:** its vectors are its repository's only.
 - **Lists:** the lifting rule runs every one of the 14 ops' vectors as lists of three.
 - **Fuzz:** the `hash` target (`tests/fuzz_hash.cpp`): a mode byte picks the op (every hash and
   variant, HMAC on every hash with a key cut from the input, every CRC preset and a Custom model
-  from the parameter bytes, Adler-32); the op runs whole and in random pieces of 1 to N bytes on
+  from the parameter bytes, Adler-32, Checksum's kinds, CMAC's ciphers); the op runs whole and in random pieces of 1 to N bytes on
   the input cut at random places, and both must give the same output. 60 s: 49,247 runs, no
   finding; each of the 14 ops' own targets 60 s, no finding.
 - **The `openssl` line** of the report lists every digest and MAC the ops fetch (SHA2-224 to
@@ -9576,7 +9584,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Fields records against the page's reader | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
-| Checksum's and Luhn's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them) |
+| Checksum's, Luhn's and CMAC's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
 | The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |

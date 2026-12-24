@@ -1,0 +1,121 @@
+{
+  "source": "scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's text in Python's integers, by an oracle held to the standard's own examples first",
+  "made": true,
+  "cases": [
+    {
+      "name": "aes128, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3205
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "453fa2903477844e40be95882dbf188d"
+        }
+      }
+    },
+    {
+      "name": "aes192, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3206
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "980ace130f34b66ffa42dd2efca5f459"
+        }
+      }
+    },
+    {
+      "name": "aes256, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3207
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cb1767ad0c57d91c102a6a565c2a8084"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3208
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9767b330cb7d4f18"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3209
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dc681c4428e60f4c"
+        }
+      }
+    }
+  ]
+}

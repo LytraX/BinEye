@@ -1,0 +1,2719 @@
+{
+  "source": "scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's text in Python's integers, by an oracle held to the standard's own examples first",
+  "made": true,
+  "finePieces": true,
+  "cases": [
+    {
+      "name": "aes128, 0 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "85a63274803caa9e238451dea7ae6012"
+        }
+      }
+    },
+    {
+      "name": "aes128, 1 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e22a2d5ea31e9f6ae5fba6343bed7a70"
+        }
+      }
+    },
+    {
+      "name": "aes128, 15 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b2ede041590b5c19348606c370971e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a06a03a97778060f8e2433c6595f37be"
+        }
+      }
+    },
+    {
+      "name": "aes128, 16 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f215033854412b6c31504f60f6dda5a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c4aa4e1de3ce110aa018b81df6e8a9f7"
+        }
+      }
+    },
+    {
+      "name": "aes128, 17 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "94faac2d66287fa9b4ea2afc09909687c5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1c991b3206de723d063a055e0060cdff"
+        }
+      }
+    },
+    {
+      "name": "aes128, 32 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "c2855bfbc2b367bd45e1e48852ee9d7a53787ddd59a8b77de0dd23bf8f06e5dc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7854b41ed503d4bcc12e60bf35367e78"
+        }
+      }
+    },
+    {
+      "name": "aes128, 33 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bd13e2157193b3ee0a4f8b721755bddc13f6ebbe79f7e0a8eef27e40736b61d58e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c07e576e8fc4058c4770bc618785cf1f"
+        }
+      }
+    },
+    {
+      "name": "aes128, 47 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "602e11fcb41f90be3d9bd3781376504d05505b7fcbf01a75c06c1d8d24629c5015fa39c61ac36f8f7b0c5501a0ab56"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ad7c23f75e5eda739e0bdd9af72abb47"
+        }
+      }
+    },
+    {
+      "name": "aes128, 255 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e0a48d1e657fa1ca406997af012f5be9e7de9d91664c221fbf28cdc2f0235440e734d0e4d21e58b4bc8ae88e4480774b29cbeac0da878a488113babe5b74ddef80e91aca336fff34e132456aa8904dd58115d879c56c0aa4148513cb68f825e47f28b63054e91b3febd44e490484aa72444ca6d449552ebafc918edbb7c91b57fa9012fb692e35dcb02ba5db7e720044a1f6a786adc655fbbf40897d135ee7f4ebd11110bcaccfd286232531d02ca20db3d5525d84e4d571d0f6c4533cd274a7ae6e33a06aae1069a5e48f725f4bb4cfc2f62129e729534ad90201bcc9faa5a4d8264bf56a80c32b2f297b9a360ac8371426bb7934a9b4ef6e82a242bed20d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2ec2e5ff950b733e47fc5810abca01c7"
+        }
+      }
+    },
+    {
+      "name": "aes128, 256 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0587ff158b72bd62cf01b05781413298339ea3fc7e42c250bb18a42e80f896ecfa4a23f8c50d75fb4fa94628010b8dda391c73cb9be1c30bab1b1afc63429fc50333b471c21b228dedb46b313e3de9349bd5a0e5a139600146a2d131c53d597bff3f23ed26ed2484720b735ed17e4ab7857eccea72b75fadaff41e1bc6e93cae3f4f4329255d0fcfd56db12b46439274a727bac3aadcd777b7cf4c2584de7fc2e147e1cd2e19e93493e0190e7256c24029e8eb313d885c5b92ab884a4b750e18a5f4bb9e178bbb5d48214e5cf94cb098c5e38b94383d48534e07e2935dbcde7114649da06fd98efb70cce9c416ae7827f5a0174651a8da9d739bac50a5a81591"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8eb1daa18eb6205561fb80bef3713cb6"
+        }
+      }
+    },
+    {
+      "name": "aes128, 4096 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4096,
+            "seed": 7306
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d2084608cd8816866f1a0901575d4a26"
+        }
+      }
+    },
+    {
+      "name": "aes128, 16400 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16400,
+            "seed": 19610
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0bb10cdd3b7d934c85f607750bf41989"
+        }
+      }
+    },
+    {
+      "name": "aes128, 16401 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "441c5516b961669be5f9ca901449a86f"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16401,
+            "seed": 19611
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2e1d5b34256f9e5d077f7f7c43a00e7b"
+        }
+      }
+    },
+    {
+      "name": "aes128: a key of 24 bytes is refused",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "AES-128",
+          "need": "16",
+          "size": "24"
+        }
+      }
+    },
+    {
+      "name": "aes128: a key of 32 bytes is refused",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "AES-128",
+          "need": "16",
+          "size": "32"
+        }
+      }
+    },
+    {
+      "name": "aes192, 0 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00fbe579eb76f12279b088cdc422ac39"
+        }
+      }
+    },
+    {
+      "name": "aes192, 1 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b05c1a45a4cb43d871c4afc6afcee01b"
+        }
+      }
+    },
+    {
+      "name": "aes192, 15 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "30af7c8136a7ad09edf5ae23c6541b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8194e031e743a1f3fb40914dc17efc26"
+        }
+      }
+    },
+    {
+      "name": "aes192, 16 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "326b999573a0d435edb776530dd386fd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6ce472f5cbc84b23b975c72856da606b"
+        }
+      }
+    },
+    {
+      "name": "aes192, 17 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2bdad52aa3ee38e7139e8f0e34cef0f9a7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cd26c18358bee7891e5150e6391a2c2f"
+        }
+      }
+    },
+    {
+      "name": "aes192, 32 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8278762012a236893eb53d0aa153f0bd57e5786d7e520ce1c384e323a095c8a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "555dc51c791f9a7437ea187bb0d40fe9"
+        }
+      }
+    },
+    {
+      "name": "aes192, 33 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "156484cb3d03bf314c65ea8d06b8091357f214f2952fed1aa4cc0e14788b4acca7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "72e10dbab4aaeafb98f14a2688f04137"
+        }
+      }
+    },
+    {
+      "name": "aes192, 47 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "40e99ddae17b202a463289c7389bd557776d15d5749a0090df1f18dae1ecff9f33aef29d367af3d38efab13b93521a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90a25da0803fd1c7bf2c416253f89555"
+        }
+      }
+    },
+    {
+      "name": "aes192, 255 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "cfc7f78a9abffd8ca7c1b5c3a1e69515b179e803d586f26d36c953629508b4dc25f9df3d77d5c24c8456d9a0dcb944330b05a57c80763cfcc8352aec65394de067fb914572540ff96fae577b9e39e7591a47761016271cc0074042ec67d6305047d9348d023e1199a714a22553ff0af3377bb71031fd27b48a73ad329ea7efacd0baf63bada965aefb3574fcb8ee6721324a0747856f037fac2a7daeba8266edc89161a6d8b4d18a2c0ae65a076e3d8a454e75c5656edf6c3d58a27db74cb12b596f16d0173d76a74ec051821213ddf736ac0fa975cdc71d44e5787be0e5a24ebc5267fbf8668a59e1a8ea4b6f2e172d01bf7d84b19bf0031f863d8c247e1c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e1052ac0727c184d45874a4e74cb445e"
+        }
+      }
+    },
+    {
+      "name": "aes192, 256 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "12276e553699658b391dffe48048a79d430d70cdb3ca12ad1a6a9d1a2030a30e16582fb2d3734efaa08202e76a59e8ae2a8c3c8dcfd5daf0708d18a2d4c27e567e0c34db9322b0bb509b734530908cdf953798f8037f08157e13fa872a1d239ab6260336c656016ea8ba10c7d5e121d8a0ed9a2200a8539b8a0fae7263495c3adec6d281fd970d7b6da7c1ad6e6368e0fe05a28cd600e3cd4c392f4311bc74e35585a1ed3fb0c2da5e1b500bfced7de14ced4d37f6dad768e873ad7018c6a88002f8aa622d3dafb09f4be914014036aec637de6a98ccdeb5d98eef1c5a7bc9fb50e79eb095314b221b2a1b4793d389dae1015fe5274216d83f97436ecd05bd4e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bb37f13b6bfb2452d2504576f88ad66c"
+        }
+      }
+    },
+    {
+      "name": "aes192, 4096 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4096,
+            "seed": 7326
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "97ee12f512d4bc2697517a5f8d2a3ce5"
+        }
+      }
+    },
+    {
+      "name": "aes192, 16400 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16400,
+            "seed": 19630
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01f8c3bb0d16f62df08c8b79d2d35fde"
+        }
+      }
+    },
+    {
+      "name": "aes192, 16401 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c5a5a2406ddd7296392a8f8bacb5e3ec8921028da1b3830c"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16401,
+            "seed": 19631
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fe36e7d1ca8a93b3d267ecae2e5ac753"
+        }
+      }
+    },
+    {
+      "name": "aes192: a key of 16 bytes is refused",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "AES-192",
+          "need": "24",
+          "size": "16"
+        }
+      }
+    },
+    {
+      "name": "aes192: a key of 32 bytes is refused",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "AES-192",
+          "need": "24",
+          "size": "32"
+        }
+      }
+    },
+    {
+      "name": "aes256, 0 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4072bbd6b85145c79883c447228e7be1"
+        }
+      }
+    },
+    {
+      "name": "aes256, 1 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "006ac5f32241ffa95034a98ea67d81c9"
+        }
+      }
+    },
+    {
+      "name": "aes256, 15 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "42cb74aa94d63b4b1d71fe60617317"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "06dee5e4faf5964740b3a5f92bcaf637"
+        }
+      }
+    },
+    {
+      "name": "aes256, 16 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6a97e371df291de07a5ae49729063ed0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0f2a059e29c35a465915de2ddb046165"
+        }
+      }
+    },
+    {
+      "name": "aes256, 17 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "84b7d02901a119d401b34467c5482b5aba"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8625804d2972a3605cc65e95a47e4724"
+        }
+      }
+    },
+    {
+      "name": "aes256, 32 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "db14a98e42e1e95eb5a46ee68decce33ba45ef5ffea4c276959f6e1c08f2c835"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9735abec5e1b619c901b7f6921c0db8b"
+        }
+      }
+    },
+    {
+      "name": "aes256, 33 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b7b1af1c3079a477d5299d4ecd7e6373ac58fe57a73beaa90a77739e448d8596cd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e62c4726f45738f5de9765f26a20ea48"
+        }
+      }
+    },
+    {
+      "name": "aes256, 47 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2c0724f28a6c2899811188e225e457d2e65d65219d3fc341743a714f1573ef15a69f146e8d73b36040fc1117306760"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "93dfa8aa74845917b94f88d15a1e7be0"
+        }
+      }
+    },
+    {
+      "name": "aes256, 255 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "45208ad68cc3e242df5fa527a2debefaa82cbf29a88ec62abea730179dda1561a8ab2b5941a8223c1e8e94a08ec4e3130623084ef89ec618fc1c535237c357fb55e2078ed4a2828f949e48a13af1221127a4c9f02d746d742cbbdce4c7228eca8f6ade009eeced4d6bc1221406846171f974a5faef7a908b6f79b252a5d6cbcdf9b0734c65d219ea66229799dfc2be3286a0596ac4a7347594438573f551df33f71b54d0a9183a1a6536b5bacf06391783958e12812397dad0706bc4992d92e5a136d4faa43af3a9bed15009c14f5f1ee312553ec75d8b699a8031c238505a559e31c25de1f35772a01d3f2eddbe8ac7b4c8fdaa40d68d3df9a4ca17f8f588"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "234d8c3671550f4906da64d7f8aae904"
+        }
+      }
+    },
+    {
+      "name": "aes256, 256 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e0f57658e3e2c0bda688b30a043d5db0b38c8f794cdfcc8e3d71f1c92fd1b10bc038f745bc12b27d217a7d42abf6a2623afb3bcda8fb314b3a4c44980e72e10885b69fb9798577484999e665cae3041d4e8aa50fe82fe892861e303bca70c5badd732b92282deacf81031c9c5649434925d05004f1c7e5dff6b7aeac45d1ddc0f08ff857a26a1c0b91a9a5890007287567c3aeed1d57e1004a7f59ab998cf66d54557fa7b65ee1bb88f9fc4a2f0b2d9779dd40c670db9d6958a3f81283ca640fa1be0e175b4ba5974501486f5f5c9aa3be16fdd665c268e13d0f3e16a2756fcf366003ae254379d31da78868f414fcbcf2972d8d01c9dbf5a9df6af9fc307058"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "65bb60314faa267e68231a9edd7bdead"
+        }
+      }
+    },
+    {
+      "name": "aes256, 4096 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4096,
+            "seed": 7346
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dbb7efe039b26d505d342f781a4b6b23"
+        }
+      }
+    },
+    {
+      "name": "aes256, 16400 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16400,
+            "seed": 19650
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2c5974709b9140f840b536d1296f32e7"
+        }
+      }
+    },
+    {
+      "name": "aes256, 16401 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "4dfdbd940843f9b065a7514eb26dbb6633db3963d1f244a795c16348f11763ee"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16401,
+            "seed": 19651
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dfac6021820e4c3f5439bbca3ba98602"
+        }
+      }
+    },
+    {
+      "name": "aes256: a key of 16 bytes is refused",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "AES-256",
+          "need": "32",
+          "size": "16"
+        }
+      }
+    },
+    {
+      "name": "aes256: a key of 24 bytes is refused",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "AES-256",
+          "need": "32",
+          "size": "24"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 0 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a23de0b8804e2285"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 1 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ab"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a1d0d2f2ebe222fb"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 7 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "40e99ddae17b20"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6138caf70ccf85bf"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 8 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2b5966d74fd1ae2d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2919741706a31665"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 9 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ffe36471bbcb2a62fa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9bc14024d55a92ab"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 16 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "13137ae2908e6ba20c0c01a3c63953c6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "15224fb916b4aae6"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 17 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bbb98bb80a2f3c5f70d19def5b912dc6db"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dbee22162196d263"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 23 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "4df750e89153ed5cdee6a3315b45cc249d27ef0b633e55"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "744d8df5a89dfbba"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 255 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1f24c307a7e0568b98c51a17c47c96702afdc2d126f48c3251318ac5818eca9cecf5f4b5fe76c4ee53f86b59fe61aff1a4144e87dc680b026d11d5a2b090863ba5c7486ca92c7a51c5b0b8357e65c288e787bd1935b8fcc9e0767eceb18f06662bb4cbcdbc663429b79bc066d8fba534d1ed1fa2b33ce593f7eb381339c01967dbeccbab4fc7149c23b72d58222a815871abcc1344506eda96ce14efd49245a94de9ed3d746ba6f466c369ddf08643c394da65079b3621055882bba95ff383236c2442f85052884aa13d8c6d4d8d64a5fae5b033f980bcc460ed9c14d686eaf530c4e7a09ad832459b6d9b2b517fa4528bd7106160f9687351a9ed3b1add39"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2080adf558c40db7"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 256 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ba0a8596ebf9b943d936eb862fb9dbd735f4684c9fb17c646405277be023d7502575246012983587ca834a907795a14d4e833be2fd35d8444fc99f1b29652f9150d4a6fc10c338bc80fbbf091c00c50aca34a3974f56b657592e025840b5251f795728bb08d2e92b3a4b2a14e598a6f7ca8ee7f198c0b13d7510d16dd87635053ec27e69111c2d4f04236c70ad22552b564ce0d1f3e07b5b2a711fa988b33d62d6736cc5e63f85778fdf138ea270533c61ee172690777772f05e18531a494f8fb454ef2709f6433b512347151b00c68d29356b8006605a79e1e474cb3e0c44c031249485a028b5a3157e67dc58b7aa069aa34b11c710ca41b3a9b79c488cfb0c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6e8c92e22f34348c"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 4096 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4096,
+            "seed": 7366
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "694df10310678a3b"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 16400 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16400,
+            "seed": 19670
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5479da84134c6d0d"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, 16401 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "99fe2ff687efa175a7e26f904cf21341"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16401,
+            "seed": 19671
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "96c9addec162190a"
+        }
+      }
+    },
+    {
+      "name": "tdes2key: a key of 24 bytes is refused",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "3DES with two keys",
+          "need": "16",
+          "size": "24"
+        }
+      }
+    },
+    {
+      "name": "tdes2key: a key of 32 bytes is refused",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "3DES with two keys",
+          "need": "16",
+          "size": "32"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 0 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5f52e66e646616f6"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 1 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ef"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7a17d37857ca4c88"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 7 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2c0724f28a6c28"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f2e584e779229d70"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 8 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "23615681bb0fc9a1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "493f836a70dfa106"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 9 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "11b5b918104c520918"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f9c1500f91f08169"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2d42e2247d8f323c5f4f38e910c243cd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4b1dabc5ec9fc91d"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "37af331e51296b609dba704ef11928e712"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "14f01b9f33692808"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 23 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d9fad9f5d66847802c1e1afea43f7e8dbdd35a251318e7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ead4451e0dc8be66"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 255 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "18a4c670d58804f61f8f67158e8a13e7fbcd6d3b6169b05c463a486f33c1849ebc70bef9a39313d26c2ae0bfb9a47a6ff08b6b158234d43f26bb49ed917e2854860c520dfc253a6d22ab97efa289e82a60d765600d54ad5a4c4c0538e329bed06016f702991e7bad1789ab3f46335c33ad6a69726f9dd83a565bda4a6d778ca5fe14c38c5fb263bbc37d71139cc870bc03322a91782215acb2ad0aeec65e936ae10552f069900af6fd9dd50c07419c700ce426968cc0d61479894c499ef0d1b38709d384687333ad1d4372dc512281596f931b14746efebf34a61dd691d924df93206629c2080a08c3922f73458a3327935ef7a9f63f90b409b5fed384bf7d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c992c50acdceb603"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 256 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5542cbe1268ea6c2f22b11a89cced7326ea97ad8a4b25603a11c2632a1cf0ea5b3695e5772482a93a7ef0a8dce5703e7337a2e6a1d79f4e2f247b37dc4c0828c93ac5bbbe7289b2ecc81fbe79facf40090bd83527138ff01eb3e1bb3a0e56143c97d7ab8a697f339c89734fedbdc9f911a99ecf4303dc82a67ad2afa1e949ba818248f9a281d1b4fb4db00b7b3dc1bf240fbb8d39ce99e024932f243f71eecf919380349fc1859d0594a0d10ca00239eae1e6f12ab36aad914da5353d6fa30ddd091aa5b49f36da165194fe83d74ec3c3c38bbf1a9e082d56fc1feb1175e47242a88a2892db834e057a66a65e3a709a101659a0c4a89c348ca59f6b821623763"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e22bca76d36a16e9"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 4096 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4096,
+            "seed": 7386
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "660f11a2da46265b"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 16400 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16400,
+            "seed": 19690
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e309e489eea90a74"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, 16401 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "974f948cd968bfec6e9970b6ac88c627431c0f15f492b089"
+        }
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 16401,
+            "seed": 19691
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0a7802c16b82c372"
+        }
+      }
+    },
+    {
+      "name": "tdes3key: a key of 16 bytes is refused",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "3DES with three keys",
+          "need": "24",
+          "size": "16"
+        }
+      }
+    },
+    {
+      "name": "tdes3key: a key of 32 bytes is refused",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "a"
+        }
+      },
+      "error": {
+        "key": "hash.cmac.digest.errors.keyLength",
+        "values": {
+          "cipher": "3DES with three keys",
+          "need": "24",
+          "size": "32"
+        }
+      }
+    },
+    {
+      "name": "3DES, two equal halves: single DES",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "f404825dce58a602f404825dce58a602"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "BinEye's CMAC"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ef2498b7793cf145"
+        }
+      }
+    },
+    {
+      "name": "3DES, three keys with K3 = K1, as 2-key gives it",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "f404825dce58a602eff850fa1d9dc0f0f404825dce58a602"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "BinEye's CMAC"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "34a3c1558f0904e1"
+        }
+      }
+    },
+    {
+      "name": "3DES, the same two keys",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "f404825dce58a602eff850fa1d9dc0f0"
+        }
+      },
+      "in": {
+        "in": {
+          "text": "BinEye's CMAC"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "34a3c1558f0904e1"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 00, 8 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "49920a3d19cb8c62032b34bce702735f"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 00, 16 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "763cbcde81df9131bf897712c088edad"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 00, 17 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d4c3755646281536cc5905554e445161"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 02, 8 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "02020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d2832e02d80e6c522c901e3f93d32016"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 02, 16 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "02020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0fb2bf75e92b1ec9818951c38941c7b9"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 02, 17 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "02020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "58b4cf1091b1033efd1ed5e53e7d08ea"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 04, 8 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "04040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "18ce4e58c2e274a2dfae0e57e54ae4bc"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 04, 16 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "04040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9f0be850e5a5bc3ff1786a80439e5b65"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 04, 17 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "04040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a2d210116f49954dcbb1a6ac2ac556c6"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 06, 8 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "06060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6cc0eda77ff75cad8b9be907d1aaafaa"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 06, 16 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "06060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cc1a753e6d60ebc29cdd26565112d42d"
+        }
+      }
+    },
+    {
+      "name": "aes128, the key all 06, 17 bytes",
+      "params": {
+        "cipher": "aes128",
+        "key": {
+          "hex": "06060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "24ffbf24fdb6221e13fcd9c5fc60f08f"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 00, 8 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1b43ad87164d0b9d48c94449078307d8"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 00, 16 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0b50e605fa899faa74f4a9b83c54ee7b"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 00, 17 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c4c26ed6443cd9add2a1b2e64a180f4d"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 02, 8 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "020202020202020202020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "621191e2411cc9bab63bf20cbbf7c7e6"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 02, 16 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "020202020202020202020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bdb68725e0058c3f759c637f3620da8c"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 02, 17 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "020202020202020202020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "71e28ddcc77e8a595309f3c481d4b815"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 04, 8 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "040404040404040404040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ee9cb421029f5e7a007c307ea7eac3d1"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 04, 16 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "040404040404040404040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "eaa739e1b8b8d74ddc325679a0978d82"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 04, 17 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "040404040404040404040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "27847bce59afc27aefc2b6d259b640dc"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 06, 8 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "060606060606060606060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ccfdb0d377dc0240cd8823f7e2d3e18b"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 06, 16 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "060606060606060606060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "94b501f29a91af923c3880b91a5d504a"
+        }
+      }
+    },
+    {
+      "name": "aes192, the key all 06, 17 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "060606060606060606060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7bb482f871449fc46005430bdd203ad0"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 00, 8 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e9fd9a3d1231e0470d80b38918c473d8"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 00, 16 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9211053c558ae90ec0af4057758c3cec"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 00, 17 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6800d56e8d951f6a8fc1f4893e2ef768"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 02, 8 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0202020202020202020202020202020202020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "33339d5f46b706b43bcd4f3fe37ea9c8"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 02, 16 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0202020202020202020202020202020202020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cbda877b5ea62f5318463f2951245e1b"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 02, 17 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0202020202020202020202020202020202020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3812c3f16823124d1d804040e3e21530"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 04, 8 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0404040404040404040404040404040404040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e746b494f42b63f3ce6d77fab220deba"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 04, 16 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0404040404040404040404040404040404040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fecac281948bcadb83727309ef2fda98"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 04, 17 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0404040404040404040404040404040404040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bb2fbe65e4990957e1d1d93c3db49610"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 06, 8 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0606060606060606060606060606060606060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "45a866e4688e98be350671ed2af1a75d"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 06, 16 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0606060606060606060606060606060606060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b9a9aa7865cc0b048b338862d5768776"
+        }
+      }
+    },
+    {
+      "name": "aes256, the key all 06, 17 bytes",
+      "params": {
+        "cipher": "aes256",
+        "key": {
+          "hex": "0606060606060606060606060606060606060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "924cbaa456002bfe6fa19c373b56dc8f"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 00, 8 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dd1bf6e1eca3c115"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 00, 16 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3e999638adde9c89"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 00, 17 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6678edf18facb1d4"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 02, 8 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "02020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "07db3f5a737c1ac0"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 02, 16 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "02020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01965132f6dee522"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 02, 17 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "02020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bb896a2177aaf2b7"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 04, 8 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "04040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c151a7ef12bac5d"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 04, 16 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "04040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0a62e64e5b77c28d"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 04, 17 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "04040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "066208203f14de38"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 06, 8 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "06060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "546963e4695c8613"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 06, 16 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "06060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6cc1acc9396675f6"
+        }
+      }
+    },
+    {
+      "name": "tdes2key, the key all 06, 17 bytes",
+      "params": {
+        "cipher": "tdes2key",
+        "key": {
+          "hex": "06060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6ddd49772700afd7"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 00, 8 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dd1bf6e1eca3c115"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 00, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3e999638adde9c89"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 00, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "000000000000000000000000000000000000000000000000"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6678edf18facb1d4"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 02, 8 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "020202020202020202020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "07db3f5a737c1ac0"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 02, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "020202020202020202020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01965132f6dee522"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 02, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "020202020202020202020202020202020202020202020202"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "bb896a2177aaf2b7"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 04, 8 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "040404040404040404040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c151a7ef12bac5d"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 04, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "040404040404040404040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0a62e64e5b77c28d"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 04, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "040404040404040404040404040404040404040404040404"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "066208203f14de38"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 06, 8 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "060606060606060606060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "546963e4695c8613"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 06, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "060606060606060606060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6cc1acc9396675f6"
+        }
+      }
+    },
+    {
+      "name": "tdes3key, the key all 06, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "060606060606060606060606060606060606060606060606"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6ddd49772700afd7"
+        }
+      }
+    }
+  ]
+}

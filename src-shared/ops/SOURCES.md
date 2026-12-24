@@ -46,6 +46,7 @@ is held to them before it writes or checks anything.
 | --- | --- |
 | Checksum (22) | RFC 1071 section 3's worked sum, `ddf2`, and its complement; the Wikipedia articles on Fletcher's checksum (three texts, each in 16, 32 and 64 bits), the Internet checksum (an IPv4 header, `b861`), Intel HEX (its seven records) and NMEA 0183 (three sentences) |
 | Luhn (4) | 3GPP TS 23.003 (18.0.0) annex B.3's IMEI and the Wikipedia article's account number, each with and without its check digit |
+| CMAC (21, and 96 in `cavp.json`) | NIST's *Examples with Intermediate Values* for SP 800-38B (`AES_CMAC.pdf`, `TDES_CMAC.pdf`: 4 for each of the 5 ciphers) and RFC 4493 section 4's fourth message; the MACs of NIST's CAVP files `CMACGenAES192.rsp` and `CMACGenTDES3.rsp` (`cmactestvectors.zip`, CAVS 11.0) that aren't cut. The oracle is held to all 1,968 of that archive, the cut and the wrong ones too, when it writes them |
 
 ## AES, ChaCha20, ChaCha20-Poly1305, ML-KEM and ML-DSA
 

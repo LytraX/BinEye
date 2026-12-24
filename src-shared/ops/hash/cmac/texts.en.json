@@ -1,0 +1,39 @@
+{
+  "title": "CMAC",
+  "description": "CMAC (NIST SP 800-38B, RFC 4493) of the message with a key, on AES or Triple DES: a MAC made with a block cipher instead of a hash. It's one block: 16 bytes with AES, 8 with Triple DES. For a shorter one take its first bytes with Slice.",
+  "ports": {
+    "in": {
+      "label": "Message",
+      "tooltip": "The bytes to authenticate (a text as its UTF-8 bytes), or a list of them, each with the same key"
+    },
+    "out": {
+      "label": "MAC",
+      "tooltip": "16 bytes with AES, 8 with Triple DES"
+    }
+  },
+  "params": {
+    "cipher": {
+      "label": "Cipher",
+      "tooltip": "The block cipher CMAC is built on. 3DES 2-key uses K1 again as K3. The key's length must be the cipher's",
+      "values": {
+        "aes128": "AES-128",
+        "aes192": "AES-192",
+        "aes256": "AES-256",
+        "tdes2key": "3DES 2-key",
+        "tdes3key": "3DES 3-key"
+      }
+    },
+    "key": {
+      "label": "Key",
+      "tooltip": "16 bytes for AES-128 and 3DES 2-key, 24 for AES-192 and 3DES 3-key, 32 for AES-256. It can be wired from another node"
+    }
+  },
+  "errors": {
+    "keyLength": "{{cipher}} takes a key of {{need}} bytes: this one is {{size}} bytes"
+  },
+  "examples": {
+    "aes": "The MAC of a message of 16 bytes, exactly one block.",
+    "triple-des": "Triple DES gives 8 bytes. A message with no bytes has a MAC too.",
+    "short-mac": "Slice keeps the first four bytes of the MAC, for a protocol that sends a short one."
+  }
+}

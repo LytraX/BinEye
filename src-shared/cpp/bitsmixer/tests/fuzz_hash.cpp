@@ -1,9 +1,9 @@
 // The hashes, HMAC and the checksums (MD4, RIPEMD-160, Whirlpool, and HMAC on
-// them; xxHash, MurmurHash3 and FNV, each variant, seeds from the parameter bytes): a
+// them; CMAC; xxHash, MurmurHash3 and FNV, each variant, seeds from the parameter bytes): a
 // libFuzzer target. The fuzzer's bytes: a mode
 // byte, three parameter bytes, then the rest, the input. Each mode is one op with its parameters
 // (every hash and variant, HMAC on every hash with a key cut from the input, every CRC preset and
-// a Custom model from the parameter bytes, Adler-32); it runs:
+// a Custom model from the parameter bytes, Adler-32, every kind of Checksum); it runs:
 // - whole: the input as one rope, fed as its pieces lie;
 // - in pieces of 1 to N bytes, N and the seed from the parameter bytes (FeedPlan::Random), on the
 //   input as a rope cut at places they pick, in a store of 4 KiB chunks.
@@ -93,7 +93,7 @@ Case caseOf(uint8_t mode, uint8_t a, uint8_t b, std::vector<uint8_t>& in) {
         in.erase(in.begin(), in.begin() + static_cast<long>(n));
         return k;
     };
-    switch (mode % 18) {
+    switch (mode % 20) {
     case 0:
         return {"hash.md5.digest", {}};
     case 1:
@@ -112,7 +112,7 @@ Case caseOf(uint8_t mode, uint8_t a, uint8_t b, std::vector<uint8_t>& in) {
                  {"length", RawParam::ofInt(1 + b * 3)}}};
     case 5:
     case 6: {
-        bool big = mode % 18 == 5;
+        bool big = mode % 20 == 5;
         RawParams p{{"length", RawParam::ofInt(1 + b % (big ? 64 : 32))}};
         if (a & 1) p["key"] = RawParam::ofBytes(takeKey(big ? 64 : 32));
         return {big ? "hash.blake2.blake2b" : "hash.blake2.blake2s", p};
@@ -175,6 +175,22 @@ Case caseOf(uint8_t mode, uint8_t a, uint8_t b, std::vector<uint8_t>& in) {
         const char* v[] = {"x86v32", "x86v128", "x64v128"};
         uint32_t seed = static_cast<uint32_t>((uint64_t{a} << 8 | b) * 0x9E3779B1u);
         return {"hash.murmur3.digest", {{"variant", s(v[a % 3])}, {"seed", RawParam::ofInt(seed)}}};
+    }
+    case 17: {
+        const char* kinds[] = {"sum8",     "sum16",      "sum32",      "xor8",
+                               "internet", "fletcher16", "fletcher32", "fletcher64"};
+        const char* complements[] = {"none", "ones", "twos"};
+        return {"hash.simple.checksum",
+                {{"kind", s(kinds[a % 8])},
+                 {"complement", s(complements[b % 3])},
+                 {"order", s(b & 128 ? "big" : "little")}}};
+    }
+    case 18: {
+        const char* v[] = {"aes128", "aes192", "aes256", "tdes2key", "tdes3key"};
+        const size_t bytes[] = {16, 24, 32, 16, 24};
+        std::vector<uint8_t> k(bytes[a % 5]);
+        for (size_t i = 0; i < k.size(); ++i) k[i] = static_cast<uint8_t>(b * (i + 1) + a);
+        return {"hash.cmac.digest", {{"cipher", s(v[a % 5])}, {"key", RawParam::ofBytes(k)}}};
     }
     default: {
         const char* v[] = {"fnv1v32", "fnv1av32", "fnv1v64", "fnv1av64"};

@@ -1,0 +1,86 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.cmac.digest",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": [
+    "cmac",
+    "mac",
+    "aes-cmac",
+    "des-cmac",
+    "3des",
+    "tdes",
+    "triple des",
+    "omac",
+    "omac1",
+    "cbc-mac",
+    "rfc 4493",
+    "sp 800-38b",
+    "message authentication"
+  ],
+  "since": "4.4.0",
+  "inputs": [
+    {
+      "id": "in",
+      "type": "bytes"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "out",
+      "type": "bytes"
+    }
+  ],
+  "params": [
+    {
+      "id": "cipher",
+      "type": "enum",
+      "values": ["aes128", "aes192", "aes256", "tdes2key", "tdes3key"],
+      "default": "aes128",
+      "control": "choice"
+    },
+    {
+      "id": "key",
+      "type": "bytes",
+      "control": "bytes",
+      "action": "generate",
+      "lenBy": {
+        "param": "cipher",
+        "len": { "aes128": 16, "aes192": 24, "aes256": 32, "tdes2key": 16, "tdes3key": 24 }
+      },
+      "default": {
+        "hex": ""
+      },
+      "constraint": {
+        "len": [16, 24, 32]
+      },
+      "port": {
+        "type": "bytes",
+        "constraint": {
+          "len": [16, 24, 32]
+        }
+      }
+    }
+  ],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": {
+    "unknown": true
+  },
+  "limits": {
+    "maxInput": null
+  },
+  "engines": {
+    "native": true,
+    "wasm": true
+  },
+  "failsOnInput": false,
+  "purity": "pure",
+  "notes": [],
+  "library": {
+    "vcpkg": "openssl",
+    "version": "3.6.5",
+    "license": "Apache-2.0"
+  }
+}
