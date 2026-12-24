@@ -51,8 +51,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "6C",
-          "offset": "0",
           "nibble": "C"
         }
       }
@@ -71,8 +69,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "6D",
-          "offset": "0",
           "nibble": "D"
         }
       }
@@ -90,10 +86,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "6F",
-          "offset": "0"
-        }
+        "values": {}
       }
     },
     {
@@ -127,8 +120,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "5C",
-          "offset": "1",
           "nibble": "C"
         }
       }
@@ -147,8 +138,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "5D",
-          "offset": "1",
           "nibble": "D"
         }
       }
@@ -166,10 +155,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "5F",
-          "offset": "1"
-        }
+        "values": {}
       }
     },
     {
@@ -203,8 +189,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "3C",
-          "offset": "2",
           "nibble": "C"
         }
       }
@@ -223,8 +207,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "3D",
-          "offset": "2",
           "nibble": "D"
         }
       }
@@ -242,10 +224,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "3F",
-          "offset": "2"
-        }
+        "values": {}
       }
     },
     {
@@ -279,8 +258,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "1C",
-          "offset": "7",
           "nibble": "C"
         }
       }
@@ -299,8 +276,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "1D",
-          "offset": "7",
           "nibble": "D"
         }
       }
@@ -318,10 +293,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "1F",
-          "offset": "7"
-        }
+        "values": {}
       }
     },
     {
@@ -355,8 +327,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "6C",
-          "offset": "8",
           "nibble": "C"
         }
       }
@@ -375,8 +345,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "6D",
-          "offset": "8",
           "nibble": "D"
         }
       }
@@ -394,10 +362,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "6F",
-          "offset": "8"
-        }
+        "values": {}
       }
     },
     {
@@ -413,10 +378,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "8F",
-          "offset": "254"
-        }
+        "values": {}
       }
     },
     {
@@ -432,10 +394,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "FF",
-          "offset": "0"
-        }
+        "values": {}
       }
     },
     {
@@ -451,10 +410,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "FF",
-          "offset": "1"
-        }
+        "values": {}
       }
     },
     {
@@ -490,10 +446,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "3F",
-          "offset": "1"
-        }
+        "values": {}
       }
     },
     {
@@ -549,10 +502,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "1F",
-          "offset": "0"
-        }
+        "values": {}
       }
     },
     {
@@ -629,8 +579,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "0D",
-          "offset": "0",
           "nibble": "D"
         }
       }
@@ -779,10 +727,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "FF",
-          "offset": "0"
-        }
+        "values": {}
       }
     },
     {
@@ -798,10 +743,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "FF",
-          "offset": "1"
-        }
+        "values": {}
       }
     },
     {
@@ -858,8 +800,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "2C",
-          "offset": "0",
           "nibble": "C"
         }
       }
@@ -918,8 +858,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "0C",
-          "offset": "1",
           "nibble": "C"
         }
       }
@@ -977,10 +915,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "0F",
-          "offset": "1"
-        }
+        "values": {}
       }
     },
     {
@@ -1034,8 +969,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C2",
-          "offset": "0",
           "nibble": "C"
         }
       }
@@ -1055,8 +988,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D2",
-          "offset": "0",
           "nibble": "D"
         }
       }
@@ -1075,10 +1006,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "F2",
-          "offset": "0"
-        }
+        "values": {}
       }
     },
     {
@@ -1114,8 +1042,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C3",
-          "offset": "1",
           "nibble": "C"
         }
       }
@@ -1135,8 +1061,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D3",
-          "offset": "1",
           "nibble": "D"
         }
       }
@@ -1155,10 +1079,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "F3",
-          "offset": "1"
-        }
+        "values": {}
       }
     },
     {
@@ -1194,8 +1115,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C1",
-          "offset": "2",
           "nibble": "C"
         }
       }
@@ -1215,8 +1134,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D1",
-          "offset": "2",
           "nibble": "D"
         }
       }
@@ -1235,10 +1152,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "F1",
-          "offset": "2"
-        }
+        "values": {}
       }
     },
     {
@@ -1274,8 +1188,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C4",
-          "offset": "7",
           "nibble": "C"
         }
       }
@@ -1295,8 +1207,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D4",
-          "offset": "7",
           "nibble": "D"
         }
       }
@@ -1315,10 +1225,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "F4",
-          "offset": "7"
-        }
+        "values": {}
       }
     },
     {
@@ -1354,8 +1261,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C2",
-          "offset": "8",
           "nibble": "C"
         }
       }
@@ -1375,8 +1280,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D2",
-          "offset": "8",
           "nibble": "D"
         }
       }
@@ -1395,10 +1298,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "F2",
-          "offset": "8"
-        }
+        "values": {}
       }
     },
     {
@@ -1415,10 +1315,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "F2",
-          "offset": "254"
-        }
+        "values": {}
       }
     },
     {
@@ -1435,10 +1332,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "FF",
-          "offset": "0"
-        }
+        "values": {}
       }
     },
     {
@@ -1455,10 +1349,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "FF",
-          "offset": "1"
-        }
+        "values": {}
       }
     },
     {
@@ -1475,10 +1366,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "F3",
-          "offset": "1"
-        }
+        "values": {}
       }
     },
     {
@@ -1537,10 +1425,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "F1",
-          "offset": "0"
-        }
+        "values": {}
       }
     },
     {
@@ -1800,10 +1685,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "FF",
-          "offset": "0"
-        }
+        "values": {}
       }
     },
     {
@@ -1820,10 +1702,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "FF",
-          "offset": "1"
-        }
+        "values": {}
       }
     },
     {
@@ -1840,10 +1719,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "F2",
-          "offset": "0"
-        }
+        "values": {}
       }
     },
     {
@@ -1944,10 +1820,7 @@
       },
       "error": {
         "key": "encode.bcd.decode.errors.endF",
-        "values": {
-          "byte": "F0",
-          "offset": "1"
-        }
+        "values": {}
       }
     },
     {
@@ -2019,8 +1892,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "7C",
-          "offset": "0",
           "nibble": "C"
         }
       }
@@ -2039,8 +1910,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "7D",
-          "offset": "0",
           "nibble": "D"
         }
       }
@@ -2093,8 +1962,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "1C",
-          "offset": "1",
           "nibble": "C"
         }
       }
@@ -2113,8 +1980,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "1D",
-          "offset": "1",
           "nibble": "D"
         }
       }
@@ -2167,8 +2032,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "7C",
-          "offset": "2",
           "nibble": "C"
         }
       }
@@ -2187,8 +2050,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "7D",
-          "offset": "2",
           "nibble": "D"
         }
       }
@@ -2241,8 +2102,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "0C",
-          "offset": "7",
           "nibble": "C"
         }
       }
@@ -2261,8 +2120,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "0D",
-          "offset": "7",
           "nibble": "D"
         }
       }
@@ -2315,8 +2172,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "0C",
-          "offset": "8",
           "nibble": "C"
         }
       }
@@ -2335,8 +2190,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "0D",
-          "offset": "8",
           "nibble": "D"
         }
       }
@@ -2577,8 +2430,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "0D",
-          "offset": "0",
           "nibble": "D"
         }
       }
@@ -2802,8 +2653,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "2C",
-          "offset": "0",
           "nibble": "C"
         }
       }
@@ -2862,8 +2711,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "0C",
-          "offset": "1",
           "nibble": "C"
         }
       }
@@ -2976,8 +2823,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C8",
-          "offset": "0",
           "nibble": "C"
         }
       }
@@ -2997,8 +2842,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D8",
-          "offset": "0",
           "nibble": "D"
         }
       }
@@ -3054,8 +2897,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C6",
-          "offset": "1",
           "nibble": "C"
         }
       }
@@ -3075,8 +2916,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D6",
-          "offset": "1",
           "nibble": "D"
         }
       }
@@ -3132,8 +2971,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C8",
-          "offset": "2",
           "nibble": "C"
         }
       }
@@ -3153,8 +2990,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D8",
-          "offset": "2",
           "nibble": "D"
         }
       }
@@ -3210,8 +3045,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C3",
-          "offset": "7",
           "nibble": "C"
         }
       }
@@ -3231,8 +3064,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D3",
-          "offset": "7",
           "nibble": "D"
         }
       }
@@ -3288,8 +3119,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C7",
-          "offset": "8",
           "nibble": "C"
         }
       }
@@ -3309,8 +3138,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D7",
-          "offset": "8",
           "nibble": "D"
         }
       }
@@ -3819,8 +3646,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "C2",
-          "offset": "0",
           "nibble": "C"
         }
       }
@@ -3840,8 +3665,6 @@
       "error": {
         "key": "encode.bcd.decode.errors.signAtEnd",
         "values": {
-          "byte": "D2",
-          "offset": "0",
           "nibble": "D"
         }
       }

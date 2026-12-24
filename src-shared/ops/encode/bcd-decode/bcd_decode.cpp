@@ -57,11 +57,11 @@ private:
         const bool packed = p_.format == spec::Format::packed;
         // What isn't a digit, but would be with another choice, is said with that choice
         if (packed && !p_.filler && second == 15 && (b == 0xFF || first < 10) && endsInF(in))
-            refuse(spec::errors::endF, b, -1);
+            throw InputError(spec::errors::endF);
         digit(w, first, b);
         const bool last = at_ + 1 == in.size();
         if (packed && last && (second == 0xC || second == 0xD) && !filled_)
-            refuse(spec::errors::signAtEnd, b, second);
+            throw InputError(spec::errors::signAtEnd, {{"nibble", std::string(1, kHex[second])}});
         if (packed || !last) digit(w, second, b);
     }
 

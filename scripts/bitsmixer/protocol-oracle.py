@@ -545,9 +545,9 @@ def bcd_decode(p, ins):
             refuse("afterFiller", i)
         if i < end and h not in "0123456789":
             if p["format"] == "packed" and not halves[i:].strip("F"):
-                raise Refused("endF", byte=f"{data[i // 2]:02X}", offset=i // 2)
+                raise Refused("endF")
             if p["format"] == "packed" and halves[i:] in ("C", "D"):
-                refuse("signAtEnd", i)
+                raise Refused("signAtEnd", nibble=h)
             refuse("notDigit", i)
     return {"out": (minus + halves[:end]).encode()}
 

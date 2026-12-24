@@ -21,8 +21,8 @@
     }
   },
   "errors": {
-    "negative": "{{value}} is below zero. Choose Signed for WebAssembly and DWARF, ZigZag for Protobuf's sint32 and sint64, or int32/int64",
-    "negativeItem": "Item {{position}}, {{value}}, is below zero. Choose Signed for WebAssembly and DWARF, ZigZag for Protobuf's sint32 and sint64, or int32/int64",
+    "negative": "{{value}} is below zero: choose Signed (WebAssembly, DWARF), ZigZag (Protobuf's sint32, sint64) or int32/int64",
+    "negativeItem": "Item {{position}}, {{value}}, is below zero: choose Signed (WebAssembly, DWARF), ZigZag (Protobuf's sint32, sint64) or int32/int64",
     "notInt64": "{{value}} doesn't fit an int64: 64 bits, one of them for the sign",
     "notInt64Item": "Item {{position}}, {{value}}, doesn't fit an int64: 64 bits, one of them for the sign",
     "isFloat": "{{value}} is a float: LEB128 holds integers",
