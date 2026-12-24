@@ -5492,8 +5492,7 @@ Every BinEye dialog, Words' and BitsMixer's (`utils/dialog-folders.ts`, installe
   dialog in the folder of the last file saved, each kept on its own in the settings
   (`bineye.dialogs.openFolder`, `bineye.dialogs.saveFolder` in the storage file, HOST.md), so they
   last across runs. The host's `showOpenDialog` and `showSaveDialog` take the folder as their last
-  argument: Windows' `IFileOpenDialog::SetFolder` and the save dialog's `lpstrInitialDir`, macOS's
-  `directoryURL`, GTK's `gtk_file_chooser_set_current_folder`. A folder that's gone is passed over:
+  argument: Windows' `IFileDialog::SetFolder`, macOS's `directoryURL`, GTK's `gtk_file_chooser_set_current_folder`. A folder that's gone is passed over:
   the OS's default, silently. A sheet that has a file is saved again (Save As) starting in its own
   folder.
   - **Why Windows didn't remember:** its own memory (`ComDlg32\LastVisitedPidlMRU`) is one folder

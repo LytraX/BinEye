@@ -2254,9 +2254,8 @@ export class Documents {
     const w = globalThis as unknown as Partial<DesktopBindings>;
     if (!w.showSaveDialog) return;
     const d = useDocStore.getState();
-    const name = d.name.endsWith(BITSMIXER_EXTENSION) ? d.name : `${d.name}${BITSMIXER_EXTENSION}`;
     const r = await w.showSaveDialog(
-      name,
+      d.name,
       i18n.t('tools.bitsmixer.document.fileType'),
       `*${BITSMIXER_EXTENSION}`,
       BITSMIXER_EXTENSION.slice(1),

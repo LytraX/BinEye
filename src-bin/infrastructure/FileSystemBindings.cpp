@@ -1,4 +1,5 @@
 #include "FileSystemBindings.h"
+#include "SaveName.h"
 #include "SidebarWindow.h"
 #ifdef BINEYE_HAS_ENGINE
 #include "bitsmixer/Bindings.h"
@@ -13,7 +14,6 @@
 
 #ifdef _WIN32
 #include <windows.h>
-#include <commdlg.h>
 #include <shobjidl.h>
 #include <functional>
 #include <thread>
@@ -293,78 +293,122 @@ void showOpenDialogAsync(const std::string& filterName, const std::string& filte
     }).detach();
 }
 
+namespace {
+// Windows' dialog adds the ending to a name that has none it knows: "x.bineye" stays as it is. The
+// name is completed here, and the question before a file is replaced is about the completed one.
+class SaveDialogEvents : public OpenDialogEvents {
+public:
+    explicit SaveDialogEvents(const std::string& ending)
+        : OpenDialogEvents([](IFileDialog*) {}), ending_(ending) {}
+
+    HRESULT __stdcall OnFileOk(IFileDialog* dialog) override {
+        IShellItem* item = nullptr;
+        if (FAILED(dialog->GetResult(&item)) || !item) return S_OK;
+        const std::wstring chosen = pathOf(item);
+        item->Release();
+        path_ = completed(dialog, chosen);
+        if (path_ == chosen || GetFileAttributesW(path_.c_str()) == INVALID_FILE_ATTRIBUTES)
+            return S_OK;
+        const std::wstring question = path_.substr(path_.find_last_of(L"\\/") + 1) +
+                                      L" already exists.\nDo you want to replace it?";
+        HWND window = nullptr;
+        IOleWindow* own = nullptr;
+        if (SUCCEEDED(dialog->QueryInterface(IID_PPV_ARGS(&own)))) {
+            own->GetWindow(&window);
+            own->Release();
+        }
+        return MessageBoxW(window, question.c_str(), L"Confirm Save As",
+                           MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES
+                   ? S_OK
+                   : S_FALSE;
+    }
+    HRESULT __stdcall OnOverwrite(IFileDialog* dialog, IShellItem* item,
+                                  FDE_OVERWRITE_RESPONSE* response) override {
+        const std::wstring chosen = pathOf(item);
+        *response = completed(dialog, chosen) == chosen ? FDEOR_DEFAULT : FDEOR_ACCEPT;
+        return S_OK;
+    }
+    const std::wstring& path() const {
+        return path_;
+    }
+
+private:
+    static std::wstring pathOf(IShellItem* item) {
+        std::wstring path;
+        PWSTR wide = nullptr;
+        if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &wide)) && wide) {
+            path = wide;
+            CoTaskMemFree(wide);
+        }
+        return path;
+    }
+    std::wstring completed(IFileDialog* dialog, const std::wstring& chosen) const {
+        std::wstring path = chosen;
+        PWSTR typed = nullptr;
+        // "x.bitsmixer" typed has the whole ending after it by now
+        if (SUCCEEDED(dialog->GetFileName(&typed)) && typed) {
+            const std::wstring name = typed, whole = L"." + wideOf(ending_);
+            CoTaskMemFree(typed);
+            const std::wstring added = name + whole;
+            if (!ending_.empty() && path.size() > added.size() &&
+                path.compare(path.size() - added.size(), added.size(), added) == 0)
+                path.resize(path.size() - whole.size());
+        }
+        return wideOf(SaveName::completePath(utf8Of(path.c_str()), ending_));
+    }
+
+    std::string ending_;
+    std::wstring path_;
+};
+} // namespace
+
 std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
                            const std::string& filterExtensions, const std::string& defaultExt,
                            const std::string& folder) {
-    std::wstring start = existingFolder(folder);
-    OPENFILENAMEW ofn;
-    wchar_t szFile[MAX_PATH] = {0};
-
-    // Convert suggested name to wide string
-    if (!suggestedName.empty()) {
-        MultiByteToWideChar(CP_UTF8, 0, suggestedName.c_str(), -1, szFile, MAX_PATH);
+    const std::string cancelled = createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
+    IFileSaveDialog* dialog = nullptr;
+    const HRESULT init =
+        CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    if (FAILED(CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(&dialog)))) {
+        if (SUCCEEDED(init)) CoUninitialize();
+        return cancelled;
     }
-
-    // Build filter string
-    std::wstring filterStr;
-    if (!filterName.empty() && !filterExtensions.empty()) {
-        int nameSize = MultiByteToWideChar(CP_UTF8, 0, filterName.c_str(), -1, NULL, 0);
-        std::wstring wFilterName(nameSize - 1, 0);
-        MultiByteToWideChar(CP_UTF8, 0, filterName.c_str(), -1, &wFilterName[0], nameSize);
-
-        int extSize = MultiByteToWideChar(CP_UTF8, 0, filterExtensions.c_str(), -1, NULL, 0);
-        std::wstring wExtensions(extSize - 1, 0);
-        MultiByteToWideChar(CP_UTF8, 0, filterExtensions.c_str(), -1, &wExtensions[0], extSize);
-
-        filterStr = wFilterName + L" (" + wExtensions + L")";
-        filterStr.push_back(L'\0');
-        filterStr += wExtensions;
-        filterStr.push_back(L'\0');
-    }
-
-    if (filterStr.empty() || !isAllFiles(filterExtensions)) {
-        filterStr += L"All Files (*.*)";
-        filterStr.push_back(L'\0');
-        filterStr += L"*.*";
-        filterStr.push_back(L'\0');
-    }
-
-    // Convert default extension
-    std::wstring wDefExt;
-    if (!defaultExt.empty()) {
-        int defExtSize = MultiByteToWideChar(CP_UTF8, 0, defaultExt.c_str(), -1, NULL, 0);
-        wDefExt.resize(defExtSize - 1);
-        MultiByteToWideChar(CP_UTF8, 0, defaultExt.c_str(), -1, &wDefExt[0], defExtSize);
-    }
-
-    ZeroMemory(&ofn, sizeof(ofn));
-    ofn.lStructSize = sizeof(ofn);
-    const DialogOwner owner;
-    ofn.hwndOwner = owner.window();
-    ofn.lpstrFile = szFile;
-    ofn.nMaxFile = sizeof(szFile) / sizeof(wchar_t);
-    ofn.lpstrFilter = filterStr.c_str();
-    ofn.nFilterIndex = 1;
-    ofn.lpstrFileTitle = NULL;
-    ofn.nMaxFileTitle = 0;
+    const std::wstring label = wideOf(filterName) + L" (" + wideOf(filterExtensions) + L")";
+    const std::wstring pattern = wideOf(filterExtensions), ending = wideOf(defaultExt);
+    std::vector<COMDLG_FILTERSPEC> types;
+    if (!filterName.empty() && !filterExtensions.empty())
+        types.push_back({label.c_str(), pattern.c_str()});
+    if (types.empty() || !isAllFiles(filterExtensions))
+        types.push_back({L"All Files (*.*)", L"*.*"});
+    dialog->SetFileTypes(static_cast<UINT>(types.size()), types.data());
+    dialog->SetFileName(wideOf(SaveName::complete(suggestedName, defaultExt)).c_str());
+    if (!ending.empty()) dialog->SetDefaultExtension(ending.c_str());
+    FILEOPENDIALOGOPTIONS options = 0;
+    dialog->GetOptions(&options);
+    dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_NOCHANGEDIR |
+                       FOS_OVERWRITEPROMPT);
     // The folder of the last file saved, or the sheet's own
-    ofn.lpstrInitialDir = start.empty() ? NULL : start.c_str();
-    ofn.lpstrDefExt = wDefExt.empty() ? NULL : wDefExt.c_str();
-    ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
-
-    owner.disableOthers();
-    const BOOL chosen = GetSaveFileNameW(&ofn);
-    owner.enableOthers();
-    if (chosen == TRUE) {
-        // Convert wide string to UTF-8
-        int size_needed = WideCharToMultiByte(CP_UTF8, 0, szFile, -1, NULL, 0, NULL, NULL);
-        std::string path(size_needed - 1, 0);
-        WideCharToMultiByte(CP_UTF8, 0, szFile, -1, &path[0], size_needed, NULL, NULL);
-
-        return createPathResponse(true, path);
+    const std::wstring start = existingFolder(folder);
+    IShellItem* at = nullptr;
+    if (!start.empty() &&
+        SUCCEEDED(SHCreateItemFromParsingName(start.c_str(), nullptr, IID_PPV_ARGS(&at)))) {
+        dialog->SetFolder(at);
+        at->Release();
     }
 
-    return createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
+    SaveDialogEvents events(defaultExt);
+    DWORD cookie = 0;
+    const bool advised = SUCCEEDED(dialog->Advise(&events, &cookie));
+    const DialogOwner owner;
+    owner.disableOthers();
+    const HRESULT shown = advised ? dialog->Show(owner.window()) : E_FAIL;
+    owner.enableOthers();
+    if (advised) dialog->Unadvise(cookie);
+    dialog->Release();
+    if (SUCCEEDED(init)) CoUninitialize();
+    if (FAILED(shown) || events.path().empty()) return cancelled;
+    return createPathResponse(true, utf8Of(events.path().c_str()));
 }
 
 #elif defined(__APPLE__)
@@ -453,36 +497,48 @@ std::string showOpenDialog([[maybe_unused]] const std::string& filterName,
     }
 }
 
+// The panel's own question, about a name that isn't the one it gave
+static bool askReplace(NSString* path) {
+    NSAlert* alert = [[[NSAlert alloc] init] autorelease];
+    alert.alertStyle = NSAlertStyleWarning;
+    alert.messageText =
+        [NSString stringWithFormat:@"“%@” already exists. Do you want to replace it?",
+                                   path.lastPathComponent];
+    alert.informativeText = @"Replacing it will overwrite its current contents.";
+    [alert addButtonWithTitle:@"Cancel"];
+    [alert addButtonWithTitle:@"Replace"].hasDestructiveAction = YES;
+    return [alert runModal] == NSAlertSecondButtonReturn;
+}
+
 std::string showSaveDialog(const std::string& suggestedName,
                            [[maybe_unused]] const std::string& filterName,
-                           const std::string& filterExtensions,
-                           [[maybe_unused]] const std::string& defaultExt, const std::string& folder) {
+                           const std::string& filterExtensions, const std::string& defaultExt,
+                           const std::string& folder) {
     @autoreleasepool {
         NSSavePanel* panel = [NSSavePanel savePanel];
         if (NSURL* start = existingFolderURL(folder)) panel.directoryURL = start;
 
-        // Parse extensions -> the allowed content types; a chosen name keeps one of their
-        // extensions, and no other can be typed in
-        if (!filterExtensions.empty()) {
+        if (defaultExt.empty()) {
             NSArray<UTType*>* types = allowedTypesFromExtensions(filterExtensions);
-            if (types.count > 0) {
-                panel.allowedContentTypes = types;
-                [panel setAllowsOtherFileTypes:NO];
-            }
+            if (types.count > 0) panel.allowedContentTypes = types;
         }
 
         if (!suggestedName.empty()) {
-            NSString* nameStr = [NSString stringWithUTF8String:suggestedName.c_str()];
-            [panel setNameFieldStringValue:nameStr];
+            // Shown whole: hidden, the ending's last part is added to every name, "x.json" too
+            panel.extensionHidden = NO;
+            const std::string name = SaveName::complete(suggestedName, defaultExt);
+            [panel setNameFieldStringValue:[NSString stringWithUTF8String:name.c_str()]];
         }
 
-        NSModalResponse response = runPanel(panel);
-
-        if (response == NSModalResponseOK) {
-            NSURL* url = [panel URL];
-            NSString* path = [url path];
-            std::string pathStr([path UTF8String]);
-            return createPathResponse(true, pathStr);
+        // Typing over what the panel selects leaves the ending's last part, typing over all of it
+        // none, and the panel asks about a file under the name as typed
+        while (runPanel(panel) == NSModalResponseOK) {
+            const std::string typed = panel.URL.path.UTF8String;
+            const std::string path = SaveName::completePath(typed, defaultExt);
+            NSString* whole = [NSString stringWithUTF8String:path.c_str()];
+            if (path == typed || ![[NSFileManager defaultManager] fileExistsAtPath:whole] ||
+                askReplace(whole))
+                return createPathResponse(true, path);
         }
 
         return createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
@@ -569,6 +625,57 @@ std::string showOpenDialog(const std::string& filterName, const std::string& fil
     return result;
 }
 
+// GTK's own question, about a name that isn't the one typed
+static bool askReplace(GtkWidget* dialog, const std::string& path) {
+    char* name = g_path_get_basename(path.c_str());
+    GtkWidget* question = gtk_message_dialog_new(
+        GTK_WINDOW(dialog),
+        static_cast<GtkDialogFlags>(GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT),
+        GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE,
+        g_dgettext("gtk30", "A file named “%s” already exists.  Do you want to replace it?"),
+        name);
+    gtk_dialog_add_button(GTK_DIALOG(question), g_dgettext("gtk30", "_Cancel"),
+                          GTK_RESPONSE_CANCEL);
+    gtk_dialog_add_button(GTK_DIALOG(question), g_dgettext("gtk30", "_Replace"),
+                          GTK_RESPONSE_ACCEPT);
+    gtk_dialog_set_default_response(GTK_DIALOG(question), GTK_RESPONSE_CANCEL);
+    const bool replace = gtk_dialog_run(GTK_DIALOG(question)) == GTK_RESPONSE_ACCEPT;
+    gtk_widget_destroy(question);
+    g_free(name);
+    return replace;
+}
+
+// GTK asks about the name as typed: no question when another file will be written
+static GtkFileChooserConfirmation confirmOverwrite(GtkFileChooser* chooser, gpointer ending) {
+    char* filename = gtk_file_chooser_get_filename(chooser);
+    const bool asTyped =
+        filename &&
+        SaveName::completePath(filename, *static_cast<const std::string*>(ending)) == filename;
+    g_free(filename);
+    return asTyped ? GTK_FILE_CHOOSER_CONFIRMATION_CONFIRM
+                   : GTK_FILE_CHOOSER_CONFIRMATION_ACCEPT_FILENAME;
+}
+
+struct ShownName {
+    std::string name;
+    std::string ending;
+};
+
+// GTK selects the name up to its last dot, so typing would leave a part of the ending
+static void selectStem(GtkWidget* widget, gpointer data) {
+    const auto& shown = *static_cast<const ShownName*>(data);
+    if (GTK_IS_ENTRY(widget)) {
+        if (shown.name == gtk_entry_get_text(GTK_ENTRY(widget)))
+            gtk_editable_select_region(
+                GTK_EDITABLE(widget), 0,
+                static_cast<gint>(g_utf8_strlen(
+                    shown.name.c_str(),
+                    static_cast<gssize>(SaveName::stemLength(shown.name, shown.ending)))));
+    } else if (GTK_IS_CONTAINER(widget)) {
+        gtk_container_forall(GTK_CONTAINER(widget), selectStem, data);
+    }
+}
+
 std::string showSaveDialog(const std::string& suggestedName, const std::string& filterName,
                            const std::string& filterExtensions, const std::string& defaultExt,
                            const std::string& folder) {
@@ -585,9 +692,13 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
     startIn(dialog, folder);
 
     gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dialog), TRUE);
+    std::string ending = defaultExt;
+    g_signal_connect(dialog, "confirm-overwrite", G_CALLBACK(confirmOverwrite), &ending);
 
-    if (!suggestedName.empty()) {
-        gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(dialog), suggestedName.c_str());
+    ShownName shown{SaveName::complete(suggestedName, ending), ending};
+    if (!shown.name.empty()) {
+        gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(dialog), shown.name.c_str());
+        g_signal_connect_after(dialog, "map", G_CALLBACK(selectStem), &shown);
     }
 
     // Add file filter
@@ -604,35 +715,19 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
         gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog), filter);
     }
 
-    gint res = gtk_dialog_run(GTK_DIALOG(dialog));
+    std::string path;
+    while (path.empty() && gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
+        char* typed = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
+        if (!typed) continue;
+        path = SaveName::completePath(typed, ending);
+        if (path != typed && g_file_test(path.c_str(), G_FILE_TEST_EXISTS) &&
+            !askReplace(dialog, path))
+            path.clear();
+        g_free(typed);
+    }
 
-    if (res == GTK_RESPONSE_ACCEPT) {
-        char* filename = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
-        std::string path(filename);
-
-        // Ensure default extension if provided and no extension exists
-        if (!defaultExt.empty()) {
-            std::string cleanDefExt = defaultExt;
-            if (cleanDefExt.find("*.") == 0) {
-                cleanDefExt = cleanDefExt.substr(1); // Remove "*", keep "."
-            }
-            if (cleanDefExt[0] != '.') {
-                cleanDefExt = "." + cleanDefExt;
-            }
-
-            // Check if path has any extension
-            size_t lastDot = path.find_last_of('.');
-            size_t lastSlash = path.find_last_of('/');
-            bool hasExtension = (lastDot != std::string::npos &&
-                               (lastSlash == std::string::npos || lastDot > lastSlash));
-
-            if (!hasExtension) {
-                path += cleanDefExt;
-            }
-        }
-
+    if (!path.empty()) {
         result = createPathResponse(true, path);
-        g_free(filename);
     } else {
         result = createPathResponse(false, "", FSB_ERROR_USER_CANCELLED);
     }

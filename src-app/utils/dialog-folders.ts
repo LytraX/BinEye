@@ -6,7 +6,7 @@
  *   dialog in the folder of the last file saved, each kept on its own in the settings
  *   (`settingsStorage`: the desktop's storage file, HOST.md), so they last across runs. The host's
  *   `showOpenDialog` and `showSaveDialog` take the folder as their last argument (Windows'
- *   SetFolder and the save dialog's initial directory, macOS's directoryURL, GTK's current folder);
+ *   SetFolder, macOS's directoryURL, GTK's current folder);
  *   one the OS can't open there (gone since) is passed over by the host, silently. A folder a caller
  *   gives (a sheet's own file's, when it's saved again) wins over the remembered one.
  * - **The web:** `showOpenFilePicker` and `showSaveFilePicker` get an `id`, one for opening and one

@@ -217,8 +217,9 @@ export interface DesktopBindings {
   /** The system's dialog that chooses a folder; `folder`: where it starts, as the open dialog's */
   showFolderDialog?(folder?: string): Promise<DialogResult>;
   /**
-   * `defaultExt` without the dot (`words.bineye`); the dialog asks before overwriting. `folder`:
-   * where it starts, as the open dialog's
+   * `defaultExt` without the dot (`words.bineye`): the path given has it, unless another ending was
+   * typed; the dialog asks before replacing that file. `folder`: where it starts, as the open
+   * dialog's
    */
   showSaveDialog(
     suggestedName?: string,
