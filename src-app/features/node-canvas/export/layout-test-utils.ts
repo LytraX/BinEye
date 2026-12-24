@@ -189,7 +189,10 @@ function rangeBoxes(range: Range): Box[] {
     const limit = start > 0 || end < node.data.length ? cutAt : Infinity;
     const characters = characterBoxes(node);
     if (boxesAtEnds) {
-      const before = characters.slice(0, start).filter(box => box !== null).at(-1);
+      const before = characters
+        .slice(0, start)
+        .filter(box => box !== null)
+        .at(-1);
       const first = characters[start];
       if (before && first && first[1] > before[1]) {
         boxes.push([before[0] + CHAR, before[1], 0, LINE]);

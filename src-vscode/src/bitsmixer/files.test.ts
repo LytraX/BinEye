@@ -17,8 +17,9 @@ afterEach(() => {
 });
 
 const failure = (code: string) => Object.assign(new Error(`${code}: the system's own`), { code });
-const save = (fill = (write: (at: number, bytes: Uint8Array) => Promise<void>) =>
-  write(0, new Uint8Array(3))) => writeAtomically(target, 3, fill);
+const save = (
+  fill = (write: (at: number, bytes: Uint8Array) => Promise<void>) => write(0, new Uint8Array(3))
+) => writeAtomically(target, 3, fill);
 const asBefore = () => {
   expect(fs.readFileSync(target, 'utf8')).toBe('before');
   expect(fs.readdirSync(dir)).toEqual([path.basename(target)]);

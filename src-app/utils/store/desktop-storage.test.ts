@@ -8,7 +8,11 @@ import { createDesktopStorage } from './desktop-storage';
 
 /** A fake binding whose writes finish when the test says so */
 function fakeBinding() {
-  const writes: { json: string; finish: (result?: StorageWriteResult) => void; fail: () => void }[] = [];
+  const writes: {
+    json: string;
+    finish: (result?: StorageWriteResult) => void;
+    fail: () => void;
+  }[] = [];
   const write = jest.fn(
     (json: string) =>
       new Promise<StorageWriteResult>((resolve, reject) => {
