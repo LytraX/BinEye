@@ -563,6 +563,9 @@ chain's hash. A built-in chain's are shown and can't be changed.
 **Keys** (`useSelectionKeys`, `node-canvas/canvas/selection-keys.ts`, the Words calculator's too; the
 sheet adds Alt+B, Ctrl+G and Enter around it):
 
+- **Ctrl+A** selects the sheet's nodes wherever the focus is, in a sidebar and on a checkbox too, and the keys
+  are the canvas's then: a control lets go of the focus, so Delete takes the nodes. In a field that takes text
+  it's the field's. With a menu, a list, a popover or a dialog open it does nothing.
 - **Delete** (on a Mac Backspace too) takes the selected nodes away, each as its own delete does, in
   one undo step (`removeNodes`), and doesn't ask. In a built-in chain's definition it's refused and
   the bar's line flashes once. It works only when the keys are the sheet's:

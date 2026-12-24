@@ -294,7 +294,7 @@ function CalculatorSheetInner({ ref }: SheetProps) {
         canvas: containerRef,
         selection,
         selectAll: () => sheetFrames.selectNodes(getCalculatorNodes().map(node => node.id)),
-        before: inMonitors,
+        elsewhere: inMonitors,
       }),
       [inMonitors]
     )

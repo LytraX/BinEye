@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Popover } from '@ui/popover/popover';
 import { TabStrip } from '@ui/tab-strip';
 import { isTyping } from '@utils/typing-target';
+import { useSidebarKeys } from '../monitor-sidebar/sidebar-keys';
 import { inField, useSelectionKeys } from './selection-keys';
 
 let mockOnMac = false;
@@ -38,8 +39,12 @@ function Page() {
   const [{ popover = false, behind = false }, setMore] = useState<Parameters<typeof show>[0]>({});
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   show = more => act(() => setMore(more));
+  const elsewhere = useSidebarKeys('monitors');
   useSelectionKeys(
-    useMemo(() => ({ canvas, selection: () => ({ selected, ...does }), selectAll }), [])
+    useMemo(
+      () => ({ canvas, selection: () => ({ selected, ...does }), selectAll, elsewhere }),
+      [elsewhere]
+    )
   );
   return (
     <main>
@@ -53,6 +58,10 @@ function Page() {
         label="Sheets"
       />
       <button ref={setAnchor}>Beside</button>
+      <div data-side-panel="monitors">
+        <button>Monitor</button>
+        <p>Its text</p>
+      </div>
       <div style={{ visibility: behind ? 'hidden' : undefined }}>
         <div ref={canvas} data-node-canvas-container data-testid="canvas">
           <div data-node-canvas-node="a" data-testid="node" tabIndex={-1}>
@@ -337,10 +346,39 @@ describe('Ctrl+A', () => {
     expect(selectAll).not.toHaveBeenCalled();
   });
 
-  it('stays with what is open over the sheet, and with another sheet shown', () => {
+  it.each(['Switch', 'Monitor', 'Its text'])('selects the nodes after a click on: %s', name => {
+    click(screen.queryByLabelText(name) ?? screen.getByText(name));
+    expect(press()).toBe(false);
+    expect(selectAll).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['In the node', 'Beside', 'MIN', 'Switch', 'View', 'Monitor', 'Its text', 'Two'])(
+    'gives Delete to the canvas, until the next press on a control: %s',
+    name => {
+      const control = () =>
+        screen.queryByRole('tab', { name }) ??
+        screen.queryByLabelText(name) ??
+        screen.getByText(name);
+      click(control());
+      press();
+      key('Delete');
+      expect(closeTab).not.toHaveBeenCalled();
+      expect(does.remove).toHaveBeenCalledTimes(1);
+      click(control());
+      key('Delete');
+      expect(does.remove).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('does nothing under what is open over the sheet, the page’s text not selected either', () => {
     click(canvas());
     show({ popover: true });
-    expect(press()).toBe(true);
+    expect(press()).toBe(false);
+    expect(selectAll).not.toHaveBeenCalled();
+  });
+
+  it('stays with another sheet shown', () => {
+    click(canvas());
     show({ behind: true });
     expect(press()).toBe(true);
     expect(selectAll).not.toHaveBeenCalled();

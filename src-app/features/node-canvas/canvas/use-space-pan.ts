@@ -14,7 +14,7 @@ import { RefObject, useEffect, useRef } from 'react';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
 import { isOpenMenuTrigger } from '@ui/menu/use-menu-trigger';
 import { SELECTION_BAR } from './node-surface';
-import { isTyping } from '@utils/typing-target';
+import { isField } from '@utils/typing-target';
 
 /** What a Space on it would press; a row of the operations sidebar adds its node */
 const CONTROL =
@@ -60,7 +60,7 @@ export function useSpacePan(
       if (!isShortcut(e, 'canvas.pan')) return;
       if (
         !panning &&
-        (isTyping(e.target) ||
+        (isField(e.target) ||
           inPopup(e.target) ||
           isOpenMenuTrigger(e.target) ||
           onSelectionBar(e.target))
