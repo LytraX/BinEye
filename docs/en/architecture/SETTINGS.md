@@ -8,7 +8,8 @@ VS Code's own Settings. Where each stored key lives, value by value:
 ## The layer
 
 A tool's settings are one **key** (`tool-words-settings`, `tool-bitsmixer-settings`; the app's own
-are `app-settings`; Words' pinned monitors have a key of their own, `tool-words-pins`), described by
+are `app-settings`; Words' pinned monitors have a key of their own, `tool-words-pins`, and so have the
+panes of BitsMixer's, `tool-bitsmixer-panes`), described by
 a `SettingsDefinition` (`schema.ts`): the key, the version of its shape, a function giving the
 defaults, a `fix` for the limits, and in VS Code the leaves that are VS Code settings.
 `createSettingsStore(definition, host, actions)` (`settings-store.ts`) gives a zustand store of

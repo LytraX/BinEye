@@ -1550,6 +1550,8 @@ rules are the node canvas's, the same for every tool:
 - **Its own tabs** are `windowTabs`; its Reports' modes are its own too. Its pins are kept beside the
   panel's on this device, under their own key ([DOCUMENT.md](DOCUMENT.md), "The per-device map"). Both
   places follow the sheet, the chain level and the document shown.
+- **Its panes** ([Panes](../node-canvas/README.md#panes)): the pane of each pinned tab is in the settings
+  (`stores/pane-places.ts`), not in that map.
 - ***Show in sidebar*** goes where a selection goes, and with both places locked to the window while
   it's open. The panel opens for it when the window doesn't show it. The window isn't brought to the
   front for it.
@@ -1564,8 +1566,8 @@ rules are the node canvas's, the same for every tool:
 
 Jest: `sidebar/sidebar-window.test.tsx` (the button and the menu, its tabs, pins and modes, following,
 reloads and closing, its place, the lock, *Reveal* and undo with the tool hidden, its saves' notice),
-`sidebar/view-lock.model.test.ts` (the lock's rules in both places, against a plain model over seeded
-runs of events), `sidebar/sidebar-window-desktop.test.tsx` (the desktop's: not placed by the page,
+`sidebar/sidebar.model.test.ts` (the rules of the locks and the window's panes, against a plain model over
+seeded runs of events), `sidebar/sidebar-window-desktop.test.tsx` (the desktop's: not placed by the page,
 opened again at a start), `sidebar/sidebar-window-vscode.test.tsx` (VS Code hasn't it),
 `links/save-bindings.test.ts` (the pins' key and its entries' forms).
 

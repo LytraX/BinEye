@@ -76,7 +76,8 @@ every monitor and in a tab's menu. Its title is "‹document name› · Words si
 calculator shown last in the page, also while the page shows a number sheet, another tool or the
 settings, and says so when there is none, as after a start on a number sheet. *Reveal* brings that
 calculator back. Its tabs are `windowTabs` (`monitor-sidebar/monitor-tabs.ts`), with their pins in the
-sheet's own entry, and its place in a browser is `sheets.calculator.sidebar.windowPlace`.
+sheet's own entry, and its place in a browser is `sheets.calculator.sidebar.windowPlace`. It can be split
+into [panes](../../../node-canvas/README.md#panes); which pane a pinned tab is in is in that entry too.
 
 **What draws again:** the sidebar takes no props and reads its tabs' titles and wires, a view its
 monitor's settings and its value. So a node dragged, a pan and another node's value draw nothing there.
