@@ -539,6 +539,18 @@
   }
 }
 
+.listFieldReadOnly {
+  cursor: default;
+}
+
+.listFieldSized .listFieldReadOnly.listFieldReadOnly {
+  &,
+  &:hover,
+  &:focus {
+    box-shadow: none;
+  }
+}
+
 // A row other than the strip under the sized field: a line under it as well
 .listFieldLineUnder {
   border-bottom: 1px solid var(--joy-palette-neutral-800);

@@ -28,6 +28,8 @@ export interface ListLinesFieldProps {
   height?: number;
   /** A line under the field too (a row other than the strip comes under it) */
   lineUnder?: boolean;
+  /** Shown, selected and copied, never changed */
+  readOnly?: boolean;
   data?: Record<`data-${string}`, string>;
 }
 
@@ -41,6 +43,7 @@ export function ListLinesField({
   maxRows = 12,
   height,
   lineUnder = false,
+  readOnly = false,
   data,
 }: ListLinesFieldProps) {
   const { t } = useTranslation();
@@ -79,7 +82,8 @@ export function ListLinesField({
       </div>
       <textarea
         ref={textRef}
-        className={styles.listFieldText}
+        className={cc([styles.listFieldText, readOnly && styles.listFieldReadOnly])}
+        readOnly={readOnly}
         value={value}
         rows={sized ? undefined : listFieldRows(lines.length, maxRows)}
         spellCheck={false}

@@ -10,7 +10,9 @@
  *   editing. Insert mode shows in the caret (a bar, not a box) and the line under it.
  *
  * Unlike a view, the face grows with the value up to the node's height, then scrolls, until the
- * node is given a height of its own; Escape leaves the editing.
+ * node is given a height of its own; Escape leaves the editing. In the sidebar (`height`) the field
+ * fills its tab. Meanwhile the node's (`editedIn`) shows the value and lets it be copied, its bar with
+ * *Edit here* in place of the tools that change it.
  */
 import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import cc from 'classcat';
@@ -20,6 +22,7 @@ import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
 import { useClipboardRefusal } from '@ui/clipboard';
 import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
 import { HoverHint } from '@ui/controls/hint-tooltip';
+import { ownerWindowOf } from '@ui/owner-window';
 import { ContextMenu } from '@ui/menu';
 import { Segmented } from '@ui/controls/segmented/segmented';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -42,7 +45,9 @@ import {
   type LineEnd,
 } from '@shared/tools/bitsmixer/line-ends';
 import { hexCopyText } from '@shared/tools/bitsmixer/hex-paste';
-import { FIELD_BAR_HEIGHT } from '@shared/tools/bitsmixer/input-field-layout';
+import { FIELD_BAR_HEIGHT, FIELD_LEAST } from '@shared/tools/bitsmixer/input-field-layout';
+import { EditedElsewhere } from './edited-elsewhere';
+import { useEditorFocus, type EditorPlace } from './editor-place';
 import { EncodingChip } from './encoding-chip';
 import { TextEditor } from './text-editor';
 import { MEMORY_EDIT_MAX, useInputBytes } from './use-input-bytes';
@@ -53,9 +58,18 @@ export interface InputFieldProps {
   sourceId: string;
   /** The field's width and its face's greatest height, in CSS px */
   width: number;
-  maxHeight: number;
+  maxHeight?: number;
   /** The face is `maxHeight` high, whatever the value */
   fill?: boolean;
+  /** The whole field's height, in place of `maxHeight`: its face takes what the rest leaves */
+  height?: number;
+  /** Where the field is */
+  place?: EditorPlace | 'node';
+  /** The value is edited there, and only shown here */
+  editedIn?: EditorPlace;
+  onEditHere?: () => void;
+  /** Said under the field: why a file couldn't be loaded */
+  notice?: string | null;
   /** A loaded file's name ("from <name>" in the bar), or null */
   from?: string | null;
   /** The value is a loaded file (Clear is offered even when it's empty) */
@@ -77,8 +91,13 @@ function InputFieldComponent({
   nodeId,
   sourceId,
   width,
-  maxHeight,
-  fill = false,
+  height,
+  maxHeight = 0,
+  fill = height !== undefined,
+  place = 'node',
+  editedIn,
+  onEditHere,
+  notice = null,
   from = null,
   loaded = false,
   onLoad,
@@ -87,7 +106,9 @@ function InputFieldComponent({
   const { t } = useTranslation();
   const ref = useSourceStore(s => s.sources[sourceId]?.ref);
   const look = lookOf(ref);
-  const value = useInputBytes(nodeId, sourceId, look);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const value = useInputBytes(nodeId, sourceId, look, rootRef);
+  const readOnly = editedIn !== undefined;
   // Why there's no value, in the source's own words
   const reason = useSourceReason(value.state === 'none' ? sourceId : null);
   const [editing, setEditing] = useState(false);
@@ -97,7 +118,6 @@ function InputFieldComponent({
   const [problem, setProblem] = useState<{ text: string; error: boolean } | null>(null);
   const copyText = useCopyText();
   const refused = useClipboardRefusal(s => s.text);
-  const rootRef = useRef<HTMLDivElement>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const length = value.bytes?.length ?? 0;
@@ -157,6 +177,21 @@ function InputFieldComponent({
     if (text) hintTimer.current = setTimeout(() => setHint(null), 5000);
   }, []);
 
+  // What was typed here is there for the editor that takes over
+  const { flush } = value;
+  useLayoutEffect(() => {
+    if (readOnly) flush();
+  }, [readOnly, flush]);
+  const reading = value.state === 'loading' || (value.state === 'ready' && !value.bytes);
+  useEditorFocus(nodeId, place, () => {
+    if (readOnly || reading) return false;
+    const root = rootRef.current;
+    // A text with its bad bytes marked is typed over once it has the focus
+    const marked = root?.querySelector('[data-seg]');
+    (marked ? root : root?.querySelector('textarea'))?.focus({ preventScroll: true });
+    return true;
+  });
+
   const onCaret = useCallback((s: EditState) => setInsert(s.insert), []);
 
   const setMode = (m: InputMode) => {
@@ -174,19 +209,32 @@ function InputFieldComponent({
     copyText(control, text);
   };
 
-  const placeholder =
-    mode === 'hex'
+  const placeholder = readOnly
+    ? ''
+    : mode === 'hex'
       ? t('tools.bitsmixer.nodes.input.emptyHex')
       : t('tools.bitsmixer.nodes.input.emptyText');
   // Insert mode, while typing in hex: the caret is a bar, and this line says so quietly
   const insertLine =
-    editing && insert && mode === 'hex' ? t('tools.bitsmixer.nodes.input.insertOn') : null;
+    editing && !readOnly && insert && mode === 'hex'
+      ? t('tools.bitsmixer.nodes.input.insertOn')
+      : null;
   // Not in the document: said until the first edit gives it a value
   const absentLine = value.state === 'absent' ? t('tools.bitsmixer.nodes.input.absent') : null;
-  const line = value.failure ?? absentLine ?? problem?.text ?? hint ?? insertLine;
+  const line = value.failure ?? notice ?? absentLine ?? problem?.text ?? hint ?? insertLine;
+
+  const lineRef = useRef<HTMLDivElement>(null);
+  const [lineHeight, setLineHeight] = useState(0);
+  useLayoutEffect(() => {
+    if (height !== undefined) setLineHeight(lineRef.current?.offsetHeight ?? 0);
+  }, [height, width, line]);
+  const faceHeight =
+    height === undefined
+      ? maxHeight
+      : Math.max(FIELD_LEAST, height - FIELD_BAR_HEIGHT - lineHeight);
 
   let body: React.ReactNode;
-  if (value.state === 'loading' || (value.state === 'ready' && !value.bytes)) {
+  if (reading) {
     body = <div className={styles.quiet}>{t('tools.bitsmixer.nodes.input.loading')}</div>;
   } else if (value.state === 'failed') {
     // Why the value couldn't be shown, and a way to wait and read again
@@ -211,8 +259,10 @@ function InputFieldComponent({
         value={value}
         encoding={look.encoding}
         width={width}
-        maxHeight={maxHeight}
+        maxHeight={faceHeight}
         fill={fill}
+        narrowest={height === undefined ? 8 : 4}
+        readOnly={readOnly}
         placeholder={placeholder}
         editing={editing}
         onEditing={setEditing}
@@ -228,8 +278,9 @@ function InputFieldComponent({
         value={value}
         encoding={look.encoding}
         width={width}
-        maxHeight={maxHeight}
+        maxHeight={faceHeight}
         fill={fill}
+        readOnly={readOnly}
         placeholder={placeholder}
         editing={editing}
         onEditing={setEditing}
@@ -257,7 +308,7 @@ function InputFieldComponent({
   needsNow.current = needs;
   const [moreOpen, setMoreOpen] = useState(false);
   const compact = needs !== null;
-  const holds = [mode, encoding.id, endsKind, look.enter, clearable].join();
+  const holds = [mode, encoding.id, endsKind, look.enter, clearable, readOnly].join();
   useLayoutEffect(() => setNeeds(null), [holds]);
   useLayoutEffect(() => {
     const bar = barRef.current;
@@ -277,8 +328,9 @@ function InputFieldComponent({
       if (next !== n) setNeeds(next);
     };
     fit();
-    if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(fit);
+    const win = ownerWindowOf(bar);
+    if (typeof win.ResizeObserver === 'undefined') return;
+    const watch = new win.ResizeObserver(fit);
     watch.observe(bar);
     if (size) watch.observe(size);
     return () => watch.disconnect();
@@ -307,7 +359,7 @@ function InputFieldComponent({
       }}
       onMouseDown={() => setEscaped(false)}
       data-bm-input-field={nodeId}
-      data-bm-input-state={editing ? 'editing' : 'view'}
+      data-bm-input-state={readOnly ? 'elsewhere' : editing ? 'editing' : 'view'}
     >
       <div
         ref={barRef}
@@ -327,7 +379,8 @@ function InputFieldComponent({
           </span>
         )}
         <span className={nodeStyles.monitorTools} data-monitor-tools>
-          {mode === 'text' && (
+          {editedIn && onEditHere && <EditedElsewhere place={editedIn} onEditHere={onEditHere} />}
+          {!readOnly && mode === 'text' && (
             <span className={nodeStyles.monitorEncoding}>
               <EncodingChip
                 encoding={encoding.id}
@@ -338,7 +391,7 @@ function InputFieldComponent({
               />
             </span>
           )}
-          {mode === 'text' && (endsKind !== 'none' || look.enter) && (
+          {!readOnly && mode === 'text' && (endsKind !== 'none' || look.enter) && (
             <LineEndsChip
               kind={endsKind}
               enter={enter}
@@ -352,32 +405,34 @@ function InputFieldComponent({
               onConvert={convert}
             />
           )}
-          <span className={nodeStyles.entropyMode}>
-            <Segmented<InputMode>
-              options={[
-                {
-                  value: 'hex',
-                  label: t('tools.bitsmixer.nodes.input.hex'),
-                  data: MODE_DATA.hex,
-                },
-                {
-                  value: 'text',
-                  label: t('tools.bitsmixer.nodes.input.text'),
-                  data: MODE_DATA.text,
-                  off: textOff,
-                  hint: textOff
-                    ? t('tools.bitsmixer.nodes.input.textTooLarge', {
-                        max: formatSize(MEMORY_EDIT_MAX),
-                      })
-                    : undefined,
-                },
-              ]}
-              value={mode}
-              label={t('tools.bitsmixer.nodes.input.modeLabel')}
-              onChange={setMode}
-            />
-          </span>
-          {compact ? (
+          {!readOnly && (
+            <span className={nodeStyles.entropyMode}>
+              <Segmented<InputMode>
+                options={[
+                  {
+                    value: 'hex',
+                    label: t('tools.bitsmixer.nodes.input.hex'),
+                    data: MODE_DATA.hex,
+                  },
+                  {
+                    value: 'text',
+                    label: t('tools.bitsmixer.nodes.input.text'),
+                    data: MODE_DATA.text,
+                    off: textOff,
+                    hint: textOff
+                      ? t('tools.bitsmixer.nodes.input.textTooLarge', {
+                          max: formatSize(MEMORY_EDIT_MAX),
+                        })
+                      : undefined,
+                  },
+                ]}
+                value={mode}
+                label={t('tools.bitsmixer.nodes.input.modeLabel')}
+                onChange={setMode}
+              />
+            </span>
+          )}
+          {readOnly ? null : compact ? (
             <>
               <button
                 ref={moreRef}
@@ -467,20 +522,21 @@ function InputFieldComponent({
       <div
         className={cc([
           styles.face,
-          editing && styles.faceEditing,
+          readOnly ? styles.faceReadOnly : editing && styles.faceEditing,
           problem?.error && styles.faceError,
         ])}
-        style={{ backgroundColor: HEX_COLORS.view, ...(fill ? { height: maxHeight } : {}) }}
+        style={{ backgroundColor: HEX_COLORS.view, ...(fill ? { height: faceHeight } : {}) }}
         data-bm-input-face
       >
         {body}
       </div>
       {line && (
         <div
+          ref={lineRef}
           className={cc([
             styles.line,
             styles.fieldLine,
-            (value.failure || problem?.error || absentLine) && styles.lineProblem,
+            (value.failure || notice || problem?.error || absentLine) && styles.lineProblem,
           ])}
           data-bm-input-line
           data-bm-input-absent={absentLine ? '' : undefined}

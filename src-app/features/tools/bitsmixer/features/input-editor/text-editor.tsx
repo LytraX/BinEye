@@ -34,6 +34,7 @@ import {
   textFieldHeight,
 } from '@shared/tools/bitsmixer/input-field-layout';
 import { joinLineEnds, splitLineEnds, type LineEnd } from '@shared/tools/bitsmixer/line-ends';
+import { isElement, ownerWindowOf } from '@ui/owner-window';
 import { EditorTextArea } from './text-area';
 import { useLineEndsEdit } from './use-line-ends-edit';
 import type { InputBytes } from './use-input-bytes';
@@ -46,6 +47,8 @@ export interface TextEditorProps {
   maxHeight: number;
   /** The text area is `maxHeight` high, whatever the text */
   fill?: boolean;
+  /** Shown, selected and copied, never changed */
+  readOnly?: boolean;
   placeholder: string;
   editing: boolean;
   onEditing: (editing: boolean) => void;
@@ -71,8 +74,13 @@ export interface TextEditorProps {
  * The index in the decoded text (each bad stretch one U+FFFD) of a point in the marked view: in a
  * text stretch the character there, on a bad stretch the place before or after it
  */
-function textIndexAt(x: number, y: number, segments: DecodedSegment[]): number | null {
-  const doc = document as Document & {
+function textIndexAt(
+  view: Element,
+  x: number,
+  y: number,
+  segments: DecodedSegment[]
+): number | null {
+  const doc = view.ownerDocument as Document & {
     caretRangeFromPoint?: (x: number, y: number) => Range | null;
     caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
   };
@@ -89,7 +97,7 @@ function textIndexAt(x: number, y: number, segments: DecodedSegment[]): number |
       offset = r.startOffset;
     }
   }
-  const span = (node instanceof Element ? node : node?.parentElement)?.closest('[data-seg]');
+  const span = (isElement(node) ? node : node?.parentElement)?.closest('[data-seg]');
   if (!span) return null;
   const seg = Number(span.getAttribute('data-seg'));
   let index = 0;
@@ -109,6 +117,7 @@ function TextEditorComponent({
   width,
   maxHeight,
   fill = false,
+  readOnly = false,
   placeholder,
   editing,
   onEditing,
@@ -214,15 +223,16 @@ function TextEditorComponent({
       if ((ev.buttons & 1) === 0) stop();
       else fromEnd(ev);
     };
+    const win = ownerWindowOf(a);
     const stop = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', stop);
-      window.removeEventListener('blur', stop);
+      win.removeEventListener('mousemove', move);
+      win.removeEventListener('mouseup', stop);
+      win.removeEventListener('blur', stop);
     };
     fromEnd(e);
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', stop);
-    window.addEventListener('blur', stop);
+    win.addEventListener('mousemove', move);
+    win.addEventListener('mouseup', stop);
+    win.addEventListener('blur', stop);
   };
 
   const onChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -247,8 +257,6 @@ function TextEditorComponent({
     value.edited();
   };
 
-  const readOnly = !bytes;
-
   return (
     <div
       data-node-control
@@ -267,17 +275,18 @@ function TextEditorComponent({
           style={{ maxHeight, minHeight: height }}
           aria-hidden
           onMouseDown={e => {
+            if (readOnly) return;
             e.preventDefault();
             const last = e.currentTarget.lastElementChild?.getBoundingClientRect();
             const index =
               last && e.clientY >= last.bottom
                 ? decoded.text.length
-                : textIndexAt(e.clientX, e.clientY, decoded.segments);
+                : textIndexAt(e.currentTarget, e.clientX, e.clientY, decoded.segments);
             // In the area's text, where a CR LF is one character
             const at =
               index === null ? null : splitLineEnds(decoded.text.slice(0, index)).text.length;
             setTakeOver(true);
-            requestAnimationFrame(() => {
+            ownerWindowOf(e.currentTarget).requestAnimationFrame(() => {
               const a = areaRef.current;
               if (!a) return;
               a.focus();
@@ -306,7 +315,7 @@ function TextEditorComponent({
         style={marked ? { position: 'absolute', opacity: 0, pointerEvents: 'none' } : undefined}
         text={text}
         placeholder={placeholder}
-        readOnly={readOnly}
+        readOnly={readOnly || !bytes}
         ariaLabel={t('tools.bitsmixer.nodes.input.textLabel', { encoding: enc.name })}
         onChange={onChange}
         onEscape={() => {
@@ -315,7 +324,7 @@ function TextEditorComponent({
         }}
         onFocus={() => {
           onEditing(true);
-          if (marked) setTakeOver(true);
+          if (marked && !readOnly) setTakeOver(true);
         }}
         onBlur={() => {
           value.flush();

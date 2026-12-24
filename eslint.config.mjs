@@ -12,9 +12,19 @@ const WORDS = 'src-app/features/tools/words';
 const SIDEBAR_REACH = [
   `${BM}/features/sidebar/**/*.{ts,tsx}`,
   'src-app/features/node-canvas/monitor-sidebar/**/*.{ts,tsx}',
-  ...['hex', 'text', 'tree', 'image', 'entropy', 'check', 'diff', 'report', 'lists', 'query'].map(
-    dir => `${BM}/features/${dir}/**/*.{ts,tsx}`
-  ),
+  ...[
+    'hex',
+    'text',
+    'tree',
+    'image',
+    'entropy',
+    'check',
+    'diff',
+    'report',
+    'lists',
+    'query',
+    'input-editor',
+  ].map(dir => `${BM}/features/${dir}/**/*.{ts,tsx}`),
   `${BM}/features/encoding-picker/**/*.{ts,tsx}`,
   ...[
     'hex-monitor-node.tsx',
@@ -24,6 +34,7 @@ const SIDEBAR_REACH = [
     'monitor-header.tsx',
     'monitor-size-chip.tsx',
     'monitor-view.tsx',
+    'input-icons.ts',
     'node-menu.tsx',
     'regex-field.tsx',
     'record-in-view.tsx',
@@ -31,7 +42,9 @@ const SIDEBAR_REACH = [
   ].map(file => `${BM}/features/nodes/${file}`),
   `${BM}/features/save/monitor-save-button.tsx`,
   `${BM}/features/document/history-controls.ts`,
-  `${BM}/features/sheets/bitsmixer-sheet/sheet-keys.ts`,
+  ...['drop-files.ts', 'file-drop.ts', 'sheet-keys.ts'].map(
+    file => `${BM}/features/sheets/bitsmixer-sheet/${file}`
+  ),
   `${BM}/stores/history.ts`,
   `${BM}/stores/row-selection.ts`,
   ...[

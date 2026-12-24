@@ -32,14 +32,18 @@ export function editorDigits(size: number): number {
   return d;
 }
 
-/** The hex editor's rows of `size` bytes in a field this wide, and its height up to `maxHeight` */
+/**
+ * The hex editor's rows of `size` bytes in a field this wide, and its height up to `maxHeight`;
+ * `narrowest` as `fitRowBytes` takes it
+ */
 export function hexFieldLayout(
   size: number,
   width: number,
   maxHeight: number,
-  charWidth = HEX_CHAR_WIDTH
+  charWidth = HEX_CHAR_WIDTH,
+  narrowest: 4 | 8 = 8
 ): { layout: HexLayout; totalRows: number; rows: number; height: number } {
-  const layout = fitRowBytes(width - SCROLLBAR_WIDTH, editorDigits(size), charWidth);
+  const layout = fitRowBytes(width - SCROLLBAR_WIDTH, editorDigits(size), charWidth, narrowest);
   const totalRows = Math.max(1, Math.ceil(size / layout.rowBytes));
   const rows = Math.min(totalRows, Math.max(1, Math.floor((maxHeight - PAD_Y) / ROW_HEIGHT)));
   return { layout, totalRows, rows, height: rows * ROW_HEIGHT + PAD_Y };
