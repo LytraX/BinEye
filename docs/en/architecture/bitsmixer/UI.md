@@ -2218,7 +2218,8 @@ it too (`encoding-chip.test.tsx`).
 - **A character the encoding can't hold** (Greek in Latin-1): the line names it, in red, and the
   value keeps its last good bytes until the text is one the encoding holds. The text typed stays
   (`unheld-text.ts`) when the field is left, in the node as in the sidebar, until it's corrected, the
-  value is changed elsewhere, or the encoding picked holds it: then it's written in that one. Only the
+  value is changed elsewhere, or the encoding picked holds it: then it's written in that one. An undo that
+  brings back the value and the encoding shows the text again. Only the
   value is saved: closing the document or reloading the page drops the text.
 - **Ctrl+Z** is the field's own undo (below, "Line ends in Text mode"): one edit a step, each step
   it takes back committed as an edit (the value follows the text). While the field has no step of its

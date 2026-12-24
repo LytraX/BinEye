@@ -282,11 +282,11 @@ function TextEditorComponent({
     if (!bytes || !r?.ok) {
       const over = bytes?.toBytes() ?? null;
       setDraft({ ...typing, made: over });
-      if (over) keepUnheld(sourceId, { text: next, ends: nextEnds, encoding: enc.id, over });
+      if (over) keepUnheld(sourceId, { text: next, ends: nextEnds, over });
       return;
     }
     setDraft({ ...typing, made: r.bytes });
-    dropUnheld(sourceId);
+    dropUnheld(sourceId, r.bytes);
     // Only the bytes that changed are an edit: the piece table holds what was typed, not the text
     bytes.setBytes(r.bytes);
     value.edited();

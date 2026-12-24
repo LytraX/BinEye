@@ -50,7 +50,7 @@ import { EditedElsewhere, useEditHere } from './edited-elsewhere';
 import { useEditorFocus, type EditorPlace } from './editor-place';
 import { EncodingChip } from './encoding-chip';
 import { TextEditor } from './text-editor';
-import { dropUnheld, keepUnheld, unheldBytes, useUnheldText } from './unheld-text';
+import { unheldBytes, useUnheldText } from './unheld-text';
 import { MEMORY_EDIT_MAX, useInputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
 
@@ -147,8 +147,6 @@ function InputFieldComponent({
     const bytes = unheld && unheldBytes(unheld, id);
     if (bytes) value.replaceAll(bytes, next, 'setMonitorEncoding');
     else value.setLook(next);
-    if (bytes) dropUnheld(sourceId);
-    else if (unheld) keepUnheld(sourceId, { ...unheld, encoding: id });
   };
   // A look with Enter written only when it isn't the text's own (the default)
   const withEnter = (l: InputLook, end: LineEnd | undefined): InputLook => {
