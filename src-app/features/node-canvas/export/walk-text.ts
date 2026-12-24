@@ -259,13 +259,28 @@ function firstWhere(low: number, high: number, is: (i: number) => boolean): numb
   return low;
 }
 
+/**
+ * The box of what a range shows. WebKitGTK gives a wrapped line's first character a box without a
+ * width at the end of the line before too, and `getBoundingClientRect` reaches over both lines.
+ */
+function shownBox(range: Range): DOMRect {
+  const boxes = Array.from(range.getClientRects());
+  const shown = boxes.filter(box => box.width > 0);
+  if (shown.length === 0 || shown.length === boxes.length) return range.getBoundingClientRect();
+  const left = Math.min(...shown.map(box => box.left));
+  const top = Math.min(...shown.map(box => box.top));
+  const right = Math.max(...shown.map(box => box.right));
+  const bottom = Math.max(...shown.map(box => box.bottom));
+  return new DOMRect(left, top, right - left, bottom - top);
+}
+
 /** The box of the first character shown from `i` on, `null` without one */
 function charBox(node: Text, range: Range, i: number, end: number): DOMRect | null {
   for (; i < end; i += stepAt(node.data, i)) {
     if (/\s/.test(node.data[i])) continue;
     range.setStart(node, i);
     range.setEnd(node, Math.min(end, i + stepAt(node.data, i)));
-    const box = range.getBoundingClientRect();
+    const box = shownBox(range);
     if (box.width > 0 || box.height > 0) return box;
   }
   return null;
@@ -338,7 +353,7 @@ function lineSpans(node: Text, range: Range, ctx: WalkContext, blank: RegExp): [
     if (!blank.test(text[i])) {
       range.setStart(node, i);
       range.setEnd(node, i + step);
-      const box = range.getBoundingClientRect();
+      const box = shownBox(range);
       if (box.width > 0 || box.height > 0) {
         if (lineTop === null || Math.abs(box.top - lineTop) > lineHeight / 2) {
           spans.push([i, i + step]);
@@ -395,7 +410,7 @@ export function pushText(
   const rectOf = (start: number, end: number) => {
     range.setStart(node, start);
     range.setEnd(node, end);
-    return ctx.toWorld(range.getBoundingClientRect());
+    return ctx.toWorld(shownBox(range));
   };
 
   for (const [from, to] of lineSpans(node, range, ctx, blank)) {

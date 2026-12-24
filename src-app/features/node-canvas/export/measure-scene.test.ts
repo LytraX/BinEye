@@ -276,6 +276,20 @@ describe('inputs and text areas', () => {
     expect(document.body.children).toHaveLength(1);
   });
 
+  it('keeps every wrapped line whole and on its own line where WebKitGTK gives two boxes', () => {
+    const area = el('textarea', { at: [0, 0, 100, 200], css: { 'white-space': 'pre-wrap' } });
+    area.value = 'abcdefghijKLMNOPQRSTuv\n\nxyz';
+    const lines = (webkitGtk: boolean) =>
+      texts(walked([area], undefined, webkitGtk)).map(p => [p.text, p.x, p.y]);
+    expect(lines(true)).toEqual([
+      ['abcdefghij', 0, 15],
+      ['KLMNOPQRST', 0, LINE + 15],
+      ['uv', 0, 2 * LINE + 15],
+      ['xyz', 0, 4 * LINE + 15],
+    ]);
+    expect(lines(false)).toEqual(lines(true));
+  });
+
   it('shows the placeholder of an empty text area in its own colour', () => {
     const area = el('textarea', {
       at: [0, 0, 200, 50],

@@ -140,6 +140,9 @@ function computedStyle(el: Element, pseudo?: string | null): CSSStyleDeclaration
 /** What a zoom and a pan do to the page */
 let view = { zoom: 1, x: 0, y: 0 };
 
+/** WebKitGTK: a wrapped line's first character has a box at the end of the line before too */
+let boxesAtEnds = false;
+
 const screenRect = ([x, y, width, height]: Box) =>
   new DOMRect(
     view.x + x * view.zoom,
@@ -182,7 +185,15 @@ function rangeBoxes(range: Range): Box[] {
   const add = (node: Text, start: number, end: number) => {
     const { cutAt = Infinity } = laid.get(node.parentElement as Element) ?? {};
     const limit = start > 0 || end < node.data.length ? cutAt : Infinity;
-    for (const whole of characterBoxes(node).slice(start, end)) {
+    const characters = characterBoxes(node);
+    if (boxesAtEnds) {
+      const before = characters.slice(0, start).findLast(box => box !== null);
+      const first = characters[start];
+      if (before && first && first[1] > before[1]) {
+        boxes.push([before[0] + CHAR, before[1], 0, LINE]);
+      }
+    }
+    for (const whole of characters.slice(start, end)) {
       if (!whole) continue;
       const left = Math.min(whole[0], limit);
       const box: Box = [left, whole[1], Math.min(CHAR, limit - left), LINE];
@@ -276,9 +287,11 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 /** What the walker makes of a node of 400×300 at the sheet's (0, 0) that holds `children` */
 export function walked(
   children: (Node | string)[],
-  at = { zoom: 1, x: 0, y: 0 }
+  at = { zoom: 1, x: 0, y: 0 },
+  webkitGtk = false
 ): ScenePrimitive[] {
   view = at;
+  boxesAtEnds = webkitGtk;
   const node = el(
     'div',
     {
