@@ -621,6 +621,12 @@ describe('an image', () => {
     expect(content).toHaveLength(1);
   });
 
+  it('is its size and format to read_value too', async () => {
+    const { structuredContent } = await ask('read_value', { output: 'Pic' }, given());
+    expect(structuredContent).toMatchObject({ type: 'image', picture });
+    expect(structuredContent).not.toHaveProperty('text');
+  });
+
   it('comes as a PNG with images', async () => {
     const asked = { outputs: ['Pic'], images: true };
     const { structuredContent, content } = await ask('run_document', asked, given());

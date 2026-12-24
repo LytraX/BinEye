@@ -882,6 +882,7 @@ export const readValueTool: McpTool = {
       offset: { type: 'integer' },
       length: { type: 'integer' },
       hex: { type: 'string' },
+      picture: OPEN,
       text: { type: 'string' },
       encoding: { type: 'string' },
       form: { type: 'string' },
@@ -953,6 +954,7 @@ export const readValueTool: McpTool = {
         };
       }
     }
+    if (answer.picture) return { value: { ...place, type, picture: answer.picture } };
     // Only bytes and text are read by their bytes: those of a number, a record or a list are the
     // engine's own way of keeping them, where a reply gives what they are
     if (type !== 'bytes' && type !== 'text')
