@@ -41,6 +41,7 @@ import { missingInput, setBoundaryHasValue } from '@/bitsmixer/stores/ports';
 import { firstOutputPort, outputTypeOf } from '@shared/tools/bitsmixer/edit/wires';
 import { engineClient, isEngineOffline } from './engine-client';
 import { isVSCode } from '@utils/system';
+import { FramePace } from './frame-pace';
 import { editNode, GraphSync } from './graph-sync';
 import {
   treeDetectId,
@@ -276,7 +277,12 @@ class Runtime {
       () => this.rawClient(),
       () => this.reportsChanged?.()
     ));
+    const pace = new FramePace(id => {
+      const state = useEngineStore.getState().status[id]?.state;
+      return this.strips.has(id) || state === 'running' || state === 'waiting';
+    });
     this.sync = new GraphSync(() => this.rawClient(), {
+      hold: (edit, sent) => pace.hold(edit, sent),
       synced: () => {
         const store = useEngineStore.getState();
         if (store.problem?.kind === 'load') store.setProblem(null);

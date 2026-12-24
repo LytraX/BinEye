@@ -71,6 +71,11 @@ export interface GraphSyncListener {
   settled?(): void;
   /** The current sheet failed to load and waits for a change or a reload. */
   loadRefused?(error: BmError): void;
+  /**
+   * Asked before an edit that is all there is to send: null sends it, a promise puts it off until it
+   * resolves or something else is wanted, and then it's asked again
+   */
+  hold?(edit: BmEdit, sent: BmGraph): Promise<void> | null;
   /** No engine here (`unavailable`): nothing is sent until `update` is called again */
   unavailable?(error: BmError): void;
 }
@@ -100,6 +105,8 @@ export class GraphSync {
   private refusedInputs = new Map<string, BmInputValue>();
   /** A `load` sent and not answered yet: the engine's graph is still the one before */
   private loadInFlight = false;
+  /** Ends the wait of an edit that was put off */
+  private wake: (() => void) | null = null;
 
   constructor(
     private readonly client: () => Promise<BmClient>,
@@ -115,6 +122,7 @@ export class GraphSync {
       else this.probeChains.add(hash);
     }
     for (const hash of Object.keys(loadGraph.chains ?? {})) this.probeChains.delete(hash);
+    this.wake?.();
     void this.pump();
   }
 
@@ -246,6 +254,12 @@ export class GraphSync {
             this.listener.settled?.();
             return;
           }
+          continue;
+        }
+        const put = edits.length === 1 ? this.listener.hold?.(edits[0], this.sent) : null;
+        if (put) {
+          await Promise.race([put, new Promise<void>(resolve => (this.wake = resolve))]);
+          this.wake = null;
           continue;
         }
         let generation = client.generation;

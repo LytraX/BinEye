@@ -24,6 +24,7 @@ src-app/features/tools/bitsmixer/
     engine-client.ts     the one BmClient: started at the first need, on the desktop's or the worker's transport
     graph-glue.ts        the sheet as the engine's graph, and the edits between two graphs (pure)
     graph-sync.ts        sends the graph: load once, then edits, one at a time
+    frame-pace.ts        a frame of an animation waits for the one before it to be drawn
     runtime.ts           the glue, the client's events, the result strips, cancel and run, restarts
     scoped-client.ts     the client as the shown sheet sees it: its ids under an instance's path
     scope-graph.ts       the shown sheet's graph, what's after a node in it, its cancellations' keys
@@ -441,6 +442,10 @@ the sheet's graph of the batch doesn't have, or when it drops a chain only a pro
 sync keeps those chains until neither the wanted graph nor the engine's has them); a drop the
 sheet's change made stays the sheet's however often it's refused. Moving a node changes nothing the
 engine has, so it sends nothing.
+
+An edit stops the run of the one before it. Decode image's frames can be stepped through faster than they're
+made, and then none would be seen until the last: `frame-pace.ts` puts such an edit off (the sync's `hold`)
+until the frame under way is drawn, a second at most, and the frames asked for meanwhile are skipped.
 
 The client keeps the graph and the edits since for its replay. At every settle the sync's graph,
 which is the client's graph with those edits applied, takes their place (`checkpoint`), so the

@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { errorInfoOf, isRetryable } from '@shared/tools/bitsmixer/client/errors';
 import type { BmErrorInfo, BmRequest } from '@shared/tools/bitsmixer/client/types';
 import { blobToBase64 } from '@utils/filesystem';
+import { pictureReading } from '@/bitsmixer/engine/frame-pace';
 import { runtime } from '@/bitsmixer/engine/runtime';
 import { imageOpId } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { readImageInfo, readParts } from '@shared/tools/bitsmixer/image-read';
@@ -310,9 +311,14 @@ function readPixels(
   port: string,
   /** The parts of the last picture in sight */
   inSight: readonly TileRange[],
-  set: (data: ImageData) => void
+  tell: (data: ImageData) => void
 ): () => void {
+  const set = (data: ImageData) => {
+    if (data.state !== 'reading') over();
+    tell(data);
+  };
   const stop = new AbortController();
+  const over = pictureReading(node);
   let bitmap: ImageBitmap | null = null;
   let tiles: ImageTiles | undefined;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -372,6 +378,7 @@ function readPixels(
   start();
 
   return () => {
+    over();
     if (timer) clearTimeout(timer);
     stop.abort();
     tiles?.stop();
