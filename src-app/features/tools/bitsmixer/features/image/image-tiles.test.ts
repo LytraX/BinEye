@@ -1,6 +1,6 @@
 /** The tiles an Image view reads of a large picture: the ones it shows, no others, and each once */
 import { TILE_BYTES } from '@shared/tools/bitsmixer/image-value';
-import { ImageTiles, tilesShown } from './image-tiles';
+import { ImageTiles, pixelBitmap, tilesShown } from './image-tiles';
 
 const image = { width: 256 * 40, height: 256 * 40 };
 interface Asked {
@@ -36,6 +36,17 @@ beforeEach(() => {
     ImageData: jest.fn(),
     createImageBitmap: () => Promise.resolve({ close: () => void closed++ }),
   });
+});
+
+// Chrome draws a bitmap without it too dark where it's half transparent, from some zooms on only
+it('gives the page a bitmap whose alpha is multiplied in', async () => {
+  const make = jest.fn().mockResolvedValue({});
+  Object.assign(globalThis, { createImageBitmap: make });
+  await pixelBitmap(new Uint8Array(4), 1, 1);
+  expect(make).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ premultiplyAlpha: 'premultiply' })
+  );
 });
 
 it('finds the tiles a view shows', () => {

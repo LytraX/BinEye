@@ -41,12 +41,16 @@ export function tilesShown(
   return { left, top, right, bottom };
 }
 
-/** RGBA bytes as a bitmap of the same pixels, the colours under a low alpha too */
+/**
+ * RGBA bytes as a bitmap to draw. Its alpha is multiplied in here: a bitmap without that
+ * (`premultiplyAlpha: 'none'`) is drawn too dark by Chrome where it's half transparent, when it's
+ * enlarged with smoothing of high quality
+ */
 export function pixelBitmap(bytes: Uint8Array, width: number, height: number) {
   const pixels = new Uint8ClampedArray(width * height * 4);
   pixels.set(bytes.subarray(0, pixels.length));
   return createImageBitmap(new ImageData(pixels, width, height), {
-    premultiplyAlpha: 'none',
+    premultiplyAlpha: 'premultiply',
     colorSpaceConversion: 'none',
   });
 }
