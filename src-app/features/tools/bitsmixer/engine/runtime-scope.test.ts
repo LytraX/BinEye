@@ -48,6 +48,7 @@ const mockClient = {
   generation: 1,
   load: () => Promise.resolve(1),
   edit: () => Promise.resolve(1),
+  editAll: () => Promise.resolve(1),
   cancelNode: () => Promise.resolve(),
   enforceCancels: () => undefined,
   cancelReads: () => undefined,

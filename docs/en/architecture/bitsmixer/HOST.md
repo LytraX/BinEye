@@ -573,8 +573,8 @@ await client.status(['aes']);
   `op-error` and `refused` (with the engine's i18n `key`, `values` and `node`), `bad-command`,
   `unavailable`, `transport`.
 - **A restart.** When the engine goes, every pending request ends with `engine-gone`. The next call
-  first sends the new engine the last loaded graph and every edit since, in order, then emits
-  `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same,
+  first sends the new engine the last loaded graph and every edit command since, in order, then
+  emits `restart`. A `started` event from an engine the client hasn't seen (another pid) does the same,
   unless a replay is under way: the worker's transport starts its engine as the replay's first
   command comes, and a second replay would follow.
 - **Files.** `openFile` takes a path on the desktop (one the user picked in the open dialog), and a

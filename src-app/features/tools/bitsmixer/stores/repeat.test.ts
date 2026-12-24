@@ -6,7 +6,7 @@
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import type { BmRepeatFacts } from '@shared/tools/bitsmixer/client/types';
 import { repeatReason, specOf } from '@shared/tools/bitsmixer/ops';
-import { applyEdit, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
+import { applyEdits, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
 import { fromManifest, nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
 import {
@@ -176,7 +176,7 @@ describe("the engine's graph", () => {
       [on, back],
       [back, off],
     ]) {
-      expect(diffGraphs(a, b).reduce(applyEdit, a)).toEqual(b);
+      expect(applyEdits(a, diffGraphs(a, b))).toEqual(b);
     }
   });
 });

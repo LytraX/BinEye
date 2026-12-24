@@ -427,27 +427,29 @@ nodes that read it.
 - **`diffGraphs(prev, next)`**: the edits from one graph to the next, in an order the engine
   accepts: wires out, nodes out, nodes in (another op in the same node is a removal and an
   addition, with its wires again), parameters (`setParam`, `resetParam`) and inputs (`setInput`),
-  wires in. A node that stays while its own inputs change has its wires out taken away and put
-  back too, and so has every node after it: the engine checks the types after each edit, and an op
-  with one of two inputs back can give a single value where a list goes.
+  wires in.
 
-`graph-sync.ts` sends them: `client.load` once (the first graph, often empty), then every change
-as edits, one at a time, in order. Another sheet shown (a tab, an Open) is a `load` again
-(`reload`): the edits of the graph before that still wait aren't sent. A change made while edits
-are under way is folded into the next diff, so a burst of typing sends the edits that still
-matter, not one per keystroke. It keeps `sent`, the graph the engine accepted. An edit the engine
-refuses (the sheet checks types and loops first, so it shouldn't) is logged, isn't sent again until
-the sheet changes, and leaves the rest going. A probe's refused edit waits for the probe's next
-version instead. An edit is a probe's when its node id is under `probePrefix`, when it sets a chain
-the sheet's graph of the batch doesn't have, or when it drops a chain only a probe contributed (the
-sync keeps those chains until neither the wanted graph nor the engine's has them); a drop the
-sheet's change made stays the sheet's however often it's refused. Moving a node changes nothing the
-engine has, so it sends nothing.
+`graph-sync.ts` sends them: `client.load` once (the first graph, often empty), then every change as
+its edits in one command (`client.editAll`, ENGINE.md's "Edits"): the engine checks and runs only
+the graph after the last of them, so a view never shows a value of one between two edits, and work
+the change only passes by goes on. Another sheet shown (a tab, an Open) is a `load` again
+(`reload`): the edits of the graph before that still wait aren't sent. A change made while edits are
+under way is folded into the next diff, so a burst of typing sends the edits that still matter, not
+one per keystroke. It keeps `sent`, the graph the engine accepted. A batch the engine refuses (the
+sheet checks types and loops first, so it shouldn't) is sent again edit by edit, so that a bad edit
+costs only itself; one refused before a later one was taken gets another try. An edit refused alone
+is logged, isn't sent again until the sheet changes, and then goes on its own after the batch, which
+it would have refused again. A probe's refused edit waits for the probe's next version instead. An
+edit is a probe's when its node id is under `probePrefix`, when it sets a chain the sheet's graph of
+the batch doesn't have, or when it drops a chain only a probe contributed (the sync keeps those
+chains until neither the wanted graph nor the engine's has them); a drop the sheet's change made
+stays the sheet's however often it's refused. Moving a node changes nothing the engine has, so it
+sends nothing.
 
-The client keeps the graph and the edits since for its replay. At every settle the sync's graph,
-which is the client's graph with those edits applied, takes their place (`checkpoint`), so the
-list holds only the edits since the last batch, not every value an Input had while it was typed
-into.
+The client keeps the graph and the edits since for its replay, those sent as one command again as
+one. At every settle the sync's graph, which is the client's graph with those edits applied, takes
+their place (`checkpoint`), so the list holds only the edits since the last batch, not every value
+an Input had while it was typed into.
 
 ### Chain instances
 

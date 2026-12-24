@@ -4,7 +4,7 @@
  */
 import { createManifest, parseManifest } from '@shared/format/bitsmixer';
 import { specOf } from '@shared/tools/bitsmixer/ops';
-import { applyEdit, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
+import { applyEdits, diffGraphs, projectGraph as project } from '@/bitsmixer/engine/graph-glue';
 import { fromManifest, nodeToDoc } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { nodeFromDoc } from '@shared/tools/bitsmixer/projection/document-sheet';
 import { offersTurnOn, statusStates } from '@/bitsmixer/features/nodes/status/status-model';
@@ -128,7 +128,7 @@ describe("the engine's graph", () => {
       { setBypass: { node: 'q', bypass: true } },
       { connect: { from: 'f.out', to: 'c.a' } },
     ]);
-    expect(edits.reduce(applyEdit, before)).toEqual(after);
+    expect(applyEdits(before, edits)).toEqual(after);
     const back = diffGraphs(after, before);
     expect(back).toEqual([
       { removeNode: 'c' },
@@ -137,7 +137,7 @@ describe("the engine's graph", () => {
       { connect: { from: 'f.out', to: 'c.a' } },
       { connect: { from: 'q.count', to: 'c.b' } },
     ]);
-    expect(back.reduce(applyEdit, after)).toEqual(before);
+    expect(applyEdits(after, back)).toEqual(before);
   });
 });
 

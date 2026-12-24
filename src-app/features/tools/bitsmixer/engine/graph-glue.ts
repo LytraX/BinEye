@@ -189,66 +189,17 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
     return (from !== null && gone.has(nodeOf(from))) || gone.has(nodeOf(w.to));
   };
 
-  const usesUpdated = (w: BmWire) => updated.has(nodeOf(w.from)) || updated.has(nodeOf(w.to));
-  // Wires in: new or changed, and every wire of a node that was added again
-  const connects: BmWire[] = [];
-  for (const [to, w] of nextWires) {
-    const p = prevWires.get(to);
-    if (
-      !p ||
-      p.from !== w.from ||
-      touches(p) ||
-      usesUpdated(w) ||
-      added.has(nodeOf(w.from)) ||
-      added.has(nodeOf(to))
-    ) {
-      connects.push(w);
-    }
-  }
-  const inputs: { node: string; value: BmInputValue }[] = [];
-  const retyped: string[] = [];
-  for (const [node, b] of Object.entries(next.nodes)) {
-    const a = prev.nodes[node];
-    if (added.has(node) || a?.type !== 'input' || b.type !== 'input' || sameJson(a.value, b.value))
-      continue;
-    inputs.push({ node, value: b.value });
-    if (a.value.valueType !== b.value.valueType) retyped.push(node);
-  }
-  // The engine checks the types after each edit, not once per batch: a node with one of its inputs
-  // back and another still to come gives a single value where it will give a list. So no node keeps
-  // a wire out while its own inputs change. An edit that is checked alone ends at `next`
-  const cut = new Set<BmWire>();
-  if (connects.length + inputs.length + updated.size > 1) {
-    const kept = new Map<string, BmWire[]>();
-    const again = new Set(connects);
-    for (const w of nextWires.values()) {
-      if (again.has(w)) continue;
-      const from = nodeOf(w.from);
-      const list = kept.get(from);
-      if (list) list.push(w);
-      else kept.set(from, [w]);
-    }
-    const changing = [...retyped, ...connects.map(w => nodeOf(w.to))];
-    for (let node = changing.pop(); node !== undefined; node = changing.pop()) {
-      for (const w of kept.get(node) ?? []) {
-        cut.add(w);
-        connects.push(w);
-        changing.push(nodeOf(w.to));
-      }
-      kept.delete(node);
-    }
-  }
-
   const edits: BmEdit[] = [];
   for (const [hash, chain] of Object.entries(next.chains ?? {})) {
     if (!sameJson(chain, prev.chains?.[hash])) edits.push({ setChain: { hash, chain } });
   }
+  const usesUpdated = (w: BmWire) => updated.has(nodeOf(w.from)) || updated.has(nodeOf(w.to));
   // Wires out: removed, changed, or on a node that goes (removing the node would take them, but
   // an explicit disconnect keeps the order plain)
   for (const [to, w] of prevWires) {
     const n = nextWires.get(to);
     if (touches(w) || usesUpdated(w)) continue;
-    if (!n || n.from !== w.from || cut.has(n)) edits.push({ disconnect: { to } });
+    if (!n || n.from !== w.from) edits.push({ disconnect: { to } });
   }
   for (const id of gone) edits.push({ removeNode: id });
   for (const id of added) edits.push({ addNode: { id, ...next.nodes[id] } });
@@ -259,7 +210,7 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
       edits.push({ setNodeChain: { node: id, chain: node.chain, wires: [] } });
     }
   }
-  // The nodes that stay: their parameters, then the inputs, whose types are checked with them
+  // Parameters and inputs of the nodes that stay
   for (const [id, b] of Object.entries(next.nodes)) {
     const a = prev.nodes[id];
     if (!a || added.has(id)) continue;
@@ -293,9 +244,25 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
       if (!sameJson(a.repeat ?? null, b.repeat ?? null)) {
         edits.push({ setRepeat: { node: id, repeat: b.repeat ?? null } });
       }
+    } else if (a.type === 'input' && b.type === 'input' && !sameJson(a.value, b.value)) {
+      edits.push({ setInput: { node: id, value: b.value } });
     }
   }
-  for (const input of inputs) edits.push({ setInput: input });
+  // Wires in: new or changed, and every wire of a node that was added again
+  const connects: BmWire[] = [];
+  for (const [to, w] of nextWires) {
+    const p = prevWires.get(to);
+    if (
+      !p ||
+      p.from !== w.from ||
+      touches(p) ||
+      usesUpdated(w) ||
+      added.has(nodeOf(w.from)) ||
+      added.has(nodeOf(to))
+    ) {
+      connects.push(w);
+    }
+  }
   // Upstream first: a wire's type is checked against what its source gives now, so a
   // node's inputs are wired before what reads it (a test run per item on a Query's Values gives a
   // list only once its input is wired, and All after it takes a list)
@@ -328,11 +295,44 @@ export function diffGraphs(prev: BmGraph, next: BmGraph): BmEdit[] {
   return edits;
 }
 
-/** Applies one edit to a graph, as the engine does (for the glue's own record of what it sent) */
-export function applyEdit(graph: BmGraph, edit: BmEdit): BmGraph {
+/** Applies edits to a graph in order, as the engine does (the glue's own record of what it sent) */
+export function applyEdits(graph: BmGraph, edits: readonly BmEdit[]): BmGraph {
   const nodes = { ...graph.nodes };
-  let wires = [...(graph.wires ?? [])];
   const chains = { ...graph.chains };
+  const wires = new Map((graph.wires ?? []).map(w => [w.to, w]));
+  const dropWires = (ids: ReadonlySet<string>) => {
+    if (!ids.size) return;
+    const of = (end: string) => end.slice(0, end.indexOf('.'));
+    for (const w of [...wires.values()])
+      if (ids.has(of(w.from)) || ids.has(of(w.to))) wires.delete(w.to);
+  };
+  // Nodes removed one after another take their wires in one pass
+  const removed = new Set<string>();
+  for (const edit of edits) {
+    if ('removeNode' in edit) {
+      delete nodes[edit.removeNode];
+      removed.add(edit.removeNode);
+      continue;
+    }
+    dropWires(removed);
+    removed.clear();
+    applyTo(nodes, chains, wires, dropWires, edit);
+  }
+  dropWires(removed);
+  return {
+    nodes,
+    wires: [...wires.values()].sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0)),
+    ...(Object.keys(chains).length ? { chains } : {}),
+  };
+}
+
+function applyTo(
+  nodes: BmGraph['nodes'],
+  chains: NonNullable<BmGraph['chains']>,
+  wires: Map<string, BmWire>,
+  dropWires: (ids: ReadonlySet<string>) => void,
+  edit: Exclude<BmEdit, { removeNode: string }>
+): void {
   if ('setChain' in edit) chains[edit.setChain.hash] = edit.setChain.chain;
   else if ('dropChain' in edit) delete chains[edit.dropChain];
   else if ('setNodeChain' in edit) {
@@ -342,8 +342,8 @@ export function applyEdit(graph: BmGraph, edit: BmEdit): BmGraph {
       const valid = new Set(chains[chain]?.params.map(p => p.id));
       const params = Object.fromEntries(Object.entries(n.params).filter(([p]) => valid.has(p)));
       nodes[node] = { ...n, chain, params };
-      wires = wires.filter(w => !w.from.startsWith(node + '.') && !w.to.startsWith(node + '.'));
-      wires.push(...kept);
+      dropWires(new Set([node]));
+      for (const w of kept) wires.set(w.to, w);
     }
   } else if ('setLimits' in edit) {
     const { node, limits } = edit.setLimits;
@@ -352,14 +352,10 @@ export function applyEdit(graph: BmGraph, edit: BmEdit): BmGraph {
       const { limits: _limits, ...rest } = n;
       nodes[node] = Object.keys(limits).length ? { ...rest, limits } : rest;
     }
-  } else if ('disconnect' in edit) wires = wires.filter(w => w.to !== edit.disconnect.to);
+  } else if ('disconnect' in edit) wires.delete(edit.disconnect.to);
   else if ('connect' in edit) {
-    wires = wires.filter(w => w.to !== edit.connect.to);
-    wires.push({ from: edit.connect.from, to: edit.connect.to });
-  } else if ('removeNode' in edit) {
-    const id = edit.removeNode;
-    delete nodes[id];
-    wires = wires.filter(w => !w.from.startsWith(id + '.') && !w.to.startsWith(id + '.'));
+    const { from, to } = edit.connect;
+    wires.set(to, { from, to });
   } else if ('addNode' in edit) {
     const { id, wires: _ignored, ...node } = edit.addNode;
     void _ignored;
@@ -398,6 +394,4 @@ export function applyEdit(graph: BmGraph, edit: BmEdit): BmGraph {
     const n = nodes[edit.setInput.node];
     if (n?.type === 'input') nodes[edit.setInput.node] = { ...n, value: edit.setInput.value };
   }
-  wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
-  return { nodes, wires, ...(Object.keys(chains).length ? { chains } : {}) };
 }

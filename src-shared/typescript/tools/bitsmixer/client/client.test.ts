@@ -289,7 +289,11 @@ describe('BmClient', () => {
     c.on(e => events.push(e));
     await c.load(GRAPH);
     await c.edit({ setBypass: { node: 'b64', bypass: true } });
-    await c.edit({ setBypass: { node: 'b64', bypass: false } });
+    const both = [
+      { setBypass: { node: 'b64', bypass: false } },
+      { setLimits: { node: 'b64', limits: { maxInput: 9 } } },
+    ];
+    expect(await c.editAll(both)).toBe(3);
     t.hold = () => new Promise(() => undefined); // never answers: the engine died with it
     const r = c.request('b64', undefined, 0, 4);
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -299,13 +303,14 @@ describe('BmClient', () => {
     expect(e.reason).toBe('limit');
     expect(events.some(x => x.type === 'engine-gone')).toBe(true);
 
-    // The next request: the load and both edits go first, in order
+    // The next request: the load, the edit and the edits sent as one go first, as they were
     t.hold = null;
     t.commands = [];
     const w = await c.request('b64', undefined, 6, 5).result;
     expect(new TextDecoder().decode(w.bytes)).toBe('world');
     expect(t.commands.map(x => x.cmd)).toEqual(['load', 'edit', 'edit']);
     expect((t.commands[1].edit as Json).setBypass).toEqual({ node: 'b64', bypass: true });
+    expect(t.commands[2]).toEqual({ cmd: 'edit', edits: both });
     expect(events.find(x => x.type === 'restart')).toEqual({
       type: 'restart',
       restarts: 1,

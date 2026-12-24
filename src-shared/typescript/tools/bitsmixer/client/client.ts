@@ -78,7 +78,8 @@ export class BmClient {
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
   private graph: BmGraph | null = null;
-  private edits: BmEdit[] = [];
+  /** The edit commands since `graph`, each sent again as it was */
+  private edits: ({ edit: BmEdit } | { edits: BmEdit[] })[] = [];
   private gen = 0;
   private needsReplay = false;
   private replaying: Promise<void> | null = null;
@@ -130,10 +131,22 @@ export class BmClient {
 
   /** One edit; the new generation. A refused edit throws, and the graph stays as it was. */
   async edit(edit: BmEdit): Promise<number> {
+    return this.sendEdits({ edit });
+  }
+
+  /**
+   * Edits in order as one: the engine never has the graph between two of them. One new generation,
+   * or, with one of them refused, a throw and the graph as it was
+   */
+  async editAll(edits: BmEdit[]): Promise<number> {
+    return this.sendEdits({ edits });
+  }
+
+  private async sendEdits(sent: { edit: BmEdit } | { edits: BmEdit[] }): Promise<number> {
     if (!this.graph) throw new BmError('bad-command', 'no graph loaded');
     await this.ready();
-    const r = await this.command({ cmd: 'edit', edit });
-    this.edits.push(JSON.parse(JSON.stringify(edit)) as BmEdit);
+    const r = await this.command({ cmd: 'edit', ...sent });
+    this.edits.push(JSON.parse(JSON.stringify(sent)) as typeof sent);
     this.gen = Number(r.generation);
     return this.gen;
   }
@@ -601,7 +614,7 @@ export class BmClient {
         await this.uploadContent(reference, bytes);
       if (!this.graph) return;
       let r = await this.command({ cmd: 'load', graph: this.graph });
-      for (const edit of this.edits) r = await this.command({ cmd: 'edit', edit });
+      for (const sent of this.edits) r = await this.command({ cmd: 'edit', ...sent });
       const before = this.gen;
       this.gen = Number(r.generation);
       this.restartCount++;

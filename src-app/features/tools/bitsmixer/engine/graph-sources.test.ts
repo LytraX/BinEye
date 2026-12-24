@@ -1,6 +1,6 @@
 /**
  * Sources that come and go under random sheets of lists and ops of two inputs: the engine, which
- * checks the types after every edit, refuses none, and has the page's graph after each batch
+ * checks the types once after a batch, refuses none, and has the page's graph after each
  */
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import type { BmClient } from '@shared/tools/bitsmixer/client/client';
@@ -10,10 +10,10 @@ import { refusedWires } from '@shared/tools/bitsmixer/projection/refused-wires-t
 import { randomDocument } from '@shared/tools/bitsmixer/projection/random-document-test-utils';
 import { manifestReader } from '@shared/tools/bitsmixer/projection/read-manifest';
 import type { BmSheet } from '@shared/tools/bitsmixer/projection/sheet';
-import { applyEdit, projectGraph } from './graph-glue';
+import { applyEdits, projectGraph } from './graph-glue';
 import { editNode, GraphSync } from './graph-sync';
 
-/** The engine as far as types go: what an edit of a wire or an input leaves after it must match */
+/** The engine as far as types go: what edits of wires and inputs leave after them must match */
 function engine() {
   let graph: BmGraph = { nodes: {}, wires: [] };
   let generation = 0;
@@ -22,11 +22,16 @@ function engine() {
       graph = loaded;
       return Promise.resolve(++generation);
     },
-    edit: (edit: BmEdit) => {
-      const next = applyEdit(graph, edit);
-      const from = editNode(edit);
-      if (('connect' in edit || 'setInput' in edit || 'setNodeChain' in edit) && from) {
-        const after = new Set([from]);
+    edit: (edit: BmEdit) => client.editAll([edit]),
+    editAll: (edits: BmEdit[]) => {
+      const next = applyEdits(graph, edits);
+      const changed = edits.flatMap(edit =>
+        'connect' in edit || 'setInput' in edit || 'setNodeChain' in edit
+          ? (editNode(edit) ?? [])
+          : []
+      );
+      if (changed.length) {
+        const after = new Set(changed);
         for (const node of after)
           for (const w of next.wires ?? [])
             if (w.from.startsWith(`${node}.`)) after.add(w.to.split('.')[0]);

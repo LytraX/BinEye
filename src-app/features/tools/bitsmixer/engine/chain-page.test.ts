@@ -1,5 +1,5 @@
 import type { BmChain, BmGraph } from '@shared/tools/bitsmixer/client/types';
-import { applyEdit, diffGraphs } from './graph-glue';
+import { applyEdits, diffGraphs } from './graph-glue';
 import { i18n } from '@i18n';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
 import { chainPortLabel } from '@shared/tools/bitsmixer/chain-texts';
@@ -48,7 +48,7 @@ it('installs a definition, changes an instance and its wires, then drops the old
   expect(edits[0]).toEqual({ setChain: { hash: 'new', chain: next.chains?.new } });
   expect(edits[1]).toHaveProperty('setNodeChain.chain', 'new');
   expect(edits.at(-1)).toEqual({ dropChain: 'old' });
-  expect(edits.reduce(applyEdit, prev)).toEqual(next);
+  expect(applyEdits(prev, edits)).toEqual(next);
 });
 
 it('keys the instance outputs and inner windows separately, and invalidates downstream on edits', () => {
