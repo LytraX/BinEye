@@ -1604,6 +1604,11 @@ opens an editor. What such a tab is, for every tool: "An editor's tab" in
   _Editing in window_, and **Edit here**, which closes the tab and gives the node the caret. Behind another tab, in
   a closed panel or on another sheet nothing is drawn, so the node takes typing again. An item chosen
   while the other place has the tab moves it.
+- **The caret** comes along to the place that opens, in view; a field that had none starts at its end.
+- **_Edit here_** brings the bar's buttons back under the pointer, so they are covered until it moves
+  (`useEditHere`): the second press of a double click reaches none of them.
+- **A long text** (past 64 K characters) follows in the node once the typing pauses for a second, as the
+  browser lays it out whole for each change.
 - **What was typed** is committed before the editor goes anywhere (`flushInputs`, and each field's own as it's
   taken away): another tab, another sheet, a closed window, a save or a quit in the middle of a word.
 - **Undo** is the sheet's, one list of steps wherever the text was typed. The steps of the Text field's own
@@ -1612,7 +1617,7 @@ opens an editor. What such a tab is, for every tool: "An editor's tab" in
 - **What both places share** is what the source keeps: the value, Hex or Text, the encoding, what Enter types.
   A List's _Items_ stay in the node, where they can be changed meanwhile.
 - **A drop** of several files on the tab loads the first and makes File nodes of the others, as on the node.
-  A file dropped on a node that is edited elsewhere makes a File node.
+  A file dropped on an Input that is edited elsewhere loads into it too.
 - **The session's only.** The tab isn't kept with the pins. A deleted node takes it, and undo brings back the node
   without it.
 
@@ -2210,9 +2215,15 @@ it too (`encoding-chip.test.tsx`).
   red), the line under it says how many, and the value doesn't change until the user types (a
   click puts the caret where it was, in the text with each bad stretch as U+FFFD).
 - **A character the encoding can't hold** (Greek in Latin-1): the line names it, in red, and the
-  value keeps its last good bytes until the text is one the encoding holds.
+  value keeps its last good bytes until the text is one the encoding holds. The text typed stays
+  (`unheld-text.ts`) when the field is left, in the node as in the sidebar, until it's corrected, the
+  value is changed elsewhere, or the encoding picked holds it: then it's written in that one. Only the
+  value is saved: closing the document or reloading the page drops the text.
 - **Ctrl+Z** is the field's own undo (below, "Line ends in Text mode"): one edit a step, each step
-  it takes back committed as an edit (the value follows the text). There is no undo in Hex.
+  it takes back committed as an edit (the value follows the text). While the field has no step of its
+  own to undo or redo, and always in Hex, which has none, the keys are the sheet's.
+- **A value changed elsewhere** while the caret is in the field (undo, an agent's edit) takes the typed
+  text's place, in a List too.
 - Text takes values up to 1 MiB (in memory); a larger one is edited in Hex, and the TEXT chip,
   dimmed, says so on hover.
 

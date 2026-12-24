@@ -18,7 +18,7 @@ import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'rea
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { LuCopy, LuEllipsis, LuEraser, LuFolderOpen } from 'react-icons/lu';
-import { encodingOrDefault } from '@shared/tools/bitsmixer/encodings/encodings';
+import { encodingOrDefault, type EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
 import { useClipboardRefusal } from '@ui/clipboard';
 import { CopyIndicator, useCopyText } from '@ui/copy-feedback';
 import { HoverHint } from '@ui/controls/hint-tooltip';
@@ -50,6 +50,7 @@ import { EditedElsewhere, useEditHere } from './edited-elsewhere';
 import { useEditorFocus, type EditorPlace } from './editor-place';
 import { EncodingChip } from './encoding-chip';
 import { TextEditor } from './text-editor';
+import { dropUnheld, keepUnheld, unheldBytes, useUnheldText } from './unheld-text';
 import { MEMORY_EDIT_MAX, useInputBytes } from './use-input-bytes';
 import styles from './input-editor.module.scss';
 
@@ -139,6 +140,16 @@ function InputFieldComponent({
   );
   const endsKind = lineEndsKind(lineEnds.ends);
   const enter = look.enter ?? defaultEnter(lineEnds.ends);
+  // A text its encoding can't hold: what is shown, and what another encoding is for
+  const unheld = useUnheldText(sourceId, encoding.id, () => value.bytes?.toBytes());
+  const setEncoding = (id: EncodingId) => {
+    const next: InputLook = { ...look, mode, encoding: id };
+    const bytes = unheld && unheldBytes(unheld, id);
+    if (bytes) value.replaceAll(bytes, next, 'setMonitorEncoding');
+    else value.setLook(next);
+    if (bytes) dropUnheld(sourceId);
+    else if (unheld) keepUnheld(sourceId, { ...unheld, encoding: id });
+  };
   // A look with Enter written only when it isn't the text's own (the default)
   const withEnter = (l: InputLook, end: LineEnd | undefined): InputLook => {
     const { enter: _enter, ...rest } = l;
@@ -205,8 +216,12 @@ function InputFieldComponent({
     if (!b || b.length > COPY_MAX || refused) return;
     const bytes = b.toBytes();
     if (!bytes) return;
-    const text = mode === 'hex' ? hexCopyText(bytes) : encoding.decode(bytes).text;
-    copyText(control, text);
+    if (mode === 'hex') copyText(control, hexCopyText(bytes));
+    else
+      copyText(
+        control,
+        unheld ? joinLineEnds(unheld.text, unheld.ends) : encoding.decode(bytes).text
+      );
   };
 
   const placeholder = readOnly
@@ -275,6 +290,7 @@ function InputFieldComponent({
   } else {
     body = (
       <TextEditor
+        sourceId={sourceId}
         value={value}
         encoding={look.encoding}
         width={width}
@@ -386,13 +402,7 @@ function InputFieldComponent({
           {editedIn && <EditedElsewhere place={editedIn} onEditHere={editHere.onPress} />}
           {!readOnly && mode === 'text' && (
             <span className={nodeStyles.monitorEncoding}>
-              <EncodingChip
-                encoding={encoding.id}
-                onPick={id => {
-                  setProblem(null);
-                  value.setLook({ ...look, mode, encoding: id });
-                }}
-              />
+              <EncodingChip encoding={encoding.id} onPick={setEncoding} />
             </span>
           )}
           {!readOnly && mode === 'text' && (endsKind !== 'none' || look.enter) && (
@@ -531,7 +541,7 @@ function InputFieldComponent({
           problem?.error && styles.faceError,
         ])}
         style={{ backgroundColor: HEX_COLORS.view, ...(fill ? { height: faceHeight } : {}) }}
-        data-bm-input-face
+        data-bm-input-face={problem?.error ? 'error' : ''}
       >
         {body}
       </div>

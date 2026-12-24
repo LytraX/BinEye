@@ -1,8 +1,9 @@
 /**
  * An Input and a List edited in the node, the panel and the window, with their real nodes, tabs and
  * history, against a small model: random typing in whichever field takes it, the places opened and
- * left, tabs and sheets switched, the panel and the window closed, undo, redo and deletes. After each
- * event:
+ * left, tabs and sheets switched, the panel and the window closed, files dropped on the Input's node, an
+ * agent's edits, undo, redo and deletes. What is typed is left waiting for whatever comes next, and after
+ * that:
  * - each node shown takes typing in exactly one place: in the tab that is on screen, else in the node;
  * - the document holds everything typed, and every field shows it;
  * - the history has the steps the node alone would have made: one for each run of typing.
@@ -22,15 +23,16 @@ import type {
 import type { DocSheet } from '@shared/tools/bitsmixer/edit/manifest-glue';
 import { inlineRef } from '@shared/tools/bitsmixer/edit/input-value';
 import { hexToBytes } from '@shared/utils/hex';
-import { flushInputs } from '@/bitsmixer/features/document/input-flush';
+import { flushInputs, inputsWait } from '@/bitsmixer/features/document/input-flush';
 import { useHistoryControls } from '@/bitsmixer/features/document/history-controls';
-import { InputNode } from '@/bitsmixer/features/nodes/input-node';
+import { InputNode, inputDrops } from '@/bitsmixer/features/nodes/input-node';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import {
   applyHistory,
   flushHistory,
   historyStepIds,
+  recordAgentStep,
   resetHistory,
   useHistoryStore,
 } from '@/bitsmixer/stores/history';
@@ -52,6 +54,13 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
 }));
 jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: { docId: 'doc-1', forget: () => undefined },
+}));
+const mockLoad = jest.fn((_node: string, _name: string): void => undefined);
+jest.mock('@/bitsmixer/engine/files', () => ({
+  openFileInto: (node: string, { name }: { name: string }) => {
+    mockLoad(node, name);
+    return Promise.resolve(null);
+  },
 }));
 jest.mock('./pins-host', () => {
   const none = {
@@ -129,6 +138,26 @@ function Nodes() {
 
 const hexOf = (text: string) => Buffer.from(text, 'utf8').toString('hex');
 
+function putText(source: string, text: string): void {
+  const hex = hexOf(text);
+  useSourceStore.getState().put(source, {
+    ref: inlineRef(source, hexToBytes(hex), { mode: 'text', encoding: 'utf-8' }),
+    state: 'ready',
+    value: { hex },
+    size: hex.length / 2,
+  });
+}
+
+const sourceOf = (node: string) =>
+  (useSheetStore.getState().nodes.find(n => n.id === node) as InputModel | ListModel).source;
+
+/** The file dropped has its own name in it */
+mockLoad.mockImplementation((node, name) => {
+  const source = useSourceStore.getState().newId();
+  putText(source, name);
+  useSheetStore.getState().setSource(node, source);
+});
+
 function load(): { ids: Record<Id, string>; monitor: string; content: Content } {
   const viewport = { x: 0, y: 0, zoom: 1 };
   const empty = (id: string): DocSheet => ({
@@ -151,13 +180,7 @@ function load(): { ids: Record<Id, string>; monitor: string; content: Content } 
       if (node.kind !== 'input' && node.kind !== 'input.list') return node;
       const source = `${name}-${node.id}`;
       const text = `${name} ${node.kind}`;
-      const hex = hexOf(text);
-      useSourceStore.getState().put(source, {
-        ref: inlineRef(source, hexToBytes(hex), { mode: 'text', encoding: 'utf-8' }),
-        state: 'ready',
-        value: { hex },
-        size: text.length,
-      });
+      putText(source, text);
       content[name][node.kind === 'input' ? 'input' : 'list'] = text;
       return { ...node, source };
     }),
@@ -209,7 +232,8 @@ function press(doc: Document): void {
 
 const settle = () => act(() => jest.advanceTimersByTimeAsync(0));
 
-async function run(seed: number, events: number, seen: Set<string>): Promise<void> {
+/** Gives how often a field was gone right after typing in it */
+async function run(seed: number, events: number, seen: Set<string>): Promise<number> {
   let state = seed * 7919;
   const random = (n: number) => {
     state = (Math.imul(state, 48271) >>> 0) % 2147483647;
@@ -240,8 +264,14 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
   /** What each step undone or done again gives, with the sheet it was made on */
   const undos: { before: Content; after: Content; sheet: Sheet }[] = [];
   const redos: typeof undos = [];
+  /** By a press, or with the focus left in the field: a shortcut, an agent's *show* */
+  const pressOrNot = () => {
+    if (random(2)) press(document);
+  };
   /** The field whose typing the last step still takes in */
   let run: string | null = null;
+  let left = 0;
+  let typedIn: HTMLTextAreaElement | null = null;
   const step = (sheet: Sheet, id: Id, text: string | undefined) => {
     const after = { ...content, [sheet]: { ...content[sheet], [id]: text } };
     if (text === undefined) delete after[sheet][id];
@@ -259,10 +289,11 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
     const live = (Object.keys(where) as Place[]).find(place => !where[place]?.readOnly);
     let event = 'nothing';
     let ends = true;
+    let waits = false;
     if (roll < 30 && there && live) {
       // Typed at the end; now and then more than is committed at once
       const area = where[live] as HTMLTextAreaElement;
-      const more = random(6) ? pick(['a', 'é', '\n', '😀', 'bc']) : 'long '.repeat(900);
+      const more = random(3) ? pick(['a', 'é', '\n', '😀', 'bc']) : 'long '.repeat(900);
       event = `type in the ${live}`;
       const field = `${shown} ${id} ${live}`;
       const goesOn = run === field;
@@ -279,7 +310,8 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
         last.after = content;
       } else step(shown, id, text);
       run = field;
-      ends = false;
+      typedIn = area;
+      waits = true;
     } else if (roll < 42 && there) {
       event = 'edit in the panel';
       act(() => editInSidebar(node));
@@ -324,16 +356,16 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
       const way = pick(['activate', 'close'] as const);
       if (tab) {
         event = `${way} a tab`;
-        press(document);
+        pressOrNot();
         act(() => tabs[way](tab));
       }
     } else if (roll < 73) {
       event = 'select the monitor';
-      press(document);
+      pressOrNot();
       act(() => useSheetStore.getState().select(monitor, false));
     } else if (roll < 77) {
       event = 'the panel opened or closed';
-      press(document);
+      pressOrNot();
       act(() => {
         const { sidebar, setSidebarSetting } = useBmSettings.getState();
         setSidebarSetting('open', !sidebar.open);
@@ -343,7 +375,7 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
       act(() => sidebarWindow.close());
     } else if (roll < 84) {
       event = 'another sheet';
-      press(document);
+      pressOrNot();
       shown = shown === 's1' ? 's2' : 's1';
       act(() => useSheetsStore.getState().select(shown));
     } else if (roll < 91) {
@@ -365,7 +397,26 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
         flushHistory();
       });
       step(shown, id, undefined);
-    } else if (roll < 96) {
+    } else if (roll < 95 && there) {
+      event = 'an agent’s edit';
+      // It waits until nothing is typed (open.ts, `busy`)
+      if (inputsWait()) await act(() => jest.advanceTimersByTimeAsync(600));
+      const text = `agent ${n}`;
+      act(() => {
+        flushHistory();
+        recordAgentStep(
+          () => putText(sourceOf(node), text),
+          () => 'Agent'
+        );
+      });
+      step(shown, id, text);
+    } else if (roll < 97 && there && id === 'input') {
+      event = live === 'node' ? 'a file dropped' : 'a file dropped on a node edited elsewhere';
+      press(document);
+      const name = `file ${n}`;
+      act(() => inputDrops.get(node)?.({ source: name, name }));
+      step(shown, id, name);
+    } else if (roll < 98) {
       event = 'a save';
       act(() => flushInputs());
       ends = false;
@@ -377,6 +428,13 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
 
     const said = `seed ${seed}, event ${n}: ${event} (${id})`;
     seen.add(event);
+    if (waits) continue;
+    // Gone from the field, what was typed is in the document at once, before anything asks for it
+    if (typedIn && (!typedIn.isConnected || typedIn.readOnly)) {
+      left += 1;
+      expect({ said, content: stored(ids) }).toEqual({ said, content });
+    }
+    typedIn = null;
     if (ends) {
       run = null;
       act(() => flushHistory());
@@ -428,6 +486,7 @@ async function run(seed: number, events: number, seen: Set<string>): Promise<voi
   expect(useHistoryStore.getState().undo).toBeUndefined();
   act(() => sidebarWindow.close());
   cleanup();
+  return left;
 }
 
 it('holds over random events', async () => {
@@ -436,11 +495,16 @@ it('holds over random events', async () => {
   const open = jest.spyOn(window, 'open').mockImplementation(openWindow);
   try {
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 6; seed++) await run(seed, 50, seen);
+    let left = 0;
+    for (let seed = 1; seed <= 12; seed++) left += await run(seed, 60, seen);
+    expect(left).toBeGreaterThan(20);
     expect([...seen].sort()).toEqual([
+      'a file dropped',
+      'a file dropped on a node edited elsewhere',
       'a save',
       'a while',
       'activate a tab',
+      'an agent’s edit',
       'another sheet',
       'close a tab',
       'delete',

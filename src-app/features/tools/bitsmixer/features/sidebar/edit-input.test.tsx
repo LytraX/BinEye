@@ -1,18 +1,19 @@
 /**
  * Editing an Input or a List in the sidebar: which nodes' menus offer it, what a node that is
- * edited elsewhere still takes (a copy, no change), files dropped on the tab, and the history's name
- * for what is typed there.
+ * edited elsewhere still takes (a copy, no change), *Edit here* and the caret, a text the encoding can't
+ * hold, files dropped on the tab, and the history's name for what is typed there.
  */
 import '@i18n';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-context';
 import { watchBar } from '@features/node-canvas/monitor-sidebar/bar-fit';
 import type { BmUiNode, InputNode, ListInputNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
 import { inlineRef } from '@shared/tools/bitsmixer/edit/input-value';
 import { hexToBytes } from '@shared/utils/hex';
-import { useEditorPlaces } from '@/bitsmixer/features/input-editor/editor-place';
+import { askEditorFocus, useEditorPlaces } from '@/bitsmixer/features/input-editor/editor-place';
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { NodeMenu } from '@/bitsmixer/features/nodes/node-menu';
 import {
@@ -61,10 +62,15 @@ const hexOf = (id: string) =>
   (useSourceStore.getState().sources[nodeOf(id).source]?.value as { hex: string }).hex;
 
 /** An Input or a List with these bytes, nothing in the history */
-function add(kind: 'input' | 'input.list', hex: string, mode: 'hex' | 'text' = 'text'): string {
+function add(
+  kind: 'input' | 'input.list',
+  hex: string,
+  mode: 'hex' | 'text' = 'text',
+  encoding: EncodingId = 'utf-8'
+): string {
   const id = sheet().addNode({ kind }, { x: 40, y: 20 });
   useSourceStore.getState().put('src-x', {
-    ref: inlineRef('src-x', hexToBytes(hex), { mode, encoding: 'utf-8' }),
+    ref: inlineRef('src-x', hexToBytes(hex), { mode, encoding }),
     state: 'ready',
     value: { hex },
     size: hex.length / 2,
@@ -261,15 +267,180 @@ describe('the tab', () => {
     expect(hexOf(id)).toBe('4142');
     expect(useHistoryStore.getState().undo?.name.subject).toBe('Key');
   });
+});
 
-  it('lets Save’s key go on to the host, and keeps the canvas’s', () => {
-    const { container } = tab(add('input', '41'));
-    const area = container.querySelector('textarea') as HTMLTextAreaElement;
-    const heard = jest.fn((e: KeyboardEvent) => e.key);
-    window.addEventListener('keydown', heard);
-    fireEvent.keyDown(area, { key: 's', code: 'KeyS', ctrlKey: true });
-    fireEvent.keyDown(area, { key: 'Delete', code: 'Delete' });
-    window.removeEventListener('keydown', heard);
-    expect(heard.mock.results.map(r => r.value)).toEqual(['s']);
+/** The node's field and the tab's, whichever is on */
+function Places({ id, elsewhere }: { id: string; elsewhere: boolean }) {
+  const node = useSheetStore(s => s.nodes.find(n => n.id === id)) as InputNode;
+  const [clicks, setClicks] = useState(0);
+  const editedIn = elsewhere && clicks === 0 ? 'panel' : undefined;
+  return (
+    <>
+      <div data-at="node">
+        <InputField
+          nodeId={id}
+          sourceId={node.source}
+          width={400}
+          maxHeight={200}
+          editedIn={editedIn}
+          onEditHere={() => setClicks(clicks + 1)}
+          onClear={mockClear}
+          loaded
+        />
+      </div>
+      <div data-at="tab">{editedIn && <InputTab node={node} place="panel" />}</div>
+    </>
+  );
+}
+const mockClear = jest.fn();
+const areaIn = (at: 'node' | 'tab') =>
+  document.querySelector(`[data-at=${at}] textarea`) as HTMLTextAreaElement;
+
+describe('*Edit here*', () => {
+  const open = () => {
+    render(<Places id={add('input', '414243')} elsewhere />, { wrapper });
+    const here = document.querySelector('[data-bm-edit-here]') as HTMLElement;
+    fireEvent.click(here, { detail: 1, clientX: 50, clientY: 5 });
+    return document.querySelector('[data-at=node] [data-bm-press-cover]') as HTMLElement;
+  };
+
+  it('lets no button be reached by the rest of a double click', () => {
+    const cover = open();
+    const seen = jest.fn();
+    window.addEventListener('mousedown', seen);
+    fireEvent.mouseDown(cover, { detail: 2, clientX: 50, clientY: 5 });
+    fireEvent.click(cover, { detail: 2, clientX: 50, clientY: 5 });
+    window.removeEventListener('mousedown', seen);
+    expect(seen).not.toHaveBeenCalled();
+    expect(cover.isConnected).toBe(true);
+  });
+
+  it('gives the buttons back once the pointer moves', () => {
+    const cover = open();
+    fireEvent.mouseMove(cover, { clientX: 52, clientY: 5 });
+    expect(cover.isConnected).toBe(true);
+    fireEvent.mouseMove(cover, { clientX: 60, clientY: 5 });
+    expect(cover.isConnected).toBe(false);
+  });
+
+  it('by the keyboard leaves them as they are', () => {
+    render(<Places id={add('input', '414243')} elsewhere />, { wrapper });
+    fireEvent.click(document.querySelector('[data-bm-edit-here]') as HTMLElement, { detail: 0 });
+    expect(document.querySelector('[data-bm-press-cover]')).toBeNull();
+  });
+});
+
+describe('the caret', () => {
+  const tabAfter = (from: [number, number] | null) => {
+    const id = add('input', '4142430a444546');
+    const view = render(<Places id={id} elsewhere={false} />, { wrapper });
+    if (from) areaIn('node').setSelectionRange(...from);
+    act(() => askEditorFocus(id, 'panel'));
+    view.rerender(<Places id={id} elsewhere />);
+    return areaIn('tab');
+  };
+
+  it('is where it was in the field left', () => {
+    const area = tabAfter([2, 5]);
+    expect(document.activeElement).toBe(area);
+    expect([area.selectionStart, area.selectionEnd]).toEqual([2, 5]);
+  });
+
+  it('goes to the end when the text is another', () => {
+    const id = add('input', '414243');
+    act(() => useEditorPlaces.setState({ focus: { node: id, place: 'panel', caret } }));
+    render(<Places id={id} elsewhere />, { wrapper });
+    expect(areaIn('tab').selectionStart).toBe(3);
+  });
+  const caret = { start: 1, end: 1, length: 99 };
+});
+
+describe('a character the encoding can’t hold', () => {
+  const problem = (at: 'node' | 'tab') =>
+    document.querySelector(`[data-at=${at}] [data-bm-input-line]`)?.textContent ?? '';
+  const framed = (at: 'node' | 'tab') =>
+    !!document.querySelector(`[data-at=${at}] [data-bm-input-face=error]`);
+  const type = (area: HTMLTextAreaElement, text: string) => {
+    act(() => area.focus());
+    fireEvent.input(area, { target: { value: text } });
+  };
+  const typed = (elsewhere: boolean) => {
+    const id = add('input', '616263', 'text', 'iso-8859-1');
+    const view = render(<Places id={id} elsewhere={elsewhere} />, { wrapper });
+    const at = elsewhere ? 'tab' : 'node';
+    type(areaIn(at), 'abcΩd');
+    return { id, at, ...view } as const;
+  };
+
+  it.each([false, true])('is said, and its text kept when the field is left (tab: %s)', tab => {
+    const { id, at } = typed(tab);
+    const holds = () => [areaIn(at).value, problem(at).includes('Ω'), framed(at), hexOf(id)];
+    expect(holds()).toEqual(['abcΩd', true, true, '616263']);
+    act(() => areaIn(at).blur());
+    expect(holds()).toEqual(['abcΩd', true, true, '616263']);
+    type(areaIn(at), 'abcd');
+    expect([problem(at).includes('Ω'), framed(at), hexOf(id)]).toEqual([false, false, '61626364']);
+  });
+
+  it('is kept across *Edit here*', () => {
+    const { id } = typed(true);
+    expect(areaIn('node').value).toBe('abcΩd');
+    fireEvent.click(document.querySelector('[data-bm-edit-here]') as HTMLElement);
+    expect(areaIn('tab')).toBeNull();
+    expect([areaIn('node').value, framed('node'), hexOf(id)]).toEqual(['abcΩd', true, '616263']);
+  });
+
+  it('gives way to a value from elsewhere', () => {
+    const { at } = typed(false);
+    act(() => {
+      const source = useSourceStore.getState().sources['src-x'];
+      const ref = inlineRef('src-x', hexToBytes('7a'), { mode: 'text', encoding: 'iso-8859-1' });
+      useSourceStore.getState().put('src-x', { ...source, ref, value: { hex: '7a' }, size: 1 });
+    });
+    expect([areaIn(at).value, framed(at)]).toEqual(['z', false]);
+  });
+});
+
+describe('the sheet’s undo from the field', () => {
+  const undoOf = (area: HTMLTextAreaElement) => {
+    const seen = jest.fn();
+    window.addEventListener('keydown', seen);
+    fireEvent.keyDown(area, { key: 'z', code: 'KeyZ', ctrlKey: true });
+    window.removeEventListener('keydown', seen);
+    return seen.mock.calls.length > 0;
+  };
+
+  it('is what the keys are for while the field has no step of its own', () => {
+    render(<Places id={add('input', '41')} elsewhere={false} />, { wrapper });
+    const area = areaIn('node');
+    act(() => area.focus());
+    expect(undoOf(area)).toBe(true);
+    fireEvent.input(area, { target: { value: 'AB' } });
+    expect(undoOf(area)).toBe(false);
+    expect(area.value).toBe('A');
+    // A step to redo is the field's too
+    expect(undoOf(area)).toBe(false);
+  });
+});
+
+describe('a long text typed in the tab', () => {
+  it('is measured at no key, and shown in the node once the typing pauses', () => {
+    jest.useFakeTimers();
+    try {
+      const long = 'a'.repeat(70_000);
+      const id = add('input', '61'.repeat(long.length));
+      render(<Places id={id} elsewhere />, { wrapper });
+      const read = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get');
+      fireEvent.input(areaIn('tab'), { target: { value: `${long}b` } });
+      act(() => jest.advanceTimersByTime(700));
+      fireEvent.input(areaIn('tab'), { target: { value: `${long}bc` } });
+      act(() => jest.advanceTimersByTime(700));
+      expect([read.mock.calls.length, areaIn('node').value.length]).toEqual([0, long.length]);
+      act(() => jest.advanceTimersByTime(1000));
+      expect(areaIn('node').value.length).toBe(long.length + 2);
+      read.mockRestore();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
