@@ -128,17 +128,8 @@ export class ValueFacts {
         this.hashed.add(start);
       }
     }
-    if (
-      fresh &&
-      shown.picture &&
-      PICTURE_TYPES.has(shown.picture.media.type) &&
-      size <= IMAGES_MOST
-    ) {
-      const bytes = this.read(size);
-      if (bytes) facts.bytes = bytes;
-    }
-    if (fresh && type === 'image' && this.images) {
-      const bytes = this.png();
+    if (fresh && shown.picture && PICTURE_TYPES.has(shown.picture.media.type)) {
+      const bytes = type === 'image' ? this.png() : size <= IMAGES_MOST ? this.read(size) : null;
       if (bytes) facts.bytes = bytes;
     }
     if (fresh) this.bySource.set(source, facts);
@@ -383,7 +374,10 @@ export function sameKey(value: Record<string, unknown>, source: string | undefin
   const { type, size, error, written, stoppedAt } = value;
   // Results that failed with one sentence, those after one node that failed, are one error
   if (error) return sizeInReply(error) > SAME_LEAST ? `error|${replyText(error)}` : null;
-  if (written || stoppedAt || typeof size !== 'number' || size <= SAME_LEAST) return null;
+  if (written || stoppedAt) return null;
+  // Its facts are the same for another picture of the same size
+  if (type === 'image') return source === undefined ? null : `${source}|${contentOf(value)}`;
+  if (typeof size !== 'number' || size <= SAME_LEAST) return null;
   if (type !== 'bytes' && type !== 'text' && type !== 'record' && !String(type).startsWith('list'))
     return null;
   const content = contentOf(value);
