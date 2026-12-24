@@ -25,7 +25,10 @@ const gestures = {
   'close button': (tab: HTMLElement) =>
     fireEvent.click(within(tab).getByRole('button', { name: 'Close sheet' })),
   Delete: (tab: HTMLElement) => fireEvent.keyDown(tab, { key: 'Delete' }),
-  'middle click': (tab: HTMLElement) => fireEvent.mouseUp(tab, { button: 1 }),
+  'middle click': (tab: HTMLElement) => {
+    fireEvent.mouseDown(tab, { button: 1 });
+    fireEvent.mouseUp(tab, { button: 1 });
+  },
 };
 
 function openSheets(linkCount = 0) {
