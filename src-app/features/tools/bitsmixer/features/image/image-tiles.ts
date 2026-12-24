@@ -33,10 +33,7 @@ export function tilesShown(
 ): TileRange {
   const axis = (at: number, shown: number, size: number) => {
     const first = Math.max(0, Math.floor(-at / scale / TILE_SIDE));
-    const last = Math.min(
-      Math.ceil(size / TILE_SIDE),
-      Math.ceil((shown - at) / scale / TILE_SIDE)
-    );
+    const last = Math.min(Math.ceil(size / TILE_SIDE), Math.ceil((shown - at) / scale / TILE_SIDE));
     return [first, Math.max(first, last)];
   };
   const [left, right] = axis(place.x, view.width, image.width);
@@ -101,7 +98,8 @@ export class ImageTiles {
     const tiles = new Set<number>();
     for (const r of this.shown.values())
       for (let row = r.top; row < r.bottom; row++)
-        for (let column = r.left; column < r.right; column++) tiles.add(row * this.columns + column);
+        for (let column = r.left; column < r.right; column++)
+          tiles.add(row * this.columns + column);
     return tiles;
   }
 

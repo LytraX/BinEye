@@ -290,11 +290,7 @@ function readImage(
 }
 
 /** Reads the picture of an `image` value: its facts, then the picture drawn whole */
-function readPixels(
-  node: string,
-  port: string,
-  set: (data: ImageData) => void
-): () => void {
+function readPixels(node: string, port: string, set: (data: ImageData) => void): () => void {
   const stop = new AbortController();
   let bitmap: ImageBitmap | null = null;
   let tiles: ImageTiles | undefined;

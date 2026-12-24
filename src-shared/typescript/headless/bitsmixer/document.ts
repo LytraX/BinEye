@@ -595,7 +595,10 @@ class BitsMixerDocument implements OpenDocument {
   ): RunError | null {
     const { type = '' } = result;
     const from = this.last?.run.bytesOf(this.last.view);
-    const said = (key: 'cli.output.rawRecord' | 'cli.output.rawImage' | 'cli.output.rawType', values: object) => ({
+    const said = (
+      key: 'cli.output.rawRecord' | 'cli.output.rawImage' | 'cli.output.rawType',
+      values: object
+    ) => ({
       key,
       values: { name, ...values },
       text: say(key, { name, ...values }),

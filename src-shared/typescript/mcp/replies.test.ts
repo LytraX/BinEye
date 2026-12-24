@@ -604,10 +604,10 @@ describe('an image', () => {
       [['In', 'Hex', noise(11)]],
       [opNode('Op', 'image.raw.make'), { ...viewNode('Pic', 'image', 'Pic'), kindVersion: 1 }]
     );
-    sheet.manifest.sheets[0].edges.push(
-      wire('In', 'Op'),
-      { ...wire('Op', 'Pic'), from: { node: 'Op', port: 'image' } }
-    );
+    sheet.manifest.sheets[0].edges.push(wire('In', 'Op'), {
+      ...wire('Op', 'Pic'),
+      from: { node: 'Op', port: 'image' },
+    });
     const values = { ...sheet.values, 'Op:image': image, 'Op~png~image:out': PNG };
     return { ...sheet, values };
   };

@@ -243,7 +243,14 @@ export function exampleDocument(
         const { width, height } = IMAGE_VIEW;
         add(
           id,
-          { type: 'monitor', monitorType: 'image', kindVersion: 1, width, height, name: drawn.title },
+          {
+            type: 'monitor',
+            monitorType: 'image',
+            kindVersion: 1,
+            width,
+            height,
+            name: drawn.title,
+          },
           { ...valueSize(height), width }
         );
         continue;

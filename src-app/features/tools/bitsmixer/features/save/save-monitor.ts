@@ -29,7 +29,12 @@ import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { missingInput } from '@/bitsmixer/stores/ports';
-import { isNamedChainOutput, outputTypeOf, wiredPort, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
+import {
+  isNamedChainOutput,
+  outputTypeOf,
+  wiredPort,
+  wiredSource,
+} from '@shared/tools/bitsmixer/edit/wires';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';

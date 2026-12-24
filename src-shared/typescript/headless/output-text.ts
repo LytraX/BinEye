@@ -23,7 +23,10 @@ function summaryText({ format, textSize, items, matches }: RecordSummary): strin
 /** An image's size and pixel format, as its views' bars say them */
 function pictureText({ width, height, format, leftOver }: PictureFacts): string {
   const number = (n: number) => n.toLocaleString('en');
-  const said = [`${number(width)} × ${number(height)}`, say(`tools.bitsmixer.image.formats.${format}`)];
+  const said = [
+    `${number(width)} × ${number(height)}`,
+    say(`tools.bitsmixer.image.formats.${format}`),
+  ];
   if (leftOver)
     said.push(
       say('tools.bitsmixer.image.leftOut', { count: leftOver, formatted: number(leftOver) })

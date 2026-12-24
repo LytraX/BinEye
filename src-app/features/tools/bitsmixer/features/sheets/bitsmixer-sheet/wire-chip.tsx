@@ -126,12 +126,12 @@ export function WireChip({ edge }: { edge: BmEdge }) {
     (json
       ? t('tools.bitsmixer.sheet.converter.jsonHint')
       : pixels
-      ? t('tools.bitsmixer.sheet.converter.pixelsHint')
-      : conv.op === DECODE_TEXT
-        ? t('tools.bitsmixer.sheet.converter.decodeHint', { encoding: chipLabel(conv) })
-        : runs
-          ? t('tools.bitsmixer.sheet.converter.encodeHint', { encoding: chipLabel(conv) })
-          : t('tools.bitsmixer.sheet.converter.utf8Hint'));
+        ? t('tools.bitsmixer.sheet.converter.pixelsHint')
+        : conv.op === DECODE_TEXT
+          ? t('tools.bitsmixer.sheet.converter.decodeHint', { encoding: chipLabel(conv) })
+          : runs
+            ? t('tools.bitsmixer.sheet.converter.encodeHint', { encoding: chipLabel(conv) })
+            : t('tools.bitsmixer.sheet.converter.utf8Hint'));
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const set = (param: string) => (value: BmParam) =>
     useSheetStore.getState().setConverterParam(edge.to, param, value);
@@ -141,7 +141,9 @@ export function WireChip({ edge }: { edge: BmEdge }) {
       <button
         type="button"
         className={wireChipClass({ error: !!error, open })}
-        data-bm-wire-chip={json ? 'json' : pixels ? 'pixels' : conv.op === DECODE_TEXT ? 'decode' : 'encode'}
+        data-bm-wire-chip={
+          json ? 'json' : pixels ? 'pixels' : conv.op === DECODE_TEXT ? 'decode' : 'encode'
+        }
         data-bm-wire-chip-error={error ? error.key : undefined}
         aria-label={title}
         aria-expanded={open}

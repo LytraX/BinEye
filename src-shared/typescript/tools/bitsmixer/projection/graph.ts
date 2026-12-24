@@ -451,7 +451,10 @@ export function graphProjection(specOf: OpLookup) {
         const dot = from.lastIndexOf('.');
         const viewed =
           type === 'image'
-            ? { from: `${imageOpId('pixels', from.slice(0, dot), from.slice(dot + 1))}.out`, type: 'bytes' }
+            ? {
+                from: `${imageOpId('pixels', from.slice(0, dot), from.slice(dot + 1))}.out`,
+                type: 'bytes',
+              }
             : { from, type };
         for (const slot of reportMarkdown(target).occurrences) {
           if (reportPortId(slot.name) !== e.to.port) continue;

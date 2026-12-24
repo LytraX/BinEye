@@ -63,10 +63,9 @@ function SaveNodeComponent(props: BmNodeProps<SaveMonitorNode>) {
   const isImage = wiredType === 'image';
   const image = useImageFacts(endNode, sourcePort, isImage && !blocked);
   const listRefused = wiredType !== undefined && isList(wiredType) ? t(`${K}.list`) : null;
-  const sizeText =
-    isImage
-      ? image && imageFactsText(image)
-      : !blocked && !listRefused && value
+  const sizeText = isImage
+    ? image && imageFactsText(image)
+    : !blocked && !listRefused && value
       ? value.size !== null
         ? formatSize(value.size)
         : value.known > 0

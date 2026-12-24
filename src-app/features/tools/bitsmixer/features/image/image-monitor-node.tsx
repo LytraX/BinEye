@@ -194,21 +194,21 @@ function ImageMonitorViewImpl({
     data.state === 'ready' && data.info
       ? imageFactsText(data.info)
       : data.state === 'ready'
-      ? imageHeader(
-          data.type,
-          data.dims,
-          formatSize(data.size),
-          number,
-          d =>
-            t('tools.bitsmixer.nodes.image.drawnAt', {
-              width: number(d.width),
-              height: number(d.height),
-            }),
-          data.own ?? null
-        )
-      : data.state === 'over' && data.type
-        ? IMAGE_LABEL[data.type]
-        : '';
+        ? imageHeader(
+            data.type,
+            data.dims,
+            formatSize(data.size),
+            number,
+            d =>
+              t('tools.bitsmixer.nodes.image.drawnAt', {
+                width: number(d.width),
+                height: number(d.height),
+              }),
+            data.own ?? null
+          )
+        : data.state === 'over' && data.type
+          ? IMAGE_LABEL[data.type]
+          : '';
   const ready = data.state === 'ready';
   const copyLabel = t('tools.bitsmixer.nodes.image.copy');
   const hostRefusal = t('ui.clipboard.refused');

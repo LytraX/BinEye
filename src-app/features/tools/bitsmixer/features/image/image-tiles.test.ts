@@ -3,13 +3,17 @@ import { TILE_BYTES } from '@shared/tools/bitsmixer/image-value';
 import { ImageTiles, tilesShown } from './image-tiles';
 
 const image = { width: 256 * 40, height: 256 * 40 };
-type Asked = { offset: number; answer: () => void; cancel: jest.Mock };
+interface Asked {
+  offset: number;
+  answer: () => void;
+  cancel: jest.Mock;
+}
 
 let asked: Asked[];
 let closed: number;
 const client = {
   request: (_node: string, _port: string | undefined, offset: number) => {
-    let answer = () => undefined as void;
+    let answer: () => void = () => undefined;
     const result = new Promise(resolve => {
       answer = () => resolve({ bytes: new Uint8Array(TILE_BYTES) });
     });
@@ -26,7 +30,7 @@ beforeEach(() => {
   asked = [];
   closed = 0;
   Object.assign(globalThis, {
-    ImageData: class {},
+    ImageData: jest.fn(),
     createImageBitmap: () => Promise.resolve({ close: () => void closed++ }),
   });
 });
@@ -58,8 +62,9 @@ it('reads what is shown, a few at a time, and each tile once', async () => {
   tiles.subscribe(drawn);
   tiles.show(view, { left: 0, top: 0, right: 4, bottom: 3 });
   expect(asked).toHaveLength(6);
-  for (let i = 0; i < asked.length; i++) {
-    asked[i].answer();
+  // It grows as the tiles come
+  for (const tile of asked) {
+    tile.answer();
     await settled();
   }
   expect(asked.map(tileOf)).toEqual([0, 1, 2, 3, 40, 41, 42, 43, 80, 81, 82, 83]);

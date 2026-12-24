@@ -199,13 +199,13 @@ function fileIn(
       ? mediaOf(head, !answer.cut, answer.formats).extension
       : answer.type === 'image'
         ? PNG_MEDIA.extension
-      : answer.type === 'record'
-        ? '.json'
-        : answer.type === 'report'
-          ? '.md'
-          : answer.type === 'text'
-            ? extensionOf(new TextEncoder().encode(answer.text ?? ''), !answer.cut)
-            : '.txt';
+        : answer.type === 'record'
+          ? '.json'
+          : answer.type === 'report'
+            ? '.md'
+            : answer.type === 'text'
+              ? extensionOf(new TextEncoder().encode(answer.text ?? ''), !answer.cut)
+              : '.txt';
   return namedFile(folder.path, nameOf(output, opened.outputs).use, extension, taken, read);
 }
 

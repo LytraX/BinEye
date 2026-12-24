@@ -147,8 +147,8 @@ export function PortShape({
                 borderColor: c,
               }
             : glyph === 'hollowSquare'
-            ? { backgroundColor: 'var(--node-background-color)', borderColor: c }
-            : { backgroundColor: c }),
+              ? { backgroundColor: 'var(--node-background-color)', borderColor: c }
+              : { backgroundColor: c }),
         // A list: the glyph's outline around it, centred (listOutlineShadow); it fades with it
         ...(stacked ? { boxShadow: listOutlineShadow(c) } : {}),
         ...(cursor ? { cursor } : {}),

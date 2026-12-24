@@ -363,7 +363,9 @@ describe('Generate QR into an Image view', () => {
     const g = projectGraph(qrSheet());
     expect(g.nodes.qr).toMatchObject({ type: 'op', op: 'generate.qr.make' });
     expect(g.nodes.v).toBeUndefined();
-    expect(portsOf(qrSheet().nodes[1])).toMatchObject([{ id: 'in', direction: 'in', type: 'bytes' }]);
+    expect(portsOf(qrSheet().nodes[1])).toMatchObject([
+      { id: 'in', direction: 'in', type: 'bytes' },
+    ]);
   });
 
   it('saves the zoom only when it isn’t Fit, and reads it back', () => {

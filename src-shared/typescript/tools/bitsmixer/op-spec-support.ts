@@ -205,8 +205,8 @@ export function describeOpFolders(group: keyof typeof FOLDER_GROUPS): void {
             // (an output that the op's oracle decodes)
             const one =
               c.back || (c.keep && !c.out && !c.error)
-              ? c.out === undefined && c.error === undefined
-              : (c.out === undefined) !== (c.error === undefined);
+                ? c.out === undefined && c.error === undefined
+                : (c.out === undefined) !== (c.error === undefined);
             is(where, one);
             if (key) {
               const [scope, ...rest] = key.startsWith('engine.')

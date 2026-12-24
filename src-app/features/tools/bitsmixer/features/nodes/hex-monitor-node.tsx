@@ -102,7 +102,8 @@ function HexMonitorViewImpl({
   // An image: its rows, from the hidden op that gives them, and what it is in the bar
   const isImage = type === 'image' && !!endPort;
   const image = useImageFacts(engineSource, sourcePort, isImage && !noInput);
-  const readNode = isImage && engineSource ? imageOpId('pixels', engineSource, endPort) : engineSource;
+  const readNode =
+    isImage && engineSource ? imageOpId('pixels', engineSource, endPort) : engineSource;
   const source = edge?.from.node ?? null;
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''

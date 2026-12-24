@@ -53,8 +53,8 @@ export function sidebarViews(type: string): { view: SidebarView | null; others: 
       : base === 'image'
         ? 'monitor.image'
         : base === 'text' || isScalar(base)
-        ? 'monitor.text'
-        : 'monitor.hex';
+          ? 'monitor.text'
+          : 'monitor.hex';
   const view = takes.includes(wanted) ? wanted : (takes[0] ?? null);
   return { view, others: takes.filter(k => k !== view) };
 }
