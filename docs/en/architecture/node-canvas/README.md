@@ -1102,6 +1102,8 @@ tools have them from the same code:
   120 × 80.
 - **A frame is selected alone**, never with nodes: selecting a node lets go of it, and the other way
   round. Delete takes the frame and leaves what is in it; F2 or a double click on the bar renames it.
+- **Its title is in view when its editor opens**: where it's out of the visible sheet, the sheet pans only as
+  far as it takes (`engine.revealElement`).
 - **Its title** is typed in the nodes' name editor: Enter or a press elsewhere takes the text (`takesOnLeave`, of
   every editor of a name), and Escape leaves the title as it was. One over 200 characters is refused.
   The press takes it as it is let go, before its click: a longer name moves the tabs and buttons beside

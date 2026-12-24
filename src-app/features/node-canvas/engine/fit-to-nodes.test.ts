@@ -73,6 +73,23 @@ it('leaves a view that shows them', () => {
   expect(engine.getViewport()).toEqual(now);
 });
 
+it('pans to show an element, only as far as it takes', () => {
+  const engine = canvas({});
+  const at = (left: number, top: number) => {
+    engine.setViewport({ x: 0, y: 0, zoom: 1 });
+    const element = document.createElement('div');
+    element.getBoundingClientRect = () => new DOMRect(left, top, 100, 28);
+    engine.revealElement(element);
+    const { x, y } = engine.getViewport();
+    return [x, y];
+  };
+  expect(at(0, 0)).toEqual([0, 0]);
+  expect(at(700, 572)).toEqual([0, 0]);
+  expect(at(10, -5)).toEqual([0, 21]);
+  expect(at(-50, 10)).toEqual([66, 0]);
+  expect(at(900, 700)).toEqual([-216, -144]);
+});
+
 it('has the frames in the whole of the content, and none among some nodes', () => {
   const engine = canvas({ a: [0, 0] });
   const root = document.createElement('div');
