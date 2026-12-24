@@ -147,6 +147,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: opening another document while the monitor sidebar shows a view no longer stops the page with
   "Something went wrong".
 - An exported picture on Linux keeps the wrapped lines of an Input under each other; they were drawn over each other.
+- *Save As* onto the document's own file saves it, instead of saying that another BinEye window has it open.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22

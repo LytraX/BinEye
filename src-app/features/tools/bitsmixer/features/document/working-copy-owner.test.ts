@@ -104,8 +104,14 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
   const doc = str(req.doc);
   const docPath = str(req.docPath);
   switch (req.op) {
-    case 'page':
     case 'close':
+      handles.delete(str(req.file));
+      return { ok: true };
+    case 'sameFile': {
+      const open = handles.get(str(req.file))?.path;
+      return { ok: true, same: open?.toLowerCase() === str(req.path).toLowerCase() };
+    }
+    case 'page':
     case 'approvalsCopy':
     case 'savePrune':
       return { ok: true };
@@ -113,6 +119,10 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
       const path = String(req.path);
       if (busy.has(path))
         return { ok: false, error: { code: 'open-failed', message: busy.get(path) } };
+      // A second open of a file that is open for writing, here or in another window
+      const held = [...handles.values()].some(h => h.path?.toLowerCase() === path.toLowerCase());
+      if (req.create && held)
+        return { ok: false, error: { code: 'open-failed', message: 'CreateFile failed (32)' } };
       if (req.create) disk.files.set(path, '');
       if (!disk.files.has(path)) return refuse('open-failed');
       return { ok: true, file: handle({ path }), size: 1, writable: true, path };
@@ -655,6 +665,36 @@ describe('Save As: the working copy follows the new file', () => {
     expect(disk.notes.get(nameOf(DOC_ID, C))).toMatchObject({ doc: DOC_ID, path: C });
     // The id is kept (step 4: no re-id)
     expect(parseManifest(disk.files.get(C) ?? '').success && d.docId).toBe(DOC_ID);
+  });
+
+  const saveAsTo = async (d: Documents, path: string) => {
+    (globalThis as unknown as { showSaveDialog: unknown }).showSaveDialog = () =>
+      Promise.resolve({ success: true, path });
+    await d.saveAs();
+  };
+
+  it.each([
+    ['its name', A],
+    ['its name in other letters', A.toLowerCase()],
+  ])('the document’s own file, by %s, is saved', async (_, path) => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    await saveAsTo(d, path);
+    expect(useDocStore.getState()).toMatchObject({ path: A, dirty: false, message: null });
+    expect(textOf(disk.files.get(A))).toBe('A unsaved work');
+    expect(work(A)).toBeUndefined();
+    expect(ops.some(o => o.op === 'open' && o.create)).toBe(false);
+  });
+
+  it('a file another window has open is refused, and nothing changes', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    busy.set(C, 'open: Resource busy (another BinEye has it open)');
+    await expect(saveAsTo(d, C)).rejects.toThrow('Resource busy');
+    expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true });
+    expect(textOf(disk.files.get(C))).toBe('A saved');
   });
 });
 

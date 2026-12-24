@@ -1435,6 +1435,40 @@ void EngineHost::docFile(const std::string& json, ReplyFn done) {
         done(saveTarget ? openSave(path, true) : open(path, create, false));
         return;
     }
+    if (op == "sameFile") {
+        // Save As onto the document's own file, by any name of it. The open handle's identity, not
+        // its path's: another file can have the path by now, and a save into the handle would then
+        // write what nobody finds
+        const std::string path = in.str("path"), id = in.str("file");
+        std::string openPath;
+        FileId held, want;
+        bool heldId = false;
+        {
+            std::lock_guard<std::mutex> l(d->mu);
+            if (!d->saveApproved.count(path) && !d->approved.count(path)) {
+                done(hostError("not-approved", "only a path the user chose"));
+                return;
+            }
+            for (const auto& [p, rec] : d->files) {
+                if (rec.id != id) continue;
+                openPath = p;
+                heldId = fileIdOfHandle(rec.f.handle, held);
+                break;
+            }
+        }
+        bool same = false;
+        if (heldId && fileIdOfPath(path, want)) {
+            same = held == want;
+        } else if (!openPath.empty()) {
+            std::string a, b;
+            same = links::realPath(openPath, a) && links::realPath(path, b) &&
+                   links::normcase(a) == links::normcase(b);
+        }
+        Json r = Json::object();
+        r.setB("ok", true).setB("same", same);
+        done(r.dump());
+        return;
+    }
     if (op == "head") {
         // The first bytes of a file the user picked: the app's Open tells the tool from them
         // (bitsmixer-sources.md 5.3) without reading the whole file as text

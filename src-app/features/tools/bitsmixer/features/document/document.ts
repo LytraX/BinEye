@@ -2267,6 +2267,7 @@ export class Documents {
   }
 
   private async saveInto(path: string): Promise<void> {
+    if (await this.isOwnFile(path)) return this.saveDesktop();
     // The file the approvals belong to until now (none: the working copy's)
     const fromPath = useDocStore.getState().path ?? '';
     useDocStore.getState().set({ busy: 'saving', message: null });
@@ -2293,6 +2294,13 @@ export class Documents {
     } finally {
       useDocStore.getState().set({ busy: null });
     }
+  }
+
+  /** Whether `path` is the file this document is open from, writable */
+  private async isOwnFile(path: string): Promise<boolean> {
+    if (!this.base?.writable) return false;
+    const r = await docFile(globalThis, { op: 'sameFile', file: this.base.file, path });
+    return r.same === true;
   }
 
   private async compactDesktop(path: string): Promise<void> {

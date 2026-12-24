@@ -165,6 +165,7 @@ int main(int argc, char** argv) {
     host.approvePath(doc);
     std::string r = docFile("{\"op\":\"open\",\"path\":\"" + esc(doc) + "\"}");
     check(ok(r), "the document's file is open: " + r);
+    const std::string docId = fileId(r);
 
     auto saveOpen = [&](const std::string& p) {
         host.approveSavePath(p);
@@ -202,6 +203,39 @@ int main(int argc, char** argv) {
     check(refused(r), "a save into the open document's file is refused: " + r);
     check(slurp(inPath) == bytes, "the input keeps its bytes");
     check(slurp(docPath) == "A's bytes", "the document keeps its bytes");
+
+    // Save As asks whether the chosen path is the document's own file
+    const auto same = [&](const fs::path& p) {
+        host.approveSavePath(u8s(p));
+        return docFile("{\"op\":\"sameFile\",\"file\":\"" + esc(docId) + "\",\"path\":\"" +
+                       esc(u8s(p)) + "\"}");
+    };
+    const auto isSame = [](const std::string& reply) {
+        return ok(reply) && (reply.find("\"same\":true") != std::string::npos ||
+                             reply.find("\"same\": true") != std::string::npos);
+    };
+    const fs::path docLink = dir / "A-link.bitsmixer.bineye";
+    fs::create_hard_link(docPath, docLink, linked);
+    check(isSame(same(docPath)), "the document's own path is its file");
+    check(!linked && isSame(same(docLink)), "a hard link to it too");
+    check(isSame(same(dir / "work" / ".." / "A.bitsmixer.bineye")), "and a path around");
+#ifdef _WIN32
+    check(isSame(same(dir / "a.BITSMIXER.bineye")), "and its name in other letters");
+#endif
+    r = same(inPath);
+    check(ok(r) && !isSame(r), "another file isn't: " + r);
+    r = same(dir / "nothing.bitsmixer.bineye");
+    check(ok(r) && !isSame(r), "nor a name with no file: " + r);
+    r = docFile("{\"op\":\"sameFile\",\"file\":\"" + esc(docId) + "\",\"path\":\"" +
+                esc(u8s(dir / "unasked.bin")) + "\"}");
+    check(!ok(r) && r.find("not-approved") != std::string::npos, "a path nobody chose: " + r);
+    fs::remove(docLink, linked);
+    fs::rename(docPath, dir / "moved.bitsmixer.bineye");
+    std::ofstream(docPath, std::ios::binary) << "another program's";
+    r = same(docPath);
+    check(ok(r) && !isSame(r), "its path with another file there isn't its file: " + r);
+    fs::remove(docPath);
+    fs::rename(dir / "moved.bitsmixer.bineye", docPath);
 
     // Another file: staged beside its name, which holds what it held until the save is whole
     const auto done = [&](const char* action, const std::string& opened) {
