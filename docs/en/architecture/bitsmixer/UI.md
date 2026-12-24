@@ -552,6 +552,10 @@ definition as it edits a tab.
     flashes its line once when it comes (one flash per refused action), whatever the render's
     timing; the bar drawn again (a level left and opened again) never flashes.
 
+**Frames** ([node canvas](../node-canvas/README.md#frames)) are the level's own: a definition's are in its
+sheet, seen wherever the chain is opened and nowhere on its instances. A change of one alone keeps the
+chain's hash. A built-in chain's are shown and can't be changed.
+
 **Keys** (`useSelectionKeys`, `node-canvas/canvas/selection-keys.ts`, the Words calculator's too; the
 sheet adds Alt+B, Ctrl+G and Enter around it):
 
@@ -726,6 +730,8 @@ the key on the web: nothing collapses while typing):
   several), else after the port;
 - a converter chip stays with its receiver: inside for a wire in, outside for a wire out; each end
   keeps its socket;
+- a frame goes along when all the nodes in it do, and an empty one that lies in such a frame. The others
+  stay outside;
 - when nothing crosses the selection, each bytes, Number or List input becomes a Chain input of
   its type with its value as both default and test. An operation that feeds only monitors or
   has no receivers exposes its first output. If its type cannot be a Chain port, the chain
@@ -776,6 +782,7 @@ same places). It never changes a value:
   is the path's only conversion, the chip carries the path's parameters; otherwise each conversion
   is an ordinary Decode text or Encode text node on the path, with the same parameters (the
   instance's own chip one node for all its receivers);
+- the definition's frames come out with its nodes, under new ids;
 - the definition's Inputs keep their sources whole (form, a text's encoding, view, name);
 - the definition's nodes keep their names, numbered when the sheet has them ("Key 2"), and the node
   that holds a Chain input's default takes the port's name, unless the app gave the port that name

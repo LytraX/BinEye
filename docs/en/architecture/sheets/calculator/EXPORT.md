@@ -249,14 +249,17 @@ Zoom: the file is the same, byte for byte, at any zoom and pan. The browser lays
 every measured offset is put back on that grid (`layoutUnit`): without it the rounding the zoom
 leaves decides how a number like 61.375 is written, and whether a box that just fits is cut.
 
-Bounds: the union of node rects and wire chips (on whole px, so the picture stays on the nodes' own)
+The frames ([Frames](../../node-canvas/README.md#frames)) are walked as nodes are, where the engine has them, and
+drawn as at 100 %: the title's bar, which is higher when the sheet is zoomed out, has its own height in the file.
+
+Bounds: the union of node rects, frames and wire chips (on whole px, so the picture stays on the nodes' own)
 plus 60 px; dots that stick out are inside it.
 
 ### 3. Render
 
 `renderSvg(scene, { fonts, signature })` writes, in order: the metadata, `<defs>` (fonts, then the
 shadow filters, gradients, checkerboard patterns and clip paths in order of first use), background
-rect, lines, what sits on them, then each node as a
+rect, the frames, each a `<g data-frame="<id>">`, lines, what sits on them, then each node as a
 `<g data-node="<id>">` with its primitives in DOM order (DOM order is paint order inside a node;
 nodes keep the sheet's z-order). Numbers are rounded to 2 decimals (path data included); ids are
 `g1`, `g2`, … per export in order of first use; attribute order is fixed. Colours are written as

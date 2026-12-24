@@ -635,6 +635,26 @@ the app rounds and clamps. An op's `params` are the op's (below).
   - A List's `height` is always exact and needs no entry.
   - Jest: `stores/exact-heights.test.ts`.
 
+- **`frames`** (optional): the titled frames around nodes. They only mark places: no value depends on one.
+
+  ```jsonc
+  "frames": [{ "id": "f1", "title": "Decode", "colour": "c1", "x": -24, "y": -52, "width": 480, "height": 260 }]
+  ```
+
+  - **`id`** is one of the sheet's frames, apart from the nodes' ids. **`title`** is one line of at most 200
+    characters, and is left out when it's empty. **`colour`** is a name, `c1` to `c8`; the colours are the
+    theme's. `x` and `y` are the top left corner.
+  - **Written** only when the sheet has one, in the order they were made. Which nodes are in a frame isn't
+    written: it follows from the places.
+  - **An older BinEye** keeps the list as an unknown field and draws nothing. It isn't a kind of node, as an
+    older BinEye would draw it as a frame of a kind it doesn't know, over the nodes.
+  - **In a chain's sheet** too, outside its hash.
+  - **Read back,** nothing in the list stops the document from opening. What isn't a frame is dropped: no
+    id, one that another frame has, a place that isn't a number, no width or height. A longer title is cut,
+    a frame under 120 × 80 is made that large, and of more than 500 frames the first 500 are kept. A colour
+    this build doesn't know is drawn as the first one and kept, and so are a frame's unknown fields.
+  - Jest: `format/common/frames.test.ts`, `stores/frames.test.ts`, `stores/frames.model.test.ts`.
+
 ### Chains
 
 An optional `chains` array holds a document's embedded definitions, including built-in chains.
@@ -654,7 +674,7 @@ Wires use stable port ids such as `i1` and `o1` on the instance.
   "How to add a built-in chain".
 - A definition has `id`, `defVersion` (1), `hash`, `history`, `card`, `inputs`, `outputs`,
   `params`, `pair`, `sheet`, `sources` and `view`, and optionally `lastPorts` and `keptHere`. Its sheet holds `nodes`, `edges` and optional
-  `convertedEdges`, `twinSockets` and `exactHeights`. The viewport is `view: { zoom, pan: { x, y } }`.
+  `convertedEdges`, `twinSockets`, `exactHeights` and `frames`. The viewport is `view: { zoom, pan: { x, y } }`.
 - `inputs` and `outputs` map each `port` to its `node`. A `chainInput` or `chainOutput` has
   `port`, `name`, `order` and `valueType` alongside its node id and position. An input may
   have an inline `default` and `test`, for example `{ "form": "text", "value": "PEM" }`.
@@ -698,7 +718,7 @@ port id (including types, defaults and tests), the promoted parameter ids and th
 references by port, promoted parameters by id, targets by node and parameter, and wires by
 their canonical JSON. Each wire starts at the upstream port reached through the reroutes.
 A converter travels with the receiving segment. Nested instances contribute their chain ids
-and hashes. The hash excludes layout, node sizes, `exactHeights`, reroutes, twin sockets, the viewport,
+and hashes. The hash excludes layout, node sizes, `exactHeights`, `frames`, reroutes, twin sockets, the viewport,
 every node's `name` (of a kind this build doesn't know too), the order of the ports, the names and
 order of the promoted parameters, the card, lineage, `keptHere` and the inner op
 versions (including converters' versions).
@@ -715,7 +735,7 @@ steps between: the version the document had when it was opened, or when it last 
 `[base, ...base.history]`, deduplicated, the last 64. A definition that holds the edited version gets
 a new version by the same rule. So any number of edits leave the source's hash in the history, and a
 document saved and opened again has its saved version as the base. A change of layout only (a node
-moved, reroutes, twin sockets, the viewport, a port's name) keeps the version's hash and history.
+moved, a frame, reroutes, twin sockets, the viewport, a port's name) keeps the version's hash and history.
 *Use a copy here* gives the copy a new `ch-` id, its name with " (copy)", and the history
 `[copied hash, ...its history]`.
 
@@ -891,7 +911,8 @@ document only if the writer keeps to these.
    `defVersion` rises only for a document, node or chain that uses what the older one can't read: a
    Tree view is `kindVersion` 2 only when a pin has a list type.
 2. **A new field an older build may ignore without harm: just add it.** On a wire, put it in a list on
-   the sheet instead, as `twinSockets` and `exactHeights` are.
+   the sheet instead, as `twinSockets` and `exactHeights` are. A thing on the sheet that is no node is a
+   list of its own too, as `frames` is.
 3. **A new value or shape an older build would misread or refuse: a higher `kindVersion`** on that
    node. The older build keeps that node as a frame and opens the rest. A new choice of an op's
    parameter needs none: the older build says the choice it doesn't know, runs the rest, and saves

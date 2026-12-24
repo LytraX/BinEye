@@ -174,7 +174,7 @@ the focus stay. It does so only when the document is still at the revision the c
 otherwise the server makes the edit again on the document as it is now.
 
 **When the user changed the document since the agent read it**, the two are compared by parts: a sheet (its
-name), a node, an input's value, a Check's rule, the wires of one input, a chain.
+name), a node, an input's value, a Check's rule, the wires of one input, a chain, a frame.
 
 - The edit is made on the document as it is now. It is refused when a part it changes is one that somebody
   else changed, and the reply names those parts. Nothing is changed then.
@@ -317,7 +317,8 @@ reply stays within a budget (`mcp/replies.ts`), and `describe_document` and `run
 - **`describe_document` gives the whole document's overview first**: each sheet's id, name and how
   many nodes, inputs and outputs it has, then the Checks, then the inputs and outputs, then, with
   `full`, each sheet's nodes and wires, then the chains, as room allows. A sheet whose graph doesn't
-  fit is named in `left` (`graphs`), with how to ask for it alone. A node has its place and its size
+  fit is named in `left` (`graphs`), with how to ask for it alone. A sheet with frames says how many
+  (`frameCount`), and with `full` lists them (`frames`), each with the nodes in it. A node has its place and its size
   as it will be drawn, a Check its `rules`, and a chain's node the `chain` it uses: what the chain
   holds (its ports, the parameters it shows, its nodes and wires) comes once in `chains`, not at
   every node that uses it. The values its Inputs keep aren't given.
@@ -465,9 +466,10 @@ isn't wired to, and any other wire that one of those nodes now covers. The lists
 `set_value` (an Input's text, hex or number), `connect`, `disconnect`, `repeat` (with its popover's
 `until`, `max`, `maxSize`, `pass` and `text`), `bypass`,
 `report_text`, `template_text`, `add_check_rule`, `remove_check_rule`, `add_sheet`,
-`rename_sheet`, `remove_sheet`, `remove_chain`. Words: `add_sheet`, `rename_sheet`, `remove_sheet`, `set_number`
+`rename_sheet`, `remove_sheet`, `remove_chain`, and the frames' three below. Words: `add_sheet`, `rename_sheet`, `remove_sheet`, `set_number`
 and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`, `move_node`,
-`name_node`, `set_param`, `set_value` (a Number's, a Switch's), `set_sign`, `connect`, `disconnect`. What they leave to the app:
+`name_node`, `set_param`, `set_value` (a Number's, a Switch's), `set_sign`, `connect`, `disconnect`, and the
+frames'. What they leave to the app:
 
 - A name is an Input's or a view's, as on the canvas; an op isn't named. A sheet's new name can't be
   another sheet's.
@@ -475,6 +477,12 @@ and `set_width` for a number sheet, and a calculator's `add_node`, `remove_node`
   not. A linked Number sets its sheet's sign. `describe_document` gives `signed` for each of them and beside a
   saved value, and a run gives a monitor's number by the sign it shows. `set_param` with `signed`
   does the same.
+- `add_frame`, `set_frame` and `remove_frame` (`mcp/frame-edits.ts`, the same for both tools) are the titled
+  frames around nodes. One is given its place, or `nodes` to go around. Around nodes it's placed once the
+  call's edits are made, so nodes added in the same call have their places by then. A frame is called by its
+  `as`, its id, its title when no other has it, or `SHEET/FRAME`. None of the three moves a node. What a
+  document would cut or take as something else is refused: a longer title, a colour that isn't one, a side
+  under the least, a frame past the 500. The reply gives each new one's id and place in `frames`.
 - A File node keeps no file: `run_document` gives it one. In BitsMixer, parameters go to an op only.
 - `save_chain` makes a chain of the document. The user's library is never written: the user adds
   the chain to it in the app.
@@ -530,6 +538,8 @@ words, so one that is read is drawn shorter, by more than 60 px where its name o
 the script again when a node's drawing changes. With `nodes`, only those are laid out, by the wires
 between them, on the free place nearest to where they were; the others stay. The wires of the nodes it
 places get the sides their places ask for, and `behind` names those that still pass behind a node.
+A frame is fitted again around the nodes that were in it, when any of them moved. Other nodes can lie in
+it then: the layout doesn't look at frames.
 
 A calculator's node has its size from its kind, its rows and the width of its value
 (`tools/words/edit/node-sizes.ts`), and its ports' heights from `tools/words/edit/port-heights.ts`.
