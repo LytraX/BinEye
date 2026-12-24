@@ -16,12 +16,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
 import { HoverHint } from '@ui/controls/hint-tooltip';
-import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { encodingOf } from '@shared/tools/bitsmixer/encodings/encodings';
 import type { BmParam } from '@shared/tools/bitsmixer/client/types';
 import { useNodeCanvasEngine } from '@features/node-canvas/engine/engine-context';
 import { errorText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
+import { useDecodeFacts } from '@/bitsmixer/features/image/decode-facts';
+import { DecodeNotes } from '@/bitsmixer/features/image/decode-view';
+import { rowsShown } from '@shared/tools/bitsmixer/param-rows';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { converterOf } from '@shared/tools/bitsmixer/edit/wires';
 import {
@@ -90,6 +92,8 @@ export function KeptChip({ raw }: { raw: Record<string, unknown> }) {
   );
 }
 
+const NO_WIRES = new Set<string>();
+
 export function WireChip({ edge }: { edge: BmEdge }) {
   const { t } = useTranslation();
   const engine = useNodeCanvasEngine();
@@ -107,6 +111,7 @@ export function WireChip({ edge }: { edge: BmEdge }) {
   const [advanced, setAdvanced] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const open = anchor !== null;
+  const decoded = useDecodeFacts(open && conv?.op === DECODE_IMAGE ? id : null);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -129,7 +134,8 @@ export function WireChip({ edge }: { edge: BmEdge }) {
   if (!conv) return null;
   const spec = specOf(conv.op);
   const json = conv.op === FORMAT_JSON;
-  const params = spec?.params.filter(p => paramShown(spec, p, conv.params)) ?? [];
+  const shown = new Set(spec && rowsShown(spec, conv.params, NO_WIRES, decoded.pick !== null));
+  const params = spec?.params.filter(p => shown.has(p.id)) ?? [];
   const errorWords = error ? errorText({ ...error, node: id }, conv.op) : null;
   const hint = () =>
     errorWords ??
@@ -187,8 +193,10 @@ export function WireChip({ edge }: { edge: BmEdge }) {
                     value={conv.params[p.id]}
                     wiredFrom={null}
                     onSet={set(p.id)}
+                    pick={decoded.pick ?? undefined}
                   />
                 ))}
+              {decoded.facts && <DecodeNotes opId={conv.op} facts={decoded.facts} />}
               {json && params.some(p => p.advanced) && (
                 <NodeFold
                   open={advanced}

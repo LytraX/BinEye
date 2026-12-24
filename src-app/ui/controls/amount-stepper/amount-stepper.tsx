@@ -5,6 +5,7 @@ import ButtonGroup from '@mui/joy/ButtonGroup';
 import IconButton from '@mui/joy/IconButton';
 import Tooltip from '@mui/joy/Tooltip';
 import { CgMathMinus, CgMathPlus } from 'react-icons/cg';
+import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import styles from './amount-stepper.module.scss';
 import { useUncommitted } from '../uncommitted';
 
@@ -74,7 +75,9 @@ export const AmountStepper: React.FC<{
   typeable?: boolean;
   /** The field's name, for a screen reader (the row's label) */
   label?: string;
-}> = ({ control, onAmount, min = 0, typeable = false, label }) => {
+  /** The amount picks one of so many: "‹ 7 / 48 ›", as a list's items are stepped through */
+  of?: number | null;
+}> = ({ control, onAmount, min = 0, typeable = false, label, of }) => {
   const { t } = useTranslation();
   const { shown, max } = control;
   // The text being typed (null: not editing), and a typed amount refused for its range
@@ -195,13 +198,14 @@ export const AmountStepper: React.FC<{
         sx={SX_BUTTON}
         aria-label={t('controls.amountStepper.decrease')}
       >
-        <CgMathMinus />
+        {of === undefined ? <CgMathMinus /> : <LuChevronLeft />}
       </IconButton>
       {/* Always in its tooltip, so the field isn't mounted again (and its focus lost) when the
           words come: an empty title shows none */}
       <Tooltip title={tip ?? ''} placement="top">
         {number}
       </Tooltip>
+      {typeof of === 'number' && <span className={styles.amountOf}>{`/ ${of}`}</span>}
       <IconButton
         size="sm"
         disabled={control.disabled || stepAmount(shown, 1, min, max) === null}
@@ -209,7 +213,7 @@ export const AmountStepper: React.FC<{
         sx={SX_BUTTON}
         aria-label={t('controls.amountStepper.increase')}
       >
-        <CgMathPlus />
+        {of === undefined ? <CgMathPlus /> : <LuChevronRight />}
       </IconButton>
     </ButtonGroup>
   );

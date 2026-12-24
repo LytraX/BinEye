@@ -47,6 +47,7 @@ import { useWiredSource } from './use-wired-source';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { useListFacts } from '@/bitsmixer/features/lists/use-list';
 import { itemsWord } from '@/bitsmixer/features/lists/list-strip';
+import { DECODE_IMAGE } from '@shared/tools/bitsmixer/projection/converters';
 import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { ScalarSummary } from './scalar-value';
 import { readNumber } from '@shared/tools/bitsmixer/number-value';
@@ -86,6 +87,11 @@ interface ParamRowProps {
    * read-only here; `wired`, the instance's port is wired and its wire gives the value
    */
   onChain?: 'value' | 'wired';
+  /**
+   * A stepper that picks one of what the value has (Decode image's Frame), drawn "‹ 7 / 48 ›"; its
+   * `last` is null while it isn't known
+   */
+  pick?: { first: number; last: number | null };
 }
 
 /**
@@ -264,6 +270,9 @@ function WiredText({
   );
 }
 
+/** Decode image's Frame while the file's frames aren't known */
+const ANY_FRAME = { first: 0, last: null };
+
 export const ParamRow = memo(function ParamRow({
   nodeId,
   opId,
@@ -278,6 +287,7 @@ export const ParamRow = memo(function ParamRow({
   promotable,
   promotedAs,
   onChain,
+  pick: picked,
   ref,
 }: ParamRowProps) {
   const [promoteAt, setPromoteAt] = useState<{ x: number; y: number } | null>(null);
@@ -300,6 +310,7 @@ export const ParamRow = memo(function ParamRow({
     [loads, nodeId, paramId]
   );
   const wired = wiredFrom !== null;
+  const pick = picked ?? (opId === DECODE_IMAGE && param.id === 'frame' ? ANY_FRAME : undefined);
   // A setting that would hide a wired parameter's row can't be chosen
   const off = wired || lockedBy !== null || onChain !== undefined;
   const action = (bytes?: { stored: string; typed: string | null }) => (
@@ -402,18 +413,23 @@ export const ParamRow = memo(function ParamRow({
       );
       break;
     case 'stepper': {
-      const min = Number(param.min ?? 0);
-      const top = Number(param.max ?? 64);
+      const min = pick?.first ?? Number(param.min ?? 0);
+      const top = pick?.last ?? Number(param.max ?? 64);
       // A pick among what the op found: its range ends at the count, while one is known
       const max = count !== null && count >= min && count < top ? count : top;
       // Wired, the wire's number, not the stepper's own
       control = wired ? (
-        <WiredNumber nodeId={nodeId} port={paramId} />
+        <span className={styles.stepper}>
+          <WiredNumber nodeId={nodeId} port={paramId} />
+          {pick && pick.last !== null && <span className={styles.range}>/ {pick.last}</span>}
+        </span>
       ) : (
         <span className={styles.stepper}>
-          <span className={styles.range}>
-            {min} .. {max}
-          </span>
+          {!pick && (
+            <span className={styles.range}>
+              {min} .. {max}
+            </span>
+          )}
           {/* Typeable: a range to 16,777,216 is no row of clicks; the stepper writes only an
               amount in its range, never the one it shows */}
           <AmountStepper
@@ -421,6 +437,7 @@ export const ParamRow = memo(function ParamRow({
             min={min}
             typeable
             label={label}
+            of={pick?.last}
             onAmount={n => setParam(n)}
           />
         </span>

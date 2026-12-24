@@ -10,12 +10,24 @@
 import { edgesByReceiver, portKey, type Edge } from '@shared/domain/edges';
 import { paramShown } from '@shared/tools/bitsmixer/op-spec';
 import { opText } from '@shared/tools/bitsmixer/ops';
+import { isDefaultValue } from '@shared/tools/bitsmixer/projection/op-defaults';
 import type { OpParam, OpSpec } from '@shared/tools/bitsmixer/op-spec';
 
 /** A wired parameter's port: by its id (the map op-node.tsx keeps, or any set of ids) */
 export interface Wired {
   has(id: string): boolean;
 }
+
+/**
+ * The rows and the outputs that say something only of a file with more than one picture. They show
+ * while the op found one (`many`), and always once set or wired
+ */
+const OF_MANY: Readonly<Record<string, readonly string[]>> = {
+  'image.file.decode': ['frame', 'take', 'frames', 'delay'],
+};
+
+const ofMany = (op: string | undefined, id: string) =>
+  op !== undefined && OF_MANY[op]?.includes(id) === true;
 
 /** The ports of a node that these wires go into */
 export const wiredInto = (edges: readonly Edge[], node: string): Wired => ({
@@ -27,12 +39,16 @@ export const wiredInto = (edges: readonly Edge[], node: string): Wired => ({
  * node writes it from its own controls)
  */
 export function rowsShown(
-  spec: Pick<OpSpec, 'params'>,
+  spec: Pick<OpSpec, 'params'> & { id?: string },
   values: Readonly<Record<string, unknown>>,
-  wired: Wired
+  wired: Wired,
+  many = false
 ): string[] {
+  const shown = (p: OpParam) =>
+    paramShown(spec, p, values) &&
+    (many || !ofMany(spec.id, p.id) || !isDefaultValue(p, values[p.id] ?? p.default));
   return spec.params
-    .filter(p => !p.internal && (paramShown(spec, p, values) || (!!p.port && wired.has(p.id))))
+    .filter(p => !p.internal && (shown(p) || (!!p.port && wired.has(p.id))))
     .map(p => p.id);
 }
 
@@ -48,12 +64,13 @@ export interface ParamRows {
 
 /** The rows a node draws, with More options `open` or not */
 export function paramRows(
-  spec: Pick<OpSpec, 'params'>,
+  spec: Pick<OpSpec, 'params'> & { id?: string },
   values: Readonly<Record<string, unknown>>,
   wired: Wired,
-  open: boolean
+  open: boolean,
+  many = false
 ): ParamRows {
-  const ids = new Set(rowsShown(spec, values, wired));
+  const ids = new Set(rowsShown(spec, values, wired, many));
   const shown = spec.params.filter(p => ids.has(p.id));
   const drawn = (p: OpParam) => open || (!!p.port && wired.has(p.id));
   const advanced = shown.filter(p => p.advanced);
@@ -98,9 +115,13 @@ export function hidingLocks(
 export function outputsShownOf(
   spec: OpSpec,
   params: Record<string, unknown>,
-  wiredOuts: ReadonlySet<string>
+  wiredOuts: ReadonlySet<string>,
+  many = false
 ): OpSpec['outputs'] {
   return spec.outputs.filter(
-    p => !p.internal && (!p.visibleWhen || wiredOuts.has(p.id) || paramShown(spec, p, params))
+    p =>
+      !p.internal &&
+      (wiredOuts.has(p.id) ||
+        ((!p.visibleWhen || paramShown(spec, p, params)) && (many || !ofMany(spec.id, p.id))))
   );
 }

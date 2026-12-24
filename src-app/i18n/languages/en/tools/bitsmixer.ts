@@ -757,6 +757,21 @@ export default {
       copyAgain: 'Click Copy image again when the window has focus.',
       resize: 'Drag to resize',
     },
+    // Decode image: an animation's frame, and what the file says that its pixels don't show
+    decode: {
+      outside: 'Not in the animation',
+      delay: '{{ms}} ms',
+      delayOf: '{{delay}}/{{of}} s',
+      place: '{{width}} × {{height}} at {{x}}, {{y}}',
+      colours_one: '{{count}} colour',
+      colours_other: '{{count}} colours',
+      kept: '{{rows}} of {{of}} rows. {{why}}',
+      notApplied: 'Not applied: {{what}}',
+      gamma: 'gamma {{gamma}}',
+      hdr: 'HDR ({{kind}})',
+      orientation: 'Exif orientation {{n}}',
+      unused: '{{chunk}} isn’t used',
+    },
     save: {
       title: 'Save to file',
       description: 'Write the input to a file you choose on this device',
