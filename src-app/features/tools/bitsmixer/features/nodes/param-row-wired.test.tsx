@@ -128,6 +128,25 @@ describe('a wired parameter shows the wired value', () => {
     }
   });
 
+  it('a value that failed is no value, never an empty one', async () => {
+    const from = textOp();
+    const error = { key: 'engine.errors.ioError', values: {} };
+    useEngineStore.setState({
+      results: { [from]: { ...strip(new Uint8Array(0)), state: 'error', error } },
+    });
+    for (const [op, param] of [
+      ['bits.logic.xor', 'key'],
+      ['compress.archive.extract', 'entry'],
+    ]) {
+      const to = add({ kind: 'op', op });
+      wire(from, 'out', to, param);
+      const { container, unmount } = renderRow(to, op, param, from);
+      const words = () => container.querySelector('[data-bm-wired-state="empty"]')?.textContent;
+      await waitFor(() => expect(words()).toBe('no value'));
+      unmount();
+    }
+  });
+
   it('a record refused on Entry says to pin the entry’s name', () => {
     useBmSettings.getState().setSheetSetting('insertConverters', false);
     const parse = add({ kind: 'op', op: 'parse.json.parse' });

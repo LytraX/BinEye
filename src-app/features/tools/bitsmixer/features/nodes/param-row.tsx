@@ -82,6 +82,16 @@ interface ParamRowProps {
   onChain?: 'value' | 'wired';
 }
 
+/** A wired parameter whose wire brings nothing, or whose source failed */
+function NoValue() {
+  const { t } = useTranslation();
+  return (
+    <span className={styles.wiredState} data-bm-wired-state="empty">
+      {t('tools.bitsmixer.nodes.wired.noValue')}
+    </span>
+  );
+}
+
 /**
  * A bytes parameter wired from another node: the wired value's first bytes and size, read from the
  * wire's source result (`useWiredSource`: a pin's is its hidden op's). Text goes
@@ -112,6 +122,7 @@ function WiredBytes({
       );
     }
   }
+  if (result?.error) return <NoValue />;
   // The wired output's own bytes (another output than the source's first too)
   return (
     <BytesField
@@ -161,6 +172,7 @@ function WiredNumber({
       );
     }
   }
+  if (result?.error) return <NoValue />;
   if (wiredList) {
     return list.state === 'value' ? (
       <span className={styles.wiredState} data-bm-wired-list={list.facts.info.count}>
@@ -238,6 +250,7 @@ function WiredText({
       );
     }
   }
+  if (result?.error) return <NoValue />;
   if (wiredList) {
     return list.state === 'value' ? (
       <span className={styles.wiredState} data-bm-wired-list={list.facts.info.count}>
@@ -632,15 +645,7 @@ export const ParamRow = memo(function ParamRow({
           <HoverHint hint={() => t('tools.bitsmixer.nodes.hidesWired', { params: lockedBy })} />
         </span>
       ) : (
-        <span className={styles.control}>
-          {nothing ? (
-            <span className={styles.wiredState} data-bm-wired-state="empty">
-              {t('tools.bitsmixer.nodes.wired.noValue')}
-            </span>
-          ) : (
-            control
-          )}
-        </span>
+        <span className={styles.control}>{nothing ? <NoValue /> : control}</span>
       )}
     </div>
   );

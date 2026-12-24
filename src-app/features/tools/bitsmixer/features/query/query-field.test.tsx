@@ -281,3 +281,17 @@ describe('the completion’s keys and clicks (129 fix 1)', () => {
     view.unmount();
   });
 });
+
+it('says "no value" for a wire that brings none, never the root', () => {
+  mockTrailer = { format: FORMAT.json };
+  const q = sheet('json');
+  const field = (wiredEmpty: boolean) => (
+    <QueryField nodeId={q} value="" wiredText="" wiredEmpty={wiredEmpty} active={false} />
+  );
+  const { container, rerender } = render(field(true));
+  const words = () => must(container.querySelector('input')).placeholder;
+  expect(words()).toBe('no value');
+  // Its value is on its way
+  rerender(field(false));
+  expect(words()).toBe('');
+});
