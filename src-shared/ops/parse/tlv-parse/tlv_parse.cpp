@@ -1,7 +1,9 @@
 // Parse TLV (ENGINE.md, "Parse TLV"): elements of a tag, a length and a value as a record tree,
 // each an array item over its own bytes, so a Tree view's row marks them in a Hex view of the
 // input. EMV's are the BER-TLV of ISO/IEC 7816-4 annex D: X.690's, but with a definite length of at
-// most 4 bytes, and zeros between two elements that mean nothing.
+// most 4 bytes, and zeros between two elements that mean nothing. The 1995 edition's annex D.1 has
+// bytes of FF there too, and neither 00 nor FF as a tag. X.690 can start a tag with FF, though, so
+// here FF is padding only when it fills the rest, as in a record that was erased or not written.
 //
 // A wrong size or format gives lengths at random, so nothing is read past one that doesn't fit:
 // it's refused. Only bytes at the end that are too few for a header are left over, and listed as
@@ -60,7 +62,7 @@ public:
         while (at < end) {
             if ((++count_ & 4095) == 0) ctx_.checkCancel();
             if (count_ > kMaxElements) refuse(spec::errors::limitElements, at);
-            if (emv_ && d_[at] == 0) {
+            if (emv_ && (d_[at] == 0 || (d_[at] == 0xFF && runEnd(at, end) == end))) {
                 at = padding(b, at, end);
                 continue;
             }
@@ -145,6 +147,8 @@ private:
                 return h;
             }
             for (size_t i = 0; i < more; ++i) h.length = h.length << 8 | d_[p + i];
+        } else if (first == 0x80) {
+            refuse(spec::errors::lengthIndefinite, at);
         } else {
             refuse(spec::errors::lengthForm, at, {{"byte", upperHex(&first, 1)}});
         }
@@ -171,9 +175,15 @@ private:
         if (end - at > kMaxHex) b.boolean("hexCut", true);
     }
 
-    size_t padding(record::TreeBuilder& b, size_t at, size_t end) {
+    // Where the bytes that are the one at `at` end
+    size_t runEnd(size_t at, size_t end) const {
         size_t p = at;
-        while (p < end && d_[p] == 0) ++p;
+        while (p < end && d_[p] == d_[at]) ++p;
+        return p;
+    }
+
+    size_t padding(record::TreeBuilder& b, size_t at, size_t end) const {
+        const size_t p = runEnd(at, end);
         b.objectAt(at, p - at);
         b.boolean("padding", true);
         b.number("offset", at);

@@ -17443,10 +17443,9 @@
         }
       },
       "error": {
-        "key": "parse.tlv.parse.errors.lengthForm",
+        "key": "parse.tlv.parse.errors.lengthIndefinite",
         "values": {
-          "offset": "0",
-          "byte": "80"
+          "offset": "0"
         }
       }
     },
@@ -17733,6 +17732,487 @@
                     "number": "5"
                   }
                 ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "EMV: FF to the end",
+      "params": {
+        "form": "emv"
+      },
+      "in": {
+        "in": {
+          "hex": "500141ffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["tag", "50"],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "1"
+                  }
+                ],
+                ["hex", "41"]
+              ]
+            },
+            {
+              "object": [
+                ["padding", true],
+                [
+                  "offset",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "9"
+                  }
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "EMV: one FF at the end",
+      "params": {
+        "form": "emv"
+      },
+      "in": {
+        "in": {
+          "hex": "500141ff"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["tag", "50"],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "1"
+                  }
+                ],
+                ["hex", "41"]
+              ]
+            },
+            {
+              "object": [
+                ["padding", true],
+                [
+                  "offset",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "1"
+                  }
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "EMV: only FF",
+      "params": {
+        "form": "emv"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["padding", true],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "6"
+                  }
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "EMV: zeros, then FF to the end",
+      "params": {
+        "form": "emv"
+      },
+      "in": {
+        "in": {
+          "hex": "5001410000ffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["tag", "50"],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "1"
+                  }
+                ],
+                ["hex", "41"]
+              ]
+            },
+            {
+              "object": [
+                ["padding", true],
+                [
+                  "offset",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "2"
+                  }
+                ]
+              ]
+            },
+            {
+              "object": [
+                ["padding", true],
+                [
+                  "offset",
+                  {
+                    "number": "5"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "3"
+                  }
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "EMV: FF to its parent's end",
+      "params": {
+        "form": "emv"
+      },
+      "in": {
+        "in": {
+          "hex": "7008500141ffffffffff870101"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["tag", "70"],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "8"
+                  }
+                ],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["tag", "50"],
+                        [
+                          "offset",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "41"]
+                      ]
+                    },
+                    {
+                      "object": [
+                        ["padding", true],
+                        [
+                          "offset",
+                          {
+                            "number": "5"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "5"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            },
+            {
+              "object": [
+                ["tag", "87"],
+                [
+                  "offset",
+                  {
+                    "number": "10"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "1"
+                  }
+                ],
+                ["hex", "01"]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "EMV: FF between two elements: a tag too long",
+      "params": {
+        "form": "emv"
+      },
+      "in": {
+        "in": {
+          "hex": "500141ffffffffff870101"
+        }
+      },
+      "error": {
+        "key": "parse.tlv.parse.errors.tagLong",
+        "values": {
+          "offset": "3"
+        }
+      }
+    },
+    {
+      "name": "EMV: a tag of FF 21",
+      "params": {
+        "form": "emv"
+      },
+      "in": {
+        "in": {
+          "hex": "ff2103500141"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["tag", "FF21"],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "children",
+                  [
+                    {
+                      "object": [
+                        ["tag", "50"],
+                        [
+                          "offset",
+                          {
+                            "number": "3"
+                          }
+                        ],
+                        [
+                          "headerLength",
+                          {
+                            "number": "2"
+                          }
+                        ],
+                        [
+                          "length",
+                          {
+                            "number": "1"
+                          }
+                        ],
+                        ["hex", "41"]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "EMV: two FF and a byte that is none",
+      "params": {
+        "form": "emv"
+      },
+      "in": {
+        "in": {
+          "hex": "500141ffff01"
+        }
+      },
+      "out": {
+        "out": {
+          "tree": [
+            {
+              "object": [
+                ["tag", "50"],
+                [
+                  "offset",
+                  {
+                    "number": "0"
+                  }
+                ],
+                [
+                  "headerLength",
+                  {
+                    "number": "2"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "1"
+                  }
+                ],
+                ["hex", "41"]
+              ]
+            },
+            {
+              "object": [
+                ["trailing", true],
+                [
+                  "offset",
+                  {
+                    "number": "3"
+                  }
+                ],
+                [
+                  "length",
+                  {
+                    "number": "3"
+                  }
+                ],
+                ["note", "These bytes after the last element are too few for a tag and a length"],
+                ["hex", "ffff01"]
               ]
             }
           ]
