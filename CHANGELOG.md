@@ -71,6 +71,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: **Luhn** gives the check digit of a card number or an IMEI, and says whether a number that
   already has one is right.
 - BitsMixer: **CMAC** gives the MAC of a message made with AES or Triple DES (NIST SP 800-38B, RFC 4493).
+- BitsMixer: **BCD encode** and **BCD decode** write decimal digits in half bytes and read them back:
+  packed in either digit order, signed as in COMP-3, or unpacked, with the F that fills phone and card
+  numbers.
 
 ### Changed
 

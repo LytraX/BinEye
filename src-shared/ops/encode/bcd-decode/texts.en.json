@@ -1,0 +1,39 @@
+{
+  "title": "BCD decode",
+  "description": "Reads BCD, decimal digits in four bits each, back into a text of digits: the bytes 12 34 are 1234. Zeros in front stay, as BCD doesn't say whether they are part of the number. A half byte that is no digit is refused.",
+  "ports": {
+    "in": { "label": "BCD", "tooltip": "The digits' bytes, or a list of them" },
+    "out": {
+      "label": "Digits",
+      "tooltip": "The digits as text, with a - in front when the sign is a minus"
+    }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "Packed: two digits a byte. Signed packed: the same with the sign in the last half byte, C for plus, D for minus and F for unsigned (COMP-3). Unpacked: one digit a byte, 00 to 09",
+      "values": { "packed": "Packed", "signed": "Signed packed", "unpacked": "Unpacked" }
+    },
+    "order": {
+      "label": "Digit order",
+      "tooltip": "Which half of a byte has the first of its two digits: the byte 21 is 21 with the high half first, and 12 with the low half first, as phone numbers are stored in GSM",
+      "values": { "high": "High half first", "low": "Low half first" }
+    },
+    "filler": {
+      "label": "F fills the end",
+      "tooltip": "The digits end at the first F, as in phone and card numbers. Only more F may follow it"
+    }
+  },
+  "errors": {
+    "notDigit": "{{nibble}} in the byte 0x{{byte}} at offset {{offset}} isn't a digit",
+    "notUnpacked": "The byte 0x{{byte}} at offset {{offset}} isn't one digit: unpacked BCD has 00 to 09",
+    "notSign": "The last half byte is {{nibble}}, in the byte 0x{{byte}} at offset {{offset}}: a sign is C, D or F",
+    "afterFiller": "{{nibble}} in the byte 0x{{byte}} at offset {{offset}} comes after the F that ends the digits",
+    "noSign": "There are no bytes, so there is no sign to read"
+  },
+  "examples": {
+    "price": "D in the last half byte is a minus.",
+    "phone": "A phone number as GSM stores it: the low half of each byte first, with an F after the last digit.",
+    "hex-refused": "1A isn't BCD: A is no digit."
+  }
+}

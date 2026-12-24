@@ -5138,6 +5138,25 @@ shares (the same build without each): Parse cookies 13.3 KB, Compose cookie 10.3
 9.0 KB, Compose URI 6.3 KB. No library: their code, `web.h`'s helpers and the date code they
 share with the date ops.
 
+## The bytes of protocols
+
+The ops that write and read values as protocols, cards and firmware keep them, own code. The vectors
+of all are `protocol-oracle.py`'s ("The checks").
+
+### BCD (`encode.bcd.encode`, `encode.bcd.decode`)
+
+Decimal digits in half bytes, as text on one side and bytes on the other, never as a number: zeros
+in front count in a phone or card number, and BCD doesn't say whether they do.
+
+- **Formats:** packed (two digits a byte), signed packed (the sign in the last half byte: `C`, `D`,
+  `F`) and unpacked (a digit a byte, `00` to `09`). *Digit order* says which half of a byte is first.
+- **An odd number of digits** is the writer's choice in packed: a zero in front, a zero behind, or
+  the filler `F` behind. Signed packed always has the zero in front, where it doesn't change the
+  number.
+- **Decode** refuses a half byte above 9 with its offset. *F fills the end* takes the first `F` as
+  the end of the digits, with only more `F` after it.
+- Both are whole ops: a zero in front and a minus are known only from the other end.
+
 ## Compression, Entropy and Strings
 
 `bitsmixer-nodes.md` section 6's rows 44 to 47, 50 and 51: eight compression ops in the `compress`
@@ -9584,7 +9603,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Fields records against the page's reader | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
-| Checksum's, Luhn's and CMAC's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
+| Checksum's, Luhn's, CMAC's and BCD's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them, `--cavp <dir>` CMAC's from NIST's files) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
 | The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |

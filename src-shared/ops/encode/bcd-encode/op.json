@@ -1,0 +1,60 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.bcd.encode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": [
+    "to bcd",
+    "binary coded decimal",
+    "packed decimal",
+    "comp-3",
+    "tbcd",
+    "nibbles",
+    "digits to bytes"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [{ "id": "out", "type": "bytes" }],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["packed", "signed", "unpacked"],
+      "default": "packed",
+      "control": "segmented"
+    },
+    {
+      "id": "order",
+      "type": "enum",
+      "values": ["high", "low"],
+      "default": "high",
+      "control": "segmented",
+      "visibleWhen": { "param": "format", "in": ["packed", "signed"] }
+    },
+    {
+      "id": "odd",
+      "type": "enum",
+      "values": ["zeroFirst", "zeroLast", "fLast"],
+      "default": "zeroFirst",
+      "control": "choice",
+      "visibleWhen": { "param": "format", "equals": "packed" }
+    },
+    {
+      "id": "plain",
+      "type": "enum",
+      "values": ["c", "f"],
+      "default": "c",
+      "control": "segmented",
+      "visibleWhen": { "param": "format", "equals": "signed" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

@@ -1,0 +1,132 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "price",
+      "source": "the Wikipedia article on binary-coded decimal",
+      "graph": {
+        "nodes": {
+          "stored": {
+            "type": "input",
+            "value": {
+              "hex": "127d"
+            }
+          },
+          "digits": {
+            "type": "op",
+            "op": "encode.bcd.decode",
+            "opVersion": 1,
+            "params": {
+              "format": "signed"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "stored.out",
+            "to": "digits.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digits",
+          "request": {
+            "node": "digits"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "-127"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone",
+      "source": "the Wikipedia article on GSM 03.40",
+      "graph": {
+        "nodes": {
+          "stored": {
+            "type": "input",
+            "value": {
+              "hex": "5155214365f7"
+            }
+          },
+          "digits": {
+            "type": "op",
+            "op": "encode.bcd.decode",
+            "opVersion": 1,
+            "params": {
+              "order": "low",
+              "filler": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "stored.out",
+            "to": "digits.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Digits",
+          "request": {
+            "node": "digits"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "15551234567"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "hex-refused",
+      "source": "by hand: A is the low half of the second byte",
+      "graph": {
+        "nodes": {
+          "stored": {
+            "type": "input",
+            "value": {
+              "hex": "011a"
+            }
+          },
+          "digits": {
+            "type": "op",
+            "op": "encode.bcd.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "stored.out",
+            "to": "digits.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The A",
+          "request": {
+            "node": "digits"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "encode.bcd.decode.errors.notDigit",
+            "errorValues": {
+              "nibble": "A",
+              "byte": "1A",
+              "offset": "1"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The vectors and examples of the protocol ops: Checksum, Luhn, CMAC.
+"""The vectors and examples of the protocol ops: Checksum, Luhn, CMAC, BCD.
 
     python -I -B scripts/bitsmixer/protocol-oracle.py                     # checks every case
     python -I -B scripts/bitsmixer/protocol-oracle.py --write             # writes them
@@ -17,6 +17,7 @@ wrong stops before it writes or checks anything. SOURCES.md says where each exam
 - **CMAC:** SP 800-38B section 6 with the block ciphers of cipher-oracle.py and legacy-oracle.py, the
   subkeys as polynomials over GF(2). `--cavp` takes the folder with NIST's CMACGen*.rsp and
   CMACVer*.rsp, holds the oracle to all of them, the cut MACs too, and writes those that are whole.
+- **BCD:** as the hex text of its bytes, whose digits are the half bytes.
 """
 import functools
 import hashlib
@@ -80,6 +81,10 @@ def gen(size, seed):
     return {"generate": {"pattern": "random", "size": size, "seed": seed}}
 
 
+def repeated(size, text):
+    return {"generate": {"pattern": "repeat", "size": size, "text": text}}
+
+
 BIG = 1048576 + 4099  # past 1 MiB: the store's chunks
 
 
@@ -91,6 +96,9 @@ def value(v):
         return bytes.fromhex(v["hex"])
     if "generate" in v:
         g = v["generate"]
+        if g["pattern"] == "repeat":
+            text = g["text"].encode("utf-8")
+            return (text * (g["size"] // len(text) + 1))[:g["size"]]
         assert g["pattern"] == "random", v
         return random_bytes(g["size"], g["seed"])
     raise ValueError(v)
@@ -424,6 +432,161 @@ def cavp(folder):
     print(f"the CAVP files: the oracle holds to {held} cases")
 
 
+# ---- BCD -----------------------------------------------------------------------------------------
+
+
+def swapped(p, text):
+    """Hex text with each byte's halves changed over when the low one is first"""
+    return "".join(b + a for a, b in zip(text[::2], text[1::2])) if p["order"] == "low" else text
+
+
+def bcd_encode(p, ins):
+    text, sign = ins["in"].decode("utf-8"), ""
+    digits = text
+    if p["format"] == "signed":
+        sign = p["plain"].upper()
+        if text[:1] in ("+", "-"):
+            sign, digits = {"+": "C", "-": "D"}[text[0]], text[1:]
+        if not digits:
+            raise Refused("noDigits")
+    for i, c in enumerate(digits, 1 + len(text) - len(digits)):
+        if c not in "0123456789":
+            raise Refused("notDigit", found=shown(c), position=i)
+    if p["format"] == "unpacked":
+        return {"out": bytes(int(d) for d in digits)}
+    halves = digits + sign
+    if len(halves) % 2:
+        fill = "zeroFirst" if sign else p["odd"]
+        halves = {"zeroFirst": "0" + halves, "zeroLast": halves + "0", "fLast": halves + "F"}[fill]
+    return {"out": bytes.fromhex(swapped(p, halves))}
+
+
+def bcd_decode(p, ins):
+    data = ins["in"]
+    if p["format"] == "unpacked":
+        for i, b in enumerate(data):
+            if b > 9:
+                raise Refused("notUnpacked", byte=f"{b:02X}", offset=i)
+        return {"out": "".join(map(str, data)).encode()}
+    halves, minus = swapped(p, data.hex().upper()), ""
+
+    def refuse(key, i):
+        raise Refused(key, byte=f"{data[i // 2]:02X}", offset=i // 2, nibble=halves[i])
+    if p["format"] == "signed":
+        if not data:
+            raise Refused("noSign")
+        if halves[-1] not in "CDF":
+            refuse("notSign", len(halves) - 1)
+        minus, halves = "-" if halves[-1] == "D" else "", halves[:-1]
+        end = len(halves)
+    else:
+        end = halves.index("F") if p["filler"] and "F" in halves else len(halves)
+    for i, h in enumerate(halves):
+        if i >= end and h != "F":
+            refuse("afterFiller", i)
+        if i < end and h not in "0123456789":
+            refuse("notDigit", i)
+    return {"out": (minus + halves[:end]).encode()}
+
+
+# (the digits, the parameters, the bytes)
+BCD_STANDARD = [
+    ("packed BCD, 91", "91", {"format": "packed"}, "91"),
+    ("packed BCD, 12345, a zero in front", "12345", {"format": "packed"}, "012345"),
+    ("unpacked BCD, 91", "91", {"format": "unpacked"}, "0901"),
+    ("signed packed, 127", "+127", {"format": "signed"}, "127C"),
+    ("signed packed, -127", "-127", {"format": "signed"}, "127D"),
+    ("signed packed, +1,234.567 with its point implied", "+1234567", {"format": "signed"}, "1234567C"),
+    ("GSM 03.40's +1 555 123 4567, its last F the filler", "15551234567",
+     {"format": "packed", "order": "low", "odd": "fLast"}, "5155214365F7"),
+]
+BCD_SOURCE = ("the Wikipedia articles on binary-coded decimal (91, 12345, 127C, 127D and 1234567C) and "
+              "on GSM 03.40 (the phone number), read 2026-12-24")
+
+
+def bcd_encode_standard():
+    return {"source": BCD_SOURCE, "cases": [
+        case(name, params, {"in": textv(digits)}, {"out": bytes.fromhex(b)}) for name, digits, params, b in BCD_STANDARD]}
+
+
+def bcd_decode_standard():
+    cases = []
+    for name, digits, params, b in BCD_STANDARD:
+        params = {k: v for k, v in params.items() if k != "odd"} | ({"filler": True} if "odd" in params else {})
+        text = ("0" if len(digits) % 2 and digits[0] == "1" and params == {"format": "packed"} else "") + digits
+        cases.append(case(name, params, {"in": {"hex": b.lower()}}, {"out": textv(text.removeprefix("+"))}))
+    return {"source": BCD_SOURCE, "cases": cases}
+
+
+def bcd_formats(op):
+    """Every choice of the op's parameters that counts"""
+    orders = [{}, {"order": "low"}]
+    if op.endswith("encode"):
+        return ([{"format": "packed", "odd": o} | r for o in ("zeroFirst", "zeroLast", "fLast") for r in orders]
+                + [{"format": "signed", "plain": s} | r for s in ("c", "f") for r in orders] + [{"format": "unpacked"}])
+    return ([{"format": "packed", "filler": f} | r for f in (False, True) for r in orders]
+            + [{"format": "signed"} | r for r in orders] + [{"format": "unpacked"}])
+
+
+def digits_of(n, seed):
+    return "".join(str(b % 10) for b in random_bytes(n, seed))
+
+
+def said(params):
+    return ", ".join(str(v) if not isinstance(v, bool) else f"{k} {str(v).lower()}" for k, v in params.items())
+
+
+def bcd_encode_made():
+    op, cases = "encode.bcd.encode", []
+    for i, params in enumerate(bcd_formats(op)):
+        texts = [""] if params["format"] != "signed" else []
+        texts += ["0", "7", "00", "0123456789", "90210"] + [digits_of(n, 3300 + i) for n in (2, 3, 16, 17, 255)]
+        if params["format"] == "signed":
+            texts += [s + t for s in "+-" for t in ("0", "7", "42", "001", "123456789")]
+        for t in texts:
+            name = t if len(t) < 20 else f"{len(t)} digits"
+            cases.append(answer(op, f"{said(params)}: {name or 'an empty text'}", params, {"in": textv(t)}))
+        for t, found, at in (("12.5", ".", 3), ("1 2", " ", 2), ("12\n", "U+000A", 3), ("1٣", "٣", 2), ("4x", "x", 2),
+                             ("7😀", "😀", 2), ("1-2", "-", 2), ("1é2", "é", 2)):
+            cases.append(refuses(op, f"{said(params)}: {t!r} is refused", params, {"in": textv(t)}, "notDigit",
+                                 found=found, position=at))
+        if params["format"] == "signed":
+            for t in ("", "+", "-"):
+                cases.append(refuses(op, f"{said(params)}: {t!r} has no digits", params, {"in": textv(t)}, "noDigits"))
+            cases.append(refuses(op, f"{said(params)}: two signs", params, {"in": textv("+-1")}, "notDigit",
+                                 found="-", position=2))
+        else:
+            cases.append(refuses(op, f"{said(params)}: a sign is refused", params, {"in": textv("-1")}, "notDigit",
+                                 found="-", position=1))
+        cases.append(answer(op, f"{said(params)}: {BIG} digits (past 1 MiB)", params, {"in": repeated(BIG, "1234567")}))
+    return cases
+
+
+def bcd_decode_made():
+    op, cases = "encode.bcd.decode", []
+
+    def add(params, b):
+        shown_bytes = b.hex(" ").upper() if len(b) < 12 else f"{len(b)} bytes"
+        cases.append(answer(op, f"{said(params)}: {shown_bytes or 'no bytes'}", params, {"in": hexv(b)}))
+    for i, params in enumerate(bcd_formats(op)):
+        for n in (0, 1, 2, 3, 8, 9, 255):
+            d = digits_of(2 * n, 3350 + i)
+            if params["format"] == "unpacked":
+                add(params, bytes(map(int, d[:n])))
+            else:
+                add(params, bytes.fromhex(d))
+                for end in "CDF":
+                    add(params, bytes.fromhex(swapped(params | {"order": params.get("order")}, d[:-1] + end)) if n else b"")
+        for b in ("FF", "12FF", "12F3FF", "123FFF", "1F23", "F1", "1F", "12A4", "4B", "0C0C", "0D", "1E", "AA", "00A0",
+                  "0A", "09", "99", "10"):
+            add(params, bytes.fromhex(b))
+        # Bytes that are digits in every format but the signed one, whose sign is refused after them
+        text = "\x01\x05\x09" if params["format"] == "unpacked" else "\x12\x34\x56\x78\x09"
+        cases.append(answer(op, f"{said(params)}: {BIG} bytes (past 1 MiB)", params, {"in": repeated(BIG, text)}))
+    unique = {c["name"]: c for c in cases}
+    return list(unique.values())
+
+
 # ---- the ops -------------------------------------------------------------------------------------
 
 # id: (folder, the oracle, the made cases, the standards' files)
@@ -431,6 +594,8 @@ OPS_HERE = {
     "hash.simple.checksum": ("hash/checksum", checksum, checksum_made, {"standard.json": checksum_standard}),
     "hash.luhn.check-digit": ("hash/luhn", luhn, luhn_made, {"standard.json": luhn_standard}),
     "hash.cmac.digest": ("hash/cmac", cmac, cmac_made, {"standard.json": cmac_standard}),
+    "encode.bcd.encode": ("encode/bcd-encode", bcd_encode, bcd_encode_made, {"standard.json": bcd_encode_standard}),
+    "encode.bcd.decode": ("encode/bcd-decode", bcd_decode, bcd_decode_made, {"standard.json": bcd_decode_standard}),
 }
 
 

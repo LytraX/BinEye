@@ -1,0 +1,52 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "encode.bcd.decode",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "encode",
+  "aliases": [
+    "from bcd",
+    "binary coded decimal",
+    "packed decimal",
+    "comp-3",
+    "tbcd",
+    "nibbles",
+    "imsi",
+    "bytes to digits"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "text" }],
+  "params": [
+    {
+      "id": "format",
+      "type": "enum",
+      "values": ["packed", "signed", "unpacked"],
+      "default": "packed",
+      "control": "segmented"
+    },
+    {
+      "id": "order",
+      "type": "enum",
+      "values": ["high", "low"],
+      "default": "high",
+      "control": "segmented",
+      "visibleWhen": { "param": "format", "in": ["packed", "signed"] }
+    },
+    {
+      "id": "filler",
+      "type": "bool",
+      "default": false,
+      "control": "toggle",
+      "visibleWhen": { "param": "format", "equals": "packed" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}
