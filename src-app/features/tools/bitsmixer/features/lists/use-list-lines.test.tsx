@@ -3,15 +3,17 @@
  * field keeps or reads, never showing the list as empty; and nothing is typed over lines not read.
  */
 import '@i18n';
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ListInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import { rewriteHistorySource, resetHistory } from '@/bitsmixer/stores/history';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { ListLinesField } from './list-lines-field';
+import { ListProblem } from './list-problem';
 import { useListLines } from './use-list-lines';
 
 const mockEntries: Record<string, string> = {};
+const mockSyncs = new Set<() => void>();
 let mockRead = (name: string) => Promise.resolve(mockEntries[name]);
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: {
@@ -20,19 +22,26 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
         readInputBytes: async (value: { entry: { name: string } }, at: number, count: number) =>
           new TextEncoder().encode(await mockRead(value.entry.name)).slice(at, at + count),
       }),
-    onSyncChange: () => () => undefined,
+    onSyncChange: (fn: () => void) => {
+      mockSyncs.add(fn);
+      return () => mockSyncs.delete(fn);
+    },
   },
 }));
 jest.mock('@/bitsmixer/features/document/document', () => ({
   documents: { docId: 'doc-1', forget: () => undefined },
 }));
 
+const drawn: string[] = [];
 function Field({ node }: { node: ListInputNode }) {
-  const { field, problem } = useListLines(node);
+  const { field, ...problem } = useListLines(node);
+  if (!field.readOnly) drawn.push(field.value);
   return (
     <>
       <ListLinesField {...field} />
-      <p>{problem}</p>
+      <p>
+        <ListProblem {...problem} />
+      </p>
     </>
   );
 }
@@ -67,6 +76,7 @@ const settle = () => act(() => new Promise(resolve => setTimeout(resolve)));
 
 beforeEach(() => {
   mockRead = name => Promise.resolve(mockEntries[name]);
+  drawn.length = 0;
   useSheetStore.getState().reset();
   useSourceStore.getState().reset();
   resetHistory();
@@ -102,6 +112,8 @@ it('reads the lines of a document opened, and takes no typing before they are th
   await settle();
   expect(area.value).toBe(LONG);
   expect(area.readOnly).toBe(false);
+  // A caret put in the field as it takes typing is put in this text
+  expect(new Set(drawn)).toEqual(new Set([LONG]));
 });
 
 it('shows the last of its values, whichever is read first', async () => {
@@ -128,6 +140,26 @@ it('says why lines couldn’t be read', async () => {
   mockRead = () => Promise.reject(new Error('gone'));
   const { area, says } = field(entry('six', LONG));
   await settle();
-  expect(says()).toBe('The value couldn’t be read: gone');
+  expect(says()).toBe('The value couldn’t be read: goneTry again');
   expect(area.readOnly).toBe(true);
+  mockRead = () => Promise.resolve('');
+  act(() => mockSyncs.forEach(fn => fn()));
+  await settle();
+  expect(says()).toBe('The items couldn’t be readTry again');
 });
+
+it.each(['Try again', 'the engine’s sync'])(
+  'reads lines that couldn’t be read again: %s',
+  async by => {
+    mockRead = () => Promise.reject(new Error('gone'));
+    const { area, says } = field(entry('eight', LONG));
+    await settle();
+    expect(area.value).toBe('');
+    mockRead = name => Promise.resolve(mockEntries[name]);
+    if (by === 'Try again') fireEvent.click(screen.getByRole('button', { name: by }));
+    else act(() => mockSyncs.forEach(fn => fn()));
+    await settle();
+    expect([area.value, area.readOnly, says()]).toEqual([LONG, false, '']);
+    expect(mockSyncs.size).toBe(0);
+  }
+);

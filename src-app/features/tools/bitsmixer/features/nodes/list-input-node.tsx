@@ -45,6 +45,7 @@ import styles from './bm-node.module.scss';
 import { EditedElsewhere } from '@/bitsmixer/features/input-editor/edited-elsewhere';
 import { useEditorFocus, useEditorPlace } from '@/bitsmixer/features/input-editor/editor-place';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
+import { ListProblem } from '@/bitsmixer/features/lists/list-problem';
 import { useListLines } from '@/bitsmixer/features/lists/use-list-lines';
 import { editInNode } from '@/bitsmixer/features/sidebar/edit-input';
 import { useCornerResize } from './use-corner-resize';
@@ -63,7 +64,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   const { t } = useTranslation();
   const outRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const { field, problem } = useListLines(node);
+  const { field, problem, onRetry } = useListLines(node);
   // Edited in the sidebar: the field shows the lines
   const editedIn = useEditorPlace(node.id);
   useEditorFocus(node.id, 'node', () =>
@@ -215,7 +216,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
         </div>
         {problem !== null && (
           <div className={styles.fileFailure} data-bm-list-reason={node.id}>
-            {problem}
+            <ListProblem problem={problem} onRetry={onRetry} />
           </div>
         )}
         <ResultStrip ref={outRef} nodeId={node.id} type={type} />

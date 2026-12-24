@@ -415,6 +415,7 @@ export default {
       output: 'The list of the items',
       placeholder: 'One item a line',
       absent: 'This List’s items aren’t in the document: type new ones',
+      unread: 'The items couldn’t be read',
       newlineHint:
         'Each line is an item, so a text with a line break in it can’t be typed here: type it as one text in an Input and Split it',
     },

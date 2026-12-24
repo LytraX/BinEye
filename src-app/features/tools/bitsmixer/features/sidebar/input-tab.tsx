@@ -20,6 +20,7 @@ import {
 import { InputField } from '@/bitsmixer/features/input-editor/input-field';
 import { useInputFile } from '@/bitsmixer/features/input-editor/use-input-file';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
+import { ListProblem } from '@/bitsmixer/features/lists/list-problem';
 import { useListLines } from '@/bitsmixer/features/lists/use-list-lines';
 import {
   DROP_FILES,
@@ -89,7 +90,7 @@ function InputEditor({ node, place, box }: EditorProps<InputNode>) {
 
 function ListEditor({ node, place, box }: EditorProps<ListInputNode>) {
   const ref = useRef<HTMLDivElement>(null);
-  const { field, problem } = useListLines(node);
+  const { field, problem, onRetry } = useListLines(node);
   const problemRef = useRef<HTMLDivElement>(null);
   const [problemHeight, setProblemHeight] = useState(0);
   useLayoutEffect(
@@ -105,7 +106,7 @@ function ListEditor({ node, place, box }: EditorProps<ListInputNode>) {
       <ListLinesField {...field} height={Math.max(0, box.height - problemHeight)} />
       {problem !== null && (
         <div ref={problemRef} className={styles.problem} data-bm-list-reason={node.id}>
-          {problem}
+          <ListProblem problem={problem} onRetry={onRetry} />
         </div>
       )}
     </div>

@@ -1,5 +1,5 @@
 /** A List's lines as its field edits them, in the node and in the sidebar */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ListInputNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { SourceDoc } from '@shared/format/bitsmixer/schema';
@@ -28,16 +28,23 @@ function textOfHex(hex: string): string {
   return new TextDecoder().decode(bytes);
 }
 
+/** The text as its bytes give it back: a lone half of a character is another one there */
+const throughBytes = (text: string) => new TextDecoder().decode(new TextEncoder().encode(text));
+
 /**
  * The text a source holds, null while it's read: the document moves a long one into an entry, whose
- * bytes only the engine has. `failure`: why it couldn't be read
+ * bytes only the engine has. `failure`: why it couldn't be read, till it can: it's read again at the
+ * engine's next sync (it's back after a failure), and by `retry`
  */
 function useStoredText(src: SourceRuntime | undefined): {
   text: string | null;
   failure: string | null;
+  retry: () => void;
 } {
+  const { t } = useTranslation();
   const last = useRef<{ ref: SourceDoc; text: string } | null>(null);
   const [read, setRead] = useState<{ ref: SourceDoc; text?: string; failure?: string }>();
+  const [tries, again] = useReducer((n: number) => n + 1, 0);
   const value = src?.value ?? null;
   const known = (() => {
     if (!src || !value) return '';
@@ -49,7 +56,7 @@ function useStoredText(src: SourceRuntime | undefined): {
   })();
   if (src && value && known !== null) last.current = { ref: src.ref, text: known };
   const failure = (read && read.ref === src?.ref && read.failure) || null;
-  const wanted = known === null && failure === null ? src : undefined;
+  const wanted = known === null ? src : undefined;
   useEffect(() => {
     if (!wanted) return;
     const { ref, size } = wanted;
@@ -63,13 +70,21 @@ function useStoredText(src: SourceRuntime | undefined): {
       .then(
         bytes =>
           done(
-            bytes ? { text: new TextDecoder().decode(bytes) } : { failure: readWords('no bytes') }
+            bytes
+              ? { text: new TextDecoder().decode(bytes) }
+              : { failure: t('tools.bitsmixer.nodes.listInput.unread') }
           ),
         (error: unknown) => done({ failure: readWords(error) })
       );
     return () => stop.abort();
-  }, [wanted]);
-  return { text: known, failure };
+  }, [wanted, tries, t]);
+  const failed = failure !== null;
+  useEffect(() => (failed ? runtime.onSyncChange(again) : undefined), [failed]);
+  const retry = useCallback(() => {
+    setRead(undefined);
+    again();
+  }, []);
+  return { text: known, failure, retry };
 }
 
 export interface ListLines {
@@ -80,6 +95,8 @@ export interface ListLines {
   >;
   /** Why its lines aren't there, said under the field */
   problem: string | null;
+  /** Reads them again, when they couldn't be read */
+  onRetry?: () => void;
 }
 
 export function useListLines(node: ListInputNode): ListLines {
@@ -88,34 +105,34 @@ export function useListLines(node: ListInputNode): ListLines {
   // Its source isn't in the document: said, and typing gives it a new one
   const absent = !src;
   const reason = useSourceReason(src && !src.value ? node.source : null);
-  const { text: known, failure } = useStoredText(src);
+  const { text: known, failure, retry } = useStoredText(src);
   // While another text is read, the one shown stays
   const stored = known ?? (failure ? '' : undefined);
+  const last = useRef('');
+  if (stored !== undefined) last.current = stored;
   // The field's own text while typing; the source follows it
-  const [text, setText] = useState(stored ?? '');
-  const typing = useRef(false);
+  const [typed, setTypedText] = useState<string | null>(null);
   useEffect(() => {
-    if (!typing.current && stored !== undefined) setText(stored);
+    if (stored === undefined) return;
+    // Written elsewhere meanwhile (undo, an agent's edit): typing on over the old text would undo it
+    setTypedText(own => (own === stored || (own && throughBytes(own) === stored) ? own : null));
   }, [stored]);
   const status = useEngineStore(s => s.status[node.id]);
   const result = useEngineStore(s => s.results[node.id]);
   const error = status?.state === 'error' ? status.error : result?.error;
   return {
     field: {
-      value: text,
+      value: typed ?? last.current,
       // The line the engine refused: its error names it
       badLine: Number(error?.values?.line ?? 0) || null,
       label: t('tools.bitsmixer.nodes.listInput.title'),
       readOnly: known === null,
       data: { 'data-bm-list-field': node.id },
       onBlur: () => {
-        typing.current = false;
-        // Another may have written it meanwhile
-        if (stored !== undefined) setText(stored);
+        if (stored !== undefined) setTypedText(null);
       },
       onChange: value => {
-        typing.current = true;
-        setText(value);
+        setTypedText(value);
         let source = node.source;
         if (!useSourceStore.getState().sources[source]) {
           source = emptyInlineSource('text');
@@ -125,5 +142,6 @@ export function useListLines(node: ListInputNode): ListLines {
       },
     },
     problem: absent ? t('tools.bitsmixer.nodes.listInput.absent') : (reason ?? failure),
+    onRetry: !absent && reason === null && failure !== null ? retry : undefined,
   };
 }
