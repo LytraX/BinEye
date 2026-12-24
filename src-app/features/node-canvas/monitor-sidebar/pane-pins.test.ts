@@ -137,7 +137,7 @@ describe('two BinEyes on one device', () => {
       await show(one, 's1');
       return {
         one,
-        async otherPins(id: string) {
+        otherPins: async (id: string) => {
           const other = start();
           await show(other, 's1');
           other.setLocked(false);
