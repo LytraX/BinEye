@@ -15,7 +15,8 @@
  *   only an unpin leaves it on a temporary tab. With no tab left there's no lock.
  * - **An editor's tab** (`editorTab`) is a tool's own, for a node that isn't a monitor: it stands
  *   among the pinned ones from the start, and can't be unpinned. Its id has the node's in it, so
- *   it's never taken for a monitor's.
+ *   it's never taken for a monitor's. It's shown over the monitor's tab shown before (`under`), which
+ *   a lock goes on holding, and which is shown again when the editor goes.
  */
 
 /** Not in any stored pin: a pin's id has no colon (pin-entry.ts) */
@@ -37,6 +38,8 @@ export interface SheetTabs {
   readonly active: string | null;
   /** The view shown stays whatever is selected; only with an active tab */
   readonly locked: boolean;
+  /** While an editor's tab is active: the monitor's tab shown before it */
+  readonly under?: string;
 }
 
 export const NO_TABS: SheetTabs = { pinned: [], temporary: null, active: null, locked: false };
@@ -50,11 +53,25 @@ export function hasTab(s: SheetTabs, id: string): boolean {
   return s.temporary === id || s.pinned.includes(id);
 }
 
+/** The monitor's tab that is shown, or was before an editor's: the one a lock holds */
+export function heldTab({ active, under }: SheetTabs): string | undefined {
+  return active === null || editedNode(active) !== null ? under : active;
+}
+
+/** The tabs with `active` shown, over a monitor's one when it's an editor's */
+export function showTab(s: SheetTabs, active: string | null, over = heldTab(s)): SheetTabs {
+  const { under: _under, ...tabs } = s;
+  void _under;
+  const under = active !== null && editedNode(active) !== null ? over : undefined;
+  return { ...tabs, active, ...(under !== undefined && { under }) };
+}
+
 /** A lock with another tab shown: that tab is pinned, or with none the lock goes */
 function hold(s: SheetTabs): SheetTabs {
   if (!s.locked) return s;
   if (s.active === null) return { ...s, locked: false };
-  return pinTab(s, s.active);
+  const held = heldTab(s);
+  return held === undefined ? s : pinTab(s, held);
 }
 
 /**
@@ -62,11 +79,10 @@ function hold(s: SheetTabs): SheetTabs {
  * editor's tab is kept, and the temporary one stays
  */
 export function chooseTab(s: SheetTabs, id: string): SheetTabs {
-  if (s.pinned.includes(id) || s.temporary === id) {
-    return s.active === id ? s : hold({ ...s, active: id });
-  }
-  if (editedNode(id) !== null) return { ...s, pinned: [...s.pinned, id], active: id };
-  return hold({ ...s, temporary: id, active: id });
+  if (s.active === id) return s;
+  if (editedNode(id) !== null)
+    return showTab(s.pinned.includes(id) ? s : { ...s, pinned: [...s.pinned, id] }, id);
+  return hold(showTab(s.pinned.includes(id) ? s : { ...s, temporary: id }, id));
 }
 
 /** The view shown locked, its tab pinned; nothing to lock without a tab */
@@ -91,11 +107,14 @@ export function pinTab(s: SheetTabs, id: string): SheetTabs {
  */
 export function unpinTab(s: SheetTabs, id: string): SheetTabs {
   if (!s.pinned.includes(id) || editedNode(id) !== null) return s;
-  const at = s.locked && s.active !== id ? hold(s) : { ...s, active: id };
+  const at = s.locked && heldTab(s) !== id ? hold(s) : showTab(s, id);
   return { ...at, pinned: at.pinned.filter(p => p !== id), temporary: id };
 }
 
-/** A tab closed: the next one to its right is active, else the one to its left, else none */
+/**
+ * A tab closed: the next one to its right is active, else the one to its left, else none. An editor's
+ * gives back the monitor's tab it was shown over, and no other gets a lock from it
+ */
 export function closeTab(s: SheetTabs, id: string): SheetTabs {
   if (!hasTab(s, id)) return s;
   const order = tabOrder(s);
@@ -105,9 +124,17 @@ export function closeTab(s: SheetTabs, id: string): SheetTabs {
     pinned: s.pinned.filter(p => p !== id),
     temporary: s.temporary === id ? null : s.temporary,
   };
-  if (s.active !== id) return next;
-  const after = order[at + 1] ?? order[at - 1] ?? null;
-  return hold({ ...next, active: after });
+  if (s.active !== id && s.under !== id) return next;
+  const near = [...order.slice(at + 1), ...order.slice(0, at).reverse()];
+  const after = near[0] ?? null;
+  if (editedNode(id) === null) {
+    const monitor = near.find(tab => editedNode(tab) === null);
+    const none = { ...next, active: null, under: undefined };
+    return hold(showTab(none, s.active === id ? after : s.active, monitor));
+  }
+  if (s.under !== undefined) return showTab(next, s.under);
+  const locks = after !== null && editedNode(after) !== null;
+  return showTab(locks ? next : unlockTabs(next), after);
 }
 
 /** Every tab whose monitor `live` doesn't accept goes, as a close would take it */
@@ -147,12 +174,15 @@ export function mergedTabs(
     !kept && made.temporary !== null && !stored.pinned.includes(made.temporary)
       ? made.temporary
       : null;
-  return hold({
+  const active = kept ? stored.active : (made.active ?? stored.active);
+  const over = stored.locked && lock === undefined ? undefined : heldTab(made);
+  const merged = {
     pinned: [...stored.pinned, ...made.pinned.filter(p => !stored.pinned.includes(p))],
     temporary,
-    active: kept ? stored.active : (made.active ?? stored.active),
+    active,
     locked: lock ?? stored.locked,
-  });
+  };
+  return hold(showTab(merged, active, over ?? stored.active ?? undefined));
 }
 
 export function sameTabs(a: SheetTabs, b: SheetTabs): boolean {
@@ -160,6 +190,7 @@ export function sameTabs(a: SheetTabs, b: SheetTabs): boolean {
     a.temporary === b.temporary &&
     a.active === b.active &&
     a.locked === b.locked &&
+    a.under === b.under &&
     a.pinned.length === b.pinned.length &&
     a.pinned.every((p, i) => p === b.pinned[i])
   );

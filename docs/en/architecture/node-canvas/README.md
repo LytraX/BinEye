@@ -573,8 +573,8 @@ use it. It takes data and callbacks and reads no tool's store.
   - **an editor's tab** (`editorTab(node)`, `tab-model.ts`) edits a node that isn't a monitor, in a tool that has
     one ([BitsMixer's Input and List](../bitsmixer/UI.md#editing-in-the-sidebar)). Only the tool opens it, by
     name, never a selection. It's among the pinned tabs from the start, with a × and no pin, and it isn't
-    stored: neither the tab, nor its pane, nor a lock on it. One that opens or goes changes nothing in the stored
-    pins;
+    stored, nor is its pane. It's shown over the tab the pane showed before: a lock stays on that one, and the
+    pane comes back to it when the editor goes. One that opens or goes changes nothing in the stored pins;
   - tabs of one title have a quiet description after it: the title of the node
     the monitor's input comes from, and when that is the same too, the output's name after it
     (`tab-descriptions.ts`). It's in the tab's name and its hover text;

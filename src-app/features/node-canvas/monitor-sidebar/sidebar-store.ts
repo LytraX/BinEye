@@ -25,7 +25,7 @@
  *   stored: another BinEye can have changed the rest since. A pane that closes needs none in the other
  *   sheets' panes, which are right with the new layout (`paneAt`).
  * - **Editors' tabs** (tab-model.ts) are the session's: neither they nor their panes are stored, no
- *   selection opens one, and one that opens or goes changes no pin of a monitor.
+ *   selection opens one, and one that opens or goes changes no pin of a monitor and no lock.
  * Apart from a locked place's, the active tab is never stored; the temporary one never is.
  */
 import { useStore } from 'zustand';
@@ -54,6 +54,7 @@ import {
   chooseTab,
   closeTab,
   editedNode,
+  heldTab,
   lockTabs,
   NO_TABS,
   pinTab,
@@ -365,8 +366,8 @@ export class SidebarTabs<Mode extends string = never> {
 
   /** A tab taken to another pane while the sheet's stored pins are read */
   private taken(id: string, from: number, to: number): void {
-    const { locked, active } = tabsIn(this.state.panes, from);
-    const held = locked && active === id;
+    const tabs = tabsIn(this.state.panes, from);
+    const held = tabs.locked && (heldTab(tabs) ?? tabs.active) === id;
     this.asked(from, held ? false : undefined);
     this.asked(to, held ? true : undefined);
   }
@@ -514,11 +515,12 @@ export class SidebarTabs<Mode extends string = never> {
     const pins: string[] = [];
     const places: Record<string, number> = {};
     for (const pane of layout.panes) {
-      const { pinned, active, locked } = tabsIn(panes, pane.id);
-      for (const id of pinned) {
+      const tabs = tabsIn(panes, pane.id);
+      const held = tabs.locked ? heldTab(tabs) : undefined;
+      for (const id of tabs.pinned) {
         if (isEditor(id)) continue;
         ids.push(id);
-        pins.push(pinEntry(id, modes[tabKey(sheet, id)], locked && id === active));
+        pins.push(pinEntry(id, modes[tabKey(sheet, id)], id === held));
         if (layout.panes.length > 1) places[id] = pane.id;
       }
     }

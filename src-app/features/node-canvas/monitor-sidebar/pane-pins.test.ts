@@ -128,7 +128,7 @@ describe('two BinEyes on one device', () => {
 
   describe('the tab that edits a node', () => {
     const EDITOR = editorTab('n');
-    /** Two BinEyes on a sheet, its panes locked; the second then pins one monitor more */
+    /** Two BinEyes on a sheet, its panes locked; the second then unlocks the first and pins one monitor more */
     async function two() {
       monitors.push(EDITOR);
       pins = { s1: ['a..lock', 'b..lock'] };
@@ -168,7 +168,7 @@ describe('two BinEyes on one device', () => {
           tabs.setLive(live);
         },
       ],
-    ])('%s, the lock on the tab beside it, leaves what the other pinned', async (_name, end) => {
+    ])('%s, leaves the lock and what the other pinned', async (_name, end) => {
       const { one, otherPins } = await two();
       one.choose(EDITOR);
       await settle();
@@ -176,7 +176,35 @@ describe('two BinEyes on one device', () => {
       end(one);
       await settle();
       expect(strips(one)).toEqual(['!a', '!b']);
-      expect([...pins.s1].sort()).toEqual(['a..lock', 'b..lock', 'c']);
+      expect([...pins.s1].sort()).toEqual(['a', 'b..lock', 'c']);
+    });
+
+    it('opened and closed over a locked tab gives that one back, whatever is beside it', async () => {
+      const { one } = await two();
+      one.closePane(2);
+      await settle();
+      expect(strips(one)).toEqual(['!a b']);
+      one.choose(EDITOR);
+      await settle();
+      expect(pins.s1).toEqual(['a..lock', 'b']);
+      one.close(EDITOR);
+      await settle();
+      expect(strips(one)).toEqual(['!a b']);
+      expect(pins.s1).toEqual(['a..lock', 'b']);
+    });
+
+    it('the lock taken with an editor alone in its pane goes with it', async () => {
+      const { one } = await two();
+      one.choose(EDITOR);
+      one.split(EDITOR, false);
+      const made = one.state.layout.panes[1].id;
+      one.setLocked(true, made);
+      await settle();
+      expect(strips(one)).toEqual(['!a', `!${EDITOR}`, '!b']);
+      one.closePane(made);
+      await settle();
+      expect(strips(one)).toEqual([`!a ${EDITOR}`, '!b']);
+      expect(pins.s1).toEqual(['a..lock', 'b..lock']);
     });
 
     it('split off, moved and closed leaves the stored pins as they were', async () => {

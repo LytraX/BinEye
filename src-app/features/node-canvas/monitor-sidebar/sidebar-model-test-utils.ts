@@ -60,6 +60,8 @@ const ABSENT = 'elsewhere';
 interface View {
   tabs: { id: string; pinned: boolean }[];
   shown: string | null;
+  /** The monitor's tab shown, or the last one shown before an editor's: the lock is on it */
+  own: string | null;
   locked: boolean;
 }
 
@@ -92,7 +94,7 @@ class Model {
 
   view(pane: ModelPane, sheet = this.sheet): View {
     let view = pane.views.get(sheet);
-    if (!view) pane.views.set(sheet, (view = { tabs: [], shown: null, locked: false }));
+    if (!view) pane.views.set(sheet, (view = { tabs: [], shown: null, own: null, locked: false }));
     return view;
   }
   paneWith(place: Place, id: string): ModelPane | undefined {
@@ -125,19 +127,23 @@ class Model {
           ? [...pinned, { id, pinned: false }]
           : [...pinned, { id, pinned: true }, ...v.tabs.filter(t => !t.pinned)];
     }
-    v.shown = id;
-    if (v.locked) this.pin(pane, id);
+    this.showIn(v, id);
+    if (v.locked && v.own === id) this.pin(pane, id);
   }
-  pin(pane: ModelPane, id: string) {
+  showIn(v: View, id: string | null) {
+    v.shown = id;
+    if (id === null || editedNode(id) === null) v.own = id;
+  }
+  pin(pane: ModelPane, id: string | null) {
     for (const t of this.view(pane).tabs) if (t.id === id) t.pinned = true;
   }
   unpin(pane: ModelPane, id: string) {
     const v = this.view(pane);
     if (editedNode(id) !== null || !v.tabs.some(t => t.id === id && t.pinned)) return;
-    const held = v.locked && v.shown !== id;
-    if (held && v.shown !== null) this.pin(pane, v.shown);
+    const held = v.locked && v.own !== id;
+    if (held) this.pin(pane, v.own);
     v.tabs = [...v.tabs.filter(t => t.pinned && t.id !== id), { id, pinned: false }];
-    if (!held) v.shown = id;
+    if (!held) this.showIn(v, id);
   }
   /** A tab taken out of its pane */
   take(pane: ModelPane, id: string) {
@@ -145,10 +151,14 @@ class Model {
     const at = v.tabs.findIndex(t => t.id === id);
     if (at < 0) return;
     v.tabs.splice(at, 1);
-    if (v.shown !== id) return;
-    v.shown = (v.tabs[at] ?? v.tabs[at - 1])?.id ?? null;
-    if (v.shown === null) v.locked = false;
-    else if (v.locked) this.pin(pane, v.shown);
+    const { own } = v;
+    if (v.shown !== id && own !== id) return;
+    const near = [...v.tabs.slice(at), ...v.tabs.slice(0, at).reverse()].map(t => t.id);
+    if (own === id) v.own = near.find(tab => editedNode(tab) === null) ?? null;
+    if (v.shown === id) this.showIn(v, (editedNode(id) !== null ? own : null) ?? near[0] ?? null);
+    // A lock on an editor alone is no monitor's
+    if (v.shown === null || (own === null && v.own !== null)) v.locked = false;
+    else if (v.locked && editedNode(id) === null) this.pin(pane, v.own);
   }
   close(place: Place, pane: ModelPane, id: string) {
     this.take(pane, id);
@@ -167,14 +177,14 @@ class Model {
   carry(from: ModelPane, pane: ModelPane, id: string) {
     const old = this.view(from);
     const v = this.view(pane);
-    if (old.locked && old.shown === id) {
+    if (old.locked && (old.own ?? old.shown) === id) {
       old.locked = false;
       v.locked = true;
     }
     this.take(from, id);
     const pinned = v.tabs.filter(t => t.pinned);
     v.tabs = [...pinned, { id, pinned: true }, ...v.tabs.filter(t => !t.pinned)];
-    v.shown = id;
+    this.showIn(v, id);
   }
   split(pane: ModelPane, id: string, stacked: boolean) {
     const { window } = this.panes;
@@ -214,7 +224,8 @@ class Model {
     const stored = both.flatMap(v => v.tabs);
     if (!this.visited.has(sheet)) {
       const held = both.find(v => v.locked);
-      return { tabs: stored, shown: held?.shown ?? stored[0]?.id ?? null, locked: !!held };
+      const shown = held?.shown ?? stored[0]?.id ?? null;
+      return { tabs: stored, shown, own: shown, locked: !!held };
     }
     if (!kept.tabs.length || !from.tabs.length) return kept.tabs.length ? kept : from;
     // One temporary tab: the kept pane's, else the other's
@@ -226,7 +237,7 @@ class Model {
     const v = this.view(pane);
     if (v.shown === null) return;
     v.locked = !v.locked;
-    if (v.locked) this.pin(pane, v.shown);
+    if (v.locked) this.pin(pane, v.own);
   }
   /** The places a selection goes to, the window first: each that's there with a pane not locked */
   targets(): Place[] {
@@ -244,7 +255,7 @@ class Model {
       const v = this.view(pane, sheet);
       return v.tabs
         .filter(t => t.pinned && editedNode(t.id) === null)
-        .map(t => (v.locked && v.shown === t.id ? `${t.id}..lock` : t.id));
+        .map(t => (v.locked && v.own === t.id ? `${t.id}..lock` : t.id));
     });
   }
   /** Only what's stored is left: the panes, their pins, and a lock on a pinned tab */
@@ -256,8 +267,8 @@ class Model {
       ...p.views.values(),
     ])) {
       v.tabs = v.tabs.filter(t => t.pinned && editedNode(t.id) === null);
-      v.locked &&= v.tabs.some(t => t.id === v.shown);
-      if (!v.locked) v.shown = v.tabs[0]?.id ?? null;
+      v.locked &&= v.tabs.some(t => t.id === v.own);
+      this.showIn(v, v.locked ? v.own : (v.tabs[0]?.id ?? null));
     }
   }
 }
