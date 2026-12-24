@@ -675,6 +675,13 @@
     background-color: var(--joy-palette-neutral-700);
     color: var(--joy-palette-neutral-100);
   }
+
+  [data-bar-tight] & {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 // The text monitor's encoding: the encoding control's field, quiet in the bar

@@ -34,6 +34,21 @@
   [data-bar-hidden] {
     display: none !important;
   }
+
+  [data-bar-tight] {
+    padding-inline: 4px;
+    gap: 2px;
+
+    [data-monitor-tools],
+    [data-monitor-tools] > span {
+      gap: 0;
+    }
+
+    [data-monitor-tools] {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+  }
 }
 
 .empty {
@@ -79,9 +94,9 @@
   flex: 1 1 0;
   min-width: min(220px, 100% / var(--panes));
   min-height: 0;
-  box-sizing: border-box;
 
-  & + & {
+  // Inside the pane: the panes' sizes are their shares to the pixel
+  & + & > .paneContent {
     border-left: 1px solid var(--joy-palette-neutral-800);
   }
 }
@@ -93,7 +108,7 @@
     min-width: 0;
     min-height: min(160px, 100% / var(--panes));
 
-    & + .pane {
+    & + .pane > .paneContent {
       border-top: 1px solid var(--joy-palette-neutral-800);
       border-left: 0;
     }
@@ -108,9 +123,15 @@
   min-width: 0;
 }
 
-// The tab shown in a pane that isn't the one in use
-.pane:not([data-in-use]) .columnHeader [aria-selected='true'] {
-  color: color-mix(in srgb, var(--tab-surface-text) 55%, var(--tab-surface));
+// The tabs of a pane that isn't the one in use, the one it shows still ahead of the others
+.pane:not([data-in-use]) .columnHeader {
+  [role='tab']:not(:hover) {
+    color: color-mix(in srgb, var(--joy-palette-text-secondary) 55%, transparent);
+  }
+
+  [role='tab'][aria-selected='true'] {
+    color: color-mix(in srgb, var(--tab-surface-text) 55%, var(--tab-surface));
+  }
 }
 
 .columnHeader {
