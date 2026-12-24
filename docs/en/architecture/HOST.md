@@ -638,7 +638,10 @@ webview fork's `new_window_hook`).
   - **The page** asks once for each tool (`sidebarWindowWasOpen`), when it's first shown, and opens its
     window again with `quiet` in the address's fragment: such a window comes without the focus, behind
     the main one. A Wayland compositor gives a new window the focus and the front, so there the main
-    window asks for them back at once. One that was minimized comes back shown.
+    window asks for them back at once (`WindowFront::stayInFront`). GNOME grants that only with a
+    token that names the last click and comes from the window clicked, so the token is taken before
+    the new window shows. A click in the moment between leaves the new window in front. One that was
+    minimized comes back shown.
   - **A reload of the page** opens it again if it was open, from the app's memory, not the file.
   - After a crash it isn't opened.
 - **Show** (`raiseSidebarWindow`): restored when it's minimized, raised, and given the focus. The
