@@ -333,6 +333,13 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
                     ok = first.sha[static_cast<size_t>(i)] == want.sha256;
                     continue;
                 }
+                // An op can give an output its bytes and fail it as well
+                if (const auto f = first.failures.find(static_cast<size_t>(i));
+                    f != first.failures.end()) {
+                    ok = false;
+                    detail = port + " failed: " + f->second.first;
+                    break;
+                }
                 std::vector<uint8_t> text;
                 ok = sameOutput(store, got, want, detail, &text);
                 if (want.record && !text.empty()) dumpRecord(label + " / " + port, text);
