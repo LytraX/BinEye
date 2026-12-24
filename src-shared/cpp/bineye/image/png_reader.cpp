@@ -499,7 +499,7 @@ void PngRows::took(const uint8_t* p, size_t n) {
 
 // One call of the library: the work it did, in bytes
 uint64_t PngRows::inflate() {
-    constexpr uint64_t kCall = 64, kPiece = 32 << 10;
+    constexpr uint64_t kCall = 64, kPiece = 256 << 10;
     if (!inChunk_ || at_ == stop_) {
         nextInput();
         return kCall;
@@ -511,7 +511,7 @@ uint64_t PngRows::inflate() {
         span_ = SpanPin(file_, at_);
     const uint8_t* p = span_.data() + (at_ - span_.start());
     if (span_.start() + span_.size() - at_ < n) {
-        across_.resize(kPiece);
+        across_.resize(n);
         in_.read(at_, n, across_.data());
         p = across_.data();
     }
