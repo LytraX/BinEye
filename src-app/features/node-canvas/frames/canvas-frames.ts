@@ -54,10 +54,10 @@ export function frameAction(ids: readonly string[], frames: CanvasFrames): Selec
     refused: why === null ? undefined : { detail: why },
     run() {
       const rects = frames.canvas.engine?.getNodeRects();
-      const place = rects && frameAround(ids, rects, frames.list());
-      if (!place) return;
+      const room = rects && frameAround(ids, rects, frames.list());
+      if (!room) return;
       // Drawn before its title is asked for
-      const id = flushSync(() => frames.actions().addFrame(place));
+      const id = flushSync(() => frames.actions().addFrame(room.place, room.others));
       if (id !== null) renameFrame(frames, id);
     },
   };

@@ -29,6 +29,7 @@ const nodes = new Map([
   ['far', rect(1000, 1000)],
 ]);
 const ids = (frames: readonly SheetFrame[]) => frames.map(f => f.id);
+const placed = (...args: Parameters<typeof frameAround>) => frameAround(...args)?.place as Rect;
 
 describe('what is inside', () => {
   it('takes a node by its centre, a frame when it is wholly in', () => {
@@ -58,15 +59,15 @@ describe('what is inside', () => {
 
 describe('the place around nodes', () => {
   it('leaves room, more at the top for the title', () => {
-    expect(frameAround(['a', 'b'], nodes, [])).toEqual({ x: -24, y: -52, width: 348, height: 136 });
+    expect(placed(['a', 'b'], nodes, [])).toEqual({ x: -24, y: -52, width: 348, height: 136 });
     expect(frameAround(['gone'], nodes, [])).toBeNull();
   });
 
   it('goes around the frames of the same nodes', () => {
-    const inner = frame('f1', frameAround(['a', 'b'], nodes, []) as Rect);
-    const outer = frame('f2', frameAround(['a', 'b'], nodes, [inner]) as Rect);
+    const inner = frame('f1', placed(['a', 'b'], nodes, []));
+    const outer = frame('f2', placed(['a', 'b'], nodes, [inner]));
     expect(ids(framesInFrame(outer, [inner, outer]))).toEqual(['f1']);
-    expect(fittedFrame({ ...outer, width: 2000 }, nodes, [inner, outer])).toEqual({
+    expect(fittedFrame({ ...outer, width: 2000 }, nodes, [inner, outer])?.place).toEqual({
       ...outer,
       id: undefined,
       colour: undefined,
@@ -76,8 +77,8 @@ describe('the place around nodes', () => {
   });
 
   it('is found again for each frame when the nodes were placed anew', () => {
-    const inner = frame('f1', frameAround(['a', 'b'], nodes, []) as Rect);
-    const outer = frame('f2', frameAround(['a', 'b'], nodes, [inner]) as Rect);
+    const inner = frame('f1', placed(['a', 'b'], nodes, []));
+    const outer = frame('f2', placed(['a', 'b'], nodes, [inner]));
     const empty = frame('f3', rect(3000, 0, 200, 200));
     const after = new Map([
       ['a', rect(500, 500)],
@@ -86,10 +87,73 @@ describe('the place around nodes', () => {
     ]);
     const frames = refittedFrames([outer, inner, empty], nodes, after);
     expect(ids(frames)).toEqual(['f2', 'f1', 'f3']);
-    expect(frames[1]).toMatchObject(frameAround(['a', 'b'], after, []) as Rect);
+    expect(frames[1]).toMatchObject(placed(['a', 'b'], after, []));
     expect(ids(framesInFrame(frames[0], frames))).toEqual(['f1']);
     expect(nodesInFrame(frames[0], after)).toEqual(['a', 'b']);
     expect(frames[2]).toBe(empty);
+  });
+});
+
+describe('the frames around one that is made or fitted', () => {
+  const three = new Map([...nodes, ['c', rect(200, 200)]] as const);
+  const all = frame('all', placed(['a', 'b', 'c'], three, []));
+
+  it('grow when it would cover their title or an edge, and so on outwards', () => {
+    // Inside `all` in part only, and with a node more
+    const most = frame('most', placed(['a', 'b', 'c', 'far'], three, []));
+    const made = frameAround(['a', 'b'], three, [most, all]);
+    expect(made?.place).toEqual({ x: -24, y: -52, width: 348, height: 136 });
+    expect(made?.others).toEqual([
+      { id: 'all', x: -48, y: -104, width: 396, height: 388 },
+      { id: 'most', x: -72, y: -156, width: 1196, height: 1240 },
+    ]);
+    const list = withFrame([most, all], made?.place as Rect, {}, made?.others)?.frames;
+    expect(ids(list ?? [])).toEqual(['most', 'all', 'f3']);
+    expect(list?.[1]).toMatchObject({ colour: 'c1', x: -48, width: 396 });
+  });
+
+  it('stay as they are when there is room, or when it goes around them', () => {
+    const roomy = { ...all, x: -100, y: -200, width: 900, height: 900 };
+    expect(frameAround(['a', 'b'], three, [roomy])?.others).toEqual([]);
+    expect(frameAround(['a', 'b', 'c'], three, [all])?.others).toEqual([]);
+    // It holds only one of the two nodes
+    expect(
+      frameAround(['a', 'b'], three, [frame('one', rect(-24, -52, 150, 150))])?.others
+    ).toEqual([]);
+  });
+
+  it('grow for one around the ends of what they hold', () => {
+    const [left, middle, right] = [rect(0, 0), rect(200, 0), rect(400, 0)];
+    const row = new Map(Object.entries({ left, middle, right }));
+    const outer = frame('o', placed(['left', 'middle', 'right'], row, []));
+    const made = frameAround(['left', 'right'], row, [outer]);
+    expect(made?.place).toEqual(placed(['left', 'middle', 'right'], row, []));
+    expect(made?.others).toEqual([{ id: 'o', x: -48, y: -104, width: 596, height: 212 }]);
+  });
+
+  it('grow in the change that fits it', () => {
+    const small = frame('small', rect(20, 0, 260, 80));
+    const room = fittedFrame(small, three, [all, small]);
+    const list = withFrameChanged([all, small], 'small', room ?? {});
+    expect(list[1]).toMatchObject({ x: -24, y: -52, width: 348, height: 136 });
+    expect(list[0]).toMatchObject({ x: -48, y: -104, width: 396, height: 388 });
+    // Fitted already, and still over the outer one's title
+    const [again] = withFrameChanged(
+      [all, list[1]],
+      'small',
+      fittedFrame(list[1], three, [all]) ?? {}
+    );
+    expect(again).toEqual(list[0]);
+  });
+
+  it('are found by the nodes they hold when the sheet is arranged', () => {
+    // `wide` holds one node and reaches out of the frame around two
+    const wide = frame('wide', rect(180, -60, 900, 130));
+    const two = frame('two', placed(['a', 'b'], nodes, []));
+    const moved = new Map([...nodes].map(([id, at]) => [id, { ...at, x: at.x + 10 }]));
+    const [outer, inner] = refittedFrames([two, wide], nodes, moved);
+    expect(inner).toMatchObject({ x: 186, y: -52, width: 148, height: 136 });
+    expect(outer).toMatchObject({ x: -14, y: -104, width: 372, height: 212 });
   });
 });
 

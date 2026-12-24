@@ -108,6 +108,32 @@ export function framesOnSheet(sheet: () => FramedSheet) {
       ).toEqual(['c1', 'c2']);
     });
 
+    it('around some of a frame’s nodes leaves that one’s title free, in one step', () => {
+      for (const node of [sheet().a, sheet().b, sheet().c])
+        click(gripOf(node), { shiftKey: node !== sheet().a });
+      pressBar('frame');
+      sheet().settle();
+      const [x = 0, y = 0, width = 0, height = 0] = place('f1') ?? [];
+      frameTwo();
+      expect(place('f2')?.slice(0, 2)).toEqual([x, y]);
+      const grown = [x - 24, y - 52, width + 24, height + 76];
+      expect(place('f1')).toEqual(grown);
+      expect(frameOf('f1')?.style.transform).toBe(`translate(${x - 24}px, ${y - 52}px)`);
+      sheet().history('undo');
+      expect(sheet().frames()).toHaveLength(1);
+      expect(place('f1')).toEqual([x, y, width, height]);
+      sheet().history('redo');
+      expect(place('f1')).toEqual(grown);
+
+      // The same when it is fitted: the outer one is back over it, by its edge
+      press(edgeOf('f1', 'nw'));
+      moveMouse(24, 52);
+      drop();
+      rightClick(titleOf('f2'));
+      fireEvent.click(menuItem('Fit to its nodes') as HTMLElement);
+      expect(place('f1')).toEqual([x - 24, y - 52, width + 24, height + 76]);
+    });
+
     it('dragged by its title takes the nodes in it along, in one step', () => {
       frameTwo('Two');
       const before = [places(), place('f1')] as const;

@@ -282,8 +282,8 @@ export const useCalculatorStore = create<CalculatorStore>((set, get) => {
       documentStore().moveNodes(get().sheetId, moves);
     },
 
-    addFrame(place) {
-      const made = withFrame(getCalculatorFrames(), place);
+    addFrame(place, others) {
+      const made = withFrame(getCalculatorFrames(), place, {}, others);
       if (!made) return null;
       documentStore().changeFrames(get().sheetId, () => made.frames);
       get().selectFrame(made.frame.id);

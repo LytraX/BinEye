@@ -14,6 +14,8 @@ import { rectOf } from '../domain/arrange';
 import type { Edge } from '../domain/edges';
 import {
   frameAround,
+  grownFrames,
+  nodesInFrame,
   withFrame,
   withFrameChanged,
   withoutFrame,
@@ -92,6 +94,8 @@ export class FrameEdits {
   private readonly temp = new Map<string, Found>();
   /** The frames that go around nodes, once each node of the call has its place */
   private readonly around = new Map<string, Found & { nodes: string[] }>();
+  /** The frames added at a place, for the ones around them to grow */
+  private readonly put = new Map<string, Found>();
 
   constructor(private readonly doc: FramedDocument) {}
 
@@ -110,6 +114,7 @@ export class FrameEdits {
     this.temp.set(as, found);
     this.added[as] = { id: `${sheet}/${found.id}`, ...at };
     if (around) this.around.set(this.added[as].id, { ...found, nodes: around.nodes });
+    else this.put.set(this.added[as].id, found);
   }
 
   set(edit: Record<string, unknown>): void {
@@ -122,13 +127,16 @@ export class FrameEdits {
     const was = frames.find(f => f.id === id) as SheetFrame;
     if (around) this.around.set(key, { sheet, id, nodes: around.nodes });
     else if (Object.keys(place).length) this.around.delete(key);
-    doc.setFrames(sheet, withFrameChanged(frames, id, { ...look, place: { ...was, ...place } }));
+    // Without a place given, the frame's own isn't made anew: that would round it
+    const moved = Object.keys(place).length ? { place: { ...was, ...place } } : {};
+    doc.setFrames(sheet, withFrameChanged(frames, id, { ...look, ...moved }));
   }
 
   remove(edit: Record<string, unknown>): void {
     const { sheet, id } = this.called(edit.frame, edit.sheet);
     this.doc.setFrames(sheet, withoutFrame(this.doc.frames(sheet), id));
     this.around.delete(`${sheet}/${id}`);
+    this.put.delete(`${sheet}/${id}`);
     for (const [as, one] of Object.entries(this.added))
       if (one.id === `${sheet}/${id}`) delete this.added[as];
   }
@@ -138,14 +146,22 @@ export class FrameEdits {
     const { doc } = this;
     // The smaller ones first: one around more nodes goes around their frames too
     const waiting = [...this.around.values()].sort((a, b) => a.nodes.length - b.nodes.length);
-    for (const one of [...waiting]) {
-      const { sheet, id, nodes } = one;
-      waiting.shift();
-      const [frames, on] = [doc.frames(sheet), rects(sheet)];
+    // The others of a sheet that have their places already
+    const placed = (sheet: string, id: string) => {
       const unset = new Set([id, ...waiting.flatMap(w => (w.sheet === sheet ? w.id : []))]);
-      const others = frames.filter(f => !unset.has(f.id));
-      const place = frameAround(nodes, on, others);
-      if (place) doc.setFrames(sheet, withFrameChanged(frames, id, { place }));
+      return doc.frames(sheet).filter(f => !unset.has(f.id));
+    };
+    for (const [key, { sheet, id }] of this.put) {
+      const frame = doc.frames(sheet).find(f => f.id === id);
+      if (!frame || this.around.has(key)) continue;
+      const on = rects(sheet);
+      const others = grownFrames(frame, nodesInFrame(frame, on), on, placed(sheet, id));
+      doc.setFrames(sheet, withFrameChanged(doc.frames(sheet), id, { others }));
+    }
+    while (waiting.length) {
+      const { sheet, id, nodes } = waiting.shift() as (typeof waiting)[number];
+      const room = frameAround(nodes, rects(sheet), placed(sheet, id));
+      if (room) doc.setFrames(sheet, withFrameChanged(doc.frames(sheet), id, room));
     }
     for (const [as, { id: ref }] of Object.entries(this.added)) {
       const [sheet, id] = ref.split('/');
@@ -182,7 +198,7 @@ export class FrameEdits {
   private roughly({ sheet, nodes }: { sheet: string; nodes: string[] }): Rect | null {
     const on = this.doc.nodes(sheet);
     const points = new Map(on.map(({ id, x, y }) => [id, { x, y, width: 0, height: 0 }]));
-    return frameAround(nodes, points, []);
+    return frameAround(nodes, points, [])?.place ?? null;
   }
 
   /** A frame by its `as`, SHEET/ID, or in `sheet` (or any) by its id or its title */

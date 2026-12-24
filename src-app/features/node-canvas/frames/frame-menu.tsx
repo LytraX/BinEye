@@ -61,8 +61,8 @@ export function FrameMenu({ frame, frames, at, onClose }: FrameMenuProps) {
         disabled={cantFit !== undefined}
         detail={cantFit}
         onAction={then(() => {
-          const place = fittedFrame(frame, rects, frames.list());
-          if (place) changeFrame(frame.id, 'resizeFrame', { place });
+          const room = fittedFrame(frame, rects, frames.list());
+          if (room) changeFrame(frame.id, 'resizeFrame', room);
         })}
       />
       <ContextMenu.Item

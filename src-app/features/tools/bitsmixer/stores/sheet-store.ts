@@ -417,8 +417,8 @@ const createSheet: StateCreator<SheetState> = (set, get) => ({
     for (const source of new Set(gone.flatMap(nodeSources))) dropUnread(source);
   },
 
-  addFrame(rect) {
-    const made = withFrame(get().frames, rect);
+  addFrame(place, others) {
+    const made = withFrame(get().frames, place, {}, others);
     if (!made || !frameEditable('addFrame')) return null;
     set({ frames: made.frames, selected: [], selectedFrame: made.frame.id });
     return made.frame.id;

@@ -24,8 +24,8 @@ export const isFrameEdit = (action: string): action is FrameEdit => FRAME_EDITS.
 /** Each edit is one change of the sheet, and one step to undo */
 export interface FrameActions {
   selectedFrame: string | null;
-  /** A new frame, selected; null when it can't be made */
-  addFrame: (place: Rect) => string | null;
+  /** A new frame, selected, and the frames that grow for it; null when it can't be made */
+  addFrame: (place: Rect, others?: readonly FramePlace[]) => string | null;
   changeFrame: (id: string, action: FrameChangeAction, change: FrameChange) => void;
   /** Frames to new places, with the nodes that go with them */
   moveFrames: (places: readonly FramePlace[], nodes: readonly NodeMove[]) => void;

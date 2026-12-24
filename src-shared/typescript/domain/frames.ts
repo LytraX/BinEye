@@ -15,7 +15,7 @@ import {
   type SheetFrame,
 } from '@shared/format/common/frames';
 import { sameData } from '@shared/utils/same-data';
-import type { Rect } from './placement';
+import { findFreeNear, type Rect } from './placement';
 
 /** The room between a frame's edges and what it's put around */
 export const FRAME_PADDING = 24;
@@ -31,21 +31,16 @@ type Placed = Pick<SheetFrame, 'id'> & Rect;
 export const frameColour = (frame: Pick<SheetFrame, 'colour'>): ColourName =>
   colourNameOf(frame.colour) ?? COLOUR_NAMES[0];
 
-export function nodesInFrame(frame: Rect, nodes: NodeRects): string[] {
-  const inside: string[] = [];
-  for (const [id, { x, y, width, height }] of nodes) {
-    const cx = x + width / 2;
-    const cy = y + height / 2;
-    if (
-      cx >= frame.x &&
-      cx <= frame.x + frame.width &&
-      cy >= frame.y &&
-      cy <= frame.y + frame.height
-    )
-      inside.push(id);
-  }
-  return inside;
+function isInFrame(frame: Rect, { x, y, width, height }: Rect): boolean {
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+  return (
+    cx >= frame.x && cx <= frame.x + frame.width && cy >= frame.y && cy <= frame.y + frame.height
+  );
 }
+
+export const nodesInFrame = (frame: Rect, nodes: NodeRects): string[] =>
+  [...nodes].flatMap(([id, node]) => (isInFrame(frame, node) ? id : []));
 
 const holds = (outer: Rect, inner: Rect) =>
   inner.x >= outer.x &&
@@ -64,24 +59,57 @@ export function framesInDrawOrder(frames: readonly SheetFrame[]): SheetFrame[] {
 }
 
 /**
- * The frames that go where `nodes` go: those whose nodes are all among them, with the frames
- * without nodes that lie in one of those
+ * The frames that go where `nodes` go: those whose nodes are all among them (`some`: any of them),
+ * with the frames without nodes that lie in one of those
  */
 export function framesOfNodes<F extends Placed>(
   frames: readonly F[],
   rects: NodeRects,
-  nodes: ReadonlySet<string>
+  nodes: ReadonlySet<string>,
+  some = false
 ): F[] {
   const inside = new Map(frames.map(frame => [frame, nodesInFrame(frame, rects)]));
   const full = frames.filter(frame => {
     const ids = inside.get(frame) ?? [];
-    return ids.length > 0 && ids.every(id => nodes.has(id));
+    return some ? ids.some(id => nodes.has(id)) : ids.length > 0 && ids.every(id => nodes.has(id));
   });
   return frames.filter(
     frame =>
       full.includes(frame) ||
       (!inside.get(frame)?.length && full.some(outer => framesInFrame(outer, [frame]).length))
   );
+}
+
+type Size = Pick<Rect, 'width' | 'height'>;
+
+/** Whether a node is in the frames that the one at `was` is in, and in no other */
+const inSameFrames = (frames: readonly Rect[], was: Rect) => (now: Rect) =>
+  frames.every(frame => isInFrame(frame, now) === isInFrame(frame, was));
+
+/** Where a node goes in another's place, to be in the same frames: its corner, else its middle */
+export function inPlaceOf(
+  was: Rect,
+  size: Size,
+  frames: readonly Rect[]
+): { x: number; y: number } {
+  const { x, y } = was;
+  if (inSameFrames(frames, was)({ x, y, ...size })) return { x, y };
+  return { x: x + (was.width - size.width) / 2, y: y + (was.height - size.height) / 2 };
+}
+
+/** `inPlaceOf`, at a free place near it where there is one in the same frames */
+export function freeInPlaceOf(
+  was: Rect,
+  size: Size,
+  frames: readonly Rect[],
+  taken: readonly Rect[]
+): { x: number; y: number } {
+  const same = inSameFrames(frames, was);
+  // Nodes in a frame may stand closer together than new ones are placed
+  const margin = frames.some(frame => isInFrame(frame, was)) ? 0 : undefined;
+  const suits = (x: number, y: number) => same({ x, y, ...size });
+  const { x, y } = findFreeNear(size, taken, was, { margin, suits });
+  return suits(x, y) ? { x, y } : inPlaceOf(was, size, frames);
 }
 
 function around(rects: readonly Rect[]): Rect | null {
@@ -100,25 +128,88 @@ function around(rects: readonly Rect[]): Rect | null {
   };
 }
 
-/** The place of a new frame around nodes and the frames that go with them; null without nodes */
+const isSubset = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+  a.size <= b.size && [...a].every(id => b.has(id));
+
+/** The frames with the nodes in each, the inner ones first: with fewer nodes, else smaller */
+const outwards = (frames: readonly SheetFrame[], rects: NodeRects) =>
+  frames
+    .map(frame => ({ frame, own: new Set(nodesInFrame(frame, rects)) }))
+    .sort(
+      (a, b) =>
+        a.own.size - b.own.size || a.frame.width * a.frame.height - b.frame.width * b.frame.height
+    );
+
+/** Whether `inner` leaves the title's bar and every edge of `outer` free */
+const leavesFree = (outer: Rect, inner: Rect) =>
+  inner.x > outer.x &&
+  inner.y >= outer.y + FRAME_BAR_HEIGHT &&
+  inner.x + inner.width < outer.x + outer.width &&
+  inner.y + inner.height < outer.y + outer.height;
+
+/**
+ * The frames that grow for one put at `place` around `nodes`, at their new places: those of `others`
+ * that hold all its nodes and whose title or edge it would cover, and so on outwards
+ */
+export function grownFrames(
+  place: Rect,
+  nodes: Iterable<string>,
+  rects: NodeRects,
+  others: readonly SheetFrame[]
+): FramePlace[] {
+  const chosen = new Set(nodes);
+  if (!chosen.size) return [];
+  const put: { place: Rect; own: ReadonlySet<string> }[] = [{ place, own: chosen }];
+  const grown: FramePlace[] = [];
+  for (const { frame, own } of outwards(others, rects)) {
+    // One that lies in the new place is an inner frame, though it holds the same nodes
+    if (!isSubset(chosen, own) || leavesFree(place, frame)) continue;
+    const covering = put.filter(p => isSubset(p.own, own) && !leavesFree(frame, p.place));
+    const room = around(covering.map(p => p.place));
+    if (!room) continue;
+    const x = Math.min(frame.x, room.x);
+    const y = Math.min(frame.y, room.y);
+    const next = {
+      x,
+      y,
+      width: Math.max(frame.x + frame.width, room.x + room.width) - x,
+      height: Math.max(frame.y + frame.height, room.y + room.height) - y,
+    };
+    put.push({ place: next, own });
+    grown.push({ id: frame.id, ...next });
+  }
+  return grown;
+}
+
+/** Where a frame goes, and the frames around it that grow for it */
+export interface FrameRoom {
+  place: Rect;
+  others: FramePlace[];
+}
+
+/** A new frame around nodes and the frames that go with them; null without nodes */
 export function frameAround(
   nodes: Iterable<string>,
   rects: NodeRects,
   frames: readonly SheetFrame[]
-): Rect | null {
-  const chosen = new Set(nodes);
+): FrameRoom | null {
+  const chosen = new Set([...nodes].filter(id => rects.has(id)));
   const own = [...chosen].flatMap(id => rects.get(id) ?? []);
-  return own.length ? around([...own, ...framesOfNodes(frames, rects, chosen)]) : null;
+  const place = own.length ? around([...own, ...framesOfNodes(frames, rects, chosen)]) : null;
+  return place && { place, others: grownFrames(place, chosen, rects, frames) };
 }
 
-/** *Fit to its nodes*: the place around what is in the frame; null when no node is */
+/** *Fit to its nodes*: the frame around what is in it; null when no node is */
 export function fittedFrame(
   frame: SheetFrame,
   rects: NodeRects,
   frames: readonly SheetFrame[]
-): Rect | null {
-  const own = nodesInFrame(frame, rects).flatMap(id => rects.get(id) ?? []);
-  return own.length ? around([...own, ...framesInFrame(frame, frames)]) : null;
+): FrameRoom | null {
+  const nodes = nodesInFrame(frame, rects);
+  const own = nodes.flatMap(id => rects.get(id) ?? []);
+  const place = own.length ? around([...own, ...framesInFrame(frame, frames)]) : null;
+  const others = frames.filter(f => f.id !== frame.id);
+  return place && { place, others: grownFrames(place, nodes, rects, others) };
 }
 
 /**
@@ -131,18 +222,20 @@ export function refittedFrames(
   after: NodeRects
 ): readonly SheetFrame[] {
   const placed = new Map(frames.map(f => [f.id, f]));
-  // The inner ones first: an outer one goes around their new places
-  for (const frame of framesInDrawOrder(frames).reverse()) {
-    const own = nodesInFrame(frame, before).flatMap(id => after.get(id) ?? []);
-    if (!own.length) continue;
-    const stayed = (id: string) => {
-      const [was, now] = [before.get(id), after.get(id)];
-      return was?.x === now?.x && was?.y === now?.y;
-    };
-    if (nodesInFrame(frame, before).every(stayed)) continue;
-    const inner = framesInFrame(frame, frames).filter(f => nodesInFrame(f, before).length);
-    const place = around([...own, ...inner.flatMap(f => placed.get(f.id) ?? [])]);
-    if (place) placed.set(frame.id, { ...frame, ...place });
+  const stayed = (id: string) => {
+    const [was, now] = [before.get(id), after.get(id)];
+    return was?.x === now?.x && was?.y === now?.y;
+  };
+  const inner: { id: string; own: ReadonlySet<string> }[] = [];
+  for (const { frame, own } of outwards(frames, before)) {
+    const nodes = [...own].flatMap(id => after.get(id) ?? []);
+    if (!nodes.length) continue;
+    if (![...own].every(stayed)) {
+      const within = inner.filter(f => isSubset(f.own, own)).flatMap(f => placed.get(f.id) ?? []);
+      const place = around([...nodes, ...within]);
+      if (place) placed.set(frame.id, { ...frame, ...place });
+    }
+    inner.push({ id: frame.id, own });
   }
   const next = frames.map(f => placed.get(f.id) ?? f);
   return next.some((f, k) => !sameData(f, frames[k])) ? next : frames;
@@ -174,7 +267,8 @@ const rounded = ({ x, y, width, height }: Rect): Rect => ({
 export function withFrame(
   frames: readonly SheetFrame[],
   rect: Rect,
-  look: { title?: string; colour?: string } = {}
+  look: { title?: string; colour?: string } = {},
+  others: readonly FramePlace[] = []
 ): { frames: SheetFrame[]; frame: SheetFrame } | null {
   if (frames.length >= FRAMES_MAX) return null;
   const title = cleanFrameTitle(look.title ?? '');
@@ -184,7 +278,7 @@ export function withFrame(
     colour: look.colour ?? nextFrameColour(frames),
     ...rounded(rect),
   };
-  return { frames: [...frames, frame], frame };
+  return { frames: [...withFramesMoved(frames, others), frame], frame };
 }
 
 export interface FrameChange {
@@ -192,14 +286,17 @@ export interface FrameChange {
   title?: string;
   colour?: string;
   place?: Rect;
+  /** Other frames that get another place with it */
+  others?: readonly FramePlace[];
 }
 
 /** The list with one frame changed; the same list when it already is so, or has no such frame */
 export function withFrameChanged(
-  frames: readonly SheetFrame[],
+  list: readonly SheetFrame[],
   id: string,
-  { title, colour, place }: FrameChange
+  { title, colour, place, others = [] }: FrameChange
 ): readonly SheetFrame[] {
+  const frames = withFramesMoved(list, others);
   const at = frames.findIndex(f => f.id === id);
   if (at < 0) return frames;
   const was = frames[at];
@@ -228,6 +325,9 @@ export interface FramePlace {
   id: string;
   x: number;
   y: number;
+  /** Without them it keeps its size */
+  width?: number;
+  height?: number;
 }
 
 /** The list with some frames at other places; the same list when none moved */
@@ -239,9 +339,11 @@ export function withFramesMoved(
   let moved = false;
   const next = frames.map(f => {
     const to = at.get(f.id);
-    if (!to || (to.x === f.x && to.y === f.y)) return f;
+    if (!to) return f;
+    const { x, y, width = f.width, height = f.height } = to;
+    if (x === f.x && y === f.y && width === f.width && height === f.height) return f;
     moved = true;
-    return { ...f, x: to.x, y: to.y };
+    return { ...f, x, y, width, height };
   });
   return moved ? next : frames;
 }

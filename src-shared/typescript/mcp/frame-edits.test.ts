@@ -204,6 +204,50 @@ describe.each([
     expect(f1).toMatchObject({ ...around([before.nodes[2]]), title: 'Renamed', nodes: ['n3'] });
   });
 
+  it('leave free the title of a frame around theirs, which grows', async () => {
+    const start = make();
+    const outer = await edit(start, [
+      { do: 'add_frame', nodes: ['n1', 'n2', 'n3'], title: 'All' },
+      { do: 'add_frame', nodes: ['n3'], title: 'Out' },
+    ]);
+    const both = around((await sheetIn(start)).nodes.slice(0, 2));
+    // By its nodes, by its place, and an added one given nodes anew
+    for (const edits of [
+      [{ do: 'add_frame', nodes: ['n1', 'n2'] }],
+      [{ do: 'add_frame', ...both }],
+      [
+        { do: 'add_frame', nodes: ['n1'], as: 'in' },
+        { do: 'set_frame', frame: 'in', nodes: ['n1', 'n2'] },
+      ],
+    ]) {
+      const { reply, written } = await edit(outer.written, edits);
+      expect(reply.error).toBeUndefined();
+      const { nodes, frames = [] } = await sheetIn(written);
+      const [all, out, made] = frames;
+      expect(made).toMatchObject(both);
+      expect(out.title).toBe('Out');
+      expect(all).toMatchObject({ title: 'All', ...around([...nodes, both, out]) });
+    }
+    // Arranged, they still lie in each other
+    const { written } = await edit(outer.written, [{ do: 'add_frame', nodes: ['n1', 'n2'] }]);
+    const arranged = await change(written, 'arrange_sheet', { sheet: 'Main' });
+    const { nodes, frames = [] } = await sheetIn(arranged.written);
+    const [all, out, made] = frames;
+    expect(made).toMatchObject(around(nodes.slice(0, 2)));
+    expect(all).toMatchObject(around([...nodes, made, out]));
+  });
+
+  it('keep a place that isn’t whole when only their look is set', async () => {
+    const frame = { id: 'f1', colour: 'c1', x: 0.4, y: -10.6, width: 300.2, height: 200.7 };
+    const { written } = await edit(make({ frames: [frame] }), [
+      { do: 'set_frame', frame: 'f1', title: 'Named', colour: 'c2' },
+    ]);
+    const text = new TextDecoder().decode(written);
+    const { sheets } = JSON.parse(text.slice(text.indexOf('{'))) as { sheets: Sheet[] };
+    const [changed] = sheets.find(({ id }) => id === 'main')?.frames ?? [];
+    expect(changed).toEqual({ ...frame, title: 'Named', colour: 'c2' });
+  });
+
   it.each([
     [{ do: 'add_frame' }, 'one of the two'],
     [{ do: 'add_frame', x: 1, y: 2, width: 300 }, 'one of the two'],
