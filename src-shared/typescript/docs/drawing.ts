@@ -112,6 +112,8 @@ export interface DrawingWords {
   moreOutputs: string;
   typeWords: (type: string, items?: readonly string[]) => string;
   paramValue: (op: DrawnOp, param: OpSpec['params'][number], value: unknown) => string;
+  /** An image's size and pixel format, from the engine's bytes */
+  imageText: (hex: string) => string;
   /** An error's words, its key as the engine gives it (`<op id>.errors.<name>`) */
   errorWords: (key: string, values: Record<string, string>) => string;
 }
@@ -246,11 +248,17 @@ export type DrawnNumber = Pick<DrawnValue, 'text' | 'note'>;
 type ReadNumber = (hex: string) => DrawnNumber;
 
 /**
- * A value as the app shows one of its type: a number and a true or false, which an example holds as
- * the engine's bytes, as words, and any other as it's written
+ * A value as the app shows one of its type: a number, a true or false and an image, which an example
+ * holds as the engine's bytes, as words, and any other as it's written
  */
-function itemValue(type: string, item: ExampleItem, readNumber: ReadNumber): DrawnValue {
+function itemValue(
+  type: string,
+  item: ExampleItem,
+  words: DrawingWords,
+  readNumber: ReadNumber
+): DrawnValue {
   if ('text' in item) return { form: 'text', text: item.text };
+  if (type === 'image') return { form: 'text', text: words.imageText(item.hex) };
   if (type === 'number') return { form: 'text', ...readNumber(item.hex) };
   if (type === 'bool') return { form: 'text', text: item.hex === '00' ? 'false' : 'true' };
   return { form: 'hex', text: item.hex };
@@ -262,7 +270,7 @@ function listValue(
   readNumber: ReadNumber
 ): DrawnValue {
   if (!items.length) return { form: 'text', text: '', note: words.emptyList };
-  const values = items.map(item => itemValue(type, item, readNumber));
+  const values = items.map(item => itemValue(type, item, words, readNumber));
   const [{ note }] = values;
   return {
     form: values.some(({ form }) => form === 'hex') ? 'hex' : 'text',
@@ -343,7 +351,7 @@ export function exampleDrawing(
     const value =
       'list' in node.value
         ? listValue(node.value.list, words, readNumber)
-        : itemValue(type, node.value, readNumber);
+        : itemValue(type, node.value, words, readNumber);
     // An input is named by what it's wired to, as people name theirs
     const to = wires.find(w => w.from.node === id)?.to;
     const target = to && example.graph.nodes[to.node];
@@ -377,7 +385,7 @@ export function exampleDrawing(
         ? { error: words.errorWords(expect.error, expect.errorValues ?? {}) }
         : 'list' in expect
           ? { value: listValue(expect.list, words, readNumber) }
-          : { value: itemValue(type, expect.out, readNumber) }),
+          : { value: itemValue(type, expect.out, words, readNumber) }),
     });
   }
   return { tool: 'bitsmixer', nodes, wires };

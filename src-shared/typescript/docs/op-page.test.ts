@@ -66,6 +66,7 @@ const page = (of: DocOp) =>
       types: { text: 'text', list: 'list', bytes: 'bytes' },
       listOf: 'list of {{items}}',
       plural: {},
+      pixelFormats: {},
     },
     ops: new Map([[of.spec.id, of]]),
     engineErrors: {},
