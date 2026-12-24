@@ -32,7 +32,8 @@ export function computeCompactBitsLayout(
   const spacing = 2;
   const availableWidth = containerWidth - padding * 2;
   const totalGaps = bitsPerRow - 1;
-  const dotSize = Math.min((availableWidth - totalGaps * spacing) / bitsPerRow, 10);
+  // In a box too narrow for the gaps alone there'd be nothing left for a dot
+  const dotSize = Math.max(Math.min((availableWidth - totalGaps * spacing) / bitsPerRow, 10), 0.5);
   const rowHeight = dotSize;
   const rowSpacing = 4;
   return { rows, bitsPerRow, dotSize, spacing, padding, rowHeight, rowSpacing };
