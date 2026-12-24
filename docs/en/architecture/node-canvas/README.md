@@ -1041,7 +1041,7 @@ tools have them from the same code:
   120 × 80.
 - **A frame is selected alone**, never with nodes: selecting a node lets go of it, and the other way
   round. Delete takes the frame and leaves what is in it; F2 or a double click on the bar renames it.
-- **Zoomed out**, the title's bar stays at least 18 px high on the screen and its text 11 px. It grows
+- **Zoomed out**, the title's bar stays at least 14 px high on the screen and its text 11 px. It grows
   upward, out of the frame, so it covers no node. The bar and the edges can be taken hold of at every zoom.
 - **The place it takes** has 24 px around the nodes, and the title's bar above them (28 px).
 - **On a sheet that can't be changed** (a built-in chain's) a drag, a double click and F2 are refused as a

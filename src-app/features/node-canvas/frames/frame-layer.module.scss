@@ -1,8 +1,9 @@
 // The engine writes the place and the size. Zoomed out, the title's bar keeps a height that can be
-// read and pressed: it grows up, out of the frame, and leaves the nodes under it as they are
+// read and pressed: it grows up, out of the frame, and leaves the nodes under it as they are. 14px is
+// what the title needs, and at 25 % the most that keeps it clear of a frame just inside
 .frame {
   --zoom: var(--node-canvas-zoom, 1);
-  --bar: max(28px, 18px / var(--zoom));
+  --bar: max(28px, 14px / var(--zoom));
   --line: max(1px, 1px / var(--zoom));
 
   position: absolute;
