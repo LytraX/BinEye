@@ -1,6 +1,8 @@
 #include "SaveName.h"
 
 #include <algorithm>
+#include <filesystem>
+#include <system_error>
 
 namespace SaveName {
 
@@ -39,6 +41,8 @@ size_t stemLength(const std::string& name, const std::string& ending) {
     return endsWith(name, ending) ? name.size() - ending.size() - 1 : name.size();
 }
 
+const char* const kFamily = "bineye";
+
 std::string complete(const std::string& name, const std::string& ending) {
     if (name.empty() || ending.empty() || endsWith(name, ending)) return name;
     std::string stem = name;
@@ -48,7 +52,7 @@ std::string complete(const std::string& name, const std::string& ending) {
         stem.resize(length);
         return had;
     };
-    const std::string family = "bineye";
+    const std::string family = kFamily;
     const size_t dot = ending.rfind('.');
     const bool ours = ending == family || endsWith(ending, family);
     // "x.bineye" and another tool's "x.words.bineye"
@@ -71,6 +75,15 @@ std::string completePath(const std::string& path, const std::string& ending) {
 #endif
     const size_t from = slash == std::string::npos ? 0 : slash + 1;
     return path.substr(0, from) + complete(path.substr(from), ending);
+}
+
+std::string savedPath(const std::string& chosen, const std::string& ending) {
+    const std::string path = completePath(chosen, ending);
+    std::error_code ec;
+    if (path != chosen && endsWith(chosen, kFamily) &&
+        std::filesystem::is_regular_file(std::filesystem::u8path(chosen), ec))
+        return chosen;
+    return path;
 }
 
 } // namespace SaveName

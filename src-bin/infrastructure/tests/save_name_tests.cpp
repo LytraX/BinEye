@@ -2,6 +2,8 @@
 // (`--target save-name-tests`), never shipped
 #include "../SaveName.h"
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 
 static int failures = 0;
 
@@ -45,6 +47,26 @@ int main() {
 #endif
     check(std::to_string(SaveName::stemLength("typed.bitsmixer.bineye", sheet)), "5");
     check(std::to_string(SaveName::stemLength("typed.json", sheet)), "10");
+
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "bineye-save-name-tests";
+    fs::create_directories(dir);
+    for (const char* there : {"old.bineye", "other.bitsmixer.bineye", "plain"})
+        std::ofstream(dir / there) << "x";
+    fs::create_directories(dir / "folder.bineye");
+    const auto saved = [&](const std::string& chosen) {
+        const std::string at = dir.u8string() + "/";
+        return SaveName::savedPath(at + chosen, words).substr(at.size());
+    };
+    // Picked, or typed whole: files that are there
+    check(saved("old.bineye"), "old.bineye");
+    check(saved("other.bitsmixer.bineye"), "other.bitsmixer.bineye");
+    // Typed, with no such file, or none of BinEye's
+    check(saved("old"), "old.words.bineye");
+    check(saved("new.bineye"), "new.words.bineye");
+    check(saved("plain"), "plain.words.bineye");
+    check(saved("folder.bineye"), "folder.words.bineye");
+    fs::remove_all(dir);
     std::printf(failures ? "%d failed\n" : "save-name-tests: all right\n", failures);
     return failures ? 1 : 0;
 }

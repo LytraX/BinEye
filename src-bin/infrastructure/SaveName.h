@@ -21,6 +21,13 @@ std::string complete(const std::string& name, const std::string& ending);
 /** The same for the last part of a UTF-8 path */
 std::string completePath(const std::string& path, const std::string& ending);
 
+/**
+ * The path a save dialog's answer is written to: completed, unless it's an existing file with an
+ * ending of BinEye's own, "x.bineye" say. That one was picked, or typed whole, and the dialog asked
+ * about it by this name
+ */
+std::string savedPath(const std::string& chosen, const std::string& ending);
+
 /** The bytes of `name` before `ending` and its dot: all of it when it doesn't end so */
 size_t stemLength(const std::string& name, const std::string& ending);
 

@@ -154,9 +154,10 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - An exported picture on Linux keeps the wrapped lines of an Input under each other; they were drawn over each other.
 - *Save As* onto the document's own file saves it, instead of saying that another BinEye window has it open.
 - *Save As* always gives a document its whole ending, `.bitsmixer.bineye` or `.words.bineye`: a name typed over the one in the
-  dialog could be left with `.bineye` alone, or on macOS with none. Another ending typed on purpose is kept, and the question
-  before a file is replaced is about the file that will be written.
-- Saving into a read-only file or folder, or onto a full disk, says so.
+  dialog could be left with `.bineye` alone, or on macOS with none. Another ending typed on purpose is kept, and so is
+  the name of a `.bineye` file that you pick in the dialog. The question before a file is replaced is about the file that will
+  be written.
+- Saving into a read-only file or folder, into a file that another program holds open, or onto a full disk, says so.
 - On Linux with X11, BinEye's windows could open a little further left and higher at each start.
 - On Linux with Wayland, the monitor sidebar's window that opens again when BinEye starts stays behind the main one, without its focus, also when you clicked meanwhile.
 - An exported picture on macOS has the values, the encodings and the numbers of Words in the sheet's font, and cuts a long value where the sheet does.

@@ -355,7 +355,7 @@ private:
                 path.compare(path.size() - added.size(), added.size(), added) == 0)
                 path.resize(path.size() - whole.size());
         }
-        return wideOf(SaveName::completePath(utf8Of(path.c_str()), ending_));
+        return wideOf(SaveName::savedPath(utf8Of(path.c_str()), ending_));
     }
 
     std::string ending_;
@@ -535,7 +535,7 @@ std::string showSaveDialog(const std::string& suggestedName,
         // none, and the panel asks about a file under the name as typed
         while (runPanel(panel) == NSModalResponseOK) {
             const std::string typed = panel.URL.path.UTF8String;
-            const std::string path = SaveName::completePath(typed, defaultExt);
+            const std::string path = SaveName::savedPath(typed, defaultExt);
             NSString* whole = [NSString stringWithUTF8String:path.c_str()];
             if (path == typed || ![[NSFileManager defaultManager] fileExistsAtPath:whole] ||
                 askReplace(whole))
@@ -651,7 +651,7 @@ static GtkFileChooserConfirmation confirmOverwrite(GtkFileChooser* chooser, gpoi
     char* filename = gtk_file_chooser_get_filename(chooser);
     const bool asTyped =
         filename &&
-        SaveName::completePath(filename, *static_cast<const std::string*>(ending)) == filename;
+        SaveName::savedPath(filename, *static_cast<const std::string*>(ending)) == filename;
     g_free(filename);
     return asTyped ? GTK_FILE_CHOOSER_CONFIRMATION_CONFIRM
                    : GTK_FILE_CHOOSER_CONFIRMATION_ACCEPT_FILENAME;
@@ -720,7 +720,7 @@ std::string showSaveDialog(const std::string& suggestedName, const std::string& 
     while (path.empty() && gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
         char* typed = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
         if (!typed) continue;
-        path = SaveName::completePath(typed, ending);
+        path = SaveName::savedPath(typed, ending);
         if (path != typed && g_file_test(path.c_str(), G_FILE_TEST_EXISTS) &&
             !askReplace(dialog, path))
             path.clear();
