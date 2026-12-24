@@ -95,6 +95,8 @@ struct Outcome {
     std::map<std::string, std::string> errorValues;
     std::vector<Rope> outputs;
     std::vector<std::string> sha; // per output
+    // An output's own error, by its index
+    std::map<size_t, std::pair<std::string, std::vector<ErrorValue>>> failures;
 
     bool same(const Outcome& o) const {
         return crashed == o.crashed && errorKey == o.errorKey && errorValues == o.errorValues &&
@@ -158,6 +160,7 @@ Outcome runWith(const CaseRun& cr, Store& store, const FeedPlan& feed,
                                                   : "error " + f->second.first);
         }
         o.outputs = std::move(r.outputs);
+        o.failures = std::move(r.failures);
     } catch (const OpError& e) {
         o.errorKey = e.key(cr.spec.id);
         for (auto& v : e.values()) o.errorValues[v.name] = v.value;
@@ -333,6 +336,18 @@ json runCase(const OpSpec& spec, const VectorCase& vc, Tally& t, const std::stri
                 std::vector<uint8_t> text;
                 ok = sameOutput(store, got, want, detail, &text);
                 if (want.record && !text.empty()) dumpRecord(label + " / " + port, text);
+            }
+            for (auto& [port, want] : vc.outputErrors) {
+                const int i = spec.outputIndex(port);
+                const auto f = first.failures.find(static_cast<size_t>(i));
+                if (!ok || i < 0 || f == first.failures.end()) {
+                    ok = false;
+                    break;
+                }
+                std::map<std::string, std::string> values;
+                for (auto& v : f->second.second) values[v.name] = v.value;
+                ok = errorMatches(want.key, want.values, f->second.first, values);
+                if (!ok) detail = port + " " + f->second.first + " " + json(values).dump();
             }
         }
         record("vector", ok, ok ? "" : "got " + detail);
