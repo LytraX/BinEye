@@ -53,8 +53,7 @@ export const INPUT_NODE_MIN_WIDTH = INPUT_MIN_SIZE.width;
 
 /**
  * Each Input on the sheet's way of loading a file dropped on it, by node id: the same load as its
- * Load file… (its failure said on the node), so the sheet's drop reaches it as the button would.
- * One edited in the sidebar has none: its tab takes the file
+ * Load file… (its failure said on the node), so the sheet's drop reaches it as the button would
  */
 export const inputDrops = new Map<string, (picked: PickedFile) => void>();
 
@@ -154,12 +153,11 @@ function InputNodeComponent(props: BmNodeProps<InputNodeModel>) {
 
   const { load } = file;
   useEffect(() => {
-    if (editedIn) return;
     inputDrops.set(node.id, load);
     return () => {
       if (inputDrops.get(node.id) === load) inputDrops.delete(node.id);
     };
-  }, [node.id, load, editedIn]);
+  }, [node.id, load]);
 
   return (
     <BmNodeFrame

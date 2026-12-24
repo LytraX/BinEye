@@ -42,7 +42,7 @@ import { inputHeader } from './input-header';
 import { portGlyph } from './port-glyph';
 import { ResultStrip } from './result-strip';
 import styles from './bm-node.module.scss';
-import { EditedElsewhere } from '@/bitsmixer/features/input-editor/edited-elsewhere';
+import { EditedElsewhere, useEditHere } from '@/bitsmixer/features/input-editor/edited-elsewhere';
 import { useEditorFocus, useEditorPlace } from '@/bitsmixer/features/input-editor/editor-place';
 import { ListLinesField } from '@/bitsmixer/features/lists/list-lines-field';
 import { ListProblem } from '@/bitsmixer/features/lists/list-problem';
@@ -67,6 +67,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
   const { field, problem, onRetry } = useListLines(node);
   // Edited in the sidebar: the field shows the lines
   const editedIn = useEditorPlace(node.id);
+  const editHere = useEditHere(() => editInNode(node.id));
   useEditorFocus(node.id, 'node', () =>
     editedIn || field.readOnly ? null : bodyRef.current?.querySelector('textarea')
   );
@@ -132,7 +133,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
           className={cc([styles.inputBody, styles.listInputBody])}
           onMouseDown={e => e.stopPropagation()}
         >
-          <div className={styles.row}>
+          <div className={cc([styles.row, styles.itemTypeRow])}>
             <span className={styles.paramLabel}>
               {label('itemType')}
               <HoverHint
@@ -142,10 +143,8 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
                 placement="left"
               />
             </span>
-            {editedIn && (
-              <EditedElsewhere place={editedIn} onEditHere={() => editInNode(node.id)} />
-            )}
-            <span className={styles.control}>
+            {editedIn && <EditedElsewhere place={editedIn} onEditHere={editHere.onPress} />}
+            <span className={cc([styles.control, editedIn && styles.controlWhole])}>
               <Select<string>
                 size="sm"
                 className={selectStyles.select}
@@ -160,6 +159,7 @@ function ListInputNodeComponent(props: BmNodeProps<ListInputModel>) {
                 ))}
               </Select>
             </span>
+            {!editedIn && editHere.cover}
           </div>
           {node.itemType === 'number' && (
             <>

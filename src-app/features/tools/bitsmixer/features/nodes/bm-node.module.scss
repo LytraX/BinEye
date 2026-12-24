@@ -121,6 +121,15 @@
   flex: 1;
 }
 
+// A List's items, with its *Edit here* beside them: the choice is never cut
+.itemTypeRow {
+  position: relative;
+}
+
+.controlWhole {
+  flex: 1 0 auto;
+}
+
 // A setting that would hide a wired parameter's row: disabled, its hover on the
 // whole control (a disabled control gets no pointer events of its own)
 .controlLocked {

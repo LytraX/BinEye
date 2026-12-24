@@ -57,7 +57,6 @@ import { OpNode } from '@/bitsmixer/features/nodes/op-node/op-node';
 import { FileNode } from '@/bitsmixer/features/nodes/file-node';
 import { NumberInputNode } from '@/bitsmixer/features/nodes/number-input-node';
 import { ListInputNode } from '@/bitsmixer/features/nodes/list-input-node';
-import { editorPlaceOf } from '@/bitsmixer/features/input-editor/editor-place';
 import { InputNode, inputDrops } from '@/bitsmixer/features/nodes/input-node';
 import { ChainNode } from '@/bitsmixer/features/nodes/chain-node';
 import { ChainPortNode } from '@/bitsmixer/features/nodes/chain-port-node';
@@ -588,13 +587,13 @@ export function BitsMixerSheet() {
     }
   };
 
-  // The Input node a drag is over, and its element. One edited in the sidebar takes its file there
+  // The Input node a drag is over, and its element
   const inputUnder = (e: React.DragEvent): { id: string; el: Element } | null => {
     const el = (e.target as Element | null)?.closest?.('[data-node-canvas-node]');
     const id = el?.getAttribute('data-node-canvas-node');
     if (!el || !id) return null;
     const n = useSheetStore.getState().nodes.find(x => x.id === id);
-    return n?.kind === 'input' && !editorPlaceOf(id) ? { id, el } : null;
+    return n?.kind === 'input' ? { id, el } : null;
   };
   const onDragOver = (e: React.DragEvent) => {
     if (!DROP_FILES || !draggingFiles(e)) return;

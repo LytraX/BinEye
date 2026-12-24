@@ -115,6 +115,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   then replaced all the lines.
 - BitsMixer in VS Code: Ctrl+S saves from every field, with what you typed there. It did nothing in an
   Input's text, a parameter, a query or a name.
+- BitsMixer: Ctrl+Z in an Input's text undoes the sheet's last step when nothing was typed there. It did
+  nothing.
 - BitsMixer: a List that an agent changes while the caret is in it shows its new lines.
 - BitsMixer: a List whose lines couldn't be read says so and has *Try again*.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.

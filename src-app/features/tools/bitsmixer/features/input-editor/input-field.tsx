@@ -46,7 +46,7 @@ import {
 } from '@shared/tools/bitsmixer/line-ends';
 import { hexCopyText } from '@shared/tools/bitsmixer/hex-paste';
 import { FIELD_BAR_HEIGHT, FIELD_LEAST } from '@shared/tools/bitsmixer/input-field-layout';
-import { EditedElsewhere } from './edited-elsewhere';
+import { EditedElsewhere, useEditHere } from './edited-elsewhere';
 import { useEditorFocus, type EditorPlace } from './editor-place';
 import { EncodingChip } from './encoding-chip';
 import { TextEditor } from './text-editor';
@@ -109,6 +109,7 @@ function InputFieldComponent({
   const rootRef = useRef<HTMLDivElement>(null);
   const value = useInputBytes(nodeId, sourceId, look, rootRef);
   const readOnly = editedIn !== undefined;
+  const editHere = useEditHere(onEditHere);
   // Why there's no value, in the source's own words
   const reason = useSourceReason(value.state === 'none' ? sourceId : null);
   const [editing, setEditing] = useState(false);
@@ -362,7 +363,7 @@ function InputFieldComponent({
     >
       <div
         ref={barRef}
-        className={cc([nodeStyles.monitorBar, compact && styles.barCompact])}
+        className={cc([nodeStyles.monitorBar, styles.bar, compact && styles.barCompact])}
         style={{ height: FIELD_BAR_HEIGHT }}
         onMouseDown={stop}
         data-bm-input-bar={compact ? 'compact' : 'full'}
@@ -382,7 +383,7 @@ function InputFieldComponent({
           </span>
         )}
         <span className={nodeStyles.monitorTools} data-monitor-tools>
-          {editedIn && onEditHere && <EditedElsewhere place={editedIn} onEditHere={onEditHere} />}
+          {editedIn && <EditedElsewhere place={editedIn} onEditHere={editHere.onPress} />}
           {!readOnly && mode === 'text' && (
             <span className={nodeStyles.monitorEncoding}>
               <EncodingChip
@@ -521,6 +522,7 @@ function InputFieldComponent({
             />
           </button>
         </span>
+        {!readOnly && editHere.cover}
       </div>
       <div
         className={cc([

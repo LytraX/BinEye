@@ -29,6 +29,10 @@
   }
 }
 
+.bar {
+  position: relative;
+}
+
 // The bar short of room: after the file's name, the encoding's name shortens (an ellipsis, the
 // whole name on its hover)
 .barCompact {
@@ -88,6 +92,9 @@
 }
 
 .elsewhereNote {
+  // The first to give way
+  flex: 0 1000 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -97,6 +104,12 @@
 
 .editHere {
   @include monitor-bar.action;
+}
+
+.pressCover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
 
 .faceError,
