@@ -2099,6 +2099,680 @@
       }
     },
     {
+      "name": "int64: the edges of every length to 70 bits",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000140000000000000000080"
+              },
+              {
+                "hex": "000140000100000000000080"
+              },
+              {
+                "hex": "00014000fffffffffffffffe"
+              },
+              {
+                "hex": "0001400000000000000000ff"
+              },
+              {
+                "hex": "0001400001000000000000ff"
+              },
+              {
+                "hex": "00014000fffffffffffffdff"
+              },
+              {
+                "hex": "00014000000000000000feff"
+              },
+              {
+                "hex": "00014000010000000000feff"
+              },
+              {
+                "hex": "00014000fffffffffffbffff"
+              },
+              {
+                "hex": "000140000000000000fcffff"
+              },
+              {
+                "hex": "000140000100000000fcffff"
+              },
+              {
+                "hex": "00014000fffffffff7ffffff"
+              },
+              {
+                "hex": "0001400000000000f8ffffff"
+              },
+              {
+                "hex": "0001400001000000f8ffffff"
+              },
+              {
+                "hex": "00014000fffffffffeffffff"
+              },
+              {
+                "hex": "0001400000000000ffffffff"
+              },
+              {
+                "hex": "0001400001000000ffffffff"
+              },
+              {
+                "hex": "00014000ffffff7fffffffff"
+              },
+              {
+                "hex": "0001200000000080"
+              },
+              {
+                "hex": "0001200001000080"
+              },
+              {
+                "hex": "00012000ffffffef"
+              },
+              {
+                "hex": "00012000000000f0"
+              },
+              {
+                "hex": "00012000010000f0"
+              },
+              {
+                "hex": "00012000ffffdfff"
+              },
+              {
+                "hex": "000120000000e0ff"
+              },
+              {
+                "hex": "000120000100e0ff"
+              },
+              {
+                "hex": "00011000ffbf"
+              },
+              {
+                "hex": "0001100000c0"
+              },
+              {
+                "hex": "0001100001c0"
+              },
+              {
+                "hex": "00011000ffdf"
+              },
+              {
+                "hex": "0001100000e0"
+              },
+              {
+                "hex": "0001100001e0"
+              },
+              {
+                "hex": "000110007fff"
+              },
+              {
+                "hex": "0001080080"
+              },
+              {
+                "hex": "0001080081"
+              },
+              {
+                "hex": "00010800bf"
+              },
+              {
+                "hex": "00010800c0"
+              },
+              {
+                "hex": "00010800c1"
+              },
+              {
+                "hex": "00010800fe"
+              },
+              {
+                "hex": "00010800ff"
+              },
+              {
+                "hex": "0000080000"
+              },
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "0000080002"
+              },
+              {
+                "hex": "000008003f"
+              },
+              {
+                "hex": "0000080040"
+              },
+              {
+                "hex": "0000080041"
+              },
+              {
+                "hex": "000008007f"
+              },
+              {
+                "hex": "0000080080"
+              },
+              {
+                "hex": "0000080081"
+              },
+              {
+                "hex": "00001000ff1f"
+              },
+              {
+                "hex": "000010000020"
+              },
+              {
+                "hex": "000010000120"
+              },
+              {
+                "hex": "00001000ff3f"
+              },
+              {
+                "hex": "000010000040"
+              },
+              {
+                "hex": "000010000140"
+              },
+              {
+                "hex": "00002000ffff1f00"
+              },
+              {
+                "hex": "0000200000002000"
+              },
+              {
+                "hex": "0000200001002000"
+              },
+              {
+                "hex": "00002000ffffff0f"
+              },
+              {
+                "hex": "0000200000000010"
+              },
+              {
+                "hex": "0000200001000010"
+              },
+              {
+                "hex": "00002000ffffff7f"
+              },
+              {
+                "hex": "0000200000000080"
+              },
+              {
+                "hex": "0000200001000080"
+              },
+              {
+                "hex": "00002000ffffffff"
+              },
+              {
+                "hex": "000040000000000001000000"
+              },
+              {
+                "hex": "000040000100000001000000"
+              },
+              {
+                "hex": "00004000ffffffff07000000"
+              },
+              {
+                "hex": "000040000000000008000000"
+              },
+              {
+                "hex": "000040000100000008000000"
+              },
+              {
+                "hex": "00004000ffffffffff030000"
+              },
+              {
+                "hex": "000040000000000000040000"
+              },
+              {
+                "hex": "000040000100000000040000"
+              },
+              {
+                "hex": "00004000ffffffffffff0100"
+              },
+              {
+                "hex": "000040000000000000000200"
+              },
+              {
+                "hex": "000040000100000000000200"
+              },
+              {
+                "hex": "00004000ffffffffffffff00"
+              },
+              {
+                "hex": "000040000000000000000001"
+              },
+              {
+                "hex": "000040000100000000000001"
+              },
+              {
+                "hex": "00004000ffffffffffffff7f"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8080808080808080800181808080808080808001fffffffffffffffffe018080808080808080ff018180808080808080ff01fffffffffffffffeff0180808080808080ffff0181808080808080ffff01fffffffffffffeffff01808080808080ffffff01818080808080ffffff01fffffffffffeffffff018080808080ffffffff018180808080ffffffff01ffffffffefffffffff0180808080f0ffffffff0181808080f0ffffffff01fffffffff7ffffffff0180808080f8ffffffff0181808080f8ffffffff01fffffffffeffffffff0180808080ffffffffff0181808080ffffffffff01fffffffeffffffffff01808080ffffffffffff01818080ffffffffffff01fffffeffffffffffff018080ffffffffffffff018180ffffffffffffff01ffbfffffffffffffff0180c0ffffffffffffff0181c0ffffffffffffff01fffeffffffffffffff0180ffffffffffffffff0181ffffffffffffffff01bfffffffffffffffff01c0ffffffffffffffff01c1ffffffffffffffff01feffffffffffffffff01ffffffffffffffffff010001023f40417f80018101ff3f80408140ff7f808001818001ffff7f8080800181808001ffffff7f80808080018180808001ffffffff0780808080088180808008ffffffff0f80808080108180808010ffffffff7f808080808001818080808001ffffffffff7f8080808080800181808080808001ffffffffffff7f80808080808080018180808080808001ffffffffffffff7f808080808080808001818080808080808001ffffffffffffffff7f"
+        }
+      }
+    },
+    {
+      "name": "int64: 0",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "int64: 1",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "int64: 63",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "000008003f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3f"
+        }
+      }
+    },
+    {
+      "name": "int64: 64",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080040"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "40"
+        }
+      }
+    },
+    {
+      "name": "int64: 127",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "000008007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7f"
+        }
+      }
+    },
+    {
+      "name": "int64: 128",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "0000080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8001"
+        }
+      }
+    },
+    {
+      "name": "int64: 300",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "000010002c01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ac02"
+        }
+      }
+    },
+    {
+      "name": "int64: 18446744073709551615",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "00004000ffffffffffffffff"
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.notInt64",
+        "values": {
+          "value": "18446744073709551615"
+        }
+      }
+    },
+    {
+      "name": "int64: 18446744073709551616",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "0000800000000000000000000100000000000000"
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.notInt64",
+        "values": {
+          "value": "18446744073709551616"
+        }
+      }
+    },
+    {
+      "name": "int64: a number of 128 bits",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "00008000ffffffffffffffffffffffffffffffff"
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.notInt64",
+        "values": {
+          "value": "340282366920938463463374607431768211455"
+        }
+      }
+    },
+    {
+      "name": "int64: a number of 1024 bits",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "00000004ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.notInt64",
+        "values": {
+          "value": "1797693134862315907729305190789024733617976978942306572734300811577326758055009631327084773224075360211201138798713933576587897688144166224928474306394741243777678934248654852763022196012460941194530829520850057688381506823424628814739131105408272371633505…(309 characters)"
+        }
+      }
+    },
+    {
+      "name": "int64: 255 at a chosen width of 8 bits, unsigned",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "00020800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ff01"
+        }
+      }
+    },
+    {
+      "name": "int64: 127 at a chosen width of 8 bits, signed",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "000308007f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7f"
+        }
+      }
+    },
+    {
+      "name": "int64: 5 at a chosen width of 32 bits, signed",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "0003200005000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "05"
+        }
+      }
+    },
+    {
+      "name": "int64: 0 at a chosen width of 64 bits, unsigned",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "000240000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "int64: 1 at a chosen width of 1024 bits, signed",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "000300040100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "int64: -1, 8 bits",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "00030800ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ffffffffffffffffff01"
+        }
+      }
+    },
+    {
+      "name": "int64: -128, 8 bits",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "0003080080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "80ffffffffffffffff01"
+        }
+      }
+    },
+    {
+      "name": "int64: -9223372036854775808, 64 bits",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "000340000000000000000080"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "80808080808080808001"
+        }
+      }
+    },
+    {
+      "name": "int64: the lowest number of 1024 bits, 1024 bits",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "000300040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080"
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.notInt64",
+        "values": {
+          "value": "-898846567431157953864652595394512366808988489471153286367150405788663379027504815663542386612037680105600569399356966788293948844072083112464237153197370621888839467124327426381511098006230470597265414760425028844190753411712314407369565552704136185816752…(309 characters)"
+        }
+      }
+    },
+    {
+      "name": "int64: an empty list gives no bytes",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": []
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "int64: a float in a list",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "01014000000000000000f83f"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.isFloatItem",
+        "values": {
+          "value": "1.5",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "int64: a float",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "01014000000000000000f83f"
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.isFloat",
+        "values": {
+          "value": "1.5"
+        }
+      }
+    },
+    {
+      "name": "int64: a list of texts",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "text",
+            "items": [
+              {
+                "text": "1"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.itemType",
+        "values": {
+          "position": "1",
+          "type": "text"
+        }
+      }
+    },
+    {
       "name": "unsigned: the third item is below zero",
       "params": {},
       "in": {
@@ -2124,6 +2798,96 @@
         "values": {
           "value": "-3",
           "position": "3"
+        }
+      }
+    },
+    {
+      "name": "int64: 9223372036854775808",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "000040000000000000000080"
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.notInt64",
+        "values": {
+          "value": "9223372036854775808"
+        }
+      }
+    },
+    {
+      "name": "int64: a list with 9223372036854775808",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "000040000000000000000080"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.notInt64Item",
+        "values": {
+          "value": "9223372036854775808",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "int64: -9223372036854775809",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "00018000ffffffffffffff7fffffffffffffffff"
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.notInt64",
+        "values": {
+          "value": "-9223372036854775809"
+        }
+      }
+    },
+    {
+      "name": "int64: a list with -9223372036854775809",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "0000080001"
+              },
+              {
+                "hex": "00018000ffffffffffffff7fffffffffffffffff"
+              }
+            ]
+          }
+        }
+      },
+      "error": {
+        "key": "bridge.leb128.encode.errors.notInt64Item",
+        "values": {
+          "value": "-9223372036854775809",
+          "position": "2"
         }
       }
     },

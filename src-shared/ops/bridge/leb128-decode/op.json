@@ -15,20 +15,25 @@
     "wasm",
     "dwarf",
     "bytes to number",
-    "variable length"
+    "variable length",
+    "variable length integer",
+    "vlq",
+    "uvarint",
+    "int32",
+    "int64"
   ],
   "since": "4.4.0",
   "inputs": [{ "id": "in", "type": "bytes" }],
   "outputs": [
-    { "id": "out", "type": "list", "items": ["number"] },
     { "id": "first", "type": "number" },
+    { "id": "out", "type": "list", "items": ["number"] },
     { "id": "rest", "type": "bytes" }
   ],
   "params": [
     {
       "id": "form",
       "type": "enum",
-      "values": ["unsigned", "signed", "zigzag"],
+      "values": ["unsigned", "signed", "zigzag", "int64"],
       "default": "unsigned",
       "control": "segmented"
     },

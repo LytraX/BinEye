@@ -1,5 +1,5 @@
 {
-  "source": "DWARF Debugging Information Format 5, tables 7.7 and 7.8; the Encoding page of Protobuf's documentation (150, and ZigZag's table with its varints, 0xfffffffe, 0xffffffff and 999, in groups by hand); the Wikipedia article on LEB128 (624485, -123456); read 2026-12-24",
+  "source": "DWARF Debugging Information Format 5, tables 7.7 and 7.8; the Encoding page of Protobuf's documentation (150, -2 as an int64, and ZigZag's table with its varints, 0xfffffffe, 0xffffffff and 999, in groups by hand); the Wikipedia article on LEB128 (624485, -123456); read 2026-12-24",
   "cases": [
     {
       "name": "DWARF 5, table 7.7: 2",
@@ -382,6 +382,22 @@
       "out": {
         "out": {
           "hex": "e707"
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page, an int64: -2",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "00010800fe"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "feffffffffffffffff01"
         }
       }
     },

@@ -18,14 +18,14 @@
         }
       },
       "out": {
+        "first": {
+          "hex": "0000080000"
+        },
         "out": {
           "sha256": "0035881e7d30ef9b909f4499910704871744ccc4a5862d25c6647db5a880b385"
         },
         "rest": {
           "sha256": "8b31109d46509d7e4ec1dad98a8b02b9a9b2e6f5a56919cfb36143604b0a2a90"
-        },
-        "first": {
-          "hex": "0000080000"
         }
       }
     },
@@ -45,14 +45,14 @@
         }
       },
       "out": {
+        "first": {
+          "hex": "0000080000"
+        },
         "out": {
           "sha256": "fd58494c957d4be58f79290515ea8b8754834011e6edb413509313d38bde9cf2"
         },
         "rest": {
           "sha256": "8b31109d46509d7e4ec1dad98a8b02b9a9b2e6f5a56919cfb36143604b0a2a90"
-        },
-        "first": {
-          "hex": "0000080000"
         }
       }
     },
@@ -72,14 +72,57 @@
         }
       },
       "out": {
+        "first": {
+          "hex": "0000080000"
+        },
         "out": {
           "sha256": "378866ae2485b91c592b6786b0f5eb39b12ab319051e20c1710c78bbddadb4b4"
         },
         "rest": {
           "sha256": "8b31109d46509d7e4ec1dad98a8b02b9a9b2e6f5a56919cfb36143604b0a2a90"
-        },
+        }
+      }
+    },
+    {
+      "name": "int64: 1052675 bytes (past 1 MiB) counting up, 300,000 numbers of them",
+      "params": {
+        "form": "int64",
+        "width": "any",
+        "count": 300000
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "counter",
+            "size": 1052675
+          }
+        }
+      },
+      "out": {
         "first": {
           "hex": "0000080000"
+        },
+        "out": {
+          "error": {
+            "key": "bridge.leb128.decode.errors.tooLongLater",
+            "values": {
+              "offset": "128",
+              "bytes": "10",
+              "bits": "64",
+              "before": "128"
+            }
+          }
+        },
+        "rest": {
+          "error": {
+            "key": "bridge.leb128.decode.errors.tooLongLater",
+            "values": {
+              "offset": "128",
+              "bytes": "10",
+              "bits": "64",
+              "before": "128"
+            }
+          }
         }
       }
     }

@@ -173,15 +173,30 @@
       },
       "steps": [
         {
-          "name": "The cut one",
+          "name": "First",
           "request": {
-            "node": "numbers"
+            "node": "numbers",
+            "port": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "000240009600000000000000"
+            }
+          }
+        },
+        {
+          "name": "All of them",
+          "request": {
+            "node": "numbers",
+            "port": "out"
           },
           "expect": {
             "outcome": "error",
-            "error": "bridge.leb128.decode.errors.cut",
+            "error": "bridge.leb128.decode.errors.cutLater",
             "errorValues": {
-              "offset": "2"
+              "offset": "2",
+              "before": "1"
             }
           }
         }

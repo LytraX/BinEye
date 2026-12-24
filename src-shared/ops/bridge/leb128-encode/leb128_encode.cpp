@@ -1,5 +1,6 @@
 // LEB128 encode (DWARF 5 section 7.6; Protobuf's varint and its ZigZag): one integer, or a list of
-// them into one output, each in as few bytes as it takes.
+// them into one output, each in as few bytes as it takes. Protobuf writes an int32 as an int64: its
+// 64 bits of two's complement as an unsigned number, so one below zero takes ten bytes.
 #include "bm_ops_gen.h"
 #include "core/number.h"
 #include "core/numeric.h"
@@ -15,6 +16,10 @@ namespace {
 namespace spec = bineye::bitsmixer::ops::bridge_leb128_encode;
 
 constexpr size_t kNumberBytes = 4 + number::kMaxWidth / 8;
+
+uint64_t low64(const wide::Int& x) {
+    return x.w[0] | uint64_t{x.w[1]} << 32;
+}
 
 class Leb128Encode : public WholeOp {
 public:
@@ -74,6 +79,11 @@ private:
         if (form_ == spec::Form::zigzag) {
             x = wide::shiftLeft(x, 1);
             if (negative) x = wide::bitNot(x);
+        }
+        if (form_ == spec::Form::int64) {
+            if (!wide::fits(x, 64, true))
+                refuse(spec::errors::notInt64, spec::errors::notInt64Item, buf, n);
+            x = wide::fromU64(low64(x));
         }
         // Signed, a last byte's bit 6 is the sign, so the rest must be its copies
         const bool isSigned = form_ == spec::Form::signed_;
