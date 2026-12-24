@@ -19,7 +19,8 @@ jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: new Proxy(
     {},
     {
-      get: (_, key) => () => (key === 'onSyncChange' ? () => undefined : new Promise(() => undefined)),
+      get: (_, key) => () =>
+        key === 'onSyncChange' ? () => undefined : new Promise(() => undefined),
     }
   ),
 }));
@@ -41,23 +42,25 @@ const kinds = Object.keys(VIEWS) as (keyof typeof VIEWS)[];
 
 /** The view after a failed Base64 decode and `op`, itself behind a Reroute */
 function drawn(kind: keyof typeof VIEWS, op: string, reroute: boolean): string {
-  const { reset, addNode, connect } = useSheetStore.getState();
-  reset();
+  const sheet = useSheetStore.getState();
+  sheet.reset();
   useEngineStore.getState().reset();
   const at = { x: 0, y: 0 };
-  const bytes = addNode({ kind: 'op', op: 'generate.fill.pattern' }, at);
-  const failed = addNode({ kind: 'op', op: 'encode.base64.decode' }, at);
-  const next = addNode({ kind: 'op', op }, at);
-  const view = addNode({ kind }, at);
-  connect({ node: bytes, port: 'out' }, { node: failed, port: 'in' });
-  connect({ node: failed, port: 'out' }, { node: next, port: 'in' });
+  const bytes = sheet.addNode({ kind: 'op', op: 'generate.fill.pattern' }, at);
+  const failed = sheet.addNode({ kind: 'op', op: 'encode.base64.decode' }, at);
+  const next = sheet.addNode({ kind: 'op', op }, at);
+  const view = sheet.addNode({ kind }, at);
+  sheet.connect({ node: bytes, port: 'out' }, { node: failed, port: 'in' });
+  sheet.connect({ node: failed, port: 'out' }, { node: next, port: 'in' });
   const port = kind === 'monitor.image' ? 'image' : 'out';
   let from = next;
   if (reroute) {
-    from = addNode({ kind: 'reroute' }, at);
-    connect({ node: next, port }, { node: from, port: 'in' });
+    from = sheet.addNode({ kind: 'reroute' }, at);
+    sheet.connect({ node: next, port }, { node: from, port: 'in' });
   }
-  expect(connect({ node: from, port: reroute ? 'out' : port }, { node: view, port: 'in' })).toBe(true);
+  expect(
+    sheet.connect({ node: from, port: reroute ? 'out' : port }, { node: view, port: 'in' })
+  ).toBe(true);
   const error = { key: 'engine.errors.base64Char', values: {}, node: failed };
   useEngineStore.getState().setResult(next, { error } as never);
   const Node = VIEWS[kind] as unknown as ComponentType<{ node: unknown }>;
