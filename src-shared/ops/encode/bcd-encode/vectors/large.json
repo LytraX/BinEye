@@ -1,0 +1,241 @@
+{
+  "source": "scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's text in Python's integers, by an oracle held to the standard's own examples first",
+  "made": true,
+  "cases": [
+    {
+      "name": "packed, zeroFirst: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "4a58ae16d970e5186012f6b43b744f469ffa313693cea219ea17b4245cea7059"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "240680021bebc769dc4f20c9293aedc8ad86d6d1d0e7b0a1e5d7dbca779ab294"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "21714cbd9658285e0d0b04e65a4c9174de06402e92f5280e11306422a786d881"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "73f9eda24158b5608d5d8bcf45226173fcaa334f0786165235d8a58467e294ee"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "8d2fb9b7942374bc7d387c72c8a0db986d146f3666a4fd1ff0811234109784ef"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a2f27613bd5a787b7398eaa130d0385f3997624559c512c63b5c4466a50efc7a"
+        }
+      }
+    },
+    {
+      "name": "signed, c: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "b68535fbcb2cbfd4b7ec3eb1b00fafa8ecc82ecefb058b7fa9ac31e5ba7eb763"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "2eb35d208a67fb2610c97f936dcab86ac509caefaa2da64454d2def306337a35"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "8d2fb9b7942374bc7d387c72c8a0db986d146f3666a4fd1ff0811234109784ef"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "a2f27613bd5a787b7398eaa130d0385f3997624559c512c63b5c4466a50efc7a"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 1052675 digits (past 1 MiB)",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "1234567"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "977c5834a6e02d564c908c0edb40b783170d83732d27dcc5d1365aef89b59e8a"
+        }
+      }
+    }
+  ]
+}

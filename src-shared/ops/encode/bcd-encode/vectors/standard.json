@@ -1,0 +1,119 @@
+{
+  "source": "the Wikipedia articles on binary-coded decimal (91, 12345, 127C, 127D and 1234567C) and on GSM 03.40 (the phone number), read 2026-12-24",
+  "cases": [
+    {
+      "name": "packed BCD, 91",
+      "params": {
+        "format": "packed"
+      },
+      "in": {
+        "in": {
+          "text": "91"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "91"
+        }
+      }
+    },
+    {
+      "name": "packed BCD, 12345, a zero in front",
+      "params": {
+        "format": "packed"
+      },
+      "in": {
+        "in": {
+          "text": "12345"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "012345"
+        }
+      }
+    },
+    {
+      "name": "unpacked BCD, 91",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "91"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0901"
+        }
+      }
+    },
+    {
+      "name": "signed packed, 127",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "text": "+127"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "127c"
+        }
+      }
+    },
+    {
+      "name": "signed packed, -127",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "text": "-127"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "127d"
+        }
+      }
+    },
+    {
+      "name": "signed packed, +1,234.567 with its point implied",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "text": "+1234567"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1234567c"
+        }
+      }
+    },
+    {
+      "name": "GSM 03.40's +1 555 123 4567, its last F the filler",
+      "params": {
+        "format": "packed",
+        "order": "low",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "15551234567"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5155214365f7"
+        }
+      }
+    }
+  ]
+}

@@ -50,6 +50,12 @@ struct VectorValue {
     bool fields = false;
 };
 
+// A case's expected error: "error": "<key>", or { "key": "<key>", "values": { name: value } }
+struct ExpectedError {
+    std::string key;
+    std::optional<std::map<std::string, std::string>> values;
+};
+
 // An op and its parameters (a round trip's step, a case's way back)
 struct RoundTripStep {
     std::string op;
@@ -64,8 +70,10 @@ struct VectorCase {
     // The inputs' types, by port: "types": { "in": "text" }, and a list input's own; an
     // output whose type follows an input's (Split's list of texts) follows these
     std::map<std::string, VType> types;
-    std::map<std::string, VectorValue> outputs; // by output id
-    std::string errorKey;                       // expected error ("" when an output is expected)
+    std::map<std::string, VectorValue> outputs;        // by output id
+    std::map<std::string, ExpectedError> outputErrors; // "out": { "<id>": { "error": ... } }, an
+                                                       // output that fails while others don't
+    std::string errorKey; // expected error ("" when an output is expected)
     std::optional<std::map<std::string, std::string>> errorValues;
     uint64_t budget = 0;     // a memory budget for this case (0: the runner's)
     bool finePieces = false; // also feed each fixed piece size from 1 to 17
@@ -93,11 +101,6 @@ nlohmann::json readJson(const std::filesystem::path& p);
 // file named relative to `dir`; throws std::runtime_error on a malformed one
 VectorValue readVectorValue(const nlohmann::json& v, const std::string& dir);
 
-// A case's expected error: "error": "<key>", or { "key": "<key>", "values": { name: value } }
-struct ExpectedError {
-    std::string key;
-    std::optional<std::map<std::string, std::string>> values;
-};
 ExpectedError readExpectedError(const nlohmann::json& e);
 
 // An error against the expected one. "<prefix>.*" takes any key under the prefix (an op's own

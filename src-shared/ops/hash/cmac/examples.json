@@ -1,0 +1,196 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "aes",
+      "source": "RFC 4493 section 4, example 2",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "hex": "6bc1bee22e409f96e93d7e117393172a"
+            }
+          },
+          "cmac": {
+            "type": "op",
+            "op": "hash.cmac.digest",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "2b7e151628aed2a6abf7158809cf4f3c"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "cmac.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "MAC",
+          "request": {
+            "node": "cmac"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "070a16b46b4d4144f79bdd9dd04a287c"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "triple-des",
+      "source": "SP 800-38B's examples for Triple DES with three keys, 0 and 16 bytes",
+      "graph": {
+        "nodes": {
+          "empty": {
+            "type": "input",
+            "value": {
+              "hex": ""
+            }
+          },
+          "message": {
+            "type": "input",
+            "value": {
+              "hex": "6bc1bee22e409f96e93d7e117393172a"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "hash.cmac.digest",
+            "opVersion": 1,
+            "params": {
+              "cipher": "tdes3key",
+              "key": {
+                "hex": "0123456789abcdef23456789abcdef01456789abcdef0123"
+              }
+            }
+          },
+          "second": {
+            "type": "op",
+            "op": "hash.cmac.digest",
+            "opVersion": 1,
+            "params": {
+              "cipher": "tdes3key",
+              "key": {
+                "hex": "0123456789abcdef23456789abcdef01456789abcdef0123"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "empty.out",
+            "to": "first.in"
+          },
+          {
+            "from": "message.out",
+            "to": "second.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "No bytes",
+          "request": {
+            "node": "first"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "7db0d37df936c550"
+            }
+          }
+        },
+        {
+          "name": "16 bytes",
+          "request": {
+            "node": "second"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "30239cf1f52e6609"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "short-mac",
+      "source": "SP 800-38B's example for AES-128, 20 bytes, its first four bytes",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "hex": "6bc1bee22e409f96e93d7e117393172aae2d8a57"
+            }
+          },
+          "cmac": {
+            "type": "op",
+            "op": "hash.cmac.digest",
+            "opVersion": 1,
+            "params": {
+              "key": {
+                "hex": "2b7e151628aed2a6abf7158809cf4f3c"
+              }
+            }
+          },
+          "short": {
+            "type": "op",
+            "op": "bytes.range.slice",
+            "opVersion": 1,
+            "params": {
+              "toEnd": false,
+              "length": 4
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "cmac.in"
+          },
+          {
+            "from": "cmac.out",
+            "to": "short.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "MAC",
+          "request": {
+            "node": "cmac"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "7d85449ea6ea19c823a7bf78837dfade"
+            }
+          }
+        },
+        {
+          "name": "Short MAC",
+          "request": {
+            "node": "short"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "7d85449e"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

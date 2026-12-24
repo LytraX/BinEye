@@ -69,6 +69,18 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   BinEye in VS Code has *Edit in sidebar*.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
+- BitsMixer: **Checksum** gives the small checksums of protocols and firmware: the sum of all bytes, with
+  its one's or two's complement, their XOR, the Internet checksum (RFC 1071) and Fletcher's three.
+- BitsMixer: **Luhn** says whether the check digit at the end of a card number or an IMEI is right, and
+  gives the one to add to a number without it.
+- BitsMixer: **CMAC** gives the MAC of a message made with AES or Triple DES (NIST SP 800-38B, RFC 4493).
+- BitsMixer: **BCD encode** and **BCD decode** write decimal digits in half bytes and read them back:
+  packed in either digit order, signed as in COMP-3, or unpacked, with the F that fills phone and card
+  numbers.
+- BitsMixer: **LEB128 encode** and **LEB128 decode** write and read the varints of Protobuf, WebAssembly
+  and DWARF: one number or a list of them, unsigned, signed, ZigZag, or as Protobuf's int32 and int64.
+- BitsMixer: **Parse TLV** reads elements of a tag, a length and a value into a tree whose rows mark their
+  bytes in Hex: tags and lengths of 1, 2 or 4 bytes, or the nested ones of EMV cards.
 
 ### Changed
 
@@ -122,6 +134,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: after Ctrl+Z over *Clear* or a loaded file, the caret is in the Input's field again.
 - BitsMixer: an Input or a List that an agent changes while the caret is in it shows its new value.
 - BitsMixer: a List whose lines couldn't be read says so and has *Try again*.
+- BitsMixer: an output that fails while the node's others don't says why on the node, as JWT Decode's
+  *Payload* does when it isn't JSON. It showed "working…" for good. The views, the Checks and Save to
+  file go by the output they are wired to, no longer by the node's first one.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22

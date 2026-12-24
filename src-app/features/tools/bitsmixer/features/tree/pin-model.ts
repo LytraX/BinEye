@@ -19,6 +19,7 @@ import {
   type PathStep,
   type RecordItem,
 } from '@shared/tools/bitsmixer/record/record';
+import type { BmErrorInfo } from '@shared/tools/bitsmixer/client/types';
 import type { StripResult } from '@/bitsmixer/stores/engine-store';
 import type { PinType } from '@shared/tools/bitsmixer/projection/sheet';
 import { FIELD_TYPE, fieldType } from '@shared/tools/bitsmixer/record/fields-text';
@@ -48,7 +49,7 @@ export function listIndexPath(index: number): string {
 
 /** A pin's state from its hidden op's strip; `hasInput`: the monitor has a record wired in */
 export function pinStatus(
-  result: StripResult | undefined,
+  result: { error?: BmErrorInfo } | null | undefined,
   hasInput: boolean,
   pinNode: string
 ): PinStatus {

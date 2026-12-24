@@ -1,0 +1,57 @@
+{
+  "title": "Parse TLV",
+  "description": "Reads a message made of tags, lengths and values into a tree: each element's tag, offset, header and value lengths, and its value in hex. Fixed is for tags and lengths of a fixed size, EMV for those of payment and other chip cards, whose elements can hold others. Each element's row marks its bytes in a Hex view. For certificates, keys and other DER, use Parse ASN.1.",
+  "ports": {
+    "in": { "label": "Bytes", "tooltip": "The elements, one after the other" },
+    "out": {
+      "label": "Tree",
+      "tooltip": "An array of the elements, in EMV each with its children. Bytes left at the end, too few for a tag and a length, are a last item with trailing: true"
+    }
+  },
+  "params": {
+    "form": {
+      "label": "Format",
+      "tooltip": "Fixed: a tag and a length of the sizes below. EMV: the BER-TLV of ISO/IEC 7816-4, a tag of 1 to 4 bytes and a length of 1 to 5, where the tag says whether the value is more elements. Zeros between elements are padding, and so are bytes of FF up to the end",
+      "values": { "fixed": "Fixed", "emv": "EMV" }
+    },
+    "tagSize": {
+      "label": "Tag bytes",
+      "tooltip": "How many bytes a tag takes",
+      "values": { "t1": "1", "t2": "2", "t4": "4" }
+    },
+    "lengthSize": {
+      "label": "Length bytes",
+      "tooltip": "How many bytes a length takes",
+      "values": { "l1": "1", "l2": "2", "l4": "4" }
+    },
+    "order": {
+      "label": "Byte order",
+      "tooltip": "The tag's and the length's. Big endian: the highest byte first, as in most protocols",
+      "values": { "big": "Big", "little": "Little" }
+    },
+    "lengthCounts": {
+      "label": "Length counts",
+      "tooltip": "The value: only the bytes after the tag and the length. The whole element: the tag and the length too, as in RADIUS",
+      "values": { "value": "The value", "all": "The whole element" }
+    }
+  },
+  "errors": {
+    "empty": "The input is empty: there's no element to read",
+    "headerCut": "The input ends inside the tag or the length of the element at byte {{offset}}",
+    "headerPastParent": "The tag or the length of the element at byte {{offset}} runs past its parent's end at byte {{end}}",
+    "lengthPastEnd": "The element at byte {{offset}} has a length of {{length}}, past the input's end at byte {{end}}",
+    "lengthPastParent": "The element at byte {{offset}} has a length of {{length}}, past its parent's end at byte {{end}}",
+    "lengthShort": "The element at byte {{offset}} has a length of {{length}}, less than the {{header}} bytes of its own tag and length",
+    "tagLong": "The element at byte {{offset}} has a tag longer than 4 bytes",
+    "lengthForm": "The element at byte {{offset}} has a length that starts with {{byte}}: EMV has 00 to 7F, and 81 to 84",
+    "lengthIndefinite": "Indefinite length at byte {{offset}}: use Parse ASN.1",
+    "depth": "The element at byte {{offset}} is nested deeper than 64 levels",
+    "limitElements": "More than 1,000,000 elements: the limit is passed at byte {{offset}}"
+  },
+  "examples": {
+    "phone-call": "Two elements with a tag and a length of two bytes each: a command, and the phone number to call.",
+    "card": "What a payment card answers when its application is selected. The tags 6F and A5 hold other elements; 50 is the card's name.",
+    "length-counts-all": "The attributes of a RADIUS packet: their length counts its own byte and the tag's.",
+    "wrong-size": "The phone call read with a tag and a length of one byte each: the length of the third element goes past the end, a sign that the sizes are wrong."
+  }
+}

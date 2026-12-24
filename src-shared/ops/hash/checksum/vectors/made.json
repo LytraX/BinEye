@@ -1,0 +1,3853 @@
+{
+  "source": "scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's text in Python's integers, by an oracle held to the standard's own examples first",
+  "made": true,
+  "finePieces": true,
+  "cases": [
+    {
+      "name": "sum8, none, 0 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 1 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "c4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800c4"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 2 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "83ee"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080071"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 3 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "8f3c4a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080015"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 4 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "2767baa0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800e8"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 5 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "9c13b1368d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080023"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 7 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "7f4572c14a8b0a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800d6"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 8 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "c76b97ed3e8366fb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800d8"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 17 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "2fcb4e46a54b880710231d8c941f4a2023"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080029"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 255 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "30af7c8136a7ad09edf5ae23c6541b6e8612af9977f6929a624854036efaa79d52190d93c917bbcabfb91714518d11fc9ec3ce41870e5787a16b6272dc8ae001e8d0c2325aa0e0b8cde76a1b90311cf5aad9f2aa74396312238ebd4494662911cace37c8b923006fe82d8f805a585556f96f0d70a37a5a7aef82ef374ced781465a1abbe1097ba3a6469fc232af48acf74e3d0f6b3b6dc8b4dc84332a6da6f8cb006440e9d9a6d70b5833c51fae86748f9d0a59fbe7aba47f88bbdb1c9b23dda7bedda3eb5044001d05b425a2fb4eccfd5f3a206e95357a95b36467baffdd4f08de8190f4fae0f84224b7f932f3b90e8d95a4b9d735da1be4e17533dd4d2d7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080029"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 4099 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7089
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080088"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 8 bytes of 00",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 8 bytes of FF",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800f8"
+        }
+      }
+    },
+    {
+      "name": "sum8, none, 7 bytes of FF",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800f9"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 0 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800ff"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 1 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "7b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080084"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 2 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "60c2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800dd"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 3 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "47710d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208003a"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 4 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "ed829905"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800f2"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 5 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "2adcbc3ab7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208004c"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 7 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "db0964a613de0c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080014"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 8 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "5926b95999d042e2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800e1"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 17 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "a58e735122f3979444e2ac47f2a7c8adae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800f3"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 255 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "42cb74aa94d63b4b1d71fe60617317e5ba1128e373937ab1e4598f070c4fb90d79c28426dc4fefd1886f032430ac0c1b9cd6fa2da22ae832ae415f23a1f844ebdf81a1289afc8bf3a1b739376687b4b4520356af234b5a234985ce21423fcbf4907054fd2a06fef35d0d08d7e690f049e5f70ca0dffbc4f3bb4ee17d16d6e495e8e66b48fa5b5ea26f7fd8126bb5ee65d78f892b3a5dc7bea6c0cc8c1c92e3d5273e3023c2a6a171a51fc6fdb30154984c367e8acaf79efcc0d64a1daf91569f9ea8b78b4fcfbab0c75a38dd59e9f229a344c08790f97ff2d46e292ef982dafbb3b1c9b372754461cc8fc262fa5979b655777f7f0efa80ab9ad214ef3351cd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800d0"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 4099 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7109
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208000f"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 8 bytes of 00",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800ff"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 8 bytes of FF",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 7 bytes of FF",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080006"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 0 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 1 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "61"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208009f"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 2 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "ca39"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800fd"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 3 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "ea313f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800a6"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 4 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "1fd66205"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800a4"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 5 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "61c56e534d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800cc"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 7 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "2ff92ed80f5fb3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800b1"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 8 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "acd0749eedd61dfa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080098"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 17 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "e712c9216b7ad5e51e73e436e61e063a6c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080023"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 255 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "6dcde79907b32b437350181539c020560170c7278fc2e0ff6e2863d55a8b22089840ef793889dab6dc58211d8ac0f5ba3345366dae94cc9ebe3f1237823371b5a44219e212fa9f3dcbb21eaa28c3af3c583b09a11f699399e0fa9526f12189ba09608a51a3cd1afff398d524e555c19fd16c6c755cb20e5468a4fba140eee01d3342cb5c234012677816e8a75590cb6a5b31079d4e1c1d19983340af8bf53d09f08b067a80fb2fb927424c395ebaa88527dc056a4320992cbf7956a7f17fd9e4127e5e6c1fb3e6ca7e0841f341c7c5c99abdc1f31dcdad86e16440713eac7704f71cd6cb82150a0dabd7041371a3b1fb4e60c86157e7693ff878e023c6dd16"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080085"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 4099 bytes",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7129
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800b3"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 8 bytes of 00",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 8 bytes of FF",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080008"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 7 bytes of FF",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080007"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 0 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 1 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "53"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210005300"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 2 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "7ca4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210002001"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 3 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "8e4ae6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000be01"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 4 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "2b5519bd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210005601"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 5 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "4ab792f88d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210001803"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 7 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "d7c0cfdebff47a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210007105"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 8 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "01bc2e1ad99720c9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210005e03"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 17 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "8e3ecc6e8b13ac5bf0ed2a50d30c0239f3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f08"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 255 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "245c835aa68550c5abf1b7180fed1c3255dceda6313b01ef041c6e1536ad64dae9ad1eab65fc2c7e9e26baba6ed853f11651fa4637b7048a55bae959c707d5cce823b02f012c0cafd514aeb853d6dae503888b0e0fb1a69a11e67612aa27d3f12929e95a8955bf342cbde32f30084da86efeaea28b3976488369dac9ab215cd2487094390bda4a55d29178b067d76780163d8ab6f61fff787be476eebfe45ebeaf390020d6ca944b27996bcbb13bb6f545504e83d108d00262373652b42adecd48381c2d7a45cc9edcaa7dacd0f9e6901e87bf39d05ca2009e65da8ae814afca9cab1de1329691a0f6785247aa5d4e2bc2faebe6c4430dd7ddc3622ddea35b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210007380"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 4099 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7149
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000de08"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 8 bytes of 00",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 8 bytes of FF",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000f807"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 7 bytes of FF",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000f906"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 0 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ffff"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 1 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "ce"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100031ff"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 2 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "dd38"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000eafe"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 3 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "9d84a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100036fe"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 4 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "bc5a2b3f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210007ffe"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 5 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "5bd2834145"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000c9fd"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 7 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "c5905a8020b15e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000a1fc"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 8 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "9eb41218e45dcd47"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210002efc"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 17 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "3bcda605a7ce735aa171ff6d2f99abc473"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000e2f6"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 255 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "88b6a5a53c9095f9e76bea995243420e27dbe6ac1ae68cc7387369f64c3dce22ac3fb284eeedf088473e103e7d59f6cfb2d1da55a9f87ade2709a6ed6d204c304bece86e4876529a3afbe73ada1bc9a24ad7a7a62d1af993b70e93f042cf9f3710d28d0f7885af9a5622e0a8e837a6dce5c4100a81a2e3f5723a77c2eca05ca4c2176c637cee98646959fc036c3bc9f82a2c9b5c1752d534d8afffab0815fd58d299b8fa74fec0254c1921dd3942fa70f90f663ac71439e8709866e6d9c40fde013b53cc18eac0899df39e103120712ec36b5b3ffc78782c7af57afa39fb2256ab7ad26c0f6518005e7fa10c7d90a2d09ecaa7e237d7764d3ad42dfb9023c6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210002c7b"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 4099 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7169
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000cb1d"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 8 bytes of 00",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ffff"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 8 bytes of FF",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100007f8"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 7 bytes of FF",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100006f9"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 0 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 1 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000d4ff"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 2 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "2570"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210006bff"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 3 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "c7bcd2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000abfd"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 4 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "32740910"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100041ff"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 5 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "c525eacc62"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000fefc"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 7 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "9b4d68440ed20c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100080fd"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 8 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "d4f0f653af951971"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100025fb"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 17 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "6853bae180dd81af457c06da83b5bc9601"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000f1f6"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 255 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "30a79ae45e7e16ad64daaa856aeca65e4daddf4f9a20178e86baa067675e06c612ae871b5c8c8f02a3f69866010dac9c6fb51cc29fc8e71f60e6e830c66fd840d63d6bd4ddb3fecb9651b3abf84d3907e225bff5173b50650973bebeed41d383c3f78abb3fbecf1ffeb5f350345ba9c06c8e038bcf6dea9ff5366602dfdecb4de34882342f07d243e714c8ff6fba64f2a79b627f30d201446b629e5e9fdb25b4d9896acd11b63978811d6173001df7791df5397cbb58dd7aa6a1de6449251f5ac427076a8794b4333bb5aaa75c7599faa16f0429e030fa4bf56801fc1c8647f36e8ef31478727991b91340c8c8b02b35aea8701464c170d5cd9e349f28fe7b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210008f7d"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 4099 bytes",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7189
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100044f7"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 8 bytes of 00",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 8 bytes of FF",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100008f8"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 7 bytes of FF",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100007f9"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 0 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 1 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "2e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220002e000000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 2 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "9646"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000dc000000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 3 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "1ae8e7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000e9010000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 4 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "4b01e5b7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000e8010000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 5 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "5f52ea50b6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000a1020000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 7 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "917944b1b9a9a9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220000a040000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 8 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "8e760232edabd348"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000eb030000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 17 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "ea9cd8967842f86489291d329898d1488f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000e3080000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 255 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "03f02794cb60d9debf37f7a59ea23a9daebcc4484ae9ea223c047e4dd8d6a80670f47cca836e12c124f920566bfe6d2abdb25a379c837d28d817f5c3e35bee7555b2e6e5125c1b7d31f11610baacf529ad197f6ad5a587224e2845c0bb7ab08e743692b5e73e6f43cc276ce3eb7b19d692dd35bc9394c1cfd9176c17a95080da598026fbd35b2449d30b7ac135614a6dd0f0fc32557072879940168f5dc9161343e086d79b3532aee71c1ac7e7596f49204abd5b6b22c82d3c774a85952c4390eed619d1426d217da5b23ca01d9f282930385a339008b8dcc90f62cbad6f98b287cd3d2283ab30acdb65971f23f5cf9c4c51b3c81f9b38e08167f3e4452d8e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000427e0000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 4099 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7209
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220007ded0700"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 8 bytes of 00",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 8 bytes of FF",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000f8070000"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 7 bytes of FF",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000f9060000"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 0 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 1 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "cc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200033ffffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 2 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "fb7b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200089feffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 3 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "e4b69f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000c6fdffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 4 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "8924e79f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ccfdffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 5 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "a66eef208c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200050fdffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 7 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "e01a35d819f048"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000a7fcffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 8 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "57f52b57d96a62f1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220009bfbffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 17 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "a172b41285dbf96f6fb375a905bf66b4a5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220009bf6ffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 255 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "bcd7beee21c4aef29e2122075a6d214b90e21a06bdd21a4ef650ab1ee4564f21b05e3dc16b75c10ca34e9dda0ff100c9cb4efaae2d2857fe61a3abec3b83487190f7592a1d9df72efa0ac144a9db201269780ac7a1a90e6f2763e995ece6ca5151d6f8619f3f5cbcd854097102474b96d81baca9e774b6094b6cdcdddafe69fafb701aa8d787a9d4a5238d9432c792f4959a56c3ed53d49e32f597345649ae2b69c13407615bf0958733a65ecdcf0233baa7f4c56f72b09412f56ec986f76ecae965b61dfa11fb72d7da63dc5442787187467652b23035ed30d9b81d66e9f5267eb4b5e91271543ae7691c9c010d05f49ab84682097b1a9d7ced175d5d6b47"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000b97dffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 4099 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7229
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001212f8ff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 8 bytes of 00",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ffffffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 8 bytes of FF",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200007f8ffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 7 bytes of FF",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200006f9ffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 0 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 1 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "06"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000faffffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 2 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "85d7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000a4feffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 3 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "5b0e7e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200019ffffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 4 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "d2020724"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200001ffffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 5 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "7d3ca1a5e4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001dfdffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 7 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "dba67e14117b4e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200013fdffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 8 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "78756f10c009a9c0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200062fcffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 17 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "bb23b04e343d33f77da861fb23f4adca8c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000eef6ffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 255 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "97685ef925428bf95a8e07fc54b661c54d857d5771cfbdc2035263292c0d9259b193396f72b06744a420fd99386cb4a7906a0c0ab277a388b34cabdff3aba1249405c00e81200037b8c7ab7506fe614e118913cd7249786117693de646f3fada8344242d9d14a700301f8c4acc000c5435e87060b00cf95c9524eb7d83e9b8086c5d787e5a1a9c6a81687f012653b7cfdfd11f751f449c8fa9193d3defe2cc12ecc7936aa266bee51f05fbd228713f2660d5f9286eadbe5ed57a6e05fcb5fd112a60acbe8e65cd81342f3500c27888dcee23b362861c78b641af2951791cb2199f0f01db6d3e6b4d27d992cdaabfd6d7dee954ea56ec735d3a7822c4eb4c9f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000b586ffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 4099 bytes",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7249
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001c0bf8ff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 8 bytes of 00",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 8 bytes of FF",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200008f8ffff"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 7 bytes of FF",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200007f9ffff"
+        }
+      }
+    },
+    {
+      "name": "xor8, 0 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "xor8, 1 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "97"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080097"
+        }
+      }
+    },
+    {
+      "name": "xor8, 2 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "9014"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080084"
+        }
+      }
+    },
+    {
+      "name": "xor8, 3 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "96c3db"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208008e"
+        }
+      }
+    },
+    {
+      "name": "xor8, 4 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "aa8a4d27"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208004a"
+        }
+      }
+    },
+    {
+      "name": "xor8, 5 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "b14af5fa22"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800d6"
+        }
+      }
+    },
+    {
+      "name": "xor8, 7 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "d8ee98851c8902"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800bc"
+        }
+      }
+    },
+    {
+      "name": "xor8, 8 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "9c0948c2b9f454aa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800ac"
+        }
+      }
+    },
+    {
+      "name": "xor8, 17 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "4841cacfa5003eb33df51f604d4a11a262"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080045"
+        }
+      }
+    },
+    {
+      "name": "xor8, 255 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "eb753304ed8889d8076870ab99934cfedc1171fbc2463eff92058959f001007e4fd51396fc99fc8c87f3cd6278790bc6f22f58a1c0a9373f3e6bb43b20c9b0b20d9f6950837076191833a7d192fd68bce8a89dab82c7bb0577615fba909dcbf1c8795585fed97a9e30348d9d97cfc1e09266ec7a010e1bcc0ba9531d2b67e7469dab60b41c1a6b10e58a32228d965fd60fca577e512e76d83506e3b8063bbf2ae2ed5b51e0dd7fc52651920599144283b8e811da03c7116cefbd3599a62c244bb0f72af179e1d65177bcf4096249ac7f849b54fbf7133feb2a744c50a5d2e3b6f8636ea375cf301cdeef4bedbb559925e7919d9eadfaf98b1ebcee14592a0a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208009f"
+        }
+      }
+    },
+    {
+      "name": "xor8, 4099 bytes",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7269
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000208004d"
+        }
+      }
+    },
+    {
+      "name": "xor8, 8 bytes of 00",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "xor8, 8 bytes of FF",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080000"
+        }
+      }
+    },
+    {
+      "name": "xor8, 7 bytes of FF",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800ff"
+        }
+      }
+    },
+    {
+      "name": "internet, 0 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ffff"
+        }
+      }
+    },
+    {
+      "name": "internet, 1 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "6e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ff91"
+        }
+      }
+    },
+    {
+      "name": "internet, 2 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "616a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000959e"
+        }
+      }
+    },
+    {
+      "name": "internet, 3 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "75e60b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000197f"
+        }
+      }
+    },
+    {
+      "name": "internet, 4 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "76c93bda"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210005c4d"
+        }
+      }
+    },
+    {
+      "name": "internet, 5 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "c11dc290af"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100050cd"
+        }
+      }
+    },
+    {
+      "name": "internet, 7 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "bae32630546133"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210008a97"
+        }
+      }
+    },
+    {
+      "name": "internet, 8 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "587c8f545bb5884d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210002c34"
+        }
+      }
+    },
+    {
+      "name": "internet, 17 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "c0073e17feab3e34e13f009093d23c5bca"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000249"
+        }
+      }
+    },
+    {
+      "name": "internet, 255 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "2fbea1f20a94801c3ac187b40f4bec77dcd23ab0fd2cfd79806d46198be610f2d31535a24f236c8d00f76db8033f8e4940a66d9d34c63a32d7bb96139e42a08eb1e5c20a9a37bd4585995f1e8a578e1160c9a3cfd3dab66efcda01d6b518f4daa23b29180b69457650d476dfdc770609aea9c174a291415494087deb7dc6dc90b44737b1f7f0e2a9bba46518cad2b0f2f1e5b5476387f0eb39cedc8585d0fc2bd7dbcf71ef586472c36250fe64c4fca422fd6d238b4d73c2b38dd7a6e505cfa5cea7e397ee8ac9d9c6085a63913f4d237a47ac6e3ba666ef6692c5060898398fc0c18ccafa691783a242abf331da9e5f133788d0e510860ae03093dc122151"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000da26"
+        }
+      }
+    },
+    {
+      "name": "internet, 4099 bytes",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7289
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210009275"
+        }
+      }
+    },
+    {
+      "name": "internet, 8 bytes of 00",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ffff"
+        }
+      }
+    },
+    {
+      "name": "internet, 8 bytes of FF",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "internet, 7 bytes of FF",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000ff00"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 0 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 1 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "c6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000c6c6"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 2 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "3560"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100095ca"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 3 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "7b34d3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100083ae"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 4 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "af66a123"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000da58"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 5 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "a432bcc840"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210009c08"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 7 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "8470c86b759107"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210003766"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 8 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "65b06626df392ba2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210008949"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 17 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "94faac2d66287fa9b4ea2afc09909687c5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210006523"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 255 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "e0a48d1e657fa1ca406997af012f5be9e7de9d91664c221fbf28cdc2f0235440e734d0e4d21e58b4bc8ae88e4480774b29cbeac0da878a488113babe5b74ddef80e91aca336fff34e132456aa8904dd58115d879c56c0aa4148513cb68f825e47f28b63054e91b3febd44e490484aa72444ca6d449552ebafc918edbb7c91b57fa9012fb692e35dcb02ba5db7e720044a1f6a786adc655fbbf40897d135ee7f4ebd11110bcaccfd286232531d02ca20db3d5525d84e4d571d0f6c4533cd274a7ae6e33a06aae1069a5e48f725f4bb4cfc2f62129e729534ad90201bcc9faa5a4d8264bf56a80c32b2f297b9a360ac8371426bb7934a9b4ef6e82a242bed20d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100033db"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 4099 bytes",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7309
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000f1e"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 8 bytes of 00",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 8 bytes of FF",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 7 bytes of FF",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 0 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 1 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "5e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220005e005e00"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 2 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "6d97"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220006d976d97"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 3 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "bdc4bd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220007ac5388a"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 4 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "ec31a13e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220008d7079a2"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 5 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "cb7c124acb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000a8c7520b"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 7 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "d083763fd193a0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000b857e7f5"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 8 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0f955007c9d2ba06"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000e3757c16"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 17 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "2bdad52aa3ee38e7139e8f0e34cef0f9a7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220004d50caa3"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 255 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "cfc7f78a9abffd8ca7c1b5c3a1e69515b179e803d586f26d36c953629508b4dc25f9df3d77d5c24c8456d9a0dcb944330b05a57c80763cfcc8352aec65394de067fb914572540ff96fae577b9e39e7591a47761016271cc0074042ec67d6305047d9348d023e1199a714a22553ff0af3377bb71031fd27b48a73ad329ea7efacd0baf63bada965aefb3574fcb8ee6721324a0747856f037fac2a7daeba8266edc89161a6d8b4d18a2c0ae65a076e3d8a454e75c5656edf6c3d58a27db74cb12b596f16d0173d76a74ec051821213ddf736ac0fa975cdc71d44e5787be0e5a24ebc5267fbf8668a59e1a8ea4b6f2e172d01bf7d84b19bf0031f863d8c247e1c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000a7185ed0"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 4099 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7329
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000376743bf"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 8 bytes of 00",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 8 bytes of FF",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 7 bytes of FF",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ff00ff00"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 0 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 1 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "f7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000f700f7"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 2 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "d8df"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000dfd8dfd8"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 3 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "8e5682"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220005710ad9e"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 4 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "8fad98fc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000aa2857b8"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 5 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "d1fbbe45b9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200042497fab"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 7 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "602e11fcb41f90"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220004ab6edae"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 8 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "6bc63661ea6ee2f4"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220008b6f100a"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 17 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "84b7d02901a119d401b34467c5482b5aba"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220001461cd4c"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 255 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "45208ad68cc3e242df5fa527a2debefaa82cbf29a88ec62abea730179dda1561a8ab2b5941a8223c1e8e94a08ec4e3130623084ef89ec618fc1c535237c357fb55e2078ed4a2828f949e48a13af1221127a4c9f02d746d742cbbdce4c7228eca8f6ade009eeced4d6bc1221406846171f974a5faef7a908b6f79b252a5d6cbcdf9b0734c65d219ea66229799dfc2be3286a0596ac4a7347594438573f551df33f71b54d0a9183a1a6536b5bacf06391783958e12812397dad0706bc4992d92e5a136d4faa43af3a9bed15009c14f5f1ee312553ec75d8b699a8031c238505a559e31c25de1f35772a01d3f2eddbe8ac7b4c8fdaa40d68d3df9a4ca17f8f588"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220004727a6cc"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 4099 bytes",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7349
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220005170d306"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 8 bytes of 00",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 8 bytes of FF",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 7 bytes of FF",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200000ff00ff"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 0 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 1 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "ab"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000ab000000ab000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 2 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "3d3b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240003d3b00003d3b0000"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 3 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "8a50df"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240008a50df008a50df00"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 4 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "976b038f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000976b038f976b038f"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 5 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "dccf949b9f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240007bd0949b58a02937"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 7 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "40e99ddae17b20"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240002165beda624e5cb5"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 8 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "2b5966d74fd1ae2d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240007b2a1505a6837bdc"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 17 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "bbb98bb80a2f3c5f70d19def5b912dc6db"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240006d4c93cdb9f4df72"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 255 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "1f24c307a7e0568b98c51a17c47c96702afdc2d126f48c3251318ac5818eca9cecf5f4b5fe76c4ee53f86b59fe61aff1a4144e87dc680b026d11d5a2b090863ba5c7486ca92c7a51c5b0b8357e65c288e787bd1935b8fcc9e0767eceb18f06662bb4cbcdbc663429b79bc066d8fba534d1ed1fa2b33ce593f7eb381339c01967dbeccbab4fc7149c23b72d58222a815871abcc1344506eda96ce14efd49245a94de9ed3d746ba6f466c369ddf08643c394da65079b3621055882bba95ff383236c2442f85052884aa13d8c6d4d8d64a5fae5b033f980bcc460ed9c14d686eaf530c4e7a09ad832459b6d9b2b517fa4528bd7106160f9687351a9ed3b1add39"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000bd00eaa1bc7c03a"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 4099 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7369
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000df4d091e0e8812ee"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 8 bytes of 00",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 8 bytes of FF",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 7 bytes of FF",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000ffffff00ffffff00"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 0 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 1 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "ef"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000000000ef000000ef"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 2 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "63aa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000aa630000aa63"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 3 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "4df750"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000050f74d0050f74d"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 4 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "3c5ee3f1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000f1e35e3cf1e35e3c"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 5 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "8c21b486a8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002400087b421340d6943c0"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 7 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "2c0724f28a6c28"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000f24c73b6e4717ae2"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 8 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "23615681bb0fc9a1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000222071dea476d201"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 17 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "37af331e51296b609dba704ef11928e712"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000b537ac29d44f7328"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 255 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "18a4c670d58804f61f8f67158e8a13e7fbcd6d3b6169b05c463a486f33c1849ebc70bef9a39313d26c2ae0bfb9a47a6ff08b6b158234d43f26bb49ed917e2854860c520dfc253a6d22ab97efa289e82a60d765600d54ad5a4c4c0538e329bed06016f702991e7bad1789ab3f46335c33ad6a69726f9dd83a565bda4a6d778ca5fe14c38c5fb263bbc37d71139cc870bc03322a91782215acb2ad0aeec65e936ae10552f069900af6fd9dd50c07419c700ce426968cc0d61479894c499ef0d1b38709d384687333ad1d4372dc512281596f931b14746efebf34a61dd691d924df93206629c2080a08c3922f73458a3327935ef7a9f63f90b409b5fed384bf7d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240006017db734912e8ab"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 4099 bytes",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 4099,
+            "seed": 7389
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00024000667ab3c37ae49764"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 8 bytes of 00",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "0000000000000000"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 8 bytes of FF",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 7 bytes of FF",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002400000ffffff00ffffff"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, 16,400 bytes of FF",
+      "params": {
+        "kind": "fletcher64"
+      },
+      "in": {
+        "in": {
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240000000000000000000"
+        }
+      }
+    }
+  ]
+}

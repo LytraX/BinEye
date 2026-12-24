@@ -1,0 +1,1829 @@
+{
+  "source": "NIST's CAVP response files for CMAC (cmactestvectors.zip, CAVS 11.0): the generated MACs that aren't cut",
+  "cases": [
+    {
+      "name": "CMACGenAES192, count 16, 0 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "3364169ee077cafb9b15cbabafa4f3f1ea138bbc09756470"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "57aab646105c5e5b80214b87fffa3847"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 17, 0 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "30834308187b8be1be405d4b274d97b5d8ab71905064185f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f4891369691f0329fb3b3160d1bcd710"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 18, 0 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "b822517136e97ea5ae89c49da642f5369877788945b13f14"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c2d140417892dacbf0026b35556047cf"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 19, 0 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "83b4dae82b50879c24648729121b263e39b27f1c29894047"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b088a52d4a5eff371531ea26c6362cf6"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 20, 0 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "cd941a2a84873c131a10fcff0f4370bdc87dcfb7d79bd5c7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ab46bec76a2e76ca823b2e2b0a2723ea"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 21, 0 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "6fd6aa04a13bcafbfab60c5ba5912164f4acff82af7ad774"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d1e17cf8edd738f3948178d9daaf14f7"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 22, 0 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "b9ae557c9daaa405e08857494216d1abece82b7356a733c3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5cad436ec51e080df056925ab3cd4589"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 23, 0 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "7b32391369aa4ca97558095be3c3ec862bd057cef1e32d62"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e4d9340b03e67defd4969cc1ed3735e6"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 40, 32 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "2051af34762ebe556f72a5c6edc7771eb9245fad76f034be"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ae8e93c9c991cf896a491a8907df4e4be5186ae496cd340dc19b237821db7b60"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74f74608c04f0f4e47fa640433b6e6fb"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 41, 32 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "4513f55f243b70544fd97fafe65a68ed82c4acdcc9f739ff"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bb525cbd4cfe784d33c4fa8b6e75006e256911b03ec4542f2cf8ff94078b1332"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "52d23939e598a7e554d3604dddf790b5"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 42, 32 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "cd9806785db29769de6fdf5223e4f20878bf13cfe37d1c2a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "dfddb719d00398bf48a6cefd27736389e654a93b8595cd5ac446af1996e0f161"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "09c4d337db146f920d937ed283cc6944"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 43, 32 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "8759909675383ef1753b652324a023671f9d9fd6693c90dd"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2e6d3ae7949ebc6165ad4db2a3a1a93982ed4621cd44dada86ae1dc9cddcd03e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "296d7f3d432d491f514c836ace9a9560"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 44, 32 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "82b8c736037ce2f2e8c36a7b26bca889e9f4c333356b87aa"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "940ee53e86ea7462e9924ab4b330b7d64e9c067af62cffd262ccb147a6516e6e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c168a195c3cae1cff58a7e358f8bc936"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 45, 32 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "f6ef9ac4f4c9ce1e4309c64fa8318b899f9ba28ef2b93d16"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d80f90cb55bd6207c62ef9c3567d59fecdd845849f79607b28d79238361ead57"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7c9ff40d08ee17b14ebe89abe8cf92d3"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 46, 32 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "ff3812e67323bedbe803a0eec47868604b81a7d0b9438416"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0a1423e291b2f0c6499f2d408237d72d3ad7e6744941238bdb423a3d239210aa"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6864cb7f9a9c5f6854a697669309661a"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 47, 32 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "e8e477975d89c1539ea7fa2ad320929c091336766e49a152"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "12865171bb4cf9c51c53a5bc808c107a8cd53068167ab1d73bfca1e6ab116da5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "316b5f37859ca7508d5bc5f989a3329c"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 64, 48 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "50d024a3e7455d7249ef2ae59d2d00f111469aaf6eab36bb"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "b6219c241267fabe6b2e751e17ffc331263c0d8da256514a154105134c25fd7c5b578e96e187f4c28d3bf1c2e17cb716"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "dedaed2fe49cc9ead5b6c622d57a37a1"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 65, 48 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "317a704cee13750d7b42aa6ba729f7bf3cf91ae084654838"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0213fe13c49083d7c00335e1864dc139c9e7123162d171f997cbf16e9ec80a335da08403740596457db850e192fc3653"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "079824e11466823db9e26a0770f28a40"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 66, 48 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "105358cc17b12107e023a23d57b44c66a2c58d8db0510031"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a42a2b1e50cb962f67e857e5a16b80944e718a693c9f5159dbb960579f706fcaa67c2a3e9beb3459dab96c11d4a06f1d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5769c65b91d010673cd9fa8b7a52e70f"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 67, 48 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "8e9e603595486c3855ef030c4ee2ce088fc862b68429b97c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1b0c9ac2018fb3ce17da6a20fbe66220800538494923b689974b4aeb5f6db673a05e0849f320cd1b646482bc804d4b11"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "439c5c929e5b80e0ae9b5e85782bd577"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 68, 48 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "a206a1eb70a9d24bb5e72f314e7d91de074f59055653bdd2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a24666544c071b86072afb4db5532327708897d87b4dd6af780db10cdbbc5c1f9ebbc6f237fc26aac766d60a947b6538"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e690dfcb1ca782b5eb90d96a1636447e"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 69, 48 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "7cdc26bb8e8d990fcd68860ad4a31dacf953eed5e982acfe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "016d049fda747301ebdda569f72e9144c5e4538f727322f50b8882375c91bad1027f89dbc8ca152d30b624c64fd68e6f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "58533e9f0cb94d916f8054cfce77be43"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 70, 48 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "a6ac5692e0e347418cf3180cbaff73be98cc16f1e56be2d4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0cfcd5f96da1c6c66cbd6c2a82f0b6e5c7011d1d1675e5986b61a02e8f7cf57ef8789fe1ea93b89ce369385a360cb9d9"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "da6e08eed7f5f5ae509ec32f6279497e"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 71, 48 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "647a161552dda7753a54fb96bf42f3a3f8b676b7214cc4e6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0d737f50ed1901b544c42af8803e7244741edf14fbe1cbebdf3ce946f9b183ce996105d32821bff60bcfe725cbe7ddcd"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "363f136d53ff69be32a881c8ba872330"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 88, 50 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "1159f381b1c21e0d2853cb29ac7981cea902a954642f4c2a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "59397e76e777509ddba4f1811a5e9949c7928df36fe5f4e08353e6930c16c7b69acad35d7dcef98f38eded03333e7927b048"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "351bdcb858f7dbcf66b1a130c22e7cde"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 89, 50 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "1fe8800fcb0dd8f1ab1aeb4e159e575a3999722ba7ece6cb"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "934ea4c100addb647c4a0debcce7ca389c95b0001ec7307bf4aa956050b941105a8c3a11d2f0e6bff63d133ea6e43ab3c648"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3d05c0d6e14e06f54b7eb421175b1fd0"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 90, 50 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "c218a9693b3fb6f8b3b213027027ea1b88f489695b8209b4"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0e6c9fced82669cffe7b5a6f09dceec8f95bc397e7bd55f0e9d10c3036017a348b27ddc8cda2ec62efa8d01116dd70b0fb25"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "643bbd262be43655392f685718c9ae43"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 91, 50 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "90841f19366f06a9f62355c0ebdaab8e5271c1f9491c4cf1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "57d922078c103faedf7ff4ca1c57fe328c4c9553bc464b807f59388a36f754914f6424190c6b9960865035f0f1056f7021a0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1a0fc66cc8605d7bc956253a42ac7365"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 92, 50 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "813e2aab493d6b748ed2bf77c5aeebf871562ad747be71bf"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3384f8563cfd0fc8019bacc9b691c9ba4ae6dc8cf4c006290fe18d0f27728c3e54ffe955c6c488f8a227be740d8509a68531"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a906f46509965a3a353501a1450b59f7"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 93, 50 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "84adfa66165defb6de1bb7a09ab9a3c3beef639f1566ca4c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ca5893a1e5c06b218d91d87dd4e89259621d9c7f66ecd324d3d7c86dc8c6cb314ff148014bff5765ac6f8e69e5381958a0ac"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7a401f27996cb868c76e9d3d7636c5f4"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 94, 50 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "22b7f1056e760703f5a186cc0b4df84f33ffa549887811b9"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "deee257fdf2129d9de3ebf8ab0580155dd675516a43d95523fbc6d12684504f21b73de759e0a019bbf2a56b65dc953792960"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8b16dc6d0159115618c48a507a372bdc"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 95, 50 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "b41cfb8816b91b806473424e731a0fe203bf5e79f2191c1c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "27cabc40da0e1eda0ea5f8abbb7c179e30776250a7b30d711b0e106c5ee9d84a662c3cd3e78bb2f72808c36d0fb9bc9a7dcc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8bca66651da0dd4086774941b814aa91"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 112, 52 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "1d674eb5d85945a6c7842042adebe549d4fe515501c06c1b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a120e20ca92f79398e7ed29d5787cfa09b155d9042fb54f18f059f145f2f9cebab15c51b54ab9153202e95dcff5aef7294dee453"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8492b0304ef44f1166185c8cd708f4b8"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 113, 52 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "f680853dacc7b0fcf4a72789b08984abdf7c6710c4ccbb88"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "37b7ac22b15bcae64b1b1e6c70c707281494b814986f38a6ee90acfffd51d9654741e5f3c9745d8f221e7d1df860abf29862448c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f90e54cf7386b7ebf1d3d367d0775ed3"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 114, 52 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "a4a8b5f7e33569048539e53b161abf6f755067dd362eaea7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "947c01ab308974bdf67ff25ffaf83d9c28fad44520786a94441b96100e42ccb0a8478c43b604d90f7695edb90c602b651753551d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5a0dce29985f07cddfa43c1b118cd7fc"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 115, 52 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "b111be3d59a8809c8f54dbb0217342742f74f76c4099c589"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "eae81f13e125406aea2241c01e22aa8aef611609694b9420b8ec4c63e9a86670f52c2782fba45d43cd2efee2ae8f0c665a26bb42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8416520121ffdf5e01dba3768001efa0"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 116, 52 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "f800bd782769e3201dfd065ac05a5b5a08e8b965b5bcf3d8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "548e2152f3a15b8fb81dc01062d99f7b4fc8f074e5cbdc1030c97f8ccc02ec3f06a071cd3e8f1d9e908f808eb388b2e6201d978c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a8f83574a207ee91638696a25aed154a"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 117, 52 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "7cec94219eab2a29630177975d88bb78f1669bb0082b73f6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "3a75afb245a668ddff0ac85ddd910a5117e73e585a539b9cbedf160ff7b934f4cfd91ca2d4e4f0844d505d6573ca71eaded4ad60"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "474ed0c98c4ff08ac3ab80ff9a2ef53a"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 118, 52 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "228a8e3cb6abced136ac8d93351f214ce3c84f843b0219ff"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "539407bb6930d5adbdf19a7e285ba1dee5caa03ef54e3a3fc1b8c86a02f55921de9bf7d553c22d7ad915c6384329d664e70dffae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "41b8bb6318f9a303793820597d267cb3"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 119, 52 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "8759909675383ef1753b652324a023671f9d9fd6693c90dd"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2e6d3ae7949ebc6165ad4db2a3a1a93982ed4621cd44dada86ae1dc9cddcd03e02b8fea72e4182049f96c99bd350d9ed981592e8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9c8a610b382ee655601ebee3633d9ef1"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 136, 60 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "be5e932881207358c3234c6318ff693d35e3473da580ec22"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8ff821e97cef3fc38e19e2b95121186e6c63dcc1d351eb4f3d15d338d9784d273c02cc8c9e62562c471193dc443324895ebe357c4ddd56dc28978675"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ba445d3dd3feb1aeab21d4fd99097752"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 137, 60 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "8598a0b22e1402458423e2c1fd3383ac169b72adeadbbbf0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d4a9a08cc1e1354c4265dd0451d10968a593c56b345a5356f7cc1317ed78a7dc620b53e171c6aa86c82f67a5ab0799223c7d03c4f9a1c243861b30a2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c9a2a9127e90b0768253aa2aadb014f"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 138, 60 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "a537a656fecf2c1af562505a6d923878d071c1ad04a1144d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9e60eb43006f5c54dedb4656e1fab0fe77d39c19c73a97d0ea3d8f2a58bfe5d2a063c31b5dacb041656261f24337d20ce8aa96a99d2c6c593c8112ae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "38820063ae422d7cf8c2847737a8eb3c"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 139, 60 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "4322ae7dea85bee71ce116dd86feeffe5d0a5088f5df3dc0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6a35dbc4a890ce23287efdeeff9042e7f931f26030e410a1ddcdc18a6f73007adac4936f325a3e6e78fc3625b468d8cf434f9b5873a244c14d0c59c7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "fccf8b23a997babfbc0732ba276eb8a2"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 140, 60 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "a12a70ebcaad310f6502fe82c308cfa8c1f68b1f9ce57b5a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "e19ac08aeb3cd78e40548db43c5aca50ad7860fe923eeff02397068611fc8a1f0ee75c30908b3693d2c2d6211c475f824525fc44766fc62b3032e8c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "86c44150fed84d2e1897666127e3b56e"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 141, 60 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "62b8263dc015ef873cd16272e4da89799b910f2b04204420"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "8b4d85d9952650aeb2391f701f1d342b45e46f0a33b6671d4cb8b9593d32a0e133f2c6844aeb5a86482263a38bcb545140aee046d6d00f3ab25092ee"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ca558a0bea31ff1299eeb94bc06cda38"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 142, 60 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "3da1c7cffaa167557b250634e8052fa030c662e8fbbeabb3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d1de1be5f7a46191bb3d24d86fc3eabd5b6fd6655fb06fcbda7aa4b5cae10ce734e67296c691901fbb401bf9ff3e00e89397ee74342b149a37022cc1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a9226f20db947f835e8575421c05a241"
+        }
+      }
+    },
+    {
+      "name": "CMACGenAES192, count 143, 60 bytes",
+      "params": {
+        "cipher": "aes192",
+        "key": {
+          "hex": "012d3f35fe162ac6999ad84d9057fffb5cac15bc4e780917"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "940cec23e887569aa81d5499025037be68db9ac7f28be806fd501e101994d2b622cb7536ac4cd5b2a45fe5e03597c104e962ed1b11dedd5966eebbd6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d1f90c9f6529db7c7bfa8e7924805925"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 8, 0 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "f87c4c3df71fd98ce532f41ffe315820514fad7c7aae2f46"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "19fbd3dc154bc139"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 9, 0 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "b352310ef7ec6b85700208efd0166254085bc2ecfb15310d"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "adb19782ae6b048e"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 10, 0 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "7fa89e979492ab5873f73b23bfa7b0768a51732c49feec64"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4cbe8146c8df4984"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 11, 0 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "0d046bc2cb68a1329be69b6b23ae62ef75294089731fc8e6"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7f42a0854699dabb"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 12, 0 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "8cc723645164c72c5b014fdc438c232ff81cadfb4629ea5e"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "269445959d377a25"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 13, 0 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "921f52a29408047cad34d9f1912a5b796dfbbfd651ce04fe"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "b3d72c414792825f"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 14, 0 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "9b2a45434f4964a72ce32ff7cb40b5c8f4d3a4614c1c2607"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d99da5f05453c6eb"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 15, 0 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "2aeffbc1dcb367a42cfb7cd915a49b6b191c4cfb643d2029"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f8510a650241a785"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 24, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "01c125c279cbe90ddfc2c1b04ca8ae491616ad64433d834a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "0a258b6719e2e0079b780a0863ff115b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a7bcbe720ac2a7e5"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 25, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "a252daad731c1097454638abf1f8406dd0aecbc78c018aa8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1d99920c5973997cc059d442467f7659"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7c149012d6120ec6"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 26, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "5ec14a86753de0ec57b64c20ce70feb0686d1345ae16dcc8"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "79fc4d3a8a47385db73e19a5572a2741"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c11e5b01f23b8b9b"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 27, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "0d6de5a12cb5450e4ceaa8919bad9e40a215163dbc1086fd"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7ac423806d4cabc8336080569e16ae16"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "27edafca30c24478"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 28, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "156b1634e562320ef4343eb6bfc8f19d49f2ceda4fd391a7"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "00845287fe859c01c8bf667ff875b28d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "68b06080e0d8bbaa"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 29, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "988cdf91e949efdf734575dfe66dad648c6d6791f1ad947a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6dc488564948f6599a8dc16f336b6ddc"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4a7d85b43ef3ed43"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 30, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "d3079267b0f180cbdac4fe918a402691cdb008a8cb9802f2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "5787fcfe8a1ee76afaef54cb22d8b2a2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0bb78720fc91e2d4"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 31, 16 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "c407fd163b2f2ad6c185108f9d0b75cb75076ba2b67f89ea"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2d07f8169c5672b4df7f6cac851b2707"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "a10650c22f17e49b"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 40, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "f245f8d585133e3104d3fbc2d0ec80f43ece1fd9a28f5ed5"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "993dacbc221ed32a6fb3d90559c674fb68089eea8df9eaec14071991d4fae86b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "25fb962ea93b897f"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 41, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "89bcd952a8c8ab371af48ac7d07085d5eff702e6d62cdc23"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "fa620c1bbe97319e9a0cf0492121f7a20eb08a6a709dcbd00aaf38e4f99e754e"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8f49a1b7d6aa2258"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 42, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "f12cefb9dce3b0103843b6137ab9d37f68a243e52fad4a97"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "1f3aa619ccff2f3590aa8a4d0f1da4eabad4970ca36a20cc8f5f53404d188d9f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "412031aab6d04fe7"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 43, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "0b151cfd2f160e8c68fdfdbc6813bfa7107cc2800bc77cd0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "bedf10354f5282bb635ec7f1f16faa4a2844fd17a7507808f060c4ef1a7fd2c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6a8e092537cdbd3e"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 44, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "4cc7da8c67fbfe1c319b463e5e0e38c8b0024aea0d40cdea"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "6101be5dec2d0c365747ec4e26d3a0704a0d41e0457f03908ed2ba9637e59dde"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4b585b7cd82b0df0"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 45, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "43d575bce610809b752c2cdc25f8679dbaf7a8ce4fe026d5"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "68b0bd1cddb1e08180894f90823c4e8ce4548d737ed7508e4676cd46cf07d539"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0bcdd13308a7c685"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 46, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "983bb989e657979b70838ae002e554f1effbf71a13f41ab3"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "185577b48237acbdaa3590b8057fe374f875ce829b62c98fbd67bcf128b5647f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "74f077d02135d3e5"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 47, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "62f4f87361abfb325decf2295b4537bf4c8ffd85267fefa1"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "50f6e6dd57bd3a24f6bfdc8b1c7b5a36ebdd07fd6d194e6e82da47151d9c88fb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4d56f473b4159e2a"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 56, 9 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "9e98d02ac8da0da83820da4383ce6eea1619a47fe0a1a113"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a1b0d365ea1bfbf084"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9cf6ad27deb84ee7"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 57, 9 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "c29ec12ca483c261c1fea734f4ad08108ac27502682c67dc"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "195c0b84baacc88a33"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e3ebff9612494245"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 58, 9 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "ce40fb07e531c708c7eac2e03df2a77f232601b30738c7ab"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "af46fba3c3ca707bd5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "37245b1bdd83d0a0"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 59, 9 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "8a15a1f1cdba9e58bf3eb651ad89ce64b6a7c1ad67348938"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a6dea0cae8eb3cf0ca"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f033ccd7e3320e0f"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 60, 9 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "3225570eb05be03b8cb9a7327c0e73a1015b9d19524583bf"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "66119c44a5ec865833"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "703e74ce50ffc783"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 61, 9 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "cb1f70cd2a62c1c42a576eb9dc62294916bfeaa7a73b2c01"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "87ea81e9db767e49f1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "ce3cb6297282b3ed"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 62, 9 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "f761a28a2aefad8fd0700758d5f4010e3e790d86a120ef9b"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2222135e545f2af53b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "95869470a9e3d205"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 63, 9 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "e6292368b07683ad6e0ddaa420d338c8ec9d94c454f2268a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "d9b0eaaff786165f88"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "67d75ed0db843d1c"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 72, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "f7eca791b902928fbf58b3a1928098132cf883c451efbf01"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7d55c926d1bab1666c1945d4decf3edb36"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "cb753ed5b0ad26ad"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 73, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "165e4a6bd0f28032e59883a2d5f71fe6b69e26fda7d0cd92"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "7d71b8aaf179b9a44fb639bb82fb1372ca"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "03816a5967bbd836"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 74, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "2c94f73ba27ab6dcb0d3f8c8c8efb5a273b3914c910badbf"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "31dff7f61598dc59f3201d4d3350fe96d5"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f77efebe1695da9a"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 75, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "07fd6479c401dcbfe654853843effe3dd34557d08c51c807"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "33d32b2b02272a7d63425f914e4f141800"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7385dfb50d006a70"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 76, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "5734dcdaeac8705ed68a6d4301efd58cfd8983a251929238"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "75b53fb352f1506e98fbdd045a6bae73ae"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "8e253c8d3bbf5485"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 77, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "c161466ecbf4b5e02a19ab4926579eae2afd76f2b008ba31"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "004f1b011c524cfbc7cbbb66a2223b944b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e08b259a68462fc6"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 78, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "756704f8292a52806d2a081532833b0e68ec8f5758f42c8c"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ede8d466df5405b0a748865d5467f8d7b8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "66613ee2ffc53da9"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 79, 17 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "8fa8ef15b6c4250e9ec81a68ab9143b96b6ebac70e5e9d40"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "385224798ad7639ad33eab8be4a000527b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "30340585cc81f9fb"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 88, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "b5ecb04a3204e67073684ac4a20def6179bf89cbd33baec2"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "2f65604be24705b4deef860e7a5fa5a42269bef1b5804c132cc8ae7c7d6f2ceb"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5a335b8080099905"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 89, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "75767a49759207327302c2205737c875fbce2f73a4805491"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "f04636bb9d57f8d861f88cfaa18d12d50d9170c26c3f3d119c92dea1d470eeaf"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "087e22d80172924c"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 90, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "156437b3d06e9b29fe1f16978f2cf22c29cd6ba2c1467f2a"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "a1a05f1a7861889d2fb94d2b30f710ad8d75136944cbe0d7c243e8afa58d6a47"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "4414d27fd2b9aa62"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 91, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "1c04b56164ae7a10b6d07034aed9c14058b35ecd1c9762fb"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "744629263041f0eccfce4a1ebcc18c4c984010f9241d35966263a8b2f72ee26b"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d9730aaa702885ae"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 92, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "208f806b16c4c801e3e315e379209bbcd5c7834af715ba79"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "9e4009917f9759e6f21f5a588010f57e6d6eae178d8b20ab59cda66f42b15c6a"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "84c4482a3751c217"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 93, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "f71cf7ae23a76776a443266d34c261df1fa126d6b63b73ea"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "ce6e57f0140e5f606e404b5991f51679eee7626ad92dbd14ea0c2410a311c560"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c8463d049cbf725b"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 94, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "79c17afe0e02ea5267bf7c1a2ae9ceec5ecdcd9eab2f16b0"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "799ea038ca740a7cbab457a7404a5b90e9611e6b296ed4eeee710fb37b7834de"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d8ba85e2bb73fed6"
+        }
+      }
+    },
+    {
+      "name": "CMACGenTDES3, count 95, 32 bytes",
+      "params": {
+        "cipher": "tdes3key",
+        "key": {
+          "hex": "7c34e67a2a8fef581cc4f7dceaea130dad52c189739e401f"
+        }
+      },
+      "in": {
+        "in": {
+          "hex": "eb3365a0a9d141270334065547418fe64c47823c024082b94d54a66d149f2af1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "e1d7c3736739e726"
+        }
+      }
+    }
+  ]
+}

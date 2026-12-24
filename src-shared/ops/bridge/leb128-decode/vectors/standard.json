@@ -1,0 +1,262 @@
+{
+  "source": "DWARF Debugging Information Format 5, tables 7.7 and 7.8; the Encoding page of Protobuf's documentation (150, -2 as an int64, and ZigZag's table with its varints, 0xfffffffe, 0xffffffff and 999, in groups by hand); the Wikipedia article on LEB128 (624485, -123456); read 2026-12-24",
+  "cases": [
+    {
+      "name": "DWARF 5, table 7.7, unsigned",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "027f80018101b964"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000240000200000000000000"
+              },
+              {
+                "hex": "000240007f00000000000000"
+              },
+              {
+                "hex": "000240008000000000000000"
+              },
+              {
+                "hex": "000240008100000000000000"
+              },
+              {
+                "hex": "000240003932000000000000"
+              }
+            ]
+          }
+        },
+        "first": {
+          "hex": "000240000200000000000000"
+        },
+        "rest": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "DWARF 5, table 7.8, signed",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "027eff00817f8001807f8101ff7e"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000340000200000000000000"
+              },
+              {
+                "hex": "00034000feffffffffffffff"
+              },
+              {
+                "hex": "000340007f00000000000000"
+              },
+              {
+                "hex": "0003400081ffffffffffffff"
+              },
+              {
+                "hex": "000340008000000000000000"
+              },
+              {
+                "hex": "0003400080ffffffffffffff"
+              },
+              {
+                "hex": "000340008100000000000000"
+              },
+              {
+                "hex": "000340007fffffffffffffff"
+              }
+            ]
+          }
+        },
+        "first": {
+          "hex": "000340000200000000000000"
+        },
+        "rest": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "the LEB128 article, unsigned",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "e58e26"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000240006587090000000000"
+              }
+            ]
+          }
+        },
+        "first": {
+          "hex": "000240006587090000000000"
+        },
+        "rest": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "the LEB128 article, signed",
+      "params": {
+        "form": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "c0bb78"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00034000c01dfeffffffffff"
+              }
+            ]
+          }
+        },
+        "first": {
+          "hex": "00034000c01dfeffffffffff"
+        },
+        "rest": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page, unsigned",
+      "params": {
+        "form": "unsigned"
+      },
+      "in": {
+        "in": {
+          "hex": "019601"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000240000100000000000000"
+              },
+              {
+                "hex": "000240009600000000000000"
+              }
+            ]
+          }
+        },
+        "first": {
+          "hex": "000240000100000000000000"
+        },
+        "rest": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page, zigzag",
+      "params": {
+        "form": "zigzag"
+      },
+      "in": {
+        "in": {
+          "hex": "00010203feffffff0fffffffff0fe707"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "000340000000000000000000"
+              },
+              {
+                "hex": "00034000ffffffffffffffff"
+              },
+              {
+                "hex": "000340000100000000000000"
+              },
+              {
+                "hex": "00034000feffffffffffffff"
+              },
+              {
+                "hex": "00034000ffffff7f00000000"
+              },
+              {
+                "hex": "0003400000000080ffffffff"
+              },
+              {
+                "hex": "000340000cfeffffffffffff"
+              }
+            ]
+          }
+        },
+        "first": {
+          "hex": "000340000000000000000000"
+        },
+        "rest": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "Protobuf's Encoding page, an int64, int64",
+      "params": {
+        "form": "int64"
+      },
+      "in": {
+        "in": {
+          "hex": "feffffffffffffffff01"
+        }
+      },
+      "out": {
+        "out": {
+          "list": {
+            "type": "number",
+            "items": [
+              {
+                "hex": "00034000feffffffffffffff"
+              }
+            ]
+          }
+        },
+        "first": {
+          "hex": "00034000feffffffffffffff"
+        },
+        "rest": {
+          "hex": ""
+        }
+      }
+    }
+  ]
+}

@@ -17,6 +17,7 @@
     "md4",
     "rfc 2104",
     "message authentication",
+    "message authentication code",
     "signature"
   ],
   "since": "4.3.0",

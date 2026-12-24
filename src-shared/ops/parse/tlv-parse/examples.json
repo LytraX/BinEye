@@ -1,0 +1,237 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "phone-call",
+      "source": "the Wikipedia article on type-length-value",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "hex": "0000000400000020001000083732322d34323436"
+            }
+          },
+          "tlv": {
+            "type": "op",
+            "op": "parse.tlv.parse",
+            "opVersion": 1,
+            "params": {
+              "tagSize": "t2",
+              "lengthSize": "l2"
+            }
+          },
+          "value": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$[1].hex"
+            }
+          },
+          "bytes": {
+            "type": "op",
+            "op": "encode.hex.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "tlv.in"
+          },
+          {
+            "from": "tlv.out",
+            "to": "value.in"
+          },
+          {
+            "from": "value.out",
+            "to": "bytes.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The number to call",
+          "request": {
+            "node": "bytes"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "722-4246"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "source": "the README of the bertlv Go library",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "hex": "6f468407a0000000031010a53b500b56495341204352454449548701015f2d02656e9f38189f66049f02069f03069f1a0295055f2a029a039c019f3704bf0c089f5a051108400840"
+            }
+          },
+          "tlv": {
+            "type": "op",
+            "op": "parse.tlv.parse",
+            "opVersion": 1,
+            "params": {
+              "form": "emv"
+            }
+          },
+          "value": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$[0].children[1].children[0].hex"
+            }
+          },
+          "bytes": {
+            "type": "op",
+            "op": "encode.hex.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "tlv.in"
+          },
+          {
+            "from": "tlv.out",
+            "to": "value.in"
+          },
+          {
+            "from": "value.out",
+            "to": "bytes.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The card's name",
+          "request": {
+            "node": "bytes"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "VISA CREDIT"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "length-counts-all",
+      "source": "RFC 2865 section 7.1",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "hex": "01066e656d6f02120dbe708d93d413ce3196e43f782a0aee0406c0a80110050600000003"
+            }
+          },
+          "tlv": {
+            "type": "op",
+            "op": "parse.tlv.parse",
+            "opVersion": 1,
+            "params": {
+              "lengthCounts": "all"
+            }
+          },
+          "value": {
+            "type": "op",
+            "op": "record.path.text",
+            "opVersion": 1,
+            "params": {
+              "path": "$[0].hex"
+            }
+          },
+          "bytes": {
+            "type": "op",
+            "op": "encode.hex.decode",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "tlv.in"
+          },
+          {
+            "from": "tlv.out",
+            "to": "value.in"
+          },
+          {
+            "from": "value.out",
+            "to": "bytes.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The user's name",
+          "request": {
+            "node": "bytes"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "text": "nemo"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "wrong-size",
+      "source": "by hand: 00 10 at byte 8 reads as a length of 16, and 10 bytes follow it",
+      "graph": {
+        "nodes": {
+          "message": {
+            "type": "input",
+            "value": {
+              "hex": "0000000400000020001000083732322d34323436"
+            }
+          },
+          "tlv": {
+            "type": "op",
+            "op": "parse.tlv.parse",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "message.out",
+            "to": "tlv.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The third element",
+          "request": {
+            "node": "tlv"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "parse.tlv.parse.errors.lengthPastEnd",
+            "errorValues": {
+              "offset": "8",
+              "length": "16",
+              "end": "20"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

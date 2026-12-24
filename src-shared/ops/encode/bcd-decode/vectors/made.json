@@ -1,0 +1,6244 @@
+{
+  "source": "scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's text in Python's integers, by an oracle held to the standard's own examples first",
+  "made": true,
+  "finePieces": true,
+  "cases": [
+    {
+      "name": "packed, filler false: no bytes",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "65"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3635"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 6C",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "6c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 6D",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "6d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 6F",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "6f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "6558"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "36353538"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 5C",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "655c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 5D",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "655d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 5F",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "655f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 39",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "655839"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "363535383339"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 3C",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "65583c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 3D",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "65583d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 3F",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "65583f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 39 53 30 24 40 13",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "6558395330244013"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "36353538333935333330323434303133"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 39 53 30 24 40 1C",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "655839533024401c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 39 53 30 24 40 1D",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "655839533024401d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 39 53 30 24 40 1F",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "655839533024401f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 39 53 30 24 40 13 67",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "655839533024401367"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "363535383339353333303234343031333637"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 39 53 30 24 40 13 6C",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "65583953302440136c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 39 53 30 24 40 13 6D",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "65583953302440136d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 65 58 39 53 30 24 40 13 6F",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "65583953302440136f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: 255 bytes",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "65583953302440136747572957185276638830890166573679380201304344977321650716541798433314467948378816408285634277045244318684821385311870225128403774596258254384405043014409496073897936869963418770120656512532101986140316857330284502978453213298243145340068825339771732500577031870822209675682043205574815238457380813630315299473721668906891293010637717022687834551664549794073061356157689200541528369816132939239202482781566434929071374688380672282703531756660917841062040337367828212650578493802531863165934818f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: FF",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: 12 FF",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "12ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: 12 F3 FF",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "12f3ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F3",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 12 3F FF",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "123fff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: 1F 23",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "1f23"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: F1",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "f1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F1",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 1F",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "1f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: 12 A4",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "12a4"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "A4",
+          "offset": "1",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 4B",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "4b"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "4B",
+          "offset": "0",
+          "nibble": "B"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 0C 0C",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "0c0c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 0D",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "0d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 1E",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "1e"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1E",
+          "offset": "0",
+          "nibble": "E"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: AA",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "aa"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "AA",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 00 A0",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "00a0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "A0",
+          "offset": "1",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 0A",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "0a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0A",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 09",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "09"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3039"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 99",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "99"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3939"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 10",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "10"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3130"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: FF FF",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: 12 FF FF",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false: F2 FF",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F2",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 12 FC",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 2C",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: C2",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "C2",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: D2",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "D2",
+          "offset": "0",
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 12 0C",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 1F FC",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 12 F0",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F0",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false: 12 0F",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: no bytes",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 21",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "21"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3132"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: C2",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: D2",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: F2",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 21 35",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "2135"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31323533"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 C3",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12c3"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 D3",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12d3"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 F3",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12f3"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 21 35 14",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "213514"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313235333431"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 53 C1",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1253c1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 53 D1",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1253d1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 53 F1",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1253f1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 21 35 14 05 68 75 60 47",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "2135140568756047"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31323533343135303836353730363734"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 53 41 50 86 57 06 C4",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12534150865706c4"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 53 41 50 86 57 06 D4",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12534150865706d4"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 53 41 50 86 57 06 F4",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12534150865706f4"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 21 35 14 05 68 75 60 47 27",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "213514056875604727"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313235333431353038363537303637343732"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 53 41 50 86 57 06 74 C2",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1253415086570674c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 53 41 50 86 57 06 74 D2",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1253415086570674d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 53 41 50 86 57 06 74 F2",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1253415086570674f2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 255 bytes",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1253415086570674723536296237130724993969776635918897821191675920621763495759907011263688201084712838082602161140637581007808712632287741381971724984768980344308883310411076723261467854852727301755991682477795191313021619285917833344816994462752240467305484311682472879505365218529023976916215124168140214877938906682360431894454855001085044294644191342805368463568523670871466505113027438574708479806454222601679820404047420523034068835366408670753956967648499929426190324996122630351314953926934873760603502f2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: FF",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 FF",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 F3 FF",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12f3ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 3F FF",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "123fff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "3F",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 1F 23",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1f23"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: F1",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 1F",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 A4",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12a4"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "A4",
+          "offset": "1",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 4B",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4b"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "4B",
+          "offset": "0",
+          "nibble": "B"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 0C 0C",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "0c0c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 0D",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "0d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0D",
+          "offset": "0",
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 1E",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1e"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1E",
+          "offset": "0",
+          "nibble": "E"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: AA",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "aa"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "AA",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 00 A0",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "00a0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "A0",
+          "offset": "1",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 0A",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "0a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0A",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 09",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "09"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3930"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 99",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "99"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3939"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 10",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "10"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3031"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: FF FF",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 FF FF",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: F2 FF",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 FC",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 2C",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "2C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 0C",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0C",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 1F FC",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 F0",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.endF",
+        "values": {}
+      }
+    },
+    {
+      "name": "packed, filler false, low: 12 0F",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0F",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: no bytes",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "75"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3735"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 7C",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "7c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 7D",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "7d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 7F",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "7f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "37"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "7513"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "37353133"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 1C",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "751c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 1D",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "751d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 1F",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "751f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "373531"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 77",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "751377"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "373531333737"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 7C",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "75137c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 7D",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "75137d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 7F",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "75137f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3735313337"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 77 04 57 40 14 03",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "7513770457401403"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "37353133373730343537343031343033"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 77 04 57 40 14 0C",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "751377045740140c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 77 04 57 40 14 0D",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "751377045740140d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 77 04 57 40 14 0F",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "751377045740140f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "373531333737303435373430313430"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 77 04 57 40 14 03 02",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "751377045740140302"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "373531333737303435373430313430333032"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 77 04 57 40 14 03 0C",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "75137704574014030c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 77 04 57 40 14 03 0D",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "75137704574014030d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 75 13 77 04 57 40 14 03 0F",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "75137704574014030f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3735313337373034353734303134303330"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 255 bytes",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "75137704574014030216821141521838973455382773797925250004062204646326053131691235796834947696231510611357990425985614855653361496794394527280754177311559366330034620152165424504420795362517067040736280211107902735761307511921130612004577693379930122703422922945155004113850876097274619463609335813403301583980423747254969812279026342820610206946383242367019807170298414073036410528640716950819388158878459652806930702477861410641811510315403112993429905099454561780620965486851811966027688818097054652275071455f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3735313337373034353734303134303330323136383231313431353231383338393733343535333832373733373937393235323530303034303632323034363436333236303533313331363931323335373936383334393437363936323331353130363131333537393930343235393835363134383535363533333631343936373934333934353237323830373534313737333131353539333636333330303334363230313532313635343234353034343230373935333632353137303637303430373336323830323131313037393032373335373631333037353131393231313330363132303034353737363933333739393330313232373033343232393232393435313535303034313133383530383736303937323734363139343633363039333335383133343033333031353833393830343233373437323534393639383132323739303236333432383230363130323036393436333833323432333637303139383037313730323938343134303733303336343130353238363430373136393530383139333838313538383738343539363532383036393330373032343737383631343130363431383131353130333135343033313132393933343239393035303939343534353631373830363230393635343836383531383131393636303237363838383138303937303534363532323735303731343535"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: FF",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 FF",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "12ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3132"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 F3 FF",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "12f3ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "F3",
+          "offset": "1",
+          "nibble": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 3F FF",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "123fff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313233"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 1F 23",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "1f23"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "23",
+          "offset": "1",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: F1",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "f1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "F1",
+          "offset": "0",
+          "nibble": "1"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 1F",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "1f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 A4",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "12a4"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "A4",
+          "offset": "1",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 4B",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "4b"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "4B",
+          "offset": "0",
+          "nibble": "B"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 0C 0C",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "0c0c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 0D",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "0d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 1E",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "1e"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1E",
+          "offset": "0",
+          "nibble": "E"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: AA",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "aa"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "AA",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 00 A0",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "00a0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "A0",
+          "offset": "1",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 0A",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "0a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0A",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 09",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "09"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3039"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 99",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "99"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3939"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 10",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "10"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3130"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: FF FF",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 FF FF",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3132"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: F2 FF",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "F2",
+          "offset": "0",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 FC",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 2C",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: C2",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "C2",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: D2",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "D2",
+          "offset": "0",
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 0C",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 1F FC",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 F0",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "F0",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 12 0F",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313230"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: no bytes",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 84",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "84"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3438"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: C8",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "c8"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: D8",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "d8"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: F8",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "38"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 84 65",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "8465"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "34383536"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 C6",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48c6"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 D6",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48d6"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 F6",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48f6"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "383436"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 84 65 85",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "846585"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "343835363538"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 56 C8",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4856c8"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 56 D8",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4856d8"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 56 F8",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4856f8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3834363538"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 84 65 85 99 41 32 22 35",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "8465859941322235"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "34383536353839393134323332323533"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 56 58 99 14 23 22 C3",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48565899142322c3"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 56 58 99 14 23 22 D3",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48565899142322d3"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 56 58 99 14 23 22 F3",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48565899142322f3"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "383436353835393934313332323233"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 84 65 85 99 41 32 22 35 77",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "846585994132223577"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "343835363538393931343233323235333737"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 56 58 99 14 23 22 53 C7",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4856589914232253c7"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 56 58 99 14 23 22 53 D7",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4856589914232253d7"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 48 56 58 99 14 23 22 53 F7",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4856589914232253f7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3834363538353939343133323232333537"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 255 bytes",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4856589914232253770001628911287947030973230354112819727715979878505279261470532481953267212971642563367881902928784830377256395273976479616508465421057514742256543937363765309309230163486616875483335931090130685844113467090723834526241821062967473293922573176232387123367212475071803728046757252205510231912601169713523603357362422956904288050393361059172113668644010112100641694947340530247522188467424234492373451639572892304744945264864791032166523072020476873766736218422372690181043482709577840993571774f0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3834363538353939343133323232333537373030313032363938313138323937373433303930333733323330343531313832393132373737353137393839383730353235393736323431303733353432313835393233373631323932313734363532333636333837313830393932383238373834303337333237363539333235333737393436393731363536383036343435313235303537343134373232363534353933373336333733353630333339393033323130333638343636363137383435333833333935313339303130303338363835343431313433373639303730333233383534363234323831313236303932373637343233333932393532333737313236323338333137333236333237323137343035313730383733383234303736373535323232353031353230313331393632313036313739333132353633333035333337323632343932363530393234383835303330333936333031393537313132333136363638343431303130323130313630313439363934373434333530303334323537323238313438373632343234343339343332333735343631393337353832323930333734343434393235343636383734313933303132363632353033323732303430363737383733363633373236383132343332323739363130313834303433323830373539373734383930333937353731343730"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: FF",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 FF",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3231"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 F3 FF",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12f3ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "323133"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 3F FF",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "123fff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "3F",
+          "offset": "1",
+          "nibble": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 1F 23",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1f23"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "1"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: F1",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 1F",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "1"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 A4",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12a4"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "A4",
+          "offset": "1",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 4B",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4b"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "4B",
+          "offset": "0",
+          "nibble": "B"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 0C 0C",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "0c0c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 0D",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "0d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0D",
+          "offset": "0",
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 1E",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1e"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1E",
+          "offset": "0",
+          "nibble": "E"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: AA",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "aa"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "AA",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 00 A0",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "00a0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "A0",
+          "offset": "1",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 0A",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "0a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0A",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 09",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "09"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3930"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 99",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "99"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3939"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 10",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "10"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3031"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: FF FF",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 FF FF",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3231"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: F2 FF",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "32"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 FC",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 2C",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "2C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: C2",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: D2",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.signAtEnd",
+        "values": {
+          "nibble": "D"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 0C",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0C",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 1F FC",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "1"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 F0",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "323130"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 12 0F",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.afterFiller",
+        "values": {
+          "byte": "0F",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed: no bytes",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.noSign",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed: 36",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "36"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "36",
+          "offset": "0",
+          "nibble": "6"
+        }
+      }
+    },
+    {
+      "name": "signed: 3C",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "3c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "33"
+        }
+      }
+    },
+    {
+      "name": "signed: 3D",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "3d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d33"
+        }
+      }
+    },
+    {
+      "name": "signed: 3F",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "3f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "33"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "3632"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "32",
+          "offset": "1",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 3C",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "363c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "333633"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 3D",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "363d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d333633"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 3F",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "363f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "333633"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 20",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "363220"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "20",
+          "offset": "2",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 2C",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "36322c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3336333232"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 2D",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "36322d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d3336333232"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 2F",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "36322f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3336333232"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 20 60 94 92 39 95",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "3632206094923995"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "95",
+          "offset": "7",
+          "nibble": "5"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 20 60 94 92 39 9C",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "363220609492399c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "333633323230363039343932333939"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 20 60 94 92 39 9D",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "363220609492399d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d333633323230363039343932333939"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 20 60 94 92 39 9F",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "363220609492399f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "333633323230363039343932333939"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 20 60 94 92 39 95 07",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "363220609492399507"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "07",
+          "offset": "8",
+          "nibble": "7"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 20 60 94 92 39 95 0C",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "36322060949239950c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3336333232303630393439323339393530"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 20 60 94 92 39 95 0D",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "36322060949239950d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d3336333232303630393439323339393530"
+        }
+      }
+    },
+    {
+      "name": "signed: 36 32 20 60 94 92 39 95 0F",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "36322060949239950f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3336333232303630393439323339393530"
+        }
+      }
+    },
+    {
+      "name": "signed: 255 bytes",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "36322060949239950735481582729890663918806143356950712936796584886841503952636765216826405178993409753364315973385865108781330621842658020120899225184342304394294143849775864893987424249576287531825598018788144015545676899414995656329484073503059552844479058213576654448708823283850720431060646072107124798892148024425745975813154888745907901585873365509616623492218954341238696026481504926237801649164671765296640359428594995683061541636139496312108660920613950639175864133081232764581497319991840030839539255f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3336333232303630393439323339393530373335343831353832373239383930363633393138383036313433333536393530373132393336373936353834383836383431353033393532363336373635323136383236343035313738393933343039373533333634333135393733333835383635313038373831333330363231383432363538303230313230383939323235313834333432333034333934323934313433383439373735383634383933393837343234323439353736323837353331383235353938303138373838313434303135353435363736383939343134393935363536333239343834303733353033303539353532383434343739303538323133353736363534343438373038383233323833383530373230343331303630363436303732313037313234373938383932313438303234343235373435393735383133313534383838373435393037393031353835383733333635353039363136363233343932323138393534333431323338363936303236343831353034393236323337383031363439313634363731373635323936363430333539343238353934393935363833303631353431363336313339343936333132313038363630393230363133393530363339313735383634313333303831323332373634353831343937333139393931383430303330383339353339323535"
+        }
+      }
+    },
+    {
+      "name": "signed: FF",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 FF",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "12ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 F3 FF",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "12f3ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F3",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 3F FF",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "123fff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "3F",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 1F 23",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "1f23"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "23",
+          "offset": "1",
+          "nibble": "3"
+        }
+      }
+    },
+    {
+      "name": "signed: F1",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "f1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "F1",
+          "offset": "0",
+          "nibble": "1"
+        }
+      }
+    },
+    {
+      "name": "signed: 1F",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "1f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 A4",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "12a4"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "A4",
+          "offset": "1",
+          "nibble": "4"
+        }
+      }
+    },
+    {
+      "name": "signed: 4B",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "4b"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "4B",
+          "offset": "0",
+          "nibble": "B"
+        }
+      }
+    },
+    {
+      "name": "signed: 0C 0C",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "0c0c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "0C",
+          "offset": "0",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "signed: 0D",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "0d"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d30"
+        }
+      }
+    },
+    {
+      "name": "signed: 1E",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "1e"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "1E",
+          "offset": "0",
+          "nibble": "E"
+        }
+      }
+    },
+    {
+      "name": "signed: AA",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "aa"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "AA",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "signed: 00 A0",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "00a0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "A0",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed: 0A",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "0a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "0A",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "signed: 09",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "09"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "09",
+          "offset": "0",
+          "nibble": "9"
+        }
+      }
+    },
+    {
+      "name": "signed: 99",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "99"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "99",
+          "offset": "0",
+          "nibble": "9"
+        }
+      }
+    },
+    {
+      "name": "signed: 10",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "10"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "10",
+          "offset": "0",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed: FF FF",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 FF FF",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: F2 FF",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F2",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 FC",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 2C",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "32"
+        }
+      }
+    },
+    {
+      "name": "signed: C2",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "C2",
+          "offset": "0",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "signed: D2",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "D2",
+          "offset": "0",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 0C",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313230"
+        }
+      }
+    },
+    {
+      "name": "signed: 1F FC",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 F0",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "F0",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed: 12 0F",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313230"
+        }
+      }
+    },
+    {
+      "name": "signed, low: no bytes",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.noSign",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, low: 84",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "84"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "84",
+          "offset": "0",
+          "nibble": "8"
+        }
+      }
+    },
+    {
+      "name": "signed, low: C8",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "c8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "38"
+        }
+      }
+    },
+    {
+      "name": "signed, low: D8",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "d8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d38"
+        }
+      }
+    },
+    {
+      "name": "signed, low: F8",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f8"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "38"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 84 07",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "8407"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "07",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 C0",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48c0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "383430"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 D0",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48d0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d383430"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 F0",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48f0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "383430"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 84 07 27",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "840727"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "27",
+          "offset": "2",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 70 C2",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4870c2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3834303732"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 70 D2",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4870d2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d3834303732"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 70 F2",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4870f2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3834303732"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 84 07 27 73 72 20 61 74",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "8407277372206174"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "74",
+          "offset": "7",
+          "nibble": "7"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 70 72 37 27 02 16 C7",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48707237270216c7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "383430373237373337323230363137"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 70 72 37 27 02 16 D7",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48707237270216d7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d383430373237373337323230363137"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 70 72 37 27 02 16 F7",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "48707237270216f7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "383430373237373337323230363137"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 84 07 27 73 72 20 61 74 21",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "840727737220617421"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "21",
+          "offset": "8",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 70 72 37 27 02 16 47 C2",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4870723727021647c2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3834303732373733373232303631373432"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 70 72 37 27 02 16 47 D2",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4870723727021647d2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d3834303732373733373232303631373432"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 48 70 72 37 27 02 16 47 F2",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4870723727021647f2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3834303732373733373232303631373432"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 255 bytes",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4870723727021647122870985405006724832333126530932354546639305753862564319532292246831216265051540221031466339929017494557102107923005145550484319059842432508375783750142090465145283565274998316537982613124205396409296237427035874132193309890392442616594604245462082198220179683484810585037664670751044799556214758824617460995193111544031686086795759867676664770937055814813845062355354798720917468878803954131450347095596005440866535874251497826278763030358291408775334429155990761969062832162265548274625402f0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3834303732373733373232303631373432313832303738393435353030303736343233383332333332313536303333393332343534353636393330333735333536383532343631333539323339323232363433383231363136323035313534353230313233303431363633333939393231303437343935353137323030313937333230303135353435353430343831333039393534383432323330353338353738373733303534313032303936343135353438323533353637323934383931333536373338393632333132313234353039333436393039323236373332343037353337383134323339313333393039383330323934343632363139353634343034323435323638303132383932323130393738363433343831383530353833303637343637363730313534303734393935353236343135373838343231363437303639393135333931313531343433303631363838303736353935373839373637363636343637373930373335303835343131383833353436303332353535333734383932373930373136343838383730383933343533313431303534333037353939353036353034343830363633353835343735323431373932383236383736373033303335333238313930343738353733333434393235313935303936373931393636303832323336313232353634353238343732363435323030"
+        }
+      }
+    },
+    {
+      "name": "signed, low: FF",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 FF",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 F3 FF",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12f3ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F3",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 3F FF",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "123fff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "3F",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 1F 23",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1f23"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "23",
+          "offset": "1",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, low: F1",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f1"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 1F",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "1"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 A4",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12a4"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "A4",
+          "offset": "1",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 4B",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "4b"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "4B",
+          "offset": "0",
+          "nibble": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 0C 0C",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "0c0c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "0C",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 0D",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "0d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "0D",
+          "offset": "0",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 1E",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1e"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "1E",
+          "offset": "0",
+          "nibble": "1"
+        }
+      }
+    },
+    {
+      "name": "signed, low: AA",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "aa"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "AA",
+          "offset": "0",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 00 A0",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "00a0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "A0",
+          "offset": "1",
+          "nibble": "A"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 0A",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "0a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "0A",
+          "offset": "0",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 09",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "09"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "09",
+          "offset": "0",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 99",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "99"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "99",
+          "offset": "0",
+          "nibble": "9"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 10",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "10"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "10",
+          "offset": "0",
+          "nibble": "1"
+        }
+      }
+    },
+    {
+      "name": "signed, low: FF FF",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 FF FF",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FF",
+          "offset": "1",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: F2 FF",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "F2",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 FC",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "FC",
+          "offset": "1",
+          "nibble": "C"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 2C",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "2C",
+          "offset": "0",
+          "nibble": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, low: C2",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "32"
+        }
+      }
+    },
+    {
+      "name": "signed, low: D2",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2d32"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 0C",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "0C",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 1F FC",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notDigit",
+        "values": {
+          "byte": "1F",
+          "offset": "0",
+          "nibble": "F"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 F0",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "323130"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 12 0F",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "0F",
+          "offset": "1",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: no bytes",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "unpacked: 01",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "01"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "31"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 01 06",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "0106"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3136"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 01 06 02",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "010602"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313632"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 01 06 02 07 03 09 05 00",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "0106020703090500"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "3136323733393530"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 01 06 02 07 03 09 05 00 04",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "010602070309050004"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313632373339353034"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 255 bytes",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "010602070309050004040300030608000404070002070900080903040802000904070401050401040602060406030809020503070908090806030005060005010501000104060507050006000003070604060800030907000600070607040504020303020903050604040909060407030303030008030101040503040103050903050308030307030207080401020300070205030600080909030105090109090406070906040507060508080201080106060806020804070207000903080603090903000904050504070901010203020101040000020702090505020006050508000904000204050306020709040302010105060100060906040509020308"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "313632373339353034343330333638303434373032373930383933343832303934373431353431343632363436333839323533373938393836333035363035313531303134363537353036303033373634363830333937303630373637343534323333323933353634343939363437333333333038333131343533343133353933353338333337333237383431323330373235333630383939333135393139393436373936343537363538383231383136363836323834373237303933383633393933303934353534373931313233323131343030323732393535323036353538303934303234353336323739343332313135363130363936343539323338"
+        }
+      }
+    },
+    {
+      "name": "unpacked: FF",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "FF",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 FF",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "12ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 F3 FF",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "12f3ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 3F FF",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "123fff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 1F 23",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "1f23"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "1F",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: F1",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "f1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "F1",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 1F",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "1f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "1F",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 A4",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "12a4"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 4B",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "4b"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "4B",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 0C 0C",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "0c0c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "0C",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 0D",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "0d"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "0D",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 1E",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "1e"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "1E",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: AA",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "aa"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "AA",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 00 A0",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "00a0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "A0",
+          "offset": "1"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 0A",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "0a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "0A",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 09",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "09"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "39"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 99",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "99"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "99",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 10",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "10"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "10",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: FF FF",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "FF",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 FF FF",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "12ffff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: F2 FF",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "f2ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "F2",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 FC",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "12fc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 2C",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "2c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "2C",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: C2",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "c2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "C2",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: D2",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "d2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "D2",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 0C",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "120c"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 1F FC",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "1ffc"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "1F",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 F0",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "12f0"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 12 0F",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "120f"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notUnpacked",
+        "values": {
+          "byte": "12",
+          "offset": "0"
+        }
+      }
+    }
+  ]
+}

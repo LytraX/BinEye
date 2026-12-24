@@ -1,0 +1,159 @@
+{
+  "source": "scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's text in Python's integers, by an oracle held to the standard's own examples first",
+  "made": true,
+  "cases": [
+    {
+      "name": "packed, filler false: 1052675 bytes (past 1 MiB)",
+      "params": {
+        "format": "packed",
+        "filler": false
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "\u00124Vx\t"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "d61933cba3f1f75db765625f632c36367ad17403751c45d46c33bf67fb769f97"
+        }
+      }
+    },
+    {
+      "name": "packed, filler false, low: 1052675 bytes (past 1 MiB)",
+      "params": {
+        "format": "packed",
+        "filler": false,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "\u00124Vx\t"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "1c740c8085284ea84e3ff444bda2e9e4c6538197b427db67c77a5c2e13541b64"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true: 1052675 bytes (past 1 MiB)",
+      "params": {
+        "format": "packed",
+        "filler": true
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "\u00124Vx\t"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "d61933cba3f1f75db765625f632c36367ad17403751c45d46c33bf67fb769f97"
+        }
+      }
+    },
+    {
+      "name": "packed, filler true, low: 1052675 bytes (past 1 MiB)",
+      "params": {
+        "format": "packed",
+        "filler": true,
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "\u00124Vx\t"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "1c740c8085284ea84e3ff444bda2e9e4c6538197b427db67c77a5c2e13541b64"
+        }
+      }
+    },
+    {
+      "name": "signed: 1052675 bytes (past 1 MiB)",
+      "params": {
+        "format": "signed"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "\u00124Vx\t"
+          }
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "09",
+          "offset": "1052674",
+          "nibble": "9"
+        }
+      }
+    },
+    {
+      "name": "signed, low: 1052675 bytes (past 1 MiB)",
+      "params": {
+        "format": "signed",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "\u00124Vx\t"
+          }
+        }
+      },
+      "error": {
+        "key": "encode.bcd.decode.errors.notSign",
+        "values": {
+          "byte": "09",
+          "offset": "1052674",
+          "nibble": "0"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 1052675 bytes (past 1 MiB)",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "repeat",
+            "size": 1052675,
+            "text": "\u0001\u0005\t"
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "sha256": "f605aecd87e8152a0c06f31cf5f94bc6caabf97fc91ebadef00e9d0c11bc8e62"
+        }
+      }
+    }
+  ]
+}

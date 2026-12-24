@@ -443,7 +443,12 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir, const std::string&
                         vc.types[k] = parseType(v.get<std::string>());
                 }
                 if (c.contains("out")) {
-                    for (auto& [k, v] : c["out"].items()) vc.outputs[k] = readValue(v, vdir);
+                    for (auto& [k, v] : c["out"].items()) {
+                        if (v.is_object() && v.contains("error"))
+                            vc.outputErrors[k] = readExpectedError(v["error"]);
+                        else
+                            vc.outputs[k] = readValue(v, vdir);
+                    }
                 }
                 if (c.contains("error")) {
                     ExpectedError e = readExpectedError(c["error"]);
@@ -461,9 +466,10 @@ std::vector<OpVectors> loadVectors(const std::string& opsDir, const std::string&
                 vc.keep = c.value("keep", false);
                 // A kept case with no expectation is an oracle's input: its outputs are only
                 // written out (keepOutput), and the oracle outside the engine checks them
-                bool keptOnly = vc.keep && vc.errorKey.empty() && vc.outputs.empty() && !vc.back;
-                if (!keptOnly && (vc.back ? !(vc.errorKey.empty() && vc.outputs.empty())
-                                          : vc.errorKey.empty() == vc.outputs.empty())) {
+                const bool noOut = vc.outputs.empty() && vc.outputErrors.empty();
+                bool keptOnly = vc.keep && vc.errorKey.empty() && noOut && !vc.back;
+                if (!keptOnly &&
+                    (vc.back ? !(vc.errorKey.empty() && noOut) : vc.errorKey.empty() == noOut)) {
                     throw std::runtime_error(vc.file + ": \"" + vc.name +
                                              "\" needs out, error or back, one of them");
                 }

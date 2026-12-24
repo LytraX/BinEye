@@ -1,0 +1,7934 @@
+{
+  "source": "scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's text in Python's integers, by an oracle held to the standard's own examples first",
+  "made": true,
+  "finePieces": true,
+  "cases": [
+    {
+      "name": "packed, zeroFirst: an empty text",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: 0",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: 7",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "07"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: 00",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: 0123456789",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0123456789"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: 90210",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "090210"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: 59",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "59"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "59"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: 593",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "593"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0593"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: 5938488367484258",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "5938488367484258"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5938488367484258"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: 59384883674842583",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "59384883674842583"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "059384883674842583"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: 255 digits",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "593848836748425830330386721695177893833563256913241644192638222059262541863689275790782063469109159154546070420312581671564796136122816559585797559906852682501078457068930313637236368656036599398716211833799215230938876705385547171898383241641797705128549"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0593848836748425830330386721695177893833563256913241644192638222059262541863689275790782063469109159154546070420312581671564796136122816559585797559906852682501078457068930313637236368656036599398716211833799215230938876705385547171898383241641797705128549"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '1 2', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "012345"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '9  0', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '12.5' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '12\\n' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '1٣' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '4x' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '7😀' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '1-2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '1é2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '1\\t2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '12 a' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '1\\xa02' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '1\\u202f2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: a byte of Latin-1 is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: a lone continuation byte is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: half a character at the end is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: a byte no character has is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: a surrogate is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: an overlong zero is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '-1', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: ' +12', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": " +12"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"+\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst: '-', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: an empty text",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 0",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 7",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "70"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 00",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 0123456789",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1032547698"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 90210",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "902001"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 22",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "22"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "22"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 225",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "225"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2052"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 2258693052589044",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "2258693052589044"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2285960325850944"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 22586930525890449",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "22586930525890449"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "205268395052984094"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: 255 digits",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "225869305258904499660616524954777125538124905044894418272166529828703571534924962192911814539179936218817947592448863254638730698737198669242008853366115204495400551088793960165860463243834038196884722982906412249333976639402093595862141829647272219992648"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2052683950529840946906165642597477215583219450408449142827615692287830755143299426919211185493719963128871495729448836526483376089371789662924008835631651024459045015807839691056684036428343301869887422899260142294339367364920905359681214286974722291996284"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '1 2', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "21"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "103254"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '9  0', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "09"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '12.5' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '12\\n' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '1٣' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '4x' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '7😀' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '1-2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '1é2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '1\\t2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '12 a' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '1\\xa02' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '1\\u202f2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: a byte of Latin-1 is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: a lone continuation byte is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: half a character at the end is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: a byte no character has is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: a surrogate is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: an overlong zero is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '-1', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: ' +12', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": " +12"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"+\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroFirst, low: '-', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroFirst",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: an empty text",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 0",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 7",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "70"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 00",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 0123456789",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0123456789"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 90210",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "902100"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 63",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "63"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "63"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 633",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "633"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6330"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 6338409030512838",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "6338409030512838"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6338409030512838"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 63384090305128388",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "63384090305128388"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "633840903051283880"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: 255 digits",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "633840903051283887397196079352677029212297466878104584224350165847156434875784055819240133573197549881812302228962806373437847434084689334938322519047856880554357289972598143667994655944012919787256650384641287262856236192981312138164257954022999135364486"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "6338409030512838873971960793526770292122974668781045842243501658471564348757840558192401335731975498818123022289628063734378474340846893349383225190478568805543572899725981436679946559440129197872566503846412872628562361929813121381642579540229991353644860"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '1 2', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "123450"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '9  0', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '12.5' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '12\\n' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '1٣' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '4x' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '7😀' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '1-2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '1é2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '1\\t2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '12 a' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '1\\xa02' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '1\\u202f2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: a byte of Latin-1 is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: a lone continuation byte is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: half a character at the end is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: a byte no character has is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: a surrogate is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: an overlong zero is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '-1', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: ' +12', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": " +12"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"+\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast: '-', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: an empty text",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 0",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 7",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "07"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 00",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 0123456789",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1032547698"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 90210",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "091200"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 40",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "40"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "04"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 403",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "403"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0403"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 4039400307071360",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "4039400307071360"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0493043070703106"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 40394003070713603",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "40394003070713603"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "049304307070310603"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: 255 digits",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "403940030707136035445884889594560397664795218941965472425141529531827042149534842820227162938419693789563919373630468052068093850103815872532767022591138422760270790548532162458395594567287211015330350195641398170299889265410809337967754695796978263822172"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0493043070703106534485488859496530796674591298146945272415142559132807244159434882022217263948919673986593917363036408256008395810301885273572762052193148226720079750843512265438599554768227111035035310594631897120998829561480903397765764599796876283227102"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '1 2', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "21"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "214305"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '9  0', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "09"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '12.5' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '12\\n' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '1٣' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '4x' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '7😀' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '1-2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '1é2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '1\\t2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '12 a' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '1\\xa02' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '1\\u202f2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: a byte of Latin-1 is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: a lone continuation byte is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: half a character at the end is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: a byte no character has is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: a surrogate is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: an overlong zero is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '-1', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: ' +12', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": " +12"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"+\""
+        }
+      }
+    },
+    {
+      "name": "packed, zeroLast, low: '-', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "zeroLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: an empty text",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 0",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0f"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 7",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7f"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 00",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 0123456789",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0123456789"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 90210",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90210f"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 95",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "95"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "95"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 950",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "950"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "950f"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 9504214886239059",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "9504214886239059"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "9504214886239059"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 95042148862390595",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "95042148862390595"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "95042148862390595f"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: 255 digits",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "950421488623905959346330431712443720878666638227195563750451570915448371953775850702458574549306104587718281454145102369520821438467861248304188539498160573115791675748671703005610387435523275919295192714222712212685451650543120750236999493260673498324009"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "950421488623905959346330431712443720878666638227195563750451570915448371953775850702458574549306104587718281454145102369520821438467861248304188539498160573115791675748671703005610387435523275919295192714222712212685451650543120750236999493260673498324009f"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '1 2', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12345f"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '9  0', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '12.5' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '12\\n' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '1٣' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '4x' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '7😀' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '1-2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '1é2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '1\\t2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '12 a' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '1\\xa02' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '1\\u202f2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: a byte of Latin-1 is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: a lone continuation byte is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: half a character at the end is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: a byte no character has is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: a surrogate is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: an overlong zero is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '-1', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: ' +12', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": " +12"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"+\""
+        }
+      }
+    },
+    {
+      "name": "packed, fLast: '-', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: an empty text",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 0",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f0"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 7",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f7"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 00",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 0123456789",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1032547698"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 90210",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0912f0"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 62",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "62"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "26"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 621",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "621"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "26f1"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 6210630711345780",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "6210630711345780"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2601367011437508"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 62106307113457805",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "62106307113457805"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2601367011437508f5"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: 255 digits",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "621063071134578050769919480143083301124688660631210053485639973425671425304434893694576470880911113075124977887804429782158113202287184505063538218261503888184057024285937379259081988285420225268529480052890405178220818820526195005060210383405067351585231"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "26013670114375080567999184103480331021648866601312003584659379435276415203444398634975460788901111035721947788874024792851183102227881545060538312281605838881047520245839379752091889285824205262589284002598405071280218880225165900050612303804057653515832f1"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '1 2', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "21"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2143f5"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '9  0', its spaces skipped",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "09"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '12.5' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '12\\n' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '1٣' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '4x' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '7😀' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '1-2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '1é2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '1\\t2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '12 a' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '1\\xa02' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '1\\u202f2' is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: a byte of Latin-1 is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: a lone continuation byte is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: half a character at the end is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: a byte no character has is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: a surrogate is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: an overlong zero is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '-1', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: ' +12', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": " +12"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"+\""
+        }
+      }
+    },
+    {
+      "name": "packed, fLast, low: '-', a sign, is refused",
+      "params": {
+        "format": "packed",
+        "odd": "fLast",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "signed, c: 0",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: 7",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: 00",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: 0123456789",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00123456789c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: 90210",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90210c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: 56",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "56"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "056c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: 566",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "566"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "566c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: 5666530059636475",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "5666530059636475"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "05666530059636475c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: 56665300596364755",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "56665300596364755"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "56665300596364755c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: 255 digits",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "566653005963647559915078193638787476289197746864202967172431501071738371115585973998114566747028247110991160916543677419398041500907631698436978100573260526497623864590624011762962255958555592873659021667610912757062538991261492671654592810380234130553361"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "566653005963647559915078193638787476289197746864202967172431501071738371115585973998114566747028247110991160916543677419398041500907631698436978100573260526497623864590624011762962255958555592873659021667610912757062538991261492671654592810380234130553361c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: +0",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "+0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: +7",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "+7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: +42",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "+42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "042c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: +001",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "+001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "001c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: +123456789",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "+123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "123456789c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: -0",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "-0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0d"
+        }
+      }
+    },
+    {
+      "name": "signed, c: -7",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "-7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7d"
+        }
+      }
+    },
+    {
+      "name": "signed, c: -42",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "-42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "042d"
+        }
+      }
+    },
+    {
+      "name": "signed, c: -001",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "-001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "001d"
+        }
+      }
+    },
+    {
+      "name": "signed, c: -123456789",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "-123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "123456789d"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '1 2', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "012c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12345c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '9  0', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "090c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '12.5' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '12\\n' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '1٣' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '4x' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '7😀' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '1-2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '1é2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '1\\t2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '12 a' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '1\\xa02' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '1\\u202f2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c: a byte of Latin-1 is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c: a lone continuation byte is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "signed, c: half a character at the end is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c: a byte no character has is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c: a surrogate is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c: an overlong zero is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c: ' -12', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": " -12"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "012d"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '- 1 2', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "- 1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "012d"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '+ 123', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "+ 123"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "123c"
+        }
+      }
+    },
+    {
+      "name": "signed, c: '' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, c: '+' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "+"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, c: '-' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, c: '  ' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "  "
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, c: '- ' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "- "
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, c: two signs",
+      "params": {
+        "format": "signed",
+        "plain": "c"
+      },
+      "in": {
+        "in": {
+          "text": "+-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 0",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c0"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 7",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c7"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 00",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00c0"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 0123456789",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0021436587c9"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 90210",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0912c0"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 55",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "55"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "50c5"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 551",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "551"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "55c1"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 5510117676281501",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "5510117676281501"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5015107176261805c1"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 55101176762815018",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "55101176762815018"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "5501116767825110c8"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: 255 digits",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "551011767628150189097286268799695137985897473694288854277698378932819464961312399220328929177484542961135788434583002444190692259373418057940779752821121909299744277167738795574871246482425650670726221547919139165700703172922982603956411791857031330454440"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "55011167678251109890276862789996157389857974634982884572678973982318494669312193290223989271474845921631758834543800424491602952393714087549709757821221919092794472177637785975841742462824650576706222517419199361750007132729922806936514711958071333404544c0"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: +0",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c0"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: +7",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c7"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: +42",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "40c2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: +001",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00c1"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: +123456789",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "21436587c9"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: -0",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d0"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: -7",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d7"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: -42",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "40d2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: -001",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00d1"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: -123456789",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "21436587d9"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '1 2', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10c2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2143c5"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '9  0', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90c0"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '12.5' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '12\\n' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '1٣' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '4x' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '7😀' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '1-2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '1é2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '1\\t2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '12 a' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '1\\xa02' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '1\\u202f2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: a byte of Latin-1 is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: a lone continuation byte is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: half a character at the end is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: a byte no character has is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: a surrogate is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: an overlong zero is refused",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: ' -12', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": " -12"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10d2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '- 1 2', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "- 1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10d2"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '+ 123', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+ 123"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "21c3"
+        }
+      }
+    },
+    {
+      "name": "signed, c, low: '' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, c, low: '+' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, c, low: '-' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, c, low: '  ' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "  "
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, c, low: '- ' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "- "
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, c, low: two signs",
+      "params": {
+        "format": "signed",
+        "plain": "c",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 0",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 7",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 00",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 0123456789",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00123456789f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 90210",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90210f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 39",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "39"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "039f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 391",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "391"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "391f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 3915591187100964",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "3915591187100964"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "03915591187100964f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 39155911871009643",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "39155911871009643"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "39155911871009643f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: 255 digits",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "391559118710096433681825107285663104104359306642347541135492002051407974954495759065560623468028942355286951567247447289951580817336976781551776974029319215254951093564622168957909110874154375945935593479145411433771457078403430104416485662341289117954025"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "391559118710096433681825107285663104104359306642347541135492002051407974954495759065560623468028942355286951567247447289951580817336976781551776974029319215254951093564622168957909110874154375945935593479145411433771457078403430104416485662341289117954025f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: +0",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "+0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0c"
+        }
+      }
+    },
+    {
+      "name": "signed, f: +7",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "+7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7c"
+        }
+      }
+    },
+    {
+      "name": "signed, f: +42",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "+42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "042c"
+        }
+      }
+    },
+    {
+      "name": "signed, f: +001",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "+001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "001c"
+        }
+      }
+    },
+    {
+      "name": "signed, f: +123456789",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "+123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "123456789c"
+        }
+      }
+    },
+    {
+      "name": "signed, f: -0",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "-0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0d"
+        }
+      }
+    },
+    {
+      "name": "signed, f: -7",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "-7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "7d"
+        }
+      }
+    },
+    {
+      "name": "signed, f: -42",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "-42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "042d"
+        }
+      }
+    },
+    {
+      "name": "signed, f: -001",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "-001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "001d"
+        }
+      }
+    },
+    {
+      "name": "signed, f: -123456789",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "-123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "123456789d"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '1 2', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "012f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "12345f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '9  0', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "090f"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '12.5' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '12\\n' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '1٣' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '4x' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '7😀' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '1-2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '1é2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '1\\t2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '12 a' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '1\\xa02' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '1\\u202f2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f: a byte of Latin-1 is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f: a lone continuation byte is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "signed, f: half a character at the end is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f: a byte no character has is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f: a surrogate is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f: an overlong zero is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f: ' -12', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": " -12"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "012d"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '- 1 2', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "- 1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "012d"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '+ 123', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "+ 123"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "123c"
+        }
+      }
+    },
+    {
+      "name": "signed, f: '' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, f: '+' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "+"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, f: '-' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, f: '  ' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "  "
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, f: '- ' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "- "
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, f: two signs",
+      "params": {
+        "format": "signed",
+        "plain": "f"
+      },
+      "in": {
+        "in": {
+          "text": "+-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 0",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f0"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 7",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "f7"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 00",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00f0"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 0123456789",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0021436587f9"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 90210",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0912f0"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 11",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "11"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10f1"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 117",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "117"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "11f7"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 1176792330381760",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1176792330381760"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1071762933301867f0"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 11767923303817605",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "11767923303817605"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "1167973203837106f5"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: 255 digits",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "117679233038176052365288006168297363263086564964900969939703849433324056617645841549457253108569643737342927575203806950313460745354123024613759073124560597698647104513533609019779730983670666127193711434556080724419548414575300614409831257165712302894584"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "11679732038371062563258800168692373662036865944609909639793048493323046516675448519454273501589646737343927275253008960513430647354521034216739570134265507996687401543135639010799737903876606621173917414355060827449145484175350016449038217561752103824985f4"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: +0",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c0"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: +7",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "c7"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: +42",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "40c2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: +001",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00c1"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: +123456789",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "21436587c9"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: -0",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d0"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: -7",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "d7"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: -42",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-42"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "40d2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: -001",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-001"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00d1"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: -123456789",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "21436587d9"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '1 2', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10f2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "2143f5"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '9  0', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "90f0"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '12.5' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '12\\n' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '1٣' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '4x' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '7😀' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '1-2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '1é2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '1\\t2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '12 a' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '1\\xa02' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '1\\u202f2' is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: a byte of Latin-1 is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: a lone continuation byte is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: half a character at the end is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: a byte no character has is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: a surrogate is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: an overlong zero is refused",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: ' -12', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": " -12"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10d2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '- 1 2', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "- 1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "10d2"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '+ 123', its spaces skipped",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+ 123"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "21c3"
+        }
+      }
+    },
+    {
+      "name": "signed, f, low: '' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, f, low: '+' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, f, low: '-' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, f, low: '  ' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "  "
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, f, low: '- ' has no digits",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "- "
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.noDigits",
+        "values": {}
+      }
+    },
+    {
+      "name": "signed, f, low: two signs",
+      "params": {
+        "format": "signed",
+        "plain": "f",
+        "order": "low"
+      },
+      "in": {
+        "in": {
+          "text": "+-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "unpacked: an empty text",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": ""
+        }
+      },
+      "out": {
+        "out": {
+          "hex": ""
+        }
+      }
+    },
+    {
+      "name": "unpacked: 0",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 7",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "7"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "07"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 00",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "00"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 0123456789",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "0123456789"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00010203040506070809"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 90210",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "90210"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0900020100"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 64",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "64"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0604"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 649",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "649"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "060409"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 6493180087297407",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "6493180087297407"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "06040903010800000807020907040007"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 64931800872974072",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "64931800872974072"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0604090301080000080702090704000702"
+        }
+      }
+    },
+    {
+      "name": "unpacked: 255 digits",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "649318008729740727923509844595552752911794848991810486783941376938853172680099562437150570346759279135034610404598120393676755880474631595810507399902051788862558279616072410273975344458328773468033528917100420814446381734339927310295229427416395560498871"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "060409030108000008070209070400070207090203050009080404050905050502070502090101070904080408090901080100040806070803090401030706090308080503010702060800000909050602040307010500050700030406070509020709010305000304060100040004050908010200030903060706070505080800040704060301050905080100050007030909090002000501070808080602050508020709060106000702040100020703090705030404040508030208070703040608000303050208090107010000040200080104040406030801070304030309090207030100020905020209040207040106030905050600040908080701"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '1 2', its spaces skipped",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0102"
+        }
+      }
+    },
+    {
+      "name": "unpacked: ' 12 34 5 ', its spaces skipped",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": " 12 34 5 "
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0102030405"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '9  0', its spaces skipped",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "9  0"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0900"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '12.5' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "12.5"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\".\"",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '12\\n' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "12\n"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a line break",
+          "position": "3"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '1٣' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "1٣"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"٣\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '4x' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "4x"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"x\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '7😀' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "7😀"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"😀\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '1-2' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "1-2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"-\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '1é2' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "1é2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"é\"",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '1\\t2' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "1\t2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a tab",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '12 a' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "12 a"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "\"a\"",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '1\\xa02' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "a no-break space",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '1\\u202f2' is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "1 2"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "U+202F",
+          "position": "2"
+        }
+      }
+    },
+    {
+      "name": "unpacked: a byte of Latin-1 is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e931"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE9",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "unpacked: a lone continuation byte is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "3420313280"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0x80",
+          "position": "5"
+        }
+      }
+    },
+    {
+      "name": "unpacked: half a character at the end is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "342031e282"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xE2",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "unpacked: a byte no character has is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "342031ff"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xFF",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "unpacked: a surrogate is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "342031eda080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xED",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "unpacked: an overlong zero is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "hex": "342031c080"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.notDigit",
+        "values": {
+          "found": "the byte 0xC0",
+          "position": "4"
+        }
+      }
+    },
+    {
+      "name": "unpacked: '-1', a sign, is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "-1"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    },
+    {
+      "name": "unpacked: ' +12', a sign, is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": " +12"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"+\""
+        }
+      }
+    },
+    {
+      "name": "unpacked: '-', a sign, is refused",
+      "params": {
+        "format": "unpacked"
+      },
+      "in": {
+        "in": {
+          "text": "-"
+        }
+      },
+      "error": {
+        "key": "encode.bcd.encode.errors.sign",
+        "values": {
+          "found": "\"-\""
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+/**
+ * An op with several outputs whose one output failed on its own: that one's strip says why, and the
+ * others keep their values, whichever output it is.
+ */
+import '@i18n';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { BmError } from '@shared/tools/bitsmixer/client/errors';
+import { registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
+import { useEngineStore, type StripResult } from '@/bitsmixer/stores/engine-store';
+import { useOpenChain } from '@/bitsmixer/stores/open-chain';
+import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
+import { ResultStrip } from './result-strip';
+
+const mockRequest = jest.fn();
+jest.mock('@/bitsmixer/engine/runtime', () => ({
+  ...jest.requireActual<object>('@/bitsmixer/engine/runtime'),
+  runtime: { ensureClient: () => Promise.resolve({ request: mockRequest }), run: jest.fn() },
+}));
+
+const mockMissing = jest.fn<string | null, []>(() => null);
+jest.mock('@/bitsmixer/stores/ports', () => ({
+  ...jest.requireActual<object>('@/bitsmixer/stores/ports'),
+  missingInput: () => mockMissing(),
+}));
+
+const JWT = 'token.jwt.decode';
+const LEB = 'bridge.leb128.decode';
+const utf8 = (s: string) => new TextEncoder().encode(s);
+const failed = (key: string, node?: string) => ({
+  head: new Uint8Array(0),
+  size: null,
+  known: 0,
+  state: 'error' as const,
+  error: { key, values: {}, ...(node ? { node } : {}) },
+});
+
+/**
+ * A node of the op whose first output is `first`; `ports`: what the engine gives for the others;
+ * `instance`: the sheet is open from it
+ */
+function strips(
+  op: string,
+  first: StripResult | null,
+  ports: Record<string, unknown>,
+  instance?: string
+) {
+  cleanup();
+  const id = useSheetStore.getState().addNode({ kind: 'op', op }, { x: 0, y: 0 });
+  // Set after the node is made: the sheet of an instance can't be changed
+  if (instance)
+    useOpenChain.setState({
+      levels: [{ chain: { id: 'a.b.c', hash: 'sha256:0' }, instance, sourceIds: new Map() }],
+    });
+  useEngineStore.getState().setKeys({ [id]: 'k1' });
+  if (first) useEngineStore.getState().setResult(id, { ...first, key: 'k1' });
+  mockRequest.mockImplementation((_node: string, port: string) => {
+    const answer = ports[port];
+    return {
+      result: ArrayBuffer.isView(answer)
+        ? Promise.resolve({ bytes: answer, size: answer.byteLength, state: 'done' })
+        : answer instanceof Error
+          ? Promise.reject(answer)
+          : new Promise(() => undefined),
+      cancel: jest.fn(),
+    };
+  });
+  const outputs = specOf(op)?.outputs ?? [];
+  const { container } = render(
+    <>
+      {outputs.map((o, i) => (
+        <ResultStrip key={o.id} nodeId={id} opId={op} {...(i ? { port: o.id } : {})} />
+      ))}
+    </>
+  );
+  return {
+    id,
+    text: (port: string) =>
+      container.querySelector(`[data-bm-result-port="${port}"]`)?.textContent ?? null,
+  };
+}
+
+const own = (key: string, node?: string) => new BmError('op-error', key, { key, values: {}, node });
+const value = (head: Uint8Array): StripResult => ({
+  head,
+  size: head.length,
+  known: head.length,
+  state: 'done',
+});
+
+beforeAll(() => registerOpTexts());
+beforeEach(() => {
+  useSheetStore.getState().reset();
+  useEngineStore.getState().reset();
+  mockRequest.mockReset();
+  mockMissing.mockReturnValue(null);
+});
+afterEach(() => {
+  cleanup();
+  useOpenChain.setState({ levels: [] });
+});
+
+describe('the strip of one output of several', () => {
+  it('says its own error when it alone failed', async () => {
+    const s = strips(JWT, value(utf8('{"alg":"none"}')), {
+      payload: own('token.jwt.decode.errors.payloadNotJson'),
+    });
+    await waitFor(() => expect(s.text('payload')).toMatch(/JSON/));
+    expect(s.text('payload')).not.toContain('working');
+  });
+
+  it('says it inside an open instance too, where the engine names the node by its path', async () => {
+    const s = strips(
+      JWT,
+      value(utf8('{}')),
+      { payload: own('token.jwt.decode.errors.payloadNotJson', 'i1/n1') },
+      'i1'
+    );
+    expect(s.id).toBe('n1');
+    await waitFor(() => expect(s.text('payload')).toMatch(/JSON/));
+    expect(s.text('payload')).not.toContain('n1');
+  });
+
+  it('keeps its value when the first output alone failed', async () => {
+    const s = strips(LEB, failed('bridge.leb128.decode.errors.noNumbers'), {
+      rest: utf8('ab'),
+    });
+    expect(s.text('first')).toMatch(/There are no bytes/);
+    await waitFor(() => expect(s.text('rest')).toContain('61 62'));
+  });
+
+  it('says the node’s error when the whole node failed, and an upstream one as such', async () => {
+    const key = 'token.jwt.decode.errors.payloadNotJson';
+    const s = strips(JWT, failed(key), { payload: own(key) });
+    await waitFor(() => expect(mockRequest).toHaveBeenCalled());
+    expect(s.text('payload')).toMatch(/JSON/);
+
+    mockRequest.mockClear();
+    const other = strips(JWT, failed('engine.errors.ioError', 'n99'), {});
+    expect(other.text('payload')).toContain('n99');
+    expect(mockRequest).not.toHaveBeenCalled();
+  });
+
+  it('works while its value is on its way', async () => {
+    const s = strips(LEB, value(new Uint8Array([0, 0, 8, 0, 5])), {});
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(s.text('rest')).toContain('working');
+    expect(strips(LEB, null, {}).text('rest')).toContain('working');
+  });
+
+  it('waits for its input', () => {
+    mockMissing.mockReturnValue('in');
+    expect(strips(LEB, null, {}).text('rest')).toBe('no input');
+  });
+});

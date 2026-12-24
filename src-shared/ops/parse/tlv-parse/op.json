@@ -1,0 +1,73 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "parse.tlv.parse",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "parse",
+  "aliases": [
+    "tlv",
+    "tag length value",
+    "type length value",
+    "ltv",
+    "apdu",
+    "dhcp",
+    "emv",
+    "ber-tlv",
+    "iso 7816",
+    "smart card",
+    "radius",
+    "tls extensions"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "bytes" }],
+  "outputs": [{ "id": "out", "type": "record" }],
+  "params": [
+    {
+      "id": "form",
+      "type": "enum",
+      "values": ["fixed", "emv"],
+      "default": "fixed",
+      "control": "segmented"
+    },
+    {
+      "id": "tagSize",
+      "type": "enum",
+      "values": ["t1", "t2", "t4"],
+      "default": "t1",
+      "control": "segmented",
+      "visibleWhen": { "param": "form", "equals": "fixed" }
+    },
+    {
+      "id": "lengthSize",
+      "type": "enum",
+      "values": ["l1", "l2", "l4"],
+      "default": "l1",
+      "control": "segmented",
+      "visibleWhen": { "param": "form", "equals": "fixed" }
+    },
+    {
+      "id": "order",
+      "type": "enum",
+      "values": ["big", "little"],
+      "default": "big",
+      "control": "segmented",
+      "visibleWhen": { "param": "form", "equals": "fixed" }
+    },
+    {
+      "id": "lengthCounts",
+      "type": "enum",
+      "values": ["value", "all"],
+      "default": "value",
+      "control": "segmented",
+      "visibleWhen": { "param": "form", "equals": "fixed" }
+    }
+  ],
+  "shape": "whole",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

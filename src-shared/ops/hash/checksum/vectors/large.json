@@ -1,0 +1,339 @@
+{
+  "source": "scripts/bitsmixer/protocol-oracle.py: each expected value worked out from the standard's text in Python's integers, by an oracle held to the standard's own examples first",
+  "made": true,
+  "cases": [
+    {
+      "name": "sum8, none, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "sum8",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2990
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080072"
+        }
+      }
+    },
+    {
+      "name": "sum8, ones, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "sum8",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2991
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080047"
+        }
+      }
+    },
+    {
+      "name": "sum8, twos, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "sum8",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2992
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002080086"
+        }
+      }
+    },
+    {
+      "name": "sum16, none, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "sum16",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2993
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000e2c9"
+        }
+      }
+    },
+    {
+      "name": "sum16, ones, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "sum16",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2994
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100008e0"
+        }
+      }
+    },
+    {
+      "name": "sum16, twos, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "sum16",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2995
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000210003b64"
+        }
+      }
+    },
+    {
+      "name": "sum32, none, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "sum32",
+        "complement": "none"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2996
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220000efefe07"
+        }
+      }
+    },
+    {
+      "name": "sum32, ones, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "sum32",
+        "complement": "ones"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2997
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000ff4c01f8"
+        }
+      }
+    },
+    {
+      "name": "sum32, twos, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "sum32",
+        "complement": "twos"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2998
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000220008197fef7"
+        }
+      }
+    },
+    {
+      "name": "xor8, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "xor8"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 2999
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00020800b5"
+        }
+      }
+    },
+    {
+      "name": "internet, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "internet"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3000
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002100033d1"
+        }
+      }
+    },
+    {
+      "name": "fletcher16, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "fletcher16"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3001
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00021000196c"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, little, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "fletcher32",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3002
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "00022000b9737385"
+        }
+      }
+    },
+    {
+      "name": "fletcher32, big, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "fletcher32",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3003
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002200074b39e6a"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, little, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "fletcher64",
+        "order": "little"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3004
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "000240005e58b2cc933beb49"
+        }
+      }
+    },
+    {
+      "name": "fletcher64, big, 1052675 bytes (past 1 MiB)",
+      "params": {
+        "kind": "fletcher64",
+        "order": "big"
+      },
+      "in": {
+        "in": {
+          "generate": {
+            "pattern": "random",
+            "size": 1052675,
+            "seed": 3005
+          }
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0002400023bb66ab4211c087"
+        }
+      }
+    }
+  ]
+}

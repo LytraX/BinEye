@@ -33,6 +33,7 @@ import { isList } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
+import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -96,7 +97,7 @@ function EntropyMonitorViewImpl({
   const sourceTitle = useSheetStore(s =>
     source ? nodeTitle(s.nodes.find(n => n.id === source)) : ''
   );
-  const sourceResult = useEngineStore(s => (engineSource ? s.results[engineSource] : undefined));
+  const wired = useOutputState(engineSource, sourcePort);
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
   );
@@ -111,7 +112,7 @@ function EntropyMonitorViewImpl({
   const listView = useListView(
     engineSource,
     sourcePort,
-    isListValue && !!source && !noInput && !sourceCancelled && !sourceResult?.error,
+    isListValue && !!source && !noInput && !sourceCancelled && !wired?.error,
     sharedListKey(node.id, input)
   );
   const stateKey = pageStateKey(node.id);
@@ -128,7 +129,7 @@ function EntropyMonitorViewImpl({
   const freq = useByteCounts(node.id, active && !entropyMode, epoch);
 
   // The value's size, once its node has it: the blocks across, the last one's end
-  const size = isListValue ? itemSize : (sourceResult?.size ?? null);
+  const size = isListValue ? itemSize : (wired?.value?.size ?? null);
   const total = entropyMode ? (size !== null ? blocksOfSize(size, blockSize) : blocks.count) : 256;
   const [hover, setHover] = useState<{ x: number; index: number } | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -253,7 +254,7 @@ function EntropyMonitorViewImpl({
   if (!source) empty = t('tools.bitsmixer.nodes.entropy.noInput');
   else if (noInput) empty = t('tools.bitsmixer.strip.noInput');
   else if (sourceCancelled) empty = t('tools.bitsmixer.strip.cancelled');
-  else if (sourceResult?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
+  else if (wired?.error) empty = t('tools.bitsmixer.strip.upstream', { node: sourceTitle });
   else if (isListValue && listView.list.state === 'error') empty = errorText(listView.list.error);
   else if (listEmpty) empty = t('tools.bitsmixer.list.noItems');
   else if (error) empty = errorText(error);

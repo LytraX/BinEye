@@ -1,0 +1,43 @@
+{
+  "title": "BCD encode",
+  "description": "Writes a text's decimal digits as BCD, each digit in four bits: 1234 is the two bytes 12 34. Packed holds two digits a byte, signed packed ends with a sign, and unpacked holds one digit a byte.",
+  "ports": {
+    "in": {
+      "label": "Digits",
+      "tooltip": "The digits 0 to 9 as text, with spaces anywhere between them, or a list of such texts. Signed packed also takes a + or - before the digits"
+    },
+    "out": { "label": "BCD", "tooltip": "The digits' bytes" }
+  },
+  "params": {
+    "format": {
+      "label": "Format",
+      "tooltip": "Packed: two digits a byte. Signed packed: the same with the sign in the last half byte, C for plus and D for minus (COMP-3). Unpacked: one digit a byte, 00 to 09",
+      "values": { "packed": "Packed", "signed": "Signed packed", "unpacked": "Unpacked" }
+    },
+    "order": {
+      "label": "Digit order",
+      "tooltip": "Which half of a byte has the first of its two digits: 12 is the byte 12 with the high half first, and 21 with the low half first, as phone numbers are stored in GSM",
+      "values": { "high": "High half first", "low": "Low half first" }
+    },
+    "odd": {
+      "label": "Odd digits",
+      "tooltip": "What fills the last byte of an odd number of digits. 123 is 01 23 with a zero first, 12 30 with a zero last and 12 3F with an F last",
+      "values": { "zeroFirst": "Zero first", "zeroLast": "Zero last", "fLast": "F last" }
+    },
+    "plain": {
+      "label": "Without a sign",
+      "tooltip": "The sign written for a number without one: C, a plus, or F, unsigned",
+      "values": { "c": "C", "f": "F" }
+    }
+  },
+  "errors": {
+    "notDigit": "Character {{position}} is {{found}}, not a digit",
+    "sign": "The number starts with {{found}}: choose Signed packed to keep its sign, or take it out",
+    "noDigits": "There are no digits to give a sign to"
+  },
+  "examples": {
+    "price": "A signed number: its digits, then C for plus or D for minus.",
+    "phone": "A phone number as GSM stores it: the low half of each byte first, and F after an odd number of digits.",
+    "point-refused": "A decimal point is refused: take it out of the text first."
+  }
+}

@@ -24,11 +24,12 @@ import {
   type SaveWatch,
 } from '@/bitsmixer/features/document/links';
 import { nodeTitle } from '@/bitsmixer/features/nodes/node-look';
+import { outputRead } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { missingInput } from '@/bitsmixer/stores/ports';
-import { wiredPort, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
+import { isNamedChainOutput, wiredPort, wiredSource } from '@shared/tools/bitsmixer/edit/wires';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
@@ -333,7 +334,10 @@ function blockedValue(monitor: string, input?: BmEdge['to']): MonitorValue | nul
   return value;
 }
 
-/** Why the monitor's save is greyed now, or null */
+/**
+ * Why the monitor's save is greyed now, or null. An output that failed beside its node's first
+ * isn't known here (`useMonitorSaveBlocked` asks for it): its save fails with its error
+ */
 export function monitorSaveBlocked(monitor: string, input?: BmEdge['to']): SaveBlocked {
   const text = input ? undefined : useMonitorTexts.getState().texts[monitor];
   if (text) return text.pieces ? null : 'noValue';
@@ -343,8 +347,22 @@ export function monitorSaveBlocked(monitor: string, input?: BmEdge['to']): SaveB
     wired: v !== null,
     missingInput: v?.missing ?? false,
     cancelled: v ? engine.cancelled[v.node] === true : false,
-    failed: v ? !!engine.results[v.node]?.error : false,
+    failed: v ? stripFailed(v) : false,
   });
+}
+
+/** Whether the strip of the value's node says that the value failed */
+function stripFailed({ node, port }: MonitorValue): boolean {
+  const engine = useEngineStore.getState();
+  const chainOutput = isNamedChainOutput(useSheetStore.getState(), node, port);
+  return outputRead(chainOutput, engine, node, port) === 'strip' && !!engine.results[node]?.error;
+}
+
+/** The output the monitor's save writes, as [its node, its port] in JSON; '' when it writes none */
+export function savedOutput(monitor: string, input?: BmEdge['to']): string {
+  if (!input && useMonitorTexts.getState().texts[monitor]) return '';
+  const v = blockedValue(monitor, input);
+  return v ? JSON.stringify([v.node, v.port]) : '';
 }
 
 let runsMade = 0;
