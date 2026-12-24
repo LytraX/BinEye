@@ -37,6 +37,7 @@ import { onNodeSelect, useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useSheetsStore } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore } from '@/bitsmixer/stores/source-store';
 import { BitsMixerSheet } from './bitsmixer-sheet';
+import { sheetFrames } from './shown-sheet';
 
 jest.mock('@assets/bitsmixericon.svg?react', () => () => null, { virtual: true });
 jest.mock('@assets/wordsicon.svg?react', () => () => null, { virtual: true });
@@ -114,7 +115,7 @@ dragMovesOrSelects(three, {
 });
 menuOfSeveral(three);
 const settle = () => act(() => flushHistory());
-framesOnSheet(() => ({ ...three(), frames: () => sheet().frames, actions: sheet, settle }));
+framesOnSheet(sheetFrames, () => ({ ...three(), settle }));
 barOfSeveral(three, [
   'Collapse into a chain',
   'Save to library…',

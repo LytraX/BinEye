@@ -36,11 +36,11 @@ export function useFrameGestures(
     interface Gesture {
       move(dx: number, dy: number, e: MouseEvent): void;
       drop(frames: CanvasFrames): void;
-      /** What it moved goes back */
+      /** The nodes it moved go back */
       undo?(): void;
     }
 
-    const start = (e: React.MouseEvent, gesture: () => Gesture | null) => {
+    const start = (e: React.MouseEvent, id: string, gesture: () => Gesture | null) => {
       const { frames, sheetKey, spacePressed } = latest.current;
       if (e.button !== 0 || spacePressed || !frames) return;
       e.stopPropagation();
@@ -50,7 +50,12 @@ export function useFrameGestures(
       let running: Gesture | null = null;
       let dragging = false;
       const sameSheet = () => latest.current.sheetKey === sheetKey;
-      const showSaved = () => engine.setFramePlaces(frames.list());
+      const showSaved = () => {
+        running?.undo?.();
+        engine.setFramePlaces(
+          frames.list().map(({ id, x, y, width, height }) => ({ id, x, y, width, height }))
+        );
+      };
 
       startSession({
         onMove(ev) {
@@ -68,14 +73,13 @@ export function useFrameGestures(
         },
         onEnd() {
           if (!running || !sameSheet()) return;
-          running.drop(frames);
-          showSaved();
+          const saved = frames.list();
+          // An undo or an agent's edit can take the frame away while it is held
+          if (saved.some(frame => frame.id === id)) running.drop(frames);
+          if (frames.list() === saved) showSaved();
         },
         onEscape() {
-          if (running && sameSheet()) {
-            running.undo?.();
-            showSaved();
-          }
+          if (running && sameSheet()) showSaved();
           return true;
         },
       });
@@ -83,7 +87,7 @@ export function useFrameGestures(
 
     return {
       onBarDown: (e, id) =>
-        start(e, () => {
+        start(e, id, () => {
           const all = engine.getFrameRects();
           const frame = all.find(f => f.id === id);
           if (!frame) return null;
@@ -116,7 +120,7 @@ export function useFrameGestures(
         }),
 
       onEdgeDown: (e, id, edge) =>
-        start(e, () => {
+        start(e, id, () => {
           const frame = engine.getFrameRects().find(f => f.id === id);
           if (!frame) return null;
           let place = frame;

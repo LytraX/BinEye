@@ -1,7 +1,6 @@
 /** Frames, held to the same on every tool's own sheet, through its page */
 import { act, fireEvent } from '@testing-library/react';
 import { useEditPopperStore } from '@ui/edit-popper/edit-popper-store';
-import type { SheetFrame } from '@shared/format/common/frames';
 import {
   barButton,
   click,
@@ -16,11 +15,9 @@ import {
   rightClick,
   type SheetOfThree,
 } from '../canvas/several-nodes-test-utils';
-import type { FrameActions } from './frame-store';
+import { drawnFrames, type CanvasFrames } from './canvas-frames';
 
 export interface FramedSheet extends SheetOfThree {
-  frames(): readonly SheetFrame[];
-  actions(): FrameActions;
   /** What was done until now is a step of its own */
   settle(): void;
 }
@@ -38,7 +35,8 @@ const typeTitle = (title: string) =>
     editor().closePopper();
   });
 
-export function framesOnSheet(sheet: () => FramedSheet) {
+export function framesOnSheet(canvasFrames: CanvasFrames, tool: () => FramedSheet) {
+  const sheet = () => ({ ...tool(), frames: canvasFrames.list, actions: canvasFrames.actions });
   const places = () =>
     sheet()
       .nodes()
@@ -199,6 +197,48 @@ export function framesOnSheet(sheet: () => FramedSheet) {
       }
       sheet().history('undo');
       expect(sheet().frames()[0].title).toBeUndefined();
+    });
+
+    it('undone while it is held, is gone, and its nodes are drawn where they are', () => {
+      const drawn = () =>
+        sheet()
+          .nodes()
+          .map(({ id }) => nodeElement(id).style.transform);
+      const before = [places(), drawn()];
+      frameTwo();
+      press(titleOf('f1'));
+      moveMouse(40, 40);
+      expect(drawn()).not.toEqual(before[1]);
+      sheet().history('undo');
+      expect(sheet().frames()).toEqual([]);
+      moveMouse(60, 60);
+      drop();
+      expect([places(), drawn()]).toEqual(before);
+      // Nothing came after the undo
+      sheet().history('redo');
+      expect(sheet().frames()).toHaveLength(1);
+      expect([places(), drawn()]).toEqual(before);
+    });
+
+    it('is drawn where it is after a drag that ends where it began', () => {
+      frameTwo();
+      const [, node] = [press(titleOf('f1')), nodeElement(sheet().a)];
+      const before = [frameOf('f1')?.style.transform, node.style.transform];
+      moveMouse(40, 40);
+      moveMouse(0, 0);
+      drop();
+      expect([frameOf('f1')?.style.transform, node.style.transform]).toEqual(before);
+    });
+
+    it('keeps its new colour on the minimap after a drag given up', () => {
+      frameTwo();
+      press(titleOf('f1'));
+      moveMouse(40, 40);
+      pressKey('Escape');
+      act(() => sheet().actions().changeFrame('f1', 'colourFrame', { colour: 'c6' }));
+      const { engine } = canvasFrames.canvas;
+      if (!engine) throw new Error('No canvas');
+      expect(drawnFrames(engine, canvasFrames)).toEqual(sheet().frames());
     });
 
     it('is resized by its edges and corners, never under 120 × 80, and moves no node', () => {

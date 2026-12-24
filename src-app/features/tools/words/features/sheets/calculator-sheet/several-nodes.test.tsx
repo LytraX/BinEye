@@ -27,7 +27,7 @@ import {
   useCalculatorStore,
   useDocumentStore,
 } from '@/words/stores';
-import { getCalculatorFrames } from '@/words/stores/calculator-store';
+import { sheetFrames } from '@/words/features/calculator/export/shown-sheet';
 import { setCalculatorSetting, useWordsSettingsStore } from '@/words/stores/words-settings';
 import { Surface } from '@/words/features/surface/surface';
 
@@ -101,7 +101,7 @@ dragMovesOrSelects(three, {
 });
 menuOfSeveral(three);
 const settle = () => act(() => flushHistory());
-framesOnSheet(() => ({ ...three(), frames: getCalculatorFrames, actions: store, settle }));
+framesOnSheet(sheetFrames, () => ({ ...three(), settle }));
 barOfSeveral(three, ['Select connected', 'Frame', 'Delete', 'Clear the selection']);
 
 it('the bar selects what the selected nodes are wired to', () => {
