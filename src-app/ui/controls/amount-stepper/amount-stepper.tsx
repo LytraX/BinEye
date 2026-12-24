@@ -90,7 +90,9 @@ export const AmountStepper: React.FC<{
   useEffect(() => setRefused(null), [shown]);
 
   const step = (delta: 1 | -1) => {
-    const next = stepAmount(shown, delta, min, max);
+    // From the number being typed, not from the one before it
+    const typed = draft !== null && draft !== settled && /^-?\d+$/.test(draft);
+    const next = stepAmount(typed ? Number(draft) : shown, delta, min, max);
     if (next === null) return;
     setRefused(null);
     onAmount(next);

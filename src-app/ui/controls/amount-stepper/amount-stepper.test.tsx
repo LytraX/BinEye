@@ -145,6 +145,20 @@ describe('AmountStepper', () => {
       expect(onAmount).toHaveBeenLastCalledWith(1);
     });
 
+    it('the arrows step from a number that is being typed', () => {
+      const { field, onAmount } = typed(7, 48);
+      fireEvent.change(field, { target: { value: '25' } });
+      fireEvent.keyDown(field, { key: 'ArrowUp' });
+      expect(onAmount.mock.calls).toEqual([[26]]);
+      expect(field).toHaveValue('26');
+      fireEvent.change(field, { target: { value: '99' } });
+      fireEvent.keyDown(field, { key: 'ArrowDown' });
+      expect(onAmount).toHaveBeenLastCalledWith(48);
+      fireEvent.change(field, { target: { value: '' } });
+      fireEvent.keyDown(field, { key: 'ArrowUp' });
+      expect(onAmount).toHaveBeenLastCalledWith(8);
+    });
+
     it('outside the range: not written, red, with the number field’s words', async () => {
       const { field, onAmount } = typed(2, 2);
       fireEvent.change(field, { target: { value: '3' } });
