@@ -155,7 +155,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - Saving into a read-only file or folder, or onto a full disk, says so.
 - On Linux with X11, BinEye's windows could open a little further left and higher at each start.
 - On Linux with Wayland, the monitor sidebar's window that opens again when BinEye starts stays behind the main one, without its focus, also when you clicked meanwhile.
-- Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
+- An exported picture on macOS has the values, the encodings and the numbers of Words in the sheet's font, and cuts a long value where the sheet does.- Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 
 ## 4.3.0 – 2026-12-22
 
