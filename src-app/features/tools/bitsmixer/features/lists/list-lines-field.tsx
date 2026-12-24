@@ -7,7 +7,7 @@
  * in the node with a line above it, and scrolls past it under the app's scrollbar; without one it
  * grows with its lines up to `maxRows`, framed, with its own grip.
  */
-import { useLayoutEffect, useRef } from 'react';
+import { useDeferredValue, useLayoutEffect, useMemo, useRef } from 'react';
 import cc from 'classcat';
 import { useTranslation } from 'react-i18next';
 import { FlexyScrollbar, type FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
@@ -34,7 +34,7 @@ export interface ListLinesFieldProps {
 }
 
 export function ListLinesField({
-  value,
+  value: latest,
   badLine,
   label,
   onChange,
@@ -50,14 +50,31 @@ export function ListLinesField({
   const marksRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const barRef = useRef<FlexyScrollbarHandle>(null);
-  const lines = splitLines(value);
+  // Typed in the sidebar with this one on screen too: the key is drawn there first
+  const deferred = useDeferredValue(latest);
+  const value = readOnly ? deferred : latest;
+  const lines = useMemo(() => splitLines(value), [value]);
+  const marks = useMemo(
+    () =>
+      badLine !== null &&
+      lines.map((line, i) => (
+        <div
+          key={i}
+          className={i + 1 === badLine ? styles.listFieldBad : undefined}
+          data-bm-list-bad-line={i + 1 === badLine ? i + 1 : undefined}
+        >
+          {line || ' '}
+        </div>
+      )),
+    [lines, badLine]
+  );
   const sized = height !== undefined;
   // A text's lines change its scroll height with nothing resized: the bar measures again, and the
   // marks keep the area's scroll (a shorter text pulls it back)
   useLayoutEffect(() => {
     barRef.current?.refresh();
     if (marksRef.current && textRef.current) marksRef.current.scrollTop = textRef.current.scrollTop;
-  }, [value, height]);
+  }, [value, height, badLine]);
   return (
     <div
       className={cc([
@@ -70,15 +87,7 @@ export function ListLinesField({
       {/* The lines again under the field, the refused one marked: the textarea draws the
           text, this only its mark (the same font and wrapping), scrolled with it */}
       <div ref={marksRef} className={styles.listFieldMarks} aria-hidden>
-        {lines.map((line, i) => (
-          <div
-            key={i}
-            className={i + 1 === badLine ? styles.listFieldBad : undefined}
-            data-bm-list-bad-line={i + 1 === badLine ? i + 1 : undefined}
-          >
-            {line || ' '}
-          </div>
-        ))}
+        {marks}
       </div>
       <textarea
         ref={textRef}
@@ -87,7 +96,7 @@ export function ListLinesField({
         value={value}
         rows={sized ? undefined : listFieldRows(lines.length, maxRows)}
         spellCheck={false}
-        placeholder={t('tools.bitsmixer.nodes.listInput.placeholder')}
+        placeholder={readOnly ? undefined : t('tools.bitsmixer.nodes.listInput.placeholder')}
         aria-label={label}
         onFocus={onFocus}
         onBlur={onBlur}
