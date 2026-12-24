@@ -37,12 +37,13 @@ inline constexpr ErrorId repeatNeverFails{"repeatNeverFails", true};
 inline constexpr ErrorId opUnknown{"opUnknown", true};
 inline constexpr ErrorId limitUnknown{"limitUnknown", true};
 // Lists (engine/list.h): a value that isn't a list this build reads; two lists of one
-// run with different lengths; a run per item that would give a list or a record per item (refused
-// on a wire)
+// run with different lengths; a run per item that would give a list, a record or an image per item
+// (refused on a wire)
 inline constexpr ErrorId listInvalid{"listInvalid", true};
 inline constexpr ErrorId listLengths{"listLengths", true};
 inline constexpr ErrorId listOfLists{"listOfLists", true};
 inline constexpr ErrorId listOfRecords{"listOfRecords", true};
+inline constexpr ErrorId listOfImages{"listOfImages", true};
 // Chains (engine/chain.h): an instance whose definition contains itself by id, is nested past
 // the depth limit, would pass the expanded graph's size limit, or isn't in the graph; repeat or
 // bypass on an instance whose definition has no pair; an item or a pass a request names that the
@@ -96,6 +97,9 @@ inline constexpr ErrorId all[] = {limitMemory,
                                   listLengths,
                                   listOfLists,
                                   listOfRecords,
+                                  listOfImages,
+                                  imageInvalid,
+                                  imageIndex,
                                   numberKind,
                                   numberInvalid,
                                   wiredFloat,

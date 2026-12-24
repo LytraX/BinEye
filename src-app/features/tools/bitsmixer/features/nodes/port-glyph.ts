@@ -5,7 +5,7 @@ import { itemOf } from '@shared/tools/bitsmixer/list-types';
 /**
  * A value type's glyph in its port's dot (4.1): `bytes` a filled square, `text` a hollow one (a ring
  * in the port's colour, the node's ground inside), `record` the ring with a filled square inside
- * (a box of fields), `bool` a diamond
+ * (a box of fields), `image` the ring with its lower half filled, `bool` a diamond
  */
 export function glyphOf(type: string): PortGlyph | undefined {
   // A list: its item type's glyph, stacked (portGlyph)
@@ -14,6 +14,7 @@ export function glyphOf(type: string): PortGlyph | undefined {
   if (type === 'bytes') return 'square';
   if (type === 'text') return 'hollowSquare';
   if (type === 'record') return 'framedSquare';
+  if (type === 'image') return 'halfSquare';
   if (type === 'bool') return 'diamond';
   return undefined;
 }

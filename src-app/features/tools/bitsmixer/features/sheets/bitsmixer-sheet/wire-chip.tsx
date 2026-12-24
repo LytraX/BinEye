@@ -7,9 +7,10 @@
  * can't be deleted, moved or bypassed alone.
  *
  * A text wire into a bytes port has this chip too, as Encode text at UTF-8, which passes the
- * text's own bytes on.
+ * text's own bytes on. An image into a bytes port has Pixels to bytes, with nothing to set.
  */
 import cc from 'classcat';
+import i18n from 'i18next';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@ui/menu';
@@ -28,6 +29,7 @@ import {
   ENCODE_TEXT,
   FORMAT_JSON,
   passesThrough,
+  PIXELS_TO_BYTES,
   type ActiveConverter,
 } from '@shared/tools/bitsmixer/projection/converters';
 import type { BmEdge } from '@shared/tools/bitsmixer/projection/sheet';
@@ -42,6 +44,7 @@ export function chipLabel(c: Pick<ActiveConverter, 'op' | 'params'>): string {
     return c.params.style === 'pretty'
       ? 'JSON · ' + (c.params.indent === 'four' ? '4' : c.params.indent === 'tab' ? 'Tab' : '2')
       : 'JSON';
+  if (c.op === PIXELS_TO_BYTES) return i18n.t('tools.bitsmixer.sheet.converter.pixels');
   const id = typeof c.params.encoding === 'string' ? c.params.encoding : 'utf-8';
   const name = encodingOf(id)?.short ?? id;
   return c.op !== DECODE_TEXT && c.params.bom === true ? `${name} +BOM` : name;
@@ -63,7 +66,8 @@ export function wireChipClass(state: { error?: boolean; open?: boolean } = {}): 
 export function KeptChip({ raw }: { raw: Record<string, unknown> }) {
   const { t } = useTranslation();
   const op = raw.op as ActiveConverter['op'];
-  if (op !== DECODE_TEXT && op !== ENCODE_TEXT && op !== FORMAT_JSON) return null;
+  if (op !== DECODE_TEXT && op !== ENCODE_TEXT && op !== FORMAT_JSON && op !== PIXELS_TO_BYTES)
+    return null;
   const label = chipLabel({ op, params: (raw.params ?? {}) as ActiveConverter['params'] });
   return (
     <span className={cc([wireChipClass(), styles.wireChipKept])} data-bm-wire-chip="kept">
@@ -114,17 +118,20 @@ export function WireChip({ edge }: { edge: BmEdge }) {
   if (!conv) return null;
   const spec = specOf(conv.op);
   const json = conv.op === FORMAT_JSON;
+  const pixels = conv.op === PIXELS_TO_BYTES;
   const params = spec?.params.filter(p => paramShown(spec, p, conv.params)) ?? [];
   const errorWords = error ? errorText({ ...error, node: id }, conv.op) : null;
   const hint = () =>
     errorWords ??
     (json
       ? t('tools.bitsmixer.sheet.converter.jsonHint')
-      : conv.op === DECODE_TEXT
-        ? t('tools.bitsmixer.sheet.converter.decodeHint', { encoding: chipLabel(conv) })
-        : runs
-          ? t('tools.bitsmixer.sheet.converter.encodeHint', { encoding: chipLabel(conv) })
-          : t('tools.bitsmixer.sheet.converter.utf8Hint'));
+      : pixels
+        ? t('tools.bitsmixer.sheet.converter.pixelsHint')
+        : conv.op === DECODE_TEXT
+          ? t('tools.bitsmixer.sheet.converter.decodeHint', { encoding: chipLabel(conv) })
+          : runs
+            ? t('tools.bitsmixer.sheet.converter.encodeHint', { encoding: chipLabel(conv) })
+            : t('tools.bitsmixer.sheet.converter.utf8Hint'));
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const set = (param: string) => (value: BmParam) =>
     useSheetStore.getState().setConverterParam(edge.to, param, value);
@@ -134,7 +141,9 @@ export function WireChip({ edge }: { edge: BmEdge }) {
       <button
         type="button"
         className={wireChipClass({ error: !!error, open })}
-        data-bm-wire-chip={json ? 'json' : conv.op === DECODE_TEXT ? 'decode' : 'encode'}
+        data-bm-wire-chip={
+          json ? 'json' : pixels ? 'pixels' : conv.op === DECODE_TEXT ? 'decode' : 'encode'
+        }
         data-bm-wire-chip-error={error ? error.key : undefined}
         aria-label={title}
         aria-expanded={open}

@@ -23,7 +23,8 @@ const char* valueTypeName(ValueType t);
 const char* paramTypeName(ParamType t);
 
 // A value's type as it flows on a wire: a single value, or a `list<T>` of items of one
-// type T: bytes, text, number or bool (bitsmixer-lists.md 1). A list has no list or record items.
+// type T: bytes, text, number or bool (bitsmixer-lists.md 1). A list has no list, record or image
+// items.
 struct VType {
     ValueType base = ValueType::Bytes; // the value's type, or a list's item type
     bool list = false;

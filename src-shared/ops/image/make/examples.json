@@ -1,0 +1,142 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "one-bit",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ff818199998181ff",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey1",
+              "width": 8
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "image",
+            "port": "image"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ff818199998181ff424d493101000c000800000008000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "windows-bitmap",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "ff000000ff000000ff000000000000808080ffffff000000",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "bgr",
+              "width": 3,
+              "stride": "four",
+              "bottomUp": true
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "image",
+            "port": "image"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "ff000000ff000000ff000000000000808080ffffff000000424d49310100090103000000020000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rgb565",
+      "source": "scripts/bitsmixer/image-oracle.py",
+      "graph": {
+        "nodes": {
+          "data": {
+            "type": "input",
+            "value": {
+              "hex": "00f8e0071f00ffff",
+              "valueType": "bytes"
+            }
+          },
+          "image": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "rgb565",
+              "width": 2
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "data.out",
+            "to": "image.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The result",
+          "request": {
+            "node": "image",
+            "port": "image"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00f8e0071f00ffff424d493101000a000200000002000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

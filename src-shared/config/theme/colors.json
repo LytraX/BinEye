@@ -276,6 +276,10 @@
           "dark": "#0bf5e8",
           "light": "#fff"
         },
+        "image": {
+          "dark": "#d6b08c",
+          "light": "#fff"
+        },
         "generate": {
           "dark": "#94a3b8",
           "light": "#fff"

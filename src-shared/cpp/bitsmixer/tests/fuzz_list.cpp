@@ -335,9 +335,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             }
             ev.load(g);
         } catch (const OpError& e) {
-            // Only a list or a record per item is refused: an op that gives one
+            // Only a list, a record or an image per item is refused: an op that gives one
             std::string k = e.key("");
-            if (k != "engine.errors.listOfLists" && k != "engine.errors.listOfRecords") {
+            if (k != "engine.errors.listOfLists" && k != "engine.errors.listOfRecords" &&
+                k != "engine.errors.listOfImages") {
                 std::fprintf(stderr, "list: %s, %s\n", op.id.c_str(), k.c_str());
                 fail("a graph refused for another reason");
             }

@@ -776,9 +776,10 @@ describe('the Diff monitor in the engine’s graph', () => {
   });
 
   it('takes any value on A and B, and gives a bool, a number and a text', () => {
+    const refuses = ['image'];
     expect(portsOf(node())).toEqual([
-      { id: 'a', direction: 'in', type: 'any' },
-      { id: 'b', direction: 'in', type: 'any' },
+      { id: 'a', direction: 'in', type: 'any', refuses },
+      { id: 'b', direction: 'in', type: 'any', refuses },
       { id: 'same', direction: 'out', type: 'bool' },
       { id: 'changes', direction: 'out', type: 'number' },
       { id: 'patch', direction: 'out', type: 'text' },

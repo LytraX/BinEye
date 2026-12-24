@@ -106,6 +106,7 @@ describe('BitsMixer ops', () => {
         'hash.blake2.blake2s length',
         'hash.blake3.digest length',
         'hash.shake.digest length',
+        'image.raw.make rowBytes',
         'kdf.hkdf.derive length',
         'kdf.pbkdf2.derive length',
         'kdf.scrypt.derive length',
@@ -354,6 +355,10 @@ describe('BitsMixer ops', () => {
       'text.lines.ends': 'in → text',
     };
     const NONE: Record<string, string> = {
+      'image.raw.make': 'bytes in, image out',
+      'image.raw.to-bytes': 'image in, bytes out',
+      'image.file.encode': 'image in, bytes out',
+      'image.view.tiles': 'image in, bytes out',
       // The Tree node's rows: slots of any type in, a tree out
       'record.tree.build': 'bytes in, record out',
       'generate.fill.counter': 'no input',

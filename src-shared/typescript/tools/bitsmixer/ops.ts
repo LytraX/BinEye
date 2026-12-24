@@ -144,6 +144,9 @@ export function setChainTitleOfDiagnostic(resolve: typeof chainTitleOfDiagnostic
 const BYTE_LIMITS =
   /^engine\.errors\.(limitMemory|limitSpill|limitSpillOff|limitOutput|limitInput|outOfMemory)$/;
 
+/** An image's sizes run to nine digits: they read with their thousands, as its views say them */
+const IMAGE_ERRORS = /^(?:image\.|engine\.errors\.image)/;
+
 /**
  * An engine error in words, from its key and values (`BmError`'s, a status's). A value that names
  * a parameter or a port of the node's op (`{{name}}`: "key") reads as its label ("Key").
@@ -203,6 +206,10 @@ export function errorText(
         values[k] = sizeHint(bytes) ?? `${bytes.toLocaleString('en-US')} B`;
       }
     }
+  }
+  if (IMAGE_ERRORS.test(error.key)) {
+    for (const [k, v] of Object.entries(values))
+      if (/^\d+$/.test(v)) values[k] = BigInt(v).toLocaleString('en-US');
   }
   const key = errorKey(error.key);
   // A count picks the text's plural form (`<name>_one` beside `<name>`): i18next chooses by a

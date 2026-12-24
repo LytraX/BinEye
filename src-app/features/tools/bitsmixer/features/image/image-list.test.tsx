@@ -5,10 +5,21 @@ import { LIST_ENTRY, LIST_TRAILER } from '@shared/tools/bitsmixer/list-value';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { saveMonitorDataFromMenu } from '@/bitsmixer/features/save/save-monitor';
+import type { ImageCanvasProps } from './image-canvas';
 import { ImageMonitorNode } from './image-monitor-node';
 import { IMAGE_CHUNK } from './use-image-data';
 
 const mockRequest = jest.fn();
+/** What the canvas was given, each time it was drawn, with the stepper's words before that */
+let mockDrawn: (ImageCanvasProps & { step: string })[] = [];
+
+jest.mock('./image-canvas', () => ({
+  ImageCanvas: (props: ImageCanvasProps) => {
+    const step = document.querySelector('[data-bm-list-stepper]')?.textContent ?? '';
+    mockDrawn.push({ ...props, step });
+    return <i data-drawn={`${props.dims.width} × ${props.dims.height}`} />;
+  },
+}));
 
 jest.mock('@/bitsmixer/features/nodes/bm-node-frame', () => ({
   BmNodeFrame: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -148,6 +159,7 @@ beforeEach(() => {
   useSheetStore.getState().reset();
   useEngineStore.getState().reset();
   mockRequest.mockReset();
+  mockDrawn = [];
   jest.mocked(saveMonitorDataFromMenu).mockClear();
   const sheet = useSheetStore.getState();
   const source = sheet.addNode({ kind: 'op', op: 'generate.fill.pattern' }, { x: 0, y: 0 });
@@ -211,6 +223,60 @@ describe('the Image view on a list', () => {
     await waitFor(() => expect(header()).toMatch(/^PNG · 400 × 300/));
     fireEvent.click(screen.getByRole('button', { name: 'Save the data as a file…' }));
     expect(saveMonitorDataFromMenu).toHaveBeenCalledWith(view, undefined, ITEMS[1]);
+  });
+});
+
+describe('the place in a list’s pictures', () => {
+  const next = () => fireEvent.click(screen.getByRole('button', { name: 'The next item' }));
+  const previous = () => fireEvent.click(screen.getByRole('button', { name: 'The item before' }));
+  const drawn = () => document.querySelector('[data-drawn]')?.getAttribute('data-drawn') ?? null;
+  const step = () => document.querySelector('[data-bm-list-stepper]')?.textContent ?? '';
+  const pan = () => mockDrawn.at(-1)?.pan;
+  const LARGE_FIRST = [ITEMS[1], ITEMS[0], ITEMS[2]];
+
+  it('starts another item at its middle, with nothing of the last one', async () => {
+    serve(pictures(FILE, LARGE_FIRST));
+    renderView();
+    await waitFor(() => expect(drawn()).toBe('400 × 300'));
+    act(() => mockDrawn.at(-1)?.onPan({ x: 10, y: 20 }));
+    expect(pan()).toEqual({ x: 10, y: 20 });
+
+    next();
+    expect(step()).toContain('2 / 3');
+    expect(drawn()).toBeNull();
+    await waitFor(() => expect(drawn()).toBe('40 × 30'));
+    expect(pan()).toEqual({ x: 20, y: 15 });
+
+    previous();
+    expect(step()).toContain('1 / 3');
+    expect(drawn()).toBeNull();
+    await waitFor(() => expect(drawn()).toBe('400 × 300'));
+    expect(pan()).toEqual({ x: 200, y: 150 });
+  });
+
+  it('keeps the same item’s place when its range moves in a changed list', async () => {
+    serve(pictures(FILE, LARGE_FIRST));
+    renderView();
+    await waitFor(() => expect(drawn()).toBe('400 × 300'));
+    act(() => mockDrawn.at(-1)?.onPan({ x: 10, y: 20 }));
+
+    const moved = new Uint8Array([...TEXT, ...FILE]);
+    const seen: string[] = [];
+    const watch = new MutationObserver(() => seen.push(words()));
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true });
+    mockRequest.mockClear();
+    serve(
+      pictures(
+        moved,
+        LARGE_FIRST.map(i => ({ ...i, offset: i.offset + TEXT.length }))
+      )
+    );
+    const range = ['pictures', ITEMS[1].offset + TEXT.length, ITEMS[1].length];
+    await waitFor(() => expect(imageReads()).toEqual([range]));
+    await waitFor(() => expect(drawn()).toBe('400 × 300'));
+    watch.disconnect();
+    expect(seen.filter(Boolean)).toEqual([]);
+    expect(pan()).toEqual({ x: 10, y: 20 });
   });
 });
 

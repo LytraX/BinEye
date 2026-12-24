@@ -12,14 +12,16 @@ import { isScalar } from '@shared/tools/bitsmixer/value-text';
 import { ScalarSummary } from '../scalar-value';
 import { QUERY_OP } from '@shared/tools/bitsmixer/record/record-facts';
 import { useRecordFacts } from '../record-facts';
+import { imageText } from '@shared/tools/bitsmixer/image-text';
+import { useImageFacts } from '@/bitsmixer/features/image/use-image-facts';
 import { RecordChip } from '../record-in-view';
 import { typeWords } from '@shared/tools/bitsmixer/type-words';
 import styles from '../bm-node.module.scss';
 
 /**
  * What's wired into an input, on its row after the port's type (from the wire's source: a pin's is
- * its hidden op's, `useWiredSource`): a record's format and items, a number's or a
- * bool's value, else the value's size. A list says its count in place of the
+ * its hidden op's, `useWiredSource`): a record's format and items, an image's size and
+ * format, a number's or a bool's value, else the value's size. A list says its count in place of the
  * type's words ("list · 12 numbers", `InputType`). Each reads the wired output itself: another
  * output than the source's first (Query's Values, its Count) by its own window.
  */
@@ -38,6 +40,12 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
     // Its own output (Detect encoding's Candidates is its second)
     source && !source.first ? source.port : undefined
   );
+  const isImage = source?.type === 'image';
+  const image = useImageFacts(
+    isImage ? source.resultId : null,
+    source && !source.first ? source.port : undefined,
+    isImage
+  );
   if (!source || !result || result.error) return null;
   if (isRecord) {
     return facts ? (
@@ -46,6 +54,9 @@ function InputSize({ nodeId, port }: { nodeId: string; port: string }) {
         <RecordChip facts={facts} className={styles.inputSize} />
       </>
     ) : null;
+  }
+  if (isImage) {
+    return image ? <span className={styles.inputSize}>{` · ${imageText(image)}`}</span> : null;
   }
   if (!value) return null;
   if (isScalar(source.type)) {

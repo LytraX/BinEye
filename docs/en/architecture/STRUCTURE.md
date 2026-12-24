@@ -198,8 +198,8 @@ src-shared/typescript/mcp/
   words-edits.ts      the same for Words
   chain-save.ts       nodes put into a chain of the document (save_chain)
 scripts/cli/          the script's bundle, the check of the ops' examples, check-mcp.mjs: the
-                      folder check's cases against a built program, and check-writes.mjs: a
-                      result of each kind written into a file
+                      folder check's cases against a built program, check-writes.mjs: a
+                      result of each kind written into a file, and check-images.mjs: an image
 ```
 
 How to build it: [Development, The command-line program](../setup/development.md#the-command-line-program).

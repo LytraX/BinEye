@@ -19,7 +19,13 @@ export type PortSubtype = 'mapper';
  * `bytes` a square, `text` a hollow square: a ring in the port's colour with the node's ground
  * inside; Words: one bit a diamond, a Mapper's link a square); a circle by default
  */
-export type PortGlyph = 'circle' | 'square' | 'hollowSquare' | 'framedSquare' | 'diamond';
+export type PortGlyph =
+  | 'circle'
+  | 'square'
+  | 'hollowSquare'
+  | 'framedSquare'
+  | 'halfSquare'
+  | 'diamond';
 
 export interface ConnectionPointDefinition extends AnchorPositioning {
   id: string;

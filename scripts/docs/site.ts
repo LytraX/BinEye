@@ -76,6 +76,7 @@ const TEXTS: Record<DocLanguage, Texts> = {
       types: bitsmixerEn.types as unknown as Record<string, string>,
       listOf: bitsmixerEn.types.listOf,
       plural: bitsmixerEn.types.plural,
+      pixelFormats: bitsmixerEn.image.formats,
     },
     shortcuts: shortcutsEn,
     tools: { words: wordsEn, bitsmixer: bitsmixerEn },

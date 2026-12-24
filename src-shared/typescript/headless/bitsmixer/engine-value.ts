@@ -8,6 +8,7 @@ import {
   readListTrailer,
   type ListItemType,
 } from '../../tools/bitsmixer/list-value';
+import { IMAGE_TRAILER, readImageTrailer } from '../../tools/bitsmixer/image-value';
 import { isList } from '../../tools/bitsmixer/list-types';
 import { readNumber } from '../../tools/bitsmixer/number-value';
 import { FACTS_TAIL, formatName, recordFactsOf } from '../../tools/bitsmixer/record/record-facts';
@@ -167,6 +168,18 @@ function recordJson(type: string, port: Port): OutputValue | null {
     : { type, size, record: new JsonText(text) };
 }
 
+/** An image's size and pixel format, from its trailer. No `size`: it would count the trailer too */
+function imageFacts(type: string, port: Port): OutputValue {
+  const value = openValue(port, 1);
+  const { size } = value;
+  const info =
+    size < IMAGE_TRAILER ? null : readImageTrailer(value.read(size - IMAGE_TRAILER, IMAGE_TRAILER));
+  if (!info) throw new ValueError({ key: 'engine.errors.ioError', values: {} });
+  const { width, height, format, alpha, leftOut } = info;
+  const picture = { width, height, format, alpha, ...(leftOut ? { leftOver: leftOut } : {}) };
+  return { type, picture };
+}
+
 /** What the app's views say of a record they can't show as text */
 function recordSummary(value: OpenValue, query: boolean): RecordSummary | undefined {
   const { size } = value;
@@ -202,6 +215,7 @@ export function readValue(
     const value = openValue(port, 1);
     return { type, size: value.size, summary: recordSummary(value, query) };
   }
+  if (type === 'image') return imageFacts(type, port);
   const value = openValue(port, VALUE_MAX);
   const { size, head } = value;
   if (isList(type)) return listItems(type, value);

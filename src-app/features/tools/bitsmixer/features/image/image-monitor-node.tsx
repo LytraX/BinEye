@@ -10,6 +10,9 @@
  * Zoom out and Zoom in fold away first, so the picture's words keep their room (use-bar-fold.ts):
  * the zoom's label then opens a menu of them. While they fit, it's a plain label.
  *
+ * An `image` value is drawn from its pixels, with its size and its pixel format in the bar
+ * (`8,160 × 6,120 · RGBA 8`); Copy and Save give it as a PNG.
+ *
  * A list shows one item at a time, as the Hex view does: the stepper in the bar, the item's range
  * read as the value. The node and its sidebar tab show the same item; Copy and Save act on it.
  */
@@ -46,7 +49,7 @@ import {
 } from '@/bitsmixer/features/nodes/monitor-view';
 import type { ImageCopyActions } from '@/bitsmixer/features/nodes/node-menu';
 import styles from '@/bitsmixer/features/nodes/bm-node.module.scss';
-import { ImageCanvas } from './image-canvas';
+import { ImageCanvas, type Point } from './image-canvas';
 import { canWriteImage, imageCopyBlock, svgText, writeImage } from './image-copy';
 import { canWriteClipboard, clipboardStatus, useClipboardRefusal } from '@ui/clipboard';
 import { CopyIndicator, useCopyFeedback, useCopyText } from '@ui/copy-feedback';
@@ -61,6 +64,7 @@ import {
   zoomOut,
 } from '@shared/tools/bitsmixer/image-model';
 import { useImageData, type ImageData } from './use-image-data';
+import { imageText } from '@shared/tools/bitsmixer/image-text';
 import { useBarFold } from './use-bar-fold';
 
 /** The bar over the picture, in CSS px */
@@ -92,6 +96,7 @@ function ImageMonitorViewImpl({
     noInput,
     endNode: engineSource,
     sourcePort,
+    endPort,
     type: wiredType,
   } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
@@ -101,6 +106,9 @@ function ImageMonitorViewImpl({
   const wired = useOutputState(engineSource, sourcePort);
   const sourceCancelled = useEngineStore(s =>
     engineSource ? s.cancelled[engineSource] === true : false
+  );
+  const made = useSheetStore(s =>
+    s.nodes.some(n => n.id === engineSource && n.kind === 'op' && n.op === 'image.raw.make')
   );
   const valueKey = useValueKey(engineSource, sourcePort);
   const active = !!engineSource && !noInput && !sourceCancelled && !wired?.error;
@@ -113,13 +121,26 @@ function ImageMonitorViewImpl({
     isListValue && active,
     sharedListKey(node.id, input)
   );
-  const item = isListValue ? listView.slice : null;
+  // Nothing is read by the last item's range: `place` below is already the new one's
+  const item = isListValue && listView.current ? listView.slice : null;
+  // A list whose value changed has no facts for a moment, and then says item 0
+  const itemShown = useRef(0);
+  if (listView.info) itemShown.current = listView.index;
+  const noItems = isListValue && (listView.list.state === 'error' || listView.info?.count === 0);
+  const place = JSON.stringify([
+    engineSource,
+    sourcePort,
+    wiredType,
+    isListValue ? itemShown.current : null,
+  ]);
   const data = useImageData(
     active && (!isListValue || item) ? engineSource : null,
     item?.port ?? sourcePort,
     valueKey,
     undefined,
-    item
+    item,
+    wiredType === 'image' ? (endPort ?? null) : null,
+    active && !noItems ? place : null
   );
   const clipboardRefused = useClipboardRefusal(s => s.image);
   const textRefused = useClipboardRefusal(s => s.text);
@@ -134,6 +155,12 @@ function ImageMonitorViewImpl({
     data.state === 'ready' ? fitScale(data.dims, { width: viewWidth, height: viewHeight }) : 1;
   const zoom = settings?.value.zoom ?? node.zoom;
   const scale = scaleOf(zoom, fit);
+  // Where the view is stays when the picture changes, also through a value that failed, and is
+  // kept as it was asked for: the canvas moves it inside a smaller picture's edges
+  const view = `${place}|${String(zoom)}`;
+  const [at, setAt] = useState<{ view: string; pan: Point } | null>(null);
+  if (data.state === 'ready' && at?.view !== view)
+    setAt({ view, pan: { x: data.dims.width / 2, y: data.dims.height / 2 } });
 
   const empty = ((): string | null => {
     if (!source) return t('tools.bitsmixer.nodes.image.noInput');
@@ -185,22 +212,24 @@ function ImageMonitorViewImpl({
   }
 
   const header =
-    data.state === 'ready'
-      ? imageHeader(
-          data.type,
-          data.dims,
-          formatSize(data.size),
-          number,
-          d =>
-            t('tools.bitsmixer.nodes.image.drawnAt', {
-              width: number(d.width),
-              height: number(d.height),
-            }),
-          data.own ?? null
-        )
-      : data.state === 'over' && data.type
-        ? IMAGE_LABEL[data.type]
-        : '';
+    data.state === 'ready' && data.info
+      ? imageText(data.info)
+      : data.state === 'ready'
+        ? imageHeader(
+            data.type,
+            data.dims,
+            formatSize(data.size),
+            number,
+            d =>
+              t('tools.bitsmixer.nodes.image.drawnAt', {
+                width: number(d.width),
+                height: number(d.height),
+              }),
+            data.own ?? null
+          )
+        : data.state === 'over' && data.type
+          ? IMAGE_LABEL[data.type]
+          : '';
   const ready = data.state === 'ready';
   const copyLabel = t('tools.bitsmixer.nodes.image.copy');
   const hostRefusal = t('ui.clipboard.refused');
@@ -209,7 +238,7 @@ function ImageMonitorViewImpl({
     tooLarge: t('tools.bitsmixer.nodes.image.copyTooLarge'),
     loading: t('tools.bitsmixer.nodes.image.loading'),
   });
-  const svgParts = ready && empty === null ? data.svgParts : undefined;
+  const svgParts = ready && !data.info && empty === null ? data.svgParts : undefined;
   const copyText =
     copyReason && svgParts
       ? {
@@ -231,7 +260,9 @@ function ImageMonitorViewImpl({
     settings ? settings.set({ zoom }) : useSheetStore.getState().setImageZoom(node.id, zoom);
 
   // A list's item saved in place of the list; none while it has no item shown
-  const saveItem = isListValue ? item && { offset: item.offset, length: item.length } : undefined;
+  const saveItem = isListValue
+    ? listView.slice && { offset: listView.slice.offset, length: listView.slice.length }
+    : undefined;
 
   if (copyActions) copyActions.current = { reason: copyReason, copy, copyText };
 
@@ -379,19 +410,44 @@ function ImageMonitorViewImpl({
           />
         </ContextMenu>
       )}
-      {empty !== null || data.state !== 'ready' ? (
+      {empty !== null || data.state !== 'ready' || !at ? (
         <div className={styles.monitorEmpty} style={{ height: viewHeight }} data-bm-image-empty>
-          {empty}
+          <span>
+            {empty}
+            {data.state === 'notImage' && (
+              <>
+                <br />
+                {t('tools.bitsmixer.nodes.image.rawPixels')}
+              </>
+            )}
+          </span>
         </div>
       ) : (
-        <ImageCanvas
-          width={viewWidth}
-          height={viewHeight}
-          picture={data.picture}
-          dims={data.dims}
-          scale={scale}
-          resetKey={`${valueKey ?? ''}|${item?.key ?? ''}|${String(zoom)}`}
-        />
+        <div className={styles.imagePlace}>
+          <ImageCanvas
+            width={viewWidth}
+            height={viewHeight}
+            picture={data.picture}
+            dims={data.dims}
+            tiles={data.info && data.tiles}
+            scale={scale}
+            pan={at.pan}
+            onPan={pan => setAt({ view, pan })}
+          />
+          {data.info && data.clear && (
+            <div className={styles.imageNote} data-bm-image-note>
+              <span>
+                {t('tools.bitsmixer.nodes.image.clear')}
+                {made && (
+                  <>
+                    <br />
+                    {t('tools.bitsmixer.nodes.image.clearAlpha')}
+                  </>
+                )}
+              </span>
+            </div>
+          )}
+        </div>
       )}
       {cornerHandle}
     </div>

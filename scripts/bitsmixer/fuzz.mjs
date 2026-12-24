@@ -27,7 +27,7 @@
 // (tests/fuzz_template.cpp), and `charcode`, `string-escape` and `unicode-escape`
 // (tests/fuzz_escapes.cpp, a build each), `normalize` (tests/fuzz_normalize.cpp), and
 // `filter-bytes`, `ansi`, `ip` and `mime` (tests/fuzz_filters.cpp, a build each), `plist`
-// (tests/fuzz_plist.cpp), `jwt` (tests/fuzz_jwt.cpp), `pki` (tests/fuzz_pki.cpp), and `cookie`
+// (tests/fuzz_plist.cpp), `image` (tests/fuzz_image.cpp), `jwt` (tests/fuzz_jwt.cpp), `pki` (tests/fuzz_pki.cpp), and `cookie`
 // and `uri` (tests/fuzz_web.cpp, a build each), and `format-views` (tests/fuzz_format_views.cpp,
 // the format interpreter over every description).
 // --plan prints the choice without running anything (and with --github-output writes mode=,
@@ -78,6 +78,7 @@ import {
   ARCHIVE_TARGET,
   MEDIA_TARGET,
   PLIST_TARGET,
+  IMAGE_TARGET,
   FORMAT_TARGET,
   FORMAT_VIEWS_TARGET,
   CSS_TARGET,
@@ -203,6 +204,7 @@ function plan() {
     id === ARCHIVE_TARGET ||
     id === MEDIA_TARGET ||
     id === PLIST_TARGET ||
+    id === IMAGE_TARGET ||
     id === FORMAT_TARGET ||
     id === FORMAT_VIEWS_TARGET ||
     ops.some(o => o.spec.id === id);
@@ -256,6 +258,7 @@ function plan() {
       ARCHIVE_TARGET,
       MEDIA_TARGET,
       PLIST_TARGET,
+      IMAGE_TARGET,
       FORMAT_TARGET,
       FORMAT_VIEWS_TARGET,
     ];
@@ -1119,6 +1122,21 @@ async function fuzzOne(id, seconds) {
       if (!f.endsWith('.plist')) continue;
       const raw = fs.readFileSync(path.join(dir, f)).subarray(0, maxLen);
       fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([Buffer.from([0x3c]), raw]));
+    }
+    seeds = k;
+  } else if (id === IMAGE_TARGET) {
+    // 24 bytes of choices and a body (tests/fuzz_image.cpp): every pixel format once as it should
+    // be, once with a byte of its trailer broken
+    fs.mkdirSync(fresh, { recursive: true });
+    let k = 0;
+    for (let format = 0; format < 12; format++) {
+      for (const broken of [0, 2]) {
+        const choices = Buffer.alloc(24);
+        choices.set([format, 3, 6, 4, format % 3, 40, 50, 0, format, format & 3, 6, 0, 3, 0, 4]);
+        choices.set([broken, 0, 0, 8 + format * 3, 200], 15);
+        const body = Buffer.from(Array.from({ length: 300 }, (_, i) => (i * 37) & 255));
+        fs.writeFileSync(path.join(fresh, `seed-${k++}`), Buffer.concat([choices, body]));
+      }
     }
     seeds = k;
   } else if (id === LIST_TARGET) {

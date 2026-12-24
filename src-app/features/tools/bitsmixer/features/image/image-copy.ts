@@ -1,4 +1,4 @@
-import type { ImageData } from './use-image-data';
+import type { FilePicture, ImageData } from './use-image-data';
 import {
   canWriteClipboard,
   clipboardApi,
@@ -33,6 +33,7 @@ export function imageCopyBlock(
   if (empty !== null) return empty;
   if (data.state !== 'ready') return reasons.loading;
   if (!supported) return reasons.unavailable;
+  if (data.info) return null;
   if (
     !(data.type === 'png' && data.original) &&
     (data.own || data.dims.width * data.dims.height > MAX_COPY_PIXELS)
@@ -41,7 +42,7 @@ export function imageCopyBlock(
   return null;
 }
 
-async function renderPng(image: Picture): Promise<Blob> {
+async function renderPng(image: FilePicture): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = image.dims.width;
   canvas.height = image.dims.height;
@@ -68,10 +69,11 @@ export function svgText(parts: readonly Uint8Array[]): string {
 }
 
 export async function writeImage(image: Picture): Promise<void> {
-  const original = image.type === 'png' && image.original;
-  const png = original || Promise.resolve().then(() => renderPng(image));
+  const png = image.info
+    ? image.png()
+    : (image.type === 'png' && image.original) || Promise.resolve().then(() => renderPng(image));
   const types: Record<string, Blob | Promise<Blob>> = { 'image/png': png };
-  if (image.svgParts && !useClipboardRefusal.getState().text)
+  if (!image.info && image.svgParts && !useClipboardRefusal.getState().text)
     types['text/plain'] = new Blob(image.svgParts as BlobPart[], { type: 'text/plain' });
   const pending = Promise.resolve(png);
   void pending.catch(() => undefined);

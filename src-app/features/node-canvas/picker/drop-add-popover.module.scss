@@ -68,6 +68,10 @@
 }
 
 .row {
+  // Opaque: a mark's middle is painted with it over the mark's outline
+  --row-ground: var(--menu-bg-primary);
+  --node-background-color: var(--row-ground);
+
   display: flex;
   align-items: center;
   gap: 8px;
@@ -76,7 +80,9 @@
   cursor: pointer;
 
   &.active {
-    background: var(--menu-bg-hover);
+    --row-ground: var(--menu-bg-hover);
+
+    background: var(--row-ground);
     color: var(--menu-text-hover);
   }
 

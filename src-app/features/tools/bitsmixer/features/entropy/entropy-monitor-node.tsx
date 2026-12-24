@@ -28,12 +28,13 @@ import {
   entropyId,
   entropyItemId,
   frequencyId,
+  imageOpId,
 } from '@shared/tools/bitsmixer/projection/hidden-ids';
 import { isList } from '@shared/tools/bitsmixer/list-types';
 import { ListStepper, sharedListKey, useListView } from '@/bitsmixer/features/lists/list-stepper';
 import { usePinDrafts } from '@/bitsmixer/stores/pin-drafts';
 import { pageStateKey } from '@/bitsmixer/stores/open-chain';
-import { useOutputState } from '@/bitsmixer/features/nodes/use-wired-source';
+import { useOutputState, usePortHead } from '@/bitsmixer/features/nodes/use-wired-source';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { useHighlight } from '@/bitsmixer/stores/highlight';
@@ -91,6 +92,7 @@ function EntropyMonitorViewImpl({
     noInput,
     endNode: engineSource,
     sourcePort,
+    endPort,
     type: wiredType,
   } = useMonitorInput(node.id, input, visible);
   const source = edge?.from.node ?? null;
@@ -129,7 +131,10 @@ function EntropyMonitorViewImpl({
   const freq = useByteCounts(node.id, active && !entropyMode, epoch);
 
   // The value's size, once its node has it: the blocks across, the last one's end
-  const size = isListValue ? itemSize : (wired?.value?.size ?? null);
+  const isImage = wiredType === 'image' && !!engineSource && !!endPort;
+  const pixels = usePortHead(isImage ? imageOpId('pixels', engineSource, endPort) : null, 'out');
+  const measured = isImage ? pixels : wired?.value;
+  const size = isListValue ? itemSize : (measured?.size ?? null);
   const total = entropyMode ? (size !== null ? blocksOfSize(size, blockSize) : blocks.count) : 256;
   const [hover, setHover] = useState<{ x: number; index: number } | null>(null);
   const [selected, setSelected] = useState<number | null>(null);

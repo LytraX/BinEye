@@ -33,7 +33,8 @@
         "bridge",
         "generate",
         "list",
-        "math"
+        "math",
+        "image"
       ]
     },
     "internal": { "type": "boolean" },

@@ -99,6 +99,8 @@ export interface AppTexts {
   /** "list of {{items}}", and each item type's plural */
   listOf: string;
   plural: Record<string, string>;
+  /** An image's pixel formats, by `image-value.ts`'s names */
+  pixelFormats: Record<string, string>;
 }
 
 /** An app's text by its key, as the app's own `t` finds it; a key without one throws */

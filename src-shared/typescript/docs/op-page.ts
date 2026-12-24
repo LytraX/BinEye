@@ -14,6 +14,7 @@ import {
 } from '../tools/bitsmixer/op-spec';
 import { SIZE_UNITS } from '../tools/bitsmixer/projection/repeat-form';
 import { hexToBytes } from '../utils/hex';
+import { IMAGE_TRAILER, readImageTrailer } from '../tools/bitsmixer/image-value';
 import { opAddress, referenceAddress, type DocLanguage } from './address';
 import { fieldsPart, heading, opTextRun, type Block, type Field, type Inline } from './body';
 import type { DocComponentData, PageLink } from './components';
@@ -133,8 +134,15 @@ export function drawingWords(tools: OpPageTools): DrawingWords {
       const letters = isHexValue(value) ? shortText((value as { hex: string }).hex) : null;
       return letters === null ? text : `${text} "${letters}"`;
     },
+    imageText: hex => imageText(hex, app),
     errorWords: (key, values) => errorWords(key, values, tools),
   };
+}
+
+function imageText(hex: string, app: AppTexts): string {
+  const info = readImageTrailer(hexToBytes(hex.slice(-2 * IMAGE_TRAILER)));
+  if (!info) throw new Error('an example gives an image that has no trailer');
+  return `${info.width} × ${info.height} · ${app.pixelFormats[info.format]}`;
 }
 
 /** A number value's text, and the width and sign it has when they were chosen, as they decide results */

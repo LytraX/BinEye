@@ -35,6 +35,9 @@ const TIMEOUT_MS = 60_000;
 
 const { readNumber } = await importRepo('src-shared/typescript/tools/bitsmixer/number-value.ts');
 const { hexToBytes } = await importRepo('src-shared/typescript/utils/hex.ts');
+const { IMAGE_TRAILER, readImageTrailer } = await importRepo(
+  'src-shared/typescript/tools/bitsmixer/image-value.ts'
+);
 const documents = await exampleDocuments(options.documents);
 
 const textHex = text => Buffer.from(text, 'utf8').toString('hex');
@@ -58,6 +61,16 @@ function sameItem(type, item, given) {
   if (type === 'bytes') return given === hexOf(item);
   if (type === 'bool') return given === (hexOf(item) === '01');
   return String(given) === numberOf(item.hex)?.number;
+}
+
+/** Whether the program says of a picture what the end of its bytes does; it gives no pixels */
+function samePicture(hex, given) {
+  const picture = readImageTrailer(hexToBytes(hex).slice(-IMAGE_TRAILER));
+  return (
+    !!picture &&
+    !!given &&
+    ['width', 'height', 'format', 'alpha'].every(fact => given[fact] === picture[fact])
+  );
 }
 
 /** Why an output isn't what its step expects, or null */
@@ -86,6 +99,8 @@ function difference(output, expect) {
       : 'another number';
   }
   if (output.type === 'record') return 'a record';
+  if (output.type === 'image')
+    return 'hex' in out && samePicture(out.hex, output.picture) ? null : 'another picture';
   return sameItem(output.type, out, output.hex ?? output.text ?? output.bool)
     ? null
     : 'another value';

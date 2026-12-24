@@ -251,6 +251,7 @@ describe('the canvas’s legend', () => {
       'bytes',
       'text',
       'a record',
+      'an image',
       'true or false',
       'a number, any value',
       'A list: its item’s shape, outlined',

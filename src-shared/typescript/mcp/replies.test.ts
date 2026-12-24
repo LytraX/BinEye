@@ -17,7 +17,7 @@ import {
   wire,
 } from '../headless/test-documents';
 import { installHost, type StandIn } from '../headless/test-host';
-import { REPLY_BUDGET, Room, sizeInReply } from './replies';
+import { IMAGES_MOST, REPLY_BUDGET, Room, sizeInReply } from './replies';
 
 const META = {
   'io.modelcontextprotocol/protocolVersion': '2026-07-28',
@@ -584,6 +584,105 @@ describe('two views of one port', () => {
     );
     const [, second] = structuredContent.outputs ?? [];
     expect(second.same_as).toBe('s/First');
+  });
+});
+
+describe('an image', () => {
+  /** 2 × 1 pixels of RGBA 8 with 3 bytes left over, as Make image gives them (image-value.ts) */
+  const image = new Uint8Array(8 + 64);
+  image.set(utf8('BMI1'), 8);
+  const trailer = new DataView(image.buffer, 8);
+  trailer.setUint16(4, 1, true);
+  trailer.setUint8(6, 4);
+  trailer.setUint32(8, 2, true);
+  trailer.setUint32(12, 1, true);
+  trailer.setBigUint64(16, 8n, true);
+  trailer.setBigUint64(48, 3n, true);
+  const picture = { width: 2, height: 1, format: 'rgba8', alpha: true, leftOver: 3 };
+  const given = () => {
+    const sheet = sheetOf(
+      [['In', 'Hex', noise(11)]],
+      [opNode('Op', 'image.raw.make'), { ...viewNode('Pic', 'image', 'Pic'), kindVersion: 1 }]
+    );
+    sheet.manifest.sheets[0].edges.push(wire('In', 'Op'), {
+      ...wire('Op', 'Pic'),
+      from: { node: 'Op', port: 'image' },
+    });
+    const values = { ...sheet.values, 'Op:image': image, 'Op~png~image:out': PNG };
+    return { ...sheet, values };
+  };
+
+  it('gives its size and format, and no bytes', async () => {
+    const { structuredContent, content } = await ask('run_document', { outputs: ['Pic'] }, given());
+    const [output] = structuredContent.outputs ?? [];
+    expect(output).toMatchObject({ type: 'image', picture });
+    expect(output).not.toHaveProperty('size');
+    expect(output).not.toHaveProperty('hex');
+    expect(content).toHaveLength(1);
+  });
+
+  it('is its size and format to read_value too', async () => {
+    const { structuredContent } = await ask('read_value', { output: 'Pic' }, given());
+    expect(structuredContent).toMatchObject({ type: 'image', picture });
+    expect(structuredContent).not.toHaveProperty('text');
+  });
+
+  /** The PNG's own size, cut to `size` bytes in all */
+  const pngOf = (size: number) => {
+    const png = noise(size);
+    png.set(PNG);
+    return png;
+  };
+
+  it('comes as a PNG of as many bytes as a reply carries, and one more isn’t sent', async () => {
+    const reply = async (size: number) => {
+      const from = given();
+      const values = { ...from.values, 'Op~png~image:out': pngOf(size) };
+      const asked = { outputs: ['Pic'], images: true };
+      const { structuredContent, content } = await ask('run_document', asked, { ...from, values });
+      return { image: structuredContent.outputs?.[0].image, content };
+    };
+    const most = await reply(IMAGES_MOST);
+    expect(most.image).toEqual({ mimeType: 'image/png', content: 1 });
+    expect(Buffer.from(most.content[1].data ?? '', 'base64')).toHaveLength(IMAGES_MOST);
+    const over = await reply(IMAGES_MOST + 1);
+    expect(over.image).toMatchObject({ left: expect.stringContaining('768 KB') as string });
+    expect(over.content).toHaveLength(1);
+  });
+
+  it('is given once where two views show it, and twice for two pictures alike', async () => {
+    const views = (second: string) => {
+      const from = given();
+      const [sheet] = from.manifest.sheets;
+      sheet.nodes.push(
+        { ...opNode('Op2', 'image.raw.make'), params: { bottomUp: true } },
+        { ...viewNode('Pic2', 'image', 'Pic2'), kindVersion: 1 }
+      );
+      sheet.edges.push(wire('In', 'Op2'), {
+        ...wire(second, 'Pic2'),
+        from: { node: second, port: 'image' },
+      });
+      const values = { ...from.values, 'Op2:image': image, 'Op2~png~image:out': PNG };
+      const asked = { outputs: ['Pic', 'Pic2'], images: true };
+      return ask('run_document', asked, { ...from, values });
+    };
+    const once = await views('Op');
+    expect(once.structuredContent.outputs?.[1]).toMatchObject({ same_as: 's/Pic' });
+    expect(once.structuredContent.outputs?.[1]).not.toHaveProperty('picture');
+    expect(once.content).toHaveLength(2);
+    const two = await views('Op2');
+    expect(two.structuredContent.outputs?.[1]).not.toHaveProperty('same_as');
+    expect(two.content).toHaveLength(3);
+  });
+
+  it('comes as a PNG with images', async () => {
+    const asked = { outputs: ['Pic'], images: true };
+    const { structuredContent, content } = await ask('run_document', asked, given());
+    expect(structuredContent.outputs?.[0]).toMatchObject({
+      picture,
+      image: { mimeType: 'image/png', content: 1 },
+    });
+    expect(content[1]).toMatchObject({ type: 'image', data: Buffer.from(PNG).toString('base64') });
   });
 });
 

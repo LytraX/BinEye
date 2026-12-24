@@ -16,6 +16,9 @@ export interface Media {
   extension: string;
 }
 
+/** What Encode image writes */
+export const PNG_MEDIA: Media = { type: 'image/png', name: 'PNG', extension: '.png' };
+
 export const UNKNOWN_MEDIA: Media = {
   type: 'application/octet-stream',
   name: 'bytes',

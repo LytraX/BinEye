@@ -1,0 +1,417 @@
+{
+  "source": "made: an image from Make image to Pixels to bytes, through a chain and with its width wired; bytes, text and a list where an image goes, and an image where they go, refused; then each op on 9.6 MB under a budget of 4 MiB. The values are scripts/bitsmixer/image-oracle.py's",
+  "budget": 4194304,
+  "graph": {
+    "chains": {
+      "makes": {
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "make": {
+            "type": "op",
+            "op": "image.raw.make",
+            "opVersion": 1,
+            "params": {
+              "format": "grey8",
+              "width": 1
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "make.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "make.image",
+            "valueType": "image"
+          }
+        ]
+      },
+      "reads": {
+        "nodes": {
+          "i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "image"
+          },
+          "rows": {
+            "type": "op",
+            "op": "image.raw.to-bytes",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "i1.out",
+            "to": "rows.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "rows.out",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "data": {
+        "type": "input",
+        "value": {
+          "hex": "00f8e0071f00ffff",
+          "valueType": "bytes"
+        }
+      },
+      "width": {
+        "type": "input",
+        "value": {
+          "hex": "000040000200000000000000",
+          "valueType": "number"
+        }
+      },
+      "make": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "format": "rgb565",
+          "width": 7
+        }
+      },
+      "rows": {
+        "type": "op",
+        "op": "image.raw.to-bytes",
+        "opVersion": 1
+      },
+      "chain": {
+        "type": "chain",
+        "chain": "reads"
+      },
+      "list": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "00"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "eachOp": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "width": 1
+        }
+      },
+      "eachChain": {
+        "type": "chain",
+        "chain": "makes"
+      },
+      "reverse": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1
+      },
+      "encode": {
+        "type": "op",
+        "op": "text.encoding.encode",
+        "opVersion": 1
+      },
+      "png": {
+        "type": "op",
+        "op": "image.file.encode",
+        "opVersion": 1
+      },
+      "large": {
+        "type": "input",
+        "value": {
+          "generate": {
+            "pattern": "random",
+            "size": 9600600,
+            "seed": 1
+          }
+        }
+      },
+      "largeImage": {
+        "type": "op",
+        "op": "image.raw.make",
+        "opVersion": 1,
+        "params": {
+          "width": 500,
+          "stride": "fixed",
+          "rowBytes": 16001,
+          "bottomUp": true
+        }
+      },
+      "largeRows": {
+        "type": "op",
+        "op": "image.raw.to-bytes",
+        "opVersion": 1
+      },
+      "largePng": {
+        "type": "op",
+        "op": "image.file.encode",
+        "opVersion": 1
+      },
+      "largeFit": {
+        "type": "op",
+        "op": "image.view.fit",
+        "opVersion": 1
+      },
+      "largeTiles": {
+        "type": "op",
+        "op": "image.view.tiles",
+        "opVersion": 1
+      }
+    },
+    "wires": [
+      {
+        "from": "data.out",
+        "to": "make.in"
+      },
+      {
+        "from": "width.out",
+        "to": "make.width"
+      },
+      {
+        "from": "make.image",
+        "to": "rows.in"
+      },
+      {
+        "from": "make.image",
+        "to": "chain.i1"
+      },
+      {
+        "from": "large.out",
+        "to": "largeImage.in"
+      },
+      {
+        "from": "largeImage.image",
+        "to": "largeRows.in"
+      },
+      {
+        "from": "largeImage.image",
+        "to": "largePng.in"
+      },
+      {
+        "from": "largeImage.image",
+        "to": "largeFit.in"
+      },
+      {
+        "from": "largeImage.image",
+        "to": "largeTiles.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the width from the wire wins over the field",
+      "request": {
+        "node": "make"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00f8e0071f00ffff424d493101000a000200000002000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "the rows as they lay",
+      "request": {
+        "node": "rows"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00f8e0071f00ffff"
+        }
+      }
+    },
+    {
+      "name": "an image into a chain",
+      "request": {
+        "node": "chain",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00f8e0071f00ffff"
+        }
+      }
+    },
+    {
+      "name": "another width: another picture of the same bytes",
+      "edit": {
+        "setInput": {
+          "node": "width",
+          "value": {
+            "hex": "000040000100000000000000",
+            "valueType": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "four rows of one pixel",
+      "request": {
+        "node": "make"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00f8e0071f00ffff424d493101000a000100000004000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "the rows are the same bytes",
+      "request": {
+        "node": "rows"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "00f8e0071f00ffff"
+        }
+      }
+    },
+    {
+      "name": "an image isn't bytes",
+      "edit": {
+        "connect": {
+          "from": "make.image",
+          "to": "reverse.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "an image isn't text",
+      "edit": {
+        "connect": {
+          "from": "make.image",
+          "to": "encode.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "bytes aren't an image",
+      "edit": {
+        "connect": {
+          "from": "data.out",
+          "to": "png.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "a list isn't an image",
+      "edit": {
+        "connect": {
+          "from": "list.out",
+          "to": "png.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphTypeMismatch"
+      }
+    },
+    {
+      "name": "a picture for each item",
+      "edit": {
+        "connect": {
+          "from": "list.out",
+          "to": "eachOp.in"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.listOfImages"
+      }
+    },
+    {
+      "name": "a chain's picture for each item",
+      "edit": {
+        "connect": {
+          "from": "list.out",
+          "to": "eachChain.i1"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.listOfImages"
+      }
+    },
+    {
+      "name": "the large picture's PNG",
+      "request": {
+        "node": "largePng"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "abe439079c6393b81f10a316de4987d92e4f01b13ed3a71bf0b72424db5850ce"
+        }
+      }
+    },
+    {
+      "name": "its tiles",
+      "request": {
+        "node": "largeTiles"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "439061980b2ced095ff8d041e5c739277cae9b551af3e424276a2c0348e147d1"
+        }
+      }
+    },
+    {
+      "name": "its picture for Fit",
+      "request": {
+        "node": "largeFit"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "70a4fbf07f2650c91658b6db0a9864707d435de71e78a98ee8212ef9eec872bd"
+        }
+      }
+    },
+    {
+      "name": "its rows",
+      "request": {
+        "node": "largeRows"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "sha256": "5204d3b72f178f2f93e7bebdad117a58025a5daaeaea782a4a28735de26e5c53"
+        }
+      }
+    }
+  ]
+}

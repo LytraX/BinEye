@@ -219,10 +219,11 @@ RuleResult liftRule(const OpVectors& ov, const std::string& spillRoot, Tally& t,
         try {
             g.connect({{"list", "out"}, {"op", port.id}});
         } catch (const OpError& e) {
-            // A list or a record per item: refused, as the design says (2.1)
+            // A list, a record or an image per item: refused, as the design says (2.1)
             std::string why = e.key("");
-            bool expected =
-                why == "engine.errors.listOfLists" || why == "engine.errors.listOfRecords";
+            bool expected = why == "engine.errors.listOfLists" ||
+                            why == "engine.errors.listOfRecords" ||
+                            why == "engine.errors.listOfImages";
             t.check(expected, ov.opId + ": a list into " + port.id + " is refused with " + why);
             res.refused = why;
             refusedOnce = true;

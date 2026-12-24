@@ -466,7 +466,11 @@ export interface SaveMonitorNode extends NamedNode {
 export type BmNodeKind = BmUiNode['kind'];
 
 /** A wire's converter (`converters.ts`): Decode text or Encode text */
-export type ConverterOp = 'text.encoding.decode' | 'text.encoding.encode' | 'format.json.format';
+export type ConverterOp =
+  | 'text.encoding.decode'
+  | 'text.encoding.encode'
+  | 'format.json.format'
+  | 'image.raw.to-bytes';
 
 /** A wire's converter as the sheet keeps it: its op and the parameters set on it */
 export interface WireConverter {

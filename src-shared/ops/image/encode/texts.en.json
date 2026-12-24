@@ -1,0 +1,20 @@
+{
+  "title": "Encode image",
+  "description": "Write a picture as a PNG that loses nothing. A picture without alpha is written without it. Grey keeps its 16 bits and 1 bit stays 1 bit; RGB565 and RGB555 are written with 8 bits a channel.",
+  "ports": {
+    "in": {
+      "label": "Image",
+      "tooltip": "The picture"
+    },
+    "out": {
+      "label": "File",
+      "tooltip": "The PNG file"
+    }
+  },
+  "params": {},
+  "errors": {},
+  "examples": {
+    "colours": "Six pixels of a small screen, 16 bits each, as a PNG",
+    "one-bit": "A staircase of 8 × 8 pixels: one bit a pixel in the PNG too"
+  }
+}
