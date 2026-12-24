@@ -1,0 +1,73 @@
+{
+  "source": "3GPP TS 23.003 annex B.3 (the IMEI 26053179 311383, its check digit 7) and the Wikipedia article on the algorithm (1789372997, its check digit 4), read 2026-12-24. The digit after each whole number by hand: 35 + 28 = 63, so 7, and 36 + 39 = 75, so 5",
+  "cases": [
+    {
+      "name": "TS 23.003 annex B.3: an IMEI's 14 digits",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "26053179311383"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080007"
+        },
+        "valid": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "the same IMEI with its check digit",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "260531793113837"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080007"
+        },
+        "valid": {
+          "hex": "01"
+        }
+      }
+    },
+    {
+      "name": "1789372997",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "1789372997"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080004"
+        },
+        "valid": {
+          "hex": "00"
+        }
+      }
+    },
+    {
+      "name": "17893729974, whole",
+      "params": {},
+      "in": {
+        "in": {
+          "text": "17893729974"
+        }
+      },
+      "out": {
+        "out": {
+          "hex": "0000080005"
+        },
+        "valid": {
+          "hex": "01"
+        }
+      }
+    }
+  ]
+}

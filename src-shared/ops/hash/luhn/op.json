@@ -1,0 +1,36 @@
+{
+  "$schema": "../../op.schema.json",
+  "id": "hash.luhn.check-digit",
+  "version": 1,
+  "paramsVersion": 1,
+  "category": "hash",
+  "aliases": [
+    "luhn",
+    "mod 10",
+    "mod10",
+    "modulus 10",
+    "check digit",
+    "card number",
+    "credit card",
+    "pan",
+    "imei",
+    "iccid",
+    "iso 7812",
+    "iso/iec 7812"
+  ],
+  "since": "4.4.0",
+  "inputs": [{ "id": "in", "type": "text" }],
+  "outputs": [
+    { "id": "out", "type": "number" },
+    { "id": "valid", "type": "bool" }
+  ],
+  "params": [],
+  "shape": "streaming",
+  "seekable": false,
+  "outputSize": { "unknown": true },
+  "limits": { "maxInput": null },
+  "engines": { "native": true, "wasm": true },
+  "failsOnInput": true,
+  "purity": "pure",
+  "notes": []
+}

@@ -1,0 +1,157 @@
+{
+  "$schema": "../../examples.schema.json",
+  "examples": [
+    {
+      "id": "imei",
+      "source": "3GPP TS 23.003 annex B.3",
+      "graph": {
+        "nodes": {
+          "number": {
+            "type": "input",
+            "value": {
+              "text": "26053179 311383",
+              "valueType": "text"
+            }
+          },
+          "luhn": {
+            "type": "op",
+            "op": "hash.luhn.check-digit",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "number.out",
+            "to": "luhn.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "Check digit",
+          "request": {
+            "node": "luhn"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "0000080007"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "one-digit-wrong",
+      "source": "by hand: the digits of the first add up to 30, as ISO/IEC 7812-1 counts them, and of the second to 31",
+      "graph": {
+        "nodes": {
+          "right": {
+            "type": "input",
+            "value": {
+              "text": "4111 1111 1111 1111",
+              "valueType": "text"
+            }
+          },
+          "wrong": {
+            "type": "input",
+            "value": {
+              "text": "4111 1111 1111 1112",
+              "valueType": "text"
+            }
+          },
+          "first": {
+            "type": "op",
+            "op": "hash.luhn.check-digit",
+            "opVersion": 1
+          },
+          "second": {
+            "type": "op",
+            "op": "hash.luhn.check-digit",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "right.out",
+            "to": "first.in"
+          },
+          {
+            "from": "wrong.out",
+            "to": "second.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The first",
+          "request": {
+            "node": "first",
+            "port": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "01"
+            }
+          }
+        },
+        {
+          "name": "The second",
+          "request": {
+            "node": "second",
+            "port": "valid"
+          },
+          "expect": {
+            "outcome": "value",
+            "out": {
+              "hex": "00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "letter-refused",
+      "source": "by hand: the O is the sixth character",
+      "graph": {
+        "nodes": {
+          "number": {
+            "type": "input",
+            "value": {
+              "text": "2605 O179",
+              "valueType": "text"
+            }
+          },
+          "luhn": {
+            "type": "op",
+            "op": "hash.luhn.check-digit",
+            "opVersion": 1
+          }
+        },
+        "wires": [
+          {
+            "from": "number.out",
+            "to": "luhn.in"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "The letter",
+          "request": {
+            "node": "luhn"
+          },
+          "expect": {
+            "outcome": "error",
+            "error": "hash.luhn.check-digit.errors.notDigit",
+            "errorValues": {
+              "found": "O",
+              "position": "6"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "title": "Luhn",
+  "description": "The Luhn check digit (ISO/IEC 7812-1) of a number written in digits, as card numbers and IMEIs have it at their end. Check digit is the digit to write after the number. Valid is for a number that already has one: whether its last digit is right. It finds a mistyped digit, and most pairs of digits that changed places.",
+  "ports": {
+    "in": {
+      "label": "Number",
+      "tooltip": "The digits as text, with spaces or hyphens anywhere between them, or a list of such texts, each checked"
+    },
+    "out": {
+      "label": "Check digit",
+      "tooltip": "The digit that goes after the whole number, 0 to 9"
+    },
+    "valid": {
+      "label": "Valid",
+      "tooltip": "True when the number's last digit is the check digit of the ones before it"
+    }
+  },
+  "params": {},
+  "errors": {
+    "noDigits": "There's no digit in the text",
+    "notDigit": "{{found}} at character {{position}} isn't a digit, a space or a hyphen"
+  },
+  "examples": {
+    "imei": "The first 14 digits of an IMEI, and the 15th that they give: 7.",
+    "one-digit-wrong": "The same card number twice, with one digit changed in the second: only the first is valid.",
+    "letter-refused": "A letter O typed for a zero is refused, with its place."
+  }
+}

@@ -176,6 +176,8 @@ const char* markName(Mark m) {
     return m == Mark::Dot ? "." : ",";
 }
 
+} // namespace
+
 std::string charText(uint32_t c) {
     if (c < 0x20 || c == 0x7F) {
         static const char* hex = "0123456789ABCDEF";
@@ -188,8 +190,6 @@ std::string charText(uint32_t c) {
     putUtf8(s, c);
     return s;
 }
-
-} // namespace
 
 // ---- the value ----------------------------------------------------------------------------------
 

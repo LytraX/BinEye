@@ -68,6 +68,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 - BitsMixer: **Checksum** gives the small checksums of protocols and firmware: the sum of all bytes, with
   its one's or two's complement, their XOR, the Internet checksum (RFC 1071) and Fletcher's three.
+- BitsMixer: **Luhn** gives the check digit of a card number or an IMEI, and says whether a number that
+  already has one is right.
 
 ### Changed
 

@@ -4084,7 +4084,10 @@ modes are MACs of their own.
     cut is filled with zero bytes.
   - One's complement has two zeros: the Internet checksum of bytes that are all zero is `FFFF`, and
     one whose words add up to `FFFF` is `0000`.
-  - The vectors: `protocol-oracle.py` ("The checks").
+- **Luhn** (`hash.luhn.check-digit`, ISO/IEC 7812-1), own code: a text of digits, with spaces and
+  hyphens anywhere, streaming. *Check digit* is a number with no chosen width; *Valid* reads the last
+  digit as the check digit. Any other character is refused with its place.
+- Checksum's and Luhn's vectors: `protocol-oracle.py` ("The checks").
 - **Out** is a chosen unsigned integer. CRC uses the smallest supported number width that holds
   its register (8, 16, 32 or 64 bits), so CRC-24 uses 32 bits. Adler-32 uses 32 bits, and Checksum
   what its kind has. The numeric value compares in a Check and can be written with Write number.
@@ -9573,7 +9576,7 @@ runs the same scripts on pull requests into `master` and the `release/**` branch
 | Fields records against the page's reader | `node scripts/bitsmixer/fields-agree.mjs --build <dir> --dump <empty folder>` (it runs the model test with `BM_FIELDS_DUMP`) |
 | The Unicode tables | `python -I scripts/bitsmixer/gen-unicode.py --check` (without it, writes `text/unicode_tables.inc`) |
 | The hashes', checksums', HMAC's and KDFs' vectors | `python -I scripts/bitsmixer/hash-oracle.py` (checks; `--write` writes the made cases, `--standards <dir>` the standards' from their downloaded files) |
-| Checksum's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them) |
+| Checksum's and Luhn's vectors | `python -I -B scripts/bitsmixer/protocol-oracle.py` (checks; `--write` writes them) |
 | The hashes' speed (never in CI) | the runner's `--bench-hash <out.json> [--bench-mib <n>]` |
 | The ciphers' vectors | `python -I scripts/bitsmixer/cipher-oracle.py` (checks every case of AES, ChaCha20 and ChaCha20-Poly1305 with its own AES, GCM, ChaCha20 and Poly1305; `--write` writes the made cases, `--standards <dir>` the standards' from their files) |
 | The post-quantum ops' vectors | `python -I scripts/bitsmixer/pq-vectors.py` (checks the files, and works out SLH-DSA's and X25519's values again with `slhdsa_x25519.py`, about a minute and a half; `--acvp <dir>` writes ACVP's subsets, `--rfc <dir>` RFC 7748's, `--write` the made cases) |

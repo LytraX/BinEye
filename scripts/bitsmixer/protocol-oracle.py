@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The vectors and examples of the protocol ops: Checksum.
+"""The vectors and examples of the protocol ops: Checksum, Luhn.
 
     python -I -B scripts/bitsmixer/protocol-oracle.py                     # checks every case
     python -I -B scripts/bitsmixer/protocol-oracle.py --write             # writes them
@@ -11,6 +11,8 @@ wrong stops before it writes or checks anything. SOURCES.md says where each exam
 - **Checksum:** the sums and the XOR by definition; RFC 1071's sum as Python's sum of the words with
   its carries folded in; Fletcher's second sum as each word times the number of words from it to the
   end, not as a running sum.
+- **Luhn:** the check digit is the one of the ten that makes the whole number's sum a multiple of 10,
+  counted from the right.
 """
 import functools
 import hashlib
@@ -187,11 +189,84 @@ def checksum_made():
     return cases
 
 
+# ---- Luhn ----------------------------------------------------------------------------------------
+
+
+def shown(c):
+    """A character as a message shows it"""
+    return f"U+{ord(c):04X}" if ord(c) < 32 or ord(c) == 127 else c
+
+
+def luhn_sum(digits):
+    total = 0
+    for i, d in enumerate(reversed(digits)):
+        total += sum(map(int, str(int(d) * 2))) if i % 2 else int(d)
+    return total % 10
+
+
+def luhn(p, ins):
+    text = ins["in"].decode("utf-8")
+    for i, c in enumerate(text, 1):
+        if c not in "0123456789 -":
+            raise Refused("notDigit", found=shown(c), position=i)
+    digits = text.replace(" ", "").replace("-", "")
+    if not digits:
+        raise Refused("noDigits")
+    check = next(d for d in "0123456789" if luhn_sum(digits + d) == 0)
+    return {"out": number(int(check)), "valid": bytes([luhn_sum(digits) == 0])}
+
+
+def luhn_standard():
+    def one(name, text, digit, valid):
+        return case(name, {}, {"in": textv(text)}, {"out": number(digit), "valid": bytes([valid])})
+    return {"source": "3GPP TS 23.003 annex B.3 (the IMEI 26053179 311383, its check digit 7) and the "
+                      "Wikipedia article on the algorithm (1789372997, its check digit 4), read "
+                      "2026-12-24. The digit after each whole number by hand: 35 + 28 = 63, so 7, "
+                      "and 36 + 39 = 75, so 5",
+            "cases": [one("TS 23.003 annex B.3: an IMEI's 14 digits", "26053179311383", 7, False),
+                      one("the same IMEI with its check digit", "260531793113837", 7, True),
+                      one("1789372997", "1789372997", 4, False),
+                      one("17893729974, whole", "17893729974", 5, True)]}
+
+
+def luhn_made():
+    op, cases = "hash.luhn.check-digit", []
+
+    def add(name, text):
+        cases.append(answer(op, name, {}, {"in": textv(text)}))
+    for d in "0123456789":
+        add(f"one digit, {d}", d)
+    for n in (2, 3, 15, 16, 17, 19, 100, 4097):
+        digits = "".join(str(b % 10) for b in random_bytes(n, 3100 + n))
+        add(f"{n} digits", digits)
+        for d in "0123456789":
+            if luhn_sum(digits + d) == 0:
+                add(f"{n} digits and their check digit", digits + d)
+    add("only zeros", "0000000000000000")
+    add("a card number in groups", "4111 1111 1111 1111")
+    add("a card number with hyphens", "4111-1111-1111-1111")
+    add("the same, one digit wrong", "4111 1111 1111 1112")
+    add("09 for 90, the change of places it can't find", "4111 1109 1111")
+    add("90, the same", "4111 1190 1111")
+    add("spaces and hyphens at both ends", " - 7 9-9  2 - ")
+    for name, text, found, at in (("a letter", "4111 1111 1l11", "l", 12), ("a line break", "4111\n", "U+000A", 5),
+                                  ("a tab", "\t4111", "U+0009", 1), ("a dot", "4111.1111", ".", 5),
+                                  ("a letter after two of several bytes", "1-π", "π", 3),
+                                  ("a digit of another script", "12٣", "٣", 3),
+                                  ("a no-break space", "41\u00a011", "\u00a0", 3),
+                                  ("a character of four bytes", "7992😀", "😀", 5)):
+        cases.append(refuses(op, f"{name} is refused", {}, {"in": textv(text)}, "notDigit", found=found, position=at))
+    for name, text in (("an empty text", ""), ("only spaces and hyphens", " - ")):
+        cases.append(refuses(op, f"{name} is refused", {}, {"in": textv(text)}, "noDigits"))
+    return cases
+
+
 # ---- the ops -------------------------------------------------------------------------------------
 
 # id: (folder, the oracle, the made cases, the standards' files)
 OPS_HERE = {
     "hash.simple.checksum": ("hash/checksum", checksum, checksum_made, {"standard.json": checksum_standard}),
+    "hash.luhn.check-digit": ("hash/luhn", luhn, luhn_made, {"standard.json": luhn_standard}),
 }
 
 
