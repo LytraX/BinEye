@@ -56,6 +56,7 @@ describe('the edit popper', () => {
       fireEvent.change(field, { target: { value: 'long' } });
       press(document.body);
       expect(screen.getByText('Too long')).toBeTruthy();
+      expect(document.activeElement).toBe(field);
       onConfirm.mockClear();
     }
     fireEvent.change(field, { target: { value: 'typed' } });
@@ -63,5 +64,21 @@ describe('the edit popper', () => {
     expect(onConfirm.mock.calls).toEqual(does === 'takes' ? [['typed']] : []);
     expect(useEditPopperStore.getState().open).toBe(false);
     anchor.remove();
+  });
+
+  it('closes on a press that takes its anchor away, also with a text that is refused', async () => {
+    const anchor = document.body.appendChild(document.createElement('div'));
+    const onConfirm = () => ({ valid: false, error: 'Too long' }) as const;
+    render(<EditPopper />);
+    act(() =>
+      useEditPopperStore
+        .getState()
+        .openPopper({ anchorEl: anchor, takesOnLeave: true, onConfirm, onClose: jest.fn() })
+    );
+    await act(() => new Promise(done => setTimeout(done)));
+    fireEvent.pointerDown(document.body);
+    anchor.remove();
+    fireEvent.click(document.body);
+    expect(useEditPopperStore.getState().open).toBe(false);
   });
 });

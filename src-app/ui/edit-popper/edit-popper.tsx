@@ -61,6 +61,7 @@ export function EditPopper() {
   const win = ownerWindowOf(anchorNode);
 
   const surface = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const leave = useRef(confirm);
   useLayoutEffect(() => {
     leave.current = confirm;
@@ -97,6 +98,12 @@ export function EditPopper() {
     }
   };
 
+  // After the press: with `takesOnLeave` it's still open only when the text was refused
+  const onClickAway = () => {
+    if (takesOnLeave && anchorNode?.isConnected) field.current?.focus();
+    else closePopper();
+  };
+
   const handleFocus = (event: React.FocusEvent<HTMLInputElement>) => {
     event.target.select();
   };
@@ -114,11 +121,12 @@ export function EditPopper() {
         style={{ zIndex: 1000 }}
         {...popperProps}
       >
-        <ClickAwayListener onClickAway={() => !takesOnLeave && closePopper()}>
+        <ClickAwayListener onClickAway={onClickAway}>
           <ControlSurface ref={surface}>
             <FormControl sx={{ maxWidth: 240 }}>
               <Input
                 autoFocus
+                slotProps={{ input: { ref: field } }}
                 size="sm"
                 sx={{ minWidth: 160 }}
                 onChange={handleChange}
