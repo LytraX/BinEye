@@ -35,7 +35,7 @@
     "encrypted": "An encrypted token (JWE, five parts) can't be read",
     "badPart": "The {{part}} isn't base64url: the URL alphabet (A–Z, a–z, 0–9, - and _), no padding, no spaces",
     "headerNotObject": "The header isn't a JSON object",
-    "payloadNotJson": "The payload isn't JSON: read it from Raw payload"
+    "payloadNotJson": "It isn't JSON: use Raw payload"
   },
   "examples": {
     "rfc7519": "RFC 7519's example token: its header and claims, not verified",
