@@ -33,13 +33,13 @@ export function isWindowOf(state: SidebarWindowStore): (win: Window) => boolean 
 }
 
 /**
- * Whose tabs a selection on the canvas goes to: each place's whose view isn't locked, the window's
- * first while it's open
+ * Whose tabs a selection on the canvas goes to: each place's with a view that isn't locked, the
+ * window's first while it's open
  */
 export function followingTabs<Mode extends string>(
   state: SidebarWindowStore,
   { panel, window }: { panel: SidebarTabs<Mode>; window: SidebarTabs<Mode> }
 ): SidebarTabs<Mode>[] {
   const places = isWindowOpen(state) ? [window, panel] : [panel];
-  return places.filter(tabs => !tabs.state.tabs.locked);
+  return places.filter(tabs => !tabs.locked);
 }

@@ -73,6 +73,23 @@ describe('BitsMixer settings', () => {
       expect(await stored(bad)).toEqual([]);
   });
 
+  it('keeps the sidebar window’s panes, and reads anything odd as one pane', async () => {
+    const stored = async (sidebar: unknown) => {
+      localStorage.setItem(KEY, JSON.stringify({ sidebar }));
+      const { windowPanes, windowStacked } = (await load()).useBmSettings.getState().sidebar;
+      expect(unreadableKeys()).toEqual([]);
+      return [windowPanes, windowStacked];
+    };
+    const panes = [
+      { id: 1, share: 0.3 },
+      { id: 2, share: 0.7 },
+    ];
+    expect(await stored({ windowPanes: panes, windowStacked: true })).toEqual([panes, true]);
+    expect(await stored({ windowPanes: panes, windowStacked: 1 })).toEqual([panes, false]);
+    for (const odd of [{}, 'x', null, [1, 2], [panes[0], panes[0]], [{ id: 0, share: 1 }]])
+      expect(await stored({ windowPanes: odd })).toEqual([[], false]);
+  });
+
   it('writes a change 100 ms after it', async () => {
     jest.useFakeTimers();
     const { useBmSettings } = await load();
@@ -84,7 +101,7 @@ describe('BitsMixer settings', () => {
       embedAddedMaxBytes: 16 * 1024 * 1024,
       sheet: { dragLock: false, insertConverters: true, exportPngScale: 2 },
       picker: { width: 232, open: true, folded: [], pinned: [] },
-      sidebar: { width: 480, open: false, windowPlace: [] },
+      sidebar: { width: 480, open: false, windowPlace: [], windowPanes: [], windowStacked: false },
     });
   });
 
@@ -181,7 +198,7 @@ describe('the picker in the BitsMixer settings', () => {
       embedAddedMaxBytes: 16 * 1024 * 1024,
       sheet: { dragLock: true, insertConverters: true, exportPngScale: 2 },
       picker: { width: 360, open: true, folded: ['bits'], pinned: [] },
-      sidebar: { width: 480, open: false, windowPlace: [] },
+      sidebar: { width: 480, open: false, windowPlace: [], windowPanes: [], windowStacked: false },
     });
   });
 });
@@ -207,18 +224,24 @@ describe('the monitor sidebar in the BitsMixer settings', () => {
       width: 480,
       open: false,
       windowPlace: [],
+      windowPanes: [],
+      windowStacked: false,
     });
     localStorage.setItem(KEY, JSON.stringify({ sidebar: { width: 9000, open: true } }));
     expect((await load()).useBmSettings.getState().sidebar).toEqual({
       width: 1200,
       open: true,
       windowPlace: [],
+      windowPanes: [],
+      windowStacked: false,
     });
     localStorage.setItem(KEY, JSON.stringify({ sidebar: { width: 100, open: 'yes' } }));
     expect((await load()).useBmSettings.getState().sidebar).toEqual({
       width: 280,
       open: false,
       windowPlace: [],
+      windowPanes: [],
+      windowStacked: false,
     });
     localStorage.setItem(KEY, JSON.stringify({ sidebar: { width: '600' } }));
     expect((await load()).useBmSettings.getState().sidebar.width).toBe(480);
@@ -230,6 +253,8 @@ describe('the monitor sidebar in the BitsMixer settings', () => {
       width: 480,
       open: false,
       windowPlace: [],
+      windowPanes: [],
+      windowStacked: false,
     });
     expect(unreadableKeys()).toHaveLength(1);
   });

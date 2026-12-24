@@ -4,11 +4,21 @@
  * pin, unpin, close and lock tabs in the panel and in the sidebar's own window, on several sheets at
  * the same moment, by seeded random sequences.
  */
+import { createPanePlacesStore } from '@features/node-canvas/monitor-sidebar/pane-places';
+import { ONE_PANE, type PaneLayout } from '@features/node-canvas/monitor-sidebar/panes';
 import { SidebarTabs } from '@features/node-canvas/monitor-sidebar/sidebar-store';
+import { NO_TABS } from '@features/node-canvas/monitor-sidebar/tab-model';
 import { createDesktopStorage } from '@utils/store/desktop-storage';
 import type { SettingsHost } from '@utils/store/settings';
 import { desktopSettingsHost } from '@utils/store/settings/desktop-host';
-import { createMonitorPinsStore, PINNED_SHEETS_MAX, PINS_KEY, pinsBackend } from './monitor-pins';
+import {
+  createMonitorPinsStore,
+  PANES_KEY,
+  PINNED_SHEETS_MAX,
+  PINS_KEY,
+  pinsBackend,
+  windowPinsBackend,
+} from './monitor-pins';
 
 type Stored = Record<string, { at: number; pins?: string[]; windowPins?: string[] }>;
 
@@ -109,6 +119,23 @@ describe('the sheets kept', () => {
     expect(device.sheets).toEqual({});
   });
 
+  it('has the panes of the window’s pins in a key of their own', async () => {
+    const device = new Device({ t: { at: 1, pins: ['c'] } });
+    const host = device.host();
+    const own = windowPinsBackend(
+      createMonitorPinsStore(host),
+      createPanePlacesStore(PANES_KEY, host)
+    );
+    await own.write('words', 's', ['a', 'b']);
+    await settle();
+    const { [PINS_KEY]: pins } = device.file;
+    own.writePlaces?.('words', 's', { a: 1, b: 2 });
+    await settle();
+    expect(device.file[PINS_KEY]).toBe(pins);
+    expect(own.placesOf?.('words', 's')).toEqual({ a: 1, b: 2 });
+    expect(own.placesOf?.('words', 't')).toEqual({});
+  });
+
   it('writes nothing until something is pinned', async () => {
     const device = new Device();
     const backend = pinsBackend(createMonitorPinsStore(device.host()));
@@ -172,12 +199,22 @@ describe('several windows at the same moment', () => {
     };
   }
 
-  const open = (device: Device) => {
+  /** What was done to the panes, and how many there were */
+  const changes = new Set<string>();
+
+  const panesOf = (count: number): PaneLayout => ({
+    stacked: false,
+    panes: Array.from({ length: count }, (_, i) => ({ id: i + 1, share: 1 / count })),
+  });
+
+  /** The layout is a window's own from its start on */
+  const open = (device: Device, layout: PaneLayout = ONE_PANE) => {
     const host = device.host();
     const store = createMonitorPinsStore(host);
+    const own = windowPinsBackend(store, createPanePlacesStore(PANES_KEY, host));
     const places = {
       pins: new SidebarTabs(pinsBackend(store)),
-      windowPins: new SidebarTabs(pinsBackend(store, 'window')),
+      windowPins: new SidebarTabs(own, [], { read: () => layout, write: () => undefined }),
     };
     const show = (sheet: string) => {
       for (const tabs of Object.values(places))
@@ -186,10 +223,42 @@ describe('several windows at the same moment', () => {
     return { places, show, shown: host.shown };
   };
   /** What a place's tabs are, as they'd be stored */
-  const pinsOf = (tabs: SidebarTabs) => {
-    const { pinned, active, locked } = tabs.state.tabs;
-    return pinned.map(id => (locked && id === active ? `${id}..lock` : id));
-  };
+  const pinsOf = ({ state }: SidebarTabs) =>
+    state.layout.panes.flatMap(pane => {
+      const { pinned, active, locked } = state.panes[pane.id] ?? NO_TABS;
+      return pinned.map(id => (locked && id === active ? `${id}..lock` : id));
+    });
+  const idsOf = (pins: readonly string[] = []) => pins.map(pin => pin.replace('..lock', '')).sort();
+
+  it('a pane closed writes back no pins that another window changed since', async () => {
+    const device = new Device({ b1: { at: 1, windowPins: ['m', 'n'] } });
+    device.file[PANES_KEY] = JSON.stringify({
+      version: 1,
+      sheets: { b1: { at: 1, panes: { m: 1, n: 2 } } },
+    });
+    const [one, other] = [open(device, panesOf(2)), open(device, panesOf(2))];
+    const all = () => true;
+    for (const w of [one, other])
+      for (const tabs of Object.values(w.places))
+        tabs.show({ doc: '1', sheet: 'b1', level: '' }, all);
+    await settle();
+    other.places.pins.choose('p');
+    other.places.pins.pin('p');
+    other.places.windowPins.choose('q');
+    other.places.windowPins.pin('q');
+    await settle();
+    const { b1 } = device.sheets;
+    expect(b1).toMatchObject({ pins: ['p'], windowPins: ['m', 'q', 'n'] });
+    one.places.windowPins.closePane(2);
+    await settle();
+    expect(device.sheets).toEqual({ b1 });
+
+    // Nor a tab of its own pinned after it, of the panel's
+    one.places.windowPins.choose('z');
+    one.places.windowPins.pin('z');
+    await settle();
+    expect(device.sheets.b1).toMatchObject({ pins: ['p'], windowPins: ['m', 'n', 'z'] });
+  });
 
   it.each(Array.from({ length: 8 }, (_, i) => 0x7135 + i * 7919))('seed %i', async seed => {
     const next = random(seed);
@@ -198,7 +267,7 @@ describe('several windows at the same moment', () => {
     const expected: Stored = Object.fromEntries(old.map((id, i) => [id, { at: i, pins: ['x'] }]));
     const device = new Device(expected);
     device.writeTime = () => next(20);
-    const windows = [open(device), open(device), open(device)];
+    const windows = [2, 3, 4].map(count => open(device, panesOf(count)));
     const log: string[] = [];
 
     for (let step = 0; step < 12; step++) {
@@ -214,6 +283,8 @@ describe('several windows at the same moment', () => {
         for (let n = 1 + next(3); n > 0; n--) {
           const place = next(2) ? 'pins' : 'windowPins';
           const tabs = w.places[place];
+          const { panes } = tabs.state.layout;
+          tabs.use(panes[next(panes.length)].id);
           const before = pinsOf(tabs).join();
           const action = ACTIONS[next(ACTIONS.length)];
           const id = MONITORS[next(MONITORS.length)];
@@ -231,6 +302,38 @@ describe('several windows at the same moment', () => {
         }
       });
       await settle();
+      // The panes changed in one of them, which doesn't know what the others have done since: no pin
+      // of any sheet comes or goes, but for the tab taken along
+      const w = windows[next(windows.length)];
+      const own = w.places.windowPins;
+      const { panes } = own.state.layout;
+      const known = own.sessionPins();
+      const before = device.sheets;
+      const there = idsOf(pinsOf(own));
+      const id = there.length ? there[next(there.length)] : MONITORS[0];
+      const change = (['split', 'split', 'move', 'closePane'] as const)[next(4)];
+      if (change === 'split') own.split(id, false);
+      else if (change === 'move') own.move(id, next(2) ? 1 : -1);
+      else own.closePane(panes[next(panes.length)].id);
+      await settle();
+      log.push(`window ${windows.indexOf(w)}: ${change} ${id}`);
+      const now = device.sheets;
+      changes.add(`${change} ${panes.length}`);
+      for (const sheet of SHEETS) {
+        const was = idsOf(before[sheet]?.windowPins);
+        const more = idsOf(own.sessionPins()[sheet]).filter(
+          pin => !idsOf(known[sheet]).includes(pin) && !was.includes(pin)
+        );
+        expect({ log, sheet, pins: idsOf(now[sheet]?.windowPins) }).toEqual({
+          ...{ log, sheet },
+          pins: [...was, ...more].sort(),
+        });
+        expect({ log, sheet, pins: now[sheet]?.pins }).toEqual({
+          ...{ log, sheet },
+          pins: before[sheet]?.pins,
+        });
+        if (now[sheet]) expected[sheet] = now[sheet];
+      }
       // A window that adds a sheet doesn't know yet of the one another takes away, so the oldest may go
       // for it: only from the oldest on, and one a window at most
       const stored = Object.keys(device.sheets);
@@ -253,8 +356,15 @@ describe('several windows at the same moment', () => {
       fresh.show(sheet);
       await settle();
       for (const place of ['pins', 'windowPins'] as const)
-        expect(pinsOf(fresh.places[place])).toEqual(expected[sheet]?.[place] ?? []);
+        expect(idsOf(pinsOf(fresh.places[place]))).toEqual(idsOf(expected[sheet]?.[place]));
+      expect(pinsOf(fresh.places.pins)).toEqual(expected[sheet]?.pins ?? []);
     }
+  });
+
+  it('did each thing with the panes, with one to four of them', () => {
+    expect([...changes].sort()).toEqual(
+      ['closePane', 'move', 'split'].flatMap(change => [1, 2, 3, 4].map(n => `${change} ${n}`))
+    );
   });
 
   const sorted = (sheets: Stored) =>

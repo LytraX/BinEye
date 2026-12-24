@@ -169,6 +169,19 @@ export default {
       lockHint: 'Lock this view: selecting monitors won’t change it',
       unlockHint: 'Unlock: follow the selected monitor',
     },
+    // The panes of the sidebar's own window
+    panes: {
+      splitRight: 'Split right',
+      splitDown: 'Split down',
+      moveNext: 'Move to the next pane',
+      movePrevious: 'Move to the previous pane',
+      close: 'Close pane',
+      // Why a tab can't be split off
+      noRoom: 'The window is too small',
+      most: 'At most {{count}} panes',
+      resize: 'Resize the panes',
+      resizeHint: 'Drag to resize, double-click to make the panes equal',
+    },
     // The sidebar's own window
     window: {
       // The toolbar's button

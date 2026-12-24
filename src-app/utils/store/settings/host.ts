@@ -20,6 +20,8 @@ export interface SettingsHost {
   write<T extends object>(def: SettingsDefinition<T>, changes: readonly LeafChange[]): void;
   /** `onChange` when another window (or VS Code's Settings) changed the key; the unsubscribe */
   watch(key: string, onChange: () => void): () => void;
+  /** What other windows wrote is taken in now, on a host that isn't told of it at once */
+  refresh?(): void;
   /** A key kept as a plain string (no JSON, no version): `bineye.lastTool` */
   readText(key: string): string | null;
   writeText(key: string, text: string): void;

@@ -56,6 +56,8 @@ export interface SplitterProps {
   max: number;
   /** The size a double-click goes back to */
   defaultValue: number;
+  /** A double-click does this instead, where it changes more than this pane */
+  onReset?: () => void;
   /** A key's step (16 by default) */
   step?: number;
   /**
@@ -84,6 +86,7 @@ export function Splitter({
   min,
   max,
   defaultValue,
+  onReset,
   step = 16,
   orientation = 'vertical',
   edge = 'end',
@@ -182,7 +185,7 @@ export function Splitter({
         ])}
         data-splitter
         onMouseDown={onMouseDown}
-        onDoubleClick={() => set(defaultValue)}
+        onDoubleClick={onReset ?? (() => set(defaultValue))}
         onKeyDown={onKeyDown}
       />
       {dragging && <div className={cc([styles.cover, styles[orientation]])} data-splitter-cover />}

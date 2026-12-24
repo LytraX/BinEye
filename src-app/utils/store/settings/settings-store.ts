@@ -19,6 +19,8 @@ export type SettingsUpdate<T> = (recipe: (value: T) => T) => void;
 export type SettingsStore<T extends object, A extends object> = UseBoundStore<StoreApi<T & A>> & {
   /** Write a pending change now */
   flush: () => void;
+  /** Take in what other windows wrote, before a change that is made from the value */
+  refresh: () => void;
 };
 
 /**
@@ -80,5 +82,8 @@ export function createSettingsStore<T extends object, A extends object>(
     apply(synced);
   });
 
-  return Object.assign(store, { flush: () => void write.flush() });
+  return Object.assign(store, {
+    flush: () => void write.flush(),
+    refresh: () => host.refresh?.(),
+  });
 }

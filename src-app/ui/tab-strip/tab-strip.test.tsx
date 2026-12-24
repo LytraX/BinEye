@@ -313,3 +313,105 @@ it('shows a tab’s hover text only while its title is cut, never over its butto
   fireEvent.mouseOver(b.querySelector('[data-tab-close]') as HTMLElement);
   await waitFor(() => expect(screen.queryByText('Text · Base64 decode')).toBeNull());
 });
+
+describe('in a strip that gets narrower', () => {
+  const WIDTH = 100;
+  let room: number;
+  let resized: () => void;
+
+  /** Four tabs of a hundred pixels in `room`, laid out as a page would */
+  function strip() {
+    let made = ['a', 'b', 'c', 'd'].map(id => ({ id, title: id }));
+    const draw = (activeId: string) => (
+      <TabStrip label="Monitors" tabs={made} activeId={activeId} onActivate={jest.fn()} />
+    );
+    const { rerender } = render(draw('a'));
+    const list = screen.getByRole('tablist');
+    let left = 0;
+    Object.defineProperties(list, {
+      clientWidth: { get: () => room },
+      scrollWidth: { get: () => Math.max(room, made.length * WIDTH) },
+      scrollLeft: { get: () => left, set: (to: number) => void (left = to) },
+      getBoundingClientRect: { value: () => new DOMRect(0, 0, room, 30) },
+    });
+    list.scrollTo = ((to: ScrollToOptions) => {
+      left = Math.min(to.left ?? 0, made.length * WIDTH - room);
+    }) as typeof list.scrollTo;
+    screen.getAllByRole('tab').forEach((tab, i) => {
+      tab.getBoundingClientRect = () => new DOMRect(i * WIDTH - left, 0, WIDTH, 30);
+    });
+    const resize = (to: number) => {
+      room = to;
+      act(() => resized());
+    };
+    // Its size is told once at first, as a browser does
+    resize(room);
+    const close = async (id: string, active: string) => {
+      made = made.filter(tab => tab.id !== id);
+      // The scroll bar measures the tabs a moment later
+      await act(() => {
+        rerender(draw(active));
+        return Promise.resolve();
+      });
+    };
+    return { list, resize, close, activate: (id: string) => rerender(draw(id)) };
+  }
+
+  beforeEach(() => {
+    room = 400;
+    const calls: (() => void)[] = [];
+    resized = () => calls.forEach(call => call());
+    jest.spyOn(window, 'ResizeObserver').mockImplementation(callback => {
+      calls.push(() => callback([], {} as ResizeObserver));
+      return { observe: jest.fn(), unobserve: jest.fn(), disconnect: jest.fn() };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('keeps the active tab in view', () => {
+    const { list, resize, activate } = strip();
+    activate('c');
+    expect(list.scrollLeft).toBe(0);
+    resize(220);
+    expect(list.scrollLeft).toBe(80);
+    // Narrower again, before the page told of the scroll
+    room = 150;
+    fireEvent.scroll(list);
+    act(() => resized());
+    expect(list.scrollLeft).toBe(150);
+  });
+
+  it('leaves it where the reader scrolled it out, until another tab is chosen', () => {
+    const { list, resize, activate } = strip();
+    activate('c');
+    resize(220);
+    list.scrollLeft = 0;
+    fireEvent.scroll(list);
+    resize(180);
+    expect(list.scrollLeft).toBe(0);
+    activate('b');
+    expect(list.scrollLeft).toBe(20);
+    resize(120);
+    expect(list.scrollLeft).toBe(80);
+  });
+
+  it('keeps it in view again once a wider strip has shown it', () => {
+    const { list, resize, activate } = strip();
+    activate('c');
+    resize(220);
+    list.scrollLeft = 0;
+    fireEvent.scroll(list);
+    resize(400);
+    resize(220);
+    expect(list.scrollLeft).toBe(80);
+  });
+
+  it('stays where the reader scrolled it when another tab closes', async () => {
+    const { list, resize, close } = strip();
+    resize(150);
+    list.scrollLeft = 120;
+    fireEvent.scroll(list);
+    await close('d', 'a');
+    expect(list.scrollLeft).toBe(120);
+  });
+});

@@ -372,7 +372,7 @@ export function createSidebarWindow<Mode extends string = never>({
     else {
       // With no tab of its own yet, it starts from what the panel shows
       const { active } = tabs.panel.state.tabs;
-      if (active !== null && tabs.window.state.tabs.active === null) tabs.window.follow(active);
+      if (active !== null && tabs.window.empty) tabs.window.follow(active);
     }
   }
 

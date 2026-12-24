@@ -61,6 +61,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   button before the sidebar's or from a monitor's menu. It keeps showing the calculator while you work
   on a number sheet. BitsMixer's window can be open at the same time. BinEye in VS Code has the sidebar
   without the window.
+- The monitor sidebar's own window shows up to four monitors at once, in BitsMixer and in Words:
+  *Split right* or *Split down* in a tab's menu gives the tab a pane of its own, with its own lock. Drag the
+  line between two panes to resize them. The panes are there again the next time.
 - Agents can remove a chain from a document, when nothing in it uses the chain.
 - On a Mac, Cmd and the wheel zoom a sheet, as Ctrl and the wheel do.
 

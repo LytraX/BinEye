@@ -6,6 +6,8 @@
  * - An item of information may shrink, cut with "…" (with its hover text), down to a readable
  *   width; past that it hides whole, never cut to a letter.
  * - The last items hide first: each bar puts its most useful information first (the size).
+ * - A bar whose actions alone don't fit, in a pane narrower than the panel can be, closes up the
+ *   space around them (`data-bar-tight`).
  * Hidden items carry `data-bar-hidden`; the bar is fitted again when its width or its content
  * changes.
  */
@@ -33,10 +35,12 @@ const cut = (e: HTMLElement) => e.scrollWidth > e.clientWidth + 1;
 export function fitBar(bar: HTMLElement): void {
   const info = barInfo(bar);
   for (const e of info) e.removeAttribute('data-bar-hidden');
+  bar.removeAttribute('data-bar-tight');
   const fits = () =>
     bar.scrollWidth <= bar.clientWidth + 1 &&
     info.every(e => e.hasAttribute('data-bar-hidden') || !cut(e) || e.clientWidth >= READABLE_PX);
   for (let i = info.length - 1; i >= 0 && !fits(); i--) info[i].setAttribute('data-bar-hidden', '');
+  bar.toggleAttribute('data-bar-tight', !fits());
 }
 
 /** Fits a bar now and whenever its width or its content changes; returns the stop */

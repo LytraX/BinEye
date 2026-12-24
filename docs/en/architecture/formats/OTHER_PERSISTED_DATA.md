@@ -35,6 +35,7 @@ the key is left as it is until the next change.
 | `tool-words-settings` | `localStorage` | storage file | settings `bineye.words.*`; the sidebars' state in `globalState` |
 | `tool-words-pins` | `localStorage` | storage file | `globalState` ([below](#pinned-monitors-tool-words-pins)) |
 | `tool-bitsmixer-settings` | `localStorage` | storage file | settings `bineye.bitsmixer.*`; the panels' state in `globalState` |
+| `tool-words-panes`, `tool-bitsmixer-panes` | `localStorage` | storage file | not written ([below](#panes-of-pinned-monitors-tool-words-panes-and-tool-bitsmixer-panes)) |
 | `bineye.lastTool` | `localStorage` | storage file | not kept (see below) |
 | `app-settings` | not kept | storage file, in a copy that checks for updates | not kept |
 | `bineye.updates` | not kept | storage file, in a copy that checks for updates | not kept |
@@ -139,7 +140,7 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
       "dragLock": true,
       "exportPngScale": 2,
       "picker": { "width": 232, "open": true, "folded": [], "pinned": [] },
-      "sidebar": { "width": 480, "open": false, "windowPlace": [] }
+      "sidebar": { "width": 480, "open": false, "windowPlace": [], "windowPanes": [], "windowStacked": false }
     }
   }
 }
@@ -158,8 +159,8 @@ screen](../START_SCREEN.md#recent-documents) and the toolbars:
   `<kind>.<variant>`: `monitor.led`, `operation.add`). A key this version doesn't know is kept. A
   stored value without `picker` (4.2.x and older) reads the defaults; an older version ignores it.
 - `sheets.calculator.sidebar`: the calculator's monitor sidebar, app state: `width` 280 to 1200
-  (`480`, clamped, rounded), `open` (`false`) and `windowPlace`, where its own window was last, as
-  BitsMixer's below. A stored value without any of it (4.3.x and older) reads the defaults. Its pinned
+  (`480`, clamped, rounded), `open` (`false`), and of its own window `windowPlace`, `windowPanes` and
+  `windowStacked`, as BitsMixer's below. A stored value without any of it (4.3.x and older) reads the defaults. Its pinned
   tabs are [below](#pinned-monitors-tool-words-pins).
 - Before 2.0, an unreadable value made valtio-persist's `persist()` reject, so the module's
   top-level `await` threw and the app didn't start. Before the settings layer, the stored object
@@ -178,7 +179,7 @@ calculator's monitor sidebar, the panel's and those of its own window, on this d
     "V1StGXR8_Z5jdHi6B-myT": {
       "at": 1797000000000,
       "pins": ["a1", "b2..lock"],
-      "windowPins": ["c3"]
+      "windowPins": ["c3", "d4"]
     }
   }
 }
@@ -190,6 +191,8 @@ calculator's monitor sidebar, the panel's and those of its own window, on this d
 - `pins` and `windowPins`: the pinned monitors' ids in their order, the panel's and the window's, as
   `pinEntry` writes them (`src-shared/typescript/domain/pin-entry.ts`): `..lock` after the one that the
   view is locked on. An entry has at least one of the two, and a list is left out when it has no pin.
+- `windowPins` has the pins of every pane of the window, one pane after another, and may have a `..lock` for
+  each. Which pane each is in is [below](#panes-of-pinned-monitors-tool-words-panes-and-tool-bitsmixer-panes).
 - An entry is written whole. When two BinEyes change the pins of the same sheet at nearly the same
   moment, the last one's are kept.
 - A Words document has no id of its own, but its sheets' ids stay the same from the first save on. So
@@ -209,7 +212,7 @@ calculator's monitor sidebar, the panel's and those of its own window, on this d
   "embedAddedMaxBytes": 16777216,
   "sheet": { "dragLock": true, "insertConverters": true, "exportPngScale": 2 },
   "picker": { "width": 232, "open": true, "folded": [], "pinned": [] },
-  "sidebar": { "width": 480, "open": false, "windowPlace": [] }
+  "sidebar": { "width": 480, "open": false, "windowPlace": [], "windowPanes": [], "windowStacked": false }
 }
 ```
 
@@ -241,6 +244,35 @@ calculator's monitor sidebar, the panel's and those of its own window, on this d
   is moved or resized; anything else than four numbers with a size is read as that. The web's and the
   PWA's only. The tabs aren't here: their pins, a Report's mode and the lock on the view shown are in
   the per-device map ([BitsMixer documents](../bitsmixer/DOCUMENT.md)).
+  - `windowPanes`: the window's [panes](../node-canvas/README.md#panes) in their order, `[]` (the default)
+    until it's split: `[{ "id": 1, "share": 0.5, "had": [2] }, { "id": 3, "share": 0.5 }]`. Each has its
+    number, from 1 up and never used again, and its part of the window. `had` are the numbers of the closed
+    panes whose tabs it got, the last 50. Anything else than one to four of these, no two of one number, is
+    read as `[]`.
+  - `windowStacked`: the panes are one above the other (`true`) or side by side (`false`, the default).
+
+### Panes of pinned monitors: `tool-words-panes` and `tool-bitsmixer-panes`
+
+`src-app/features/node-canvas/monitor-sidebar/pane-places.ts`: which pane of the sidebar's own window each
+pinned monitor is in, a key for each tool. The pins are elsewhere, so that a change of the panes never writes
+them: Words' in `tool-words-pins`, and BitsMixer's in the per-device map
+([BitsMixer documents](../bitsmixer/DOCUMENT.md)), whose form stays the one that older versions read.
+
+```json
+{
+  "version": 1,
+  "sheets": {
+    "6f1c1f5e-2f5b-4a51-9d6e-0d3f7f0f2a11 sheet-1": { "at": 1797000000000, "panes": { "n3": 1, "n4": 2 } }
+  }
+}
+```
+
+- `sheets`: an entry for each sheet whose pins were in more than one pane, by the sheet's id in Words, and by
+  the document's id and the sheet's in BitsMixer. Two copies of a file have the same ids, so they share it.
+- `at`: when it last changed, in milliseconds since 1970. The 100 last changed are kept.
+- `panes`: the number of the pane each pinned monitor was put in. It's read by the layout there is
+  (`windowPanes` above): a pane that was closed is the one that got its tabs, and a pin without a number, or
+  with one that no pane has had, is in the first.
 
 ## Theme
 

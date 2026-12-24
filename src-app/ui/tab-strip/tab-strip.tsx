@@ -14,9 +14,17 @@
  * - **Keys** (a roving focus: one tab in the page's Tab order): Left and Right move between tabs,
  *   Home and End to the first and last, Enter or Space activate, Delete closes, Shift+F10 or the
  *   context menu key open the tab's menu.
- * - The active tab is scrolled into view when it changes.
+ * - The active tab is scrolled into view when it changes, and kept there when the strip gets narrower,
+ *   unless the reader has scrolled it out.
  */
-import React, { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import React, {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import cc from 'classcat';
 import { LuPin, LuPlus, LuX } from 'react-icons/lu';
 import { isShortcut } from '@shared/shortcuts/shortcuts';
@@ -29,7 +37,7 @@ import {
 } from '@ui/controls/hint-tooltip';
 import { useEditPopper } from '@ui/edit-popper';
 import { FlexyScrollbar, type FlexyScrollbarHandle } from '@ui/flexy-scrollbar/flexy-scrollbar';
-import { isElement } from '@ui/owner-window';
+import { isElement, ownerWindowOf } from '@ui/owner-window';
 import styles from './tab-strip.module.scss';
 
 type DataAttributes = Record<`data-${string}`, string>;
@@ -145,17 +153,22 @@ export function TabStrip({
   const tabEl = (id: string) =>
     listRef.current?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(id)}"]`) ?? null;
 
-  useEffect(() => {
+  /** The reader has not scrolled the active tab out */
+  const activeInView = useRef(true);
+  const revealActive = () => {
     const active = shown && activeId ? tabEl(activeId) : null;
     const list = listRef.current;
     if (!active || !list) return;
+    activeInView.current = true;
     // Include the end padding when revealing the last tab so its flare stays in view.
     if (active === list.lastElementChild && list.scrollWidth > list.clientWidth) {
       scrollbarRef.current?.scrollToEnd('instant');
     } else {
       scrollbarRef.current?.ensureVisible(active, { behavior: 'instant' });
     }
-  }, [activeId, tabs.length, shown]);
+  };
+  useEffect(revealActive, [activeId, shown]);
+  useActiveKeptInView(listRef, activeInView, tabs.length, revealActive);
 
   // Restore focus after the owner removes a tab that had focus, including after a confirmation.
   const closingFocusedTab = useRef<string | null>(null);
@@ -414,6 +427,53 @@ export function TabStrip({
       {trail}
     </div>
   );
+}
+
+/** The active tab in view stays so while the strip gets narrower, and as tabs come and go */
+function useActiveKeptInView(
+  listRef: RefObject<HTMLElement | null>,
+  inView: RefObject<boolean>,
+  tabs: number,
+  reveal: () => void
+) {
+  const latest = useRef(reveal);
+  latest.current = reveal;
+  useEffect(() => {
+    if (inView.current) latest.current();
+  }, [inView, tabs]);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const win = ownerWindowOf(list);
+    if (typeof win.ResizeObserver === 'undefined') return;
+    let width = list.clientWidth;
+    const look = () => {
+      const active = list.querySelector('[role="tab"][aria-selected="true"]');
+      if (!active) return;
+      const [tab, box] = [active.getBoundingClientRect(), list.getBoundingClientRect()];
+      const there = Math.min(tab.right, box.right) - Math.max(tab.left, box.left);
+      inView.current = there >= Math.min(tab.width, box.width) / 2;
+    };
+    const onScroll = () => {
+      // Narrower by now, before the observer said so: where the tab is says nothing of the reader
+      if (list.clientWidth >= width) look();
+    };
+    const observer = new win.ResizeObserver(() => {
+      const { clientWidth } = list;
+      // Hidden: it comes back with the width it had, or another
+      if (clientWidth === 0) return;
+      const narrower = clientWidth < width;
+      width = clientWidth;
+      if (!narrower) look();
+      else if (inView.current) latest.current();
+    });
+    list.addEventListener('scroll', onScroll);
+    observer.observe(list);
+    return () => {
+      list.removeEventListener('scroll', onScroll);
+      observer.disconnect();
+    };
+  }, [listRef, inView]);
 }
 
 /** The parts of a tab with hover texts of their own: its pin, close and status */

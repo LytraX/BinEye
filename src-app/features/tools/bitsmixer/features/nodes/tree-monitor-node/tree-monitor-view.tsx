@@ -104,7 +104,7 @@ const BAR_HEIGHT = 30;
 const copyEncoder = new TextEncoder();
 
 const FOOTER_HEIGHT = 26;
-const MIN_BODY_HEIGHT = BAR_HEIGHT + FOOTER_HEIGHT + 2 * TREE_ROW_HEIGHT;
+const MIN_ROWS = { node: 2, sidebar: 1, slot: 0 };
 
 /** The Tree monitor's bar, rows and pins: its node's, and the sidebar's (monitor-view.tsx) */
 function TreeMonitorViewImpl({
@@ -198,6 +198,7 @@ function TreeMonitorViewImpl({
 
   const bodySize =
     place === 'sidebar' && laidOut ? laidOut : { width: corner.width - 2, height: corner.height };
+  const minHeight = BAR_HEIGHT + FOOTER_HEIGHT + MIN_ROWS[place] * TREE_ROW_HEIGHT;
   const viewHeight = bodySize.height - BAR_HEIGHT - FOOTER_HEIGHT;
   // The rows read: the settled size's, so a drag doesn't ask per frame
   const readHeight = useSettled(viewHeight, corner.resizing);
@@ -510,7 +511,7 @@ function TreeMonitorViewImpl({
       <div
         ref={bodyRef}
         className={styles.monitorBody}
-        style={{ height: corner.height, minHeight: slot ? undefined : MIN_BODY_HEIGHT }}
+        style={{ height: corner.height, minHeight: slot ? undefined : minHeight }}
         data-bm-tree-monitor={node.id}
       >
         <div

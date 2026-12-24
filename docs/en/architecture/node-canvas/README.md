@@ -536,7 +536,8 @@ use it. It takes data and callbacks and reads no tool's store.
 - **The bars in the panel** keep their actions at any width (`bar-fit.ts`):
   the information before them (the size, a count, the offset under the pointer) shrinks, cut with
   "…" and with its hover text, down to 56 px, then hides whole, the last first (each bar puts its
-  most useful first); the actions and a list's stepper never shrink. No view in the panel scrolls
+  most useful first); the actions and a list's stepper never shrink. Where they alone don't fit, in a
+  narrow pane of the sidebar's window, the space around them closes up. No view in the panel scrolls
   sideways: each fits the panel's width.
 - **The canvas beside it.** A change of the canvas's width (the panel opened, closed or
   resized, the window resized) keeps the zoom and the world point at the canvas's centre. Center
@@ -651,7 +652,7 @@ A tool can have several places over one sheet, each a `SidebarTabs` of its own;
 the window its element is in (`ui/owner-window/`), never the global one: a lint rule checks this folder.
 
 Tests: `monitor-sidebar.test.tsx` (a made-up tool), `tab-descriptions.test.ts`, BitsMixer's model test
-of the tabs, both tools' of the lock (`view-lock-model-test-utils.ts`), and the Words calculator's
+of the tabs, both tools' of the locks and the panes (`sidebar-model-test-utils.ts`), and the Words calculator's
 sidebar on its own page.
 
 #### The sidebar's window
@@ -661,7 +662,8 @@ its own, for a second screen. VS Code doesn't have it (`hasSidebarWindow`). **Ea
 and both can be open at once: each has its place, tabs, pins and lock, and nothing done with one
 reaches the other. Its title names the tool, "‹document name› · BitsMixer sidebar" or "‹document
 name› · Words sidebar", so the two aren't taken for each other. The window holds the strip and the
-active tab's view at its full size. The panel stays as it is, open or closed.
+active tab's view at its full size, or up to four of them in [panes](#panes). The panel stays as it is,
+open or closed.
 
 - **Opening.** An icon button in the sheet's toolbar, before the sidebar's toggle
   (`SidebarWindowControls`), there whether the panel is open or closed: **Open the monitor sidebar in a
@@ -685,7 +687,8 @@ active tab's view at its full size. The panel stays as it is, open or closed.
   opens again. Both follow the sheet and the document shown.
 - **What follows the canvas.** A selection goes to each place that isn't locked (`followingTabs`): the
   panel, and the window while it's open. So a monitor locked in one stays there while the other shows
-  each monitor selected. The window isn't brought to the front for it.
+  each monitor selected. A window with panes is locked when they all are. The window isn't brought to
+  the front for it.
 - **Keys.** Undo and redo in the window are the sheet's, as in the page: a field keeps its own undo,
   and typing in one is one step. They're the window's own (`installWindow`,
   `src-app/features/history/history-controls.ts`), there while it's open, so they work whatever the page
@@ -741,6 +744,52 @@ changed, and throws at a window that is closed.
 Tests: `sidebar-window.test.tsx` and `sidebar-window-desktop.test.tsx` (two made-up tools at once),
 `ui/window-portal/window-place.test.ts` and `window-screens.test.ts`; each tool's own, with VS Code
 without it: BitsMixer's `sidebar/sidebar-window*.test.tsx`, Words' `monitor-sidebar/sidebar-window*.test.tsx`.
+
+#### Panes
+
+The window can be split into two to four **panes**, side by side or one above the other, never both and
+never one in another. Each has a strip, its active tab's view and a lock. The rules are
+`monitor-sidebar/panes.ts` (pure), kept by `SidebarTabs`; `sidebar-panes.tsx` draws them. The panel has
+one, and so has a window that nobody split.
+
+- **Splitting.** *Split right* and *Split down* in a tab's menu take the tab to a new pane after its own,
+  pinned there, with half of its pane's room. The old pane stays, with no tab too, and is the one in
+  use. The panes have one direction: splitting in the other turns them all. An item is disabled, and
+  says why, at four panes or where one more wouldn't have its least size (220 px wide, 160 px high).
+- **Moving.** *Move to the next pane* and *Move to the previous pane*, in the menu where there is one. The
+  tab is pinned and shown there, and what its view kept (how far down it is, a Report's mode) goes along.
+- **The lock goes with its tab**, split off or moved, and the pane it leaves isn't locked any more. A lock
+  in the pane that the tab goes to stays, and holds that tab.
+- **The pane in use** is the last one clicked or focused; the texts of the others are quieter. A selected
+  monitor is shown in the pane that has its tab, else in the pane in use, or the next one that isn't
+  locked. A monitor never has a tab in two panes. With every pane locked nothing changes in the window,
+  and a monitor asked for by name goes to the pane in use.
+- **Closing.** A pane goes with *Close pane*, in a tab's menu and in the one of the strip's free space, or
+  with the × an empty pane has. Its tabs go to the pane before it, or after it for the first, and that
+  pane keeps the view it shows and its lock. It also goes with its last tab, closed or moved away, when no
+  other sheet or chain level of the document has a tab in it; else it stays, empty. The ones shown since
+  the document was opened count, and a sheet that has stored pins there. (BitsMixer can't tell pins that
+  were stored before the window was ever split.) A monitor deleted from the sheet takes its tab and never
+  a pane.
+- **Sizes.** A `Splitter` between two panes: a drag, the arrows, and a double click that makes all the
+  same. They are kept as shares of the window. The style sheet lays them out, so they follow a window
+  being resized: none below its least size, and in a window too small for that all the same size.
+- **What's kept.** The layout is the window's, the same for every sheet, in the tool's settings beside
+  its place (`windowPanes`, `windowStacked`), and it's read once, at the start. Which pane a pinned tab is
+  in is the sheet's, in a key of its own for each tool (`pane-places.ts`), apart from the pins: they stay
+  one list, the panes one after another, which a version without panes reads as before. A pin without a
+  pane is in the first. Each pane's lock is with the pin it holds, so the list can have several.
+- **A pane's number** is its own for good: a new pane takes the next one, and the pane that gets a closed
+  one's tabs keeps its number (`had`, the last 50). So a closed pane changes nothing of what the other sheets and
+  documents have stored: `paneAt` finds the pane that a stored number is now.
+- **Two BinEyes** can have the same sheets. Pins and panes are written apart, each only when it changed. A
+  change of the panes makes only its own change (a tab pinned, a lock that went) in the pins stored at that
+  moment, so what the other BinEye pinned since stays, and so does a pin whose monitor isn't on the sheet.
+- **The focus** of a tab or a pane that went goes to the pane in use.
+
+Tests: `panes.test.ts` (the rules, what is stored and read), `pane-pins.test.ts` (what they do to the pins
+of the other sheets and of another BinEye), `sidebar-panes.test.tsx` (the menus, the splitter, the focus),
+and the model test of both tools.
 
 ### The ports' legend
 

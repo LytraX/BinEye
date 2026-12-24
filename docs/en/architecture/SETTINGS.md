@@ -8,7 +8,8 @@ VS Code's own Settings. Where each stored key lives, value by value:
 ## The layer
 
 A tool's settings are one **key** (`tool-words-settings`, `tool-bitsmixer-settings`; the app's own
-are `app-settings`; Words' pinned monitors have a key of their own, `tool-words-pins`), described by
+are `app-settings`; Words' pinned monitors have a key of their own, `tool-words-pins`, and so have the
+panes that each tool's are in, `tool-words-panes` and `tool-bitsmixer-panes`), described by
 a `SettingsDefinition` (`schema.ts`): the key, the version of its shape, a function giving the
 defaults, a `fix` for the limits, and in VS Code the leaves that are VS Code settings.
 `createSettingsStore(definition, host, actions)` (`settings-store.ts`) gives a zustand store of
@@ -31,7 +32,8 @@ the value with the tool's actions; the tool's code reads and changes the store a
   two windows that change different settings keep both changes, also when they write at the same
   moment ([Keeping in step](#keeping-in-step)).
 - **A change made elsewhere** (another tab, another window, VS Code's Settings) is read again and
-  applied to the store without being written back.
+  applied to the store without being written back. `store.refresh()` takes it in at once, for a change that is
+  made from the value: on the desktop another window's isn't told of.
 
 ### The schema and its version
 

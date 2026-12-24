@@ -1295,12 +1295,15 @@ user's file, an edit and Save appended 7,319 bytes in 6.7 ms (probe D: 5.9 KB, 3
   `pins:<sheet id>`, its value the pinned monitors' ids in pin order separated by single spaces
   (ids of letters, digits, `.`, `_` and `-`; no node id has a colon, so the keys never meet).
   The sidebar's own window (every host's but VS Code's) has pins of its own, keyed
-  `window-pins:<sheet id>` in the same map and under the same rules.
+  `window-pins:<sheet id>` in the same map and under the same rules. They are those of all its panes, one
+  pane after another; which pane each is in is kept in the settings
+  ([other persisted data](../formats/OTHER_PERSISTED_DATA.md#panes-of-pinned-monitors-tool-words-panes-and-tool-bitsmixer-panes)).
   A pinned Report whose tab has a mode is `<id>..edit`, `<id>..split` or `<id>..preview` there:
   an id's letters, so no host reads it differently (the bare id when that would pass 64).
   The tab a locked sidebar or window holds has `..lock` last: `<id>..lock`, or with a mode
   `<id>..<mode>..lock`. A host takes ids of at most 64 characters: past that the mode is left out
-  first, then the lock. Nothing else is kept for a lock, so it lives and goes with its pin.
+  first, then the lock. Nothing else is kept for a lock, so it lives and goes with its pin. A window with
+  panes has one for each locked pane; a version without panes reads the first.
   Each host keeps it where it kept the destinations: the desktop in
   `<app data>/BinEye/bitsmixer/save-destinations.json`, VS Code in the extension's global storage,
   the web in IndexedDB beside its file handles

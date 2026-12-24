@@ -25,6 +25,7 @@ import { useOpenChain } from '@/bitsmixer/stores/open-chain';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { hostPins, windowPins } from './pins-host';
+import { settingsLayout } from '@features/node-canvas/monitor-sidebar/monitor-sidebar-settings';
 import {
   followingTabs,
   isWindowOpen,
@@ -39,8 +40,14 @@ export function isSidebarMonitor(node: BmUiNode | undefined): boolean {
 
 /** The panel's tabs */
 export const sidebarTabs = new ReportTabs(hostPins);
-/** The tabs of the sidebar's own window */
-export const windowTabs = new ReportTabs(windowPins);
+const windowLayout = settingsLayout(
+  () => useBmSettings.getState().sidebar,
+  (key, value) => useBmSettings.getState().setSidebarSetting(key, value)
+);
+const sheets = () => useSheetsStore.getState().tabs.map(tab => tab.id);
+/** The tabs of the sidebar's own window, in its panes */
+export const newWindowTabs = () => new ReportTabs({ ...windowPins, sheets }, windowLayout);
+export const windowTabs = newWindowTabs();
 const BOTH = [sidebarTabs, windowTabs];
 const following = () => followingTabs(useSidebarWindow, { panel: sidebarTabs, window: windowTabs });
 // VS Code's Save As carries them to the saved file's editor

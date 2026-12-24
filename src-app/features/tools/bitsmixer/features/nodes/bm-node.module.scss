@@ -675,6 +675,18 @@
     background-color: var(--joy-palette-neutral-700);
     color: var(--joy-palette-neutral-100);
   }
+
+  [data-bar-tight] & {
+    flex: 0 1 auto;
+    min-width: 0;
+
+    // WebKit cuts a button's own text without the "…"
+    > span:first-child {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
 }
 
 // The text monitor's encoding: the encoding control's field, quiet in the bar

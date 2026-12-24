@@ -13,6 +13,7 @@ const ROOT = path.resolve(__dirname, '../../../');
 const OFF_CANVAS = [
   'features/docs/',
   'features/node-canvas/minimap/',
+  'features/node-canvas/monitor-sidebar/sidebar-panes.tsx',
   'features/node-canvas/picker/',
   'features/node-canvas/ui/port-legend.tsx',
   'features/tools/words/features/bitnum/',

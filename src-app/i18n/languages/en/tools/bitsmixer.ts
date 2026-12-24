@@ -2359,7 +2359,7 @@ export default {
     all: 'Collapse all into a chain',
     saveAsChain: 'Save as a chain in the library…',
     expand: 'Expand',
-    expandHint: 'The chain’s nodes in its place, its values unchanged',
+    expandHint: 'Replace with its nodes',
     name: 'Chain {{n}}',
     rename: 'Rename',
     // Refused, nothing changed: said in the toolbar's message (and the bar inside a definition)

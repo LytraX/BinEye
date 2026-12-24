@@ -10,7 +10,7 @@ const UNREADABLE = /^tool-words-settings\.unreadable\.\d{4}-\d\d-\d\dT\d\d:\d\d:
 /** The operations sidebar as it is at first */
 const picker = { width: 232, open: true, folded: [], pinned: [] };
 /** The monitor sidebar as it is at first */
-const sidebar = { width: 480, open: false, windowPlace: [] };
+const sidebar = { width: 480, open: false, windowPlace: [], windowPanes: [], windowStacked: false };
 const defaults = () => ({
   sheets: { calculator: { dragLock: true, exportPngScale: 2, picker, sidebar } },
 });
@@ -231,6 +231,20 @@ describe('words settings: the monitor sidebar', () => {
       expect(await placeOf(bad)).toEqual([]);
   });
 
+  it('keeps its window’s panes, and reads anything odd as one pane', async () => {
+    const panes = [
+      { id: 1, share: 0.3 },
+      { id: 2, share: 0.7 },
+    ];
+    expect((await stored({ windowPanes: panes, windowStacked: true })).sidebar).toEqual({
+      ...sidebar,
+      windowPanes: panes,
+      windowStacked: true,
+    });
+    for (const windowPanes of [{}, 'x', null, [1, 2], [panes[0], panes[0]], [{ id: 0, share: 1 }]])
+      expect((await stored({ windowPanes })).sidebar).toEqual(sidebar);
+  });
+
   it('a change survives a reload, beside the operations sidebar', async () => {
     jest.useFakeTimers();
     const first = await load();
@@ -276,7 +290,7 @@ describe('words settings: writing', () => {
 
     expect(localStorage.getItem(KEY)).toBe(
       '{"version":1,"sheets":{"calculator":{"dragLock":true,"exportPngScale":3,' +
-        '"picker":{"width":232,"open":true,"folded":[],"pinned":[]},"sidebar":{"width":480,"open":false,"windowPlace":[]}}}}'
+        '"picker":{"width":232,"open":true,"folded":[],"pinned":[]},"sidebar":{"width":480,"open":false,"windowPlace":[],"windowPanes":[],"windowStacked":false}}}}'
     );
   });
 
