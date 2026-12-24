@@ -9,7 +9,8 @@ import { NodeCanvasEngineProvider } from '@features/node-canvas/engine/engine-co
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { hashChain } from '@shared/format/bitsmixer/chains';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
-import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import type { BmUiNode, ChainNode as ChainModel } from '@shared/tools/bitsmixer/projection/sheet';
+import { EditPopper } from '@ui/edit-popper/edit-popper';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { chainPool, useChainsStore } from '@/bitsmixer/stores/chains';
 import { goTo, openInstance, shownReadOnly } from '@/bitsmixer/stores/open-chain';
@@ -309,6 +310,15 @@ it('uses sentences for operation hints and short reasons for inline diagnostics'
   );
 });
 
+const at = {
+  spacePressed: false,
+  hoveredPointId: null,
+  activePortKey: null,
+  invalidPorts: new Set<string>(),
+  onDragStart: jest.fn(),
+  onConnectionMouseDown: jest.fn(),
+};
+
 it('explains an F2 rename refusal inside a read-only chain', () => {
   goTo(0);
   const outer = { ...encode, id: 'encode.fixture.outer' };
@@ -321,16 +331,7 @@ it('explains an F2 rename refusal inside a read-only chain', () => {
     expect(shownReadOnly()).toBe(true);
     const { unmount } = render(
       <NodeCanvasEngineProvider>
-        <ChainNode
-          node={node}
-          nodeId={node.id}
-          spacePressed={false}
-          hoveredPointId={null}
-          activePortKey={null}
-          invalidPorts={new Set()}
-          onDragStart={jest.fn()}
-          onConnectionMouseDown={jest.fn()}
-        />
+        <ChainNode {...at} node={node} nodeId={node.id} />
       </NodeCanvasEngineProvider>
     );
     act(() => requestRename(node.id));
@@ -342,6 +343,29 @@ it('explains an F2 rename refusal inside a read-only chain', () => {
   } finally {
     goTo(0);
   }
+});
+
+it('a chain’s name typed is kept by a press elsewhere', async () => {
+  goTo(0);
+  load([instance('n1', decode)], []);
+  const [node] = useSheetStore.getState().nodes as ChainModel[];
+  render(
+    <>
+      <NodeCanvasEngineProvider>
+        <ChainNode {...at} node={node} nodeId={node.id} />
+      </NodeCanvasEngineProvider>
+      <EditPopper />
+    </>
+  );
+  await act(() => {
+    requestRename(node.id);
+    return Promise.resolve();
+  });
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Taken' } });
+  fireEvent.pointerDown(document.body);
+  fireEvent.mouseUp(document.body);
+  const [renamed] = useSheetStore.getState().nodes as ChainModel[];
+  expect(renamed.definition.card.name).toBe('Taken');
 });
 
 describe('the breadcrumb’s stepper', () => {

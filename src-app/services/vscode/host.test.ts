@@ -90,6 +90,21 @@ describe('VS Code host', () => {
     });
   });
 
+  it('lets Ctrl+S on to VS Code from a field that keeps its keys', async () => {
+    installVsCode();
+    const { host } = await freshModules();
+    const field = document.body.appendChild(document.createElement('textarea'));
+    field.addEventListener('keydown', e => e.stopPropagation());
+    const heard = jest.fn();
+    window.addEventListener('keydown', heard);
+    host.startVscodeHost();
+    const save = { key: 's', code: 'KeyS', ctrlKey: true, bubbles: true };
+    field.dispatchEvent(new KeyboardEvent('keydown', save));
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', heard);
+    field.remove();
+  });
+
   it('BitsMixer’s editor is ready from the start, and says nothing of Words’ protocol', async () => {
     const vscode = installVsCode();
     const tag = document.createElement('meta');

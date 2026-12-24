@@ -1,6 +1,6 @@
 /** Working with several nodes, on BitsMixer's own sheet */
 import '@i18n';
-import { act, render } from '@testing-library/react';
+import { act, createEvent, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import {
   barButton,
@@ -28,6 +28,7 @@ import type { NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { useDialogStore } from '@shared/ui/dialog-system/store';
 import { registerOpTexts } from '@shared/tools/bitsmixer/ops';
 import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
+import { useEditorPlaces } from '@/bitsmixer/features/input-editor/editor-place';
 import { useBmSettings } from '@/bitsmixer/stores/bm-settings';
 import { useChainsStore } from '@/bitsmixer/stores/chains';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
@@ -47,6 +48,14 @@ jest.mock('@/bitsmixer/engine/engine-client', () => ({
   ...jest.requireActual<object>('@/bitsmixer/engine/engine-client'),
   engineClient: () => new Promise(() => undefined),
 }));
+const mockOpened: string[][] = [];
+jest.mock('@/bitsmixer/engine/files', () => ({
+  ...jest.requireActual<object>('@/bitsmixer/engine/files'),
+  openFileInto: (node: string, { name }: { name: string }) => {
+    mockOpened.push([node, name]);
+    return Promise.resolve(null);
+  },
+}));
 jest.mock('@features/node-canvas/export/rasterize', () => ({ reducedPngScale: () => null }));
 
 const sheet = useSheetStore.getState;
@@ -63,6 +72,7 @@ beforeAll(() => {
 afterAll(() => jest.restoreAllMocks());
 
 beforeEach(() => {
+  useEditorPlaces.setState({ at: {} });
   useSourceStore.getState().reset();
   const empty = {
     nodes: [],
@@ -124,6 +134,24 @@ barOfSeveral(three, [
   'Delete',
   'Clear the selection',
 ]);
+
+it.each([undefined, 'panel', 'window'] as const)(
+  'a file dropped on an Input goes into it, wherever it’s edited (%s)',
+  place => {
+    act(() => useEditorPlaces.setState({ at: place ? { [hex]: place } : {} }));
+    mockOpened.length = 0;
+    const dataTransfer = { types: ['Files'], files: [new File(['x'], 'a.bin')], items: [] };
+    const area = nodeElement(hex).querySelector('textarea') as Element;
+    for (const type of ['dragOver', 'drop'] as const) {
+      // jsdom's drag events have no place
+      const event = createEvent[type](area, { dataTransfer });
+      Object.defineProperties(event, { clientX: { value: 420 }, clientY: { value: 150 } });
+      fireEvent(area, event);
+    }
+    expect(mockOpened).toEqual([[hex, 'a.bin']]);
+    expect(sheet().nodes.map(node => node.id)).toEqual([op, dot, hex]);
+  }
+);
 
 it('Bypass on the bar goes on and off, and the selection and its keys stay', () => {
   act(() => void sheet().addNode({ kind: 'op', op: 'bytes.order.reverse' }, { x: 700, y: 100 }));
