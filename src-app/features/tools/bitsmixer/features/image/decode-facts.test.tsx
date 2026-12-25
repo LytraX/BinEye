@@ -212,7 +212,7 @@ it('says what a BMP has that its pixels don’t show', () => {
   render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
   expect(screen.getByText('The fourth byte of each pixel isn’t used')).toBeInTheDocument();
   expect(
-    screen.getByText('1,200 pixels aren’t in the file: they have colour 0')
+    screen.getByText('1,200 left-out pixels have colour 0')
   ).toBeInTheDocument();
 });
 

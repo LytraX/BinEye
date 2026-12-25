@@ -779,8 +779,8 @@ export default {
       orientation: 'Exif orientation {{n}}',
       unused: '{{chunk}} isn’t used',
       fourth: 'The fourth byte of each pixel isn’t used',
-      skipped_one: '{{pixels}} pixel isn’t in the file: it has colour 0',
-      skipped_other: '{{pixels}} pixels aren’t in the file: they have colour 0',
+      skipped_one: '{{pixels}} left-out pixel has colour 0',
+      skipped_other: '{{pixels}} left-out pixels have colour 0',
     },
     save: {
       title: 'Save to file',
