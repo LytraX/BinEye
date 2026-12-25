@@ -7,11 +7,13 @@
  *   of other documents, stays right as it is.
  * - A monitor is in one pane at most.
  */
+import type { Point } from '@shared/domain/geometry';
 import { isPlainObject } from '@shared/utils/object';
 import {
   chooseTab,
   closeTab,
   heldTab,
+  insertedAt,
   mergedTabs,
   NO_TABS,
   sameTabs,
@@ -25,7 +27,7 @@ export const PANES_MAX = 4;
 /** The least size of a pane, in CSS pixels, while the window has the room */
 export const PANE_LEAST = { width: 220, height: 160 } as const;
 
-/** The closed panes a pane is known to have the tabs of */
+/** The closed panes a pane is known to have the tabs of, beside the original one */
 const HAD_MAX = 50;
 
 export interface Pane {
@@ -43,13 +45,35 @@ export interface PaneLayout {
   panes: readonly Pane[];
 }
 
+export const PANE_EDGES = ['left', 'right', 'top', 'bottom'] as const;
+export type PaneEdge = (typeof PANE_EDGES)[number];
+
+export interface PaneArea {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** A layout with a pane made in it, and its number */
+export interface MadePane {
+  layout: PaneLayout;
+  made: number;
+}
+
 /** A sheet's tabs in the panes that have any, by the pane's number */
 export type SheetPanes = Readonly<Record<number, SheetTabs>>;
 
-/** The pane of each pinned monitor, while there's more than one; one not here is in the first */
+/**
+ * The pane of each pinned monitor, while there's more than one. One not here was pinned in the only pane
+ * there was: it's where that one's tabs are now
+ */
 export type PanePlaces = Readonly<Record<string, number>>;
 
-export const ONE_PANE: PaneLayout = { stacked: false, panes: [{ id: 1, share: 1 }] };
+/** The first pane there ever is. An only one has this number, or got its tabs (`had`) */
+const ORIGINAL = 1;
+
+export const ONE_PANE: PaneLayout = { stacked: false, panes: [{ id: ORIGINAL, share: 1 }] };
 
 /** Stored panes read: none for anything that isn't one to four panes, which is one pane then */
 export function readPanes(value: unknown): Pane[] {
@@ -77,8 +101,8 @@ export function readPlaces(value: unknown): PanePlaces {
 }
 
 /** The pane a stored one is now: its own, the one that got its tabs, else the first */
-export function paneAt({ panes }: PaneLayout, place: number | undefined): number {
-  const is = ({ id, had }: Pane) => id === place || (place !== undefined && had?.includes(place));
+export function paneAt({ panes }: PaneLayout, place = ORIGINAL): number {
+  const is = ({ id, had }: Pane) => id === place || had?.includes(place);
   return (panes.find(is) ?? panes[0]).id;
 }
 
@@ -108,22 +132,87 @@ export function samePanes(a: SheetPanes, b: SheetPanes): boolean {
   return [...ids].every(id => sameTabs(tabsIn(a, id), tabsIn(b, id)));
 }
 
-/** A pane made after `from`, with half of its room; every pane in the direction asked for */
+/** A pane made after `from`, or before it, with half of its room; all in the direction asked for */
 export function splitLayout(
   { panes }: PaneLayout,
   from: number,
-  stacked: boolean
-): { layout: PaneLayout; made: number } {
+  stacked: boolean,
+  before = false
+): MadePane {
   const made = Math.max(...panes.flatMap(pane => [pane.id, ...(pane.had ?? [])])) + 1;
   const split = panes.flatMap(pane => {
     if (pane.id !== from) return [pane];
     const share = pane.share / 2;
-    return [
+    const both = [
       { ...pane, share },
       { id: made, share },
     ];
+    return before ? both.reverse() : both;
   });
   return { layout: { stacked, panes: split }, made };
+}
+
+/** Whether a new pane at this edge has the panes one above the other, and comes before the one there */
+const sideOf = (edge: PaneEdge) => ({
+  stacked: edge === 'top' || edge === 'bottom',
+  before: edge === 'left' || edge === 'top',
+});
+
+/** The edges where a dropped tab makes a pane, `count` being the panes there are then */
+export function edgesFor({ stacked }: PaneLayout, count: number): readonly PaneEdge[] {
+  return PANE_EDGES.filter(edge => count <= 2 || sideOf(edge).stacked === stacked);
+}
+
+/** The one of these edges that a point is at, as parts of the pane's content: its outer quarter */
+export function edgeAt({ x, y }: Point, edges: readonly PaneEdge[]): PaneEdge | undefined {
+  const away = { left: x, right: 1 - x, top: y, bottom: 1 - y };
+  return edges.filter(edge => away[edge] < 0.25).sort((a, b) => away[a] - away[b])[0];
+}
+
+/**
+ * The panes once a tab of `from` is dropped at an edge of `to`: a new pane has half of the room
+ * there. `alone`: it's the only tab `from` has, whose own pane goes there then, and its old room to
+ * the pane that a closed one's goes to; turned, the two are the same size. The same layout where the
+ * pane is already, null where there can't be another
+ */
+export function edgeLayout(
+  layout: PaneLayout,
+  { from, to, edge, alone }: { from: number; to: number; edge: PaneEdge; alone: boolean }
+): MadePane | null {
+  const { panes } = layout;
+  const { stacked, before } = sideOf(edge);
+  const count = alone ? panes.length : panes.length + 1;
+  if (count > PANES_MAX || !edgesFor(layout, count).includes(edge)) return null;
+  if (!alone) return splitLayout(layout, to, stacked, before);
+  const gone = panes.find(pane => pane.id === from);
+  if (!gone || from === to) return null;
+  const heir = heirOf(layout, from);
+  const next = panes.flatMap(pane => {
+    if (pane === gone) return [];
+    const half = pane.id === to ? pane.share / 2 : 0;
+    const kept = { ...pane, share: pane.share - half + (pane.id === heir ? gone.share : 0) };
+    if (!half) return [kept];
+    const moved = { ...gone, share: half };
+    return before ? [moved, kept] : [kept, moved];
+  });
+  if (stacked !== layout.stacked)
+    return { layout: equalLayout({ stacked, panes: next }), made: from };
+  const same = next.every(({ id }, i) => id === panes[i].id);
+  return { layout: same ? layout : { stacked, panes: next }, made: from };
+}
+
+/** Where a pane is in a box of this size, in CSS pixels from its corner */
+export function paneArea(
+  layout: PaneLayout,
+  pane: number,
+  { width, height }: { width: number; height: number }
+): PaneArea {
+  const sizes = paneSizes(layout, layout.stacked ? height : width);
+  const at = layout.panes.findIndex(({ id }) => id === pane);
+  const start = sizes.slice(0, at).reduce((sum, size) => sum + size, 0);
+  return layout.stacked
+    ? { left: 0, top: start, width, height: sizes[at] }
+    : { left: start, top: 0, width: sizes[at], height };
 }
 
 /** The pane that gets a gone one's tabs and room: the one before it, or after the first */
@@ -140,7 +229,8 @@ export function closedLayout(layout: PaneLayout, from: number, into: number): Pa
     .map(pane => {
       if (pane.id !== into) return pane;
       const had = [...(pane.had ?? []), ...(gone.had ?? []), from].sort((a, b) => a - b);
-      return { ...pane, share: pane.share + gone.share, had: had.slice(-HAD_MAX) };
+      const known = had.filter((id, i) => id === ORIGINAL || i >= had.length - HAD_MAX);
+      return { ...pane, share: pane.share + gone.share, had: known };
     });
   return panes.length === 1
     ? { ...ONE_PANE, panes: [{ ...panes[0], share: 1 }] }
@@ -182,8 +272,11 @@ function takenTab(tabs: SheetTabs, id: string): { left: SheetTabs; locked: boole
   return { left: closeTab(locked ? unlockTabs(tabs) : tabs, id), locked };
 }
 
-/** A tab taken to another pane: pinned there, and shown; its lock goes along, and one there holds it */
-export function movedTab(panes: SheetPanes, id: string, to: number): SheetPanes {
+/**
+ * A tab taken to another pane, `at` a place among the pinned ones there or last: pinned, and shown; its
+ * lock goes along, and one there holds it
+ */
+export function movedTab(panes: SheetPanes, id: string, to: number, at = Infinity): SheetPanes {
   const from = paneOf(panes, id);
   if (from === undefined || from === to) return panes;
   const there = tabsIn(panes, to);
@@ -191,7 +284,14 @@ export function movedTab(panes: SheetPanes, id: string, to: number): SheetPanes 
   return {
     ...panes,
     [from]: left,
-    [to]: showTab({ ...there, pinned: [...there.pinned, id], locked: there.locked || locked }, id),
+    [to]: showTab(
+      {
+        ...there,
+        pinned: insertedAt(there.pinned, id, at),
+        locked: there.locked || locked,
+      },
+      id
+    ),
   };
 }
 

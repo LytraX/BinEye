@@ -1,12 +1,13 @@
 /**
  * The panes of a sidebar's window with a small tool of its own: the menus that split, move and close,
- * the splitter, which pane is in use, and where the focus goes with a tab or a pane
+ * the splitter, which pane is in use, where the focus goes with a tab or a pane, and a tab dragged over
+ * the panes
  */
 import '@i18n';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ContextMenu } from '@ui/menu';
 import { MonitorViewBox } from './monitor-view-box';
-import type { PaneLayout } from './panes';
+import { paneArea, type PaneLayout } from './panes';
 import { MonitorSidebarColumn } from './sidebar-panes';
 import { SidebarTabs, type PinsBackend } from './sidebar-store';
 
@@ -319,4 +320,117 @@ test('the focus of a tab that went is in the pane in use', async () => {
   await change(() => fireEvent.keyDown(tabEls(1)[0], { key: 'Delete' }));
   expect(drawnPanes()).toEqual(['ab']);
   await waitFor(() => expect(document.activeElement).toBe(tabEls(0)[1]));
+});
+
+describe('a tab dragged over the panes', () => {
+  const STRIP = 30;
+  const TAB = 80;
+  beforeAll(() => {
+    Element.prototype.scrollTo = () => undefined;
+    // Each pane as the layout has it, its strip above its content
+    jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element
+    ) {
+      const pane = this.closest<HTMLElement>('[data-monitor-sidebar-pane]');
+      if (!pane) return new DOMRect(0, 0, size.width, size.height);
+      const id = Number(pane.dataset.monitorSidebarPane);
+      const { left, top, width, height } = paneArea(tabs.state.layout, id, size);
+      if (this === pane) return new DOMRect(left, top, width, height);
+      if (this.getAttribute('role') === 'tab') {
+        const at = [...(this.parentElement?.children ?? [])].indexOf(this);
+        return new DOMRect(left + at * TAB, top, TAB, STRIP);
+      }
+      return this.closest('[data-tab-strip]')
+        ? new DOMRect(left, top, width, STRIP)
+        : new DOMRect(left, top + STRIP, width, height - STRIP);
+    });
+  });
+  afterAll(() => jest.restoreAllMocks());
+
+  const cover = () => document.querySelector<HTMLElement>('[data-drag-cover]');
+  const line = () => document.querySelector<HTMLElement>('[data-tab-drop-line]')?.style.left;
+  const area = () => {
+    const el = document.querySelector<HTMLElement>('[data-monitor-sidebar-drop]');
+    return el && [el.style.left, el.style.top, el.style.width, el.style.height].map(parseFloat);
+  };
+  /** A tab taken by the mouse to a point; gives what is shown there */
+  async function drag(pane: number, tab: number, x: number, y: number) {
+    const el = tabEls(pane)[tab];
+    const { left, top } = el.getBoundingClientRect();
+    const from = { button: 0, buttons: 1, clientX: left + 5, clientY: top + 5 };
+    await change(() => fireEvent.mouseDown(el, from));
+    await change(() => fireEvent.mouseMove(el, { ...from, clientX: from.clientX + 6 }));
+    return over(x, y);
+  }
+  async function over(x: number, y: number) {
+    await change(() =>
+      fireEvent.mouseMove(cover() ?? document.body, { buttons: 1, clientX: x, clientY: y })
+    );
+    return { area: area(), line: line(), cursor: cover()?.style.cursor };
+  }
+  const letGo = (x: number, y: number) =>
+    change(() =>
+      fireEvent.mouseUp(cover() ?? document.body, { button: 0, clientX: x, clientY: y })
+    );
+
+  test('to a place in another strip, by the line there', async () => {
+    draw();
+    await take(0, 2, 'Split right');
+    expect(drawnPanes()).toEqual(['ab', 'c']);
+    expect(await drag(0, 0, 510, 10)).toEqual({ area: null, line: '500px', cursor: 'grabbing' });
+    await letGo(510, 10);
+    expect(drawnPanes()).toEqual(['b', 'ac']);
+    expect(tabs.state.panes[2].active).toBe('a');
+    expect([area(), line(), cover()]).toEqual([null, undefined, null]);
+  });
+
+  test('to another pane over its middle, last there; its own changes nothing', async () => {
+    draw();
+    await take(0, 2, 'Split right');
+    expect(await drag(0, 0, 250, 300)).toEqual({ area: null, line: undefined, cursor: 'grabbing' });
+    expect(await over(750, 300)).toEqual({
+      area: [500, 0, 500, 600],
+      line: undefined,
+      cursor: 'grabbing',
+    });
+    await letGo(750, 300);
+    expect(drawnPanes()).toEqual(['b', 'ca']);
+  });
+
+  test('to an edge, where the overlay is what the new pane gets', async () => {
+    draw();
+    expect((await drag(0, 1, 20, 300)).area).toEqual([0, 0, 500, 600]);
+    expect((await over(500, 580)).area).toEqual([0, 300, 1000, 300]);
+    expect((await over(980, 300)).area).toEqual([500, 0, 500, 600]);
+    await letGo(980, 300);
+    expect(drawnPanes()).toEqual(['ac', 'b']);
+
+    expect((await drag(0, 0, 520, 300)).area).toEqual([500, 0, 250, 600]);
+    await letGo(520, 300);
+    expect(drawnPanes()).toEqual(['c', 'a', 'b']);
+    expect(stored.panes.map(pane => pane.share)).toEqual([0.5, 0.25, 0.25]);
+  });
+
+  test('nowhere without the room for another pane, nor outside the window', async () => {
+    size = { width: 1000, height: 319 };
+    draw();
+    const nowhere = { area: null, line: undefined, cursor: 'not-allowed' };
+    expect(await drag(0, 0, 500, 310)).toEqual(nowhere);
+    await letGo(500, 310);
+    expect(await drag(0, 0, 1200, 100)).toEqual(nowhere);
+    await letGo(1200, 100);
+    expect(drawnPanes()).toEqual(['abc']);
+  });
+
+  test('Escape leaves every pane, its size and its tabs', async () => {
+    draw();
+    await take(0, 2, 'Split right');
+    await change(() => tabs.resize({ ...stored, panes: shares(0.7, 0.3) }));
+    const before = tabs.state;
+    expect((await drag(0, 0, 980, 300)).area).not.toBeNull();
+    await change(() => fireEvent.keyDown(document.activeElement ?? document, { key: 'Escape' }));
+    expect([area(), cover()]).toEqual([null, null]);
+    await change(() => fireEvent.mouseUp(document.body, { button: 0, clientX: 980, clientY: 300 }));
+    expect(tabs.state).toBe(before);
+  });
 });

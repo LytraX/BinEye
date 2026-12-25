@@ -107,6 +107,9 @@ describe('two BinEyes on one device', () => {
     ['a pane closed', (tabs: SidebarTabs) => tabs.closePane(2)],
     ['a tab split off', (tabs: SidebarTabs) => tabs.split('a', false)],
     ['a tab moved', (tabs: SidebarTabs) => tabs.move('a', 1)],
+    ['a new order', (tabs: SidebarTabs) => tabs.place('b', 1, 0)],
+    ['a tab put at a place of another pane', (tabs: SidebarTabs) => tabs.place('a', 2, 0)],
+    ['a tab dropped at an edge', (tabs: SidebarTabs) => tabs.dropAtEdge('a', 2, 'right')],
   ])('%s leaves what the other pinned on the sheet shown', async (_name, change) => {
     pins = { s1: ['a', 'b', 'e'] };
     places = { s1: { a: 1, b: 1, e: 2 } };
@@ -124,6 +127,53 @@ describe('two BinEyes on one device', () => {
     change(one);
     await settle();
     expect([...pins.s1].sort()).toEqual(['a', 'c', 'e..lock']);
+  });
+
+  it('a new order is written, with what the other pinned after the one it followed', async () => {
+    pins = { s1: ['a', 'b', 'd'] };
+    layout = { stacked: false, panes: [{ id: 1, share: 1 }] };
+    const one = start();
+    await show(one, 's1');
+    const other = start();
+    await show(other, 's1');
+    other.choose('c');
+    other.pin('c');
+    other.unpin('b');
+    other.close('b');
+    await settle();
+    expect(pins.s1).toEqual(['a', 'd', 'c']);
+    one.place('d', 1, 0);
+    await settle();
+    expect(strips(one)).toEqual(['d >a b']);
+    expect(pins.s1).toEqual(['d', 'c', 'a']);
+    // One pane: nothing is stored of the panes
+    expect(places).toEqual({});
+  });
+
+  it('the pins of one pane stay in it with a new pane before it', async () => {
+    layout = { stacked: false, panes: [{ id: 1, share: 1 }] };
+    pins = { s1: ['a', 'b'], s2: ['c'] };
+    const one = start();
+    await show(one, 's1');
+    one.dropAtEdge('b', 1, 'left');
+    await show(one, 's2');
+    expect(ids(one)).toEqual([2, 1]);
+    expect(strips(one)).toEqual(['', '>c']);
+    expect(await startedOn('s2')).toEqual(['', '>c']);
+  });
+
+  it('they stay in the pane that got that one’s tabs, however many closed', async () => {
+    layout = { stacked: false, panes: [{ id: 1, share: 1 }] };
+    pins = { s1: ['a', 'b'], s2: ['c'] };
+    const one = start();
+    await show(one, 's1');
+    for (let i = 0; i < 60; i++) {
+      one.dropAtEdge('b', ids(one)[0], 'left');
+      one.closePane(ids(one)[1]);
+    }
+    one.dropAtEdge('b', ids(one)[0], 'left');
+    await show(one, 's2');
+    expect(strips(one)).toEqual(['', '>c']);
   });
 
   describe('the tab that edits a node', () => {

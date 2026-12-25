@@ -80,6 +80,7 @@
 }
 
 .panes {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -113,6 +114,15 @@
       border-left: 0;
     }
   }
+}
+
+// What a dragged tab would cover when it's let go
+.dropArea {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--joy-palette-primary-400);
+  background-color: color-mix(in srgb, var(--joy-palette-primary-500) 22%, transparent);
+  pointer-events: none;
 }
 
 .paneContent {

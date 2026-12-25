@@ -3,6 +3,7 @@
  * four in a row or a column, each a strip with its active tab's view and its lock.
  * - **The sizes** are the style sheet's, from the panes' shares and their least size, so a window
  *   being resized is laid out with it. The splitter between two panes changes the shares.
+ * - **A tab dragged** over the panes goes to another one, or to a new one at an edge (pane-drop.tsx).
  * - **The pane in use** is the last one clicked or focused. While there's another, the tabs of the
  *   rest are quieter.
  */
@@ -23,6 +24,7 @@ import { LuX } from 'react-icons/lu';
 import { Splitter } from '@ui/controls/splitter';
 import { ContextMenu } from '@ui/menu';
 import { virtualAnchor } from '@ui/menu/virtual-anchor';
+import type { TabDropZone } from '@ui/tab-strip';
 import { ownerWindowOf } from '@ui/owner-window';
 import { useOpenTabs, useSidebarParts, type MonitorSidebarParts } from './monitor-sidebar';
 import {
@@ -34,6 +36,7 @@ import {
   resizedLayout,
   type PaneLayout,
 } from './panes';
+import { usePaneDrop } from './pane-drop';
 import { useSidebar } from './sidebar-store';
 import styles from './monitor-sidebar.module.scss';
 
@@ -56,6 +59,7 @@ export function MonitorSidebarColumn<Mode extends string>({
   const size = useSize(box);
   useOpenTabs(parts);
   useFocusOfGone(box, layout, inUse);
+  const { zone, overlay } = usePaneDrop(box, tabs);
   const { panes, stacked } = layout;
   const sizes = paneSizes(layout, stacked ? size.height : size.width);
   /** Why there can't be another pane in a direction */
@@ -83,6 +87,7 @@ export function MonitorSidebarColumn<Mode extends string>({
             <SidebarPane
               {...parts}
               pane={pane.id}
+              dropZone={zone}
               first={at === 0}
               last={at === panes.length - 1}
               cantSplitRight={refusal(false)}
@@ -102,6 +107,7 @@ export function MonitorSidebarColumn<Mode extends string>({
             )}
           </div>
         ))}
+        {overlay}
       </div>
       {children}
     </div>
@@ -110,6 +116,7 @@ export function MonitorSidebarColumn<Mode extends string>({
 
 interface SidebarPaneProps {
   pane: number;
+  dropZone: TabDropZone;
   first: boolean;
   last: boolean;
   cantSplitRight?: string;
@@ -119,6 +126,7 @@ interface SidebarPaneProps {
 /** Memoized: a drag of the splitter draws the panes' views only as their own boxes change */
 const SidebarPane = memo(function SidebarPane<Mode extends string>({
   pane,
+  dropZone,
   first,
   last,
   cantSplitRight,
@@ -142,6 +150,7 @@ const SidebarPane = memo(function SidebarPane<Mode extends string>({
   );
   const { header, body, menu } = useSidebarParts(parts, {
     pane,
+    dropZone,
     paneItems(id, close) {
       const then = (act: () => void) => () => {
         close();

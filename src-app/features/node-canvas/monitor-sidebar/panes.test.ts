@@ -1,5 +1,10 @@
 /** The panes of the sidebar's window: what is read of them, their sizes, and pins that come late */
 import {
+  edgeAt,
+  edgeLayout,
+  edgesFor,
+  PANE_EDGES,
+  paneArea,
   panesFit,
   paneSizes,
   readPanes,
@@ -84,6 +89,86 @@ describe('the sizes', () => {
     const box = { width: 660, height: 479 };
     expect([panesFit(3, false, box), panesFit(4, false, box)]).toEqual([true, false]);
     expect([panesFit(2, true, box), panesFit(3, true, box)]).toEqual([true, false]);
+  });
+});
+
+describe('a tab dropped at an edge', () => {
+  /** The panes' numbers and shares; `|` between columns, `/` between rows */
+  const text = (made: { layout: PaneLayout } | null) =>
+    made &&
+    made.layout.panes
+      .map(({ id, share }) => `${id}:${share}`)
+      .join(made.layout.stacked ? ' / ' : ' | ');
+  const at = (layout: PaneLayout, from: number, to: number, alone = false) =>
+    PANE_EDGES.map(edge => text(edgeLayout(layout, { from, to, edge, alone })));
+
+  it('of the only pane makes one on that side, in its direction', () => {
+    expect(at(row(1), 1, 1)).toEqual([
+      '2:0.5 | 1:0.5',
+      '1:0.5 | 2:0.5',
+      '2:0.5 / 1:0.5',
+      '1:0.5 / 2:0.5',
+    ]);
+  });
+
+  it('makes one only in the panes’ direction, while there are more than two then', () => {
+    const two = row(0.5, 0.5);
+    expect(at(two, 1, 2)).toEqual([
+      '1:0.5 | 3:0.25 | 2:0.25',
+      '1:0.5 | 2:0.25 | 3:0.25',
+      null,
+      null,
+    ]);
+    expect(at({ ...two, stacked: true }, 1, 1)).toEqual([
+      null,
+      null,
+      '3:0.25 / 1:0.25 / 2:0.5',
+      '1:0.25 / 3:0.25 / 2:0.5',
+    ]);
+    expect(at(row(0.25, 0.25, 0.25, 0.25), 1, 2)).toEqual([null, null, null, null]);
+    expect(edgesFor(two, 2)).toEqual(PANE_EDGES);
+    expect(edgesFor(two, 3)).toEqual(['left', 'right']);
+    expect(edgesFor({ ...two, stacked: true }, 3)).toEqual(['top', 'bottom']);
+  });
+
+  it('takes a pane’s last tab there with its pane, and turns two', () => {
+    const two = row(0.5, 0.5);
+    // Already before the second one
+    expect(edgeLayout(two, { from: 1, to: 2, edge: 'left', alone: true })?.layout).toBe(two);
+    expect(at(two, 1, 2, true)).toEqual([
+      '1:0.5 | 2:0.5',
+      '2:0.75 | 1:0.25',
+      '1:0.5 / 2:0.5',
+      '2:0.5 / 1:0.5',
+    ]);
+    // Its room goes to the pane before it, as a closed one's does
+    expect(at(row(0.125, 0.125, 0.25, 0.5), 3, 4, true).slice(0, 2)).toEqual([
+      '1:0.125 | 2:0.125 | 3:0.25 | 4:0.5',
+      '1:0.125 | 2:0.375 | 4:0.25 | 3:0.25',
+    ]);
+  });
+
+  it('is at the nearest edge that makes one, in the outer quarter', () => {
+    expect(edgeAt({ x: 0.1, y: 0.05 }, PANE_EDGES)).toBe('top');
+    expect(edgeAt({ x: 0.1, y: 0.05 }, ['left', 'right'])).toBe('left');
+    expect(edgeAt({ x: 0.8, y: 0.5 }, PANE_EDGES)).toBe('right');
+    expect(edgeAt({ x: 0.5, y: 0.76 }, PANE_EDGES)).toBe('bottom');
+    expect(edgeAt({ x: 0.3, y: 0.7 }, PANE_EDGES)).toBeUndefined();
+    expect(edgeAt({ x: 0.5, y: 0.1 }, ['left', 'right'])).toBeUndefined();
+  });
+
+  it('covers the size the new pane has, the least one too', () => {
+    const box = { width: 1000, height: 600 };
+    expect(paneArea(row(0.5, 0.25, 0.25), 3, box)).toEqual({
+      left: 750,
+      top: 0,
+      width: 250,
+      height: 600,
+    });
+    expect(paneArea(row(0.9, 0.1), 2, box)).toEqual({ left: 780, top: 0, width: 220, height: 600 });
+    expect(paneArea({ ...row(0.5, 0.5), stacked: true }, 2, box)).toEqual({
+      ...{ left: 0, top: 300, width: 1000, height: 300 },
+    });
   });
 });
 

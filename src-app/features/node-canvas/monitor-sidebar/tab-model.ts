@@ -1,8 +1,8 @@
 /**
  * The monitor sidebar's tabs on one sheet (node-canvas/README.md, "The monitor sidebar"): pure functions over
  * `SheetTabs`, the state the sidebar store keeps per document sheet.
- * - The tabs are the pinned monitors, in the order they were pinned, then the one temporary tab
- *   (its title in italics), which a new choice replaces.
+ * - The tabs are the pinned monitors, in the order they were pinned or put in, then the one temporary
+ *   tab (its title in italics), which a new choice replaces.
  * - Choosing one monitor (a selection of exactly one, or *Show in sidebar*) activates its pinned
  *   tab, or its temporary tab, or makes it the temporary tab.
  * - Pinning moves the temporary tab to the end of the pinned ones; unpinning makes a pinned tab
@@ -30,7 +30,7 @@ export const editedNode = (id: string): string | null =>
   id.startsWith(EDITOR) ? id.slice(EDITOR.length) : null;
 
 export interface SheetTabs {
-  /** The pinned monitors' ids, in pin order, with the editors' tabs among them */
+  /** The pinned monitors' ids, in the strip's order, with the editors' tabs among them */
   readonly pinned: readonly string[];
   /** The temporary tab's monitor, never a pinned one */
   readonly temporary: string | null;
@@ -99,6 +99,24 @@ export function unlockTabs(s: SheetTabs): SheetTabs {
 export function pinTab(s: SheetTabs, id: string): SheetTabs {
   if (s.temporary !== id) return s;
   return { ...s, pinned: [...s.pinned, id], temporary: null };
+}
+
+/**
+ * A tab put at a place among the others, shown or not as it was. The temporary one is pinned by that,
+ * but at the end, which is its own place; no other comes after it
+ */
+export function placeTab(s: SheetTabs, id: string, at: number): SheetTabs {
+  const others = s.pinned.filter(p => p !== id);
+  const loose = s.temporary === id;
+  if (loose ? at >= others.length : !s.pinned.includes(id)) return s;
+  const pinned = insertedAt(others, id, at);
+  if (pinned.every((p, i) => p === s.pinned[i])) return s;
+  return { ...s, pinned, temporary: loose ? null : s.temporary };
+}
+
+export function insertedAt(ids: readonly string[], id: string, at: number): string[] {
+  const place = Math.max(0, at);
+  return [...ids.slice(0, place), id, ...ids.slice(place)];
 }
 
 /**
