@@ -550,7 +550,9 @@ async function checkLinks(): Promise<void> {
             .getState()
             .patch(id, { state: 'changed', value: null, now: { size: f.size, mtime } });
         }
-      } catch {
+      } catch (error) {
+        // Any other failure (the browser took its permission back) doesn't say the file is gone
+        if ((error as Error).name !== 'NotFoundError') continue;
         if (useSourceStore.getState().sources[id] === s) {
           useSourceStore.getState().patch(id, { state: 'missing', value: null });
         }

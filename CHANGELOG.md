@@ -200,6 +200,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   the expression were wrong.
 - Settings that two windows or two tabs change at the same moment are both kept. One of them could be lost.
 - The list that opens where a wire is let go no longer cuts a long name while there's room beside it.
+- BitsMixer on the web: a linked file stays readable for as long as the page is open. In Chrome and Edge
+  its input could say that the file isn't where the sheet says, although it was there.
 
 ## 4.3.0 – 2026-12-22
 
