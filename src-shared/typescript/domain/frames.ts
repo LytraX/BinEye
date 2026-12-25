@@ -398,6 +398,43 @@ export function refittedFrames(
   return next.some((f, k) => !sameData(f, frames[k])) ? next : frames;
 }
 
+/**
+ * The frames once `parts`, with the frames `brought` around them, came in the place of the node
+ * `id`: each that had it grows as far as it takes to have them all, clear of their titles, and
+ * takes in no other node where there is room beside those
+ */
+export function framesWithParts(
+  frames: readonly SheetFrame[],
+  id: string,
+  parts: ReadonlySet<string>,
+  { before, after, brought }: { before: NodeRects; after: NodeRects; brought: readonly Rect[] }
+): readonly SheetFrame[] {
+  const nodes = [...parts].flatMap(part => after.get(part) ?? []);
+  if (!nodes.length) return frames;
+  const [first, ...more] = nodes;
+  const placed = new Map<string, { frame: SheetFrame; own: ReadonlySet<string> }>();
+  for (const { frame, own } of outwards(frames, before)) {
+    if (!own.has(id)) continue;
+    const now = new Set([...own, ...parts].filter(one => one !== id));
+    const free = freeOf(frame, othersThan(now, after));
+    const least = underBar(hull(first, ...more));
+    const full = around(nodes) ?? least;
+    const isAround = holds(frame, least);
+    const close = isAround
+      ? rectOf(edgesOf(frame))
+      : (grownTo(frame, full, least, free) ?? hull(frame, full));
+    const others = [...placed.values()];
+    const inner = [
+      ...brought,
+      ...others.flatMap(p => (isSubset(p.own, now) ? p.frame : [])),
+    ].filter(place => !leavesFree(close, place));
+    const place = clearOf(aroundFrames(close, inner, free), sharing(now, others), free);
+    placed.set(frame.id, { frame: { ...frame, ...place }, own: now });
+  }
+  const next = frames.map(f => placed.get(f.id)?.frame ?? f);
+  return next.some((f, k) => !sameData(f, frames[k])) ? next : frames;
+}
+
 /** A frame that lies over nodes that aren't its own */
 export interface FrameOver {
   frame: string;

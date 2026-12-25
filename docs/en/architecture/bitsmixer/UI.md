@@ -804,7 +804,8 @@ and from the breadcrumb. The copy can be added to the library from its chain act
 
 **Expand** (the instance's menu): its definition's nodes under new ids, the definition's top left on
 the instance's (Chain inputs and outputs left out of that measure, so Collapse then Expand gives the
-same places). It never changes a value:
+same places). A frame that had the instance grows around its nodes and frames, and takes in no other
+node where there is room beside those (`framesWithParts`, `domain/frames.ts`). It never changes a value:
 
 - Chain inputs dissolve as a reroute does, outputs the other way; each wire keeps its own sockets (a
   Chain input with one inner wire takes the outside wire's socket);

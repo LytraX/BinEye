@@ -52,6 +52,7 @@ export function expandEnvOf(
         },
         { id, at, nodes: [] }
       ) as BmUiNode,
+    rectOf: sheetNodeRect,
     placer: (among, edges) => {
       // The rectangles once; each placed node joins them
       const rects = among.map(node => sheetNodeRect(node, edges));

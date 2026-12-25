@@ -7,7 +7,7 @@ import {
   parsed,
   sheetWith,
 } from '@/bitsmixer/features/document/newer-parts-test-utils';
-import { frameAround, nodesInFrame } from '@shared/domain/frames';
+import { FRAME_BAR_HEIGHT, frameAround, framesInFrame, nodesInFrame } from '@shared/domain/frames';
 import type { Rect } from '@shared/domain/placement';
 import { createManifest, hashChain } from '@shared/format/bitsmixer';
 import type { ChainDoc } from '@shared/format/bitsmixer/schema';
@@ -138,6 +138,39 @@ it('around Inputs is around the Chain inputs they become, and around Inputs agai
   expect(sheet().edges.filter(({ to }) => to.node === wired.id)).toHaveLength(2);
   expect(expand(wired.id)).toBe(true);
   expect(sheet().frames).toMatchObject([{ x, y }]);
+});
+
+it('that had a chain has all of its nodes after Expand, under its own title', () => {
+  const op = (x: number, y: number) =>
+    sheet().addNode({ kind: 'op', op: 'encode.hex.encode' }, { x, y });
+  const rects = () => new Map(sheet().nodes.map(node => [node.id, sheetNodeRect(node)]));
+  const frame = (ids: string[]) =>
+    sheet().addFrame(frameAround(ids, rects(), sheet().frames)?.place as Rect);
+  const [beside, first, second, far] = [
+    op(0, 3000),
+    op(2000, 3000),
+    op(2000, 3400),
+    op(6000, 3000),
+  ];
+  frame([first, second]);
+  flushHistory();
+  const before = new Set(sheet().nodes.map(({ id }) => id));
+  expect(collapse([first, second])).toBe(true);
+  goTo(0);
+  const chain = sheet().nodes.find(({ id }) => !before.has(id))?.id as string;
+  frame([beside, chain]);
+  flushHistory();
+  expect(expand(chain)).toBe(true);
+  const [around, inner] = sheet().frames;
+  const made = sheet().selected;
+  expect(made).toHaveLength(2);
+  expect(nodesInFrame(around, rects()).sort()).toEqual([beside, ...made].sort());
+  expect(nodesInFrame(around, rects())).not.toContain(far);
+  expect(framesInFrame(around, [inner])).toEqual([inner]);
+  expect(inner.y - around.y).toBeGreaterThanOrEqual(FRAME_BAR_HEIGHT);
+  flushHistory();
+  applyHistoryStep('undo');
+  expect(sheet().frames).toHaveLength(1);
 });
 
 it('in a built-in chain is shown, and isn’t changed', () => {
