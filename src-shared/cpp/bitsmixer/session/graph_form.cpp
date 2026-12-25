@@ -389,7 +389,7 @@ Graph readGraph(const json& g, const InputResolver& inputs) {
             checkId(c.id);
             graph.addNode(std::move(c));
         }
-        graph.connectAll(wires);
+        graph.loadWires(wires);
         graph.validate();
         return graph;
     });

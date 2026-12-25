@@ -574,11 +574,34 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         return false;
     }
 
-    // Whether every wire into the node brings a value the graph has a source for
-    static bool hasValues(const Node& n, Failure* why) {
+    // Whether every input an op needs is wired, every wire into the node brings a value the graph
+    // has a source for, and its types hold. A streaming op would run without the input, and give an
+    // empty value.
+    bool hasValues(const Node& n, Failure* why) const {
         const std::string* port = n.stoppedBy();
+        if (!port && n.kind == Node::Kind::Op && n.spec) {
+            for (auto& in : n.spec->inputs) {
+                if (in.optional || graph.wireInto(n.id, in.id)) continue;
+                port = &in.id;
+                break;
+            }
+        }
         if (port && why) *why = {"engine.errors.inputMissing", {{"name", *port}}, n.id};
-        return !port;
+        if (port || n.kind != Node::Kind::Op || !n.spec) return !port;
+        // Types that don't hold: a wire of a document made elsewhere, or one whose type changed
+        // upstream after it was made (an item type set, a wire taken away, a bypass)
+        const Typing& ty = graph.typing(n);
+        if (ty.ok) return true;
+        if (!why) return false;
+        // Where a list that never comes made a source run once, that is the reason
+        for (const Wire* w : graph.wiresInto(n.id)) {
+            NodeId from = w->from.node;
+            const Node* source = graph.node(from);
+            size_t at = source ? portIndex(*source, w->from.port) : 0;
+            if (!resolve(from, at, why)) return false;
+        }
+        *why = {std::string("engine.errors.") + ty.error->name, ty.values, n.id};
+        return false;
     }
 
     // A chain instance kept as one node of the expanded graph: a group node or a bypassed one
@@ -1096,17 +1119,6 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
             if (repeating(n)) return newRepeatJob(id, port);
             auto outs = newGroupJob(id, *runKey(id), nullptr, std::nullopt, 0);
             return outs.at(port);
-        }
-        // Types that don't hold (a wire whose type changed upstream after it was made: an item
-        // type set, a wire taken away): the node's error, with no run
-        if (n.kind == Node::Kind::Op && n.spec && !n.bypass) {
-            const Typing& ty = graph.typing(n);
-            if (!ty.ok) {
-                auto r = failedRun(vk, id,
-                                   {std::string("engine.errors.") + ty.error->name, ty.values, id});
-                runs[vk] = r;
-                return r;
-            }
         }
         if (repeating(n)) return newRepeatJob(id, port);
         if (lifted(n)) return newLiftJob(id, port);

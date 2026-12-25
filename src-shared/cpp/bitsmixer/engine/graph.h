@@ -303,6 +303,9 @@ public:
     // Connects wires sources first: a wire's types are checked against what its source gives
     // once the source's own inputs are wired (a node run per item gives a list only then)
     void connectAll(const std::vector<Wire>& wires);
+    // The same for a graph as its document has it: a wire whose type its port doesn't take is kept,
+    // and only the node it goes into fails
+    void loadWires(const std::vector<Wire>& wires);
     // Trusted additions for an expanded graph (chain.h), made of pieces checked already
     void addExpanded(Node node);
     void wireExpanded(const Wire& wire);

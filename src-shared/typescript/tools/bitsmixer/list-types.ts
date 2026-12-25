@@ -93,12 +93,14 @@ export type Typing =
 
 /**
  * An op's flow of types: what each input or wired parameter gets (by id; absent: unwired), its
- * parameters (for `itemParam`), and so its outputs' types and which ports run per item
+ * parameters (for `itemParam`), and so its outputs' types and which ports run per item. A bypassed
+ * op (`passes`) runs nothing per item: an output that no list can hold stays as it is
  */
 export function typing(
   spec: OpSpec,
   inputs: Record<string, string>,
-  params: Record<string, unknown>
+  params: Record<string, unknown>,
+  passes = false
 ): Typing {
   const liftedPorts: string[] = [];
   const ports: (PortLike & { id: string })[] = [
@@ -145,8 +147,8 @@ export function typing(
     }
     if (lifted) {
       const refused = noListOf(one);
-      if (refused) return { ok: false, error: refused };
-      one = listOf(one);
+      if (refused && !passes) return { ok: false, error: refused };
+      if (!refused) one = listOf(one);
     }
     outputs[o.id] = one;
   }

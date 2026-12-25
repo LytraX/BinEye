@@ -2292,6 +2292,35 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     });
 #endif
+    // Every op that needs an input gives no value without its wire, and isn't run
+    item("evaluator/unwired-ops", [&] {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(1);
+        int ops = 0;
+        for (const OpSpec& spec : opTable()) {
+            const auto needed = std::find_if(spec.inputs.begin(), spec.inputs.end(),
+                                             [](const PortSpec& in) { return !in.optional; });
+            if (needed == spec.inputs.end()) continue;
+            Evaluator ev(store, exec);
+            Graph g;
+            addOp(g, "op", spec.id.c_str());
+            ev.load(g);
+            Request rq;
+            rq.node = "op";
+            TicketPtr tk = ev.request(rq);
+            while (!tk->done() && exec.pump(64)) {
+            }
+            const NodeStatus s = tk->status();
+            t.check(tk->outcome() == Ticket::Outcome::Error &&
+                        s.errorKey == "engine.errors.inputMissing" && s.errorNode == "op" &&
+                        s.errorValues.size() == 1 && s.errorValues[0].value == needed->id &&
+                        ev.counters("op").runs == 0,
+                    spec.id + " with nothing wired: no input, no run (" + s.errorKey + ")");
+            ++ops;
+        }
+        t.check(ops > 150, "the ops that need an input: " + std::to_string(ops));
+    });
+
     // The failures the engine makes without an OpError cap their values as an OpError does: an
     // unknown op's id (the evaluator's own failure) and an unknown chain's name (a chain's
     // refusal), 300 characters each

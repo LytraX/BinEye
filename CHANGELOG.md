@@ -18,6 +18,16 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   the whole list.
 - BitsMixer: a chain that repeats or runs for each item of a list, with an input that none of its outputs
   uses, no longer keeps that input's old error after you mend it.
+- BitsMixer: an operation with nothing in an input it needs, such as an XOR without a wire, gives no value. A
+  Template took it for an empty text, and `bineye-cli run` ended with 0. A Template's slot now says that its
+  input gives no value.
+- BitsMixer: a bypassed chain with nothing in its main input passes on that input's default. The views said
+  "no input", while a Template already used it.
+- BitsMixer: a bypassed chain passes a list on also when another of its outputs is a picture or a record. What came
+  after it said that nothing came in.
+- BitsMixer: a single value wired into an input that takes only a list, as in a document made elsewhere, or behind a
+  bypassed node, no longer stops the whole sheet. Only the node it goes into, and what reads it, show the
+  error.
 
 ## Unreleased
 
@@ -132,6 +142,7 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - `bineye-cli run` and the agent tools give no value, and `run` ends with 1, where a wire into a
   parameter brings nothing: a file that is missing or may not be read, or a node this version doesn't
   know. The operation ran with the value typed on the parameter, and `run` ended with 0.
+  The same goes for an operation with nothing in an input it needs, which gave an empty value.
 
 ### Fixed
 

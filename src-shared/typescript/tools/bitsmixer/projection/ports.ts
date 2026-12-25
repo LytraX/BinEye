@@ -334,10 +334,10 @@ export function portRules(specOf: OpLookup) {
       const op = converterOpFor(carried, port?.type, port?.accepts);
       inputs[e.to.port] = typeGiven(carried, op && activeConverter(e, op));
     }
-    const t = typing(spec, inputs, node.params);
+    const pair = passingPair(node);
+    const t = typing(spec, inputs, node.params, !!pair);
     const flow: NodeFlow = { typing: t, outputs: t.ok ? { ...t.outputs } : fixed.outputs };
     // Bypassed: the pair's output is what its input gets, a list or not
-    const pair = passingPair(node);
     if (pair && inputs[pair.from] !== undefined) flow.outputs[pair.to] = inputs[pair.from];
     const unknown = spec.outputs.filter(o => o.typeOf && unsure.has(o.typeOf)).map(o => o.id);
     if (pair && unsure.has(pair.from)) unknown.push(pair.to);
@@ -373,19 +373,19 @@ export function portRules(specOf: OpLookup) {
       inputs[e.to.port] = typeGiven(carried, op && activeConverter(e, op));
       if (port && !isList(port.type) && itemOf(carried) !== null) liftedPorts.push(e.to.port);
     }
+    const pair = passingPair(node);
     const outputs: Record<string, string> = { ...fixed.outputs };
     let t: Typing = { ok: true, lifted: liftedPorts.length > 0, liftedPorts, outputs };
     if (liftedPorts.length) {
       for (const o of chainPorts(node.definition).outputs) {
         const refused = noListOf(o.valueType);
-        if (refused) {
+        if (refused && !pair) {
           t = { ok: false, error: refused };
           break;
         }
-        outputs[o.port] = listOf(o.valueType);
+        if (!refused) outputs[o.port] = listOf(o.valueType);
       }
     }
-    const pair = passingPair(node);
     if (pair && inputs[pair.from] !== undefined) outputs[pair.to] = inputs[pair.from];
     return {
       typing: t,
@@ -464,6 +464,15 @@ export function portRules(specOf: OpLookup) {
     const promoted = facts.promoted?.(node.id) ?? [];
     return [...new Set([...needed, ...wiredPorts(sheet, node), ...promoted])].filter(
       port => promoted.includes(port) || portEmpty(sheet, { node: node.id, port }, facts)
+    );
+  }
+
+  /** Whether a chain's port has nothing wired into it and a default to take */
+  function defaulted(sheet: BmSheet, node: BmUiNode, port: string): boolean {
+    return (
+      node.kind === 'chain' &&
+      !edgeTo(sheet.edges, { node: node.id, port }) &&
+      chainPorts(node.definition).inputs.some(p => p.port === port && !!p.default)
     );
   }
 
@@ -552,9 +561,9 @@ export function portRules(specOf: OpLookup) {
       return empty(onlyPort) || promoted?.(node.id).includes(onlyPort) ? onlyPort : null;
     // The Check monitor's outputs always have a value: a row without one counts as not passed
     if (node.kind === 'monitor.check' || node.kind === 'tree') return null;
-    // Bypassed (an op, or a chain): only the input it passes on
+    // Bypassed (an op, or a chain): only the input it passes on, or the default of a chain's
     const pair = passingPair(node);
-    if (pair) return empty(pair.from) ? pair.from : null;
+    if (pair) return empty(pair.from) && !defaulted(sheet, node, pair.from) ? pair.from : null;
     if (node.kind === 'chain') return waitedPort(sheet, node, facts, output);
     const inputs =
       node.kind === 'monitor.diff'
@@ -609,6 +618,11 @@ export function portRules(specOf: OpLookup) {
     return lifted.length && lifted.every(port => empty.includes(port)) ? lifted[0] : null;
   }
 
+  const hasDefault = (chain: BmChain, port: string): boolean =>
+    Object.values(chain.nodes).some(
+      n => n.type === 'chainInput' && n.port === port && !!(n.default || n.defaultFrom)
+    );
+
   const outputsMemo = new WeakMap<BmChain, Map<string, ReadonlySet<string>>>();
 
   /**
@@ -656,11 +670,13 @@ export function portRules(specOf: OpLookup) {
         if (!inner) return false;
         if (node.bypass) {
           const pair = enginePair(inner);
-          return !!pair && port === pair.to && wireInto(`${id}.${pair.from}`) !== false;
+          if (!pair || port !== pair.to) return false;
+          if (stopped.includes(pair.from)) return true;
+          return wireInto(`${id}.${pair.from}`) ?? !hasDefault(inner, pair.from);
         }
         const wired = Object.values(inner.nodes)
           .flatMap(n => (n.type === 'chainInput' ? [n] : []))
-          .filter(n => wireInto(`${id}.${n.port}`) ?? !(n.default || n.defaultFrom))
+          .filter(n => wireInto(`${id}.${n.port}`) ?? !hasDefault(inner, n.port))
           .map(n => n.port);
         const params = inner.params.map(p => p.id).filter(p => wireInto(`${id}.${p}`));
         const nothing = [...new Set([...stopped, ...wired, ...params])];

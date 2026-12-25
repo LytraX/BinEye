@@ -8644,20 +8644,26 @@ Out: **Distance**, a number.
 - **Refused, on load and on every edit** (`engine.errors.graph*`, `bypass*`), with the graph left as it
   was:
   - a wire that closes a cycle;
-  - port types that differ (the UI inserts the chips, so the engine never converts); a list
-    ("Lists" above) into a port that takes its item type is no difference: the node runs
-    per item; a wire that would give a list or a record per item is refused, with every node after
-    it checked;
   - an unknown node or port, or a second wire into a port;
   - bypass on a chip;
+  - on an edit that makes the wire, port types that differ (the UI inserts the chips, so the engine
+    never converts); a list ("Lists" above) into a port that takes its item type is no difference:
+    the node runs per item; a wire that would give a list or a record per item is refused, with
+    every node after it checked;
   - the `setBypass` edit turning bypass on for an op whose input and output don't pair (below).
     A graph that comes bypassing such an op (a document's, from a hand edit or a later spec)
     isn't refused: it loads, and the node fails when asked.
 - **Port constraints** (1.4) aren't load errors. The evaluator checks them before running when the
   size is known: an input, or an output whose spec gives its size up front (`outputSize` exact). It
   checks them at run time otherwise.
-- **A loaded graph's wires** are connected upstream first (`readGraph`): a node's inputs
-  before the wires out of it, whatever order they come in.
+- **Types that don't hold in a loaded graph** (a document made elsewhere, a bypassed node whose
+  single value goes into Join) aren't refused: the node such a wire goes into gives no value, its
+  status `error` with the type error, and what reads it fails with that; the others run. A definition
+  (below) is still refused for them, and its instances alone fail. Graph scenario
+  `graphs/single-at-list.json`.
+- **An op whose needed input has no wire gives no value** (`inputMissing`, naming the input), as one
+  whose wire brings none, and never runs: a streaming op would give an empty value
+  (`graphs/unwired-input.json`).
 - **Edits** (`Edit`): set or reset a parameter, connect or disconnect a wire, add or remove a node,
   toggle bypass, set a node's limits, set an input's value, set or clear its repeat (`setRepeat`);
   add, replace or drop a chain's definition, and give an instance another (`setChain`,
@@ -8670,9 +8676,10 @@ Out: **Distance**, a number.
 - **Edits take what a load of the same graph takes, with three differences:** `setRepeat` and
   `setBypass` refuse to turn on what the node can't do, where a node loaded or added with it is kept
   and fails when asked; `setChain` refuses a bad definition, which a load keeps as one that gives no
-  value; and an edit that makes no wire (a wire or node taken out, a parameter, bypass) isn't
-  refused for the types it leaves after it, where a load refuses the wire: the node after it fails
-  with `graphTypeMismatch`.
+  value; and an edit that makes a wire is refused when a type doesn't hold at it or after it, where a
+  load keeps the wire. An edit that makes none (a wire or node taken out, a parameter, bypass) isn't
+  refused for the types it leaves after it: as in a load, the node there fails with
+  `graphTypeMismatch`.
 - **Chains** (below): the graph holds definitions by name and `chain` nodes that use them, checked
   at their interface as an op at its ports; the evaluator runs the graph expanded.
 - **The wires are indexed** by their target port and by their source and target nodes, built when
@@ -9115,7 +9122,10 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   made from that port fail, with the inner op that read it, inlined or run per item or per pass.
   Run per item without any of its lists, it has no items and none of its outputs a value. A list that
   isn't in the graph also changes the types after it: the page sends only the wires whose types hold
-  without it (`projectGraph`), as the engine refuses a whole graph for one that doesn't.
+  without it (`projectGraph`). In a run per item or per pass the types are those of the lists that
+  come too: what a missing list made a single value counts as nothing where only a list goes
+  (`Compiler::emptyInput`, `lostList`), and the outputs that don't read it give theirs
+  (`graphs/chain-lost-list.json`).
 - **Node ids have no `/`**: an inner node's id is a path (below). The form refuses one with words,
   as a definition without `nodes`, a type it doesn't know, a target that isn't `node.param`.
   An unreadable or invalid definition in a load gives its instances a reason and leaves the
@@ -9142,13 +9152,15 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   with no op inside, at any depth, that fails on its input (`repeatNeverFails`,
   `chainFailsOnInput`). A list into a single-value Chain input runs the chain per item; one whose
   outputs would give a list or a record per item is refused on the wire (`listOfLists`,
-  `listOfRecords`, with the chain's hash in `op` and `chain`), as for an op.
+  `listOfRecords`, with the chain's hash in `op` and `chain`), as for an op. A bypassed one runs
+  nothing per item, so its other outputs refuse no list.
 - **An instance that can't be expanded gives no value**, with its reason, and the rest of the graph
   runs (it stays in the expanded graph as a node that fails what reads it). Checked on load and on
   every edit, for the instance on the sheet, over its whole tree:
 
   | Error | When | Values |
   | --- | --- | --- |
+  | `graphTypeMismatch`, `listOf…` | loaded, or left by an edit, with a wire whose type it doesn't take | as for an op |
   | `chainUnknown` | its definition, or one in its tree, isn't in the graph | `chain`, and `in` for one inside |
   | `chainCycle` | a definition contains itself by id, on any path, at any version | `chain`, `through` |
   | `chainTooDeep` | nested past 16, counted from the sheet | `chain`, `depth` |
@@ -9311,7 +9323,8 @@ output of one type (`finishChain`). Repeat is the op's Repeat (`stepRepeat`, `pl
 output; on a list, each pass runs per item over the whole list, also when only another input or a
 promoted parameter has the list (as for an op, above). A pass that fails under `count` or
 `same`, or pass 1, is the instance's error with `pass` and `passes` added. A repeating instance whose
-main input is unwired takes its default for pass 1. Bypass is followed by `resolve`: the pair's
+main input is unwired takes its default for pass 1, and a bypassed one passes it on, a list default
+too (`Expander::addWires`). Bypass is followed by `resolve`: the pair's
 output is the value its input gets (a list as it is), the others give `bypassNoValue`. Turning
 Repeat off on single values inlines the instance again: its inner ops run under their own keys,
 once.

@@ -265,11 +265,16 @@ Typing Graph::chainTyping(const Node& n) const {
             t.liftedPorts.push_back(p.id);
         }
     }
+    const bool passes = n.bypass && !n.def->pairFrom.empty(); // nothing runs per item
     for (auto& o : n.def->outputs) {
         VType one = o.valueType;
         if (t.lifted) {
             // Per item: a list on each output, as for an op; what a list can't hold is refused
             if (one.list || !listItemType(one.base)) {
+                if (passes) {
+                    t.outputs.push_back(one);
+                    continue;
+                }
                 t.ok = false;
                 t.error = notAnItem(one);
                 t.values = {{"node", n.id}, {"op", n.chain}, {"chain", n.chain}};
@@ -349,6 +354,8 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
         auto it = got.find(p.id);
         if (it != got.end() && it->second.list && port.takesList()) t.listParams.push_back(p.id);
     }
+    int from, to;
+    const bool passes = n.bypass && s.bypassPair(from, to); // nothing runs per item
     for (auto& o : s.outputs) {
         VType one(o.type);
         if (o.itemParam >= 0) {
@@ -367,6 +374,10 @@ Typing Graph::computeTyping(const Node& n, int depth) const {
         if (t.lifted) {
             // Per item: a list on each output, of the type one run gives
             if (one.list || !listItemType(one.base)) {
+                if (passes) {
+                    t.outputs.push_back(one);
+                    continue;
+                }
                 t.ok = false;
                 t.error = notAnItem(one);
                 t.values = {{"node", n.id}, {"op", s.id}};
@@ -660,12 +671,18 @@ void Graph::connectAll(const std::vector<Wire>& wires) {
     for (auto& w : wires) visit(w.to.node);
 }
 
+void Graph::loadWires(const std::vector<Wire>& wires) {
+    for (auto& w : wires) place(w);
+    invalidate();
+    checkLoops(wires);
+}
+
 void Graph::validate() const {
     for (auto& [id, n] : nodes_) {
         checkBypass(n, false);
         checkRepeat(n, false);
     }
-    for (auto& w : wires_) checkWire(w);
+    for (auto& w : wires_) checkEnds(w);
 }
 
 const Wire* Graph::wireInto(const NodeId& n, const std::string& port) const {

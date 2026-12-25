@@ -364,6 +364,10 @@ struct Expander {
             return failure(engine_errors::chainTooDeep,
                            {{"chain", n.chain}, {"depth", std::to_string(kChainMaxDepth)}});
         }
+        // A wire whose type the instance doesn't take, or a list that would make lists of what
+        // has none
+        if (const Typing& t = g.typing(n); !collectInputs && !t.ok)
+            return failure(*t.error, t.values);
         uint64_t after = addCount(total, f.size);
         if (after > kChainMaxNodes) {
             return failure(engine_errors::chainTooLarge,
@@ -519,6 +523,25 @@ struct Expander {
                 wiredToNothing(n, n.def->pairFrom))
                 continue;
             const Node& in = n.def->nodes.at(n.def->inputPorts.at(n.def->pairFrom));
+            if (in.defaultFrom) {
+                // A list default: the op that reads it, with its text (checkChain)
+                const PortRef& list = *in.defaultFrom;
+                auto copy = [&](const NodeId& inner) {
+                    Node c = n.def->nodes.at(inner);
+                    c.id = innerId(path, inner);
+                    out.graph.addExpanded(std::move(c));
+                };
+                copy(list.node);
+                for (auto& w : n.def->wires) {
+                    if (w.to.node != list.node) continue;
+                    copy(w.from.node);
+                    out.graph.wireExpanded({{innerId(path, w.from.node), w.from.port},
+                                            {innerId(path, w.to.node), w.to.port}});
+                }
+                out.graph.wireExpanded(
+                    {{innerId(path, list.node), list.port}, {path, n.def->pairFrom}});
+                continue;
+            }
             if (!in.value) continue;
             Node value;
             value.id = innerId(path, "@" + n.def->pairFrom);
