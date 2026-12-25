@@ -233,9 +233,11 @@ void damagedFiles(Tally& t, Store& store) {
             return v;
         };
         std::vector<GifFrame> frames;
+        // mt19937 gives 64-bit numbers with some libraries
+        const auto below = [&](uint32_t n) { return static_cast<uint32_t>(random() % n); };
         for (uint32_t k = 0; k <= random() % 3; ++k) {
             GifFrame f{0, 0, w, h};
-            if (k) f = {random() % w, random() % h, 1 + random() % w, 1 + random() % h};
+            if (k) f = {below(w), below(h), 1 + below(w), 1 + below(h)};
             f.dispose = random() % 4;
             f.interlaced = random() % 3 == 0;
             f.data = gifData(noise(f.width, f.height), 1 + random() % 255);
