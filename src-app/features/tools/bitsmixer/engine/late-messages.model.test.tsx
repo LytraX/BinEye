@@ -171,6 +171,7 @@ const shown: Record<
   string,
   { hex: HexWindows; weak: number | undefined; once: string | undefined }
 > = {};
+const BESIDE = ' in the sidebar';
 const FEW_ROWS = { firstRow: 0, rows: 4 };
 
 /** As a note that asks once for each value and leaves it at that when the read ends without one */
@@ -196,12 +197,13 @@ function useOnce(id: string, on: boolean): string | undefined {
   return got && got.key === key ? got.says : undefined;
 }
 
-function View({ id }: { id: string }) {
+/** `beside`: a second view of the node, as the monitor sidebar's, which shares its reads */
+function View({ id, beside = '' }: { id: string; beside?: string }) {
   const node = useSheetStore(s => s.nodes.find(n => n.id === id));
   const hex = useHexWindows(node ? id : null, FEW_ROWS);
   const { states } = useNodeStates(id, node?.kind === 'op' ? specOf(node.op) : undefined);
   const once = useOnce(id, !!node);
-  shown[id] = { hex, once, weak: states.find(s => s.kind === 'weakKey')?.weak };
+  shown[id + beside] = { hex, once, weak: states.find(s => s.kind === 'weakKey')?.weak };
   return null;
 }
 
@@ -332,16 +334,18 @@ function wrong(): string[] {
     if (strip !== expected) out.push(`${id}: its row ${strip}, not ${expected}`);
     if (status[id]?.state === 'running' || runningSince[id] !== undefined)
       out.push(`${id}: runs for ever`);
-    const view = shown[id];
-    if (!view) continue;
-    const hex = view.hex.error ? errorOf(view.hex.error.key) : text(view.hex.window(0));
-    if (hex !== expected) out.push(`${id}: its Hex view ${hex}, not ${expected}`);
-    if (view.once !== value) out.push(`${id}: its note ${view.once}, not ${value}`);
+    for (const place of [id, id + BESIDE]) {
+      const view = shown[place];
+      if (!view) continue;
+      const hex = view.hex.error ? errorOf(view.hex.error.key) : text(view.hex.window(0));
+      if (hex !== expected) out.push(`${place}: its Hex view ${hex}, not ${expected}`);
+      if (view.once !== value) out.push(`${place}: its note ${view.once}, not ${value}`);
+    }
     if (id !== 'des') continue;
     const node = store().nodes.find(n => n.id === id);
     const key = node?.kind === 'op' ? (node.params.key as { hex: string }).hex : '';
     const weak = key === WEAK_KEY && !('error' in fresh) ? 1 : undefined;
-    if (view.weak !== weak) out.push(`${id}: weak key ${view.weak}, not ${weak}`);
+    if (shown.des.weak !== weak) out.push(`${id}: weak key ${shown.des.weak}, not ${weak}`);
   }
   return out;
 }
@@ -354,6 +358,7 @@ beforeAll(() => {
       {VIEWED.map(id => (
         <View key={id} id={id} />
       ))}
+      <View id="a2" beside={BESIDE} />
     </>
   );
   watchRows();
