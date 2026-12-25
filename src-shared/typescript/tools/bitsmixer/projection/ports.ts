@@ -386,7 +386,8 @@ export function portRules(specOf: OpLookup) {
         if (!refused) outputs[o.port] = listOf(o.valueType);
       }
     }
-    if (pair && inputs[pair.from] !== undefined) outputs[pair.to] = inputs[pair.from];
+    // With no wire there it passes its default, whatever comes into its other inputs
+    if (pair) outputs[pair.to] = inputs[pair.from] ?? fixed.outputs[pair.to];
     return {
       typing: t,
       outputs: t.ok ? outputs : fixed.outputs,
