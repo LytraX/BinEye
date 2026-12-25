@@ -16,14 +16,16 @@
  * - **Keys** (a roving focus: one tab in the page's Tab order): Left and Right move between tabs,
  *   Home and End to the first and last, Enter or Space activate, Delete closes, Shift+F10 or the
  *   context menu key open the tab's menu. Ctrl+Shift+Left and Right move the tab itself.
- * - The active tab is scrolled into view when it changes, and kept there when the strip gets narrower,
- *   unless the reader has scrolled it out.
+ * - The active tab is scrolled into view when it changes and when an undo, or whatever isn't a move made in
+ *   the strip, puts the tabs in another order. It's kept there when the strip gets narrower, unless the
+ *   reader has scrolled it out.
  */
 import React, {
   type CSSProperties,
   type ReactNode,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -193,6 +195,10 @@ export function TabStrip({
     if (!drag.isDragging()) revealActive();
   };
   useActiveKeptInView(listRef, activeInView, tabs.length, revealKept);
+  const movesOwn = useRef(false);
+  useOnReorder(tabs, () => {
+    if (!movesOwn.current) revealKept();
+  });
 
   // Restore focus after the owner removes a tab that had focus, including after a confirmation.
   const closingFocusedTab = useRef<string | null>(null);
@@ -231,7 +237,9 @@ export function TabStrip({
   const moved = (id: string, change: () => void) => {
     const tab = tabEl(id);
     const hadFocus = tab !== null && tab === tab.ownerDocument.activeElement;
+    movesOwn.current = true;
     flushSync(change);
+    movesOwn.current = false;
     if (hadFocus) focusTab(id);
   };
   const drag = useTabDrag({
@@ -529,6 +537,18 @@ function useActiveKeptInView(
       observer.disconnect();
     };
   }, [listRef, inView]);
+}
+
+/** Runs when the tabs that were there have another order, not as tabs come and go */
+function useOnReorder(tabs: readonly { id: string }[], onReorder: () => void) {
+  const last = useRef<string[]>([]);
+  useLayoutEffect(() => {
+    const now = tabs.map(tab => tab.id);
+    const were = last.current.filter(id => now.includes(id));
+    const kept = now.filter(id => last.current.includes(id));
+    last.current = now;
+    if (kept.some((id, i) => id !== were[i])) onReorder();
+  });
 }
 
 /** The parts of a tab with hover texts of their own: its pin, close and status */

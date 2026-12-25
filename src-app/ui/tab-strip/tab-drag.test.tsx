@@ -425,6 +425,21 @@ describe('near an end of a strip that scrolls', () => {
     expect(scrolled).toBeGreaterThan(0);
   });
 
+  it('an order from elsewhere shows the active tab, a drag leaves the strip where it is', () => {
+    render(<Strip names="abcdefgh" />);
+    const shown = jest.fn();
+    list().scrollTo = shown;
+    press('a', 20);
+    to(120);
+    to(240);
+    run(200);
+    letGo(240);
+    expect([order(), scrolled, shown.mock.calls]).toEqual(['bcdefgha', 550, []]);
+    // Undone
+    setTabs('abcdefgh');
+    expect(shown).toHaveBeenLastCalledWith({ left: 0, behavior: 'instant' });
+  });
+
   it('the strip scrolls, and the place with it', () => {
     render(<Strip names="abcdefgh" />);
     list();
