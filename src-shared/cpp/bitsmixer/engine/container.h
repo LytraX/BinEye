@@ -153,26 +153,19 @@ public:
 
     // Appends a save and commits it (refused on a read-only container)
     SaveResult save(const SaveSpec& spec);
-    // Writes the live entries (less spec.drop, plus spec.add) and spec.manifest into `dst`, an
-    // empty writable file, committed; returns it open
-    std::shared_ptr<Container> compactInto(plat::File dst, std::shared_ptr<const void> owner,
-                                           const SaveSpec& spec, SaveResult* result = nullptr);
-
     // Name rules for entries (7.3): empty when fine, else why not
     static std::string nameProblem(const std::string& name, uint32_t maxBytes);
     // The nesting depth of a JSON text, strings skipped (no parsing)
     static int jsonDepth(const std::string& text);
 
 private:
+    friend class Compaction;
+    class Writer;
     Container(plat::File f, std::shared_ptr<const void> owner, bool writable,
               const ContainerLimits& l);
     void load(OpenInfo* info);
     bool tryEnd(uint64_t pos, uint64_t fileSize, std::vector<Entry>& out, uint64_t& committed,
                 uint64_t& dirBytes, std::string& code, std::string& detail);
-    // Writes entries + manifest + directory from `at` in `f`; the new directory
-    SaveResult writeSave(const plat::File& f, uint64_t at, const std::vector<Entry>& keep,
-                         const SaveSpec& spec, bool withMimetype, std::vector<Entry>& dir,
-                         uint64_t& end, uint64_t& dirBytes);
 
     plat::File file_;
     std::shared_ptr<const void> owner_;
@@ -184,6 +177,25 @@ private:
     std::map<std::string, size_t> byName_;
     uint64_t committed_ = 0; // the end of the last commit (0: none yet)
     uint64_t dirBytes_ = 0;  // the directory and its end records
+};
+
+// Writes a container's live entries (less spec.drop, plus spec.add) and spec.manifest into `dst`,
+// an empty writable file. Let go of before its last step, it leaves a file that isn't a container
+class Compaction {
+public:
+    Compaction(std::shared_ptr<const Container> from, plat::File dst,
+               std::shared_ptr<const void> owner, const SaveSpec& spec);
+    ~Compaction();
+    // Writes at most `most` bytes of entries more. The new container, open, once it's whole and
+    // committed; null before
+    std::shared_ptr<Container> step(uint64_t most, SaveResult* result = nullptr);
+    // The entries' bytes written, and all of them
+    uint64_t done() const;
+    uint64_t total() const;
+
+private:
+    std::shared_ptr<Container> out_;
+    std::unique_ptr<Container::Writer> writer_;
 };
 
 } // namespace bineye::bitsmixer::doc

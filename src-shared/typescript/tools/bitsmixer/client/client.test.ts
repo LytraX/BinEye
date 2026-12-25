@@ -423,3 +423,51 @@ describe('errorOfReply', () => {
     expect(gone?.reason).toBe('killed');
   });
 });
+describe('a compaction that is followed', () => {
+  /** An engine that answers with `steps`, then with the end */
+  function engine(steps: number) {
+    const t = new FakeTransport();
+    let left = steps;
+    t.refuse = ({ cmd }) => {
+      if (cmd !== 'docCompact' && cmd !== 'docCompactMore') return null;
+      const done = steps - left + 1;
+      const reply = left-- > 0 ? { more: true, done, total: steps + 1 } : { fileSize: 9 };
+      return { ok: true, ...reply } as unknown as BmPieceReply;
+    };
+    return { t, c: new BmClient(t) };
+  }
+
+  it('goes in steps, and says each', async () => {
+    const { t, c } = engine(2);
+    const said: number[][] = [];
+    const progress = (...at: [number, number]) => said.push(at);
+    const saved = await c.docCompact('a', 'b', 'f', { manifest: '{}' }, { progress });
+    expect(saved.fileSize).toBe(9);
+    expect(said).toEqual([
+      [1, 3],
+      [2, 3],
+    ]);
+    const step = expect.any(Number) as number;
+    expect(t.commands.slice(1)).toEqual([
+      { cmd: 'docCompactMore', into: 'b', step },
+      { cmd: 'docCompactMore', into: 'b', step },
+    ]);
+  });
+
+  it('stopped, lets go of its file and gives the reason', async () => {
+    const { t, c } = engine(5);
+    const stop = new AbortController();
+    const progress = () => stop.abort(new Error('enough'));
+    const watch = { signal: stop.signal, progress };
+    await expect(c.docCompact('a', 'b', 'f', { manifest: '{}' }, watch)).rejects.toThrow('enough');
+    expect(t.commands.map(({ cmd }) => cmd)).toEqual(['docCompact', 'docClose']);
+  });
+
+  it('without a watch is one command', async () => {
+    const { t, c } = engine(0);
+    await c.docCompact('a', 'b', 'f', { manifest: '{}' });
+    expect(t.commands).toEqual([
+      { cmd: 'docCompact', doc: 'a', into: 'b', file: 'f', manifest: '{}' },
+    ]);
+  });
+});

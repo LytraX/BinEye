@@ -436,19 +436,68 @@ bool Container::readEntry(const std::string& name, uint64_t offset, uint8_t* dst
     return n == 0 || plat::readAt(file_, e->data + offset, dst, n);
 }
 
-SaveResult Container::writeSave(const plat::File& f, uint64_t at, const std::vector<Entry>& keep,
-                                const SaveSpec& spec, bool withMimetype, std::vector<Entry>& dir,
-                                uint64_t& end, uint64_t& dirBytes) {
+// Writes entries, the manifest and the directory from `at` in `f`, about as much at a time as a
+// step asks for
+class Container::Writer {
+public:
+    Writer(const plat::File& f, uint64_t at, std::vector<Entry> keep, SaveSpec spec,
+           bool withMimetype, const ContainerLimits& limits)
+        : f_(f),
+          limits_(limits),
+          spec_(std::move(spec)),
+          pos_(at),
+          dir_(std::move(keep)),
+          stamp_(spec_.dosStamp ? spec_.dosStamp : dosNow()) {
+        NewEntry manifest;
+        manifest.name = kManifestEntry;
+        manifest.size = spec_.manifest.size();
+        manifest.read = [this](uint64_t off, uint8_t* dst, size_t n) {
+            std::memcpy(dst, spec_.manifest.data() + off, n);
+            return true;
+        };
+        spec_.add.push_back(std::move(manifest));
+        for (const auto& ne : spec_.add) total_ += ne.size;
+        if (withMimetype) writeMimetype();
+    }
+    Writer(const Writer&) = delete;
+    Writer& operator=(const Writer&) = delete;
+
+    // True once the directory is written, which commits it all
+    bool step(uint64_t most) {
+        uint64_t left = most;
+        while (next_ < spec_.add.size()) {
+            const NewEntry& ne = spec_.add[next_];
+            if (!open_) begin(ne);
+            while (off_ < ne.size) {
+                if (!left) return false;
+                size_t n = static_cast<size_t>(
+                    std::min({static_cast<uint64_t>(kIoPiece), ne.size - off_, left}));
+                copy(ne, n);
+                left -= n;
+            }
+            end(ne);
+            ++next_;
+        }
+        commit();
+        return true;
+    }
+
+    uint64_t done() const { return done_; }
+    uint64_t total() const { return total_; }
+
     SaveResult res;
-    uint32_t stamp = spec.dosStamp ? spec.dosStamp : dosNow();
-    uint64_t pos = at;
-    dir = keep;
-    auto put = [&](const std::vector<uint8_t>& b) {
-        if (!plat::writeAt(f, pos, b.data(), b.size())) throw writeError("writing the file");
-        pos += b.size();
+    uint64_t dirBytes = 0;
+    uint64_t end() const { return pos_; }
+    std::vector<Entry>& dir() { return dir_; }
+
+private:
+    void put(const std::vector<uint8_t>& b) {
+        if (!plat::writeAt(f_, pos_, b.data(), b.size())) throw writeError("writing the file");
+        pos_ += b.size();
         res.written += b.size();
-    };
-    auto localHeader = [&](const Entry& en, bool zip64) {
+    }
+
+    static std::vector<uint8_t> localHeader(const Entry& en, bool zip64) {
         Out o;
         o.u32(kLocalSig);
         o.u16(zip64 ? kVersion : 20);
@@ -469,156 +518,168 @@ SaveResult Container::writeSave(const plat::File& f, uint64_t at, const std::vec
             o.u64(en.size);
         }
         return o.b;
-    };
-    if (withMimetype) {
+    }
+
+    void writeMimetype() {
         Entry mt;
         mt.name = kMimetypeEntry;
         std::string body = kMimetype;
         mt.size = mt.usize = body.size();
         mt.crc = crc32Update(0, reinterpret_cast<const uint8_t*>(body.data()), body.size());
-        mt.dosTime = static_cast<uint16_t>(stamp);
-        mt.dosDate = static_cast<uint16_t>(stamp >> 16);
-        mt.header = pos;
+        mt.dosTime = static_cast<uint16_t>(stamp_);
+        mt.dosDate = static_cast<uint16_t>(stamp_ >> 16);
+        mt.header = pos_;
         auto h = localHeader(mt, false);
-        mt.data = pos + h.size();
+        mt.data = pos_ + h.size();
         put(h);
         put(std::vector<uint8_t>(body.begin(), body.end()));
-        dir.insert(dir.begin(), mt);
+        dir_.insert(dir_.begin(), mt);
     }
 
-    std::vector<uint8_t> buf;
-    auto writeEntry = [&](const NewEntry& ne) {
+    void begin(const NewEntry& ne) {
         std::string why = nameProblem(ne.name, limits_.maxNameBytes);
         if (!why.empty()) throw ContainerError("badName", why);
         if (ne.name == kMimetypeEntry)
             throw ContainerError("badName", "mimetype is the container's");
-        Entry en;
-        en.name = ne.name;
-        en.flags = ne.stored ? static_cast<uint16_t>((ne.flags & ~8u) | kUtf8) : kUtf8;
-        en.method = ne.stored ? ne.method : 0;
-        en.size = ne.size;
-        en.usize = ne.stored ? ne.usize : ne.size;
-        en.dosTime = static_cast<uint16_t>(stamp);
-        en.dosDate = static_cast<uint16_t>(stamp >> 16);
-        en.header = pos;
-        uint64_t headerPos = pos;
-        auto h = localHeader(en, true);
-        en.data = pos + h.size();
+        en_ = {};
+        en_.name = ne.name;
+        en_.flags = ne.stored ? static_cast<uint16_t>((ne.flags & ~8u) | kUtf8) : kUtf8;
+        en_.method = ne.stored ? ne.method : 0;
+        en_.size = ne.size;
+        en_.usize = ne.stored ? ne.usize : ne.size;
+        en_.dosTime = static_cast<uint16_t>(stamp_);
+        en_.dosDate = static_cast<uint16_t>(stamp_ >> 16);
+        en_.header = pos_;
+        auto h = localHeader(en_, true);
+        en_.data = pos_ + h.size();
         put(h);
-        blake3_hasher hasher;
-        blake3_hasher_init(&hasher);
-        uint32_t crc = 0;
-        if (buf.size() < kIoPiece) buf.resize(kIoPiece);
-        for (uint64_t off = 0; off < ne.size;) {
-            size_t n = static_cast<size_t>(std::min<uint64_t>(kIoPiece, ne.size - off));
-            if (!ne.read(off, buf.data(), n))
-                throw ContainerError("ioError", "reading the bytes of " + ne.name);
-            if (!ne.stored) {
-                blake3_hasher_update(&hasher, buf.data(), n);
-                if (ne.mask) maskXor(*ne.mask, off, buf.data(), n);
-            }
-            crc = crc32Update(crc, buf.data(), n);
-            if (!plat::writeAt(f, pos, buf.data(), n)) throw writeError("writing " + ne.name);
-            pos += n;
-            res.written += n;
-            off += n;
+        blake3_hasher_init(&hasher_);
+        crc_ = 0;
+        off_ = 0;
+        open_ = true;
+    }
+
+    void copy(const NewEntry& ne, size_t n) {
+        if (buf_.size() < kIoPiece) buf_.resize(kIoPiece);
+        if (!ne.read(off_, buf_.data(), n))
+            throw ContainerError("ioError", "reading the bytes of " + ne.name);
+        if (!ne.stored) {
+            blake3_hasher_update(&hasher_, buf_.data(), n);
+            if (ne.mask) maskXor(*ne.mask, off_, buf_.data(), n);
         }
+        crc_ = crc32Update(crc_, buf_.data(), n);
+        if (!plat::writeAt(f_, pos_, buf_.data(), n)) throw writeError("writing " + ne.name);
+        pos_ += n;
+        res.written += n;
+        off_ += n;
+        done_ += n;
+    }
+
+    void end(const NewEntry& ne) {
         // A copy keeps the CRC its directory gave (a damaged entry stays as it was, never blocks
         // a save)
-        en.crc = ne.stored ? ne.storedCrc : crc;
+        en_.crc = ne.stored ? ne.storedCrc : crc_;
         // The CRC, now known, into the local header
-        uint32_t hc = en.crc;
+        uint32_t hc = en_.crc;
         uint8_t c[4] = {static_cast<uint8_t>(hc), static_cast<uint8_t>(hc >> 8),
                         static_cast<uint8_t>(hc >> 16), static_cast<uint8_t>(hc >> 24)};
-        if (!plat::writeAt(f, headerPos + 14, c, 4)) throw writeError("writing " + ne.name);
+        if (!plat::writeAt(f_, en_.header + 14, c, 4)) throw writeError("writing " + ne.name);
         WrittenEntry w;
         w.name = ne.name;
         w.size = ne.size;
-        w.crc = en.crc;
+        w.crc = en_.crc;
         if (!ne.stored) {
             uint8_t out[32];
-            blake3_hasher_finalize(&hasher, out, 32);
+            blake3_hasher_finalize(&hasher_, out, 32);
             w.blake3 = "blake3:" + hex(out, 32);
         }
         res.entries.push_back(w);
-        dir.push_back(en);
-    };
-    for (const auto& ne : spec.add) writeEntry(ne);
-    NewEntry manifest;
-    manifest.name = kManifestEntry;
-    manifest.size = spec.manifest.size();
-    manifest.read = [&](uint64_t off, uint8_t* dst, size_t n) {
-        std::memcpy(dst, spec.manifest.data() + off, n);
-        return true;
-    };
-    writeEntry(manifest);
-
-    // The data reaches the disk before the directory that names it
-    if (!plat::flushFile(f)) throw writeError("flushing the entries");
-
-    std::sort(dir.begin(), dir.end(),
-              [](const Entry& a, const Entry& b) { return a.header < b.header; });
-    Out cd;
-    for (const auto& en : dir) {
-        bool zip64 = en.name != kMimetypeEntry;
-        cd.u32(kCentralSig);
-        cd.u16(kVersion);
-        cd.u16(zip64 ? kVersion : 20);
-        cd.u16(en.flags);
-        cd.u16(en.method);
-        cd.u16(en.dosTime);
-        cd.u16(en.dosDate);
-        cd.u32(en.crc);
-        cd.u32(zip64 ? 0xFFFFFFFF : static_cast<uint32_t>(en.size));
-        cd.u32(zip64 ? 0xFFFFFFFF : static_cast<uint32_t>(en.usize));
-        cd.u16(static_cast<uint16_t>(en.name.size()));
-        cd.u16(zip64 ? 28 : 0);
-        cd.u16(0); // comment
-        cd.u16(0); // disk
-        cd.u16(0); // internal attributes
-        cd.u32(0); // external attributes
-        cd.u32(zip64 ? 0xFFFFFFFF : static_cast<uint32_t>(en.header));
-        cd.str(en.name);
-        if (zip64) {
-            cd.u16(0x0001);
-            cd.u16(24);
-            cd.u64(en.usize);
-            cd.u64(en.size);
-            cd.u64(en.header);
-        }
+        dir_.push_back(en_);
+        open_ = false;
     }
-    uint64_t cdOff = pos, cdSize = cd.b.size();
-    Out tail;
-    uint64_t z = cdOff + cdSize;
-    tail.u32(kZip64EndSig);
-    tail.u64(kZip64End - 12);
-    tail.u16(kVersion);
-    tail.u16(kVersion);
-    tail.u32(0);
-    tail.u32(0);
-    tail.u64(dir.size());
-    tail.u64(dir.size());
-    tail.u64(cdSize);
-    tail.u64(cdOff);
-    tail.u32(kZip64LocatorSig);
-    tail.u32(0);
-    tail.u64(z);
-    tail.u32(1);
-    tail.u32(kEndSig);
-    tail.u16(0);
-    tail.u16(0);
-    tail.u16(0xFFFF);
-    tail.u16(0xFFFF);
-    tail.u32(0xFFFFFFFF);
-    tail.u32(0xFFFFFFFF);
-    tail.u16(0);
-    cd.b.insert(cd.b.end(), tail.b.begin(), tail.b.end());
-    put(cd.b);
-    if (!plat::flushFile(f)) throw writeError("flushing the directory");
-    end = pos;
-    dirBytes = pos - cdOff;
-    return res;
-}
+
+    void commit() {
+        // The data reaches the disk before the directory that names it
+        if (!plat::flushFile(f_)) throw writeError("flushing the entries");
+
+        std::sort(dir_.begin(), dir_.end(),
+                  [](const Entry& a, const Entry& b) { return a.header < b.header; });
+        Out cd;
+        for (const auto& en : dir_) {
+            bool zip64 = en.name != kMimetypeEntry;
+            cd.u32(kCentralSig);
+            cd.u16(kVersion);
+            cd.u16(zip64 ? kVersion : 20);
+            cd.u16(en.flags);
+            cd.u16(en.method);
+            cd.u16(en.dosTime);
+            cd.u16(en.dosDate);
+            cd.u32(en.crc);
+            cd.u32(zip64 ? 0xFFFFFFFF : static_cast<uint32_t>(en.size));
+            cd.u32(zip64 ? 0xFFFFFFFF : static_cast<uint32_t>(en.usize));
+            cd.u16(static_cast<uint16_t>(en.name.size()));
+            cd.u16(zip64 ? 28 : 0);
+            cd.u16(0); // comment
+            cd.u16(0); // disk
+            cd.u16(0); // internal attributes
+            cd.u32(0); // external attributes
+            cd.u32(zip64 ? 0xFFFFFFFF : static_cast<uint32_t>(en.header));
+            cd.str(en.name);
+            if (zip64) {
+                cd.u16(0x0001);
+                cd.u16(24);
+                cd.u64(en.usize);
+                cd.u64(en.size);
+                cd.u64(en.header);
+            }
+        }
+        uint64_t cdOff = pos_, cdSize = cd.b.size();
+        Out tail;
+        uint64_t z = cdOff + cdSize;
+        tail.u32(kZip64EndSig);
+        tail.u64(kZip64End - 12);
+        tail.u16(kVersion);
+        tail.u16(kVersion);
+        tail.u32(0);
+        tail.u32(0);
+        tail.u64(dir_.size());
+        tail.u64(dir_.size());
+        tail.u64(cdSize);
+        tail.u64(cdOff);
+        tail.u32(kZip64LocatorSig);
+        tail.u32(0);
+        tail.u64(z);
+        tail.u32(1);
+        tail.u32(kEndSig);
+        tail.u16(0);
+        tail.u16(0);
+        tail.u16(0xFFFF);
+        tail.u16(0xFFFF);
+        tail.u32(0xFFFFFFFF);
+        tail.u32(0xFFFFFFFF);
+        tail.u16(0);
+        cd.b.insert(cd.b.end(), tail.b.begin(), tail.b.end());
+        put(cd.b);
+        if (!plat::flushFile(f_)) throw writeError("flushing the directory");
+        dirBytes = pos_ - cdOff;
+    }
+
+    const plat::File& f_;
+    ContainerLimits limits_;
+    SaveSpec spec_; // its manifest as the last entry to write
+    uint64_t pos_;
+    std::vector<Entry> dir_;
+    uint32_t stamp_;
+    uint64_t done_ = 0, total_ = 0;
+    std::vector<uint8_t> buf_;
+    // The entry being written: spec_.add[next_], whose header is in the file when open_
+    size_t next_ = 0;
+    bool open_ = false;
+    Entry en_;
+    uint64_t off_ = 0;
+    uint32_t crc_ = 0;
+    blake3_hasher hasher_;
+};
 
 SaveResult Container::save(const SaveSpec& spec) {
     std::lock_guard<std::mutex> sl(saveMu_);
@@ -638,34 +699,34 @@ SaveResult Container::save(const SaveSpec& spec) {
             keep.push_back(e);
         }
     }
-    std::vector<Entry> dir;
-    uint64_t end = 0, dirBytes = 0;
-    SaveResult r = writeSave(file_, at, keep, spec, fresh, dir, end, dirBytes);
+    Writer w(file_, at, std::move(keep), spec, fresh, limits_);
+    w.step(UINT64_MAX);
+    const uint64_t end = w.end();
     if (plat::fileLength(file_) > end && !plat::truncateFile(file_, end))
         throw writeError("cutting the file to its end");
     {
         std::lock_guard<std::mutex> l(mu_);
-        dir_ = std::move(dir);
+        dir_ = std::move(w.dir());
         byName_.clear();
         for (size_t k = 0; k < dir_.size(); ++k) byName_[dir_[k].name] = k;
         committed_ = end;
-        dirBytes_ = dirBytes;
+        dirBytes_ = w.dirBytes;
     }
+    SaveResult r = std::move(w.res);
     r.fileSize = end;
     r.dead = deadBytes();
     return r;
 }
 
-std::shared_ptr<Container> Container::compactInto(plat::File dst, std::shared_ptr<const void> owner,
-                                                  const SaveSpec& spec, SaveResult* result) {
-    std::lock_guard<std::mutex> sl(saveMu_);
-    auto out = create(dst, std::move(owner), limits_);
+Compaction::Compaction(std::shared_ptr<const Container> from, plat::File dst,
+                       std::shared_ptr<const void> owner, const SaveSpec& spec)
+    : out_(Container::create(dst, std::move(owner), from->limits_)) {
     SaveSpec copy;
     copy.manifest = spec.manifest;
     copy.dosStamp = spec.dosStamp;
     std::set<std::string> replaced;
     for (auto& ne : spec.add) replaced.insert(ne.name);
-    for (const auto& e : entries()) {
+    for (const auto& e : from->entries()) {
         if (e.name == kMimetypeEntry || e.name == kManifestEntry || spec.drop.count(e.name) ||
             replaced.count(e.name))
             continue;
@@ -677,27 +738,42 @@ std::shared_ptr<Container> Container::compactInto(plat::File dst, std::shared_pt
         ne.method = e.method;
         ne.flags = e.flags;
         ne.usize = e.usize;
-        std::string name = e.name;
-        ne.read = [this, name](uint64_t off, uint8_t* p, size_t n) {
-            return readEntry(name, off, p, n);
+        // By its place, not its name: a save between two steps may leave it out of the directory,
+        // and its bytes stay where they are
+        ne.read = [from, at = e.data](uint64_t off, uint8_t* p, size_t n) {
+            return plat::readAt(from->file_, at + off, p, n);
         };
         copy.add.push_back(std::move(ne));
     }
     for (auto& ne : spec.add) copy.add.push_back(ne);
-    std::vector<Entry> dir;
-    uint64_t end = 0, dirBytes = 0;
-    SaveResult r = out->writeSave(dst, 0, {}, copy, true, dir, end, dirBytes);
+    writer_ = std::make_unique<Container::Writer>(out_->file_, 0, std::vector<Entry>{},
+                                                  std::move(copy), true, out_->limits_);
+}
+
+Compaction::~Compaction() = default;
+
+uint64_t Compaction::done() const {
+    return writer_->done();
+}
+uint64_t Compaction::total() const {
+    return writer_->total();
+}
+
+std::shared_ptr<Container> Compaction::step(uint64_t most, SaveResult* result) {
+    if (!writer_->step(most)) return nullptr;
     {
-        std::lock_guard<std::mutex> l(out->mu_);
-        out->dir_ = std::move(dir);
-        for (size_t k = 0; k < out->dir_.size(); ++k) out->byName_[out->dir_[k].name] = k;
-        out->committed_ = end;
-        out->dirBytes_ = dirBytes;
+        std::lock_guard<std::mutex> l(out_->mu_);
+        out_->dir_ = std::move(writer_->dir());
+        for (size_t k = 0; k < out_->dir_.size(); ++k) out_->byName_[out_->dir_[k].name] = k;
+        out_->committed_ = writer_->end();
+        out_->dirBytes_ = writer_->dirBytes;
     }
-    r.fileSize = end;
-    r.dead = out->deadBytes();
-    if (result) *result = r;
-    return out;
+    if (result) {
+        *result = std::move(writer_->res);
+        result->fileSize = writer_->end();
+        result->dead = out_->deadBytes();
+    }
+    return out_;
 }
 
 } // namespace bineye::bitsmixer::doc

@@ -487,7 +487,8 @@ payloads. The engine refuses a Hello of another version: it replies `{ ok: false
 | `docOpen` | `doc` (the page's name for it), `file`, `writable?` | `entries`, `fileSize`, `dead`, `manifest`, `torn`, `truncated`, `scanned`, `ms` |
 | `docCreate` | `doc`, `file` (a new, empty file) | `created` |
 | `docSave` | `doc`, `manifest`, `add?` (`{ name, mask?, from }`: `from` is `{ file }`, `{ doc, entry }`, `{ hex }`, `{ text }`, or `{ file, patch }` / `{ doc, entry, mask?, patch }`), `drop?` | `written`, `fileSize`, `dead`, `entries`, `ms` |
-| `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?` | as `docSave`; `into` is then open |
+| `docCompact` | `doc`, `into`, `file` (an empty file), `manifest`, `add?`, `drop?`, `step?` | as `docSave`; `into` is then open. With a `step` it writes at most that many bytes of entries, and answers `more: true` with `done` and `total` while there are more; a `docClose` of `into` gives it up |
+| `docCompactMore` | `into`, `step?` | the next step of that compaction, answered the same way |
 | `docExport` | `doc`, `entry`, `mask?`, `file` | `written`, `ms`: the entry unmasked into the file |
 | `fileWrite` | `file`, `at`, `hex`, `last?` | `written`, `ms`: the bytes at `at` (at 0 the file is emptied first; `last` flushes it); only a save target's file (its File frame's `saveTarget`), `at` at most its length |
 | `docInfo` | `doc` | as `docOpen`'s entries |

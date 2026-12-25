@@ -655,10 +655,10 @@ void EngineHost::command(const std::string& json, ReplyFn done) {
     Json in = Json::parse(json);
     std::string cmd = in.str("cmd");
     static const std::set<std::string> allowed{
-        "load",      "edit",       "status",       "stats",          "cancelNode",
-        "closeFile", "stageInput", "releaseInput", "readInputBytes", "docOpen",
-        "docCreate", "docSave",    "docInfo",      "docClose",       "docCompact",
-        "docExport", "fileQuick",  "fileWrite",    "fileStamp",      "valueWrite"};
+        "load",       "edit",         "status",         "stats",          "cancelNode", "closeFile",
+        "stageInput", "releaseInput", "readInputBytes", "docOpen",        "docCreate",  "docSave",
+        "docInfo",    "docClose",     "docCompact",     "docCompactMore", "docExport",  "fileQuick",
+        "fileWrite",  "fileStamp",    "valueWrite"};
     if (!in.isObject() || !allowed.count(cmd)) {
         done(hostError("bad-command", "not a command the page may send: " + cmd));
         return;
