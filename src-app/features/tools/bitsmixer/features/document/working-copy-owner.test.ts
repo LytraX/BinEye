@@ -73,6 +73,11 @@ const readOnly = new Set<string>();
 /** Paths on a full disk: they open, and nothing fits in them */
 const full = new Set<string>();
 const writes = jest.fn();
+/** One call of the host or the engine can fail: the `at`th from `made` on */
+const calls = { made: 0, at: 0 };
+function mayFail(): void {
+  if (++calls.made === calls.at) throw new Error('this one fails');
+}
 
 /** WorkCopies.h's name, with the path itself for its hash (paths here are plain) */
 const nameOf = (doc: string, path: string) => (path ? `${doc}-${path.toLowerCase()}` : doc);
@@ -81,6 +86,8 @@ const nameOf = (doc: string, path: string) => (path ? `${doc}-${path.toLowerCase
 const handles = new Map<string, { path?: string; work?: string }>();
 let nextHandle = 1;
 const handle = (h: { path?: string; work?: string }) => {
+  // A file that is open is given again
+  for (const [id, { path, work }] of handles) if (path === h.path && work === h.work) return id;
   const id = `d${nextHandle++}`;
   handles.set(id, h);
   return id;
@@ -184,8 +191,12 @@ function hostDocFile(req: Record<string, unknown>): Record<string, unknown> {
   }
   return refuse('bad-command');
 }
-(globalThis as unknown as { __bmDocFile: unknown }).__bmDocFile = (req: Record<string, unknown>) =>
-  Promise.resolve(hostDocFile(req));
+(globalThis as unknown as { __bmDocFile: unknown }).__bmDocFile = async (
+  req: Record<string, unknown>
+) => {
+  mayFail();
+  return Promise.resolve(hostDocFile(req));
+};
 
 // ---- the engine: containers over those files ---------------------------------------------------
 
@@ -200,39 +211,52 @@ const writeOf = (file: string, manifest: string) => {
   if (t.path !== undefined) disk.files.set(t.path, manifest);
   else disk.work.set(t.work ?? '', manifest);
 };
+const failing = (client: Record<string, (...args: never[]) => unknown>) =>
+  Object.fromEntries(
+    Object.entries(client).map(([name, call]) => [
+      name,
+      (...args: never[]) =>
+        Promise.resolve().then(() => {
+          mayFail();
+          return call(...args);
+        }),
+    ])
+  );
 jest.mock('@/bitsmixer/engine/runtime', () => ({
   runtime: {
     ensureClient: () =>
-      Promise.resolve({
-        docOpen: (doc: string, file: string) => {
-          const m = readOf(file);
-          if (!m) return Promise.reject(new Error('an empty container'));
-          containers.set(doc, file);
-          return Promise.resolve({ manifest: m, entries: [], truncated: false, fileSize: 1 });
-        },
-        docCreate: (doc: string, file: string) => {
-          containers.set(doc, file);
-          return Promise.resolve();
-        },
-        docSave: (doc: string, spec: { manifest: string }) => {
-          writes(doc);
-          writeOf(containers.get(doc) ?? '', spec.manifest);
-          return Promise.resolve({ written: 1, fileSize: 1, entries: [], dead: 0 });
-        },
-        docCompact: (_from: string, into: string, file: string, spec: { manifest: string }) => {
-          if (full.has(target(file).path ?? ''))
-            return Promise.reject(new BmError('document', 'no room', { reason: 'diskFull' }));
-          containers.set(into, file);
-          writeOf(file, spec.manifest);
-          return Promise.resolve({ written: 1, fileSize: 1, entries: [] });
-        },
-        docInfo: () => Promise.resolve({ entries: [] }),
-        docClose: (doc: string) => {
-          containers.delete(doc);
-          return Promise.resolve();
-        },
-        closeFile: () => Promise.resolve(),
-      }),
+      Promise.resolve(
+        failing({
+          docOpen: (doc: string, file: string) => {
+            const m = readOf(file);
+            if (!m) return Promise.reject(new Error('an empty container'));
+            containers.set(doc, file);
+            return Promise.resolve({ manifest: m, entries: [], truncated: false, fileSize: 1 });
+          },
+          docCreate: (doc: string, file: string) => {
+            containers.set(doc, file);
+            return Promise.resolve();
+          },
+          docSave: (doc: string, spec: { manifest: string }) => {
+            writes(doc);
+            writeOf(containers.get(doc) ?? '', spec.manifest);
+            return Promise.resolve({ written: 1, fileSize: 1, entries: [], dead: 0 });
+          },
+          docCompact: (_from: string, into: string, file: string, spec: { manifest: string }) => {
+            if (full.has(target(file).path ?? ''))
+              return Promise.reject(new BmError('document', 'no room', { reason: 'diskFull' }));
+            containers.set(into, file);
+            writeOf(file, spec.manifest);
+            return Promise.resolve({ written: 1, fileSize: 1, entries: [] });
+          },
+          docInfo: () => Promise.resolve({ entries: [] }),
+          docClose: (doc: string) => {
+            containers.delete(doc);
+            return Promise.resolve();
+          },
+          closeFile: (file: string) => Promise.resolve(void handles.delete(file)),
+        })
+      ),
   },
 }));
 
@@ -329,6 +353,7 @@ beforeEach(() => {
   writes.mockClear();
   handles.clear();
   containers.clear();
+  Object.assign(calls, { made: 0, at: 0 });
   adopted = false;
   busy.clear();
   refused.clear();
@@ -600,6 +625,90 @@ describe("a copy of a file never touches the original's working copy", () => {
     expect(removes()).toEqual([]);
     await d.openPath(A, true);
     expect(shown()).toBe('A unsaved work');
+  });
+});
+
+describe('the open document’s own file opened again', () => {
+  const edit = async (d: Documents, value: string) => {
+    const source = useSourceStore.getState().sources['src-1'];
+    const ref = { ...source.ref, value } as typeof source.ref;
+    useSourceStore.getState().put('src-1', { ...source, ref });
+    d.changed();
+    await d.flush();
+  };
+  let warn: jest.SpyInstance;
+  beforeEach(() => (warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)));
+  afterEach(() => warn.mockRestore());
+
+  it('from the toolbar: the file’s contents, its changes discarded', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    await d.openPath(A, true);
+    expect(shown()).toBe('A saved');
+    expect(work(A)).toBeUndefined();
+    expect(useDocStore.getState()).toMatchObject({ path: A, dirty: false, message: null });
+    await edit(d, 'A again');
+    expect(textOf(work(A))).toBe('A again');
+    await d.save();
+    expect(textOf(disk.files.get(A))).toBe('A again');
+  });
+
+  it('handed over: its changes stay', async () => {
+    aWithUnsavedWork();
+    session(A, true);
+    const d = await started();
+    await d.openPath(A);
+    expect(shown()).toBe('A unsaved work');
+    expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true, busy: null });
+    await edit(d, 'A more');
+    expect(textOf(work(A))).toBe('A more');
+    await d.save();
+    expect(textOf(disk.files.get(A))).toBe('A more');
+  });
+
+  it.each([
+    ['its own file', A, true],
+    ['its own file, handed over', A, false],
+    ['another file', C, true],
+    ['another file, handed over', C, false],
+    ['a new document', '', true],
+  ])('%s: whichever step fails, what is shown can be saved', async (_, path, asked) => {
+    const run = async (at: number) => {
+      for (const map of [disk.files, disk.work, disk.notes, handles, containers]) map.clear();
+      Object.assign(calls, { made: 0, at: 0 });
+      aWithUnsavedWork();
+      session(A, true);
+      const d = await started();
+      Object.assign(calls, { made: 0, at });
+      const failed = await (path ? d.openPath(path, asked) : d.newDocument()).then(
+        () => false,
+        () => true
+      );
+      const { made } = calls;
+      Object.assign(calls, { made: 0, at: 0 });
+      if (failed) {
+        expect(shown()).toBe('A unsaved work');
+        expect(useDocStore.getState()).toMatchObject({ path: A, dirty: true, busy: null });
+      }
+      const now = useDocStore.getState().path;
+      expect(now).toBe(failed ? A : path || null);
+      if (now) {
+        await edit(d, 'typed after');
+        expect(textOf(work(now))).toBe('typed after');
+        await d.save();
+        expect(textOf(disk.files.get(now))).toBe('typed after');
+        expect(useDocStore.getState()).toMatchObject({ dirty: false, busy: null });
+      }
+      // Left without a question, its changes are there at its next open
+      if (now === C && !asked) expect(textOf(work(A))).toBe('A unsaved work');
+      return { failed, made };
+    };
+    const { failed, made } = await run(0);
+    expect(failed).toBe(false);
+    let refused = 0;
+    for (let at = 1; at <= made; at++) if ((await run(at)).failed) refused++;
+    expect(refused).toBeGreaterThan(path ? 1 : -1);
   });
 });
 

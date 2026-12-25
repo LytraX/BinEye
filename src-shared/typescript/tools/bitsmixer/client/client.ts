@@ -353,9 +353,14 @@ export class BmClient {
     return (await this.command({ cmd: 'docInfo', doc })) as unknown as BmDocInfo;
   }
 
-  async docClose(doc: string): Promise<void> {
+  /**
+   * Closes a document. A graph the engine still has goes on reading it, which keeps its file open;
+   * with `letGo` the file is free at once, and that graph's nodes can't read it any more
+   */
+  async docClose(doc: string, letGo = false): Promise<void> {
     this.docs.delete(doc);
     await this.ready();
+    if (letGo) await this.command({ cmd: 'docClose', doc, keep: true });
     await this.command({ cmd: 'docClose', doc });
   }
 

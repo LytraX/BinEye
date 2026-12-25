@@ -165,19 +165,24 @@ describe('typing inside a chain’s definition', () => {
     d.retire();
   });
 
-  it('is written by New before the document goes', async () => {
+  it('goes with the document at New, and never into the one after it', async () => {
     const d = await started();
     const source = inputInsideDefinition();
     await d.flush();
     typeInto(source);
     written.length = 0;
     await d.newDocument();
-    expect(written.some(typedIn)).toBe(true);
+    expect(useSourceStore.getState().sources).toEqual({});
+    useSheetStore.getState().addNode({ kind: 'input' }, xy());
+    d.changed();
+    await d.flush();
+    expect(written).toHaveLength(1);
+    expect(written.some(typedIn)).toBe(false);
     d.retire();
   });
 });
 
-it('counts and writes a pending UUID seed when leaving a clean document', async () => {
+it('counts a pending UUID seed when leaving a clean document', async () => {
   localStorage.clear();
   const d = await started();
   try {
@@ -199,20 +204,6 @@ it('counts and writes a pending UUID seed when leaving a clean document', async 
     expect(value()).toMatchObject({ params: { seed: original } });
     expect(d.unsavedChanges()).toBe(true);
     expect(value()).toMatchObject({ params: { seed: typed } });
-
-    const latest = '45'.repeat(16);
-    historyTyping(editor, () => sheet().setParam(id, 'seed', latest));
-    written.length = 0;
-    await d.newDocument();
-    expect(
-      written.some(manifest =>
-        manifest.sheets.some(s =>
-          s.nodes.some(
-            n => n.type === 'op' && n.id === id && (n.params as { seed?: string }).seed === latest
-          )
-        )
-      )
-    ).toBe(true);
   } finally {
     d.retire();
   }

@@ -14,6 +14,7 @@ import { createElement } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import {
+  isEmbedded,
   parseManifest,
   serializeManifest,
   type ManifestDoc,
@@ -54,6 +55,15 @@ jest.mock('./links', () => ({
 jest.mock('@features/examples', () => ({ readExampleDocument: jest.fn() }));
 jest.mock('./vscode-host', () => ({ request: jest.fn(), onAsk: jest.fn() }));
 
+/**
+ * One call of what a document is opened and saved with, the engine's and the storage's, can fail:
+ * the `at`th from `made` on
+ */
+const calls = { made: 0, at: 0 };
+function mayFail(): void {
+  if (++calls.made === calls.at) throw new Error('this one fails');
+}
+
 // ---- the origin's private file system ----------------------------------------------------------
 
 class FileEntry {
@@ -81,12 +91,15 @@ class DirEntry {
     if (!d && o?.create) this.entries.set(name, (d = new DirEntry()));
     return d instanceof DirEntry ? Promise.resolve(d) : Promise.reject(notFound());
   }
-  getFileHandle(name: string, o?: { create?: boolean }): Promise<FileEntry> {
+  async getFileHandle(name: string, o?: { create?: boolean }): Promise<FileEntry> {
+    mayFail();
     let f = this.entries.get(name);
     if (!f && o?.create) this.entries.set(name, (f = new FileEntry(name)));
-    return f instanceof FileEntry ? Promise.resolve(f) : Promise.reject(notFound());
+    if (!(f instanceof FileEntry)) throw notFound();
+    return Promise.resolve(f);
   }
-  removeEntry(name: string): Promise<void> {
+  async removeEntry(name: string): Promise<void> {
+    mayFail();
     const f = this.entries.get(name);
     if (f instanceof FileEntry && f.lockedBy !== null)
       return Promise.reject(new Error('NoModificationAllowedError'));
@@ -115,6 +128,7 @@ function request<T>(fn: () => T): IDBRequest<T> {
   const r = {} as { result?: T; error?: unknown; onsuccess?: () => void; onerror?: () => void };
   queueMicrotask(() => {
     try {
+      mayFail();
       r.result = fn();
       r.onsuccess?.();
     } catch (e) {
@@ -251,9 +265,21 @@ let tab = 1;
 const picked = new WeakMap<File, string>();
 const files = new Map<string, { entry?: FileEntry; pick?: string }>();
 const containers = new Map<string, string>();
+/** The files that a container closed under the sheet still holds */
+const held = new Set<string>();
 let nextFile = 1;
 const LOCK_TEXT =
   "NoModificationAllowedError: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.";
+/** What the sheet shown reads of a container keeps its file open, unless the engine lets go of it */
+const readBySheet = (doc: string) =>
+  Object.values(useSourceStore.getState().sources).some(
+    ({ value }) => value && 'entry' in value && value.entry.doc === doc
+  );
+const entriesOf = (manifest: string) => {
+  const m = parseManifest(manifest);
+  const sources = m.success ? m.manifest.sources.filter(isEmbedded) : [];
+  return sources.map(({ entry, size }) => ({ name: entry, size, crc: 1, plain: true }));
+};
 const contentOf = (file: string) => {
   const f = files.get(file);
   return f?.pick ?? f?.entry?.content ?? '';
@@ -274,7 +300,7 @@ const client = {
   },
   closeFile: (id: string) => {
     const f = files.get(id);
-    if (f?.entry) f.entry.lockedBy = null;
+    if (f?.entry && !held.has(id)) f.entry.lockedBy = null;
     files.delete(id);
     return Promise.resolve();
   },
@@ -284,7 +310,7 @@ const client = {
     containers.set(doc, file);
     return Promise.resolve({
       manifest: m,
-      entries: [],
+      entries: entriesOf(m),
       truncated: false,
       fileSize: files.get(file)?.entry?.size ?? 1,
     });
@@ -305,13 +331,24 @@ const client = {
     return Promise.resolve({ written: 1, fileSize: 1, entries: [] });
   },
   docInfo: () => Promise.resolve({ entries: [] }),
-  docClose: (doc: string) => {
+  docClose: (doc: string, letGo = false) => {
+    if (!letGo && readBySheet(doc)) held.add(containers.get(doc) ?? '');
     containers.delete(doc);
     return Promise.resolve();
   },
 };
+const engine = Object.fromEntries(
+  Object.entries(client).map(([name]) => [
+    name,
+    (...args: never[]) =>
+      Promise.resolve().then(() => {
+        mayFail();
+        return (client[name as keyof typeof client] as (...args: never[]) => unknown)(...args);
+      }),
+  ])
+);
 jest.mock('@/bitsmixer/engine/runtime', () => ({
-  runtime: { ensureClient: () => Promise.resolve(client) },
+  runtime: { ensureClient: () => Promise.resolve(engine) },
 }));
 
 /** A tab is closed: its engine (and every lock it held) goes */
@@ -347,6 +384,19 @@ function withInput(text: string): string {
   });
 }
 
+/** With a second Input, over 4 KiB: the engine reads it in place, from the container */
+function withLongInput(text: string): string {
+  const { manifest } = parseManifest(withInput(text)) as { manifest: ManifestDoc };
+  const entry = 'sources/src-2/1.bin';
+  const node = { id: 'n2', type: 'input', x: 0, y: 300, source: 'src-2' };
+  const long = { id: 'src-2', kind: 'data', kindVersion: 1, mode: 'embedded', size: 5000, entry };
+  return serializeManifest({
+    ...manifest,
+    sheets: manifest.sheets.map(sheet => ({ ...sheet, nodes: [...sheet.nodes, node] })),
+    sources: [...manifest.sources, { ...long, form: 'text', masking: null }],
+  } as ManifestDoc);
+}
+
 function withSource(source: SourceDoc): string {
   const m = parseManifest(
     JSON.stringify({
@@ -380,7 +430,7 @@ function withSource(source: SourceDoc): string {
 }
 
 /** A user's file: its handle (one per file) and a File of its bytes, as a picker gives them */
-function userFile(name: string, text: string) {
+function userFile(name: string, text: string, made = withInput) {
   const handle = {
     kind: 'file',
     name,
@@ -390,7 +440,7 @@ function userFile(name: string, text: string) {
   } as unknown as FileSystemFileHandle;
   const pick = () => {
     const f = new File([text], name);
-    picked.set(f, withInput(text));
+    picked.set(f, made(text));
     return f;
   };
   return { handle, pick };
@@ -436,6 +486,8 @@ beforeEach(() => {
   idb.clear();
   files.clear();
   containers.clear();
+  held.clear();
+  Object.assign(calls, { made: 0, at: 0 });
   hostStorage.removeItem(BM_SESSION_KEY);
   hostStorage.removeItem(BM_SESSION_VIEW_KEY);
   useDocStore.getState().set({ message: null, reopen: null, path: null, dirty: false });
@@ -765,4 +817,118 @@ describe('a document with no file yet', () => {
     await t2.openExample('full', example);
     expect(record()?.docId).not.toBe(before?.docId);
   });
+});
+
+describe('the open document’s own file opened again', () => {
+  const longFile = () => userFile('A.bitsmixer.bineye', 'A saved', withLongInput);
+  const long = () => useSourceStore.getState().sources['src-2'];
+  const slots = async () => [...(await docsDir()).entries.keys()];
+  let error: jest.SpyInstance;
+  let warn: jest.SpyInstance;
+  beforeEach(() => {
+    error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    error.mockRestore();
+    warn.mockRestore();
+  });
+
+  it.each(['with changes to discard', 'as it was saved'])('%s: the file’s contents', async how => {
+    const A = longFile();
+    const t = await started(1);
+    await t.openFile(A.pick(), A.handle, true);
+    if (how.includes('changes')) await edit(t, 'A unsaved');
+    for (const text of ['A second', 'A third', 'A fourth']) {
+      await t.openFile(A.pick(), A.handle, true);
+      expect(shown()).toBe('A saved');
+      expect(long()).toMatchObject({ state: 'ready', size: 5000 });
+      expect(useDocStore.getState()).toMatchObject({ dirty: false, message: null, busy: null });
+      await edit(t, text);
+      // One working copy at a time, which a second tab still finds taken
+      expect(await slots()).toHaveLength(1);
+      expect((await docsDir()).entries.get((await slots())[0])).toMatchObject({ lockedBy: 1 });
+    }
+    closeTab(1);
+    await started(2);
+    expect(shown()).toBe('A fourth');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('handed over with changes nobody asked about: they stay', async () => {
+    const A = longFile();
+    const t = await started(1);
+    await t.openFile(A.pick(), A.handle, true);
+    await edit(t, 'A unsaved');
+    await t.openFile(A.pick(), A.handle);
+    expect(shown()).toBe('A unsaved');
+    expect(useDocStore.getState()).toMatchObject({ dirty: true, busy: null });
+    await edit(t, 'A more');
+    closeTab(1);
+    await started(2);
+    expect(shown()).toBe('A more');
+  });
+
+  // Each call of an open in its turn, whether it is the same file, another one, or a new document
+  const ways = {
+    'its own file': (t: Documents, A: ReturnType<typeof userFile>) =>
+      t.openFile(A.pick(), A.handle, true),
+    'its own file, handed over': (t: Documents, A: ReturnType<typeof userFile>) =>
+      t.openFile(A.pick(), A.handle),
+    'another file': (t: Documents) => {
+      const C = userFile('C.bitsmixer.bineye', 'C saved', withLongInput);
+      return t.openFile(C.pick(), C.handle, true);
+    },
+    'another file, handed over': (t: Documents) => {
+      const C = userFile('C.bitsmixer.bineye', 'C saved', withLongInput);
+      return t.openFile(C.pick(), C.handle);
+    },
+    'a new document': (t: Documents) => t.newDocument(),
+  };
+  it.each(Object.keys(ways) as (keyof typeof ways)[])(
+    '%s: whichever step fails, what is shown can be written and is there again',
+    async way => {
+      const run = async (at: number) => {
+        root = new DirEntry();
+        idb.clear();
+        files.clear();
+        containers.clear();
+        held.clear();
+        hostStorage.removeItem(BM_SESSION_KEY);
+        Object.assign(calls, { made: 0, at: 0 });
+        const A = longFile();
+        const t = await started(1);
+        await t.openFile(A.pick(), A.handle, true);
+        await edit(t, 'A unsaved');
+        Object.assign(calls, { made: 0, at });
+        const failed = await ways[way](t, A).then(
+          () => false,
+          () => true
+        );
+        const { made } = calls;
+        Object.assign(calls, { made: 0, at: 0 });
+        const { isNew } = useDocStore.getState();
+        if (failed) {
+          expect(shown()).toBe('A unsaved');
+          expect(useDocStore.getState()).toMatchObject({ dirty: true, busy: null });
+        }
+        if (!isNew) {
+          expect(long()).toMatchObject({ state: 'ready' });
+          await edit(t, `typed after ${at}`);
+          closeTab(1);
+          await started(2);
+          expect(shown()).toBe(`typed after ${at}`);
+          expect(long()).toMatchObject({ state: 'ready' });
+          // Nor is a working copy left that a step which failed made
+          if (failed) expect(await slots()).toHaveLength(1);
+        } else expect(failed).toBe(false);
+        return { failed, made };
+      };
+      const { failed, made } = await run(0);
+      expect(failed).toBe(false);
+      let refused = 0;
+      for (let at = 1; at <= made; at++) if ((await run(at)).failed) refused++;
+      if (way !== 'a new document') expect(refused).toBeGreaterThan(1);
+    }
+  );
 });

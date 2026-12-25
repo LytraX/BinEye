@@ -460,7 +460,8 @@ export async function deleteHandle(docId: string, sourceId: string): Promise<voi
 // file (`isSameEntry`): an Open with a handle takes the slot whose handle is the same file, else a
 // free one. A file without a handle (a drop, Firefox's input) is never matched: it gets a free slot.
 // The id's own slot from before (an old working copy, and the handle kept under the id) is simply
-// the first slot: nothing moves. Nothing here removes a slot.
+// the first slot: nothing moves. A slot goes
+// only when its file is opened again over it (`forgetSlot`).
 
 const DIRTY = '$dirty';
 
@@ -536,6 +537,22 @@ export async function setSlotDirty(slot: string, dirty: boolean): Promise<void> 
   }
 }
 
+/** The slot goes: its working copy, and its file's handle, so that the file never leads to it */
+export async function forgetSlot(slot: string): Promise<void> {
+  await deleteHandle(slot, DOC_HANDLE);
+  // One that is still held can't go, and stays marked as without changes
+  if (!(await removeEntry(workName(slot)))) return setSlotDirty(slot, false);
+  await tx('readwrite', s => s.delete(`${slot}\n${DIRTY}`)).catch(() => undefined);
+}
+
+/** Whether two handles are one file; without one, or when the browser can't tell, they aren't */
+export async function isSameFile(
+  a: FileSystemFileHandle | null,
+  b: FileSystemFileHandle | null
+): Promise<boolean> {
+  return !!a && !!b && (await a.isSameEntry(b).catch(() => false));
+}
+
 /** Changes kept in a slot's working copy: true, or not known (a slot from before) */
 export function keepsChanges(s: Slot): boolean {
   return s.work && s.dirty !== false;
@@ -544,26 +561,24 @@ export function keepsChanges(s: Slot): boolean {
 /**
  * The slot a file opened with `handle` belongs to: the one whose kept handle is the same file (one
  * with changes first), else a free one (no working copy, no handle). A file with no handle always
- * gets a free one. `others`: another slot of the document keeps changes (not `leaving`, the open
- * document's own, whose changes the user just discarded)
+ * gets a free one, and none gets `leaving`, the open document's own. `others`: another slot of the
+ * document keeps changes (not the open one's, when those are `discarded`)
  */
 export async function slotFor(
   docId: string,
   handle: FileSystemFileHandle | null,
-  leaving: string | null = null
+  { leaving = null, discarded = false }: { leaving?: string | null; discarded?: boolean } = {}
 ): Promise<{ slot: Slot; matched: boolean; others: boolean }> {
   const slots = await slotsOf(docId);
   let match: Slot | null = null;
   if (handle) {
     for (const s of slots) {
-      if (!s.handle) continue;
-      let same = false;
-      try {
-        same = await s.handle.isSameEntry(handle);
-      } catch {
-        same = false;
-      }
-      if (same && (!match || (keepsChanges(s) && !keepsChanges(match)))) match = s;
+      if (s.slot === leaving) continue;
+      if (
+        (await isSameFile(s.handle, handle)) &&
+        (!match || (keepsChanges(s) && !keepsChanges(match)))
+      )
+        match = s;
     }
   }
   let slot = match;
@@ -577,7 +592,9 @@ export async function slotFor(
   return {
     slot,
     matched: match !== null,
-    others: slots.some(s => s.slot !== chosen && s.slot !== leaving && keepsChanges(s)),
+    others: slots.some(
+      s => s.slot !== chosen && !(discarded && s.slot === leaving) && keepsChanges(s)
+    ),
   };
 }
 

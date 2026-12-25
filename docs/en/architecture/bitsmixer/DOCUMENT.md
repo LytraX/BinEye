@@ -1214,7 +1214,11 @@ flush this record synchronously through `pagehide`.
 - Leaving a document from the toolbar (New, Open, ×) asks first when it has changes; its working
   copy then goes. × leaves a new document nobody touched in its place, so the record names nothing
   to reopen. A file handed over (the command line, a double-click, Words' Open, macOS's open
-  event) asks nothing, so on the desktop the document left keeps its working copy.
+  event) asks nothing, so on the desktop the document left keeps its working copy. When it is the open
+  document's own file, that stays as it is while it has changes, and is read again when it has none.
+- **The open document stays until the other one is shown** (`inPlace`): whatever fails in an Open or a
+  New, it is there as it was, with its containers open. Only then is it let go of. The sheet the engine
+  still computes reads its containers, so they are closed with their files (`docClose` with `keep`).
 - **A working copy is its file's** (the desktop). Every byte copy of a file (the
   Explorer's or the Finder's, a file sent and sent back, Save As) has the same id, since the id is
   in the manifest. Keyed by the id alone, opening the copy deleted the original's working copy,
@@ -1252,11 +1256,13 @@ flush this record synchronously through `pagehide`.
     - The slot's working copy is taken before the open document is left: another tab that has
       the file open refuses it ("This document is open in another BinEye tab"), and nothing is
       left behind.
+    - The open document's own file, opened again, gets another slot, as the sheet still reads the
+      working copy of the one it has. That one goes, with its handle, once the file is shown.
     - The session's record names the slot (`slot`); a record from before names none, read as the
       id's. An old `<doc id>` working copy with a handle kept under the id is that handle's file's
       slot already, so nothing moves; one without a handle stays the id's.
-    - Nothing sweeps the working copies: a slot goes only when its own document is left after the
-      toolbar's question (its working copy; its handle stays, so its file's next Open reuses it).
+    - Nothing else sweeps the working copies: one goes only when its own document is left after the
+      toolbar's question (its handle stays, so its file's next Open reuses the slot).
       Leftovers of files opened without a handle stay until the user opens that file again.
   - **VS Code's are per editor** (`<key>/work-<generation>`, a lock per editor), so two editors
     never share one.
