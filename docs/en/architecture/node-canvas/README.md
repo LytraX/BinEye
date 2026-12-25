@@ -764,7 +764,8 @@ without it: BitsMixer's `sidebar/sidebar-window*.test.tsx`, Words' `monitor-side
 
 - **A press on a tab that moves more than 4 px** is a drag (`isDragFrom`, as a node's), not a click on what it
   is let go over. A ghost of the tab follows the pointer, its own place is dimmed, and a line shows where it
-  would go. A strip that doesn't show all its tabs scrolls while the tab is held near its end.
+  would go. A strip that doesn't show all its tabs scrolls while the tab is held near its end, once the pointer
+  has been off the tab. After an undo of the move the active tab is scrolled into view.
 - **A press that slips** and is let go without having left its tab is a click, the second of a double click too.
   Once the pointer has been off the tab it's a drag, back at its own place as well.
 - **Its end.** Let go, the tab is there. Its own place, anywhere outside (the pointer says `not-allowed`),
@@ -788,7 +789,8 @@ one, and so has a window that nobody split.
   use. The panes have one direction: splitting in the other turns them all. An item is disabled, and
   says why, at four panes or where one more wouldn't have its least size (220 px wide, 160 px high).
 - **Moving.** *Move to the next pane* and *Move to the previous pane*, in the menu where there is one. The
-  tab is pinned and shown there, and what its view kept (how far down it is, a Report's mode) goes along.
+  tab is pinned and shown there, and what its view kept (how far down it is, a Report's mode) goes along. A
+  tab that edits an Input or a List starts at its top.
 - **Dragging** (`pane-drop.tsx`). Over a pane's strip the line shows the place between its tabs. Over a pane's
   content an overlay covers what the drop would take: the whole pane, where the tab goes last, or, in the outer
   quarter at an edge, the part of a new pane. The overlay is drawn from the layout that the drop makes
@@ -830,8 +832,8 @@ one, and so has a window that nobody split.
 - **The focus** of a tab or a pane that went goes to the pane in use.
 - **In the page** the panes stand in the order they were made, and `order` puts them where they are seen. So
   when one moves, none is put elsewhere in the page, where a view would lose how far down it is and the
-  focus. Tab goes through them as they are seen: by `reading-flow`, or by `pane-tab-order.ts` where the
-  browser doesn't have that.
+  focus. Tab goes through them as they are seen where the browser has `reading-flow` (Chromium), else as
+  they were made.
 
 Tests: `panes.test.ts` (the rules, what is stored and read), `pane-pins.test.ts` (what they do to the pins
 of the other sheets and of another BinEye), `sidebar-panes.test.tsx` (the menus, the splitter, the focus, a tab

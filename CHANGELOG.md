@@ -271,6 +271,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
   sheet is being worked out.
 - The scrollbars of BitsMixer's Hex, Text, Tree and Diff views keep the normal arrow, without the hand. The hand on
   Words' minimap closes while you drag it.
+- BitsMixer: a Report in the monitor sidebar is where you left it when you come back to its tab, or move the tab
+  to another pane. It started at the top.
 
 ## 4.3.0 – 2026-12-22
 
