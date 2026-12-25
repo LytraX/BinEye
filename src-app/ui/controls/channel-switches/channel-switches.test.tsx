@@ -75,6 +75,21 @@ describe('ChannelSwitches', () => {
     ]);
   });
 
+  it('changes nothing more with the further clicks of a double click', () => {
+    render(<Held />);
+    for (const nth of [1, 2, 3, 4]) click('r', nth);
+    wait(1000);
+    expect(sent).toEqual([['r', false]]);
+    expect(on()).toEqual(['r']);
+    // The next series counts again
+    for (const nth of [1, 2, 3]) click('r', nth);
+    wait(1000);
+    expect(sent.slice(1)).toEqual([['rgba', false]]);
+    click('r', 1);
+    wait(1000);
+    expect(sent.at(-1)).toEqual(['gba', false]);
+  });
+
   it('counts two quick clicks on different switches as two', () => {
     render(<Held />);
     click('r', 1);

@@ -36,6 +36,8 @@ interface Click {
   channel: Channel;
   /** What was on before it */
   before: ChannelSet;
+  /** It was the second one: the rest of the same quick series changes nothing */
+  double?: boolean;
 }
 
 interface Waiting {
@@ -106,8 +108,9 @@ export function ChannelSwitches({
       return;
     }
     const first = last.current;
-    if (e.detail % 2 === 0 && first?.channel === channel) {
-      last.current = null;
+    if (e.detail > 1 && first?.channel === channel) {
+      if (first.double) return;
+      last.current = { ...first, double: true };
       send(soloChannel(first.before, channel), !waiting.current);
       return;
     }
