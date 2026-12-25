@@ -159,7 +159,11 @@ export function ChannelSwitches({
     <div
       role="group"
       aria-label={label}
-      className={cc([styles.root, compact && styles.compact, marked && set !== 'rgba' && styles.marked])}
+      className={cc([
+        styles.root,
+        compact && styles.compact,
+        marked && set !== 'rgba' && styles.marked,
+      ])}
       data-bm-channels={set}
     >
       {CHANNELS.map(channel => {

@@ -39,7 +39,10 @@ import { useSheetStore } from './sheet-store';
 import { type NewNode } from '@shared/tools/bitsmixer/edit/new-node';
 import { allSheets, useSheetsStore } from './sheets-store';
 import { useSourceStore } from './source-store';
-import { insertParseJson, showPixels } from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
+import {
+  insertParseJson,
+  showPixels,
+} from '@/bitsmixer/features/sheets/bitsmixer-sheet/insert-parse';
 import { useBmSettings } from './bm-settings';
 import { promotedParams } from '@shared/tools/bitsmixer/chain-texts';
 

@@ -77,6 +77,8 @@ export const CONTROLS = {
     ...VIEW,
   },
   'monitor.image': {
+    channels: ['bar', 'tools.bitsmixer.nodes.image.channels'],
+    showPixels: ['bar', 'tools.bitsmixer.nodes.image.showPixels'],
     fit: ['bar', 'tools.bitsmixer.nodes.image.fit'],
     zoomOut: ['bar', 'tools.bitsmixer.nodes.image.zoomOut'],
     zoomIn: ['bar', 'tools.bitsmixer.nodes.image.zoomIn'],

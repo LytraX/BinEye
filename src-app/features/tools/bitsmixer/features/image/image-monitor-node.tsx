@@ -22,14 +22,7 @@
 import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MonitorSaveButton } from '@/bitsmixer/features/save/monitor-save-button';
-import {
-  LuChevronDown,
-  LuCopy,
-  LuGrid3X3,
-  LuMaximize,
-  LuZoomIn,
-  LuZoomOut,
-} from 'react-icons/lu';
+import { LuChevronDown, LuCopy, LuGrid3X3, LuMaximize, LuZoomIn, LuZoomOut } from 'react-icons/lu';
 import { ALL_CHANNELS, channelOn, type ChannelSet } from '@shared/domain/channels';
 import { ContextMenu } from '@ui/menu';
 import { ChannelSwitches } from '@ui/controls/channel-switches/channel-switches';
@@ -349,7 +342,7 @@ function ImageMonitorViewImpl({
               onClick={() => showPixels(engine, node.id)}
             >
               <LuGrid3X3 />
-              <HoverHint hint={() => t('tools.bitsmixer.nodes.image.showPixels')} />
+              <HoverHint hint={() => t('tools.bitsmixer.nodes.image.showPixelsHint')} />
             </button>
           )}
           {folded > 0 ? (
