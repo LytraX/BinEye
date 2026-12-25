@@ -418,7 +418,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // Group nodes' programs (group.h), compiled when first asked for in a generation
     mutable std::map<NodeId, std::shared_ptr<const GroupProgram>> programs;
-    mutable std::map<std::pair<NodeId, size_t>, bool> nevers; // neverComes's
+    mutable std::map<std::pair<NodeId, size_t>, std::optional<Failure>> nevers; // neverComes's
 
     static bool within(const NodeId& path, const NodeId& node) {
         return path == node || path.compare(0, node.size() + 1, node + "/") == 0;
@@ -1821,27 +1821,53 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // ---- chains run per item or repeating: the group job ---------------------------------------
 
-    // Whether an output has no value in any run because a needed input before it, however far, has
-    // nothing in it. A chain that reads it goes on without it, as one inside a chain does
-    // (Compiler::emptyInput); one whose source fails as it runs fails with it.
-    bool neverComes(const NodeId& id, size_t port) const {
+    // Why an output has no value in any run, when a needed input before it, however far, has
+    // nothing in it; null when it can have one. A chain that reads it goes on without it, as one
+    // inside a chain does (Compiler::emptyInput); one whose source fails as it runs fails with it.
+    const std::optional<Failure>& neverComes(const NodeId& id, size_t port) const {
         if (auto memo = nevers.find({id, port}); memo != nevers.end()) return memo->second;
         NodeId node = id;
         size_t p = port;
         Failure why;
-        bool never = false;
+        std::optional<Failure> never;
         if (!resolve(node, p, &why)) {
-            never = why.key == "engine.errors.inputMissing";
+            if (why.key == "engine.errors.inputMissing") never = std::move(why);
         } else if (const Node& n = *graph.node(node); n.kind == Node::Kind::Op) {
             for (const Wire* w : graph.wiresInto(node)) {
                 const int input = n.spec->inputIndex(w->to.port);
                 if (input >= 0 && n.spec->inputs[static_cast<size_t>(input)].absentWhenFailed)
                     continue;
-                never = never || neverComes(w->from.node,
-                                            portIndex(*graph.node(w->from.node), w->from.port));
+                never =
+                    neverComes(w->from.node, portIndex(*graph.node(w->from.node), w->from.port));
+                if (never) break;
             }
         }
-        return nevers[{id, port}] = never;
+        return nevers[{id, port}] = std::move(never);
+    }
+
+    // The program with the outputs that `reasons`' ports leave empty failing as those do, with the
+    // node that has nothing in it: compiled with one of the ports empty, it says which outputs
+    std::shared_ptr<const GroupProgram> withReasons(
+        const NodeId& id, const GroupProgram& p,
+        const std::map<std::string, Failure>& reasons) const {
+        auto named = std::make_shared<GroupProgram>(p);
+        const auto all = compileGroup(graph, id, doc.chains(), id);
+        std::set<size_t> done;
+        for (auto& [port, why] : reasons) {
+            const auto one = compileGroup(graph, id, doc.chains(), id, {port});
+            GroupProgram::Slot slot;
+            slot.kind = GroupProgram::Slot::Kind::Fail;
+            slot.empty = true;
+            slot.failure = std::make_shared<GroupFailure>(
+                GroupFailure{why.key, why.values, why.node, why.closed});
+            named->slots.push_back(std::move(slot));
+            const int at = static_cast<int>(named->slots.size()) - 1;
+            for (size_t o = 0; o < named->outputs.size(); ++o) {
+                if (!one->emptyOutput(o) || all->emptyOutput(o) || !done.insert(o).second) continue;
+                named->outputs[o].second = at;
+            }
+        }
+        return named;
     }
 
     // A group node's program, compiled once a generation (its wires and its definition decide it)
@@ -1849,12 +1875,17 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         auto it = programs.find(id);
         if (it != programs.end()) return it->second;
         std::set<std::string> empty;
+        std::map<std::string, Failure> reasons;
         for (const Wire* w : graph.wiresInto(id)) {
             const Node* from = graph.node(w->from.node);
-            if (from && neverComes(w->from.node, portIndex(*from, w->from.port)))
+            if (!from) continue;
+            if (auto& why = neverComes(w->from.node, portIndex(*from, w->from.port))) {
                 empty.insert(w->to.port);
+                reasons.emplace(w->to.port, *why);
+            }
         }
         auto p = compileGroup(graph, id, doc.chains(), id, std::move(empty));
+        if (!reasons.empty()) p = withReasons(id, *p, reasons);
         programs[id] = p;
         return p;
     }

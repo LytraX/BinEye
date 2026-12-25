@@ -312,7 +312,8 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "engine.errors.inputMissing"
+        "error": "engine.errors.inputMissing",
+        "errorNode": "u"
       }
     },
     {
@@ -336,7 +337,8 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "engine.errors.inputMissing"
+        "error": "engine.errors.inputMissing",
+        "errorNode": "u"
       }
     },
     {
@@ -368,7 +370,8 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "engine.errors.inputMissing"
+        "error": "engine.errors.inputMissing",
+        "errorNode": "u"
       }
     },
     {
@@ -413,7 +416,8 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "engine.errors.inputMissing"
+        "error": "engine.errors.inputMissing",
+        "errorNode": "u"
       }
     },
     {
@@ -513,7 +517,8 @@
       },
       "expect": {
         "outcome": "error",
-        "error": "engine.errors.inputMissing"
+        "error": "engine.errors.inputMissing",
+        "errorNode": "u"
       }
     }
   ]
