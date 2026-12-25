@@ -68,8 +68,8 @@ A wire into an Image view gets none: the view shows the file itself.
   before a PNG's damage, unless a checksum is wrong, and those of a GIF or a BMP that ends too early. In most BMPs
   they are the lower ones.
 - **A BMP with 32 bits a pixel** often has a fourth byte that is no alpha. The picture is then opaque, and the node
-  says that the byte is there. To read those bytes, take one of every `4` with <Op id="bytes.range.stride" />, from
-  offset `3` after the header.
+  says that the byte is there. To read those bytes, wire the file to <Op id="bytes.range.stride" /> and set
+  **Stride (n)** to `4` and **Offset** to `57`: the usual header has 54 bytes, and 3 come before the first of them.
 - **A colour profile, a gamma or a rotation** in the file is named on the node, and not applied.
 
 ## From the picture to its bytes
