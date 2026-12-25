@@ -592,13 +592,9 @@ def damaged_cases():
          "damagedRow" if how == "bad" else "endsInRow", at)
     long = bytearray(one(rows, 8))
     long[Gif(good).frames[0]["from"] + 1] = 250
-    out.append(error("the only block's length past the end", bytes(long), "fileEnds", offset=offset(len(long))))
-    f, = Gif(good).frames
-    g = Gif(good)
-    out.append({"name": "the only block's length past the end, kept: the end code comes with the last pixel",
-                "params": {"keepRows": True}, **file_in(bytes(long)),
-                "out": outputs(g, values.Image(values.INDEX8, 7, 6, bytes(flat), palette=g.palette(f),
-                                               left_out=2), f, still=True)})
+    for keep in (False, True):
+        out.append(error(f"the only block's length past the end{', nothing to keep' if keep else ''}", bytes(long),
+                         "fileEnds", {"keepRows": keep}, offset=offset(len(long))))
     # The palette
     wrong = [r[:] for r in rows]
     wrong[3][2] = 13

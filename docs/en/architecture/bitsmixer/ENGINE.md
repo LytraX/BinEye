@@ -2731,8 +2731,8 @@ GIF and an APNG. Each kind's blocks have one reader, which Parse media uses too:
   can be anywhere in it. A GIF and a BMP have no checksum, and a wrong bit shows only in what comes of it
   later: they give rows only when the file ends early. A GIF does when its last bytes aren't a whole
   file's (`00 3B`), a BMP when it's shorter than its header says. The frames before a damaged one are
-  kept; where a GIF goes on after its damage, those whose end code comes right after their last pixel. The
-  header, the palette and `tRNS` have to be right all the same.
+  kept; where a GIF goes on after its damage, those whose data ends right after their last pixel, with its
+  end code. The header, the palette and `tRNS` have to be right all the same.
 - **An animation (GIF, APNG).** *Frame* counts from 1; 0 is the file's own picture when no frame is it.
   Any other number is refused with the ones there are (`noFrame`, `oneFrame`), so its spec has no range of
   its own. *As drawn* is the canvas at that frame by each frame's disposal and blending, RGBA 8 or 16; *As

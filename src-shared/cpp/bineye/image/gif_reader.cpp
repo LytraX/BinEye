@@ -217,7 +217,7 @@ private:
     }
 
     // What the data has after the last pixel, but for the codes that hold none. True when its end
-    // code comes right there
+    // code comes right there, and nothing after that
     bool rest() {
         extra_ = made_ - total_;
         bool sound = false;
@@ -230,13 +230,13 @@ private:
                 restart();
                 continue;
             }
-            sound = !extra_ && static_cast<uint32_t>(code) == roots_ + 1;
+            sound = static_cast<uint32_t>(code) == roots_ + 1;
             if (static_cast<uint32_t>(code) != roots_ + 1) at_ = at, left_ = left;
             break;
         }
         extra_ += std::min<uint64_t>(left_, file_.size() - at_);
         media::gifSubBlocks(in_, at_ + left_, [&](uint64_t, size_t n) { extra_ += n; });
-        return sound;
+        return sound && !extra_;
     }
 
     const Rope& file_;

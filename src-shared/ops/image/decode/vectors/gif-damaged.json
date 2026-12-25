@@ -994,7 +994,9 @@
     },
     {
       "name": "the only block's length past the end",
-      "params": {},
+      "params": {
+        "keepRows": false
+      },
       "in": {
         "in": {
           "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c00000000070006000003fa4877caf4449439c90c389340fb150b9100003b"
@@ -1008,7 +1010,7 @@
       }
     },
     {
-      "name": "the only block's length past the end, kept: the end code comes with the last pixel",
+      "name": "the only block's length past the end, nothing to keep",
       "params": {
         "keepRows": true
       },
@@ -1017,21 +1019,10 @@
           "hex": "47494638396107000600f20000f169c3f2a8d052bffa08e37eae79b2e7a250815b94bd66bd2c00000000070006000003fa4877caf4449439c90c389340fb150b9100003b"
         }
       },
-      "out": {
-        "image": {
-          "hex": "040707040707040404040402050505050504050501010101010104010505050505050505050102070704f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010006000700000006000000070000000000000000000000000000002a00000000000000080000000000000002000000000000000000000000000000"
-        },
-        "palette": {
-          "hex": "f169c3fff2a8d0ff52bffaff08e37effae79b2ffe7a250ff815b94ffbd66bdff424d4931010004000800000001000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-        },
-        "frames": {
-          "hex": "0000080001"
-        },
-        "delay": {
-          "error": {
-            "key": "image.file.decode.errors.noDelay",
-            "values": {}
-          }
+      "error": {
+        "key": "image.file.decode.errors.fileEnds",
+        "values": {
+          "offset": "0x44"
         }
       }
     },

@@ -7,7 +7,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import { BmError } from '@shared/tools/bitsmixer/client/errors';
 import { defaultParams } from '@shared/tools/bitsmixer/projection/op-defaults';
 import { outputsShownOf, rowsShown } from '@shared/tools/bitsmixer/param-rows';
-import { registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
+import { errorText, registerOpTexts, specOf } from '@shared/tools/bitsmixer/ops';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { ParamRow } from '@/bitsmixer/features/nodes/param-row';
 import { useEngineStore } from '@/bitsmixer/stores/engine-store';
@@ -233,6 +233,13 @@ it('says what a BMP has that its pixels don’t show', () => {
   expect(screen.getByText('1,200 left-out pixels have colour 0')).toBeInTheDocument();
   rerender(<DecodeNotes opId={DECODE} facts={facts} file={{ ...facts, spare: 1 }} />);
   expect(screen.getByText('The first byte of each pixel isn’t used')).toBeInTheDocument();
+});
+
+it('writes the thousands of a size, also of one below zero', () => {
+  const values = { width: '-70000', height: '5000' };
+  expect(errorText({ key: `${DECODE}.errors.badSize`, values }, DECODE)).toBe(
+    'The file says -70,000 × 5,000, which no picture can be'
+  );
 });
 
 it('says when Keep damaged has nothing to keep', () => {
