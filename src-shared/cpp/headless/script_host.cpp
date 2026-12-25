@@ -43,6 +43,8 @@ namespace {
 constexpr size_t kScriptStack = kThreadStack - (2u << 20);
 // The most one window carries, as the app's transports do
 constexpr uint64_t kMaxWindow = 4u << 20;
+// A length from which a window is all the rest of the value (PAST_END, engine-value.ts)
+constexpr uint64_t kAllTheRest = (uint64_t{1} << 53) - 2;
 
 // What one read of stdin takes
 constexpr size_t kStdinBlock = 1u << 20;
@@ -1314,7 +1316,7 @@ std::string ScriptHost::window(const std::string& node, const std::string& port,
     request.node = node;
     request.port = port;
     request.offset = offset;
-    request.length = std::min(length, kMaxWindow);
+    request.length = length >= kAllTheRest ? UINT64_MAX : std::min(length, kMaxWindow);
     const uint64_t id = nextRequest_++;
     json reply;
     try {

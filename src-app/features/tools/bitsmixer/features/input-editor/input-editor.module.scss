@@ -169,7 +169,7 @@
   position: relative;
   flex: none;
   margin-left: auto;
-  cursor: pointer;
+  cursor: default;
 }
 
 .thumb {
@@ -178,7 +178,6 @@
   right: 2px;
   border-radius: 3px;
   background-color: var(--joy-palette-neutral-600);
-  cursor: grab;
   transition: background-color 0.15s;
 
   &:hover {

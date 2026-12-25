@@ -18,6 +18,8 @@
 #include <cmath>
 #include <cstring>
 #include <fstream>
+#include <future>
+#include <new>
 #include <numeric>
 #include <thread>
 #include <vector>
@@ -704,6 +706,71 @@ void inputs(Tally& t, const std::string& root) {
 #endif
 }
 
+// Runs out of memory in its first `failing` reads, and whenever it's asked whether it still reads
+struct ThrowingSource : ChunkSource {
+    explicit ThrowingSource(int n) : failing(n) {}
+    uint64_t size() const override { return 4096; }
+    bool readAt(uint64_t, uint8_t* dst, size_t n) const override {
+        if (failing-- > 0) throw std::bad_alloc();
+        std::memset(dst, 0x5a, n);
+        return true;
+    }
+    bool stillReadable() const override { throw std::bad_alloc(); }
+    mutable std::atomic<int> failing;
+};
+
+void throwingReads(Tally& t, const std::string& root) {
+    struct Case {
+        Store store;
+        ChunkPtr chunk;
+        explicit Case(const std::string& folder)
+            : store(config(4 * 65536, 65536, folder)),
+              chunk(store.sourceChunk(std::make_shared<ThrowingSource>(1), 0, 4096)) {}
+    };
+    auto c = std::make_shared<Case>(root);
+    bool threw = false;
+    try {
+        ChunkPin pin(c->chunk);
+    } catch (const std::bad_alloc&) {
+        threw = true;
+    }
+    const uint64_t left = c->store.stats().used;
+    t.check(threw && left == 0, "a read that throws takes nothing: " + std::to_string(left));
+#ifndef __EMSCRIPTEN__
+    // On its own thread, which keeps the store: a pin that waits for ever fails here, by the time
+    std::promise<bool> done;
+    auto read = done.get_future();
+    std::thread([c, done = std::move(done)]() mutable {
+        bool right = false;
+        try {
+            ChunkPin pin(c->chunk);
+            right = pin.size() == 4096 && pin.data()[0] == 0x5a && pin.data()[4095] == 0x5a;
+        } catch (const std::exception&) {
+        }
+        c.reset();
+        done.set_value(right);
+    }).detach();
+    t.check(read.wait_for(std::chrono::seconds(10)) == std::future_status::ready && read.get(),
+            "and the next one reads the bytes");
+#endif
+
+    // The ninth source's chunk takes the place of the first in the step's cache, which asks the
+    // first whether it still reads
+    Store s(config(16 * 65536, 65536, root));
+    SourceChunkWalk walk(SourceChunkWalk::Use::WholeStep);
+    std::vector<ChunkPtr> chunks;
+    for (int i = 0; i < 9; ++i)
+        chunks.push_back(s.sourceChunk(std::make_shared<ThrowingSource>(0), 0, 4096));
+    threw = false;
+    try {
+        SourceChunkWalk::Scope scope(walk);
+        for (const auto& chunk : chunks) ChunkPin pin(chunk);
+    } catch (const std::bad_alloc&) {
+        threw = true;
+    }
+    t.check(threw && !chunks[8]->resident(), "a pin whose source's check throws is let go");
+}
+
 } // namespace
 
 // The wide integers against 64-bit arithmetic; Number to text's Shortest read back by the
@@ -854,6 +921,7 @@ void runCoreTests(Tally& t, const std::string& spillRoot, const TestItem& item) 
     group("params", [&] { params(t); });
     group("cancel", [&] { cancel(t, spillRoot); });
     group("inputs", [&] { inputs(t, spillRoot); });
+    group("throwing-reads", [&] { throwingReads(t, spillRoot); });
     group("numbers", [&] { numbers(t); });
     group("error-values", [&] { errorValues(t); });
     group("uuid", [&] {

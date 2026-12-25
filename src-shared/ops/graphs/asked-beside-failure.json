@@ -1,0 +1,103 @@
+{
+  "source": "made: a Not read only by an XOR whose key fails, both asked at once: the Not has its value (by hand: hello inverted; 0x0102 xor)",
+  "graph": {
+    "nodes": {
+      "t": {
+        "type": "input",
+        "value": {
+          "text": "hello"
+        }
+      },
+      "z": {
+        "type": "input",
+        "value": {
+          "text": "zz"
+        }
+      },
+      "u": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      },
+      "v": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "0f"
+          }
+        }
+      },
+      "h": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "x": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "t.out",
+        "to": "u.in"
+      },
+      {
+        "from": "u.out",
+        "to": "v.in"
+      },
+      {
+        "from": "z.out",
+        "to": "h.in"
+      },
+      {
+        "from": "v.out",
+        "to": "x.in"
+      },
+      {
+        "from": "h.out",
+        "to": "x.key"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the reader that fails first, then those before it",
+      "requests": [
+        {
+          "node": "x"
+        },
+        {
+          "node": "u"
+        },
+        {
+          "node": "v"
+        }
+      ],
+      "expectEach": [
+        {
+          "outcome": "error",
+          "errorNode": "h"
+        },
+        {
+          "outcome": "value",
+          "out": {
+            "hex": "979a939390"
+          }
+        },
+        {
+          "outcome": "value",
+          "out": {
+            "hex": "98959c9c9f"
+          }
+        }
+      ]
+    }
+  ]
+}

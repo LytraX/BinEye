@@ -1,0 +1,191 @@
+{
+  "source": "made: a chain refused for the chain inside it says that one is missing once it is dropped, as loading the document then would, and fits again with another; an edit that gives its instance ports its wires don't fit is refused",
+  "graph": {
+    "chains": {
+      "in": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "list<bytes>"
+          },
+          "j": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "j.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "j.out",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "outer": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "chain",
+            "chain": "in",
+            "params": {}
+          },
+          "n": {
+            "type": "op",
+            "op": "bits.logic.not",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "c.i1"
+          },
+          {
+            "from": "c.o1",
+            "to": "n.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "n.out",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "a": {
+        "type": "input",
+        "value": {
+          "text": "abc"
+        }
+      },
+      "x": {
+        "type": "chain",
+        "chain": "outer",
+        "params": {}
+      },
+      "after": {
+        "type": "op",
+        "op": "bits.logic.not",
+        "opVersion": 1,
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "a.out",
+        "to": "x.i1"
+      },
+      {
+        "from": "x.o1",
+        "to": "after.in"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "refused as it is loaded",
+      "request": {
+        "node": "x"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "x"
+      }
+    },
+    {
+      "name": "the chain inside is dropped",
+      "edit": {
+        "dropChain": "in"
+      }
+    },
+    {
+      "name": "it is missing",
+      "request": {
+        "node": "x"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainUnknown",
+        "errorNode": "x"
+      }
+    },
+    {
+      "name": "a wire that the chain has no port for is refused now",
+      "edit": {
+        "connect": {
+          "from": "a.out",
+          "to": "x.in2"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphUnknownPort"
+      }
+    },
+    {
+      "name": "the chain inside again, as the outer one needs it",
+      "edit": {
+        "setChain": {
+          "hash": "in",
+          "chain": {
+            "nodes": {
+              "i": {
+                "type": "chainInput",
+                "port": "i1",
+                "valueType": "bytes"
+              },
+              "n": {
+                "type": "op",
+                "op": "bits.logic.not",
+                "opVersion": 1,
+                "params": {}
+              }
+            },
+            "wires": [
+              {
+                "from": "i.out",
+                "to": "n.in"
+              }
+            ],
+            "outputs": [
+              {
+                "port": "o1",
+                "from": "n.out",
+                "valueType": "bytes"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "the chain gives its value",
+      "request": {
+        "node": "x"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "abc"
+        }
+      }
+    }
+  ]
+}

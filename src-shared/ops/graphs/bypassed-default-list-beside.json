@@ -1,0 +1,246 @@
+{
+  "source": "made: a bypassed chain gives the default of its main input, one value, with a list in its other input: to an op, a chain, a repeating chain and Join after it (by hand: dflt inverted and in reverse)",
+  "graph": {
+    "chains": {
+      "sha256:d": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes",
+            "default": {
+              "text": "dflt"
+            }
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "op",
+            "op": "bytes.join.concat",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "c.a"
+          },
+          {
+            "from": "j.out",
+            "to": "c.b"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "sha256:not": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "op",
+            "op": "bits.logic.not",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "c.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    },
+    "nodes": {
+      "l": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "x"
+              },
+              {
+                "text": "y"
+              }
+            ]
+          }
+        }
+      },
+      "k": {
+        "type": "chain",
+        "chain": "sha256:d",
+        "params": {},
+        "bypass": true
+      },
+      "m": {
+        "type": "chain",
+        "chain": "sha256:not",
+        "params": {}
+      },
+      "r": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "a": {
+        "type": "chain",
+        "chain": "sha256:not",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "l.out",
+        "to": "k.i2"
+      },
+      {
+        "from": "k.o1",
+        "to": "m.i1"
+      },
+      {
+        "from": "k.o1",
+        "to": "r.in"
+      },
+      {
+        "from": "k.o1",
+        "to": "a.i1"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the default",
+      "request": {
+        "node": "k"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "dflt"
+        }
+      }
+    },
+    {
+      "name": "a chain after it",
+      "request": {
+        "node": "m"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "9b99938b"
+        }
+      }
+    },
+    {
+      "name": "an op after it",
+      "request": {
+        "node": "r"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "tlfd"
+        }
+      }
+    },
+    {
+      "name": "a repeating chain",
+      "request": {
+        "node": "a"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "9b99938b"
+        }
+      }
+    },
+    {
+      "name": "its main input wired",
+      "edit": {
+        "connect": {
+          "from": "l.out",
+          "to": "k.i1"
+        }
+      }
+    },
+    {
+      "name": "a list then",
+      "request": {
+        "node": "m"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "87"
+            },
+            {
+              "hex": "86"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "and unwired",
+      "edit": {
+        "disconnect": {
+          "to": "k.i1"
+        }
+      }
+    },
+    {
+      "name": "one value again",
+      "request": {
+        "node": "m"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "9b99938b"
+        }
+      }
+    }
+  ]
+}

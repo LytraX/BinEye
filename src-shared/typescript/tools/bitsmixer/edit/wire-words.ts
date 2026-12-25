@@ -1,5 +1,8 @@
 /** Why a wire can't go into a port, in the words the canvas shows beside it */
+import { kindTitle, unnamedNodeTitle } from '@shared/tools/bitsmixer/node-titles';
 import { opTitle } from '@shared/tools/bitsmixer/ops';
+import { portNameOf } from '@shared/tools/bitsmixer/port-names';
+import type { BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
 import type { DropRefusal } from './wires';
 
 /** The app's or the program's translation function */
@@ -9,7 +12,14 @@ function carried(t: Say, type: string): string {
   return t(`tools.bitsmixer.sheet.carries.${type}`, { defaultValue: type });
 }
 
-/** The hint's words for a refusal */
+/** What takes no such wire, in the hint's words: a Tree view, or the port */
+export function dropTarget(node: BmUiNode, port: string): string {
+  return node.kind === 'monitor.tree'
+    ? kindTitle('monitor.tree')
+    : (portNameOf(node, port) ?? unnamedNodeTitle(node, undefined));
+}
+
+/** The hint's words for a refusal; `target`: `dropTarget`'s */
 export function dropHintText(t: Say, refusal: DropRefusal, target: string): string {
   const base = 'tools.bitsmixer.sheet.drop';
   switch (refusal.kind) {

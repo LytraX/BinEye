@@ -14,8 +14,10 @@
 #include <condition_variable>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <mutex>
 #include <random>
+#include <set>
 #include <thread>
 
 namespace bineye::bitsmixer::test {
@@ -367,11 +369,199 @@ void evaluatorStress(Tally& t, const std::string& spillRoot, int threads, int ro
     t.check(store.stats().chunksLive == 0, "evaluator under threads: every chunk freed");
 }
 
+// Tickets let go of at any moment, most of them unanswered, while the workers answer them and an
+// editor changes the graph. A ticket's end takes the evaluator's lock: ended by a thread that has
+// it, the process ends (or hangs, which the watchdog turns into an end)
+void ticketStress(Tally& t, const std::string& spillRoot, int threads, int rounds) {
+    StoreConfig c;
+    c.memoryBudget = 64u << 20;
+    c.chunkSize = 64u << 10;
+    c.spillRoot = spillRoot;
+    Store store(c);
+    Watchdog watchdog;
+    watchdog.arm(std::chrono::seconds(120), "tickets let go of under threads");
+    std::atomic<int> answered{0}, dropped{0};
+    {
+        ThreadPoolExecutor exec(4, 1);
+        Evaluator ev(store, exec);
+        auto bytes = generate("base64", 200u << 10, 3, 0);
+        Graph g;
+        Node in;
+        in.id = "in";
+        in.kind = Node::Kind::Input;
+        in.value = InputValue::bytes(store, bytes.data(), bytes.size());
+        g.addNode(in);
+        auto op = [&](const char* id, const char* opId, const char* from, const char* port) {
+            Node x;
+            x.id = id;
+            x.op = opId;
+            g.addNode(x);
+            g.connect({{from, "out"}, {id, port}});
+        };
+        op("xor", "bits.logic.xor", "in", "in");
+        op("rev", "bytes.order.reverse", "xor", "in");
+        op("sha", "hash.sha2.digest", "rev", "in");
+        ev.load(g);
+        // OpenSSL finds its SHA-2 at the first use. ThreadSanitizer doesn't see how it hands that
+        // to other threads, as it isn't built with it, so the first use is over before they start.
+        Request first;
+        first.node = "sha";
+        TicketPtr digest = ev.request(first);
+        ev.waitIdle(60000);
+        digest.reset();
+        auto reader = [&](int w) {
+            std::mt19937_64 rng(static_cast<uint64_t>(w) * 53 + 11);
+            const char* nodes[] = {"xor", "rev", "sha"};
+            std::vector<TicketPtr> held;
+            for (int i = 0; i < rounds; ++i) {
+                Request rq;
+                rq.node = nodes[rng() % 3];
+                rq.offset = rng() % (200u << 10);
+                rq.length = 1 + rng() % (8u << 10);
+                rq.pin = rng() % 2;
+                held.push_back(ev.request(rq));
+                for (uint64_t spin = rng() % 2000; spin; --spin)
+                    std::atomic_signal_fence(std::memory_order_seq_cst);
+                if (held.size() < 4) continue;
+                (held.front()->done() ? answered : dropped)++;
+                held.erase(held.begin());
+            }
+        };
+        std::atomic<bool> stop{false};
+        std::thread editor([&] {
+            uint8_t key = 0;
+            while (!stop) {
+                Edit e;
+                e.kind = Edit::Kind::SetParam;
+                e.nodeId = "xor";
+                e.param = "key";
+                e.value = RawParam::ofBytes({++key});
+                ev.edit(e);
+                (void)ev.describe();
+            }
+        });
+        std::vector<std::thread> ts;
+        for (int w = 0; w < threads; ++w) ts.emplace_back(reader, w);
+        for (auto& th : ts) th.join();
+        stop = true;
+        editor.join();
+        t.check(ev.waitIdle(60000), "tickets let go of under threads: idle at the end");
+    }
+    std::printf("    tickets: %d answered, %d let go of before\n", answered.load(), dropped.load());
+    t.check(answered > 0 && dropped > 0, "tickets let go of under threads: before and after");
+    t.check(store.stats().chunksLive == 0, "tickets let go of under threads: every chunk freed");
+}
+
+// Equal repeating nodes edited while the workers run them: one that is changed or cut off mostly
+// leaves its run to the others. After the last edit each has its own value, and nothing waits on.
+void editStress(Tally& t, const std::string& spillRoot, int threads, int rounds) {
+    StoreConfig c;
+    c.memoryBudget = 64u << 20;
+    c.chunkSize = 64u << 10;
+    c.spillRoot = spillRoot;
+    Store store(c);
+    Watchdog watchdog;
+    watchdog.arm(std::chrono::seconds(120), "edits under threads");
+    int wrong = 0, late = 0;
+    {
+        ThreadPoolExecutor exec(threads, 1);
+        Evaluator ev(store, exec);
+        constexpr size_t kSize = 3000;
+        const std::vector<uint8_t> bytes(kSize, 0x40);
+        const std::vector<NodeId> nodes{"a", "b", "c", "d"};
+        std::map<NodeId, std::vector<uint8_t>> key;
+        std::set<NodeId> cut;
+        Graph g;
+        Node in;
+        in.id = "in";
+        in.kind = Node::Kind::Input;
+        in.value = InputValue::bytes(store, bytes.data(), bytes.size());
+        g.addNode(in);
+        for (auto& id : nodes) {
+            Node x;
+            x.id = id;
+            x.op = "bits.logic.xor";
+            x.params["key"] = RawParam::ofBytes(key[id] = {1});
+            x.repeat = RepeatMode{};
+            x.repeat->until = RepeatMode::Until::Count;
+            x.repeat->max = 5; // an odd number of passes: the key once
+            g.addNode(x);
+            g.connect({{"in", "out"}, {id, "in"}});
+        }
+        ev.load(g);
+        std::mt19937_64 rng(7);
+        auto ask = [&](const NodeId& id) {
+            Request rq;
+            rq.node = id;
+            return ev.request(rq);
+        };
+        for (int i = 0; i < rounds; ++i) {
+            // Every node on a key that no round before had, so that none finds its value kept
+            auto setKey = [&](const NodeId& id, uint8_t last) {
+                Edit e;
+                e.kind = Edit::Kind::SetParam;
+                e.nodeId = id;
+                e.param = "key";
+                key[id] = {static_cast<uint8_t>(i), static_cast<uint8_t>(i >> 8), last};
+                e.value = RawParam::ofBytes(key[id]);
+                return e;
+            };
+            std::vector<Edit> all;
+            for (auto& id : nodes) all.push_back(setKey(id, 1));
+            ev.edit(all);
+            std::vector<TicketPtr> held;
+            for (int k = 0; k < 6; ++k) {
+                held.push_back(ask(nodes[rng() % nodes.size()]));
+                for (uint64_t spin = rng() % 20000; spin; --spin)
+                    std::atomic_signal_fence(std::memory_order_seq_cst);
+                if (rng() % 5 == 0) held.back()->cancel();
+                const NodeId id = nodes[rng() % nodes.size()];
+                Edit e;
+                if (rng() % 2) {
+                    e = setKey(id, static_cast<uint8_t>(1 + rng() % 3));
+                } else if (cut.erase(id)) {
+                    e.kind = Edit::Kind::Connect;
+                    e.wire = {{"in", "out"}, {id, "in"}};
+                } else {
+                    cut.insert(id);
+                    e.kind = Edit::Kind::Disconnect;
+                    e.wire.to = {id, "in"};
+                }
+                ev.edit(e);
+            }
+            std::map<NodeId, TicketPtr> last;
+            for (auto& id : nodes) last[id] = ask(id);
+            for (auto& [id, tk] : last) {
+                if (!tk->wait(20000)) {
+                    ++late;
+                    continue;
+                }
+                const bool value = tk->outcome() == Ticket::Outcome::Value;
+                std::vector<uint8_t> got(value ? static_cast<size_t>(tk->window().size()) : 0);
+                if (!got.empty()) tk->window().read(0, got.size(), got.data());
+                bool same = value != (cut.count(id) > 0);
+                for (size_t k = 0; k < got.size(); ++k)
+                    same = same && got[k] == (0x40 ^ key[id][k % 3]);
+                wrong += !same;
+            }
+            for (auto& tk : held) late += !tk->wait(20000);
+            if (late) break;
+        }
+        t.check(ev.waitIdle(20000), "edits under threads: idle at the end");
+    }
+    t.check(!late, "edits under threads: every ticket is answered");
+    t.check(!wrong, "edits under threads: each node has its own value (" + std::to_string(wrong) +
+                        " wrong)");
+    t.check(store.stats().chunksLive == 0, "edits under threads: every chunk freed");
+}
+
 } // namespace
 
 void runConcurrencyTests(Tally& t, const std::string& spillRoot, int scale) {
     storeStress(t, spillRoot, 8, 60 * scale);
     evaluatorStress(t, spillRoot, 6, 40 * scale);
+    ticketStress(t, spillRoot, 6, 12000 * scale);
+    editStress(t, spillRoot, 4, 400 * scale);
 }
 
 } // namespace bineye::bitsmixer::test

@@ -38,6 +38,8 @@ inline constexpr ErrorId limitSpillOff{"limitSpillOff", true};
 inline constexpr ErrorId limitOutput{"limitOutput", true};
 inline constexpr ErrorId limitInput{"limitInput", true};
 inline constexpr ErrorId outOfMemory{"outOfMemory", true};
+// An allocation of the code around the store was refused, so its size isn't known
+inline constexpr ErrorId limitNoMemory{"limitNoMemory", true};
 inline constexpr ErrorId ioError{"ioError", true};
 inline constexpr ErrorId cancelled{"cancelled", true};
 inline constexpr ErrorId limitTime{"limitTime", true};

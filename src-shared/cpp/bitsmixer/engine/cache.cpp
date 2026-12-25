@@ -60,7 +60,8 @@ void addRaw(KeyHasher& h, const RawParam& r) {
 } // namespace
 
 ValueKey opRunKey(const OpSpec& spec, ChunkHashAlgo algo, const RawParams& params,
-                  const std::vector<KeyInput>& inputs, const EffectiveLimits& limits) {
+                  const std::vector<KeyInput>& inputs, const EffectiveLimits& limits,
+                  const RunTypes& types) {
     KeyHasher h;
     h.add(std::string("bm.op")).add(spec.id).add(static_cast<uint64_t>(spec.version));
     // The descriptions' versions; only then, so every other key is as it was
@@ -110,6 +111,13 @@ ValueKey opRunKey(const OpSpec& spec, ChunkHashAlgo algo, const RawParams& param
         h.add(in.id).add(uint64_t{in.present});
         if (in.present) h.add(in.key);
     }
+    h.add(std::string("types")).add(uint64_t{types.inputs.size()});
+    for (auto t : types.inputs) h.add(static_cast<uint64_t>(t));
+    for (auto& t : types.outputs) h.add(static_cast<uint64_t>(t.base)).add(uint64_t{t.list});
+    h.add(std::string("lists"));
+    for (auto& port : types.lifted) h.add(port);
+    h.add(std::string("whole"));
+    for (auto& port : types.listParams) h.add(port);
     return h.finish();
 }
 

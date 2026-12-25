@@ -1,0 +1,248 @@
+{
+  "source": "made: two decoders with the same bad text, each before a chain that repeats and one run per item; the error asked at a node inside a chain is of the decoder before that chain (by hand)",
+  "graph": {
+    "chains": {
+      "sha256:rev": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "r": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "r.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "sha256:two": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes"
+          },
+          "c": {
+            "type": "op",
+            "op": "bytes.join.concat",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "c.a"
+          },
+          {
+            "from": "j.out",
+            "to": "c.b"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    },
+    "nodes": {
+      "t": {
+        "type": "input",
+        "value": {
+          "text": "zz"
+        }
+      },
+      "l": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              }
+            ]
+          }
+        }
+      },
+      "u1": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "u2": {
+        "type": "op",
+        "op": "encode.hex.decode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "k1": {
+        "type": "chain",
+        "chain": "sha256:rev",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "k2": {
+        "type": "chain",
+        "chain": "sha256:rev",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "p1": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {}
+      },
+      "p2": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "t.out",
+        "to": "u1.in"
+      },
+      {
+        "from": "t.out",
+        "to": "u2.in"
+      },
+      {
+        "from": "u1.out",
+        "to": "k1.i1"
+      },
+      {
+        "from": "u2.out",
+        "to": "k2.i1"
+      },
+      {
+        "from": "l.out",
+        "to": "p1.i1"
+      },
+      {
+        "from": "u1.out",
+        "to": "p1.i2"
+      },
+      {
+        "from": "l.out",
+        "to": "p2.i1"
+      },
+      {
+        "from": "u2.out",
+        "to": "p2.i2"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a repeating chain",
+      "request": {
+        "node": "k2"
+      },
+      "expect": {
+        "outcome": "error",
+        "errorNode": "u2"
+      }
+    },
+    {
+      "name": "a node inside it",
+      "request": {
+        "node": "k2/r",
+        "pass": 1
+      },
+      "expect": {
+        "outcome": "error",
+        "errorNode": "u2"
+      }
+    },
+    {
+      "name": "inside the other",
+      "request": {
+        "node": "k1/r",
+        "pass": 1
+      },
+      "expect": {
+        "outcome": "error",
+        "errorNode": "u1"
+      }
+    },
+    {
+      "name": "a chain per item",
+      "request": {
+        "node": "p2"
+      },
+      "expect": {
+        "outcome": "error",
+        "errorNode": "u2"
+      }
+    },
+    {
+      "name": "a node inside it",
+      "request": {
+        "node": "p2/c",
+        "item": 0
+      },
+      "expect": {
+        "outcome": "error",
+        "errorNode": "u2"
+      }
+    },
+    {
+      "name": "inside the other",
+      "request": {
+        "node": "p1/c",
+        "item": 1
+      },
+      "expect": {
+        "outcome": "error",
+        "errorNode": "u1"
+      }
+    }
+  ]
+}

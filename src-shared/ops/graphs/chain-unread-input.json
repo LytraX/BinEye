@@ -1,0 +1,380 @@
+{
+  "source": "made: an input that no output of a chain reads, its source failing and mended: a chain that repeats or runs per item waits for all its inputs, so it fails with the source and gives its value once the source does (worked out by hand: text in reverse, three times is as once)",
+  "graph": {
+    "chains": {
+      "sha256:rev": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes"
+          },
+          "r": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "r.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "sha256:inner": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes"
+          },
+          "n": {
+            "type": "chain",
+            "chain": "sha256:rev",
+            "params": {},
+            "repeat": {
+              "until": "count",
+              "max": 3,
+              "text": false,
+              "pass": "last"
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "n.i1"
+          },
+          {
+            "from": "j.out",
+            "to": "n.i2"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "n.o1",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "data": {
+        "type": "input",
+        "value": {
+          "text": "0123"
+        }
+      },
+      "pairs": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "ab"
+              },
+              {
+                "text": "cd"
+              }
+            ]
+          }
+        }
+      },
+      "b64": {
+        "type": "input",
+        "value": {
+          "text": "!!"
+        }
+      },
+      "dec": {
+        "type": "op",
+        "op": "encode.base64.decode",
+        "opVersion": 1,
+        "params": {
+          "strict": true
+        }
+      },
+      "again": {
+        "type": "chain",
+        "chain": "sha256:rev",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "each": {
+        "type": "chain",
+        "chain": "sha256:rev",
+        "params": {}
+      },
+      "inside": {
+        "type": "chain",
+        "chain": "sha256:inner",
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "b64.out",
+        "to": "dec.in"
+      },
+      {
+        "from": "data.out",
+        "to": "again.i1"
+      },
+      {
+        "from": "dec.out",
+        "to": "again.i2"
+      },
+      {
+        "from": "pairs.out",
+        "to": "each.i1"
+      },
+      {
+        "from": "dec.out",
+        "to": "each.i2"
+      },
+      {
+        "from": "pairs.out",
+        "to": "inside.i1"
+      },
+      {
+        "from": "dec.out",
+        "to": "inside.i2"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "again fails with the input",
+      "request": {
+        "node": "again"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.invalidCharacter",
+        "errorNode": "dec"
+      }
+    },
+    {
+      "name": "each fails with the input",
+      "request": {
+        "node": "each"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.invalidCharacter",
+        "errorNode": "dec"
+      }
+    },
+    {
+      "name": "inside fails with the input",
+      "request": {
+        "node": "inside"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.invalidCharacter",
+        "errorNode": "dec"
+      }
+    },
+    {
+      "name": "the source mended",
+      "edit": {
+        "setInput": {
+          "node": "b64",
+          "value": {
+            "text": "QUJD"
+          }
+        }
+      }
+    },
+    {
+      "name": "a repeating chain gives its value",
+      "request": {
+        "node": "again"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "one run per item",
+      "request": {
+        "node": "each"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one inside a chain run per item",
+      "request": {
+        "node": "inside"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "and broken again",
+      "edit": {
+        "setInput": {
+          "node": "b64",
+          "value": {
+            "text": "%%"
+          }
+        }
+      }
+    },
+    {
+      "name": "again fails with the input",
+      "request": {
+        "node": "again"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.invalidCharacter",
+        "errorNode": "dec"
+      }
+    },
+    {
+      "name": "each fails with the input",
+      "request": {
+        "node": "each"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.invalidCharacter",
+        "errorNode": "dec"
+      }
+    },
+    {
+      "name": "inside fails with the input",
+      "request": {
+        "node": "inside"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "encode.base64.decode.errors.invalidCharacter",
+        "errorNode": "dec"
+      }
+    },
+    {
+      "name": "mended with other bytes",
+      "edit": {
+        "setInput": {
+          "node": "b64",
+          "value": {
+            "text": "QUJE"
+          }
+        }
+      }
+    },
+    {
+      "name": "a repeating chain gives its value",
+      "request": {
+        "node": "again"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "one run per item",
+      "request": {
+        "node": "each"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one inside a chain run per item",
+      "request": {
+        "node": "inside"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

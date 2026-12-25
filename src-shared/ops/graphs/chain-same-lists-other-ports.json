@@ -1,0 +1,298 @@
+{
+  "source": "worked out by hand: NOT 2f5d = d0a2, NOT 4c21 = b3de, NOT 4927 = b6d8, NOT 0f = f0, NOT f0 = 0f, NOT 33 = cc. The chain gives NOT of its second input and reads no other",
+  "graph": {
+    "chains": {
+      "two": {
+        "nodes": {
+          "in_i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "in_i2": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes"
+          },
+          "not": {
+            "type": "op",
+            "op": "bits.logic.not",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "in_i2.out",
+            "to": "not.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "not.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "three": {
+        "nodes": {
+          "in_i1": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "in_i2": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes"
+          },
+          "in_i3": {
+            "type": "chainInput",
+            "port": "i3",
+            "valueType": "bytes"
+          },
+          "not": {
+            "type": "op",
+            "op": "bits.logic.not",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "in_i2.out",
+            "to": "not.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "not.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    },
+    "nodes": {
+      "list": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "2f5d"
+              },
+              {
+                "hex": "4c21"
+              },
+              {
+                "hex": "4927"
+              }
+            ]
+          }
+        }
+      },
+      "one": {
+        "type": "input",
+        "value": {
+          "hex": "00"
+        }
+      },
+      "other": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "0f"
+              },
+              {
+                "hex": "f0"
+              },
+              {
+                "hex": "33"
+              }
+            ]
+          }
+        }
+      },
+      "repeats": {
+        "type": "chain",
+        "chain": "two",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "after": {
+        "type": "chain",
+        "chain": "two",
+        "params": {}
+      },
+      "firstTwo": {
+        "type": "chain",
+        "chain": "three",
+        "params": {}
+      },
+      "lastTwo": {
+        "type": "chain",
+        "chain": "three",
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "one.out",
+        "to": "repeats.i1"
+      },
+      {
+        "from": "list.out",
+        "to": "repeats.i2"
+      },
+      {
+        "from": "list.out",
+        "to": "after.i1"
+      },
+      {
+        "from": "repeats.o1",
+        "to": "after.i2"
+      },
+      {
+        "from": "list.out",
+        "to": "firstTwo.i1"
+      },
+      {
+        "from": "other.out",
+        "to": "firstTwo.i2"
+      },
+      {
+        "from": "one.out",
+        "to": "firstTwo.i3"
+      },
+      {
+        "from": "one.out",
+        "to": "lastTwo.i1"
+      },
+      {
+        "from": "list.out",
+        "to": "lastTwo.i2"
+      },
+      {
+        "from": "other.out",
+        "to": "lastTwo.i3"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a repeat's second pass, with its result beside the list",
+      "request": {
+        "node": "repeats",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "d0a2"
+            },
+            {
+              "hex": "b3de"
+            },
+            {
+              "hex": "b6d8"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the same two lists on the other ports",
+      "request": {
+        "node": "after",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "2f5d"
+            },
+            {
+              "hex": "4c21"
+            },
+            {
+              "hex": "4927"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two lists on the first two inputs",
+      "request": {
+        "node": "firstTwo",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "f0"
+            },
+            {
+              "hex": "0f"
+            },
+            {
+              "hex": "cc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the same two on the last two",
+      "request": {
+        "node": "lastTwo",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "d0a2"
+            },
+            {
+              "hex": "b3de"
+            },
+            {
+              "hex": "b6d8"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -183,7 +183,8 @@ export interface HeadlessHost {
   /**
    * A window of a node's output, once it's there: the reply as JSON, and its bytes. The outcome
    * `waiting`, which no page gets, says that it never comes: an input it needs is the page's to
-   * give. `outOfTime`: the deadline is over
+   * give. `outOfTime`: the deadline is over. A length of `Number.MAX_SAFE_INTEGER - 1` waits for the
+   * whole value, and the reply has its size; its bytes are at most one window's
    */
   window(
     node: string,

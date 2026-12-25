@@ -232,6 +232,9 @@ struct Expander {
         if (def->failure) {
             f.state = Facts::State::Done;
             f.failure = def->failure;
+            // Its wire's ends are ids of its own, which an instance further out can have too
+            if (std::string(f.failure->error.name) == engine_errors::graphTypeMismatch.name)
+                f.failure->values.push_back({"in", name});
             return f;
         }
         r.ids.insert(def->id);
@@ -364,6 +367,10 @@ struct Expander {
             return failure(engine_errors::chainTooDeep,
                            {{"chain", n.chain}, {"depth", std::to_string(kChainMaxDepth)}});
         }
+        // A wire whose type the instance doesn't take, or a list that would make lists of what
+        // has none
+        if (const Typing& t = g.typing(n); !collectInputs && !n.bypass && !t.ok)
+            return failure(*t.error, t.values);
         uint64_t after = addCount(total, f.size);
         if (after > kChainMaxNodes) {
             return failure(engine_errors::chainTooLarge,
@@ -414,17 +421,19 @@ struct Expander {
             case Node::Kind::Chain: {
                 ChainInstance& info = out.instances[path];
                 info.chain = n.chain;
-                if (!s.def) {
-                    if (auto why = refusal(n, total)) {
-                        // Kept as a node that gives no value, with its reason
-                        Node c = n;
-                        c.id = path;
-                        c.def = nullptr;
-                        c.failure = std::make_shared<const ChainFailure>(std::move(*why));
-                        info.failure = c.failure;
-                        out.graph.addExpanded(std::move(c));
-                        break;
-                    }
+                auto why = n.failure;
+                if (!s.def)
+                    if (auto r = refusal(n, total))
+                        why = std::make_shared<const ChainFailure>(std::move(*r));
+                if (why) {
+                    // Kept as a node that gives no value, with its reason
+                    Node c = n;
+                    c.id = path;
+                    c.def = nullptr;
+                    c.failure = std::move(why);
+                    info.failure = c.failure;
+                    out.graph.addExpanded(std::move(c));
+                    break;
                 }
                 ChainInstance::Mode mode = modeOf(s, n);
                 if (mode != ChainInstance::Mode::Inlined) {
@@ -519,6 +528,25 @@ struct Expander {
                 wiredToNothing(n, n.def->pairFrom))
                 continue;
             const Node& in = n.def->nodes.at(n.def->inputPorts.at(n.def->pairFrom));
+            if (in.defaultFrom) {
+                // A list default: the op that reads it, with its text (checkChain)
+                const PortRef& list = *in.defaultFrom;
+                auto copy = [&](const NodeId& inner) {
+                    Node c = n.def->nodes.at(inner);
+                    c.id = innerId(path, inner);
+                    out.graph.addExpanded(std::move(c));
+                };
+                copy(list.node);
+                for (auto& w : n.def->wires) {
+                    if (w.to.node != list.node) continue;
+                    copy(w.from.node);
+                    out.graph.wireExpanded({{innerId(path, w.from.node), w.from.port},
+                                            {innerId(path, w.to.node), w.to.port}});
+                }
+                out.graph.wireExpanded(
+                    {{innerId(path, list.node), list.port}, {path, n.def->pairFrom}});
+                continue;
+            }
             if (!in.value) continue;
             Node value;
             value.id = innerId(path, "@" + n.def->pairFrom);

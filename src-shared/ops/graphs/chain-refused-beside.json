@@ -1,0 +1,491 @@
+{
+  "source": "made: a chain with an output that does not read the input a refused node is wired to (by hand: text in reverse, three times is as once)",
+  "graph": {
+    "chains": {
+      "sha256:s": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "bytes"
+          },
+          "r": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          },
+          "n": {
+            "type": "op",
+            "op": "bits.logic.not",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "r.in"
+          },
+          {
+            "from": "j.out",
+            "to": "n.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o2",
+            "from": "n.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    },
+    "nodes": {
+      "t": {
+        "type": "input",
+        "value": {
+          "text": "abc"
+        }
+      },
+      "l": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "ab"
+              },
+              {
+                "text": "cd"
+              }
+            ]
+          }
+        }
+      },
+      "joinbad": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1,
+        "params": {}
+      },
+      "joinonce": {
+        "type": "chain",
+        "chain": "sha256:s",
+        "params": {}
+      },
+      "joinrep": {
+        "type": "chain",
+        "chain": "sha256:s",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "joineach": {
+        "type": "chain",
+        "chain": "sha256:s",
+        "params": {}
+      },
+      "unknownbad": {
+        "type": "op",
+        "op": "bytes.future.op",
+        "opVersion": 1,
+        "params": {}
+      },
+      "unknownonce": {
+        "type": "chain",
+        "chain": "sha256:s",
+        "params": {}
+      },
+      "unknownrep": {
+        "type": "chain",
+        "chain": "sha256:s",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "unknowneach": {
+        "type": "chain",
+        "chain": "sha256:s",
+        "params": {}
+      },
+      "chainbad": {
+        "type": "chain",
+        "chain": "sha256:nowhere",
+        "params": {}
+      },
+      "chainonce": {
+        "type": "chain",
+        "chain": "sha256:s",
+        "params": {}
+      },
+      "chainrep": {
+        "type": "chain",
+        "chain": "sha256:s",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "chaineach": {
+        "type": "chain",
+        "chain": "sha256:s",
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "t.out",
+        "to": "joinbad.in"
+      },
+      {
+        "from": "joinbad.out",
+        "to": "joinonce.i2"
+      },
+      {
+        "from": "t.out",
+        "to": "joinonce.i1"
+      },
+      {
+        "from": "joinbad.out",
+        "to": "joinrep.i2"
+      },
+      {
+        "from": "t.out",
+        "to": "joinrep.i1"
+      },
+      {
+        "from": "joinbad.out",
+        "to": "joineach.i2"
+      },
+      {
+        "from": "l.out",
+        "to": "joineach.i1"
+      },
+      {
+        "from": "t.out",
+        "to": "unknownbad.in"
+      },
+      {
+        "from": "unknownbad.out",
+        "to": "unknownonce.i2"
+      },
+      {
+        "from": "t.out",
+        "to": "unknownonce.i1"
+      },
+      {
+        "from": "unknownbad.out",
+        "to": "unknownrep.i2"
+      },
+      {
+        "from": "t.out",
+        "to": "unknownrep.i1"
+      },
+      {
+        "from": "unknownbad.out",
+        "to": "unknowneach.i2"
+      },
+      {
+        "from": "l.out",
+        "to": "unknowneach.i1"
+      },
+      {
+        "from": "t.out",
+        "to": "chainbad.i1"
+      },
+      {
+        "from": "chainbad.o1",
+        "to": "chainonce.i2"
+      },
+      {
+        "from": "t.out",
+        "to": "chainonce.i1"
+      },
+      {
+        "from": "chainbad.o1",
+        "to": "chainrep.i2"
+      },
+      {
+        "from": "t.out",
+        "to": "chainrep.i1"
+      },
+      {
+        "from": "chainbad.o1",
+        "to": "chaineach.i2"
+      },
+      {
+        "from": "l.out",
+        "to": "chaineach.i1"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "join, once",
+      "request": {
+        "node": "joinonce"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cba"
+        }
+      }
+    },
+    {
+      "name": "join, repeating",
+      "request": {
+        "node": "joinrep"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cba"
+        }
+      }
+    },
+    {
+      "name": "join, per item",
+      "request": {
+        "node": "joineach"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "join, the output that reads it, once",
+      "request": {
+        "node": "joinonce",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "joinbad"
+      }
+    },
+    {
+      "name": "join, the output that reads it, repeating",
+      "request": {
+        "node": "joinrep",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "joinbad"
+      }
+    },
+    {
+      "name": "join, the output that reads it, per item",
+      "request": {
+        "node": "joineach",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "joinbad"
+      }
+    },
+    {
+      "name": "unknown, once",
+      "request": {
+        "node": "unknownonce"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cba"
+        }
+      }
+    },
+    {
+      "name": "unknown, repeating",
+      "request": {
+        "node": "unknownrep"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cba"
+        }
+      }
+    },
+    {
+      "name": "unknown, per item",
+      "request": {
+        "node": "unknowneach"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown, the output that reads it, once",
+      "request": {
+        "node": "unknownonce",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.opUnknown",
+        "errorNode": "unknownbad"
+      }
+    },
+    {
+      "name": "unknown, the output that reads it, repeating",
+      "request": {
+        "node": "unknownrep",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.opUnknown",
+        "errorNode": "unknownbad"
+      }
+    },
+    {
+      "name": "unknown, the output that reads it, per item",
+      "request": {
+        "node": "unknowneach",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.opUnknown",
+        "errorNode": "unknownbad"
+      }
+    },
+    {
+      "name": "chain, once",
+      "request": {
+        "node": "chainonce"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cba"
+        }
+      }
+    },
+    {
+      "name": "chain, repeating",
+      "request": {
+        "node": "chainrep"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "cba"
+        }
+      }
+    },
+    {
+      "name": "chain, per item",
+      "request": {
+        "node": "chaineach"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chain, the output that reads it, once",
+      "request": {
+        "node": "chainonce",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainUnknown",
+        "errorNode": "chainbad"
+      }
+    },
+    {
+      "name": "chain, the output that reads it, repeating",
+      "request": {
+        "node": "chainrep",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainUnknown",
+        "errorNode": "chainbad"
+      }
+    },
+    {
+      "name": "chain, the output that reads it, per item",
+      "request": {
+        "node": "chaineach",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.chainUnknown",
+        "errorNode": "chainbad"
+      }
+    }
+  ]
+}

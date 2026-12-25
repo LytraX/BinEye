@@ -26,7 +26,8 @@
 //   "cut": { "limit", "value" }
 // Any other name is refused; "oracle" may say where a step's values come from.
 // Of any step (counted since the step before):
-//   "status": { node: state }; "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
+//   "status": { node: state }; "errorNodes": { node: the node its error names };
+//   "runs": { node: n }; "hits": { node: n }; "seeks": { node: n };
 //   "fused": { node: n } (runs in a fused run with other nodes); "totalRuns": n;
 //   "repeat": { node: { passes, last, output, stop, past, list, error } } (a repeating
 //   node's facts, Session::repeatToJson; each field given must be equal, `error` by its key)
@@ -349,6 +350,16 @@ private:
             }
             r["status"] = states;
         }
+        if (e.contains("errorNodes")) {
+            json named = json::object();
+            for (auto& [node, want] : e["errorNodes"].items()) {
+                const std::string got = ev_->status(node).errorNode;
+                named[node] = got;
+                t_.check(got == want.get<std::string>(), label + ": " + node + "'s error names \"" +
+                                                             got + "\", expected " + want.dump());
+            }
+            r["errorNodes"] = named;
+        }
         auto delta = [&](const char* what, auto field) {
             if (!e.contains(what)) return;
             json counts = json::object();
@@ -402,7 +413,8 @@ private:
                              "length",  "error", "errorValues", "errorNode", "sizeRange", "cut"};
         const bool edits = st.contains("edit") || st.contains("edits");
         Names step{"name", "edit", "edits", "request", "requests", "cancel", "expect", "oracle"};
-        Names ofStep{"status", "runs", "hits", "seeks", "fused", "repeat", "totalRuns"};
+        Names ofStep{"status", "errorNodes", "runs",   "hits",
+                     "seeks",  "fused",      "repeat", "totalRuns"};
         if (st.contains("requests"))
             step.insert("expectEach");
         else if (!edits)
@@ -879,6 +891,12 @@ struct Gate {
     }
 };
 
+std::string textOf(const Rope& value) {
+    std::string s(static_cast<size_t>(value.size()), '\0');
+    if (!s.empty()) value.read(0, s.size(), reinterpret_cast<uint8_t*>(s.data()));
+    return s;
+}
+
 RawParams aesParams() {
     return {{"key", RawParam::ofBytes(std::vector<uint8_t>(16, 7))},
             {"iv", RawParam::ofBytes(std::vector<uint8_t>(16, 0))},
@@ -1000,6 +1018,134 @@ public:
         ctx.out(0).write(out.data(), out.size());
     }
 };
+
+// An edit after each number of slices: what is asked, before it or after, has the value of the
+// graph as it is now, and nothing goes on waiting. The values are worked out by hand.
+void editBetweenSlices(Tally& t, const std::string& spillRoot, bool repeats) {
+    const std::string repeat = R"(,"repeat":{"until":"count","max":3,"text":false}})";
+    const std::string xored =
+        R"({"type":"op","op":"bits.logic.xor","opVersion":1,"params":{"key":{"hex":"01"}})" +
+        repeat;
+    const std::string instance = R"({"type":"chain","chain":"k")" + repeat;
+    const std::string inverted = R"({"type":"op","op":"bits.logic.not","opVersion":1})";
+    const std::string chains =
+        R"({"k":{"nodes":{"i":{"type":"chainInput","port":"i1","valueType":"bytes"},
+            "x":{"type":"op","op":"bits.logic.xor","opVersion":1,"params":{"key":{"hex":"01"}}},
+            "n":{"type":"op","op":"bytes.order.reverse","opVersion":1}},
+            "wires":[{"from":"i.out","to":"x.in"},{"from":"x.out","to":"n.in"}],
+            "outputs":[{"port":"o1","from":"n.out","valueType":"bytes"},
+                       {"port":"o2","from":"x.out","valueType":"bytes"}],
+            "pair":{"from":"i1","to":"o1"}}})";
+    auto graph = [&](const std::string& nodes, const std::string& wires) {
+        return json::parse(R"({"chains":)" + chains +
+                           R"(,"nodes":{"t":{"type":"input","value":{"text":"hello"}},
+                               "u":{"type":"input","value":{"text":"other"}},)" +
+                           nodes + R"(},"wires":[)" + wires + "]}");
+    };
+    // Two equal repeating nodes, on the same input: the first is planned from, and edited
+    const json ops = graph(R"("a":)" + xored + R"(,"b":)" + xored,
+                           R"({"from":"t.out","to":"a.in"},{"from":"t.out","to":"b.in"})");
+    const json instances = graph(R"("a":)" + instance + R"(,"b":)" + instance,
+                                 R"({"from":"t.out","to":"a.i1"},{"from":"t.out","to":"b.i1"})");
+    // c gives t again, by a run fused with x's, whose key r makes: t again, as c
+    const json fused = graph(R"("n":)" + inverted + R"(,"c":)" + inverted +
+                                 R"(,"r":{"type":"op","op":"bits.logic.not","opVersion":1,
+                "repeat":{"until":"count","max":2,"text":false}},
+                "x":{"type":"op","op":"bits.logic.xor","opVersion":1})",
+                             R"({"from":"t.out","to":"n.in"},{"from":"n.out","to":"c.in"},
+           {"from":"t.out","to":"r.in"},{"from":"c.out","to":"x.in"},
+           {"from":"r.out","to":"x.key"})");
+    struct Ask {
+        const char *node, *port, *value;
+    };
+    struct Case {
+        const char* name;
+        const json& graph;
+        std::vector<std::pair<const char*, const char*>> before;
+        const char* edits;
+        std::vector<Ask> after;
+    };
+    const std::vector<Case> cases{
+        {"the first of two removed",
+         ops,
+         {{"a", "out"}, {"b", "out"}},
+         R"([{"removeNode":"a"}])",
+         {{"b", "out", "idmmn"}}},
+        {"the first's wire removed",
+         ops,
+         {{"a", "out"}},
+         R"([{"disconnect":{"to":"a.in"}}])",
+         {{"b", "out", "idmmn"}}},
+        {"the first wired elsewhere",
+         ops,
+         {{"a", "out"}, {"b", "out"}},
+         R"([{"disconnect":{"to":"a.in"}},{"connect":{"from":"u.out","to":"a.in"}}])",
+         {{"b", "out", "idmmn"}, {"a", "out", "nuids"}}},
+        {"the first's key changed",
+         ops,
+         {{"a", "out"}, {"b", "out"}},
+         R"([{"setParam":{"node":"a","param":"key","value":{"hex":"02"}}}])",
+         {{"b", "out", "idmmn"}, {"a", "out", "jgnnm"}}},
+        {"the first chain removed",
+         instances,
+         {{"a", "o1"}, {"b", "o2"}},
+         R"([{"removeNode":"a"}])",
+         {{"b", "o1", "nmmdi"}, {"b", "o2", "idmmn"}}},
+        {"the first chain wired elsewhere",
+         instances,
+         {{"a", "o2"}, {"b", "o2"}},
+         R"([{"disconnect":{"to":"a.i1"}},{"connect":{"from":"u.out","to":"a.i1"}}])",
+         {{"b", "o2", "idmmn"}, {"a", "o1", "sdiun"}}},
+        {"a fused run's last node cut from what it waits for",
+         fused,
+         {{"x", "out"}, {"r", "out"}},
+         R"([{"disconnect":{"to":"x.key"}}])",
+         {{"r", "out", "hello"}, {"c", "out", "hello"}}},
+        {"a fused run's last node removed",
+         fused,
+         {{"x", "out"}},
+         R"([{"removeNode":"x"}])",
+         {{"r", "out", "hello"}, {"c", "out", "hello"}}},
+    };
+    for (const Case& c : cases) {
+        if ((&c.graph != &fused) != repeats) continue;
+        for (size_t piece : {size_t{0}, size_t{1}}) {
+            for (int slices = 0; slices < 24; ++slices) {
+                Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+                SlicedExecutor exec(1, piece);
+                Evaluator ev(store, exec);
+                ev.load(readGraph(store, c.graph));
+                std::vector<TicketPtr> kept;
+                auto ask = [&](const char* node, const char* port) {
+                    Request rq;
+                    rq.node = node;
+                    rq.port = port;
+                    return ev.request(rq);
+                };
+                for (auto& [node, port] : c.before) kept.push_back(ask(node, port));
+                for (int k = 0; k < slices; ++k) exec.pump(1);
+                std::vector<Edit> edits;
+                for (auto& e : json::parse(c.edits)) edits.push_back(readEdit(store, e));
+                ev.edit(edits);
+                std::vector<TicketPtr> asked;
+                for (auto& a : c.after) asked.push_back(ask(a.node, a.port));
+                while (exec.pump(100)) {
+                }
+                const std::string label = std::string(c.name) + ", after " +
+                                          std::to_string(slices) + " slices of " +
+                                          (piece ? "a byte" : "a chunk") + ": ";
+                for (auto& tk : kept) t.check(tk->done(), label + "what was asked before");
+                for (size_t k = 0; k < asked.size(); ++k) {
+                    auto& tk = asked[k];
+                    const bool value = tk->outcome() == Ticket::Outcome::Value;
+                    const std::string got = value ? textOf(tk->window()) : "no value";
+                    t.check(got == c.after[k].value,
+                            label + c.after[k].node + "." + c.after[k].port + " gives " + got);
+                }
+            }
+        }
+    }
+}
 
 } // namespace
 
@@ -1811,6 +1957,41 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     });
 
+    item("evaluator/edit-equal-repeats", [&] { editBetweenSlices(t, spillRoot, true); });
+    item("evaluator/edit-fused-waiting", [&] { editBetweenSlices(t, spillRoot, false); });
+
+    // A window computed alone, its node edited before it ran: it's of a value that is gone
+    item("evaluator/edit-before-seek", [&] {
+        Store store(unitStore(64u << 20, 64u << 10, spillRoot));
+        SlicedExecutor exec(1);
+        Evaluator ev(store, exec);
+        Graph g;
+        addInput(g, "in", lazyInput(store, "counter", 4u << 20, 0));
+        addOp(g, "x", "bits.logic.xor", {{"key", RawParam::ofBytes({0x01})}});
+        g.connect({{"in", "out"}, {"x", "in"}});
+        ev.load(g);
+        Request rq;
+        rq.node = "x";
+        rq.offset = 2u << 20;
+        rq.length = 4;
+        TicketPtr before = ev.request(rq);
+        Edit e;
+        e.kind = Edit::Kind::SetParam;
+        e.nodeId = "x";
+        e.param = "key";
+        e.value = RawParam::ofBytes({0x10});
+        ev.edit(e);
+        TicketPtr after = ev.request(rq);
+        while (exec.pump(100)) {
+        }
+        t.check(ev.totals().seeks > 0, "the window is computed alone");
+        t.check(before->outcome() == Ticket::Outcome::Stale,
+                "the window of the old value is stale");
+        t.check(after->outcome() == Ticket::Outcome::Value &&
+                    textOf(after->window()) == "\x10\x11\x12\x13",
+                "the window of the new value");
+    });
+
     // Repeat: an edit elsewhere leaves the passes going; an edit of the node's mode
     // makes the request stale and cancels its passes; the progress names the pass under way
     item("evaluator/repeat-edit", [&] {
@@ -2292,6 +2473,60 @@ void runEvaluatorUnitTests(Tally& t, const std::string& spillRoot, const TestIte
         t.check(store.stats().chunksLive == 0, "every chunk freed after the evaluator");
     });
 #endif
+    // Every op that needs an input gives no value without its wire, and isn't run
+    item("evaluator/unwired-ops", [&] {
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(1);
+        int ops = 0;
+        for (const OpSpec& spec : opTable()) {
+            const auto needed = std::find_if(spec.inputs.begin(), spec.inputs.end(),
+                                             [](const PortSpec& in) { return !in.optional; });
+            if (needed == spec.inputs.end()) continue;
+            Evaluator ev(store, exec);
+            Graph g;
+            addOp(g, "op", spec.id.c_str());
+            ev.load(g);
+            Request rq;
+            rq.node = "op";
+            TicketPtr tk = ev.request(rq);
+            while (!tk->done() && exec.pump(64)) {
+            }
+            const NodeStatus s = tk->status();
+            t.check(tk->outcome() == Ticket::Outcome::Error &&
+                        s.errorKey == "engine.errors.inputMissing" && s.errorNode == "op" &&
+                        s.errorValues.size() == 1 && s.errorValues[0].value == needed->id &&
+                        ev.counters("op").runs == 0,
+                    spec.id + " with nothing wired: no input, no run (" + s.errorKey + ")");
+            ++ops;
+        }
+        t.check(ops > 150, "the ops that need an input: " + std::to_string(ops));
+    });
+
+    // An allocation that is refused is said as a limit, not as a fault of the engine's
+    item("evaluator/no-memory", [&] {
+        struct NoMemory : GeneratedSource {
+            NoMemory() : GeneratedSource("counter", 1000, 0) {}
+            bool readAt(uint64_t, uint8_t*, size_t) const override { throw std::bad_alloc(); }
+        };
+        Store store(unitStore(64u << 20, 1u << 20, spillRoot));
+        SlicedExecutor exec(1);
+        Evaluator ev(store, exec);
+        Graph g;
+        addInput(g, "in", InputValue::source(store, std::make_shared<NoMemory>(), "no memory"));
+        addOp(g, "op", "encode.base58.encode");
+        g.connect({{"in", "out"}, {"op", "in"}});
+        ev.load(g);
+        Request rq;
+        rq.node = "op";
+        TicketPtr tk = ev.request(rq);
+        while (!tk->done() && exec.pump(64)) {
+        }
+        const NodeStatus s = tk->status();
+        t.check(tk->outcome() == Ticket::Outcome::Error &&
+                    s.errorKey == "engine.errors.limitNoMemory" && s.errorNode == "op",
+                "no memory: " + s.errorKey + " at " + s.errorNode);
+    });
+
     // The failures the engine makes without an OpError cap their values as an OpError does: an
     // unknown op's id (the evaluator's own failure) and an unknown chain's name (a chain's
     // refusal), 300 characters each

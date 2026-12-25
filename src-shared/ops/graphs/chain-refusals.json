@@ -522,7 +522,7 @@
       "expect": {}
     },
     {
-      "name": "its value",
+      "name": "its value: the same bytes as text, in a run of their own",
       "request": {
         "node": "tb"
       },
@@ -531,7 +531,7 @@
         "out": {
           "text": "=8GbsVGa"
         },
-        "totalRuns": 0
+        "totalRuns": 1
       }
     }
   ]

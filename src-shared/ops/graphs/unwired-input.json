@@ -1,0 +1,487 @@
+{
+  "source": "made: an op whose needed input has no wire gives no value, whatever reads it: it never runs with nothing (worked out by hand); a bypassed chain passes on its unwired main input's default, a list too",
+  "graph": {
+    "chains": {
+      "sha256:dflt": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes",
+            "default": {
+              "text": "def"
+            }
+          },
+          "r": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "r.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r.out",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:dlist": {
+        "nodes": {
+          "text": {
+            "type": "input",
+            "value": {
+              "text": "01\n02",
+              "valueType": "text"
+            }
+          },
+          "lines": {
+            "type": "op",
+            "op": "list.make.lines",
+            "opVersion": 1,
+            "params": {
+              "itemType": "bytes",
+              "mark": "dot",
+              "group": "none",
+              "as": "automatic"
+            }
+          },
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "list<bytes>",
+            "defaultFrom": "lines.out"
+          },
+          "r": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "text.out",
+            "to": "lines.in"
+          },
+          {
+            "from": "i.out",
+            "to": "r.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r.out",
+            "valueType": "list<bytes>"
+          }
+        ]
+      },
+      "sha256:holds": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "n": {
+            "type": "chain",
+            "chain": "sha256:dflt",
+            "params": {},
+            "bypass": true
+          },
+          "r": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "n.o1",
+            "to": "r.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o2",
+            "from": "i.out",
+            "valueType": "bytes"
+          }
+        ]
+      }
+    },
+    "nodes": {
+      "xor": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {
+          "key": {
+            "hex": "07"
+          }
+        }
+      },
+      "hex": {
+        "type": "op",
+        "op": "encode.hex.encode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "needs": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "a${x}b",
+          "slots": "[{\"name\":\"x\",\"bytes\":\"detect\"}]"
+        }
+      },
+      "optional": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "a${x}b",
+          "slots": "[{\"name\":\"x\",\"bytes\":\"detect\",\"missing\":\"empty\"}]"
+        }
+      },
+      "concat": {
+        "type": "op",
+        "op": "bytes.join.concat",
+        "opVersion": 1,
+        "params": {}
+      },
+      "data": {
+        "type": "input",
+        "value": {
+          "text": "ab"
+        }
+      },
+      "sum": {
+        "type": "op",
+        "op": "hash.sha2.digest",
+        "opVersion": 1,
+        "params": {}
+      },
+      "passed": {
+        "type": "chain",
+        "chain": "sha256:dflt",
+        "params": {},
+        "bypass": true
+      },
+      "list": {
+        "type": "chain",
+        "chain": "sha256:dlist",
+        "params": {},
+        "bypass": true
+      },
+      "shown": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": {
+          "template": "a${x}b",
+          "slots": "[{\"name\":\"x\",\"bytes\":\"detect\"}]"
+        }
+      },
+      "after": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "join": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1,
+        "params": {
+          "separator": {
+            "hex": "2c"
+          }
+        }
+      },
+      "holds": {
+        "type": "chain",
+        "chain": "sha256:holds",
+        "params": {}
+      },
+      "each": {
+        "type": "chain",
+        "chain": "sha256:holds",
+        "params": {}
+      },
+      "two": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "wires": [
+      {
+        "from": "xor.out",
+        "to": "hex.in"
+      },
+      {
+        "from": "hex.out",
+        "to": "needs.slot1"
+      },
+      {
+        "from": "hex.out",
+        "to": "optional.slot1"
+      },
+      {
+        "from": "data.out",
+        "to": "concat.a"
+      },
+      {
+        "from": "concat.out",
+        "to": "sum.in"
+      },
+      {
+        "from": "passed.o1",
+        "to": "shown.slot1"
+      },
+      {
+        "from": "passed.o1",
+        "to": "after.in"
+      },
+      {
+        "from": "list.o1",
+        "to": "join.in"
+      },
+      {
+        "from": "data.out",
+        "to": "holds.i1"
+      },
+      {
+        "from": "two.out",
+        "to": "each.i1"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the op itself, a streaming one",
+      "request": {
+        "node": "xor"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "xor",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "what reads it",
+      "request": {
+        "node": "hex"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "xor",
+        "totalRuns": 0
+      }
+    },
+    {
+      "name": "a Template slot behind it",
+      "request": {
+        "node": "needs"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "text.template.fill.errors.slotMissing",
+        "errorNode": "needs"
+      }
+    },
+    {
+      "name": "an optional slot goes on without it",
+      "request": {
+        "node": "optional"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "one of two needed inputs",
+      "request": {
+        "node": "concat"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "concat",
+        "runs": {
+          "concat": 0
+        }
+      }
+    },
+    {
+      "name": "and what reads it",
+      "request": {
+        "node": "sum"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing",
+        "errorNode": "concat",
+        "runs": {
+          "concat": 0,
+          "sum": 0
+        }
+      }
+    },
+    {
+      "name": "a bypassed chain's default",
+      "request": {
+        "node": "passed"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "def"
+        }
+      }
+    },
+    {
+      "name": "in a Template slot",
+      "request": {
+        "node": "shown"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "adefb"
+        }
+      }
+    },
+    {
+      "name": "in an op",
+      "request": {
+        "node": "after"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "fed"
+        }
+      }
+    },
+    {
+      "name": "a bypassed chain's list default",
+      "request": {
+        "node": "join"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "hex": "012c02"
+        }
+      }
+    },
+    {
+      "name": "bypassed inside a chain",
+      "request": {
+        "node": "holds",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "fed"
+        }
+      }
+    },
+    {
+      "name": "and inside one run per item",
+      "request": {
+        "node": "each",
+        "port": "o1"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "fed"
+            },
+            {
+              "text": "fed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the input wired",
+      "edit": {
+        "connect": {
+          "from": "data.out",
+          "to": "xor.in"
+        }
+      }
+    },
+    {
+      "name": "gives the value",
+      "request": {
+        "node": "needs"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "a6665b"
+        }
+      }
+    },
+    {
+      "name": "and unwired",
+      "edit": {
+        "disconnect": {
+          "to": "xor.in"
+        }
+      }
+    },
+    {
+      "name": "gives none again",
+      "request": {
+        "node": "needs"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "text.template.fill.errors.slotMissing",
+        "errorNode": "needs"
+      }
+    }
+  ]
+}

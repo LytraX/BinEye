@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { coverForDrag } from '@ui/drag-cover';
 import { BitIntResolution, BlockType } from '@shared/domain/blocks';
 import {
   boxesFromExtents,
@@ -279,9 +280,13 @@ export function useBlocksMinimapHandler({
     if (!controller || !metrics || !thumb || metrics.range <= 0) {
       return;
     }
+    if ('button' in e && e.button !== 0) {
+      return;
+    }
 
     e.preventDefault();
     thumb.dataset.dragging = 'true';
+    const uncover = 'button' in e ? coverForDrag(thumb, 'grabbing') : undefined;
     controller.markUserInput();
 
     const content = contentRef.current;
@@ -297,6 +302,11 @@ export function useBlocksMinimapHandler({
     );
 
     const handleMove = (event: MouseEvent | TouchEvent): void => {
+      // The release can be missed, outside the window or under a dialog
+      if ('buttons' in event && (event.buttons & 1) === 0) {
+        handleEnd();
+        return;
+      }
       const current = controller.read();
       if (!content || !current) {
         return;
@@ -316,6 +326,7 @@ export function useBlocksMinimapHandler({
 
     const handleEnd = (): void => {
       delete thumb.dataset.dragging;
+      uncover?.();
       controller.markUserInput();
       document.removeEventListener('mousemove', handleMove);
       document.removeEventListener('mouseup', handleEnd);

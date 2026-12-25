@@ -153,8 +153,9 @@ struct Node {
     // an instance's definition, or null when the graph has none of that name
     const OpSpec* spec = nullptr;
     std::shared_ptr<const ChainDef> def;
-    // In an expanded graph only: an instance that gives no value, kept so that what reads it
-    // fails with its reason
+    // Why the node gives no value whatever comes into it, so that what reads it fails with the
+    // reason: said by the host (`refused` in the graph's form), or in an expanded graph an
+    // instance's
     std::shared_ptr<const ChainFailure> failure;
     // In an expanded graph only: a port whose list runs an instance per item. A list that never
     // comes has no wire there to tell it by
@@ -190,6 +191,8 @@ struct ChainParam {
 struct ChainDef {
     std::string id;
     std::optional<ChainFailure> failure;
+    // One refused for the chains it uses, as it was written: judged again when those change
+    std::shared_ptr<const ChainDef> written;
     std::map<NodeId, Node> nodes;
     std::vector<Wire> wires;
     std::vector<ChainOutput> outputs;
@@ -303,6 +306,9 @@ public:
     // Connects wires sources first: a wire's types are checked against what its source gives
     // once the source's own inputs are wired (a node run per item gives a list only then)
     void connectAll(const std::vector<Wire>& wires);
+    // The same for a graph as its document has it: a wire whose type its port doesn't take is kept,
+    // and only the node it goes into fails
+    void loadWires(const std::vector<Wire>& wires);
     // Trusted additions for an expanded graph (chain.h), made of pieces checked already
     void addExpanded(Node node);
     void wireExpanded(const Wire& wire);
@@ -349,10 +355,15 @@ private:
         std::vector<Wire> wires;
         std::vector<NodeId> nodes; // from here on
         std::set<std::string> chains;
+        bool judge = false;                 // a chain was set or dropped
         std::set<NodeId> repeats, bypasses; // the nodes an edit set one of
     };
     void apply(const Edit& edit, Unchecked& left);
     void putChain(const std::string& name, std::shared_ptr<const ChainDef> def, Unchecked& left);
+    // The definitions, those refused as they were written: what a load judges them by
+    Graph chainsAsWritten() const;
+    std::shared_ptr<const ChainDef> judged(std::shared_ptr<const ChainDef> def) const;
+    void judgeRefused(Unchecked& left);
     void check(const Unchecked& left) const;
     void disconnect(const PortRef& to);
     void removeNode(const NodeId& id);

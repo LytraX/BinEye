@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { encodingOf, type EncodingId } from '@shared/tools/bitsmixer/encodings/encodings';
 import { registerCanvasExport } from '@features/node-canvas/export/canvas-export';
 import { prepareCanvas, useCanvasScale } from '@ui/canvas/canvas-scale';
+import { coverForDrag } from '@ui/drag-cover';
 import { ownerWindowOf } from '@ui/owner-window';
 import {
   drawHexRows,
@@ -451,12 +452,14 @@ function HexEditorComponent({
     const startTop = thumb.top;
     const win = ownerWindowOf(e.currentTarget);
     const zoom = (rootRef.current?.getBoundingClientRect().height ?? fieldHeight) / fieldHeight;
+    const uncover = coverForDrag(e.currentTarget, 'default');
     const moveFn = (ev: MouseEvent) => {
       if ((ev.buttons & 1) === 0) return end();
       const top = startTop + (ev.clientY - startY) / zoom;
       setFirstRow(rowForThumb(top, { firstRow: shownFirst, rows }, totalRows, fieldHeight));
     };
     const end = () => {
+      uncover();
       win.removeEventListener('mousemove', moveFn);
       win.removeEventListener('mouseup', end);
     };

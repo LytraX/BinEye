@@ -24,6 +24,7 @@ import { asciiOf } from '@shared/tools/bitsmixer/byte-text';
 import { hexOffset, hexPairs } from '@shared/utils/hex';
 import styles from '@/bitsmixer/features/hex/hex-view.module.scss';
 import type { ByteRow, LineCell, LineRow, Marks } from './diff-model';
+import { coverForDrag } from '@ui/drag-cover';
 import { ownerWindowOf } from '@ui/owner-window';
 
 export const SCROLLBAR_WIDTH = 10;
@@ -490,11 +491,13 @@ function DiffViewComponent({
     const startY = e.clientY;
     const startTop = thumb.top;
     const zoom = (trackRef.current?.getBoundingClientRect().height ?? track) / track;
+    const uncover = coverForDrag(e.currentTarget, 'default');
     const move = (ev: MouseEvent) => {
       if ((ev.buttons & 1) === 0) return end();
       onTop(topFor(startTop + (ev.clientY - startY) / zoom));
     };
     const end = () => {
+      uncover();
       win.removeEventListener('mousemove', move);
       win.removeEventListener('mouseup', end);
       win.removeEventListener('blur', end);

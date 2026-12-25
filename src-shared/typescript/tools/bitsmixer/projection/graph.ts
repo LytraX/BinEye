@@ -1,7 +1,7 @@
 import type { PortRef } from '../../../format/words';
-import type { BmChain, BmGraph, BmNode, BmInputValue, BmWire } from '../client/types';
+import type { BmChain, BmGraph, BmInputValue, BmNode, BmRefused, BmWire } from '../client/types';
 import { encodingOf } from '../encodings/encodings';
-import { isList, itemOf } from '../list-types';
+import { isList, itemOf, type Typing } from '../list-types';
 import { chainPorts } from './chain-interface';
 import { portRules, type FlowSheet, type OpLookup } from './ports';
 import { engineRepeat } from './repeat-form';
@@ -477,6 +477,46 @@ export function graphProjection(specOf: OpLookup) {
       const node = nodes[to.node];
       if (node && node.type !== 'input') node.noValue = [...(node.noValue ?? []), to.port].sort();
     };
+    /** Whether a node gives no value because the types of what comes into it don't hold */
+    const typesFail = (node: string) => flowOf(sheet, node).typing?.ok === false;
+    /**
+     * The typing that a list wire breaks. It's left out, and its reader says why (`typeRefusal`): the
+     * engine would refuse the edit that brings it. A single value's the engine finds itself
+     */
+    const brokenBy = (edge: BmEdge) => {
+      const { from, to } = edge;
+      // What a node whose own types don't hold would give, only the sheet without its wire tells
+      const flow = typesFail(from.node)
+        ? { nodes: typed.nodes, edges: [...typed.edges.filter(e => e !== edge), edge] }
+        : sheet;
+      const ty = flowOf(flow, to.node).typing;
+      if (!ty || ty.ok || !isList(outputTypeOf(flow, from))) return null;
+      return ty.error !== 'types' || ty.port === to.port ? ty : null;
+    };
+    const refuse = (edge: BmEdge, ty: Typing & { ok: false }) => {
+      const reader = nodes[edge.to.node];
+      if (reader && reader.type !== 'input') reader.refused = typeRefusal(edge, ty);
+    };
+    /** The engine's error for types that don't hold at the end of this wire (graph.cpp, `typing`) */
+    const typeRefusal = (edge: BmEdge, ty: Typing & { ok: false }): BmRefused => {
+      if (ty.error === 'types')
+        return {
+          error: 'graphTypeMismatch',
+          values: {
+            from: `${edge.from.node}.${edge.from.port}`,
+            fromType: ty.got ?? '',
+            to: `${edge.to.node}.${edge.to.port}`,
+            toType: ty.takes ?? '',
+          },
+        };
+      const { node } = edge.to;
+      const reader = nodeIn(sheet.nodes, node);
+      if (reader?.kind === 'chain') {
+        const { hash } = reader.definition;
+        return { error: ty.error, values: { node, op: hash, chain: hash } };
+      }
+      return { error: ty.error, values: { node, op: reader?.kind === 'op' ? reader.op : '' } };
+    };
     const reportViews: (ReportViewSettings & { id: string; from: string; type: string })[] = [];
     const treeWires = new Map<string, Map<string, BmEdge>>();
     // A chain's outputs wait each on its own ports, but where the chain repeats or runs per item, an
@@ -488,10 +528,13 @@ export function graphProjection(specOf: OpLookup) {
       const ty = flowOf(typed, to.node).typing;
       return !!ty && !ty.ok && (ty.error !== 'types' || ty.port === to.port);
     };
-    // A single value where the sheet has a list: whether the engine lets its receiver have it
-    const takesSingle = ({ from, to }: BmEdge): boolean => {
-      if (itemOf(outputTypeOf(sheet, from)) !== outputTypeOf(typed, from)) return false;
+    // A single value where the sheet has a list, or the value of a node whose types don't hold, that
+    // the sheet can't tell the type of: whether the engine lets its receiver have it
+    const takesOther = ({ from, to }: BmEdge): boolean => {
       const target = nodeIn(sheet.nodes, to.node);
+      if (typesFail(from.node) && target?.kind !== 'chain')
+        return target?.kind !== 'op' || flowOf(typed, to.node).typing?.ok === true;
+      if (itemOf(outputTypeOf(sheet, from)) !== outputTypeOf(typed, from)) return false;
       if (target?.kind === 'chain') return !isList(portOf(target, to.port)?.type ?? '');
       return target?.kind === 'op' && flowOf(typed, to.node).typing?.ok === true;
     };
@@ -511,11 +554,16 @@ export function graphProjection(specOf: OpLookup) {
         !start ||
         !left.has(e) ||
         ((target?.kind === 'chain' || drifted || refused(e)) && wireEmpty(sheet, e, asked)) ||
-        (drifted && !takesSingle(e))
+        (drifted && !takesOther(e))
       ) {
         // Template's slots have their own rule for no value
-        if (template) stopped.add(e);
-        else stop(e);
+        if (template) {
+          stopped.add(e);
+          continue;
+        }
+        stop(e);
+        const broken = start && !wireEmpty(sheet, e, asked) ? brokenBy(e) : null;
+        if (broken) refuse(e, broken);
         continue;
       }
       if (target?.kind === 'monitor.report') {
@@ -565,15 +613,14 @@ export function graphProjection(specOf: OpLookup) {
         }
         continue;
       }
-      // Omit incompatible list wires so their receivers wait for input.
-      // The engine validates mismatches for single values.
-      const ty = flowOf(sheet, e.to.node).typing;
-      if (ty && !ty.ok && isList(outputTypeOf(sheet, e.from))) {
-        if (ty.error !== 'types' || ty.port === e.to.port) {
-          if (template) stopped.add(e);
-          else stop(e);
-          continue;
+      const broken = brokenBy(e);
+      if (broken) {
+        if (template) stopped.add(e);
+        else {
+          stop(e);
+          refuse(e, broken);
         }
+        continue;
       }
       // Template: a wire goes to its slot's engine port, found from the name's place now
       const port = template ? templateEnginePort(template.params, e.to.port) : e.to.port;
@@ -875,10 +922,15 @@ export function graphProjection(specOf: OpLookup) {
         });
       }
     }
-    wires.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
+    // A refused node reads nothing, and the engine would refuse an edit that brings it another list
+    const read = wires.filter(({ to }) => {
+      const reader = nodes[to.slice(0, to.lastIndexOf('.'))];
+      return !(reader && reader.type !== 'input' && reader.refused);
+    });
+    read.sort((a, b) => (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
     const chains = usedDefinitions(nodes, sheet.chains?.graph);
     return {
-      graph: { nodes, wires, ...(Object.keys(chains).length ? { chains } : {}) },
+      graph: { nodes, wires: read, ...(Object.keys(chains).length ? { chains } : {}) },
       stopped,
     };
   }

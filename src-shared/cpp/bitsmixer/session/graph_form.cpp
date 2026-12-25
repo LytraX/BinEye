@@ -4,6 +4,7 @@
 #include "engine/errors.h"
 #include "engine/op_spec.h"
 
+#include <algorithm>
 #include <functional>
 #include <map>
 #include <set>
@@ -80,6 +81,25 @@ void readNoValue(Node& node, const json& n) {
     }
 }
 
+void readRefused(Node& node, const json& n) {
+    if (!n.contains("refused")) return;
+    const json& refused = n["refused"];
+    const std::string name = str(refused, "error");
+    auto error = std::find_if(std::begin(engine_errors::all), std::end(engine_errors::all),
+                              [&](const ErrorId& e) { return name == e.name; });
+    if (error == std::end(engine_errors::all)) throw FormError("refused: no error " + name);
+    std::vector<ErrorValue> values;
+    if (refused.contains("values")) {
+        const json& given = refused["values"];
+        if (!given.is_object()) throw FormError("refused: values must be an object");
+        for (auto& [k, v] : given.items()) {
+            if (!v.is_string()) throw FormError("refused: a value must be a string");
+            values.push_back({k, v.get<std::string>()});
+        }
+    }
+    node.failure = std::make_shared<const ChainFailure>(*error, std::move(values));
+}
+
 // `inChain`: a node of a definition, where Chain inputs belong
 Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
               bool inChain = false) {
@@ -119,6 +139,7 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
         node.chain = str(n, "chain");
         readInstanceFields(node, n);
         readNoValue(node, n);
+        readRefused(node, n);
         return node;
     }
     if (type == "input") {
@@ -151,6 +172,7 @@ Node readNode(const std::string& id, const json& n, const InputResolver& inputs,
     if (n.contains("repeat") && !n["repeat"].is_null()) node.repeat = readRepeat(n["repeat"]);
     if (n.contains("limits")) node.limits = readLimits(n["limits"]);
     readNoValue(node, n);
+    readRefused(node, n);
     return node;
 }
 
@@ -389,7 +411,7 @@ Graph readGraph(const json& g, const InputResolver& inputs) {
             checkId(c.id);
             graph.addNode(std::move(c));
         }
-        graph.connectAll(wires);
+        graph.loadWires(wires);
         graph.validate();
         return graph;
     });

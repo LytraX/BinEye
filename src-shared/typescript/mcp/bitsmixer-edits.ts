@@ -589,7 +589,8 @@ function applyOne(calls: Calls, edit: Record<string, unknown>, at: number): void
 
 /** A refusal of the shared rules, in the words the canvas and the name editor use */
 function refusalWords(error: edits.EditRefusal): string {
-  if (error.wire) return dropHintText(say as (key: string) => string, error.wire, '');
+  if (error.wire)
+    return dropHintText(say as (key: string) => string, error.wire, String(error.values.target));
   if (error.said) return say(error.said.key as 'mcp.edits.needsNode', { ...error.said.values });
   return say(`mcp.edits.refusals.${error.reason}` as 'mcp.edits.needsNode', error.values);
 }

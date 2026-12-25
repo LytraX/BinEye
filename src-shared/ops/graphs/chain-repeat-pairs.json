@@ -1,0 +1,168 @@
+{
+  "source": "made: a Join in chains that differ only in the pair they repeat (by hand)",
+  "graph": {
+    "chains": {
+      "sha256:p1": {
+        "id": "ch-1",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "bytes" },
+          "c": { "type": "op", "op": "bytes.join.concat", "opVersion": 1, "params": {} },
+          "r": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1, "params": {} }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "c.a" },
+          { "from": "i2.out", "to": "c.b" },
+          { "from": "c.out", "to": "r.in" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "c.out", "valueType": "bytes" },
+          { "port": "o2", "from": "r.out", "valueType": "bytes" }
+        ],
+        "pair": { "from": "i1", "to": "o1" }
+      },
+      "sha256:p2": {
+        "id": "ch-2",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "bytes" },
+          "c": { "type": "op", "op": "bytes.join.concat", "opVersion": 1, "params": {} },
+          "r": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1, "params": {} }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "c.a" },
+          { "from": "i2.out", "to": "c.b" },
+          { "from": "c.out", "to": "r.in" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "c.out", "valueType": "bytes" },
+          { "port": "o2", "from": "r.out", "valueType": "bytes" }
+        ],
+        "pair": { "from": "i2", "to": "o1" }
+      },
+      "sha256:p3": {
+        "id": "ch-3",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "bytes" },
+          "c": { "type": "op", "op": "bytes.join.concat", "opVersion": 1, "params": {} },
+          "r": { "type": "op", "op": "bytes.order.reverse", "opVersion": 1, "params": {} }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "c.a" },
+          { "from": "i2.out", "to": "c.b" },
+          { "from": "c.out", "to": "r.in" }
+        ],
+        "outputs": [
+          { "port": "o1", "from": "c.out", "valueType": "bytes" },
+          { "port": "o2", "from": "r.out", "valueType": "bytes" }
+        ],
+        "pair": { "from": "i1", "to": "o2" }
+      },
+      "sha256:o1": {
+        "id": "ch-4",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "bytes" },
+          "n": {
+            "type": "chain",
+            "chain": "sha256:p1",
+            "repeat": { "until": "count", "max": 2, "text": false, "pass": "last" }
+          }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "n.i1" },
+          { "from": "i2.out", "to": "n.i2" }
+        ],
+        "outputs": [{ "port": "o1", "from": "n.o1", "valueType": "bytes" }]
+      },
+      "sha256:o2": {
+        "id": "ch-5",
+        "nodes": {
+          "i1": { "type": "chainInput", "port": "i1", "valueType": "bytes" },
+          "i2": { "type": "chainInput", "port": "i2", "valueType": "bytes" },
+          "n": {
+            "type": "chain",
+            "chain": "sha256:p2",
+            "repeat": { "until": "count", "max": 2, "text": false, "pass": "last" }
+          }
+        },
+        "wires": [
+          { "from": "i1.out", "to": "n.i1" },
+          { "from": "i2.out", "to": "n.i2" }
+        ],
+        "outputs": [{ "port": "o1", "from": "n.o1", "valueType": "bytes" }]
+      }
+    },
+    "nodes": {
+      "a": { "type": "input", "value": { "text": "a" } },
+      "b": { "type": "input", "value": { "text": "b" } },
+      "r1": {
+        "type": "chain",
+        "chain": "sha256:p1",
+        "repeat": { "until": "count", "max": 2, "text": false, "pass": "last" }
+      },
+      "r2": {
+        "type": "chain",
+        "chain": "sha256:p2",
+        "repeat": { "until": "count", "max": 2, "text": false, "pass": "last" }
+      },
+      "r3": {
+        "type": "chain",
+        "chain": "sha256:p3",
+        "repeat": { "until": "count", "max": 2, "text": false, "pass": "last" }
+      },
+      "items": {
+        "type": "input",
+        "value": { "list": { "type": "bytes", "items": [{ "text": "a" }, { "text": "c" }] } }
+      },
+      "n1": { "type": "chain", "chain": "sha256:o1" },
+      "n2": { "type": "chain", "chain": "sha256:o2" }
+    },
+    "wires": [
+      { "from": "a.out", "to": "r1.i1" },
+      { "from": "b.out", "to": "r1.i2" },
+      { "from": "a.out", "to": "r2.i1" },
+      { "from": "b.out", "to": "r2.i2" },
+      { "from": "a.out", "to": "r3.i1" },
+      { "from": "b.out", "to": "r3.i2" },
+      { "from": "items.out", "to": "n1.i1" },
+      { "from": "b.out", "to": "n1.i2" },
+      { "from": "items.out", "to": "n2.i1" },
+      { "from": "b.out", "to": "n2.i2" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "the first input repeats",
+      "request": { "node": "r1" },
+      "expect": { "outcome": "value", "out": { "text": "abb" } }
+    },
+    {
+      "name": "the second input repeats, the first pass the same",
+      "request": { "node": "r2" },
+      "expect": { "outcome": "value", "out": { "text": "aab" } }
+    },
+    {
+      "name": "another output goes back",
+      "request": { "node": "r3" },
+      "expect": { "outcome": "value", "out": { "text": "bab" } }
+    },
+    {
+      "name": "inside a chain per item, the first input repeats",
+      "request": { "node": "n1" },
+      "expect": {
+        "outcome": "value",
+        "list": { "type": "bytes", "items": [{ "text": "abb" }, { "text": "cbb" }] }
+      }
+    },
+    {
+      "name": "inside a chain per item, the second input repeats",
+      "request": { "node": "n2" },
+      "expect": {
+        "outcome": "value",
+        "list": { "type": "bytes", "items": [{ "text": "aab" }, { "text": "ccb" }] }
+      }
+    }
+  ]
+}

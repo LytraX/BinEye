@@ -37,9 +37,9 @@ export function refusedWires(
       for (const wire of wires)
         if (takes(wire.port) ? !wire.list : wire.list && lists) bad.add(wire.to);
       const passed = wires.find(wire => wire.port === inner.pair?.from);
-      if (node.bypass && passed && port === inner.pair?.to) return passed.list;
-      const lifted = wires.some(wire => wire.list && !takes(wire.port));
-      return lifted || isList(inner.outputs.find(o => o.port === port)?.valueType ?? '');
+      const declared = isList(inner.outputs.find(o => o.port === port)?.valueType ?? '');
+      if (node.bypass && port === inner.pair?.to) return passed?.list ?? declared;
+      return declared || wires.some(wire => wire.list && !takes(wire.port));
     }
     const spec = specOf(node.op);
     const takes = (name: string) =>

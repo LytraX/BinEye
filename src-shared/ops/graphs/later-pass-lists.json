@@ -1,0 +1,123 @@
+{
+  "source": "made: a Join of a text with a list, twice over, and a node that gets the lists of its second pass the other way round (by hand)",
+  "graph": {
+    "nodes": {
+      "s": {
+        "type": "input",
+        "value": {
+          "text": "s"
+        }
+      },
+      "l": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "ab"
+              },
+              {
+                "text": "cd"
+              }
+            ]
+          }
+        }
+      },
+      "p": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "sab"
+              },
+              {
+                "text": "scd"
+              }
+            ]
+          }
+        }
+      },
+      "r": {
+        "type": "op",
+        "op": "bytes.join.concat",
+        "opVersion": 1,
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 2,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "q": {
+        "type": "op",
+        "op": "bytes.join.concat",
+        "opVersion": 1,
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "s.out",
+        "to": "r.a"
+      },
+      {
+        "from": "l.out",
+        "to": "r.b"
+      },
+      {
+        "from": "l.out",
+        "to": "q.a"
+      },
+      {
+        "from": "p.out",
+        "to": "q.b"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "twice",
+      "request": {
+        "node": "r"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "sabab"
+            },
+            {
+              "text": "scdcd"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the other way round",
+      "request": {
+        "node": "q"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "absab"
+            },
+            {
+              "text": "cdscd"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

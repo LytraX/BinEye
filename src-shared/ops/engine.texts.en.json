@@ -6,6 +6,7 @@
     "limitOutput": "Exceeds the limit: the output would pass its budget of {{budget}}",
     "limitInput": "Exceeds the limit: the input is {{size}}, and this operation takes at most {{max}}",
     "outOfMemory": "Exceeds the limit: the system refused {{size}} of memory",
+    "limitNoMemory": "Exceeds the limit: there isn't enough memory for this",
     "ioError": "A read or write failed ({{what}})",
     "cancelled": "Cancelled",
     "constraintLen": "{{name}} is {{actual}} bytes; it must be {{expected}}",

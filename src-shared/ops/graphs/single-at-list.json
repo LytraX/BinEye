@@ -1,0 +1,593 @@
+{
+  "source": "made: a single value at a port that takes only a list, in a graph as it loads and after an edit: the node it goes into fails, with what reads it, and every other node gives its value (worked out by hand: 6162 with 01 XORed in is 6063)",
+  "graph": {
+    "chains": {
+      "sha256:keyed": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "x": {
+            "type": "op",
+            "op": "bits.logic.xor",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "x.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "x.out",
+            "valueType": "bytes"
+          }
+        ],
+        "params": [
+          {
+            "id": "p1",
+            "targets": ["x.key"]
+          }
+        ]
+      },
+      "sha256:lists": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "list<bytes>"
+          },
+          "j": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {
+              "separator": {
+                "hex": "2c"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "j.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "j.out",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:parsed": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "p": {
+            "type": "op",
+            "op": "parse.json.parse",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "p.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "i.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o2",
+            "from": "p.out",
+            "valueType": "record"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "sha256:two": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "l": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "list<bytes>"
+          },
+          "j": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {}
+          },
+          "c": {
+            "type": "op",
+            "op": "bytes.join.concat",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "l.out",
+            "to": "j.in"
+          },
+          {
+            "from": "i.out",
+            "to": "c.a"
+          },
+          {
+            "from": "j.out",
+            "to": "c.b"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "c.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    },
+    "nodes": {
+      "data": {
+        "type": "input",
+        "value": {
+          "text": "ab"
+        }
+      },
+      "keys": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "hex": "01"
+              },
+              {
+                "hex": "01"
+              }
+            ]
+          }
+        }
+      },
+      "rev": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "direct": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1,
+        "params": {
+          "separator": {
+            "hex": "2c"
+          }
+        }
+      },
+      "passed": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {},
+        "bypass": true
+      },
+      "joined": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1,
+        "params": {
+          "separator": {
+            "hex": "2c"
+          }
+        }
+      },
+      "chained": {
+        "type": "chain",
+        "chain": "sha256:keyed",
+        "params": {},
+        "bypass": true
+      },
+      "joinedToo": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1,
+        "params": {
+          "separator": {
+            "hex": "2c"
+          }
+        }
+      },
+      "after": {
+        "type": "op",
+        "op": "bytes.order.reverse",
+        "opVersion": 1,
+        "params": {}
+      },
+      "wants": {
+        "type": "chain",
+        "chain": "sha256:lists",
+        "params": {}
+      },
+      "xor": {
+        "type": "op",
+        "op": "bits.logic.xor",
+        "opVersion": 1,
+        "params": {}
+      },
+      "items": {
+        "type": "op",
+        "op": "list.join.join",
+        "opVersion": 1,
+        "params": {
+          "separator": {
+            "hex": "2c"
+          }
+        }
+      },
+      "parsed": {
+        "type": "chain",
+        "chain": "sha256:parsed",
+        "params": {},
+        "bypass": true
+      },
+      "hex": {
+        "type": "op",
+        "op": "encode.hex.encode",
+        "opVersion": 1,
+        "params": {}
+      },
+      "besides": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {},
+        "bypass": true
+      },
+      "mixed": {
+        "type": "chain",
+        "chain": "sha256:two",
+        "params": {}
+      }
+    },
+    "wires": [
+      {
+        "from": "data.out",
+        "to": "rev.in"
+      },
+      {
+        "from": "data.out",
+        "to": "direct.in"
+      },
+      {
+        "from": "data.out",
+        "to": "passed.in"
+      },
+      {
+        "from": "keys.out",
+        "to": "passed.key"
+      },
+      {
+        "from": "passed.out",
+        "to": "joined.in"
+      },
+      {
+        "from": "data.out",
+        "to": "chained.i1"
+      },
+      {
+        "from": "keys.out",
+        "to": "chained.p1"
+      },
+      {
+        "from": "chained.o1",
+        "to": "joinedToo.in"
+      },
+      {
+        "from": "joined.out",
+        "to": "after.in"
+      },
+      {
+        "from": "data.out",
+        "to": "wants.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "xor.in"
+      },
+      {
+        "from": "keys.out",
+        "to": "xor.key"
+      },
+      {
+        "from": "xor.out",
+        "to": "items.in"
+      },
+      {
+        "from": "keys.out",
+        "to": "parsed.i1"
+      },
+      {
+        "from": "parsed.o1",
+        "to": "hex.in"
+      },
+      {
+        "from": "data.out",
+        "to": "besides.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "besides.i2"
+      },
+      {
+        "from": "data.out",
+        "to": "mixed.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "mixed.i2"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a node beside it",
+      "request": {
+        "node": "rev"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ba"
+        }
+      }
+    },
+    {
+      "name": "a bypassed chain, whose other input it is, passes its value on",
+      "request": {
+        "node": "besides"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "not bypassed, it fails",
+      "request": {
+        "node": "mixed"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "mixed"
+      }
+    },
+    {
+      "name": "an input into Join",
+      "request": {
+        "node": "direct"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "direct",
+        "errorValues": {
+          "from": "data.out",
+          "fromType": "bytes",
+          "to": "direct.in",
+          "toType": "list"
+        }
+      }
+    },
+    {
+      "name": "a bypassed op passes its input on",
+      "request": {
+        "node": "passed"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "into Join",
+      "request": {
+        "node": "joined"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "joined",
+        "status": {
+          "joined": "error",
+          "rev": "done"
+        }
+      }
+    },
+    {
+      "name": "a bypassed chain with a list on its key, into Join",
+      "request": {
+        "node": "joinedToo"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "joinedToo"
+      }
+    },
+    {
+      "name": "what reads one",
+      "request": {
+        "node": "after"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "joined"
+      }
+    },
+    {
+      "name": "a chain's list input",
+      "request": {
+        "node": "wants"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "wants"
+      }
+    },
+    {
+      "name": "a list where a list goes",
+      "request": {
+        "node": "items"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "`c,`c"
+        }
+      }
+    },
+    {
+      "name": "bypassed on a list, an output of it a record",
+      "request": {
+        "node": "parsed"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "hex": "01"
+            },
+            {
+              "hex": "01"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "and what reads it",
+      "request": {
+        "node": "hex"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "01"
+            },
+            {
+              "text": "01"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an edit that leaves a single value there",
+      "edit": {
+        "setBypass": {
+          "node": "xor",
+          "bypass": true
+        }
+      }
+    },
+    {
+      "name": "only that node",
+      "request": {
+        "node": "items"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.graphTypeMismatch",
+        "errorNode": "items"
+      }
+    },
+    {
+      "name": "not the one before it",
+      "request": {
+        "node": "xor"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "ab"
+        }
+      }
+    },
+    {
+      "name": "taken back",
+      "edit": {
+        "setBypass": {
+          "node": "xor",
+          "bypass": false
+        }
+      }
+    },
+    {
+      "name": "has its value again",
+      "request": {
+        "node": "items"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "`c,`c"
+        }
+      }
+    },
+    {
+      "name": "an edit that makes such a wire",
+      "edit": {
+        "connect": {
+          "from": "rev.out",
+          "to": "wants.i1"
+        }
+      },
+      "expect": {
+        "refused": "engine.errors.graphPortTaken"
+      }
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "source": "Python's re on '\\u00e9' and on its two UTF-8 bytes; str.split and bytes.split",
+  "graph": {
+    "nodes": {
+      "rB": { "type": "input", "value": { "text": "é" } },
+      "rT": { "type": "input", "value": { "text": "é", "valueType": "text" } },
+      "rRb": {
+        "type": "op",
+        "op": "text.regex.test",
+        "opVersion": 1,
+        "params": { "pattern": "^.$" }
+      },
+      "rRt": {
+        "type": "op",
+        "op": "text.regex.test",
+        "opVersion": 1,
+        "params": { "pattern": "^.$" }
+      },
+      "sB": { "type": "input", "value": { "text": "a,b" } },
+      "sT": { "type": "input", "value": { "text": "a,b", "valueType": "text" } },
+      "sRb": {
+        "type": "op",
+        "op": "list.split.split",
+        "opVersion": 1,
+        "params": { "by": "separator", "separator": { "hex": "2c" } }
+      },
+      "sRt": {
+        "type": "op",
+        "op": "list.split.split",
+        "opVersion": 1,
+        "params": { "by": "separator", "separator": { "hex": "2c" } }
+      },
+      "lB": {
+        "type": "input",
+        "value": { "list": { "type": "bytes", "items": [{ "text": "é" }, { "text": "a" }] } }
+      },
+      "lT": {
+        "type": "input",
+        "value": { "list": { "type": "text", "items": [{ "text": "é" }, { "text": "a" }] } }
+      },
+      "lRb": {
+        "type": "op",
+        "op": "text.regex.test",
+        "opVersion": 1,
+        "params": { "pattern": "^.$" }
+      },
+      "lRt": {
+        "type": "op",
+        "op": "text.regex.test",
+        "opVersion": 1,
+        "params": { "pattern": "^.$" }
+      },
+      "cB": { "type": "input", "value": { "text": "é" } },
+      "cE": {
+        "type": "op",
+        "op": "text.template.fill",
+        "opVersion": 1,
+        "params": { "template": "é", "slots": "[]" }
+      },
+      "cRb": {
+        "type": "op",
+        "op": "text.regex.test",
+        "opVersion": 1,
+        "params": { "pattern": "^.$" }
+      },
+      "cRt": {
+        "type": "op",
+        "op": "text.regex.test",
+        "opVersion": 1,
+        "params": { "pattern": "^.$" }
+      }
+    },
+    "wires": [
+      { "from": "rB.out", "to": "rRb.in" },
+      { "from": "rT.out", "to": "rRt.in" },
+      { "from": "sB.out", "to": "sRb.in" },
+      { "from": "sT.out", "to": "sRt.in" },
+      { "from": "lB.out", "to": "lRb.in" },
+      { "from": "lT.out", "to": "lRt.in" },
+      { "from": "cB.out", "to": "cRb.in" },
+      { "from": "cE.out", "to": "cRt.in" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "a regex, bytes",
+      "request": { "node": "rRb" },
+      "expect": { "outcome": "value", "out": { "hex": "00" } }
+    },
+    {
+      "name": "a regex, text",
+      "request": { "node": "rRt" },
+      "expect": { "outcome": "value", "out": { "hex": "01" } }
+    },
+    {
+      "name": "a split, bytes",
+      "request": { "node": "sRb" },
+      "expect": {
+        "outcome": "value",
+        "list": { "type": "bytes", "items": [{ "text": "a" }, { "text": "b" }] }
+      }
+    },
+    {
+      "name": "a split, text",
+      "request": { "node": "sRt" },
+      "expect": {
+        "outcome": "value",
+        "list": { "type": "text", "items": [{ "text": "a" }, { "text": "b" }] }
+      }
+    },
+    {
+      "name": "a regex per item, bytes",
+      "request": { "node": "lRb" },
+      "expect": {
+        "outcome": "value",
+        "list": { "type": "bool", "items": [{ "hex": "00" }, { "hex": "01" }] }
+      }
+    },
+    {
+      "name": "a regex per item, text",
+      "request": { "node": "lRt" },
+      "expect": {
+        "outcome": "value",
+        "list": { "type": "bool", "items": [{ "hex": "01" }, { "hex": "01" }] }
+      }
+    },
+    {
+      "name": "a regex, its input read whole first, bytes",
+      "request": { "node": "cRb" },
+      "expect": { "outcome": "value", "out": { "hex": "00" } }
+    },
+    {
+      "name": "a regex, its input read whole first, text",
+      "request": { "node": "cRt" },
+      "expect": { "outcome": "value", "out": { "hex": "01" } }
+    }
+  ]
+}

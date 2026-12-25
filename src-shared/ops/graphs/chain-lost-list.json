@@ -1,0 +1,699 @@
+{
+  "source": "made: a chain whose list input brings nothing, run once, repeated and per item: only the outputs that need the list give no value (worked out by hand: text in reverse, twice is as before)",
+  "graph": {
+    "chains": {
+      "sha256:once": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "r": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "r.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "r.out",
+            "valueType": "bytes"
+          }
+        ]
+      },
+      "sha256:op": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "list<bytes>"
+          },
+          "a": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          },
+          "x": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          },
+          "j2": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {
+              "separator": {
+                "hex": "2c"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "a.in"
+          },
+          {
+            "from": "j.out",
+            "to": "x.in"
+          },
+          {
+            "from": "x.out",
+            "to": "j2.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "a.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o2",
+            "from": "j2.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "sha256:ch": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "list<bytes>"
+          },
+          "a": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          },
+          "x": {
+            "type": "chain",
+            "chain": "sha256:once",
+            "params": {}
+          },
+          "j2": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {
+              "separator": {
+                "hex": "2c"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "a.in"
+          },
+          {
+            "from": "j.out",
+            "to": "x.i1"
+          },
+          {
+            "from": "x.o1",
+            "to": "j2.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "a.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o2",
+            "from": "j2.out",
+            "valueType": "bytes"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      },
+      "sha256:sl": {
+        "nodes": {
+          "i": {
+            "type": "chainInput",
+            "port": "i1",
+            "valueType": "bytes"
+          },
+          "j": {
+            "type": "chainInput",
+            "port": "i2",
+            "valueType": "list<bytes>"
+          },
+          "a": {
+            "type": "op",
+            "op": "bytes.order.reverse",
+            "opVersion": 1,
+            "params": {}
+          },
+          "x": {
+            "type": "op",
+            "op": "text.template.fill",
+            "opVersion": 1,
+            "params": {
+              "template": "a${x}b",
+              "slots": "[{\"name\":\"x\",\"bytes\":\"detect\",\"missing\":\"empty\"}]"
+            }
+          },
+          "j2": {
+            "type": "op",
+            "op": "list.join.join",
+            "opVersion": 1,
+            "params": {
+              "separator": {
+                "hex": "2c"
+              }
+            }
+          }
+        },
+        "wires": [
+          {
+            "from": "i.out",
+            "to": "a.in"
+          },
+          {
+            "from": "j.out",
+            "to": "x.slot1"
+          },
+          {
+            "from": "x.out",
+            "to": "j2.in"
+          }
+        ],
+        "outputs": [
+          {
+            "port": "o1",
+            "from": "a.out",
+            "valueType": "bytes"
+          },
+          {
+            "port": "o2",
+            "from": "j2.out",
+            "valueType": "text"
+          }
+        ],
+        "pair": {
+          "from": "i1",
+          "to": "o1"
+        }
+      }
+    },
+    "nodes": {
+      "data": {
+        "type": "input",
+        "value": {
+          "text": "0123"
+        }
+      },
+      "pairs": {
+        "type": "input",
+        "value": {
+          "list": {
+            "type": "bytes",
+            "items": [
+              {
+                "text": "ab"
+              },
+              {
+                "text": "cd"
+              }
+            ]
+          }
+        }
+      },
+      "opO": {
+        "type": "chain",
+        "chain": "sha256:op",
+        "params": {}
+      },
+      "opR": {
+        "type": "chain",
+        "chain": "sha256:op",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "opE": {
+        "type": "chain",
+        "chain": "sha256:op",
+        "params": {}
+      },
+      "opF": {
+        "type": "chain",
+        "chain": "sha256:op",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        },
+        "noValue": ["i2"]
+      },
+      "chO": {
+        "type": "chain",
+        "chain": "sha256:ch",
+        "params": {}
+      },
+      "chR": {
+        "type": "chain",
+        "chain": "sha256:ch",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "chE": {
+        "type": "chain",
+        "chain": "sha256:ch",
+        "params": {}
+      },
+      "chF": {
+        "type": "chain",
+        "chain": "sha256:ch",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        },
+        "noValue": ["i2"]
+      },
+      "slO": {
+        "type": "chain",
+        "chain": "sha256:sl",
+        "params": {}
+      },
+      "slR": {
+        "type": "chain",
+        "chain": "sha256:sl",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        }
+      },
+      "slE": {
+        "type": "chain",
+        "chain": "sha256:sl",
+        "params": {}
+      },
+      "slF": {
+        "type": "chain",
+        "chain": "sha256:sl",
+        "params": {},
+        "repeat": {
+          "until": "count",
+          "max": 3,
+          "text": false,
+          "pass": "last"
+        },
+        "noValue": ["i2"]
+      }
+    },
+    "wires": [
+      {
+        "from": "data.out",
+        "to": "opR.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "opO.i1"
+      },
+      {
+        "from": "pairs.out",
+        "to": "opE.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "opF.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "chR.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "chO.i1"
+      },
+      {
+        "from": "pairs.out",
+        "to": "chE.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "chF.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "slR.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "slO.i1"
+      },
+      {
+        "from": "pairs.out",
+        "to": "slE.i1"
+      },
+      {
+        "from": "data.out",
+        "to": "slF.i1"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "name": "op: once",
+      "request": {
+        "node": "opO"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "op: repeated",
+      "request": {
+        "node": "opR"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "op: per item",
+      "request": {
+        "node": "opE"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "op: its wire brings nothing",
+      "request": {
+        "node": "opF"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "opO: the output that needs the list",
+      "request": {
+        "node": "opO",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "opR: the output that needs the list",
+      "request": {
+        "node": "opR",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "opE: the output that needs the list",
+      "request": {
+        "node": "opE",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "opF: the output that needs the list",
+      "request": {
+        "node": "opF",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "ch: once",
+      "request": {
+        "node": "chO"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "ch: repeated",
+      "request": {
+        "node": "chR"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "ch: per item",
+      "request": {
+        "node": "chE"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ch: its wire brings nothing",
+      "request": {
+        "node": "chF"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "chO: the output that needs the list",
+      "request": {
+        "node": "chO",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "chR: the output that needs the list",
+      "request": {
+        "node": "chR",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "chE: the output that needs the list",
+      "request": {
+        "node": "chE",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "chF: the output that needs the list",
+      "request": {
+        "node": "chF",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "sl: once",
+      "request": {
+        "node": "slO"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "sl: repeated",
+      "request": {
+        "node": "slR"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "sl: per item",
+      "request": {
+        "node": "slE"
+      },
+      "expect": {
+        "outcome": "value",
+        "list": {
+          "type": "bytes",
+          "items": [
+            {
+              "text": "ba"
+            },
+            {
+              "text": "dc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sl: its wire brings nothing",
+      "request": {
+        "node": "slF"
+      },
+      "expect": {
+        "outcome": "value",
+        "out": {
+          "text": "3210"
+        }
+      }
+    },
+    {
+      "name": "slR: the output that needs the list",
+      "request": {
+        "node": "slR",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "slE: the output that needs the list",
+      "request": {
+        "node": "slE",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    },
+    {
+      "name": "slF: the output that needs the list",
+      "request": {
+        "node": "slF",
+        "port": "o2"
+      },
+      "expect": {
+        "outcome": "error",
+        "error": "engine.errors.inputMissing"
+      }
+    }
+  ]
+}

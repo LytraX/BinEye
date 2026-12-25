@@ -69,6 +69,7 @@ export function chainErrorText(
     if (name) values[field] = name;
   }
   const path = chainPath(sheet, instance, error.node, innerOp);
-  if (!path) return errorText({ ...error, values });
-  return errorText({ ...error, values }, path.op, text => `${path.titles.join(' › ')}: ${text}`);
+  const titles = path ? `${path.titles.join(' › ')}: ` : '';
+  // The definition by its hash, as `values` has its name now
+  return errorText({ ...error, values }, path?.op, text => titles + text, error.values.in);
 }

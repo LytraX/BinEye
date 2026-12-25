@@ -10,6 +10,8 @@
 import i18n from 'i18next';
 import type { TranslationKey } from '@i18n';
 import { opText, opTitle, specOf } from '@shared/tools/bitsmixer/ops';
+import { portLabel } from '@shared/tools/bitsmixer/port-names';
+import { sentence } from '@shared/utils/sentence';
 import type { OpSpec } from '@shared/tools/bitsmixer/op-spec';
 import { itemOf, listOf, typing } from '@shared/tools/bitsmixer/list-types';
 import {
@@ -23,22 +25,8 @@ import { type BmPort } from '@shared/tools/bitsmixer/projection/ports';
 import { nodeSpec, templateSlotOf } from '@shared/tools/bitsmixer/projection/template';
 import { slotWord } from '@shared/tools/bitsmixer/projection/text-slots';
 import { passesThrough, typeGiven } from '@shared/tools/bitsmixer/projection/converters';
-import { CHECK_FAILURES, CHECK_PASSED } from '@shared/tools/bitsmixer/projection/check';
-import {
-  DIFF_A,
-  DIFF_B,
-  DIFF_CHANGES,
-  DIFF_PATCH,
-  DIFF_SAME,
-} from '@shared/tools/bitsmixer/projection/sheet';
 import { MONITOR_IN, type BmSheet, type BmUiNode } from '@shared/tools/bitsmixer/projection/sheet';
-import {
-  listed,
-  portSentence,
-  portSide,
-  portWires,
-  sentence,
-} from '@features/node-canvas/nodes/port-hover';
+import { listed, portSentence, portSide, portWires } from '@features/node-canvas/nodes/port-hover';
 import type { NodeEntryPort } from '@shared/tools/bitsmixer/node-entries';
 import { wireIsEmpty } from '@/bitsmixer/stores/ports';
 import { nodeTitle } from './node-look';
@@ -108,30 +96,6 @@ export function portStateSentence(
     : portWires({ from: wired.from ?? '' });
 }
 
-/** A port's name on its node, for a side with several ports and for a parameter */
-function portLabel(node: BmUiNode, port: BmPort): string | undefined {
-  if (node.kind === 'tree') {
-    if (port.direction === 'out') return i18n.t('tools.bitsmixer.nodes.treeBuilder.record');
-    return i18n.t(
-      port.id.endsWith(':name')
-        ? 'tools.bitsmixer.nodes.treeBuilder.name'
-        : 'tools.bitsmixer.nodes.treeBuilder.value'
-    );
-  }
-  if (port.label) return port.label;
-  if (node.kind === 'op') {
-    return opText(node.op, port.param ? `params.${port.id}.label` : `ports.${port.id}.label`);
-  }
-  if (node.kind === 'monitor.check') {
-    if (port.id === CHECK_PASSED || port.id === CHECK_FAILURES) return checkOutputName(port.id);
-    return port.id;
-  }
-  if (node.kind === 'monitor.diff') return diffPortName(port.id);
-  if (node.kind === 'monitor.tree' && port.id !== MONITOR_IN)
-    return node.pins.find(p => p.id === port.id)?.name;
-  return undefined;
-}
-
 /**
  * The name of the port a node waits on (`missingInput`) when it's a parameter or an input the node
  * can go without: nothing else says which one it is. Null for its other inputs
@@ -142,20 +106,6 @@ export function waitedPortName(node: BmUiNode | undefined, portId: string | null
   const optional =
     node.kind === 'op' && specOf(node.op)?.inputs.some(p => p.id === portId && p.optional);
   return port.param || optional ? (portLabel(node, port) ?? null) : null;
-}
-
-/** The Diff's port's name, as on its node ("A", "Same") */
-export function diffPortName(id: string): string | undefined {
-  if (id === DIFF_A || id === DIFF_B)
-    return i18n.t(`tools.bitsmixer.nodes.diff.inputs.${id}` as TranslationKey);
-  if (id === DIFF_SAME || id === DIFF_CHANGES || id === DIFF_PATCH)
-    return sentence(i18n.t(`tools.bitsmixer.nodes.diff.outputs.${id}` as TranslationKey));
-  return undefined;
-}
-
-/** The Check's output's name, as on its node ("Passed") */
-export function checkOutputName(id: string): string {
-  return sentence(i18n.t(`tools.bitsmixer.nodes.check.outputs.${id}` as TranslationKey));
 }
 
 /** A port's name by its entry (node-entries.ts), as its node writes it */

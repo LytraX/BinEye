@@ -59,7 +59,7 @@ export interface StandIn {
   formats?: Record<string, object>;
   /** The nodes that stopped at a limit */
   limits?: Record<string, { limit: string; value: string }>;
-  /** A value's size is known only once a window asks past its start */
+  /** A value's size is known only once a window asks for all of it, however long */
   sizeLater?: boolean;
   /** What is piped in */
   stdin?: string | Uint8Array;
@@ -492,7 +492,7 @@ export function installHost(given: StandIn): StandInLog {
           value === 'waiting' ? { outcome: value } : { outcome: 'error', error: value };
         return { reply: JSON.stringify({ ok: true, ...outcome }), bytes: new ArrayBuffer(0) };
       }
-      const size = given.sizeLater && offset < value.length ? -1 : value.length;
+      const size = given.sizeLater && length < Number.MAX_SAFE_INTEGER - 1 ? -1 : value.length;
       return {
         reply: JSON.stringify({
           ok: true,

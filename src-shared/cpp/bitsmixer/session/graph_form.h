@@ -20,6 +20,10 @@
 // - noValue: [ "<port or param>" ] of an op or an instance, optional: the ports a wire comes into
 //   whose source gives no value and isn't in the graph. The node fails with inputMissing, unless
 //   the port is absentWhenFailed; an instance's port doesn't take its default.
+// - refused: { "error": "<an engine error's name>", "values"?: { ... } } of an op or an instance,
+//   optional: the node gives no value, for this reason. A wire of the document whose types don't
+//   hold isn't in the graph, as no edit could bring it there: its reader has the port in noValue,
+//   so it's never run, and says this instead of inputMissing.
 // - Edits: { "setParam": { node, param, value } }, { "resetParam": { node, param } },
 //   { "connect": { from, to } }, { "disconnect": { to } }, { "addNode": { id, ...node, wires } },
 //   { "removeNode": id }, { "setBypass": { node, bypass } }, { "setLimits": { node, limits } },

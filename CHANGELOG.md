@@ -128,6 +128,9 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - `bineye-cli run` and the agent tools give no value, and `run` ends with 1, where a wire into a
   parameter brings nothing: a file that is missing or may not be read, or a node this version doesn't
   know. The operation ran with the value typed on the parameter, and `run` ended with 0.
+  The same goes for what reads an operation with nothing in an input it needs: it got an empty value.
+- One wire whose types don't fit, as in a document made elsewhere, no longer fails every result of its
+  sheet: `bineye-cli run --out` ends with 0 for a result that the wire doesn't reach. It ended with 1.
 
 ### Fixed
 
@@ -206,6 +209,63 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - The list that opens where a wire is let go no longer cuts a long name while there's room beside it.
 - BitsMixer on the web: a linked file stays readable for as long as the page is open. In Chrome and Edge
   its input could say that the file isn't where the sheet says, although it was there.
+- BitsMixer: in the desktop app, a view scrolled to a part that is still being worked out can no longer end
+  BinEye's engine when the sheet changes at that moment.
+- BitsMixer: a repeating node or chain with one value in its main input and a list in another, such as an XOR
+  with a list of keys, repeats each item on its own. From the second pass on it worked on the raw bytes of
+  the whole list.
+- BitsMixer: a chain that repeats or runs for each item of a list, with an input that none of its outputs
+  uses, no longer keeps that input's old error after you mend it.
+- BitsMixer: an operation with nothing in an input it needs, such as an XOR without a wire, gives no value. A
+  Template took it for an empty text, and `bineye-cli run` ended with 0. A Template's slot now says that its
+  input gives no value.
+- BitsMixer: a bypassed chain with nothing in its main input passes on that input's default. The views said
+  "no input", while a Template already used it.
+- BitsMixer: a bypassed chain passes a list on also when another of its outputs is a picture or a record. What came
+  after it said that nothing came in. A bypassed chain with something wrong in another of its inputs
+  passes its value on too.
+- BitsMixer: a single value wired into an input that takes only a list, as in a document made elsewhere, or behind a
+  bypassed node, no longer stops the whole sheet. Only the node it goes into, and what reads it, show the
+  error.
+- BitsMixer: a chain that repeats or runs for each item of a list, and gets nothing in one of its lists, gives the
+  outputs that don't need that list. All of them failed. `bineye-cli run` and the agent tools give a chain's
+  other outputs too when one of its inputs comes from an operation with nothing wired into it.
+- BitsMixer: such a chain also gives the outputs that don't read an input whose value can't come, such as one from
+  an operation this version doesn't know, or one wired to a value of another type.
+- BitsMixer: an error shows on the node that has it when two nodes do the same with the same value. The second one said
+  "no value" with the other's name, also after that one was deleted, instead of the reason.
+- BitsMixer: what comes after *Tag* of ChaCha20-Poly1305 encrypt gets all 16 bytes of it when the text is shorter. A Not
+  or a Base64 of it could give only as many bytes as the text has.
+- BitsMixer: *Reduce* by *Median* takes long lists in the browser: from 1.5 million numbers on it said "A read or write
+  failed". Where there really isn't enough memory, the node now says that.
+- BitsMixer: *each · 3* keeps its number when nodes before it become a chain, or change without changing the values. It
+  said *each* until the page was loaded again.
+- BitsMixer: an operation that gets the same value in two inputs, such as an XOR or an HMAC with its own data as the
+  key, always gives its result. When nothing else on the sheet read that value, it could stay "running"
+  for ever, also with two inputs that only happened to be equal.
+- BitsMixer: what comes after a bypassed chain works when the chain passes on its input's default and has a list in
+  another input. It said that nothing came in.
+- The command line and the agent tools say the right size of a value longer than 64 KiB, and that what they show
+  of it is cut. For some operations, such as Hex encode and Base64 encode, they said 65536 bytes, and
+  `--out` as text stopped there without a word.
+- BitsMixer: a wire whose types don't fit, as in a document made elsewhere, is explained with the names on the sheet: "Data
+  gives bytes, and Join · Items takes a list". It named the nodes and ports by their internal ids. A list
+  that goes where it would make a list of lists says so, where it said that nothing came in.
+- BitsMixer: an operation this version doesn't know, inside a chain, is named by its id in the error.
+- BitsMixer: the hint on a wire that carries one value to *Join* and the like names the input, also when an agent
+  makes the wire. The name was left out.
+- BitsMixer: a chain that runs per item and doesn't use one of its lists gives its own results. It could show those
+  of another node of the same chain with the same lists on other inputs.
+- BitsMixer: two different chains that repeat and whose first pass is the same each give their own result. The
+  second one could show the first one's.
+- BitsMixer: two equal operations, one on a text and one on the same bytes, each give their own result. A *Matches
+  regex* or a *Split* on the bytes could show what the one on the text gives, or the other way round.
+- BitsMixer: two equal nodes that repeat, one of them deleted or changed while they run: the other one gives its
+  own result. It could give the changed one's, or BinEye's engine ended.
+- BitsMixer: a node no longer stays "running" for ever after a wire or a node next to it is taken out while the
+  sheet is being worked out.
+- The scrollbars of BitsMixer's Hex, Text, Tree and Diff views keep the normal arrow, without the hand. The hand on
+  Words' minimap closes while you drag it.
 
 ## 4.3.0 – 2026-12-22
 
