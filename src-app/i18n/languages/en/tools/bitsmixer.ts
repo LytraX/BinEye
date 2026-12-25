@@ -768,6 +768,8 @@ export default {
       place: '{{width}} × {{height}} at {{x}}, {{y}}',
       colours_one: '{{count}} colour',
       colours_other: '{{count}} colours',
+      ownColours_one: 'own palette, {{count}} colour',
+      ownColours_other: 'own palette, {{count}} colours',
       kept_one: '{{rows}} row kept. {{why}}',
       kept_other: '{{rows}} rows kept. {{why}}',
       nothingKept: 'No whole rows before the damage',
@@ -776,6 +778,9 @@ export default {
       hdr: 'HDR ({{kind}})',
       orientation: 'Exif orientation {{n}}',
       unused: '{{chunk}} isn’t used',
+      fourth: 'The fourth byte of each pixel isn’t used',
+      skipped_one: '{{pixels}} pixel isn’t in the file: it has colour 0',
+      skipped_other: '{{pixels}} pixels aren’t in the file: they have colour 0',
     },
     save: {
       title: 'Save to file',

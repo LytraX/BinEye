@@ -19,9 +19,17 @@ const NO_FRAME = `${DECODE_IMAGE}.errors.noFrame`;
 const ONE_PICTURE = `${DECODE_IMAGE}.errors.onePicture`;
 /** What Keep damaged gives no picture for: the damage is before the first row's end */
 const DAMAGE = new Set(
-  ['endsInRow', 'damagedRow', 'badIndex', 'checksum', 'fileEnds', 'notChunk', 'noData'].map(
-    key => `${DECODE_IMAGE}.errors.${key}`
-  )
+  [
+    'endsInRow',
+    'damagedRow',
+    'badIndex',
+    'checksum',
+    'fileEnds',
+    'notChunk',
+    'noData',
+    'pastRow',
+    'pastPicture',
+  ].map(key => `${DECODE_IMAGE}.errors.${key}`)
 );
 
 /** The op's own JSON (decode_image.cpp, factsText) */
@@ -40,6 +48,8 @@ export interface DecodeFacts {
   delayOf?: number;
   /** The palette's */
   colours?: number;
+  /** The palette is the frame's own, not the file's */
+  own?: boolean;
   profile?: string;
   gamma?: string;
   hdr?: string;
@@ -47,6 +57,10 @@ export interface DecodeFacts {
   orientation?: number;
   /** A chunk the picture's kind has no use for */
   unused?: string;
+  /** Each pixel has a fourth byte that isn't alpha, and it isn't always 0 */
+  fourth?: boolean;
+  /** Pixels that a run-length encoded picture leaves out */
+  skipped?: number;
   /** The whole rows before the damage, and the picture's */
   rows?: number;
   of?: number;
@@ -67,11 +81,13 @@ export interface DecodeState {
 export interface FramePick {
   first: number;
   last: number;
+  /** One picture that is all there is: nothing to pick, or to take as stored */
+  still?: boolean;
 }
 
-/** More than one picture: a frame past the only one is refused with that count */
+/** An animation, or one frame that is only a part of its canvas */
 export const hasFrames = (pick: FramePick | null): pick is FramePick =>
-  pick !== null && pick.last > pick.first;
+  pick !== null && !pick.still;
 
 const NONE: DecodeState = { facts: null, pick: null, file: null };
 
@@ -138,7 +154,7 @@ export function useDecodeFacts(nodeId: string | null): DecodeState {
             why?.key === NO_FRAME
               ? { first: Number(why.values.first), last: Number(why.values.last) }
               : why?.key === ONE_PICTURE
-                ? { first: 1, last: 1 }
+                ? { first: 1, last: 1, still: true }
                 : null;
           setHeld(last => {
             // The same file still has its frames; of another one only what the refusal says is known

@@ -101,8 +101,24 @@ describe('the facts of the picture', () => {
     setKeys('sixty');
     const { result } = renderHook(() => useDecodeFacts(node));
     await waitFor(() => expect(result.current.pick).toEqual({ first: 0, last: 48 }));
-    expect(hasFrames({ first: 1, last: 1 })).toBe(false);
+    expect(hasFrames({ first: 1, last: 1, still: true })).toBe(false);
     expect(hasFrames({ first: 0, last: 1 })).toBe(true);
+  });
+
+  it('know one frame that is a part of its canvas from a picture that is all there is', async () => {
+    said.set('part', { frames: 1, first: 1, frame: 1, x: 1, y: 2, width: 4, height: 3 });
+    said.set('whole', { frames: 1, first: 1, colours: 4 });
+    said.set('second', refused('onePicture', {}));
+    setKeys('part');
+    const { result } = renderHook(() => useDecodeFacts(node));
+    await waitFor(() => expect(result.current.facts).not.toBeNull());
+    expect(hasFrames(result.current.pick)).toBe(true);
+    setKeys('whole', 'another file');
+    await waitFor(() => expect(result.current.facts?.colours).toBe(4));
+    expect(hasFrames(result.current.pick)).toBe(false);
+    setKeys('second', 'a third');
+    await waitFor(() => expect(result.current.pick?.last).toBe(1));
+    expect(hasFrames(result.current.pick)).toBe(false);
   });
 
   it('go with the wire', async () => {
@@ -191,6 +207,15 @@ it('says what isn’t applied, and the rows kept of a damaged file', () => {
   ).toBeInTheDocument();
 });
 
+it('says what a BMP has that its pixels don’t show', () => {
+  const facts: DecodeFacts = { frames: 1, first: 1, colours: 16, fourth: true, skipped: 1200 };
+  render(<DecodeNotes opId={DECODE} facts={facts} file={facts} />);
+  expect(screen.getByText('The fourth byte of each pixel isn’t used')).toBeInTheDocument();
+  expect(
+    screen.getByText('1,200 pixels aren’t in the file: they have colour 0')
+  ).toBeInTheDocument();
+});
+
 it('says when Keep damaged has nothing to keep', () => {
   render(<DecodeNotes opId={DECODE} facts={null} file={null} nothingKept />);
   expect(screen.getByText('No whole rows before the damage')).toBeInTheDocument();
@@ -211,6 +236,10 @@ it('has two lines for every frame, and for one that is refused', () => {
   const place = { width: 60, height: 60, x: 99, y: 105 };
   expect(lines({ ...frame(7), ...place, colours: 256 })).toEqual([
     '33.33 ms · 1/30 s · 256 colours',
+    '60 × 60 at 99, 105',
+  ]);
+  expect(lines({ ...frame(7), ...place, delay: 80, delayOf: 1000, colours: 64, own: true })).toEqual([
+    '80 ms · own palette, 64 colours',
     '60 × 60 at 99, 105',
   ]);
   const { delay: _, delayOf: __, ...outside } = frame(0);

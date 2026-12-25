@@ -67,7 +67,8 @@ function FrameLines({ facts }: { facts: DecodeFacts | null }) {
     // Thousandths are the milliseconds again
     if (facts.delay > 0 && of !== 1000) said.push(t(`${K}.delayOf`, { delay: facts.delay, of }));
   } else if (facts) said.push(t(`${K}.outside`));
-  if (facts?.colours !== undefined) said.push(t(`${K}.colours`, { count: facts.colours }));
+  if (facts?.colours !== undefined)
+    said.push(t(facts.own ? `${K}.ownColours` : `${K}.colours`, { count: facts.colours }));
   const place =
     facts &&
     t(`${K}.place`, {
@@ -132,6 +133,19 @@ export function DecodeNotes({ opId, facts, file, nothingKept }: DecodeNotesProps
       {file?.unused !== undefined && (
         <div className={cc([styles.line, styles.quiet])} data-bm-decode-unused>
           {t(`${K}.unused`, { chunk: file.unused })}
+        </div>
+      )}
+      {file?.fourth && (
+        <div className={cc([styles.line, styles.quiet])} data-bm-decode-fourth>
+          {t(`${K}.fourth`)}
+        </div>
+      )}
+      {facts?.skipped !== undefined && (
+        <div className={cc([styles.line, styles.quiet])} data-bm-decode-skipped>
+          {t(`${K}.skipped`, {
+            count: facts.skipped,
+            pixels: facts.skipped.toLocaleString(i18n.language),
+          })}
         </div>
       )}
     </>
