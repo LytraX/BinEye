@@ -230,6 +230,8 @@ change what scripts rely on, which is listed under *Changes for scripts*. A patc
 - BitsMixer: a chain that repeats or runs for each item of a list, and gets nothing in one of its lists, gives the
   outputs that don't need that list. All of them failed. `bineye-cli run` and the agent tools give a chain's
   other outputs too when one of its inputs comes from an operation with nothing wired into it.
+- BitsMixer: such a chain also gives the outputs that don't read an input whose value can't come, such as one from
+  an operation this version doesn't know, or one wired to a value of another type.
 - BitsMixer: an error shows on the node that has it when two nodes do the same with the same value. The second one said
   "no value" with the other's name, also after that one was deleted, instead of the reason.
 - BitsMixer: what comes after *Tag* of ChaCha20-Poly1305 encrypt gets all 16 bytes of it when the text is shorter. A Not

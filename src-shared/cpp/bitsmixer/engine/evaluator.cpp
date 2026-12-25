@@ -1835,9 +1835,10 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
 
     // ---- chains run per item or repeating: the group job ---------------------------------------
 
-    // Why an output has no value in any run, when a needed input before it, however far, has
-    // nothing in it; null when it can have one. A chain that reads it goes on without it, as one
-    // inside a chain does (Compiler::emptyInput); one whose source fails as it runs fails with it.
+    // Why an output has no value in any run, when a node before it, however far, has nothing in a
+    // needed input or is refused; null when it can have one. A chain that reads it goes on without
+    // it, as one inside a chain does (Compiler::emptyInput); one whose source fails as it runs
+    // fails with it.
     const std::optional<Failure>& neverComes(const NodeId& id, size_t port) const {
         if (auto memo = nevers.find({id, port}); memo != nevers.end()) return memo->second;
         NodeId node = id;
@@ -1845,7 +1846,7 @@ struct EvalCore : WorkSource, std::enable_shared_from_this<EvalCore> {
         Failure why;
         std::optional<Failure> never;
         if (!resolve(node, p, &why)) {
-            if (why.key == "engine.errors.inputMissing") never = std::move(why);
+            never = std::move(why);
         } else if (const Node& n = *graph.node(node); n.kind == Node::Kind::Op) {
             for (const Wire* w : graph.wiresInto(node)) {
                 const int input = n.spec->inputIndex(w->to.port);

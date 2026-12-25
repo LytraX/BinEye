@@ -9177,8 +9177,8 @@ a wired promoted parameter) or **repeats** is a **group node** run by a group jo
   come too: what a missing list made a single value counts as nothing where only a list goes
   (`Compiler::emptyInput`, `lostList`), and the outputs that don't read it give theirs
   (`graphs/chain-lost-list.json`). The same goes for a wire from an op that never has a value because
-  something before it, however far, has nothing in an input it needs (`neverComes`,
-  `graphs/chain-unwired-upstream.json`); the outputs that read it name that op as their error's node
+  something before it, however far, has nothing in an input it needs or is refused (`neverComes`,
+  `graphs/chain-unwired-upstream.json`, `graphs/chain-refused-beside.json`); the outputs that read it name that op as their error's node
   (`withReasons`). A source that fails as it runs fails the whole job.
 - **Node ids have no `/`**: an inner node's id is a path (below). The form refuses one with words,
   as a definition without `nodes`, a type it doesn't know, a target that isn't `node.param`.
