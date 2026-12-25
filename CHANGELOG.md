@@ -11,6 +11,8 @@ heading per release, newest first, with `### Added`, `### Changed`, `### Changes
 
 The major version changes with a significant step for BinEye, such as a rewrite. A minor version may
 change what scripts rely on, which is listed under *Changes for scripts*. A patch version only fixes.
+- BitsMixer: in the desktop app, a view scrolled to a part that is still being worked out can no longer end
+  BinEye's engine when the sheet changes at that moment.
 
 ## Unreleased
 
