@@ -200,7 +200,9 @@ export class ReportRuntime {
   constructor(
     private readonly client: () => Promise<BmClient>,
     private readonly changed: () => void,
-    private readonly headless = false
+    private readonly headless = false,
+    /** Whether the engine has the graph that was projected last */
+    private readonly settled: () => boolean = () => true
   ) {}
 
   private sourceKey(source: object | undefined) {
@@ -598,6 +600,9 @@ export class ReportRuntime {
   }
 
   private read(entry: Entry, cell: Cell) {
+    // A cell is of the graph as it's wanted: before the engine has that one, what it gives can be
+    // of the graph before. `synced` reads it then
+    if (!this.settled()) return;
     if (
       cell.value !== waiting ||
       cell.controller ||

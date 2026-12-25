@@ -7,6 +7,7 @@ import type { BmRequestOptions } from '@shared/tools/bitsmixer/client/types';
 import { stepOptions } from '@/bitsmixer/stores/chain-step';
 import { useSheetStore } from '@/bitsmixer/stores/sheet-store';
 import { chainInputEnd } from '@/bitsmixer/stores/open-chain';
+import type { ValueAsks } from './value-asks';
 import type { BmNodeStatus } from '@shared/tools/bitsmixer/client/types';
 
 /**
@@ -50,9 +51,11 @@ export function engineEnd(prefix: string, node: string, port: string | undefined
 
 /**
  * A client whose node ids are the shown sheet's: inside a definition opened from an instance,
- * each is the engine's under the instance's path (its prefix and the id)
+ * each is the engine's under the instance's path (its prefix and the id). A window asked while
+ * the engine's value isn't the page's ends as stale (`asks`); a write doesn't, as nothing may be
+ * written once it has ended: who writes checks each piece itself (steady-reads.ts)
  */
-export function scopedClient(client: BmClient, prefix: () => string): BmClient {
+export function scopedClient(client: BmClient, prefix: () => string, asks: ValueAsks): BmClient {
   // Under an instance run per item or repeating: the item and pass the stepper shows
   const ask = <O>(node: string, port: string | undefined, options: O) => {
     const end = engineEnd(prefix(), node, port);
@@ -69,7 +72,9 @@ export function scopedClient(client: BmClient, prefix: () => string): BmClient {
           options: BmRequestOptions = {}
         ) => {
           const shown = ask(node, port, options);
-          return target.request(shown.node, shown.port, offset, length, shown.options);
+          return asks.ask(node, shown.node, shown.port, () =>
+            target.request(shown.node, shown.port, offset, length, shown.options)
+          );
         };
       if (prop === 'writeValue')
         return (

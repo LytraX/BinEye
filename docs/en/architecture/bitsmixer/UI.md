@@ -1242,8 +1242,8 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   **value key** (`engine/value-keys.ts`): a hash of the node as the engine has it and of
   everything upstream of it (the wires into it, their chips, and their sources' keys), as the
   engine's own run key is made. The keys go into the engine store (`keys`, an unchanged entry
-  kept). A value changed and changed back between two syncs (`passed`) gets the key in between for a
-  moment, so a read that went stale meanwhile is asked again. And:
+  kept). A node whose read ended as stale though its key stayed (changed and changed back between two
+  syncs) has no key for a moment, so the read is asked again. And:
   - what reads a node's value asks again when **its node's key** changes, never on the sheet's
     sync (`synced`): the Tree view's reader (`use-record.ts`), the Hex and Text views' windows
     (`use-hex-windows.ts`), a Query's count (`use-query-count.ts`) and a path's check
@@ -1258,8 +1258,18 @@ offers, an export's flags, the card's write, scenario 4's update, where a chain 
   keeps its previous value shown until the new one comes, as before (a Query's count goes to its
   running look, `12 …`, and its strip to "…", until the new count).
 
-- **Status events** fill the engine store. While a node runs, the runtime reads the engine's
-  `stats` twice a second for its spill (the Spilling state).
+- **An answer is only ever the asked value's.** An answer names no value, and one made while an edit is on
+  its way can be of the graph with that edit, while the page's keys are still those of the graph before. The
+  engine's graph changes only by what the sync sends, so the sync says each graph before it goes
+  (`sending`), and `engine/value-asks.ts` compares the node's key in it with the page's: a strip's or a
+  view's window counts only while they're the same from its ask to its answer. Otherwise it ends as `stale`
+  at once, or isn't sent. The sync says `synced` for every change the engine took before it rests, also when
+  what was wanted meanwhile leaves nothing to send (undo and redo at once): else the page would keep the keys
+  and the rows of before. A save's writes aren't ended so, as nothing may be written once a write has ended:
+  `steady-reads.ts` checks each piece. A Report's slots are read only while the engine has the graph they
+  were planned from (`GraphSync.settled`).
+- **Status events** fill the engine store, less those of nodes that have left the graph. While a node
+  runs, the runtime reads the engine's `stats` twice a second for its spill (the Spilling state).
 - **Errors** are the engine's: a strip's request that ends with `op-error` keeps the error's key,
   values and node; `stale` (an edit made it so) and `cancelled` are left for the next sync.
 - **Cancel** (`runtime.cancel(node)`, the ring's ×) marks the node and every node after it
