@@ -339,6 +339,15 @@ it('takes one file of any name for Locate…', async () => {
   expect(now()).toEqual({ a: 'C:/new/else.bin different' });
 });
 
+it('keeps the reference that the undo steps know when the same file is picked again', async () => {
+  link('a', 'a.bin', 'aaa');
+  picks('C:/new/a.bin');
+  await locate('a');
+  const { ref } = useSourceStore.getState().sources.a;
+  await locate('a');
+  expect(useSourceStore.getState().sources.a.ref).toBe(ref);
+});
+
 it('keeps the file given while the old place was looked at', async () => {
   link('a', 'a.bin', 'aaa');
   let answer!: (r: object) => void;

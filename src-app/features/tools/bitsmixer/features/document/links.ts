@@ -34,7 +34,7 @@ import type { PickedFile } from '@/bitsmixer/engine/files';
 import { unsetSourceEverywhere } from '@/bitsmixer/stores/sheets-store';
 import { useSourceStore, type SourceRuntime } from '@/bitsmixer/stores/source-store';
 import { useDocStore } from '@/bitsmixer/stores/doc-store';
-import { rewriteHistorySource } from '@/bitsmixer/stores/history';
+import { rewriteHistorySource, sameValue } from '@/bitsmixer/stores/history';
 import { baseName } from '@shared/utils/path';
 import type { Documents } from './document';
 import * as web from './web-storage';
@@ -201,7 +201,7 @@ export async function linkPicked(
       opened = (await client.openFile(h)).file;
     }
   }
-  const ref: LinkedFileDoc = {
+  const made: LinkedFileDoc = {
     id,
     kind: 'file',
     kindVersion: 1,
@@ -211,6 +211,9 @@ export async function linkPicked(
     fingerprint: { size: file.size, mtime, quick: quick.quick, content: null },
     follow: 'snapshot',
   };
+  // The same file as it was: the reference the undo steps know, which a newer time is told to
+  const was = linkOf(id);
+  const ref = was && sameValue(was, made) ? was : made;
   if (d.host === 'web' && picked.handle) await web.putLinkHandle(d.docId, id, ref, picked.handle);
   return {
     ref,
